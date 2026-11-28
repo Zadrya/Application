@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+/// Why the first-launch initialization stopped (docs/SPEC.md, UC-01;
+/// docs/adr/0013-first-launch.md).
+///
+/// Every failure leaves the device as it was: no key is replaced, no database
+/// is deleted, and no unencrypted database is created. The UI shows a message
+/// for each subtype, with a retry where [canRetry] is true.
+sealed class InitializationFailure implements Exception {
+  const new(this.detail);
+
+  /// What failed, in English, for logs and tests; never shown to the user and
+  /// never holding key material.
+  final String detail;
+
+  /// Whether running the initialization again may succeed. A retry is always
+  /// safe: it never creates a key over an existing database and never
+  /// deletes anything.
+  bool get canRetry;
+
+  /// A stable name for logs and tests (runtime type names are not stable in
+  /// release builds).
+  String get kind;
+
+  @override
+  String toString() => 'InitializationFailure.$kind: $detail';
+}
+
+/// The Keychain or the Keystore could not read, write or read back the key.
+final class KeyStoreUnavailable extends InitializationFailure {
+  /// Creates the failure.
+  const new(super.detail);
+
+  @override
+  bool get canRetry => true;
+
+  @override
+  String get kind => 'keyStoreUnavailable';
+}
+
+/// A database exists but no key is stored. A new key would not open it, so
+/// none is created and the database is kept (fail closed). A retry only
+/// checks again.
+final class KeyMissingForExistingDatabase extends InitializationFailure {
+  /// Creates the failure.
+  const new()
+    : super('a database exists but no key is stored; nothing is created');
+
+  @override
+  bool get canRetry => true;
+
+  @override
+  String get kind => 'keyMissingForExistingDatabase';
+}
+
+/// A private directory could not be excluded from cloud backups, so nothing
+/// is written into it (ADR 0012).
+final class BackupExclusionFailed extends InitializationFailure {
+  /// Creates the failure.
+  const new(super.detail);
+
+  @override
+  bool get canRetry => true;
+
+  @override
+  String get kind => 'backupExclusionFailed';
+}
+
+/// The stored key does not decrypt the database, or the file is not a Zadrya
+/// database. The file is kept untouched.
+final class DatabaseUnreadable extends InitializationFailure {
+  /// Creates the failure.
+  const new(super.detail);
+
+  @override
+  bool get canRetry => false;
+
+  @override
+  String get kind => 'databaseUnreadable';
+}
+
+/// The database was written by a newer version of the app. The file is kept
+/// untouched; an app update opens it.
+final class DatabaseFromNewerApp extends InitializationFailure {
+  /// Creates the failure.
+  const new(super.detail);
+
+  @override
+  bool get canRetry => false;
+
+  @override
+  String get kind => 'databaseFromNewerApp';
+}
+
+/// The dataset shipped in the app does not validate: a defect of the build,
+/// which a retry cannot fix.
+final class BundledDatasetInvalid extends InitializationFailure {
+  /// Creates the failure.
+  const new(super.detail);
+
+  @override
+  bool get canRetry => false;
+
+  @override
+  String get kind => 'bundledDatasetInvalid';
+}
+
+/// Reading or writing local storage failed in a way that may pass (a full
+/// disk, a file system error, an unexpected platform error).
+final class StorageFailed extends InitializationFailure {
+  /// Creates the failure.
+  const new(super.detail);
+
+  @override
+  bool get canRetry => true;
+
+  @override
+  String get kind => 'storageFailed';
+}

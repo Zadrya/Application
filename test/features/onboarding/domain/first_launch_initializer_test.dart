@@ -1,0 +1,350 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+
+import '../fake_initialization_ports.dart';
+
+InitializationFailure failureNamed(String kind) => switch (kind) {
+  'keyStoreUnavailable' => const KeyStoreUnavailable('injected'),
+  'keyMissingForExistingDatabase' => const KeyMissingForExistingDatabase(),
+  'backupExclusionFailed' => const BackupExclusionFailed('injected'),
+  'databaseUnreadable' => const DatabaseUnreadable('injected'),
+  'databaseFromNewerApp' => const DatabaseFromNewerApp('injected'),
+  'bundledDatasetInvalid' => const BundledDatasetInvalid('injected'),
+  'storageFailed' => const StorageFailed('injected'),
+  _ => throw ArgumentError.value(kind, 'kind'),
+};
+
+/// One launch of the app on [device]: initialize, then complete the
+/// onboarding as "Start fresh" does when it is not done yet.
+Future<InitializationResult> launch(
+  FakeDevice device, {
+  PortOp? crashAfter,
+}) async {
+  final machine = FirstLaunchInitializer(
+    FakeInitializationPorts(device, crashAfter: crashAfter),
+  );
+  final result = await machine.initialize();
+  if (result case InitializationReady(onboardingDone: false)) {
+    return await machine.completeOnboarding();
+  }
+  return result;
+}
+
+/// Launches the app on [device] once per entry of [crashes], each launch
+/// killed after that operation, then once more without a crash.
+Future<InitializationResult> launchUntilDone(
+  FakeDevice device,
+  List<PortOp> crashes,
+) async {
+  for (final crash in crashes) {
+    try {
+      await launch(device, crashAfter: crash);
+      // A crash after an operation the run does not call never fires.
+    }
+    // The simulated crash is an Error on purpose (the machine must not catch
+    // it); only the test harness does.
+    // ignore: avoid_catching_errors
+    on SimulatedCrash catch (crashed) {
+      expect(crashed.op, crash);
+    }
+  }
+  return await launch(device);
+}
+
+void main() {
+  group('reference cases (test/fixtures/onboarding)', () {
+    final fixture = jsonDecode(
+      File('test/fixtures/onboarding/initialization_cases.json')
+          .readAsStringSync(),
+    ) as Map<String, Object?>;
+    final cases = (fixture['cases']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+
+    test('cover every step and every failure kind', () {
+      final expects = cases.map((c) => c['expect']! as Map<String, Object?>);
+      expect({for (final e in expects) e['failure']}..remove(null), {
+        'keyStoreUnavailable',
+        'keyMissingForExistingDatabase',
+        'backupExclusionFailed',
+        'databaseUnreadable',
+        'databaseFromNewerApp',
+        'bundledDatasetInvalid',
+        'storageFailed',
+      });
+      expect(
+        {for (final e in expects) e['step']}..remove(null),
+        InitializationStep.values.map((s) => s.name).toSet(),
+      );
+    });
+
+    for (final c in cases) {
+      test(c['name']! as String, () async {
+        final given = c['given']! as Map<String, Object?>;
+        final want = c['expect']! as Map<String, Object?>;
+        final device = FakeDevice(
+          hasKey: given['key']! as bool,
+          hasDatabase: given['database']! as bool,
+          onboardingDone: given['onboardingDone']! as bool,
+        );
+        final fail = (given['fail'] as Map<String, Object?>?) ?? {};
+        final ports = FakeInitializationPorts(
+          device,
+          failures: {
+            for (final MapEntry(:key, :value) in fail.entries)
+              PortOp.values.byName(key): failureNamed(value! as String),
+          },
+        );
+        final steps = <String>[];
+
+        final result = await FirstLaunchInitializer(ports)
+            .initialize(onStep: (s) => steps.add(s.name));
+
+        expect(steps, want['steps']);
+        expect(device.keyWrites, want['keyWritten']! as bool ? 1 : 0);
+        expect(device.databaseOpens, want['databaseOpened']! as bool ? 1 : 0);
+        if (want['result'] == 'ready') {
+          expect(
+            result,
+            InitializationReady(
+              keyOrigin: KeyOrigin.values.byName(want['keyOrigin']! as String),
+              onboardingDone: want['onboardingDone']! as bool,
+            ),
+          );
+        } else {
+          expect(
+            result,
+            InitializationFailed(
+              InitializationStep.values.byName(want['step']! as String),
+              failureNamed(want['failure']! as String),
+            ),
+          );
+        }
+      });
+    }
+  });
+
+  group('a launch killed after any operation resumes correctly', () {
+    final starts = {
+      'a fresh install': FakeDevice.new,
+      'an iOS reinstall': () => FakeDevice(hasKey: true),
+      'an onboarding left halfway': () =>
+          FakeDevice(hasKey: true, hasDatabase: true),
+    };
+
+    for (final MapEntry(key: name, value: start) in starts.entries) {
+      for (final first in PortOp.values) {
+        test('$name, killed after ${first.name}, then after each '
+            'operation of the next launch', () async {
+          for (final second in [null, ...PortOp.values]) {
+            final device = start();
+            final keyed = device.hasKey;
+
+            final result = await launchUntilDone(device, [first, ?second]);
+
+            // The key is created by whichever launch first gets that far.
+            expect(
+              result,
+              isA<InitializationReady>().having(
+                (r) => r.onboardingDone,
+                'onboardingDone',
+                isTrue,
+              ),
+              reason: 'second crash: $second',
+            );
+            expect(device.hasKey && device.hasDatabase, isTrue);
+            expect(device.excluded && device.datasetRecorded, isTrue);
+            // One key for the whole life of the database, never a second.
+            expect(device.keyWrites, keyed ? 0 : 1);
+          }
+        });
+      }
+    }
+
+    test('without a crash, a fresh install creates the key once', () async {
+      final device = FakeDevice();
+
+      expect(
+        await launch(device),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.created,
+          onboardingDone: true,
+        ),
+      );
+      expect(device.keyWrites, 1);
+      expect(await launch(device), isA<InitializationReady>());
+      expect(device.keyWrites, 1);
+    });
+  });
+
+  group('initialize', () {
+    test('a failed step can be retried on the same machine', () async {
+      final device = FakeDevice();
+      final ports = FakeInitializationPorts(
+        device,
+        failures: {PortOp.createKey: const KeyStoreUnavailable('locked')},
+      );
+      final machine = FirstLaunchInitializer(ports);
+
+      final failed = await machine.initialize();
+      expect(failed, isA<InitializationFailed>());
+      expect(
+        machine.completeOnboarding,
+        throwsStateError,
+        reason: 'a failed initialize does not allow completing',
+      );
+
+      ports.failures.clear();
+      expect(
+        await machine.initialize(),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.created,
+          onboardingDone: false,
+        ),
+      );
+      expect(device.keyWrites, 1);
+    });
+
+    test('a missing key with a database is reported at every retry, and '
+        'never creates a key', () async {
+      final device = FakeDevice(hasDatabase: true);
+      final machine = FirstLaunchInitializer(FakeInitializationPorts(device));
+
+      for (var i = 0; i < 3; i++) {
+        final result = await machine.initialize();
+        expect(
+          result,
+          const InitializationFailed(
+            InitializationStep.key,
+            KeyMissingForExistingDatabase(),
+          ),
+        );
+      }
+      expect(device.keyWrites, 0);
+      expect(device.hasDatabase, isTrue);
+    });
+
+    test('a failure after the key keeps it for the retry', () async {
+      final device = FakeDevice();
+      final ports = FakeInitializationPorts(
+        device,
+        failures: {
+          PortOp.excludeFromBackup: const BackupExclusionFailed('no space'),
+        },
+      );
+      final machine = FirstLaunchInitializer(ports);
+
+      expect(
+        await machine.initialize(),
+        const InitializationFailed(
+          InitializationStep.backupExclusion,
+          BackupExclusionFailed('no space'),
+        ),
+      );
+      expect(device.hasDatabase, isFalse);
+
+      ports.failures.clear();
+      expect(
+        await machine.initialize(),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.existing,
+          onboardingDone: false,
+        ),
+      );
+      expect(device.keyWrites, 1);
+    });
+  });
+
+  group('completeOnboarding', () {
+    test('needs a successful initialize first', () {
+      final machine = FirstLaunchInitializer(
+        FakeInitializationPorts(FakeDevice()),
+      );
+
+      expect(machine.completeOnboarding, throwsStateError);
+    });
+
+    test('records the onboarding and is idempotent', () async {
+      final device = FakeDevice();
+      final machine = FirstLaunchInitializer(FakeInitializationPorts(device));
+      await machine.initialize();
+
+      const done = InitializationReady(
+        keyOrigin: KeyOrigin.created,
+        onboardingDone: true,
+      );
+      expect(await machine.completeOnboarding(), done);
+      expect(await machine.completeOnboarding(), done);
+      expect(device.onboardingDone, isTrue);
+    });
+
+    test('reports a failed write at the onboarding step', () async {
+      final ports = FakeInitializationPorts(
+        FakeDevice(),
+        failures: {PortOp.markOnboardingDone: const StorageFailed('disk full')},
+      );
+      final machine = FirstLaunchInitializer(ports);
+      await machine.initialize();
+
+      expect(
+        await machine.completeOnboarding(),
+        const InitializationFailed(
+          InitializationStep.onboarding,
+          StorageFailed('disk full'),
+        ),
+      );
+      expect(ports.device.onboardingDone, isFalse);
+    });
+  });
+
+  group('failures', () {
+    test('say whether a retry can help, and name their kind', () {
+      final retryable = {
+        const KeyStoreUnavailable('x'): true,
+        const KeyMissingForExistingDatabase(): true,
+        const BackupExclusionFailed('x'): true,
+        const StorageFailed('x'): true,
+        const DatabaseUnreadable('x'): false,
+        const DatabaseFromNewerApp('x'): false,
+        const BundledDatasetInvalid('x'): false,
+      };
+      for (final MapEntry(key: failure, value: canRetry) in retryable.entries) {
+        expect(failure.canRetry, canRetry, reason: failure.kind);
+        expect('$failure', startsWith('InitializationFailure.${failure.kind}'));
+      }
+    });
+
+    test('results compare by value and print their state', () {
+      const ready = InitializationReady(
+        keyOrigin: KeyOrigin.created,
+        onboardingDone: false,
+      );
+      const failed = InitializationFailed(
+        InitializationStep.database,
+        DatabaseUnreadable('a'),
+      );
+
+      expect(
+        ready.hashCode,
+        const InitializationReady(
+          keyOrigin: KeyOrigin.created,
+          onboardingDone: false,
+        ).hashCode,
+      );
+      expect(
+        failed.hashCode,
+        const InitializationFailed(
+          InitializationStep.database,
+          DatabaseUnreadable('b'),
+        ).hashCode,
+      );
+      expect('$ready', 'InitializationReady(created, onboardingDone: false)');
+      expect('$failed', contains('database'));
+      expect(ready == failed, isFalse);
+    });
+  });
+}
