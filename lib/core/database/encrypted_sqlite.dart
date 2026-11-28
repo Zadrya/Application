@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:sqlite3/sqlite3.dart';
+import 'package:zadrya/core/database/database_exception.dart';
+import 'package:zadrya/core/security/database_key.dart';
+
+/// The SQLite3MultipleCiphers scheme: SQLCipher version 4, which is AES-256 in
+/// CBC mode with an HMAC-SHA512 per page (docs/SPEC.md, "Non-functional
+/// requirements": "AES-256 via SQLite3MultipleCiphers"). It is chosen in the
+/// URI, so `PRAGMA key` is the first statement on the connection.
+const cipherParameters = {'cipher': 'sqlcipher', 'legacy': '4'};
+
+/// The SQLite result code for "file is not a database".
+const _sqliteNotADatabase = 26;
+
+/// Opens the encrypted database at [path] with [key], creating the file if
+/// needed, and returns the open connection.
+///
+/// In order: the cipher scheme comes from the URI; `PRAGMA key` with the raw
+/// 256-bit key is the first statement; a read of the schema fails if the key
+/// is wrong; the connection must report the expected cipher (a plain SQLite
+/// library ignores `PRAGMA key` and would write clear text); then foreign
+/// keys and secure delete are turned on and checked.
+///
+/// Throws [DatabaseKeyRejectedException] when the key does not decrypt the
+/// file and [DatabaseEngineException] when the library cannot encrypt or a
+/// setting does not hold. The connection is closed on any failure.
+Database openEncryptedSqlite(String path, DatabaseKey key) {
+  final uri = Uri(
+    scheme: 'file',
+    path: File(path).absolute.path,
+    queryParameters: cipherParameters,
+  );
+  final Database db;
+  try {
+    db = sqlite3.open(uri.toString(), uri: true);
+  } on SqliteException catch (error) {
+    throw DatabaseEngineException('the database file cannot be opened', error);
+  }
+  try {
+    // The hexadecimal form is validated by DatabaseKey: 64 hex digits, so it
+    // cannot break out of the literal. x'...' is a raw key: no key derivation.
+    db.execute('PRAGMA key = "x\'${key.toHex()}\'"');
+    try {
+      db.select('SELECT count(*) FROM sqlite_master');
+    } on SqliteException catch (error) {
+      if (error.resultCode == _sqliteNotADatabase) {
+        throw const DatabaseKeyRejectedException(
+          'the key does not decrypt the database file',
+        );
+      }
+      rethrow;
+    }
+    _require(db, 'PRAGMA cipher', cipherParameters['cipher']!);
+    db
+      ..execute('PRAGMA foreign_keys = ON')
+      ..execute('PRAGMA secure_delete = ON');
+    _require(db, 'PRAGMA foreign_keys', 1);
+    _require(db, 'PRAGMA secure_delete', 1);
+    return db;
+  } on DatabaseOpenException {
+    db.close();
+    rethrow;
+  } on SqliteException catch (error) {
+    db.close();
+    throw DatabaseEngineException('the database could not be set up', error);
+  }
+}
+
+void _require(Database db, String pragma, Object expected) {
+  final rows = db.select(pragma);
+  final actual = rows.isEmpty ? null : rows.first.values.first;
+  if (actual != expected) {
+    throw DatabaseEngineException(
+      '$pragma is ${actual ?? 'unsupported'}, expected $expected',
+    );
+  }
+}

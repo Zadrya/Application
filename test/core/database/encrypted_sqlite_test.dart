@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart';
+import 'package:zadrya/core/database/database_exception.dart';
+import 'package:zadrya/core/database/encrypted_sqlite.dart';
+import 'package:zadrya/core/security/database_key.dart';
+
+/// The 16 bytes every unencrypted SQLite file starts with.
+final List<int> _plainHeader = ascii.encode('SQLite format 3\x00');
+
+void main() {
+  late Directory dir;
+  late String path;
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('zadrya_sqlite_');
+    path = '${dir.path}/zadrya.db';
+  });
+
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  void createWithRow(DatabaseKey key) {
+    openEncryptedSqlite(path, key)
+      ..execute('CREATE TABLE t (x INTEGER)')
+      ..execute('INSERT INTO t VALUES (42)')
+      ..close();
+  }
+
+  test('the tests run on SQLite3MultipleCiphers, not plain SQLite', () {
+    // The sqlite3 build hook (pubspec.yaml, hooks) provides the host library.
+    final db = sqlite3.openInMemory();
+    addTearDown(db.close);
+    final version = db.select('SELECT sqlite3mc_version() AS v').single['v'];
+    expect(version, startsWith('SQLite3 Multiple Ciphers'));
+  });
+
+  test('the file on disk does not start with the SQLite header', () {
+    createWithRow(DatabaseKey.generate());
+    final bytes = File(path).readAsBytesSync();
+    expect(bytes.length, greaterThan(_plainHeader.length));
+    expect(bytes.sublist(0, _plainHeader.length), isNot(_plainHeader));
+    expect(latin1.decode(bytes), isNot(contains('CREATE TABLE')));
+  });
+
+  test('reopens with the same key', () {
+    final key = DatabaseKey.generate();
+    createWithRow(key);
+    final db = openEncryptedSqlite(path, DatabaseKey.fromHex(key.toHex()));
+    addTearDown(db.close);
+    expect(db.select('SELECT x FROM t').single['x'], 42);
+  });
+
+  test('uses AES-256 (SQLCipher 4 scheme) with foreign keys and secure '
+      'delete on', () {
+    final db = openEncryptedSqlite(path, DatabaseKey.generate());
+    addTearDown(db.close);
+    expect(db.select('PRAGMA cipher').single.values.single, 'sqlcipher');
+    expect(db.select('PRAGMA legacy').single.values.single, '4');
+    expect(db.select('PRAGMA foreign_keys').single.values.single, 1);
+    expect(db.select('PRAGMA secure_delete').single.values.single, 1);
+  });
+
+  test('a wrong key fails with a typed error and leaves the file intact', () {
+    final key = DatabaseKey.generate();
+    createWithRow(key);
+    final before = File(path).readAsBytesSync();
+    expect(
+      () => openEncryptedSqlite(path, DatabaseKey.generate()),
+      throwsA(isA<DatabaseKeyRejectedException>()),
+    );
+    expect(File(path).readAsBytesSync(), before);
+    // And the right key still opens it.
+    openEncryptedSqlite(path, key).close();
+  });
+
+  test('without a key the file cannot be read', () {
+    createWithRow(DatabaseKey.generate());
+    final db = sqlite3.open(path);
+    addTearDown(db.close);
+    expect(
+      () => db.select('SELECT count(*) FROM sqlite_master'),
+      throwsA(isA<SqliteException>().having((e) => e.resultCode, 'code', 26)),
+    );
+  });
+
+  test('an unencrypted database is rejected, never adopted', () {
+    sqlite3.open(path)
+      ..execute('CREATE TABLE t (x INTEGER)')
+      ..close();
+    final before = File(path).readAsBytesSync();
+    expect(before.sublist(0, _plainHeader.length), _plainHeader);
+    expect(
+      () => openEncryptedSqlite(path, DatabaseKey.generate()),
+      throwsA(isA<DatabaseKeyRejectedException>()),
+    );
+    expect(File(path).readAsBytesSync(), before);
+  });
+
+  test('a path that cannot be opened is an engine error', () {
+    expect(
+      () => openEncryptedSqlite(
+        '${dir.path}/missing/dir/zadrya.db',
+        DatabaseKey.generate(),
+      ),
+      throwsA(isA<DatabaseEngineException>()),
+    );
+  });
+
+  test('errors never contain key material', () {
+    final key = DatabaseKey.generate();
+    createWithRow(DatabaseKey.generate());
+    try {
+      openEncryptedSqlite(path, key);
+      fail('the wrong key should have been rejected');
+    } on DatabaseOpenException catch (error) {
+      expect(error.toString(), isNot(contains(key.toHex())));
+      expect(error.toString(), startsWith('DatabaseKeyRejectedException: '));
+    }
+  });
+
+  test('every open exception has a readable description', () {
+    expect(
+      const DatabaseEngineException('setup', 'cause').toString(),
+      'DatabaseEngineException: setup (cause)',
+    );
+    expect(
+      DatabaseTooNewException(3, 1).toString(),
+      'DatabaseTooNewException: the database is at schema version 3, '
+      'this app supports up to 1',
+    );
+  });
+}
