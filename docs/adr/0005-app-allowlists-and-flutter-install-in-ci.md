@@ -39,27 +39,37 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | built_collection | 6.0.0 | BSD-3-Clause | 2015, Google Inc. |
 | built_value | 8.13.1 | BSD-3-Clause | 2015, Google Inc. |
 | clock | 1.1.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
+| code_assets | 2.2.0 | BSD-3-Clause | 2025, the Dart project authors |
 | crypto | 3.0.8 | BSD-3-Clause | 2015, the Dart project authors |
 | cupertino_ui | 1.1.7 | BSD-3-Clause | 2013 The Flutter Authors |
 | dart_style | 3.1.14 | BSD-3-Clause | 2014, the Dart project authors |
 | fake_async | 1.3.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | _fe_analyzer_shared | 111.0.0 | BSD-3-Clause | 2019, the Dart project authors |
 | flutter_riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
+| flutter_secure_storage | 11.2.0 | BSD-3-Clause | 2017 German Saprykin |
+| flutter_secure_storage_darwin | 0.4.3 | BSD-3-Clause | 2025 Julian Steenbakker |
+| flutter_secure_storage_linux | 3.0.3 | BSD-3-Clause | 2017 German Saprykin |
+| flutter_secure_storage_platform_interface | 2.1.1 | BSD-3-Clause | 2017 German Saprykin |
 | freezed_annotation | 3.1.0 | MIT | 2020 Remi Rousselet |
 | glob | 2.2.0 | BSD-3-Clause | 2014, the Dart project authors |
 | go_router | 18.1.4 | BSD-3-Clause | 2013 The Flutter Authors |
+| hooks | 2.2.0 | BSD-3-Clause | 2025, the Dart project authors |
 | http_multi_server | 3.2.3 | BSD-3-Clause | 2014, the Dart project authors |
 | io | 1.1.0 | BSD-3-Clause | 2017, the Dart project authors |
+| jni | 1.2.1 | BSD-3-Clause | 2022, the Dart project authors |
+| jni_flutter | 1.1.0 | BSD-3-Clause | 2026, the Dart project authors |
 | listen | 1.0.1 | BSD-3-Clause | 2013 The Flutter Authors |
 | matcher | 0.12.20 | BSD-3-Clause | 2014, the Dart project authors |
 | material_color_utilities | 0.13.0 | Apache-2.0 | 2021 Google LLC (in the appendix) |
 | material_ui | 1.11.1 | BSD-3-Clause | 2013 The Flutter Authors |
 | mime | 2.1.0 | BSD-3-Clause | 2015, the Dart project authors |
+| objective_c | 9.6.4 | BSD-3-Clause | 2024, the Dart project authors |
 | platform | 3.2.0 | BSD-3-Clause | 2017, the Dart project authors |
 | pool | 1.5.3 | BSD-3-Clause | 2014, the Dart project authors |
 | process | 5.0.6 | BSD-3-Clause | 2013, the Dart project authors |
 | pub_semver | 2.2.1 | BSD-3-Clause | 2014, the Dart project authors |
 | pubspec_parse | 1.7.0 | BSD-3-Clause | 2018, the Dart project authors |
+| record_use | 1.1.1 | BSD-3-Clause | 2024, the Dart project authors |
 | riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
 | riverpod_analyzer_utils | 1.0.0 | MIT | 2023 Remi Rousselet |
 | riverpod_annotation | 4.0.8 | MIT | 2020 Remi Rousselet |
@@ -73,6 +83,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | vm_service | 15.4.0 | BSD-3-Clause | 2015, the Dart project authors |
 | web | 1.1.2 | BSD-3-Clause | 2023, the Dart project authors |
 | webdriver | 3.2.0 | Apache-2.0 | 2013 Google LLC (in the appendix) |
+| win32 | 6.4.0 | BSD-3-Clause | (c) 2024, Halil Durmus |
 | yaml | 3.1.4 | MIT | 2014, the Dart project authors |
 
 Why they are GPL-3.0 compatible:
