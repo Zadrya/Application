@@ -18,7 +18,7 @@ MERGED_MANIFESTS := build/app/intermediates/merged_manifest
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check ci lint pub-get format-check analyze dependencies licenses license-pins test test-scripts test-flutter coverage \
-	integration-test integration-test-ios build-ios-integration permissions build-android-debug build-ios-simulator build-ios-release \
+	integration-test integration-test-ios permissions build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -79,9 +79,6 @@ permissions: build-android-debug ## Check the merged manifests and Info.plist ag
 
 integration-test: ## Run the integration tests on a device or emulator (DEVICE=id)
 	$(FLUTTER) test integration_test $(if $(DEVICE),-d $(DEVICE))
-
-build-ios-integration: ## Build the integration test app for the iOS simulator (macOS with Xcode)
-	$(FLUTTER) build ios --simulator --debug --target integration_test/app_test.dart
 
 integration-test-ios: ## Run the integration tests on an iOS simulator with a watchdog (macOS with Xcode, CI)
 	FLUTTER="$(FLUTTER)" tool/ios-integration-test.sh
