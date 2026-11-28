@@ -863,6 +863,28 @@ because "user-facing string literal 'A'"
 because "user-facing string literal 'B'"
 because "user-facing string literal 'C'"
 
+dir="$(l10n_source l10n-grouped-closure <<'DART'
+Widget f() => Text((() => 'Called')());
+DART
+)"
+expect "l10n: the body of a closure in grouping parentheses fails" 1 "$dir" "${l10n[@]}"
+because "user-facing string literal 'Called'"
+
+dir="$(l10n_source l10n-nested-switch <<'DART'
+Widget f(A a, B b) => Text(switch (a) {
+  A1() => switch (b) {
+    B1() => 'Inner',
+    _ => 'Other',
+  },
+  _ => 'Outer',
+});
+DART
+)"
+expect "l10n: the arm values of a nested switch expression fail" 1 "$dir" "${l10n[@]}"
+because "case.dart:3: user-facing string literal 'Inner'"
+because "case.dart:4: user-facing string literal 'Other'"
+because "case.dart:6: user-facing string literal 'Outer'"
+
 dir="$(l10n_source l10n-one-ignore-per-line <<'DART'
 final a = Text(on ? 'On' : 'Off'); // l10n-ignore: one comment covers both
 DART
@@ -909,6 +931,27 @@ final o = Text(switch (code) { 'es' => l10n.spanish, _ => l10n.english });
 final p = Text(['a', 'b'][index]);
 final q = Text(names['key'] ?? l10n.unknown);
 final r = Text(format<String>('pattern'), maxLines: (lines));
+final s = Text(fn!('argument'));
+final t = Text(() { return l10n.title; }('argument'));
+final u = Text(switch (role) {
+  String v when v == 'admin' => l10n.admin,
+  _ => l10n.user,
+});
+final v = Text(() {
+  switch (role) {
+    case 'admin':
+      return l10n.admin;
+  }
+  return l10n.user;
+}());
+Widget w(String role) {
+  switch (role) {
+    case 'admin':
+      return Text(l10n.admin);
+    default:
+      return Text(l10n.user);
+  }
+}
 DART
 )"
 expect "l10n: interpolations, digits, comments, strings and l10n-ignore pass" 0 "$dir" "${l10n[@]}"

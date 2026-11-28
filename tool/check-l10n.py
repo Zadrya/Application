@@ -30,6 +30,10 @@ Every other bracket hides its literals: a call (a date pattern in
 `DateFormat('HH:mm')`), a collection (`['a', 'b'][i]`, a map or a set) and a
 block. Errors give the line of the literal.
 
+Known limit: a literal inside an interpolation is not checked, so
+`Text('${'Hidden'}')` passes; the lexer blanks interpolations as code that
+computes the value.
+
 Generated files (lib/l10n/generated, *.g.dart, *.freezed.dart) are skipped. A
 literal that must stay (a brand name, a debug-only label) needs a trailing
 comment on the line where the literal starts, outside any string or
@@ -303,15 +307,27 @@ def previous_token_end(code, index):
 
 def is_grouping(code, index):
     """True when the ( at `index` groups an expression instead of starting
-    the arguments of a call: nothing callable (an identifier, the > of type
-    arguments, a ) or a ]) comes right before it. The > of => does not count."""
+    the arguments of a call.
+
+    It is a call when something callable comes right before it: an identifier
+    or a keyword (keywords are not told apart, so `switch (s)`, `if (x)` and
+    `await (f)` count as calls and their parentheses hide literals), the > that
+    closes type arguments (`f<T>(`), a ) or ] (`f()(`, `list[0](`), the } that
+    ends a closure body (`() {...}(`), or a postfix ! (`fn!(`). Otherwise it
+    groups: after an operator, a comma, an opening bracket, a prefix ! (`!(a)`)
+    or the arrow of `=> (...)`, whose > belongs to => and not to type
+    arguments."""
     before = previous_token_end(code, index)
     if before < 0:
         return True
     character = code[before]
     if character == ">":
         return code[previous_token_end(code, before)] == "="
-    return not (character.isalnum() or character in "_$)]")
+    if character == "!":
+        # A postfix null check follows an expression; a prefix not does not.
+        prior = previous_token_end(code, before)
+        return not (prior >= 0 and (code[prior].isalnum() or code[prior] in "_$)]!"))
+    return not (character.isalnum() or character in "_$)]}")
 
 
 def is_switch_body(code, index, matching_open):
