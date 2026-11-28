@@ -336,6 +336,46 @@ printf 'clock 1.1.3\n' >"$dir/short.lock"
 expect "license pins: a malformed pin line is an error" 2 "$dir" pins pubspec.lock licenses.yml short.lock
 expect "license pins: the app's own pins pass" 0 "$repo_dir" "$pins_check"
 
+# --- check-orientation.sh ----------------------------------------------------
+
+orientation="$tool_dir/check-orientation.sh"
+dir="$(fresh orientation)"
+launcher() { # <file> <extra activity attributes>
+  cat >"$1" <<XML
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <activity android:name=".MainActivity" $2>
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <activity android:name="plugin.OtherActivity" />
+  </application>
+</manifest>
+XML
+}
+launcher "$dir/portrait.xml" 'android:screenOrientation="portrait"'
+launcher "$dir/unlocked.xml" ''
+launcher "$dir/landscape.xml" 'android:screenOrientation="landscape"'
+python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]}, open(sys.argv[1], "wb"))' "$dir/portrait.plist"
+python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft"]}, open(sys.argv[1], "wb"))' "$dir/landscape.plist"
+python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"], "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationPortrait"]}, open(sys.argv[1], "wb"))' "$dir/ipad.plist"
+
+expect "orientation: portrait in the manifest and Info.plist passes" 0 "$dir" "$orientation" portrait.plist portrait.xml
+expect "orientation: a launcher activity without an orientation fails" 1 "$dir" "$orientation" portrait.plist portrait.xml unlocked.xml
+because "launcher activity .MainActivity has screenOrientation None"
+expect "orientation: a landscape launcher activity fails" 1 "$dir" "$orientation" portrait.plist landscape.xml
+because "screenOrientation 'landscape'"
+printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application /></manifest>\n' >"$dir/no-launcher.xml"
+expect "orientation: a manifest without a launcher activity fails" 1 "$dir" "$orientation" portrait.plist no-launcher.xml
+because "no launcher activity found"
+expect "orientation: a landscape orientation in Info.plist fails" 1 "$dir" "$orientation" landscape.plist portrait.xml
+because "must be only portrait"
+expect "orientation: an iPad orientation list in Info.plist fails" 1 "$dir" "$orientation" ipad.plist portrait.xml
+because "UISupportedInterfaceOrientations~ipad must not exist"
+expect "orientation: the app's own Info.plist passes" 0 "$dir" "$orientation" "$repo_dir/ios/Runner/Info.plist" portrait.xml
+
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
   exit 1

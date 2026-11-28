@@ -18,7 +18,7 @@ MERGED_MANIFESTS := build/app/intermediates/merged_manifest
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check ci lint pub-get format-check analyze dependencies licenses license-pins test test-scripts test-flutter coverage \
-	integration-test integration-test-ios permissions build-android-debug build-ios-simulator build-ios-release \
+	integration-test integration-test-ios permissions orientation build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -29,7 +29,7 @@ setup: ## Install the git hooks in this clone
 
 check: lint licenses test ## Fast checks, run before every commit
 
-ci: check coverage permissions authorship commitlint ## Everything CI runs on every pull request, except the builds
+ci: check coverage permissions orientation authorship commitlint ## Everything CI runs on every pull request, except the builds
 
 lint: format-check analyze dependencies ## Lint Dart, the dependency allowlist, workflows, YAML, Markdown and shell scripts
 	actionlint
@@ -76,6 +76,11 @@ permissions: build-android-debug ## Check the merged manifests and Info.plist ag
 		$(MERGED_MANIFESTS)/debug/processDebugMainManifest/AndroidManifest.xml \
 		$(MERGED_MANIFESTS)/release/processReleaseMainManifest/AndroidManifest.xml \
 		ios/Runner/Info.plist
+
+orientation: permissions ## Check portrait-only orientation in the merged manifests and Info.plist
+	tool/check-orientation.sh ios/Runner/Info.plist \
+		$(MERGED_MANIFESTS)/debug/processDebugMainManifest/AndroidManifest.xml \
+		$(MERGED_MANIFESTS)/release/processReleaseMainManifest/AndroidManifest.xml
 
 integration-test: ## Run the integration tests on a device or emulator (DEVICE=id)
 	$(FLUTTER) test integration_test $(if $(DEVICE),-d $(DEVICE))
