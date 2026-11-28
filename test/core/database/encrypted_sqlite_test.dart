@@ -110,6 +110,32 @@ void main() {
     );
   });
 
+  test('a failing key statement never passes the key on', () {
+    final key = DatabaseKey.generate();
+    late _FailingKeyDatabase opened;
+    try {
+      openEncryptedSqlite(
+        path,
+        key,
+        open: (uri) =>
+            opened = _FailingKeyDatabase(sqlite3.open(uri, uri: true)),
+      );
+      fail('the failing key statement should have been reported');
+    } on DatabaseEngineException catch (error) {
+      expect(error.message, 'the key could not be set');
+      expect(error.cause, isNull);
+      expect(error.message, isNot(contains(key.toHex())));
+      expect(error.toString(), isNot(contains(key.toHex())));
+      expect(error.toString(), isNot(contains('PRAGMA key')));
+    }
+    expect(
+      opened.failedStatement,
+      contains(key.toHex()),
+      reason: 'the injected failure carried the key, as SQLite would',
+    );
+    expect(opened.closed, isTrue);
+  });
+
   test('errors never contain key material', () {
     final key = DatabaseKey.generate();
     createWithRow(DatabaseKey.generate());
@@ -133,4 +159,36 @@ void main() {
       'this app supports up to 1',
     );
   });
+}
+
+/// A connection whose `PRAGMA key` fails with an error that carries the
+/// statement, as a real SqliteException does.
+final class _FailingKeyDatabase implements Database {
+  new(this._inner);
+
+  final Database _inner;
+  String? failedStatement;
+  bool closed = false;
+
+  @override
+  void execute(String sql, [List<Object?> parameters = const []]) {
+    if (sql.startsWith('PRAGMA key')) {
+      failedStatement = sql;
+      throw SqliteException(
+        extendedResultCode: 1,
+        message: 'injected failure',
+        causingStatement: sql,
+      );
+    }
+    _inner.execute(sql, parameters);
+  }
+
+  @override
+  void close() {
+    closed = true;
+    _inner.close();
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
