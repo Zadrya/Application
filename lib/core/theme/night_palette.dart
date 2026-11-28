@@ -31,7 +31,8 @@ abstract final class NightPalette {
   static const gold = Color(0xFFD4A84A);
 
   /// Blue accent. As text it reaches AA only on [night] and [surface1], so the
-  /// themes use it for fills and graphics, never for text on surfaces.
+  /// themes use it for fills and graphics (3.53:1 or more on every dark
+  /// surface), never for text on surfaces.
   static const blue = Color(0xFF4C7DFF);
 
   // Spec values: light palette.
@@ -42,8 +43,10 @@ abstract final class NightPalette {
   /// Ink (text) on the light palette.
   static const ink = Color(0xFF1A1A2E);
 
-  /// Ochre accent. It reaches 3.5:1 on [dawn]: enough for graphics and large
-  /// shapes (WCAG 1.4.11), not for text, so text uses [ochreText].
+  /// Ochre accent, for graphics and large shapes only (WCAG 1.4.11, 3:1), never
+  /// for text, which uses [ochreText]. It reaches 3:1 on [dawn], [dawnBright],
+  /// [dawnLow] and [dawnContainer] (3.10:1 to 3.78:1), but not on [dawnHigh]
+  /// or [dawnHighest] (2.90:1 and 2.72:1), so it is never drawn on those.
   static const ochre = Color(0xFFA8742A);
 
   // Derived values: dark palette.

@@ -175,11 +175,40 @@ void main() {
     });
   }
 
-  test('the spec ochre reaches 3:1 on the light background, for graphics', () {
-    expect(
-      contrast(NightPalette.ochre, NightPalette.dawn),
-      greaterThanOrEqualTo(graphicsMinimum),
-    );
+  test(
+    'the spec ochre reaches 3:1 on the light surfaces it may be drawn on',
+    () {
+      const light = AppTheme.lightScheme;
+      expectPairs([
+        for (final (name, background) in [
+          ('surface', light.surface),
+          ('surfaceBright', light.surfaceBright),
+          ('surfaceContainerLowest', light.surfaceContainerLowest),
+          ('surfaceContainerLow', light.surfaceContainerLow),
+          ('surfaceContainer', light.surfaceContainer),
+        ])
+          (
+            name: 'ochre on $name',
+            foreground: NightPalette.ochre,
+            background: background,
+          ),
+      ], graphicsMinimum);
+    },
+  );
+
+  test('the spec ochre stays off the darkest light surfaces', () {
+    // Documents why NightPalette.ochre excludes them: 2.90:1 and 2.72:1.
+    const light = AppTheme.lightScheme;
+    for (final background in [
+      light.surfaceContainerHigh,
+      light.surfaceContainerHighest,
+      light.surfaceDim,
+    ]) {
+      expect(
+        contrast(NightPalette.ochre, background),
+        lessThan(graphicsMinimum),
+      );
+    }
   });
 
   test('the gold accent reaches 3:1 on every dark surface', () {
