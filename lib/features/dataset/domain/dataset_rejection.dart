@@ -65,6 +65,13 @@ final class DatasetFormatException extends DatasetRejectedException {
   const new(super.message);
 }
 
+/// The downloaded dataset that `dataset_state` names is not on disk, or is
+/// incomplete.
+final class StoredDatasetMissingException extends DatasetRejectedException {
+  /// Creates the exception.
+  const new(super.message);
+}
+
 /// The SHA-256 the manifest states is not the SHA-256 of the dataset bytes,
 /// or a stored dataset no longer has the hash it was installed with.
 final class HashMismatchException extends DatasetRejectedException {

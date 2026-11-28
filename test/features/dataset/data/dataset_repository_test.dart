@@ -1,0 +1,320 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/features/dataset/data/dataset_file_store.dart';
+import 'package:zadrya/features/dataset/data/dataset_repository.dart';
+import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
+import 'package:zadrya/features/dataset/domain/pinned_keys.dart';
+import 'package:zadrya/features/dataset/domain/release_verifier.dart';
+import 'package:zadrya/features/dataset/domain/semantic_version.dart';
+import 'package:zadrya/features/dataset/domain/signature.dart';
+
+import '../domain/release_builder.dart';
+import '../domain/signing_helpers.dart';
+
+void main() {
+  final schemas = vendoredSchemas();
+  final realBundled = File('assets/dataset/substances.json').readAsBytesSync();
+  late AppDatabase db;
+  late Directory temp;
+  late DatasetFileStore store;
+  late TestSigner signer;
+  var now = DateTime.utc(2026, 11, 28, 12);
+
+  setUpAll(() async => signer = await TestSigner.generate('current'));
+
+  setUp(() {
+    db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw.execute('PRAGMA foreign_keys = ON'),
+      ),
+    );
+    temp = Directory.systemTemp.createTempSync('dataset_repository');
+    store = DatasetFileStore(Directory('${temp.path}/dataset'));
+    now = DateTime.utc(2026, 11, 28, 12);
+  });
+
+  tearDown(() async {
+    await db.close();
+    temp.deleteSync(recursive: true);
+  });
+
+  DatasetRepository repository({
+    Uint8List? bundled,
+    List<PinnedKey>? keys,
+    String appVersion = '0.1.0',
+  }) => DatasetRepository(
+    database: db,
+    store: store,
+    bundledBytes: () async => bundled ?? realBundled,
+    schemas: schemas,
+    pinnedKeys: keys ?? [signer.pinned],
+    appVersion: SemanticVersion.parse(appVersion),
+    clock: () => now,
+  );
+
+  Uint8List dataset(String version) =>
+      encode(minimalDataset(datasetVersion: version));
+
+  Future<ReleaseFiles> release(String version) =>
+      signedRelease(signer, dataset(version));
+
+  List<String> stored() => store.root.existsSync()
+      ? store.root.listSync().map((e) => e.path.split('/').last).toList()
+      : <String>[];
+
+  group('at start', () {
+    test('records the bundled dataset on the first start', () async {
+      final active = await repository().loadActive();
+      expect(active.source, DatasetSource.bundled);
+      expect(active.fallbackReason, isNull);
+      expect(active.loaded.dataset.datasetVersion.toString(), '1.0.0');
+      final row = (await repository().state())!;
+      expect(row.source, 'bundled');
+      expect(row.activeVersion, '1.0.0');
+      expect(row.schemaVersion, '1.0.0');
+      expect(row.sha256, sha256Hex(realBundled));
+      expect(row.installedAt, now.millisecondsSinceEpoch);
+      expect(row.lastCheckAt, isNull);
+    });
+
+    test('is idempotent', () async {
+      await repository().loadActive();
+      final first = await repository().state();
+      now = now.add(const Duration(days: 1));
+      await repository().loadActive();
+      expect(await repository().state(), first);
+    });
+
+    test('records a new bundled dataset after an app update', () async {
+      await repository().loadActive();
+      now = now.add(const Duration(days: 1));
+      await repository(bundled: dataset('1.1.0')).loadActive();
+      final row = (await repository().state())!;
+      expect(row.activeVersion, '1.1.0');
+      expect(row.installedAt, now.millisecondsSinceEpoch);
+    });
+
+    test('a valid download wins', () async {
+      final repo = repository();
+      await repo.loadActive();
+      await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+      final active = await repository().loadActive();
+      expect(active.source, DatasetSource.downloaded);
+      expect(active.fallbackReason, isNull);
+      expect(active.loaded.dataset.datasetVersion.toString(), '1.0.1');
+      expect(active.loaded.verifiedBy, signer.pinned);
+    });
+
+    Future<void> installThen(void Function(String sha) damage) async {
+      final repo = repository();
+      await repo.loadActive();
+      final installed = await repo.install(
+        await release('1.0.1'),
+        tag: 'dataset-v1.0.1',
+      );
+      damage(installed.loaded.sha256);
+    }
+
+    Future<void> expectFallback<T extends DatasetRejectedException>({
+      DatasetRepository? repo,
+    }) async {
+      final active = await (repo ?? repository()).loadActive();
+      expect(active.source, DatasetSource.bundled);
+      expect(active.fallbackReason, isA<T>());
+      expect(active.loaded.dataset.datasetVersion.toString(), '1.0.0');
+      final row = (await repository().state())!;
+      expect(row.source, 'bundled');
+      expect(row.sha256, sha256Hex(realBundled));
+      expect(stored(), isEmpty);
+    }
+
+    test('a corrupt download falls back to the bundled dataset', () async {
+      await installThen((sha) {
+        final file = File('${store.root.path}/$sha/substances.json');
+        final bytes = file.readAsBytesSync()..[5] ^= 0x01;
+        file.writeAsBytesSync(bytes);
+      });
+      await expectFallback<HashMismatchException>();
+    });
+
+    test('a download whose signature changed falls back', () async {
+      await installThen((sha) {
+        File('${store.root.path}/$sha/substances.json.sig')
+            .writeAsStringSync('${'A' * 86}==\n');
+      });
+      await expectFallback<SignatureMismatchException>();
+    });
+
+    test('a download whose manifest changed falls back', () async {
+      await installThen((sha) {
+        File('${store.root.path}/$sha/manifest.json').writeAsStringSync('{');
+      });
+      await expectFallback<ManifestFormatException>();
+    });
+
+    test('a missing download falls back', () async {
+      await installThen((sha) {
+        Directory('${store.root.path}/$sha').deleteSync(recursive: true);
+      });
+      await expectFallback<StoredDatasetMissingException>();
+    });
+
+    test('a download signed by a key no longer pinned falls back', () async {
+      await installThen((_) {});
+      final next = await TestSigner.generate('next');
+      await expectFallback<SignatureMismatchException>(
+        repo: repository(keys: [next.pinned]),
+      );
+    });
+
+    test('a download older than a newer bundled dataset falls back', () async {
+      await installThen((_) {});
+      final active = await repository(bundled: dataset('2.0.0')).loadActive();
+      expect(active.source, DatasetSource.bundled);
+      expect(active.fallbackReason, isA<DatasetDowngradeException>());
+      expect((await repository().state())!.activeVersion, '2.0.0');
+    });
+
+    test('a bundled dataset that fails is an error, not a fallback', () async {
+      await expectLater(
+        repository(bundled: encode({'schemaVersion': '1.0.0'})).loadActive(),
+        throwsA(isA<SchemaViolationException>()),
+      );
+      expect(await repository().state(), isNull);
+    });
+  });
+
+  group('install', () {
+    test('writes the release, then records it', () async {
+      final repo = repository();
+      await repo.loadActive();
+      now = now.add(const Duration(hours: 1));
+      final installed = await repo.install(
+        await release('1.0.1'),
+        tag: 'dataset-v1.0.1',
+      );
+      final row = (await repo.state())!;
+      expect(row.source, 'downloaded');
+      expect(row.activeVersion, '1.0.1');
+      expect(row.sha256, installed.loaded.sha256);
+      expect(row.installedAt, now.millisecondsSinceEpoch);
+      expect(stored(), [installed.loaded.sha256]);
+    });
+
+    test('a second release replaces the first on disk', () async {
+      final repo = repository();
+      await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+      final second = await repo.install(
+        await release('1.0.2'),
+        tag: 'dataset-v1.0.2',
+      );
+      expect(stored(), [second.loaded.sha256]);
+    });
+
+    Future<void> expectRefused<T extends Exception>(
+      Future<Object?> Function(DatasetRepository repo) action, {
+      DatasetRepository? repo,
+    }) async {
+      final r = repo ?? repository();
+      await r.loadActive();
+      final before = await r.state();
+      await expectLater(action(r), throwsA(isA<T>()));
+      expect(await r.state(), before);
+      expect(stored(), isEmpty);
+    }
+
+    test('refuses every release with the production key list', () async {
+      await expectRefused<NoPinnedKeysException>(
+        repo: repository(keys: productionPinnedKeys),
+        (repo) async =>
+            await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1'),
+      );
+    });
+
+    test('refuses an invalid signature and leaves everything', () async {
+      final other = await TestSigner.generate('other');
+      await expectRefused<SignatureMismatchException>(
+        (repo) async => await repo.install(
+          await signedRelease(other, dataset('1.0.1')),
+          tag: 'dataset-v1.0.1',
+        ),
+      );
+    });
+
+    test('refuses a release older than the active one', () async {
+      final repo = repository();
+      await repo.install(await release('1.0.2'), tag: 'dataset-v1.0.2');
+      final before = await repo.state();
+      await expectLater(
+        repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1'),
+        throwsA(isA<DatasetDowngradeException>()),
+      );
+      expect(await repo.state(), before);
+      expect(stored(), [before!.sha256]);
+    });
+
+    test('refuses a release older than the bundled one', () async {
+      await expectRefused<DatasetDowngradeException>(
+        (repo) async =>
+            await repo.install(await release('0.9.0'), tag: 'dataset-v0.9.0'),
+      );
+    });
+
+    test('refuses a too-new minimum app version', () async {
+      await expectRefused<AppTooOldException>(
+        (repo) async => await repo.install(
+          await signedRelease(signer, dataset('1.0.1'), minAppVersion: '9.0.0'),
+          tag: 'dataset-v1.0.1',
+        ),
+      );
+    });
+
+    test('refuses a tag that names another version', () async {
+      await expectRefused<ReleaseTagMismatchException>(
+        (repo) async =>
+            await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.2'),
+      );
+    });
+
+    test('keeps the last check time', () async {
+      final repo = repository();
+      await repo.loadActive();
+      await db
+          .update(db.datasetStates)
+          .write(const DatasetStatesCompanion(lastCheckAt: Value(42)));
+      await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+      expect((await repo.state())!.lastCheckAt, 42);
+      await repo.restoreBundled();
+      expect((await repo.state())!.lastCheckAt, 42);
+    });
+  });
+
+  group('restoreBundled', () {
+    test('makes the bundled dataset active and deletes downloads', () async {
+      final repo = repository();
+      await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+      final active = await repo.restoreBundled();
+      expect(active.source, DatasetSource.bundled);
+      final row = (await repo.state())!;
+      expect(row.source, 'bundled');
+      expect(row.activeVersion, '1.0.0');
+      expect(stored(), isEmpty);
+      expect((await repository().loadActive()).source, DatasetSource.bundled);
+    });
+
+    test('allows an older release to be installed afterwards', () async {
+      final repo = repository();
+      await repo.install(await release('1.0.2'), tag: 'dataset-v1.0.2');
+      await repo.restoreBundled();
+      await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+      expect((await repo.state())!.activeVersion, '1.0.1');
+    });
+  });
+}
