@@ -1,4 +1,4 @@
-# 8. Night theme tokens: derived colors and contrast
+# 7. Night theme tokens: derived colors and contrast
 
 - Status: accepted
 - Date: 2026-11-28
