@@ -41,11 +41,31 @@ final class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    // Drift runs onCreate and onUpgrade outside a transaction and writes
+    // user_version only after them, so a crash in the middle would leave a
+    // half-built schema at version 0 that the next start cannot create again
+    // (the generated CREATE INDEX statements have no IF NOT EXISTS). Each runs
+    // in one transaction instead (DDL is transactional in SQLite), which also
+    // sets user_version, so the schema and its version land together or not
+    // at all. Creating is also tolerant of objects a crash before this fix
+    // may have left: tables use IF NOT EXISTS, and an index of the same name
+    // is dropped (an index holds no data) and created again.
+    onCreate: (m) => transaction(() async {
+      for (final entity in allSchemaEntities) {
+        if (entity is Index) {
+          await customStatement('DROP INDEX IF EXISTS "${entity.entityName}"');
+        }
+        await m.create(entity);
+      }
+      await _setUserVersion(currentSchemaVersion);
+    }),
     onUpgrade: (m, from, to) async {
       // A file from a newer app is never "migrated" down: refuse it.
       if (from > to) throw DatabaseTooNewException(from, to);
-      await stepByStep()(m, from, to);
+      await transaction(() async {
+        await stepByStep()(m, from, to);
+        await _setUserVersion(to);
+      });
     },
 
     beforeOpen: (details) async {
@@ -62,4 +82,9 @@ final class AppDatabase extends _$AppDatabase {
   /// not at all (docs/SPEC.md, "Non-functional requirements": Reliability).
   /// Repositories wrap every write in it.
   Future<T> write<T>(Future<T> Function() action) => transaction(action);
+
+  /// Writes [version] to `user_version` inside the migration's transaction.
+  /// Drift writes it again after the migration; both are the same value.
+  Future<void> _setUserVersion(int version) =>
+      customStatement('PRAGMA user_version = $version');
 }
