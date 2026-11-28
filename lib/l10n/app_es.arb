@@ -24,7 +24,7 @@
   "setupFailureBackup": "Zadrya no ha podido excluir sus datos de las copias de seguridad en la nube, así que se ha detenido antes de guardar nada. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo.",
   "setupFailureDatabaseUnreadable": "Tu diario no se puede descifrar con la clave de este dispositivo. Zadrya no lo ha modificado ni borrado.",
   "setupFailureDatabaseNewer": "Tu diario se guardó con una versión más reciente de Zadrya. Actualiza la app para abrirlo. No se ha cambiado nada.",
-  "setupFailureDataset": "Los datos de sustancias que incluye esta versión de Zadrya están dañados. Actualiza o reinstala la app.",
+  "setupFailureDataset": "Los datos de sustancias que incluye esta versión de Zadrya están dañados. Actualiza la app.",
   "setupFailureStorage": "Zadrya no ha podido leer o escribir sus archivos. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo.",
   "choiceTitle": "¿Cómo quieres empezar?",
   "importFromJournal": "Importar desde PsychonautWiki Journal",

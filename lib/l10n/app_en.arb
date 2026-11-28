@@ -102,9 +102,9 @@
   "@setupFailureDatabaseNewer": {
     "description": "Error shown when the journal was written by a newer version of the app."
   },
-  "setupFailureDataset": "The substance data that comes with this version of Zadrya is damaged. Update or reinstall the app.",
+  "setupFailureDataset": "The substance data that comes with this version of Zadrya is damaged. Update the app.",
   "@setupFailureDataset": {
-    "description": "Error shown when the dataset bundled with the app does not validate."
+    "description": "Error shown when the dataset bundled with the app does not validate. Never suggest reinstalling: on Android an uninstall deletes the journal."
   },
   "setupFailureStorage": "Zadrya could not read or write its files. Check that your device has free space and try again.",
   "@setupFailureStorage": {

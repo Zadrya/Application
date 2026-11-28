@@ -106,7 +106,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupFailureDataset =>
-      'The substance data that comes with this version of Zadrya is damaged. Update or reinstall the app.';
+      'The substance data that comes with this version of Zadrya is damaged. Update the app.';
 
   @override
   String get setupFailureStorage =>

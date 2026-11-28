@@ -244,10 +244,10 @@ abstract class AppLocalizations {
   /// **'Your journal was saved by a newer version of Zadrya. Update the app to open it. Nothing has been changed.'**
   String get setupFailureDatabaseNewer;
 
-  /// Error shown when the dataset bundled with the app does not validate.
+  /// Error shown when the dataset bundled with the app does not validate. Never suggest reinstalling: on Android an uninstall deletes the journal.
   ///
   /// In en, this message translates to:
-  /// **'The substance data that comes with this version of Zadrya is damaged. Update or reinstall the app.'**
+  /// **'The substance data that comes with this version of Zadrya is damaged. Update the app.'**
   String get setupFailureDataset;
 
   /// Error shown when a file or database operation fails.
