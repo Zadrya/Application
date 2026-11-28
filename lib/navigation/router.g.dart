@@ -8,20 +8,38 @@ part of 'router.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The app's router: the typed routes of [AppShellRoute], starting on the
-/// Journal tab. Kept alive for the whole app, disposed with its container.
+/// The app's router: the typed routes of [AppShellRoute] and the first-launch
+/// routes, starting on the Journal tab once the launch is ready. Kept alive
+/// for the whole app, disposed with its container.
+///
+/// Until [launchControllerProvider] is [LaunchReady], every location is
+/// redirected to the screen of the launch state, so no tab can be reached
+/// before the key, the database and the onboarding are done (ADR 0013). The
+/// router is built once; the state reaches it through `refreshListenable`.
 
 @ProviderFor(router)
 final routerProvider = RouterProvider._();
 
-/// The app's router: the typed routes of [AppShellRoute], starting on the
-/// Journal tab. Kept alive for the whole app, disposed with its container.
+/// The app's router: the typed routes of [AppShellRoute] and the first-launch
+/// routes, starting on the Journal tab once the launch is ready. Kept alive
+/// for the whole app, disposed with its container.
+///
+/// Until [launchControllerProvider] is [LaunchReady], every location is
+/// redirected to the screen of the launch state, so no tab can be reached
+/// before the key, the database and the onboarding are done (ADR 0013). The
+/// router is built once; the state reaches it through `refreshListenable`.
 
 final class RouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
     with $Provider<GoRouter> {
-  /// The app's router: the typed routes of [AppShellRoute], starting on the
-  /// Journal tab. Kept alive for the whole app, disposed with its container.
+  /// The app's router: the typed routes of [AppShellRoute] and the first-launch
+  /// routes, starting on the Journal tab once the launch is ready. Kept alive
+  /// for the whole app, disposed with its container.
+  ///
+  /// Until [launchControllerProvider] is [LaunchReady], every location is
+  /// redirected to the screen of the launch state, so no tab can be reached
+  /// before the key, the database and the onboarding are done (ADR 0013). The
+  /// router is built once; the state reaches it through `refreshListenable`.
   RouterProvider._()
     : super(
         from: null,
@@ -55,4 +73,4 @@ final class RouterProvider
   }
 }
 
-String _$routerHash() => r'570f0e12e736925482610f043949b895dcdb43e2';
+String _$routerHash() => r'de2a0ec0c8a2a687b1e502a519cf53d1a965335e';
