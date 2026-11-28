@@ -111,6 +111,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No ingestions} =1{1 ingestion} other{{count} ingestions}}'**
   String ingestionCount(int count);
+
+  /// Name of the Journal tab and title of its screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get journalTab;
+
+  /// Name of the Substances tab and title of its screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Substances'**
+  String get substancesTab;
+
+  /// Name of the Stats tab and title of its screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get statsTab;
+
+  /// Name of the Guides tab and title of its screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Guides'**
+  String get guidesTab;
+
+  /// Name of the Settings tab and title of its screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTab;
+
+  /// Screen reader label of the bottom navigation bar that holds the five tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Main sections'**
+  String get mainNavigationLabel;
+
+  /// Body of a tab whose features are not built yet.
+  ///
+  /// In en, this message translates to:
+  /// **'This section is coming in a later version.'**
+  String get placeholderMessage;
 }
 
 class _AppLocalizationsDelegate
