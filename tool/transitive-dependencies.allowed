@@ -89,7 +89,6 @@ listen
 logging                       # app: from go_router
 matcher
 material_color_utilities
-meta
 mime                          # build: code generation
 native_toolchain_c            # hook: sqlite3 build hook, runs at build time, not in the app
 objective_c                   # app: from flutter_secure_storage (from path_provider_foundation)
