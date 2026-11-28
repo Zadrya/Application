@@ -6,11 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/features/substances/presentation/substances_screen.dart';
 import 'package:zadrya/navigation/router.dart';
 
+import '../features/onboarding/fake_initialization_ports.dart';
 import '../pump_app.dart';
 
 /// The tabs in order: English label, Spanish label, path, root screen.
@@ -226,7 +228,13 @@ void main() {
   }
 
   test('the router is disposed with its ProviderScope', () {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        initializationPortsProvider.overrideWithValue(
+          FakeInitializationPorts(FakeDevice.onboarded()),
+        ),
+      ],
+    );
     final router = container.read(routerProvider);
 
     container.dispose();

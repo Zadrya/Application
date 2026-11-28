@@ -4,12 +4,52 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
+import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
+import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
+import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/features/substances/presentation/substances_screen.dart';
 import 'package:zadrya/navigation/app_shell.dart';
 
 part 'routes.g.dart';
+
+/// The start-up check, the initialization and their failures (UC-01). The
+/// router shows it until the launch state says otherwise (ADR 0013).
+@TypedGoRoute<SetupRoute>(path: '/setup')
+class SetupRoute extends GoRouteData with $SetupRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const SetupScreen();
+  }
+}
+
+/// The welcome screen of the first launch.
+@TypedGoRoute<WelcomeRoute>(path: '/welcome')
+class WelcomeRoute extends GoRouteData with $WelcomeRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const WelcomeScreen();
+  }
+}
+
+/// The choice between importing and starting fresh.
+@TypedGoRoute<ChoiceRoute>(path: '/start')
+class ChoiceRoute extends GoRouteData with $ChoiceRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const ChoiceScreen();
+  }
+}
 
 /// The five tabs (docs/SPEC.md, "MVP functional scope"), each a branch with
 /// its own navigator, so every tab keeps its stack and state while another
