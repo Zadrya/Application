@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/database/database_exception.dart';
+import 'package:zadrya/core/database/database_opener.dart';
+import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/security/database_key_manager.dart';
+import 'package:zadrya/core/security/key_store.dart';
+import 'package:zadrya/features/dataset/data/dataset_assets.dart';
+import 'package:zadrya/features/dataset/data/dataset_repository.dart';
+import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
+import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+
+/// The `setting` key that records a completed onboarding; its value is the
+/// JSON `true`.
+const onboardingCompletedSetting = 'onboarding.completed';
+
+/// The private directories of the app, both excluded from cloud backups
+/// (ADR 0012).
+final class AppDirectories {
+  /// Creates the set.
+  const new({required this.database, required this.dataset});
+
+  /// Holds the encrypted database (and SQLite's temporary files next to it).
+  final Directory database;
+
+  /// Holds the downloaded datasets.
+  final Directory dataset;
+
+  /// The database file.
+  File get databaseFile => File('${database.path}/$databaseFileName');
+
+  /// The name of the database file.
+  static const databaseFileName = 'zadrya.db';
+}
+
+/// The app's directories: `database/` and `dataset/` in Application Support.
+Future<AppDirectories> appDirectories() async {
+  final support = await getApplicationSupportDirectory();
+  return AppDirectories(
+    database: Directory('${support.path}/database'),
+    dataset: await downloadedDatasetDirectory(),
+  );
+}
+
+/// The [InitializationPorts] of the app: the key in the platform key store,
+/// the backup exclusion channel, the encrypted database in Application
+/// Support and the bundled dataset (ADR 0013).
+///
+/// Every platform error becomes an [InitializationFailure]. After a
+/// successful initialization [database] is open; [close] closes it.
+final class PlatformInitializationPorts implements InitializationPorts {
+  /// Creates the ports. The defaults are the app's; tests replace them.
+  new({
+    required this._keys,
+    required this._backup,
+    Future<AppDirectories> Function()? directories,
+    Future<DatasetRepository> Function(AppDatabase database, Directory dir)?
+    datasetRepository,
+    this._inBackground = true,
+  }) : _directories = directories ?? appDirectories,
+       _datasetRepository = datasetRepository ?? _productionRepository;
+
+  final DatabaseKeyManager _keys;
+  final BackupExclusion _backup;
+  final Future<AppDirectories> Function() _directories;
+  final Future<DatasetRepository> Function(AppDatabase, Directory)
+  _datasetRepository;
+  final bool _inBackground;
+
+  AppDirectories? _resolved;
+  AppDatabase? _database;
+  DatasetRepository? _repository;
+
+  /// The open database, after [openDatabase] succeeded.
+  AppDatabase? get database => _database;
+
+  /// Why a downloaded dataset was set aside at this start, if it was; the
+  /// dataset screens tell the user (UC-13).
+  DatasetRejectedException? fallbackReason;
+
+  static Future<DatasetRepository> _productionRepository(
+    AppDatabase database,
+    Directory dir,
+  ) => createDatasetRepository(database, directory: () async => dir);
+
+  Future<AppDirectories> _dirs() async {
+    final cached = _resolved;
+    if (cached != null) return cached;
+    try {
+      return _resolved = await _directories();
+    } on Exception catch (error) {
+      // path_provider reports a missing directory with a platform or file
+      // system exception.
+      throw StorageFailed('the app directories are unavailable: $error');
+    }
+  }
+
+  @override
+  Future<bool> hasStoredKey() async {
+    try {
+      await _keys.readKey();
+      return true;
+    } on DatabaseKeyMissingException {
+      return false;
+    } on KeyStoreException catch (error) {
+      throw KeyStoreUnavailable(error.message);
+    }
+  }
+
+  @override
+  Future<bool> databaseExists() async {
+    final file = (await _dirs()).databaseFile;
+    try {
+      return file.existsSync();
+    } on FileSystemException catch (error) {
+      throw StorageFailed('the database file cannot be checked: $error');
+    }
+  }
+
+  @override
+  Future<void> createKey() async {
+    try {
+      await _keys.createKey();
+    } on KeyStoreException catch (error) {
+      throw KeyStoreUnavailable(error.message);
+    }
+  }
+
+  @override
+  Future<void> verifyStoredKey() async {
+    try {
+      // readKey parses the stored value, so a corrupted key fails here, and
+      // opening the database then proves it decrypts the file.
+      await _keys.readKey();
+    } on KeyStoreException catch (error) {
+      throw KeyStoreUnavailable(error.message);
+    }
+  }
+
+  @override
+  Future<void> excludeFromBackup() async {
+    final dirs = await _dirs();
+    for (final directory in [dirs.database, dirs.dataset]) {
+      try {
+        await _backup.ensureExcluded(directory);
+      } on BackupExclusionException catch (error) {
+        throw BackupExclusionFailed(
+          '${error.failure.name}: ${error.path}'
+          '${error.details == null ? '' : ' (${error.details})'}',
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> openDatabase() async {
+    if (_database != null) return;
+    final file = (await _dirs()).databaseFile;
+    try {
+      _database = await openAppDatabase(
+        file: file,
+        keys: _keys,
+        inBackground: _inBackground,
+      );
+    } on KeyStoreException catch (error) {
+      throw KeyStoreUnavailable(error.message);
+    } on DatabaseKeyRejectedException catch (error) {
+      throw DatabaseUnreadable(error.message);
+    } on DatabaseTooNewException catch (error) {
+      throw DatabaseFromNewerApp(error.message);
+    } on DatabaseEngineException catch (error) {
+      throw StorageFailed(error.message);
+    } on Exception catch (error) {
+      throw StorageFailed('the database could not be opened: $error');
+    }
+  }
+
+  @override
+  Future<void> loadBundledDataset() async {
+    try {
+      await (await _repositoryOrCreate()).bundled();
+    } on InitializationFailure {
+      rethrow;
+    } on Exception catch (error) {
+      throw BundledDatasetInvalid('$error');
+    }
+  }
+
+  @override
+  Future<void> recordDatasetState() async {
+    try {
+      final active = await (await _repositoryOrCreate()).loadActive();
+      fallbackReason = active.fallbackReason;
+    } on InitializationFailure {
+      rethrow;
+    } on DatasetRejectedException catch (error) {
+      throw BundledDatasetInvalid('$error');
+    } on Exception catch (error) {
+      throw StorageFailed('dataset_state could not be recorded: $error');
+    }
+  }
+
+  @override
+  Future<bool> isOnboardingDone() async {
+    final db = _openDatabase();
+    try {
+      final row =
+          await (db.select(db.settings)
+                ..where((s) => s.key.equals(onboardingCompletedSetting)))
+              .getSingleOrNull();
+      // Anything but the exact value written below shows the onboarding
+      // again, which is the safe side.
+      return row?.value == 'true';
+    } on Exception catch (error) {
+      throw StorageFailed('the onboarding setting could not be read: $error');
+    }
+  }
+
+  @override
+  Future<void> markOnboardingDone() async {
+    final db = _openDatabase();
+    try {
+      await db.write(
+        () => db
+            .into(db.settings)
+            .insertOnConflictUpdate(
+              SettingsCompanion.insert(
+                key: onboardingCompletedSetting,
+                value: 'true',
+              ),
+            ),
+      );
+    } on Exception catch (error) {
+      throw StorageFailed('the onboarding setting could not be saved: $error');
+    }
+  }
+
+  /// Closes the database, if it is open.
+  Future<void> close() async {
+    final db = _database;
+    _database = null;
+    _repository = null;
+    await db?.close();
+  }
+
+  AppDatabase _openDatabase() {
+    final db = _database;
+    if (db == null) throw StateError('the database is not open');
+    return db;
+  }
+
+  Future<DatasetRepository> _repositoryOrCreate() async {
+    final cached = _repository;
+    if (cached != null) return cached;
+    final db = _openDatabase();
+    final dir = (await _dirs()).dataset;
+    return _repository = await _datasetRepository(db, dir);
+  }
+}

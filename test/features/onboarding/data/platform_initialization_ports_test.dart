@@ -1,0 +1,446 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/database/encrypted_sqlite.dart';
+import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/security/database_key.dart';
+import 'package:zadrya/core/security/database_key_manager.dart';
+import 'package:zadrya/features/dataset/data/dataset_assets.dart';
+import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
+import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+
+import '../../../core/security/fake_key_store.dart';
+import '../fake_initialization_ports.dart' show PortOp, SimulatedCrash;
+
+/// Serves the files of the working tree under their asset keys, and
+/// [replacements] instead of some of them.
+final class _DiskBundle extends CachingAssetBundle {
+  new([this.replacements = const {}]);
+
+  final Map<String, List<int>> replacements;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final replacement = replacements[key];
+    return ByteData.sublistView(
+      Uint8List.fromList(replacement ?? File(key).readAsBytesSync()),
+    );
+  }
+}
+
+/// A [FakeBackupExclusion] that also creates the directory, as both real
+/// implementations do (ADR 0012).
+final class _CreatingBackupExclusion extends FakeBackupExclusion {
+  @override
+  Future<void> ensureExcluded(Directory directory) async {
+    await super.ensureExcluded(directory);
+    directory.createSync(recursive: true);
+  }
+}
+
+/// The real ports of one run of the app, killed after [crashAfter].
+final class _CrashingPorts implements InitializationPorts {
+  new(this.inner, this.crashAfter);
+
+  final PlatformInitializationPorts inner;
+  final PortOp crashAfter;
+
+  Future<T> _run<T>(PortOp op, Future<T> Function() action) async {
+    final result = await action();
+    if (op == crashAfter) throw SimulatedCrash(op);
+    return result;
+  }
+
+  @override
+  Future<bool> hasStoredKey() => _run(PortOp.hasStoredKey, inner.hasStoredKey);
+  @override
+  Future<bool> databaseExists() =>
+      _run(PortOp.databaseExists, inner.databaseExists);
+  @override
+  Future<void> createKey() => _run(PortOp.createKey, inner.createKey);
+  @override
+  Future<void> verifyStoredKey() =>
+      _run(PortOp.verifyStoredKey, inner.verifyStoredKey);
+  @override
+  Future<void> excludeFromBackup() =>
+      _run(PortOp.excludeFromBackup, inner.excludeFromBackup);
+  @override
+  Future<void> openDatabase() => _run(PortOp.openDatabase, inner.openDatabase);
+  @override
+  Future<void> loadBundledDataset() =>
+      _run(PortOp.loadBundledDataset, inner.loadBundledDataset);
+  @override
+  Future<void> recordDatasetState() =>
+      _run(PortOp.recordDatasetState, inner.recordDatasetState);
+  @override
+  Future<bool> isOnboardingDone() =>
+      _run(PortOp.isOnboardingDone, inner.isOnboardingDone);
+  @override
+  Future<void> markOnboardingDone() =>
+      _run(PortOp.markOnboardingDone, inner.markOnboardingDone);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory temp;
+  late AppDirectories dirs;
+  late FakeKeyStore store;
+  late _CreatingBackupExclusion backup;
+  final opened = <PlatformInitializationPorts>[];
+
+  setUp(() {
+    temp = Directory.systemTemp.createTempSync('zadrya_first_launch_');
+    dirs = AppDirectories(
+      database: Directory('${temp.path}/database'),
+      dataset: Directory('${temp.path}/dataset'),
+    );
+    store = FakeKeyStore();
+    backup = _CreatingBackupExclusion();
+  });
+
+  tearDown(() async {
+    for (final ports in opened) {
+      await ports.close();
+    }
+    opened.clear();
+    temp.deleteSync(recursive: true);
+  });
+
+  /// The ports of one run of the app over the shared device state.
+  PlatformInitializationPorts portsFor({
+    Map<String, List<int>> assets = const {},
+    Future<AppDirectories> Function()? directories,
+  }) {
+    final ports = PlatformInitializationPorts(
+      keys: DatabaseKeyManager(store),
+      backup: backup,
+      directories: directories ?? () async => dirs,
+      datasetRepository: (db, dir) => createDatasetRepository(
+        db,
+        bundle: _DiskBundle(assets),
+        directory: () async => dir,
+      ),
+      inBackground: false,
+    );
+    opened.add(ports);
+    return ports;
+  }
+
+  /// One launch: initialize, and complete the onboarding when it is not.
+  Future<InitializationResult> launch(InitializationPorts ports) async {
+    final machine = FirstLaunchInitializer(ports);
+    final result = await machine.initialize();
+    if (result case InitializationReady(onboardingDone: false)) {
+      return await machine.completeOnboarding();
+    }
+    return result;
+  }
+
+  test('the app directories are database/ and dataset/ in Application '
+      'Support', () {
+    expect(
+      dirs.databaseFile.path,
+      '${temp.path}/database/${AppDirectories.databaseFileName}',
+    );
+  });
+
+  group('a fresh install', () {
+    test('creates the key, the excluded directories, an encrypted database, '
+        'dataset_state and the onboarding setting', () async {
+      final ports = portsFor();
+
+      expect(
+        await launch(ports),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.created,
+          onboardingDone: true,
+        ),
+      );
+
+      expect(store.storedKey, isNotNull);
+      expect(backup.calls, [dirs.database.path, dirs.dataset.path]);
+      final header = dirs.databaseFile.readAsBytesSync().take(15).toList();
+      expect(header, isNot(ascii.encode('SQLite format 3')));
+
+      final db = ports.database!;
+      final state = await db.select(db.datasetStates).getSingle();
+      expect(state.source, 'bundled');
+      final setting = await db.select(db.settings).getSingle();
+      expect(setting.key, onboardingCompletedSetting);
+      expect(jsonDecode(setting.value), isTrue);
+      expect(ports.fallbackReason, isNull);
+    });
+
+    test(
+      'a later launch checks everything again and skips onboarding',
+      () async {
+        await launch(portsFor());
+        final key = store.storedKey;
+
+        final second = portsFor();
+        final result = await FirstLaunchInitializer(second).initialize();
+
+        expect(
+          result,
+          const InitializationReady(
+            keyOrigin: KeyOrigin.existing,
+            onboardingDone: true,
+          ),
+        );
+        expect(store.storedKey, key);
+        expect(store.writes, 1);
+        expect(backup.calls, hasLength(4), reason: 'excluded at every start');
+      },
+    );
+  });
+
+  test('an iOS reinstall reuses the stored key for a new database', () async {
+    final key = DatabaseKey.generate();
+    store = FakeKeyStore(key: key);
+
+    expect(
+      await launch(portsFor()),
+      const InitializationReady(
+        keyOrigin: KeyOrigin.existing,
+        onboardingDone: true,
+      ),
+    );
+    expect(store.writes, 0);
+    expect(store.storedKey, key);
+    expect(dirs.databaseFile.existsSync(), isTrue);
+  });
+
+  test('a database without its key fails closed: no key is created and the '
+      'file is kept byte for byte', () async {
+    await launch(portsFor());
+    await opened.single.close();
+    final bytes = dirs.databaseFile.readAsBytesSync();
+    await store.delete();
+    final writes = store.writes;
+
+    final result = await FirstLaunchInitializer(portsFor()).initialize();
+
+    expect(
+      result,
+      const InitializationFailed(
+        InitializationStep.key,
+        KeyMissingForExistingDatabase(),
+      ),
+    );
+    expect(store.storedKey, isNull);
+    expect(store.writes, writes);
+    expect(dirs.databaseFile.readAsBytesSync(), bytes);
+  });
+
+  group('key store failures stop before any file is written', () {
+    for (final (fault, step) in [
+      (FakeKeyStoreFault.failWrite, 'write'),
+      (FakeKeyStoreFault.failRead, 'read'),
+      (FakeKeyStoreFault.readBackMismatch, 'read back'),
+      (FakeKeyStoreFault.dropWrite, 'keep the value'),
+    ]) {
+      test('a key store that fails to $step', () async {
+        store.fault = fault;
+
+        final result = await FirstLaunchInitializer(portsFor()).initialize();
+
+        expect(
+          result,
+          isA<InitializationFailed>()
+              .having((r) => r.step, 'step', InitializationStep.key)
+              .having((r) => r.failure, 'failure', isA<KeyStoreUnavailable>()),
+        );
+        expect(temp.listSync(), isEmpty, reason: 'no directory, no database');
+      });
+    }
+
+    test('then a retry succeeds', () async {
+      store.fault = FakeKeyStoreFault.failWrite;
+      final machine = FirstLaunchInitializer(portsFor());
+      expect(await machine.initialize(), isA<InitializationFailed>());
+
+      store.fault = FakeKeyStoreFault.none;
+
+      expect(await machine.initialize(), isA<InitializationReady>());
+    });
+
+    test('a stored key that cannot be read back again', () async {
+      store = FakeKeyStore(key: DatabaseKey.generate());
+      final ports = portsFor();
+      expect(await ports.hasStoredKey(), isTrue);
+
+      store.fault = FakeKeyStoreFault.failRead;
+      await expectLater(
+        ports.verifyStoredKey(),
+        throwsA(isA<KeyStoreUnavailable>()),
+      );
+      await expectLater(
+        ports.openDatabase(),
+        throwsA(isA<KeyStoreUnavailable>()),
+      );
+      expect(dirs.databaseFile.existsSync(), isFalse);
+    });
+  });
+
+  test('a backup exclusion failure is surfaced and nothing is written into '
+      'the directory', () async {
+    backup.failWith = BackupExclusionFailure.setFailed;
+
+    final result = await FirstLaunchInitializer(portsFor()).initialize();
+
+    expect(
+      result,
+      isA<InitializationFailed>()
+          .having((r) => r.step, 'step', InitializationStep.backupExclusion)
+          .having(
+            (r) => r.failure.detail,
+            'detail',
+            contains('setFailed: ${dirs.database.path}'),
+          ),
+    );
+    expect(dirs.databaseFile.existsSync(), isFalse);
+  });
+
+  test('a database the stored key does not decrypt is kept', () async {
+    await launch(portsFor());
+    await opened.single.close();
+    final bytes = dirs.databaseFile.readAsBytesSync();
+    store = FakeKeyStore(key: DatabaseKey.generate());
+
+    final result = await FirstLaunchInitializer(portsFor()).initialize();
+
+    expect(
+      result,
+      isA<InitializationFailed>()
+          .having((r) => r.step, 'step', InitializationStep.database)
+          .having((r) => r.failure, 'failure', isA<DatabaseUnreadable>()),
+    );
+    expect(dirs.databaseFile.readAsBytesSync(), bytes);
+  });
+
+  test('a database from a newer app is kept', () async {
+    await launch(portsFor());
+    await opened.single.close();
+    openEncryptedSqlite(dirs.databaseFile.path, store.storedKey!)
+      ..execute('PRAGMA user_version = 99')
+      ..close();
+
+    final result = await FirstLaunchInitializer(portsFor()).initialize();
+
+    expect(
+      result,
+      isA<InitializationFailed>()
+          .having((r) => r.step, 'step', InitializationStep.database)
+          .having((r) => r.failure, 'failure', isA<DatabaseFromNewerApp>()),
+    );
+    expect(dirs.databaseFile.existsSync(), isTrue);
+  });
+
+  test('a database path that is not a file is a storage failure', () async {
+    Directory(dirs.databaseFile.path).createSync(recursive: true);
+    store = FakeKeyStore(key: DatabaseKey.generate());
+
+    final result = await FirstLaunchInitializer(portsFor()).initialize();
+
+    expect(
+      result,
+      isA<InitializationFailed>()
+          .having((r) => r.step, 'step', InitializationStep.database)
+          .having((r) => r.failure, 'failure', isA<StorageFailed>()),
+    );
+  });
+
+  test('unavailable app directories are a storage failure', () async {
+    final ports = portsFor(
+      directories: () async =>
+          throw const FileSystemException('no Application Support'),
+    );
+
+    final result = await FirstLaunchInitializer(ports).initialize();
+
+    expect(
+      result,
+      isA<InitializationFailed>()
+          .having((r) => r.step, 'step', InitializationStep.key)
+          .having((r) => r.failure, 'failure', isA<StorageFailed>()),
+    );
+  });
+
+  test('an invalid bundled dataset is a build defect', () async {
+    final ports = portsFor(
+      assets: {bundledDatasetAsset: utf8.encode('{"schemaVersion": "1.0.0"}')},
+    );
+
+    final result = await FirstLaunchInitializer(ports).initialize();
+
+    expect(
+      result,
+      isA<InitializationFailed>()
+          .having((r) => r.step, 'step', InitializationStep.bundledDataset)
+          .having((r) => r.failure, 'failure', isA<BundledDatasetInvalid>()),
+    );
+    final db = ports.database!;
+    expect(await db.select(db.datasetStates).get(), isEmpty);
+  });
+
+  test('settings need an open database', () async {
+    final ports = portsFor();
+
+    expect(ports.isOnboardingDone, throwsStateError);
+    expect(ports.markOnboardingDone, throwsStateError);
+  });
+
+  test('storage errors after opening are typed failures', () async {
+    final ports = portsFor();
+    await FirstLaunchInitializer(ports).initialize();
+    await ports.database!.customStatement('DROP TABLE setting');
+    await ports.database!.customStatement('DROP TABLE dataset_state');
+
+    await expectLater(ports.isOnboardingDone(), throwsA(isA<StorageFailed>()));
+    await expectLater(
+      ports.markOnboardingDone(),
+      throwsA(isA<StorageFailed>()),
+    );
+    await expectLater(
+      ports.recordDatasetState(),
+      throwsA(isA<StorageFailed>()),
+    );
+  });
+
+  group('a launch killed after any operation resumes correctly', () {
+    for (final crash in PortOp.values) {
+      test('killed after ${crash.name}', () async {
+        try {
+          await launch(_CrashingPorts(portsFor(), crash));
+        }
+        // The simulated crash is an Error on purpose; only the test catches
+        // it, as the process death it stands for.
+        // ignore: avoid_catching_errors
+        on SimulatedCrash catch (crashed) {
+          expect(crashed.op, crash);
+        }
+        // The process is gone: its connection closes with it.
+        await opened.last.close();
+
+        final result = await launch(portsFor());
+
+        expect(
+          result,
+          isA<InitializationReady>().having(
+            (r) => r.onboardingDone,
+            'onboardingDone',
+            isTrue,
+          ),
+        );
+        expect(store.writes, 1, reason: 'one key, never replaced');
+        final db = opened.last.database!;
+        expect(await db.select(db.datasetStates).get(), hasLength(1));
+      });
+    }
+  });
+}
