@@ -473,6 +473,13 @@ expect "ios: a passing run passes" 0 "$dir" ios pass
 attempts 1
 attempt=10 expect "ios: the xcrun shim holds the launch until a late log stream starts" 0 "$dir" ios launch-late
 because "xcrun shim: launching after flutter's log stream started"
+# The stream starts 2 s late, so a shim that really waited for it reports at
+# least 1 s; a shim with only a fixed delay reports 0 and fails here.
+waited_seconds="$(grep -o 'started (waited [0-9]*s)' "$work/out" | grep -o '[0-9][0-9]*' || true)"
+if [[ -z "$waited_seconds" ]] || ((waited_seconds < 1)); then
+  echo "FAIL:   ... but the shim reported waiting ${waited_seconds:-no} seconds, expected at least 1"
+  failures=$((failures + 1))
+fi
 stream_line="$(line "^simctl spawn $stub_udid log stream")"
 launch_line="$(line "^simctl launch $stub_udid io.github.zadrya.app\$")"
 if [[ -z "$stream_line" || -z "$launch_line" ]] || ((launch_line < stream_line)); then
