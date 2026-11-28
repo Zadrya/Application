@@ -257,7 +257,7 @@ git init -q -b main "$dir/gitmeta"
 printf 'name: meta\nenvironment:\n  sdk: ^3.14.0\n' >"$dir/gitmeta/pubspec.yaml"
 git -C "$dir/gitmeta" add pubspec.yaml
 git -C "$dir/gitmeta" -c user.name=fixture -c user.email=fixture@example.com commit -q -m "chore: fixture"
-pubspec "$dir/git" "dependencies:
+PUB_CACHE="$dir/git-pub-cache" pubspec "$dir/git" "dependencies:
   meta:
     git: file://$dir/gitmeta"
 expect "dependencies: a git source under an allowed name fails" 1 "$dir" "$dependencies" git direct.allowed transitive-none.allowed
@@ -379,20 +379,28 @@ expect "orientation: the app's own Info.plist passes" 0 "$dir" "$orientation" "$
 # --- ios-integration-test.sh -------------------------------------------------
 #
 # Stubbed xcrun and flutter. MODE picks the behaviour: pass, fail, a hang with
-# no VM service in the simulator log (the app's fault, no retry) and a hang
-# where the simulator log has it (the tool's fault, one retry). The hangs
-# sleep for a distinctive time, so leftover processes can be found.
+# no VM service in the simulator log (the app's fault, no retry), a hang where
+# the simulator log has it (the tool's fault, one retry), and launches with a
+# late or a missing log stream for the xcrun shim.
+# Everything is private to this run, so parallel runs cannot interfere: the
+# simulator id contains this shell's PID, and every long-lived stub process
+# records its PID in $dir/pids, which the leftover check waits on.
 
 ios_test="$tool_dir/ios-integration-test.sh"
 dir="$(fresh ios)"
 mkdir -p "$dir/bin"
+stub_udid="STUB-$$-UDID"
 cat >"$dir/bin/xcrun" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$CALLS"
 case "$*" in
-  "simctl spawn STUB-UDID log stream"*) sleep 6012 ;;
   "simctl list devices available --json")
-    echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"name":"iPhone 17","udid":"STUB-UDID"}]}}' ;;
+    echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"name":"iPhone 17","udid":"'"$STUB_UDID"'"}]}}' ;;
+  "simctl spawn $STUB_UDID log stream"*)
+    # Stays alive like a real log stream until it is killed; short sleeps,
+    # so nothing outlives it by more than a moment.
+    echo $$ >>"$PIDS"
+    while :; do sleep 0.2; done ;;
   *"log show"*)
     [[ "$MODE" == hang-tool ]] && echo "Runner: The Dart VM service is listening on http://127.0.0.1:50123/x=/" ;;
 esac
@@ -405,27 +413,33 @@ echo $(($(cat "$STATE" 2>/dev/null || echo 0) + 1)) >"$STATE"
 echo "[   +6 ms] Waiting for VM Service port to be available..."
 case "$MODE" in
   pass) echo "00:05 +1: All tests passed!" ;;
+  fail) echo "00:05 +0 -1: Some tests failed."; exit 1 ;;
+  hang-*)
+    echo $$ >>"$PIDS"
+    while :; do sleep 0.2; done ;;
   launch-late)
     # flutter's log stream starts 2 s after the launch is requested: the shim
     # must hold the launch until the stream is running.
-    (sleep 2 && exec xcrun simctl spawn STUB-UDID log stream --style json) &
-    xcrun simctl launch STUB-UDID io.github.zadrya.app
-    pkill -f 'sleep 6012'
-    wait
+    (sleep 2 && exec xcrun simctl spawn "$STUB_UDID" log stream --style json) &
+    stream=$!
+    xcrun simctl launch "$STUB_UDID" io.github.zadrya.app
+    kill "$stream" 2>/dev/null
+    wait "$stream" 2>/dev/null
     echo "00:05 +1: All tests passed!" ;;
   launch-none)
-    xcrun simctl launch STUB-UDID io.github.zadrya.app
+    xcrun simctl launch "$STUB_UDID" io.github.zadrya.app
     echo "00:05 +1: All tests passed!" ;;
-  fail) echo "00:05 +0 -1: Some tests failed."; exit 1 ;;
-  hang-*) sleep 6011 ;;
 esac
 STUB
 chmod +x "$dir/bin/xcrun" "$dir/bin/flutter"
+: >"$dir/pids"
+
 # ios <mode>: run the script; a case can prefix attempt, launch_delay or
 # stream_wait to change those settings
 ios() {
   rm -f "$dir/state" "$dir/calls"
-  PATH="$dir/bin:$PATH" MODE="$1" STATE="$dir/state" CALLS="$dir/calls" FLUTTER="$dir/bin/flutter" \
+  PATH="$dir/bin:$PATH" MODE="$1" STATE="$dir/state" CALLS="$dir/calls" PIDS="$dir/pids" \
+    STUB_UDID="$stub_udid" FLUTTER="$dir/bin/flutter" \
     ATTEMPT_SECONDS="${attempt:-2}" POLL_SECONDS=1 KILL_GRACE_SECONDS=1 \
     LAUNCH_DELAY_SECONDS="${launch_delay:-1}" LOG_STREAM_WAIT_SECONDS="${stream_wait:-4}" \
     RUNNER_TEMP="$dir" "$ios_test"
@@ -436,23 +450,23 @@ attempts() { # <expected>
     failures=$((failures + 1))
   fi
 }
+# line <pattern>: the line number of the first call matching the pattern
+line() { grep -n -m1 -- "$1" "$dir/calls" | cut -d: -f1 || true; }
 
 expect "ios: a passing run passes" 0 "$dir" ios pass
 attempts 1
-# line <pattern>: the line number of the first call matching the pattern, 0 if none
-line() { grep -n -m1 -- "$1" "$dir/calls" | cut -d: -f1 || true; }
 attempt=10 expect "ios: the xcrun shim holds the launch until a late log stream starts" 0 "$dir" ios launch-late
 because "xcrun shim: launching after flutter's log stream started"
-stream_line="$(line '^simctl spawn STUB-UDID log stream')"
-launch_line="$(line '^simctl launch STUB-UDID io.github.zadrya.app$')"
+stream_line="$(line "^simctl spawn $stub_udid log stream")"
+launch_line="$(line "^simctl launch $stub_udid io.github.zadrya.app\$")"
 if [[ -z "$stream_line" || -z "$launch_line" ]] || ((launch_line < stream_line)); then
   echo "FAIL:   ... but the launch reached xcrun before the log stream (stream line ${stream_line:-none}, launch line ${launch_line:-none})"
   sed 's/^/    /' "$dir/calls"
   failures=$((failures + 1))
 fi
 attempt=10 expect "ios: the xcrun shim launches anyway after a timeout with no log stream" 0 "$dir" ios launch-none
-because "xcrun shim: no log stream for STUB-UDID after 4s, launching anyway"
-if [[ -z "$(line '^simctl launch STUB-UDID io.github.zadrya.app$')" ]]; then
+because "xcrun shim: no log stream for $stub_udid after 4s, launching anyway"
+if [[ -z "$(line "^simctl launch $stub_udid io.github.zadrya.app\$")" ]]; then
   echo "FAIL:   ... but the launch never reached the real xcrun"
   failures=$((failures + 1))
 fi
@@ -469,13 +483,30 @@ attempts 1
 expect "ios: a hang with VM service evidence retries once" 124 "$dir" ios hang-tool
 because "retrying once on an erased simulator"
 attempts 2
-if pgrep -f 'sleep 601[12]' >/dev/null; then
-  echo "FAIL: ios: the watchdog left processes behind"
-  ps -o pid,ppid,pgid,etime,command -p "$(pgrep -d, -f 'sleep 601[12]')" | sed 's/^/    /'
-  pkill -f 'sleep 601[12]'
+
+# Every stub process this run started must be gone. Killed processes can take
+# a moment to be reaped, so wait for that (at most 10 s) instead of sampling.
+left=""
+for _ in $(seq 1 50); do
+  left=""
+  while read -r pid; do
+    [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null && left="$left $pid"
+  done <"$dir/pids"
+  [[ -z "$left" ]] && break
+  sleep 0.2
+done
+if [[ -n "$left" ]]; then
+  echo "FAIL: ios: the watchdog left processes behind:$left"
+  # shellcheck disable=SC2086
+  ps -o pid,ppid,pgid,command -p "$(tr ' ' ',' <<<"${left# }")" | sed 's/^/    /'
+  # shellcheck disable=SC2086
+  kill -KILL $left 2>/dev/null
+  failures=$((failures + 1))
+elif [[ ! -s "$dir/pids" ]]; then
+  echo "FAIL: ios: no stub process recorded its PID, the leftover check checked nothing"
   failures=$((failures + 1))
 else
-  echo "ok: ios: the watchdog leaves no process behind"
+  echo "ok: ios: the watchdog leaves no process behind ($(wc -l <"$dir/pids" | tr -d ' ') stub processes ended)"
 fi
 
 if ((failures > 0)); then
