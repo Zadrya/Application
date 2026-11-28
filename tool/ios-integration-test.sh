@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Runs the integration tests on a fresh iOS simulator (macOS with Xcode, CI).
+# Runs the integration tests on an iOS simulator (macOS with Xcode, CI).
 #
-# - The simulator is shut down, erased and booted before each attempt.
+# - Attempt 1 shuts the simulator down and boots it; a retry also erases it.
 # - flutter runs with the expanded reporter and --verbose; the verbose log goes
 #   to a file, and the console shows the reporter and the main tool steps.
-# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 10). A run on
-#   2026-11-21 hung after "Xcode build done" with nothing logged for 36
-#   minutes, so a silent hang must end and leave evidence.
-# - One retry, only when the hang happened before the app ran: the verbose log
-#   has no Dart VM service address of the app, so the time went to installing
-#   or launching it, or to the tool. If the app published its VM service, or a
-#   test failed, there is no retry: that is a problem in the app or the test.
+# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 6). Runs on
+#   2026-11-21 and 2026-11-28 hung at "Waiting for VM Service port to be
+#   available..." after the app had launched: flutter reads the app's VM
+#   service address from the simulator's log stream, which failed ("The log
+#   reader failed unexpectedly").
+# - On a hang the script collects evidence from the simulator itself: the
+#   app's process, its own log (log show) and crash reports.
+# - One retry, only when that evidence shows the hang is not in the app: the
+#   app wrote "Dart VM service is listening" to the simulator log, so it
+#   started and the tool missed the address. Without that line, or when a test
+#   fails, there is no retry.
 #
 # Usage: tool/ios-integration-test.sh
 # Environment: FLUTTER (default flutter), ATTEMPT_MINUTES (or ATTEMPT_SECONDS,
@@ -20,7 +24,7 @@
 set -uo pipefail
 
 read -ra flutter <<<"${FLUTTER:-flutter}"
-attempt_seconds="${ATTEMPT_SECONDS:-$((${ATTEMPT_MINUTES:-10} * 60))}"
+attempt_seconds="${ATTEMPT_SECONDS:-$((${ATTEMPT_MINUTES:-6} * 60))}"
 log_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ios-integration"
 mkdir -p "$log_dir"
 
@@ -40,11 +44,31 @@ sys.exit("error: no available iPhone simulator")
 echo "simulator: $udid"
 "${flutter[@]}" --version
 
+# reset_simulator [erase]
 reset_simulator() {
   xcrun simctl shutdown all >/dev/null 2>&1 || true
-  xcrun simctl erase "$udid"
+  if [[ "${1:-}" == erase ]]; then
+    xcrun simctl erase "$udid"
+  fi
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" >/dev/null
+}
+
+# evidence <n>: what the simulator itself saw; returns 0 when the app wrote
+# its VM service address to the simulator log
+evidence() {
+  local system_log="$log_dir/attempt-$1-simulator.log"
+  echo "::group::simulator evidence for attempt $1"
+  echo "app process:"
+  xcrun simctl spawn "$udid" launchctl list 2>/dev/null | grep -i 'zadrya' || echo "  not running"
+  echo "crash reports:"
+  find "$HOME/Library/Logs/DiagnosticReports" -name 'Runner*' -mmin -30 2>/dev/null | sed 's/^/  /' || true
+  xcrun simctl spawn "$udid" log show --last 15m --style compact \
+    --predicate 'process == "Runner"' >"$system_log" 2>&1 || true
+  echo "simulator log of the app (last 60 lines):"
+  tail -n 60 "$system_log"
+  echo "::endgroup::"
+  grep -qiE 'Dart VM service is listening on' "$system_log"
 }
 
 stop_follower() {
@@ -53,11 +77,12 @@ stop_follower() {
   wait "$follower" 2>/dev/null
 }
 
-# attempt <n>: 0 passed, 1 failed, 124 hung before the app ran, 125 hung after
+# attempt <n> [erase]: 0 passed, 1 failed, 124 hung outside the app (the app
+# announced its VM service), 125 hung with no proof that the app started
 attempt() {
   local log="$log_dir/attempt-$1.log" pid follower elapsed=0 status
-  echo "::group::attempt $1: reset the simulator"
-  reset_simulator
+  echo "::group::attempt $1: reset the simulator ${2:-}"
+  reset_simulator "${2:-}"
   echo "::endgroup::"
   # Job control gives flutter its own process group, so the watchdog can stop
   # it with everything it started (xcodebuild, simctl, the Dart VM).
@@ -82,10 +107,10 @@ attempt() {
       echo "::group::last 200 lines of the verbose log of attempt $1"
       tail -n 200 "$log"
       echo "::endgroup::"
-      if grep -qE 'VM Service.*https?://127\.0\.0\.1' "$log"; then
-        return 125
+      if evidence "$1"; then
+        return 124
       fi
-      return 124
+      return 125
     fi
     sleep 5
     elapsed=$((elapsed + 5))
@@ -105,14 +130,14 @@ attempt() {
 attempt 1
 status=$?
 if ((status == 124)); then
-  echo "The hang came before the app ran (no VM service in the log): retrying once." >&2
-  attempt 2
+  echo "The app announced its VM service in the simulator log but flutter never connected: the hang is in the tool, retrying once on an erased simulator." >&2
+  attempt 2 erase
   status=$?
 fi
 case "$status" in
   0) echo "integration tests passed" ;;
-  124) echo "error: the app never started on the simulator, twice" >&2 ;;
-  125) echo "error: the app started but the test hung: no retry" >&2 ;;
+  124) echo "error: flutter missed the app's VM service twice" >&2 ;;
+  125) echo "error: the run hung and nothing shows the app started: no retry" >&2 ;;
   *) echo "error: the integration tests failed: no retry" >&2 ;;
 esac
 exit "$status"
