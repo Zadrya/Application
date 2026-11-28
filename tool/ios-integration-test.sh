@@ -19,13 +19,22 @@
 #   fails, there is no retry.
 #
 # Usage: tool/ios-integration-test.sh
-# Environment: FLUTTER (default flutter), ATTEMPT_MINUTES (or ATTEMPT_SECONDS,
-# for tests), RUNNER_TEMP.
+# Environment: FLUTTER (default flutter), ATTEMPT_MINUTES, RUNNER_TEMP. For the
+# tests in tool/test-tools.sh: ATTEMPT_SECONDS, POLL_SECONDS (default 5) and
+# KILL_GRACE_SECONDS (default 5).
 set -uo pipefail
 
 read -ra flutter <<<"${FLUTTER:-flutter}"
 attempt_seconds="${ATTEMPT_SECONDS:-$((${ATTEMPT_MINUTES:-10} * 60))}"
+poll_seconds="${POLL_SECONDS:-5}"
+kill_grace_seconds="${KILL_GRACE_SECONDS:-5}"
 log_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ios-integration"
+# Line-buffered sed: -u in GNU sed (the Linux test job), -l in BSD sed (macOS).
+if sed --version >/dev/null 2>&1; then
+  sed_unbuffered=-u
+else
+  sed_unbuffered=-l
+fi
 mkdir -p "$log_dir"
 
 udid="$(xcrun simctl list devices available --json \
@@ -93,14 +102,14 @@ attempt() {
   # Verbose lines start with a "[ +12 ms]" timing prefix: strip it, then show
   # only the reporter and the main steps.
   (tail -n +1 -f "$log" 2>/dev/null \
-    | sed -l -E 's/^\[[^]]*\] //' \
+    | sed "$sed_unbuffered" -E 's/^\[[^]]*\] //' \
     | grep --line-buffered -E '^[0-9]+:[0-9]+ \+|Xcode build done|Installing|Launching|VM Service|Error|error:') &
   follower=$!
   while kill -0 "$pid" 2>/dev/null; do
     if ((elapsed >= attempt_seconds)); then
       echo "error: attempt $1 did not finish in $attempt_seconds seconds, stopping it" >&2
       kill -TERM -- "-$pid" 2>/dev/null
-      sleep 5
+      sleep "$kill_grace_seconds"
       kill -KILL -- "-$pid" 2>/dev/null
       wait "$pid" 2>/dev/null
       stop_follower
@@ -112,8 +121,8 @@ attempt() {
       fi
       return 125
     fi
-    sleep 5
-    elapsed=$((elapsed + 5))
+    sleep "$poll_seconds"
+    elapsed=$((elapsed + poll_seconds))
   done
   wait "$pid"
   status=$?

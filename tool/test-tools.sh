@@ -376,6 +376,69 @@ expect "orientation: an iPad orientation list in Info.plist fails" 1 "$dir" "$or
 because "UISupportedInterfaceOrientations~ipad must not exist"
 expect "orientation: the app's own Info.plist passes" 0 "$dir" "$orientation" "$repo_dir/ios/Runner/Info.plist" portrait.xml
 
+# --- ios-integration-test.sh -------------------------------------------------
+#
+# Stubbed xcrun and flutter. MODE picks the behaviour: pass, fail, a hang with
+# no VM service in the simulator log (the app's fault, no retry) and a hang
+# where the simulator log has it (the tool's fault, one retry). The hangs
+# sleep for a distinctive time, so leftover processes can be found.
+
+ios_test="$tool_dir/ios-integration-test.sh"
+dir="$(fresh ios)"
+mkdir -p "$dir/bin"
+cat >"$dir/bin/xcrun" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  "simctl list devices available --json")
+    echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"name":"iPhone 17","udid":"STUB-UDID"}]}}' ;;
+  *"log show"*)
+    [[ "$MODE" == hang-tool ]] && echo "Runner: The Dart VM service is listening on http://127.0.0.1:50123/x=/" ;;
+esac
+exit 0
+STUB
+cat >"$dir/bin/flutter" <<'STUB'
+#!/usr/bin/env bash
+[[ "$1" == --version ]] && { echo "Flutter stub"; exit 0; }
+echo $(($(cat "$STATE" 2>/dev/null || echo 0) + 1)) >"$STATE"
+echo "[   +6 ms] Waiting for VM Service port to be available..."
+case "$MODE" in
+  pass) echo "00:05 +1: All tests passed!" ;;
+  fail) echo "00:05 +0 -1: Some tests failed."; exit 1 ;;
+  hang-*) sleep 6011 ;;
+esac
+STUB
+chmod +x "$dir/bin/xcrun" "$dir/bin/flutter"
+ios() { # <mode>
+  rm -f "$dir/state"
+  PATH="$dir/bin:$PATH" MODE="$1" STATE="$dir/state" FLUTTER="$dir/bin/flutter" \
+    ATTEMPT_SECONDS=2 POLL_SECONDS=1 KILL_GRACE_SECONDS=1 RUNNER_TEMP="$dir" "$ios_test"
+}
+attempts() { # <expected>
+  if [[ "$(cat "$dir/state")" != "$1" ]]; then
+    echo "FAIL:   ... but it ran $(cat "$dir/state") attempt(s), expected $1"
+    failures=$((failures + 1))
+  fi
+}
+
+expect "ios: a passing run passes" 0 "$dir" ios pass
+attempts 1
+expect "ios: a failing test fails without a retry" 1 "$dir" ios fail
+because "no retry"
+attempts 1
+expect "ios: a hang with no VM service evidence fails without a retry" 125 "$dir" ios hang-app
+because "nothing shows the app started"
+attempts 1
+expect "ios: a hang with VM service evidence retries once" 124 "$dir" ios hang-tool
+because "retrying once on an erased simulator"
+attempts 2
+if pgrep -f 'sleep 6011' >/dev/null; then
+  echo "FAIL: ios: the watchdog left processes behind"
+  pkill -f 'sleep 6011'
+  failures=$((failures + 1))
+else
+  echo "ok: ios: the watchdog leaves no process behind"
+fi
+
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
   exit 1
