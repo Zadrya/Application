@@ -601,6 +601,50 @@ else
   echo "ok: ios: the watchdog leaves no process behind ($(wc -l <"$dir/pids" | tr -d ' ') stub processes ended)"
 fi
 
+# --- check-generated-sources.sh ------------------------------------------------
+
+generated_sources="$tool_dir/check-generated-sources.sh"
+
+# generated_repo <name>: a git repository with lib/a.dart and its tracked part
+generated_repo() {
+  local dir
+  dir="$(fresh "$1")"
+  mkdir -p "$dir/lib" "$dir/test"
+  printf "part 'a.g.dart';\n" >"$dir/lib/a.dart"
+  printf "// GENERATED CODE\n\npart of 'a.dart';\n" >"$dir/lib/a.g.dart"
+  git -C "$dir" init -q
+  git -C "$dir" add .
+  echo "$dir"
+}
+
+dir="$(generated_repo generated-ok)"
+printf "part 'b.g.dart';\n" >"$dir/test/b.dart"
+printf "part of \"b.dart\";\n" >"$dir/test/b.g.dart"
+git -C "$dir" add .
+expect "generated: parts in lib and test with their sources pass" 0 "$dir" "$generated_sources"
+because "2 tracked *.g.dart file(s)"
+
+dir="$(generated_repo generated-stale)"
+git -C "$dir" rm -q --cached lib/a.dart
+rm "$dir/lib/a.dart"
+expect "generated: a tracked part whose source was deleted fails" 1 "$dir" "$generated_sources"
+because "lib/a.g.dart is part of a.dart, which does not exist"
+
+dir="$(generated_repo generated-stale-test)"
+printf "part of 'gone.dart';\n" >"$dir/test/gone.g.dart"
+git -C "$dir" add .
+expect "generated: a stale part outside lib fails" 1 "$dir" "$generated_sources"
+because "test/gone.g.dart is part of gone.dart"
+
+dir="$(generated_repo generated-no-part-of)"
+printf "// GENERATED CODE\n" >"$dir/lib/a.g.dart"
+expect "generated: a part without part of fails" 1 "$dir" "$generated_sources"
+because "lib/a.g.dart has no part of"
+
+dir="$(generated_repo generated-untracked)"
+printf "part of 'gone.dart';\n" >"$dir/lib/gone.g.dart"
+expect "generated: an untracked orphan is left to the untracked-file check" 0 "$dir" "$generated_sources"
+
 # --- check-l10n.py -----------------------------------------------------------
 
 l10n=(python3 -I "$tool_dir/check-l10n.py" l10n app_en.arb lib)
