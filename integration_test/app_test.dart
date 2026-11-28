@@ -1,22 +1,112 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/security/secure_storage_key_store.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
+import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
+import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
+import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+/// Pumps until [finder] finds something: the initialization runs real I/O
+/// (the key store, the database, the dataset), so a fixed number of frames
+/// is not enough.
+Future<void> pumpUntilFound(
+  WidgetTester tester,
+  Finder finder, {
+  Duration timeout = const Duration(seconds: 60),
+}) async {
+  final end = DateTime.now().add(timeout);
+  while (finder.evaluate().isEmpty) {
+    if (DateTime.now().isAfter(end)) {
+      throw TestFailure('timed out waiting for $finder');
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Starts the app as a new process would: a new ProviderScope, so nothing is
+/// kept from an earlier launch in this test.
+Future<void> launchApp(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pumpWidget(
+    ProviderScope(key: UniqueKey(), child: const ZadryaApp()),
+  );
+}
+
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pump();
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the app starts on the Journal tab', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: ZadryaApp()));
-    await tester.pumpAndSettle();
+  // UC-01 on the device: the real Keychain or Keystore, the real backup
+  // exclusion, SQLite3MultipleCiphers and the bundled dataset.
+  group('first launch', () {
+    final keyStore = SecureStorageKeyStore();
+    late AppDirectories directories;
 
-    expect(find.byType(JournalScreen), findsOneWidget);
+    setUpAll(() async {
+      directories = await appDirectories();
+      // Start from a fresh install: the database first, then its key (never
+      // a database without its key, even here).
+      for (final directory in [directories.database, directories.dataset]) {
+        if (directory.existsSync()) await directory.delete(recursive: true);
+      }
+      await keyStore.delete();
+    });
+
+    testWidgets('welcome, then the choice, then the tabs', (tester) async {
+      await launchApp(tester);
+      await pumpUntilFound(tester, find.byType(WelcomeScreen));
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(WelcomeScreen)),
+      );
+      expect(await keyStore.read(), isNull, reason: 'no key before welcome');
+
+      await tapVisible(tester, find.text(l10n.ageConfirmation));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text(l10n.welcomeContinue));
+      await pumpUntilFound(tester, find.byType(ChoiceScreen));
+
+      final importButton = find.widgetWithText(
+        OutlinedButton,
+        l10n.importFromJournal,
+      );
+      expect(tester.widget<OutlinedButton>(importButton).onPressed, isNull);
+      expect(await keyStore.read(), isNotNull);
+      final header = directories.databaseFile.readAsBytesSync().take(15);
+      expect(header, isNot(ascii.encode('SQLite format 3')));
+
+      await tapVisible(tester, find.text(l10n.startFresh));
+      await pumpUntilFound(tester, find.byType(JournalScreen));
+    });
+
+    testWidgets('a later launch checks and opens the tabs directly', (
+      tester,
+    ) async {
+      final key = await keyStore.read();
+      expect(key, isNotNull, reason: 'left by the first launch');
+
+      await launchApp(tester);
+      await pumpUntilFound(tester, find.byType(JournalScreen));
+
+      expect(find.byType(WelcomeScreen), findsNothing);
+      expect(await keyStore.read(), key, reason: 'the key is never replaced');
+    });
   });
 
   // One file on purpose: every integration test file is a separate build and
