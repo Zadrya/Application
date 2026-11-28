@@ -24,7 +24,7 @@ GENERATED := lib/l10n/generated ':(glob)**/*.g.dart'
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter coverage \
-	integration-test integration-test-ios permissions orientation build-android-debug build-ios-simulator build-ios-release \
+	integration-test integration-test-ios permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -35,7 +35,7 @@ setup: ## Install the git hooks in this clone
 
 check: lint licenses test ## Fast checks, run before every commit
 
-ci: check coverage goldens permissions orientation authorship commitlint ## Everything CI runs on every pull request, except the builds
+ci: check coverage goldens permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the builds
 
 lint: format-check analyze dependencies l10n generated ## Lint Dart, the dependency allowlist, translations, generated code, workflows, YAML, Markdown and shell scripts
 	actionlint
@@ -106,6 +106,11 @@ permissions: build-android-debug ## Check the merged manifests and Info.plist ag
 
 orientation: permissions ## Check iPhone-only and portrait-only in the Xcode project, Info.plist and the merged manifests
 	tool/check-orientation.sh ios/Runner/Info.plist ios/Runner.xcodeproj/project.pbxproj \
+		$(MERGED_MANIFESTS)/debug/processDebugMainManifest/AndroidManifest.xml \
+		$(MERGED_MANIFESTS)/release/processReleaseMainManifest/AndroidManifest.xml
+
+backup: permissions ## Check that the merged manifests turn Auto Backup off and exclude every domain from cloud backup and device transfer
+	tool/check-backup.sh android/app/src/main/res \
 		$(MERGED_MANIFESTS)/debug/processDebugMainManifest/AndroidManifest.xml \
 		$(MERGED_MANIFESTS)/release/processReleaseMainManifest/AndroidManifest.xml
 
