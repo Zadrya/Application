@@ -193,14 +193,14 @@ jobs:
       - name: Install Flutter
         run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
       - name: Integration smoke test on the iOS simulator
-        # At most two attempts of 10 minutes (tool/ios-integration-test.sh),
-        # each after a simulator reset of up to about 4 minutes, plus the
-        # evidence collection: about 27 minutes in the worst case. A passing
-        # attempt took about 10 minutes on 2ac66a6 (reboot 4, flutter 6, mostly
-        # the Xcode build).
-        timeout-minutes: 30
+        # Worst case: listing the simulators (under 1 minute), two attempts of
+        # a reset (up to 4 minutes) plus the 12 minute watchdog
+        # (tool/ios-integration-test.sh), and the evidence after each hang
+        # (under 1 minute): about 34 minutes, within the job's 45. On 7e8177e
+        # flutter alone took about 8 minutes of a passing attempt.
+        timeout-minutes: 35
         env:
-          ATTEMPT_MINUTES: "10"
+          ATTEMPT_MINUTES: "12"
           SDK_CACHE_HIT: ${{ steps.flutter-cache.outputs.cache-hit }}
         run: |
           echo "Flutter SDK restored from cache: ${SDK_CACHE_HIT:-no}"
