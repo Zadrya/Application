@@ -15,12 +15,20 @@ It fails when:
 Each file is read whole by a small Dart lexer (see Lexer): comments are
 ignored, and so is anything inside another string or an interpolation. The
 whole argument expression is scanned, up to the next comma or closing bracket
-at its own bracket depth, and every literal at that depth counts: a literal on
-the line after `Text(` or `message:` (as `dart format` writes it), both
-branches of `on ? 'On' : 'Off'`, each part of `'a' + 'b'` or of adjacent
-literals, raw and triple-quoted strings, and positional arguments after a
-named one. Literals nested in a call, such as a date pattern in
-`DateFormat('HH:mm')`, are not flagged. Errors give the line of the literal.
+at its own bracket depth, and every literal that can become the value counts:
+a literal on the line after `Text(` or `message:` (as `dart format` writes
+it), both branches of `on ? 'On' : 'Off'`, each part of `'a' + 'b'` or of
+adjacent literals, raw and triple-quoted strings, and positional arguments
+after a named one. Two kinds of bracket are transparent, so literals inside
+them count too (see top_level_literals):
+- grouping parentheses, a `(` with no identifier, `>`, `)` or `]` before it
+  (`('Hello')`, `a ? 'A' : (b ? 'B' : 'C')`); a closure inside one, as in
+  `(() => 'x')()`, is therefore checked as well;
+- the body of a switch expression, where the value after each arm's `=>`
+  counts and its pattern does not (`switch (s) { A() => 'Hello', _ => 'Bye' }`).
+Every other bracket hides its literals: a call (a date pattern in
+`DateFormat('HH:mm')`), a collection (`['a', 'b'][i]`, a map or a set) and a
+block. Errors give the line of the literal.
 
 Generated files (lib/l10n/generated, *.g.dart, *.freezed.dart) are skipped. A
 literal that must stay (a brand name, a debug-only label) needs a trailing
@@ -285,19 +293,77 @@ def argument_end(code, start):
     return len(code)
 
 
+def previous_token_end(code, index):
+    """The index of the last non-whitespace character before `index`, or -1."""
+    index -= 1
+    while index >= 0 and code[index].isspace():
+        index -= 1
+    return index
+
+
+def is_grouping(code, index):
+    """True when the ( at `index` groups an expression instead of starting
+    the arguments of a call: nothing callable (an identifier, the > of type
+    arguments, a ) or a ]) comes right before it. The > of => does not count."""
+    before = previous_token_end(code, index)
+    if before < 0:
+        return True
+    character = code[before]
+    if character == ">":
+        return code[previous_token_end(code, before)] == "="
+    return not (character.isalnum() or character in "_$)]")
+
+
+def is_switch_body(code, index, matching_open):
+    """True when the { at `index` is the body of a switch expression: it
+    follows the ) of a parenthesized subject that follows `switch`."""
+    before = previous_token_end(code, index)
+    if before < 0 or code[before] != ")" or before not in matching_open:
+        return False
+    keyword_end = previous_token_end(code, matching_open[before])
+    return re.search(r"(?<![\w$])switch$", code[: keyword_end + 1]) is not None
+
+
 def top_level_literals(code, strings, start, end):
-    """Start offsets of the literals in code[start:end] at bracket depth 0."""
+    """Start offsets of the literals in code[start:end] that can become the
+    value of the expression: at depth 0, or inside brackets that are all
+    transparent (grouping parentheses, and the arm values of a switch
+    expression body)."""
     found = []
-    depth = 0
+    # One frame per open bracket: [kind, after_arrow], where kind is "group",
+    # "switch" or "opaque", and after_arrow says whether a switch body is
+    # past the => of its current arm.
+    frames = []
+    opened = []
+    matching_open = {}
     index = start
     while index < end:
         character = code[index]
         if character in OPENING:
-            depth += 1
+            if character == "(" and is_grouping(code, index):
+                kind = "group"
+            elif character == "{" and is_switch_body(code, index, matching_open):
+                kind = "switch"
+            else:
+                kind = "opaque"
+            frames.append([kind, False])
+            opened.append(index)
         elif character in CLOSING:
-            depth -= 1
-        elif depth == 0 and index in strings:
-            found.append(index)
+            if frames:
+                frames.pop()
+                matching_open[index] = opened.pop()
+        elif frames and frames[-1][0] == "switch" and code.startswith("=>", index):
+            frames[-1][1] = True
+            index += 2
+            continue
+        elif frames and frames[-1][0] == "switch" and character == ",":
+            frames[-1][1] = False
+        elif index in strings:
+            if all(
+                kind == "group" or (kind == "switch" and after_arrow)
+                for kind, after_arrow in frames
+            ):
+                found.append(index)
             index = strings[index][0]
             continue
         index += 1
