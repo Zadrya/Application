@@ -28,21 +28,56 @@ for file in "$debug_manifest" "$release_manifest" "$info_plist" "$allowlist"; do
   fi
 done
 
-# The names requested by <uses-permission> and <uses-permission-sdk-23>, even
-# when the element spans several lines.
+# The names requested by <uses-permission>, <uses-permission-sdk-23> and
+# <uses-permission-sdk-m>, read with an XML parser so entities, comments and
+# line breaks cannot hide one. A name without the android: namespace counts
+# too. A file that is not well-formed XML is an error.
 manifest_permissions() {
-  tr '\n' ' ' <"$1" \
-    | grep -oE '<uses-permission(-sdk-23)?[[:space:]][^>]*>' \
-    | grep -oE 'android:name="[^"]+"' \
-    | sed -e 's/^android:name="//' -e 's/"$//' \
-    | LC_ALL=C sort -u || true
+  python3 -I -c '
+import sys
+import xml.etree.ElementTree as ET
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+TAGS = {"uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"}
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except (ET.ParseError, OSError) as error:
+    sys.exit(f"error: {sys.argv[1]}: {error}")
+names = set()
+for element in root.iter():
+    if element.tag in TAGS:
+        name = element.get(ANDROID + "name") or element.get("name")
+        if not name:
+            sys.exit(f"error: {sys.argv[1]}: <{element.tag}> without a name")
+        names.add(name)
+print("\n".join(sorted(names)))
+' "$1"
 }
 
-# Info.plist keys that ask the user for access to something private.
+# Info.plist keys that ask the user for access to something private, at any
+# depth, read with plistlib (XML or binary plist), so the decoded key is what
+# is compared.
 plist_privacy_keys() {
-  grep -oE '<key>[^<]*UsageDescription[^<]*</key>' "$1" \
-    | sed -e 's/^<key>//' -e 's#</key>$##' \
-    | LC_ALL=C sort -u || true
+  python3 -I -c '
+import plistlib
+import sys
+try:
+    with open(sys.argv[1], "rb") as handle:
+        plist = plistlib.load(handle)
+except (plistlib.InvalidFileException, OSError, ValueError) as error:
+    sys.exit(f"error: {sys.argv[1]}: {error}")
+keys = set()
+def walk(value):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if "UsageDescription" in key:
+                keys.add(key)
+            walk(item)
+    elif isinstance(value, list):
+        for item in value:
+            walk(item)
+walk(plist)
+print("\n".join(sorted(keys)))
+' "$1"
 }
 
 # allowed <scope...>: the names allowed for any of these scopes
@@ -65,9 +100,13 @@ compare() {
   fi
 }
 
-compare "the debug Android manifest" "$(manifest_permissions "$debug_manifest")" "$(allowed android android-debug)"
-compare "the release Android manifest" "$(manifest_permissions "$release_manifest")" "$(allowed android)"
-compare "Info.plist" "$(plist_privacy_keys "$info_plist")" "$(allowed ios)"
+debug_found="$(manifest_permissions "$debug_manifest")" || exit 2
+release_found="$(manifest_permissions "$release_manifest")" || exit 2
+plist_found="$(plist_privacy_keys "$info_plist")" || exit 2
+
+compare "the debug Android manifest" "$debug_found" "$(allowed android android-debug)"
+compare "the release Android manifest" "$release_found" "$(allowed android)"
+compare "Info.plist" "$plist_found" "$(allowed ios)"
 
 if ((failures > 0)); then
   echo "Every permission is a privacy decision: discuss it in a pull request before adding it to $allowlist." >&2
