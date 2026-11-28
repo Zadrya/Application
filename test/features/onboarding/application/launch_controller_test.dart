@@ -241,7 +241,12 @@ void main() {
       app.state,
       isA<LaunchFailed>()
           .having((s) => s.step, 'step', InitializationStep.backupExclusion)
-          .having((s) => s.failure, 'failure', isA<StorageFailed>()),
+          .having((s) => s.failure, 'failure', isA<StorageFailed>())
+          .having(
+            (s) => s.failure.detail,
+            'detail',
+            'unexpected SimulatedCrash',
+          ),
     );
 
     app.ports.crashAfter = null;

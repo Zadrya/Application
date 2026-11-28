@@ -182,7 +182,9 @@ class LaunchController extends _$LaunchController {
         LaunchChoice() => InitializationStep.onboarding,
         _ => InitializationStep.key,
       };
-      _fail(step, StorageFailed('unexpected: $error'), action);
+      // Only the type: the text of an arbitrary error could hold anything,
+      // including a SQLite statement with the key (ADR 0009).
+      _fail(step, StorageFailed('unexpected ${error.runtimeType}'), action);
     } finally {
       _busy = false;
     }
