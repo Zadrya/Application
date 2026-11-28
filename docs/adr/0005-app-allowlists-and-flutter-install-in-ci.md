@@ -43,6 +43,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | clock | 1.1.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | code_assets | 2.2.0 | BSD-3-Clause | 2025, the Dart project authors |
 | crypto | 3.0.8 | BSD-3-Clause | 2015, the Dart project authors |
+| cryptography | 2.9.0 | Apache-2.0 (terms and conditions only, without the appendix) | none |
 | cupertino_ui | 1.1.7 | BSD-3-Clause | 2013 The Flutter Authors |
 | dart_style | 3.1.14 | BSD-3-Clause | 2014, the Dart project authors |
 | drift | 2.35.4 | MIT | 2021 Simon Binder |
@@ -58,6 +59,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | glob | 2.2.0 | BSD-3-Clause | 2014, the Dart project authors |
 | go_router | 18.1.4 | BSD-3-Clause | 2013 The Flutter Authors |
 | hooks | 2.2.0 | BSD-3-Clause | 2025, the Dart project authors |
+| http | 1.6.0 | BSD-3-Clause (byte for byte the LICENSE of pub_semver 2.2.1) | 2014, the Dart project authors |
 | http_multi_server | 3.2.3 | BSD-3-Clause | 2014, the Dart project authors |
 | io | 1.1.0 | BSD-3-Clause | 2017, the Dart project authors |
 | jni | 1.2.1 | BSD-3-Clause | 2022, the Dart project authors |
