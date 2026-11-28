@@ -8,14 +8,19 @@
 #
 # Today they all come from the Flutter SDK packages (flutter, flutter_test,
 # integration_test) and from material_ui, plus the packages marked "app"
-# (pulled by Riverpod and go_router into the app) and "build" (pulled by
-# build_runner, riverpod_generator and go_router_builder, dev dependencies that
-# run on the developer's machine and in CI and never ship in the app). None has
-# telemetry; build_daemon, shelf and the web_socket packages serve
+# (pulled into the app by Riverpod, go_router and flutter_secure_storage) and
+# "build" (pulled by build_runner, riverpod_generator and go_router_builder,
+# dev dependencies that run on the developer's machine and in CI and never
+# ship in the app). The
+# flutter_secure_storage packages are the key store's platform implementations
+# and the Dart team's jni, objective_c, ffi and build hook packages that its
+# path_provider dependency uses; none of them opens a network connection.
+# None has telemetry; build_daemon, shelf and the web_socket packages serve
 # `build_runner serve` and `daemon`, local servers this project never starts.
+_fe_analyzer_shared           # build: code generation
 analyzer                      # build: code generation
 analyzer_buffer               # build: code generation
-args                          # build: code generation
+args                          # build: code generation; app: from flutter_secure_storage (jni)
 async
 boolean_selector
 build                         # build: code generation
@@ -26,24 +31,35 @@ built_value                   # build: code generation
 characters
 checked_yaml                  # build: code generation
 clock
+code_assets                   # app: from flutter_secure_storage (build hook of objective_c)
 collection
 convert                       # build: code generation
 crypto                        # app: from uuid
 cupertino_ui
 dart_style                    # build: code generation
 fake_async
-_fe_analyzer_shared           # build: code generation
+ffi                           # app: from flutter_secure_storage (FFI of its platform packages)
+ffi_leak_tracker              # app: from flutter_secure_storage (from win32, Windows only)
 file
 fixnum                        # app: from uuid
 flutter_driver
+flutter_secure_storage_darwin # app: from flutter_secure_storage (iOS Keychain)
+flutter_secure_storage_linux  # app: from flutter_secure_storage (Linux only)
+flutter_secure_storage_platform_interface # app: from flutter_secure_storage
+flutter_secure_storage_web    # app: from flutter_secure_storage (web only)
+flutter_secure_storage_windows # app: from flutter_secure_storage (Windows only)
 flutter_web_plugins           # app: SDK, from go_router (web only, not compiled for mobile)
 freezed_annotation            # build: code generation
 fuchsia_remote_debug_protocol
 glob                          # build: code generation
 graphs                        # build: code generation
+hooks                         # app: from flutter_secure_storage (build hook of objective_c)
 http_multi_server             # build: code generation
 http_parser                   # build: code generation
 io                            # build: code generation
+jni                           # app: from flutter_secure_storage (from path_provider_android)
+jni_flutter                   # app: from flutter_secure_storage (from path_provider_android)
+jni_util                      # app: from flutter_secure_storage (from path_provider_android)
 json_annotation               # build: code generation
 leak_tracker
 leak_tracker_flutter_testing
@@ -54,13 +70,22 @@ matcher
 material_color_utilities
 meta
 mime                          # build: code generation
-package_config                # build: code generation
+objective_c                   # app: from flutter_secure_storage (from path_provider_foundation)
+package_config                # build: code generation; app: from flutter_secure_storage (jni)
 path
+path_provider                 # app: from flutter_secure_storage (from its Windows package)
+path_provider_android         # app: from flutter_secure_storage (path_provider)
+path_provider_foundation      # app: from flutter_secure_storage (path_provider)
+path_provider_linux           # app: from flutter_secure_storage (path_provider)
+path_provider_platform_interface # app: from flutter_secure_storage (path_provider)
+path_provider_windows         # app: from flutter_secure_storage (path_provider)
 platform
+plugin_platform_interface     # app: from flutter_secure_storage
 pool                          # build: code generation
 process
-pub_semver                    # build: code generation
+pub_semver                    # build: code generation; app: from flutter_secure_storage (hooks)
 pubspec_parse                 # build: code generation
+record_use                    # app: from flutter_secure_storage (from hooks)
 riverpod                      # app: Riverpod core, from flutter_riverpod and riverpod_annotation
 riverpod_analyzer_utils       # build: code generation
 shelf                         # build: code generation
@@ -86,4 +111,6 @@ web
 web_socket                    # build: code generation
 web_socket_channel            # build: code generation
 webdriver
-yaml                          # build: code generation
+win32                         # app: from flutter_secure_storage (Windows only)
+xdg_directories               # app: from flutter_secure_storage (from path_provider_linux)
+yaml                          # build: code generation; app: from flutter_secure_storage (hooks)
