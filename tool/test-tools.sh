@@ -340,11 +340,17 @@ expect "license pins: the app's own pins pass" 0 "$repo_dir" "$pins_check"
 
 orientation="$tool_dir/check-orientation.sh"
 dir="$(fresh orientation)"
-launcher() { # <file> <extra activity attributes>
+resizable='<property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />'
+# launcher <file> <extra activity attributes> [<activity children>] [<application children>]
+# The activity carries the restricted resizability opt-out unless the third
+# argument replaces it (an empty one leaves it out).
+launcher() {
   cat >"$1" <<XML
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.zadrya.app">
   <application>
+    ${4-}
     <activity android:name=".MainActivity" $2>
+      ${3-$resizable}
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -358,6 +364,29 @@ XML
 launcher "$dir/portrait.xml" 'android:screenOrientation="portrait"'
 launcher "$dir/unlocked.xml" ''
 launcher "$dir/landscape.xml" 'android:screenOrientation="landscape"'
+launcher "$dir/no-property.xml" 'android:screenOrientation="portrait"' ''
+launcher "$dir/property-false.xml" 'android:screenOrientation="portrait"' "${resizable/true/false}"
+launcher "$dir/application-property.xml" 'android:screenOrientation="portrait"' '' "$resizable"
+launcher "$dir/activity-overrides.xml" 'android:screenOrientation="portrait"' "${resizable/true/false}" "$resizable"
+alias_manifest() { # <file> <target activity of the alias>
+  cat >"$1" <<XML
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.zadrya.app">
+  <application>
+    <activity android:name="io.github.zadrya.app.MainActivity" android:screenOrientation="portrait">
+      $resizable
+    </activity>
+    <activity-alias android:name=".IconNight" android:targetActivity="$2" android:screenOrientation="portrait">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+  </application>
+</manifest>
+XML
+}
+alias_manifest "$dir/alias.xml" ".MainActivity"
+alias_manifest "$dir/alias-no-target.xml" ".Missing"
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]}, open(sys.argv[1], "wb"))' "$dir/portrait.plist"
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft"]}, open(sys.argv[1], "wb"))' "$dir/landscape.plist"
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"], "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationPortrait"]}, open(sys.argv[1], "wb"))' "$dir/ipad.plist"
@@ -378,6 +407,16 @@ because "screenOrientation 'landscape'"
 printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application /></manifest>\n' >"$dir/no-launcher.xml"
 expect "orientation: a manifest without a launcher activity fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj no-launcher.xml
 because "no launcher activity found"
+expect "orientation: a launcher activity without the restricted resizability property fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj portrait.xml no-property.xml
+because "launcher activity .MainActivity has android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY None"
+expect "orientation: restricted resizability set to false fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj property-false.xml
+because "PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY 'false'"
+expect "orientation: restricted resizability on the application passes" 0 "$dir" "$orientation" portrait.plist project.pbxproj application-property.xml
+expect "orientation: false on the activity overrides true on the application" 1 "$dir" "$orientation" portrait.plist project.pbxproj activity-overrides.xml
+because "PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY 'false'"
+expect "orientation: a launcher alias reads the property of its target activity" 0 "$dir" "$orientation" portrait.plist project.pbxproj alias.xml
+expect "orientation: a launcher alias without its target activity fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj alias-no-target.xml
+because "launcher alias .IconNight has no target activity"
 expect "orientation: a landscape orientation in Info.plist fails" 1 "$dir" "$orientation" landscape.plist project.pbxproj portrait.xml
 because "must be only portrait"
 expect "orientation: an iPad orientation list in Info.plist fails" 1 "$dir" "$orientation" ipad.plist project.pbxproj portrait.xml

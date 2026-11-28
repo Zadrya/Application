@@ -11,7 +11,11 @@
 #   has an iPad orientation list (the app is iPhone-only, iPadOS runs it in
 #   its compatibility window);
 # - a launcher activity (action MAIN, category LAUNCHER) of a merged Android
-#   manifest has no android:screenOrientation="portrait".
+#   manifest has no android:screenOrientation="portrait";
+# - a launcher activity (for an alias, its target activity) does not resolve
+#   android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY to "true",
+#   from its own <property> or else the <application>'s, which keeps the
+#   portrait lock on large screens.
 # Files are parsed (XML, plistlib, the pbxproj object layout Xcode writes),
 # never grepped for a line.
 #

@@ -70,11 +70,32 @@ for key in plist:
     if key.startswith("UISupportedInterfaceOrientations~"):
         fail(f"{info_plist}: {key} must not exist, the app is iPhone-only")
 
+# ADR 0006: the opt-out that keeps the portrait lock on large screens. Android
+# reads it from the <activity> and, when the activity has none, from the
+# <application>.
+RESIZABILITY = "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+
+def resizability(element):
+    values = [p.get(ANDROID + "value") for p in element.findall("property") if p.get(ANDROID + "name") == RESIZABILITY]
+    return values[-1] if values else None
+
+def qualified(name, package):
+    return package + name if name and name.startswith(".") else name
+
 for manifest in manifests:
     try:
         root = ET.parse(manifest).getroot()
     except (ET.ParseError, OSError) as error:
         sys.exit(f"error: {manifest}: {error}")
+    package = root.get("package") or ""
+    applications = root.findall("application")
+    application = applications[0] if len(applications) == 1 else None
+    if application is None:
+        fail(f"{manifest}: expected one application element")
+    activities = {
+        qualified(a.get(ANDROID + "name"), package): a
+        for a in (application.findall("activity") if application is not None else [])
+    }
     launchers = 0
     for activity in root.iter():
         if activity.tag not in ("activity", "activity-alias"):
@@ -91,9 +112,21 @@ for manifest in manifests:
         orientation = activity.get(ANDROID + "screenOrientation")
         if orientation != "portrait":
             fail(f"{manifest}: launcher activity {name} has screenOrientation {orientation!r}, expected \"portrait\"")
+        # An alias runs its target activity, which is where Android reads the property.
+        launched = activity
+        if activity.tag == "activity-alias":
+            launched = activities.get(qualified(activity.get(ANDROID + "targetActivity"), package))
+            if launched is None:
+                fail(f"{manifest}: launcher alias {name} has no target activity in the application")
+                continue
+        value = resizability(launched)
+        if value is None and application is not None:
+            value = resizability(application)
+        if value != "true":
+            fail(f"{manifest}: launcher activity {name} has {RESIZABILITY} {value!r}, expected \"true\" (ADR 0006)")
     if launchers == 0:
         fail(f"{manifest}: no launcher activity found")
 
 if failures:
     sys.exit(1)
-print(f"orientation: iPhone only in {len(runner_settings)} Runner configurations, portrait only in Info.plist and in {len(manifests)} merged manifest(s)")
+print(f"orientation: iPhone only in {len(runner_settings)} Runner configurations, portrait only in Info.plist and in {len(manifests)} merged manifest(s), restricted resizability on every launcher")
