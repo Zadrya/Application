@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
+import 'package:zadrya/navigation/router.dart';
 
-/// The root widget of the app.
+/// The root widget of the app: the five tabs of [routerProvider], in the
+/// system language when it is supported (English or Spanish) and in English
+/// otherwise, and in the "Night" theme that matches the system brightness.
 ///
-/// A placeholder until the navigation slice lands: it only shows the app name,
-/// in the system language when it is supported (English or Spanish) and in
-/// English otherwise, and in the "Night" theme that matches the system
-/// brightness.
-class ZadryaApp extends StatelessWidget {
+/// It needs a ProviderScope above it.
+class ZadryaApp extends ConsumerWidget {
   /// Creates the root widget.
   const new({super.key});
 
@@ -22,18 +23,14 @@ class ZadryaApp extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
+      routerConfig: ref.watch(routerProvider),
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       localizationsDelegates: localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: Center(child: Text(AppLocalizations.of(context).appTitle)),
-        ),
-      ),
     );
   }
 }
