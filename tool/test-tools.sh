@@ -538,6 +538,78 @@ else
   echo "ok: ios: the watchdog leaves no process behind ($(wc -l <"$dir/pids" | tr -d ' ') stub processes ended)"
 fi
 
+# --- check-l10n.py -----------------------------------------------------------
+
+l10n=(python3 -I "$tool_dir/check-l10n.py" l10n app_en.arb lib)
+
+# arb <file> <json>: one ARB file in the fixture's l10n directory
+arb() {
+  mkdir -p "$(dirname "$1")"
+  printf '%s\n' "$2" >"$1"
+}
+# l10n_fixture <name>: a passing project with one message and one plural
+l10n_fixture() {
+  local dir
+  dir="$(fresh "$1")"
+  arb "$dir/l10n/app_en.arb" '{"@@locale": "en", "hello": "Hello", "@hello": {"description": "Greeting."},
+"items": "{count, plural, =1{Done} other{{count} items}}", "@items": {"description": "Items.", "placeholders": {"count": {"type": "int"}}}}'
+  arb "$dir/l10n/app_es.arb" '{"@@locale": "es", "hello": "Hola", "items": "{count, plural, =1{Hecho} other{{count} elementos}}"}'
+  mkdir -p "$dir/lib/l10n/generated"
+  printf "Widget f() => Text(l10n.hello);\n" >"$dir/lib/ok.dart"
+  printf "Widget g() => Text('Generated is skipped');\n" >"$dir/lib/l10n/generated/app_localizations.dart"
+  echo "$dir"
+}
+
+dir="$(l10n_fixture l10n-ok)"
+expect "l10n: complete translations and no literal pass" 0 "$dir" "${l10n[@]}"
+expect "l10n: the app itself passes" 0 "$repo_dir" python3 -I "$tool_dir/check-l10n.py"
+
+dir="$(l10n_fixture l10n-missing)"
+arb "$dir/l10n/app_es.arb" '{"@@locale": "es", "items": "{count, plural, other{{count} elementos}}"}'
+expect "l10n: a key missing in Spanish fails" 1 "$dir" "${l10n[@]}"
+because "app_es.arb: missing hello"
+
+dir="$(l10n_fixture l10n-extra)"
+arb "$dir/l10n/app_es.arb" '{"hello": "Hola", "items": "{count, plural, other{{count} elementos}}", "bye": "Adiós"}'
+expect "l10n: a key only in Spanish fails" 1 "$dir" "${l10n[@]}"
+because "bye is not in app_en.arb"
+
+dir="$(l10n_fixture l10n-placeholder)"
+arb "$dir/l10n/app_es.arb" '{"hello": "Hola", "items": "{n, plural, other{varios elementos}}"}'
+expect "l10n: a translation that drops a placeholder fails" 1 "$dir" "${l10n[@]}"
+because "items uses placeholders []"
+
+dir="$(l10n_fixture l10n-description)"
+arb "$dir/l10n/app_en.arb" '{"hello": "Hello", "items": "{count, plural, other{{count} items}}", "@items": {"description": "Items."}}'
+expect "l10n: a template message without a description fails" 1 "$dir" "${l10n[@]}"
+because "hello has no @hello description"
+
+dir="$(l10n_fixture l10n-text)"
+printf "Widget f() => const Text(\n  'Hard-coded',\n);\nWidget g() => Text(\"Also\");\n" >"$dir/lib/bad.dart"
+expect "l10n: a Text with a literal fails" 1 "$dir" "${l10n[@]}"
+because "bad.dart:4"
+
+dir="$(l10n_fixture l10n-named)"
+printf "final a = IconButton(tooltip: 'Add', onPressed: null, icon: x);\n" >"$dir/lib/bad.dart"
+expect "l10n: a tooltip literal fails" 1 "$dir" "${l10n[@]}"
+because "'Add'"
+printf "final a = Semantics(label: r'Journal');\n" >"$dir/lib/bad.dart"
+expect "l10n: a raw semantics label literal fails" 1 "$dir" "${l10n[@]}"
+because "r'Journal'"
+
+dir="$(l10n_fixture l10n-allowed)"
+printf "%s\n" "final a = Text('\${count}');" "final b = Text('');" "final c = Text('12:30');" \
+  "// Text('a comment')" "final d = Text('Zadrya'); // l10n-ignore: brand name" >"$dir/lib/fine.dart"
+expect "l10n: interpolations, digits, comments and l10n-ignore pass" 0 "$dir" "${l10n[@]}"
+
+dir="$(l10n_fixture l10n-alone)"
+rm "$dir/l10n/app_es.arb"
+expect "l10n: a template with no translation fails" 1 "$dir" "${l10n[@]}"
+because "no translation next to app_en.arb"
+printf 'not json\n' >"$dir/l10n/app_es.arb"
+expect "l10n: an ARB file that is not JSON is an error" 1 "$dir" "${l10n[@]}"
+because "cannot read"
+
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
   exit 1
