@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
+import 'package:zadrya/core/theme/night_palette.dart';
 
 void main() {
   testWidgets('shows the app name in English by default', (tester) async {
@@ -38,6 +39,25 @@ void main() {
     expect(
       Localizations.localeOf(tester.element(find.text('Zadrya'))),
       const Locale('en'),
+    );
+  });
+
+  testWidgets('follows the system brightness with the Night themes', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(const ZadryaApp());
+    expect(
+      Theme.of(tester.element(find.text('Zadrya'))).colorScheme.surface,
+      NightPalette.night,
+    );
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Zadrya'))).colorScheme.surface,
+      NightPalette.dawn,
     );
   });
 }
