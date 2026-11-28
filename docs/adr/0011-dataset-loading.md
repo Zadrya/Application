@@ -42,17 +42,23 @@ Validating the 1 MB dataset takes about 40 ms on the development machine.
 
 `parseStrictJson` mirrors `zadrya_data.strict_json` (repeated keys, `NaN` and `Infinity`, numbers that are not finite, integers beyond 2^53 - 1, deep nesting) and also refuses invalid UTF-8, a byte order mark (Dart's decoder would drop it silently) and lone surrogates, which Zadrya/Data ADR 3 asks the app to refuse. Being stricter than the pipeline can only refuse, never accept, something the pipeline would refuse.
 
+The app is stricter than Zadrya/Data in one more place, again only a refusal. **Version components:** the schema's `semver` pattern takes any number of digits, and Python reads any integer. `SemanticVersion` reads components up to 2^53 - 1 only, so a version such as `0.1.99999999999999999` passes the schema but cannot be read. Any failure to build the manifest or the dataset model is refused as `ManifestFormatException` or `DatasetFormatException`, never thrown untyped.
+
+Elsewhere the validator follows Python where the two could differ: the `date` format refuses year 0000, as Python's `date` does, and the `integer` type accepts any finite double without a fraction, however large, as `float.is_integer` does.
+
 ### The bundled dataset
 
 `assets/dataset/substances.json` is `dataset/substances.json` 1.0.0 of Zadrya/Data at `acd75df`, pinned by SHA-256 in a test and copied only by `tool/update-bundled-dataset.sh <data-commit> <sha256>`, which takes the file from a commit on `origin/main` of a local Data clone and checks its hash. It is CC BY-SA 4.0 as a whole (Zadrya/Data ADR 9), annotated in `REUSE.toml`, with the attribution in `DATA_LICENSES.md` and `assets/dataset/README.md`.
 
 It has no signature: there is no signed release yet, and it ships inside the app binary, whose integrity the store and the platform's code signing protect, as `PROMPT.md` (Phase 1) allows. It is still read strictly, checked for schema compatibility and validated against the vendored schema at every start. A bundled dataset that fails is a build defect: the error propagates, it never makes the app trust a download.
 
+There is no bundled manifest. A manifest exists to describe a release to a downloader (its hash, its minimum app version, its date), and the bundled file is not downloaded: its hash is pinned in a test and computed at load, its versions are read from the file itself, and the app that carries it is by definition new enough.
+
 ### Verification of a release
 
 `verifyRelease` runs these steps in this order, and every refusal is a typed `DatasetRejectedException`:
 
-1. The signature file is exactly 88 characters of standard base64 and a line feed, and decodes to exactly 64 bytes; Dart's base64 decoder is lenient (URL-safe alphabet, unused bits), so the bytes are encoded again and must give back the same text. Ed25519 over the exact bytes of `substances.json` must verify with one of at most two pinned keys; no keys, three keys, a signature of another length and the fourteen small-order encodings are refused, as in `zadrya_data.signing`. Until this passes, no parser reads the dataset.
+1. The signature file is exactly 88 characters of standard base64 and a line feed, and decodes to exactly 64 bytes; Dart's base64 decoder is lenient (URL-safe alphabet, unused bits), so the bytes are encoded again and must give back the same text. Ed25519 over the exact bytes of `substances.json` must verify with one of at most two pinned keys; no keys, three keys, the same key pinned twice, a signature of another length and the fourteen small-order encodings are refused, as in `zadrya_data.signing`. Until this passes, no parser reads the dataset.
 2. The manifest is a strict JSON object and its `sha256` is the SHA-256 of those bytes.
 3. The manifest is valid against its schema; the signed `schemaVersion` has the supported major (`SchemaMajorUnsupportedException`) and no newer minor (`SchemaMinorTooNewException`); the dataset is valid against its schema. The major check is done before the full validation so that the refusal says why; the pipeline's schema refuses the same documents.
 4. `schemaVersion`, `datasetVersion` and `attribution` of the manifest equal those of the signed dataset.
@@ -71,13 +77,13 @@ The repository adds one check of `release_download.py`: the release tag `dataset
 
 - A release is stored as its three files in `dataset/<sha256>/` under Application Support. It is written into a temporary sibling directory, flushed and renamed into place in one step, so a crash leaves a complete release or none. Only then is `dataset_state` updated, in a transaction, and other releases are deleted. A crash between the two leaves an orphan directory that the next install or restore deletes, and the previous dataset stays active.
 - A new release becomes active at the next `loadActive` (the next start, or a confirmation in UC-13).
-- At every start, `loadActive` reads the release `dataset_state` names, checks that its bytes still have the recorded SHA-256, and runs the whole verification again with the current pinned keys, schema and app version (the version only has to be the bundled one or newer). Any failure, including a missing file, falls back to the bundled dataset, records it, deletes the stored releases and returns the reason, so the UI can tell the user.
+- At every start, `loadActive` reads the release `dataset_state` names, checks that its bytes still have the recorded SHA-256, and runs the whole verification again with the current pinned keys, schema and app version (the version only has to be the bundled one or newer). Any failure, typed or not (a missing file, an unreadable version, a row that names no valid hash), falls back to the bundled dataset, records it, deletes the stored releases and returns the reason, so the UI can tell the user; an untyped failure is reported as `StoredDatasetUnreadableException`. Only a broken bundled dataset stops `loadActive`.
 - `restoreBundled` records the bundled dataset and deletes every download. It is the only way back to an older dataset.
 - `last_check_at` is kept across these changes; nothing sets it yet (UC-13).
 
 ### Download client
 
-`DatasetDownloadClient` takes an injectable `http.Client`. It starts only at `https://github.com/Zadrya/Data/releases/...`, never lets the client follow redirects, and accepts one redirect, to `release-assets.githubusercontent.com` or `objects.githubusercontent.com` over https on the default port, with no user information. `latest` is resolved once from the redirect of the latest release page, which is read and not followed, so the three assets come from one release. Caps: 16 MiB for `substances.json` (the 1.0.0 file is about 1 MB), 64 KiB for the manifest and 1 KiB for the signature, checked against `Content-Length` and while reading; 30 seconds per request. Failures are typed `DatasetDownloadException`s.
+`DatasetDownloadClient` takes an injectable `http.Client`. It starts only at `https://github.com/Zadrya/Data/releases/...`, never lets the client follow redirects, and accepts one redirect, to `release-assets.githubusercontent.com` or `objects.githubusercontent.com` over https on the default port, with no user information. `latest` is resolved once from the redirect of the latest release page, which is read and not followed, so the three assets come from one release. Caps: 16 MiB for `substances.json` (the 1.0.0 file is about 1 MB), 64 KiB for the manifest and 1 KiB for the signature, checked against `Content-Length` and while reading. Each file has one 30-second timeout that covers its request, its redirect and its whole body. Bodies the client does not need (a redirect, an error, an oversize answer) are never read: their subscription is cancelled at once. Connection failures, TLS failures included, are `DownloadNetworkException`. Failures are typed `DatasetDownloadException`s.
 
 It is not wired to any screen, timer or start-up path, and the app does not declare the INTERNET permission, so `make permissions` still passes with the pinned list. Wiring, the permission and the 7-day check come with UC-13.
 
@@ -102,7 +108,8 @@ None has telemetry, and no package new to the graph comes with them. `cryptograp
 ## Consequences
 
 - A download succeeds only when it is signed by the pinned key `2026-11` and passes every other check; the bundled dataset is always available. No signed release exists yet, so nothing has been downloaded. Rotating the key is a new app release that pins both keys for a while (Zadrya/Data `keys/README.md`).
-- The spec's privacy row names `github.com` and `objects.githubusercontent.com`; GitHub now serves release assets from `release-assets.githubusercontent.com`, which Zadrya/Data ADR 6 also allows. The client allows the three hosts; the spec row should be updated through a pull request.
+- The spec's "Shared schema" CI check (CI fails if the latest data release needs an unsupported major version) is not part of this slice; it is tracked for the CI work that follows the first signed release.
+- UC-13 must not present `DatasetDowngradeException` after an app update as an error: when an update ships a bundled dataset newer than the download, `loadActive` falls back with that reason, and the app should treat it as the expected switch to the newer bundled dataset.
 - Excluding `dataset/` in Application Support from iCloud Backup is part of the backup exclusion slice; the files are public data, but the spec lists the downloaded dataset with the database.
 - A schema change in Zadrya/Data needs, in one app pull request: the new schema files and their hashes, the fixtures and `invalid-cases.json` of the same commit, `supportedSchemaVersion`, the models, and the validator if a keyword is added.
 - Updating the bundled dataset is `tool/update-bundled-dataset.sh` plus the hashes in `assets/dataset/README.md`, `DATA_LICENSES.md` and the pinning test.
