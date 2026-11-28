@@ -177,6 +177,18 @@ void main() {
       );
     });
 
+    test('refuses the same key pinned twice, under any names', () async {
+      final signer = await TestSigner.generate('k');
+      final data = utf8.encode('data');
+      expect(
+        verifySignature(data, await signer.sign(data), [
+          signer.pinned,
+          PinnedKey('k-again', signer.pinned.raw),
+        ]),
+        throwsA(isA<PinnedKeyRejectedException>()),
+      );
+    });
+
     test('refuses more keys than a rotation needs', () async {
       final signers = [
         for (final name in ['a', 'b', 'c']) await TestSigner.generate(name),

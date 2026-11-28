@@ -158,7 +158,8 @@ final class PinnedKey {
 /// - [SignatureFormatException] when the signature is not 64 bytes, checked
 ///   before the verifier, which throws on another length;
 /// - [PinnedKeyRejectedException] for a point of small order (checked again
-///   here, wherever a key enters);
+///   here, wherever a key enters) or the same key pinned twice, as
+///   `load_public_keys` refuses it;
 /// - [SignatureMismatchException] when no key verifies.
 ///
 /// Verification is pure Ed25519 (RFC 8032, no prehash) by the pure Dart
@@ -186,8 +187,16 @@ Future<PinnedKey> verifySignature(
       '${signature.length} bytes',
     );
   }
+  final seen = <String, String>{};
   for (final key in keys) {
     PinnedKey._check(key.name, key.raw);
+    final earlier = seen[key.base64Text];
+    if (earlier != null) {
+      throw PinnedKeyRejectedException(
+        'the pinned keys $earlier and ${key.name} are the same public key',
+      );
+    }
+    seen[key.base64Text] = key.name;
   }
   final algorithm = DartEd25519();
   for (final key in keys) {
