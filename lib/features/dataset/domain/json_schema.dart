@@ -438,7 +438,10 @@ final class JsonSchema {
     'array' => value is List<Object?>,
     'string' => value is String,
     'number' => value is num,
-    'integer' => value is int || (value is double && value == value.truncate()),
+    // As Python's float.is_integer(): any finite double without a fraction,
+    // however large.
+    'integer' =>
+      value is int || (value is double && value.isFinite && value % 1 == 0),
     'boolean' => value is bool,
     'null' => value == null,
     _ => false,
@@ -473,7 +476,8 @@ final class JsonSchema {
     final year = int.parse(match.group(1)!);
     final month = int.parse(match.group(2)!);
     final day = int.parse(match.group(3)!);
-    if (month < 1 || month > 12 || day < 1) return false;
+    // RFC 3339 and Python's date have no year 0, so 0000 is refused.
+    if (year < 1 || month < 1 || month > 12 || day < 1) return false;
     final date = DateTime.utc(year, month, day);
     return date.month == month && date.day == day;
   }
