@@ -31,12 +31,12 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 
 | Package | Version | License found in LICENSE | Copyright line |
 | --- | --- | --- | --- |
-| clock | 1.1.3 | Apache-2.0 | (license text only) |
+| clock | 1.1.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | cupertino_ui | 1.1.7 | BSD-3-Clause | 2013 The Flutter Authors |
-| fake_async | 1.3.3 | Apache-2.0 | (license text only) |
+| fake_async | 1.3.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | listen | 1.0.1 | BSD-3-Clause | 2013 The Flutter Authors |
 | matcher | 0.12.20 | BSD-3-Clause | 2014, the Dart project authors |
-| material_color_utilities | 0.13.0 | Apache-2.0 | (license text only) |
+| material_color_utilities | 0.13.0 | Apache-2.0 | 2021 Google LLC (in the appendix) |
 | material_ui | 1.11.1 | BSD-3-Clause | 2013 The Flutter Authors |
 | platform | 3.2.0 | BSD-3-Clause | 2017, the Dart project authors |
 | process | 5.0.6 | BSD-3-Clause | 2013, the Dart project authors |
@@ -45,7 +45,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | vector_math | 2.4.3 | BSD-3-Clause | 2013 The Flutter Authors |
 | vm_service | 15.4.0 | BSD-3-Clause | 2015, the Dart project authors |
 | web | 1.1.2 | BSD-3-Clause | 2023, the Dart project authors |
-| webdriver | 3.2.0 | Apache-2.0 | (license text only) |
+| webdriver | 3.2.0 | Apache-2.0 | 2013 Google LLC (in the appendix) |
 
 Why they are GPL-3.0 compatible:
 
