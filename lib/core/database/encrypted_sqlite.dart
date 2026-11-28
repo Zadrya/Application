@@ -23,8 +23,7 @@ const _sqliteNotADatabase = 26;
 /// 256-bit key is the first statement; a read of the schema fails if the key
 /// is wrong; the connection must report the expected cipher and legacy
 /// version (a plain SQLite library ignores `PRAGMA key` and would write clear
-/// text); then foreign
-/// keys and secure delete are turned on and checked.
+/// text); then foreign keys and secure delete are turned on and checked.
 ///
 /// Throws [DatabaseKeyRejectedException] when the key does not decrypt the
 /// file and [DatabaseEngineException] when the library cannot encrypt or a
