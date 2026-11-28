@@ -1,23 +1,37 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The root widget of the app.
 ///
-/// A placeholder until the design foundation, localization and navigation
-/// slices land: it only shows the app name.
+/// A placeholder until the navigation slice lands: it only shows the app name,
+/// in the system language when it is supported (English or Spanish) and in
+/// English otherwise.
 class ZadryaApp extends StatelessWidget {
   /// Creates the root widget.
   const new({super.key});
 
-  /// The text shown by the placeholder screen, used by tests to find it.
-  static const placeholderText = 'Zadrya';
-
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: placeholderText,
-      home: Scaffold(body: Center(child: Text(placeholderText))),
+    return MaterialApp(
+      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(child: Text(AppLocalizations.of(context).appTitle)),
+        ),
+      ),
     );
   }
 }

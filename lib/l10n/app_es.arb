@@ -1,0 +1,5 @@
+{
+  "@@locale": "es",
+  "appTitle": "Zadrya",
+  "ingestionCount": "{count, plural, =0{Ningún consumo} =1{1 consumo} other{{count} consumos}}"
+}

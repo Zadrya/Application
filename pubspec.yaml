@@ -8,8 +8,12 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  cupertino_ui: ^1.1.7
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   material_ui: ^1.11.1
 
 dev_dependencies:
@@ -21,3 +25,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
