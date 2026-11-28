@@ -1,0 +1,311 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+
+import '../fake_initialization_ports.dart';
+
+/// A running app: a container over [ports], with every state it went through.
+final class _App {
+  new(this.ports) {
+    container = ProviderContainer(
+      overrides: [initializationPortsProvider.overrideWithValue(ports)],
+    );
+    container.listen(
+      launchControllerProvider,
+      (_, next) => states.add(next),
+      fireImmediately: true,
+    );
+  }
+
+  final FakeInitializationPorts ports;
+  late final ProviderContainer container;
+  final List<LaunchState> states = [];
+
+  LaunchController get controller =>
+      container.read(launchControllerProvider.notifier);
+
+  LaunchState get state => container.read(launchControllerProvider);
+
+  /// Lets the pending work finish and returns the state it ends in.
+  Future<LaunchState> settled() async {
+    for (var i = 0; i < 100; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    return state;
+  }
+}
+
+void main() {
+  final apps = <_App>[];
+
+  _App start(FakeDevice device, {Map<PortOp, InitializationFailure>? fail}) {
+    final app = _App(FakeInitializationPorts(device, failures: fail));
+    apps.add(app);
+    return app;
+  }
+
+  tearDown(() {
+    for (final app in apps) {
+      app.container.dispose();
+    }
+    apps.clear();
+  });
+
+  test('a fresh install shows the welcome screen before creating a key, '
+      'then the choice, then the tabs', () async {
+    final device = FakeDevice();
+    final app = start(device);
+
+    expect(app.state, isA<LaunchChecking>());
+    expect(await app.settled(), isA<LaunchWelcome>());
+    expect(app.ports.calls, [PortOp.databaseExists]);
+    expect(device.keyWrites, 0);
+
+    await app.controller.confirmWelcome();
+    expect(app.state, isA<LaunchChoice>());
+    expect(device.keyWrites, 1);
+    expect(app.states.whereType<LaunchInitializing>().map((s) => s.step), [
+      null,
+      ...InitializationStep.values.take(5),
+    ]);
+
+    await app.controller.startFresh();
+    expect(app.state, isA<LaunchReady>());
+    expect(device.onboardingDone, isTrue);
+  });
+
+  test('a later launch runs the check and goes straight to the tabs', () async {
+    final device = FakeDevice.onboarded();
+    final app = start(device);
+
+    expect(await app.settled(), isA<LaunchReady>());
+    expect(app.ports.calls, contains(PortOp.openDatabase));
+    expect(app.states.whereType<LaunchWelcome>(), isEmpty);
+  });
+
+  test('an onboarding left halfway shows the welcome screen again', () async {
+    final device = FakeDevice(hasKey: true, hasDatabase: true);
+    final app = start(device);
+
+    expect(await app.settled(), isA<LaunchWelcome>());
+    await app.controller.confirmWelcome();
+
+    expect(app.state, isA<LaunchChoice>());
+    expect(device.keyWrites, 0);
+  });
+
+  test(
+    'an iOS reinstall shows the welcome screen and reuses the key',
+    () async {
+      final device = FakeDevice(hasKey: true);
+      final app = start(device);
+
+      expect(await app.settled(), isA<LaunchWelcome>());
+      await app.controller.confirmWelcome();
+
+      expect(app.state, isA<LaunchChoice>());
+      expect(device.keyWrites, 0);
+      expect(device.hasDatabase, isTrue);
+    },
+  );
+
+  test('a database without its key fails closed at every retry', () async {
+    final device = FakeDevice(hasDatabase: true);
+    final app = start(device);
+
+    final failed = await app.settled();
+    expect(
+      failed,
+      isA<LaunchFailed>()
+          .having((s) => s.step, 'step', InitializationStep.key)
+          .having(
+            (s) => s.failure,
+            'failure',
+            isA<KeyMissingForExistingDatabase>(),
+          ),
+    );
+
+    await app.controller.retry();
+    expect(app.state, isA<LaunchFailed>());
+    expect(device.keyWrites, 0);
+    expect(device.hasDatabase, isTrue);
+  });
+
+  test('a key store failure after the welcome screen can be retried', () async {
+    final device = FakeDevice();
+    final app = start(
+      device,
+      fail: {PortOp.createKey: const KeyStoreUnavailable('locked')},
+    );
+    await app.settled();
+
+    await app.controller.confirmWelcome();
+    expect(
+      app.state,
+      isA<LaunchFailed>().having(
+        (s) => s.failure,
+        'failure',
+        isA<KeyStoreUnavailable>(),
+      ),
+    );
+
+    app.ports.failures.clear();
+    await app.controller.retry();
+    expect(app.state, isA<LaunchChoice>());
+  });
+
+  test('a failed check at start can be retried', () async {
+    final device = FakeDevice();
+    final app = start(
+      device,
+      fail: {PortOp.databaseExists: const StorageFailed('no directory')},
+    );
+    expect(await app.settled(), isA<LaunchFailed>());
+
+    app.ports.failures.clear();
+    await app.controller.retry();
+
+    expect(app.state, isA<LaunchWelcome>());
+  });
+
+  test('a failed check on a later launch can be retried', () async {
+    final device = FakeDevice.onboarded();
+    final app = start(
+      device,
+      fail: {PortOp.excludeFromBackup: const BackupExclusionFailed('set')},
+    );
+    expect(
+      await app.settled(),
+      isA<LaunchFailed>().having(
+        (s) => s.step,
+        'step',
+        InitializationStep.backupExclusion,
+      ),
+    );
+
+    app.ports.failures.clear();
+    await app.controller.retry();
+
+    expect(app.state, isA<LaunchReady>());
+  });
+
+  test('a failed "Start fresh" can be retried', () async {
+    final device = FakeDevice();
+    final app = start(device);
+    await app.settled();
+    await app.controller.confirmWelcome();
+    app.ports.failures[PortOp.markOnboardingDone] = const StorageFailed('full');
+
+    await app.controller.startFresh();
+    expect(
+      app.state,
+      isA<LaunchFailed>().having(
+        (s) => s.step,
+        'step',
+        InitializationStep.onboarding,
+      ),
+    );
+
+    app.ports.failures.clear();
+    await app.controller.retry();
+    expect(app.state, isA<LaunchReady>());
+  });
+
+  test('a failure a retry cannot fix offers no retry', () async {
+    final device = FakeDevice.onboarded();
+    final app = start(
+      device,
+      fail: {PortOp.openDatabase: const DatabaseFromNewerApp('v2')},
+    );
+    final failed = await app.settled();
+    final calls = app.ports.calls.length;
+
+    await app.controller.retry();
+
+    expect(app.state, same(failed));
+    expect(app.ports.calls, hasLength(calls));
+  });
+
+  test('an unexpected error becomes a failure that can be retried', () async {
+    final device = FakeDevice();
+    final app = start(device);
+    await app.settled();
+    app.ports.crashAfter = PortOp.excludeFromBackup;
+
+    await app.controller.confirmWelcome();
+    expect(
+      app.state,
+      isA<LaunchFailed>()
+          .having((s) => s.step, 'step', InitializationStep.backupExclusion)
+          .having((s) => s.failure, 'failure', isA<StorageFailed>()),
+    );
+
+    app.ports.crashAfter = null;
+    await app.controller.retry();
+    expect(app.state, isA<LaunchChoice>());
+  });
+
+  test(
+    'an unexpected error at start or on "Start fresh" is a failure too',
+    () async {
+      final first = start(FakeDevice());
+      first.ports.crashAfter = PortOp.databaseExists;
+      expect(
+        await first.settled(),
+        isA<LaunchFailed>().having(
+          (s) => s.step,
+          'step',
+          InitializationStep.key,
+        ),
+      );
+
+      final second = start(FakeDevice());
+      await second.settled();
+      await second.controller.confirmWelcome();
+      second.ports.crashAfter = PortOp.markOnboardingDone;
+      await second.controller.startFresh();
+      expect(
+        second.state,
+        isA<LaunchFailed>().having(
+          (s) => s.step,
+          'step',
+          InitializationStep.onboarding,
+        ),
+      );
+    },
+  );
+
+  test('actions out of turn are ignored', () async {
+    final device = FakeDevice();
+    final gate = Completer<void>();
+    final app = _App(
+      FakeInitializationPorts(
+        device,
+        pauses: {PortOp.openDatabase: gate.future},
+      ),
+    );
+    apps.add(app);
+    await app.settled();
+
+    await app.controller.startFresh();
+    await app.controller.retry();
+    expect(app.state, isA<LaunchWelcome>());
+
+    final running = app.controller.confirmWelcome();
+    await app.settled();
+    expect(app.state, isA<LaunchInitializing>());
+    await app.controller.confirmWelcome();
+    await app.controller.startFresh();
+
+    gate.complete();
+    await running;
+    expect(app.state, isA<LaunchChoice>());
+    expect(device.keyWrites, 1);
+    expect(device.databaseOpens, 1);
+  });
+}
