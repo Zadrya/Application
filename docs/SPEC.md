@@ -205,7 +205,7 @@ The dataset is built in `Zadrya/Data` from PsychonautWiki, reviewed by hand, sig
 1. **Base**: `Substances.json` from PsychonautWiki Journal v11.11 (GPL-3.0-or-later, CC BY-SA content), as a curated starting point.
 2. **Extraction**: the PsychonautWiki GraphQL API (`api.psychonautwiki.org`) and, where the API is stale, the wiki itself (MediaWiki API) for missing fields.
 3. **Normalization**: drop class and disambiguation pages; canonical names and aliases; units; routes; dose ranges; durations per phase; tolerance; interactions (dangerous, unsafe, uncertain, classes included).
-4. **Validation**: strict JSON Schema, invariants (increasing ranges, duration min ≤ max, symmetric interactions, existing references) and a readable diff against the previous version.
+4. **Validation**: strict JSON Schema, invariants (non-decreasing dose boundaries, with equal neighbours allowed; duration min ≤ max; symmetric interactions; existing references) and a readable diff against the previous version.
 5. **Human review**: the diff is opened as a pull request; no release without approval from `Sklyvan`.
 6. **Signing and publishing**: `substances.json` + `substances.json.sig` + `manifest.json` (dataset version, schema version, minimum app version, SHA-256, date, attribution) as release assets.
 
