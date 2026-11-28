@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Direct dependencies allowed in pubspec.yaml (dependencies, dev_dependencies
-# and dependency_overrides), checked by tool/check-dependencies.sh.
+# Direct dependencies allowed in pubspec.lock ("direct main", "direct dev" and
+# "direct overridden"), checked by tool/check-dependencies.sh. Transitive
+# packages are pinned separately in tool/transitive-dependencies.allowed.
 # Only the packages of the stack table in docs/SPEC.md ("Architecture and
 # stack") and their required companions belong here. Adding a line needs a
 # pull request that says why, and the package must have no telemetry and no

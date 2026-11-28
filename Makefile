@@ -17,7 +17,7 @@ DEVICE ?=
 MERGED_MANIFESTS := build/app/intermediates/merged_manifest
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check ci lint format-check analyze dependencies licenses test test-scripts test-flutter coverage \
+.PHONY: help setup check ci lint pub-get format-check analyze dependencies licenses test test-scripts test-flutter coverage \
 	integration-test permissions build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -42,25 +42,26 @@ lint: format-check analyze dependencies ## Lint Dart, the dependency allowlist, 
 format-check: ## Check that the Dart code is formatted
 	$(DART) format --output=none --set-exit-if-changed $(wildcard lib test integration_test)
 
-analyze: ## Analyze the Dart code with the strict lints
+pub-get: ## Fetch the packages exactly as pubspec.lock pins them
 	$(FLUTTER) pub get --enforce-lockfile
+
+analyze: pub-get ## Analyze the Dart code with the strict lints
 	$(FLUTTER) analyze --fatal-infos --fatal-warnings
 
-dependencies: ## Check the direct dependencies against tool/dependencies.allowed
-	tool/check-dependencies.sh pubspec.yaml tool/dependencies.allowed
+dependencies: pub-get ## Check the resolved packages in pubspec.lock against the allowlists in tool/
+	tool/check-dependencies.sh
 
 licenses: ## Check that every file has license information (REUSE)
 	reuse lint
 
 test: test-scripts test-flutter ## Run the tests
 
-test-scripts: ## Test the git hooks and the check scripts
+test-scripts: pub-get ## Test the git hooks and the check scripts (needs the pub cache)
 	scripts/test-hooks.sh
 	scripts/test-hooks-isolation.sh
-	tool/test-tools.sh
+	DART="$(DART)" tool/test-tools.sh
 
-test-flutter: ## Run the unit and widget tests, with coverage
-	$(FLUTTER) pub get --enforce-lockfile
+test-flutter: pub-get ## Run the unit and widget tests, with coverage
 	$(FLUTTER) test --coverage
 
 coverage: test-flutter ## Gate the coverage of the domain and data layers

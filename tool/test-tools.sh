@@ -6,6 +6,12 @@
 set -uo pipefail
 
 tool_dir="$(cd "$(dirname "$0")" && pwd)"
+repo_dir="$(dirname "$tool_dir")"
+# Git exports GIT_DIR and GIT_INDEX_FILE to hooks: clear them so the fixture
+# repositories below never touch the real one (see CLAUDE.md).
+local_git_vars="$(git rev-parse --local-env-vars)"
+# shellcheck disable=SC2086
+unset $local_git_vars
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failures=0
@@ -20,6 +26,16 @@ expect() {
     echo "ok: $name"
   else
     echo "FAIL: $name (expected $expected, got $status)"
+    sed 's/^/    /' "$work/out"
+    failures=$((failures + 1))
+  fi
+}
+
+# because <text>: the output of the previous case must contain this text, so a
+# case cannot pass by failing for an unrelated reason
+because() {
+  if ! grep -qF -- "$1" "$work/out"; then
+    echo "FAIL:   ... but not because of '$1'"
     sed 's/^/    /' "$work/out"
     failures=$((failures + 1))
   fi
@@ -117,35 +133,98 @@ expect "permissions: an added Info.plist privacy key fails" 1 "$dir" "$permissio
 expect "permissions: a missing manifest is an error" 2 "$dir" "$permissions" missing.xml release.xml Info.plist
 
 # --- check-dependencies.sh ---------------------------------------------------
+#
+# Each case is a small Dart package resolved by a real `dart pub get --offline`,
+# so the check is tested against lockfiles pub actually writes. The packages
+# used (meta, collection, async) are in the pub cache after the app's pub get.
 
 dependencies="$tool_dir/check-dependencies.sh"
+read -ra dart <<<"${DART:-fvm dart}"
+
+# pubspec <dir> <dependencies block>: a package with that block and resolve it
+pubspec() {
+  mkdir -p "$1"
+  printf 'name: fixture\nenvironment:\n  sdk: ^3.14.0\n%s\n' "$2" >"$1/pubspec.yaml"
+  (cd "$repo_dir" && "${dart[@]}" pub get --offline --directory "$1") >"$work/pub.log" 2>&1 || {
+    echo "FAIL: pub get could not resolve the fixture in $1"
+    sed 's/^/    /' "$work/pub.log"
+    failures=$((failures + 1))
+  }
+}
 
 dir="$(fresh dependencies)"
-mkdir -p "$dir/tool"
-cp "$tool_dir/dependencies.allowed" "$dir/tool/"
-cat >"$dir/pubspec.yaml" <<'YAML'
-name: zadrya
-environment:
-  sdk: ^3.14.0
-dependencies:
-  flutter:
-    sdk: flutter
-  go_router: ^17.0.0 # a comment
-  drift:
-    version: ^2.0.0
-dev_dependencies:
-  build_runner: ^2.0.0
-flutter:
-  uses-material-design: true
-YAML
-expect "dependencies: allowed packages pass, nested keys ignored" 0 "$dir" "$dependencies"
-{ cat "$dir/pubspec.yaml"; printf 'dependencies:\n  http: ^1.0.0\n'; } >"$dir/http.yaml"
-expect "dependencies: a package outside the allowlist fails" 1 "$dir" "$dependencies" http.yaml
-printf 'dev_dependencies:\n  mocktail: ^1.0.0\n' >"$dir/dev.yaml"
-expect "dependencies: a dev dependency outside the allowlist fails" 1 "$dir" "$dependencies" dev.yaml
-printf 'dependencies:\n    flutter:\n        sdk: flutter\ndependency_overrides:\n    firebase_core: any\n' >"$dir/overrides.yaml"
-expect "dependencies: an override outside the allowlist fails, any indentation" 1 "$dir" "$dependencies" overrides.yaml
-expect "dependencies: a missing pubspec is an error" 2 "$dir" "$dependencies" missing.yaml
+printf 'meta\n' >"$dir/direct.allowed"
+printf 'async\n' >"$dir/direct-async.allowed"
+: >"$dir/transitive-none.allowed"
+printf 'collection\nmeta\n' >"$dir/transitive.allowed"
+
+pubspec "$dir/allowed" $'dependencies:\n  meta: any'
+expect "dependencies: an allowed direct dependency passes" 0 "$dir" \
+  "$dependencies" allowed direct.allowed transitive-none.allowed
+pubspec "$dir/quoted-key" $'dependencies:\n  meta: any\n  "collection": any'
+expect "dependencies: a quoted key fails" 1 "$dir" "$dependencies" quoted-key direct.allowed transitive-none.allowed
+because "direct dependency collection"
+pubspec "$dir/flow" $'dependencies: {meta: any, collection: any}'
+expect "dependencies: flow style fails" 1 "$dir" "$dependencies" flow direct.allowed transitive-none.allowed
+because "direct dependency collection"
+pubspec "$dir/quoted-section" $'"dependencies":\n  collection: any'
+expect "dependencies: a quoted section name fails" 1 "$dir" "$dependencies" quoted-section direct.allowed transitive-none.allowed
+because "direct dependency collection"
+pubspec "$dir/space-colon" $'dependencies:\n  collection : any'
+expect "dependencies: a space before the colon fails" 1 "$dir" "$dependencies" space-colon direct.allowed transitive-none.allowed
+because "direct dependency collection"
+pubspec "$dir/complex-key" $'dependencies:\n  ? collection\n  : any'
+expect "dependencies: a ? complex key fails" 1 "$dir" "$dependencies" complex-key direct.allowed transitive-none.allowed
+because "direct dependency collection"
+pubspec "$dir/dev" $'dev_dependencies: {"collection" : any}'
+expect "dependencies: a dev dependency outside the allowlist fails" 1 "$dir" "$dependencies" dev direct.allowed transitive-none.allowed
+because "direct dependency collection (direct dev)"
+
+pubspec "$dir/overrides-file" $'dependencies:\n  meta: any'
+printf 'dependency_overrides:\n  meta: any\n' >"$dir/overrides-file/pubspec_overrides.yaml"
+expect "dependencies: pubspec_overrides.yaml fails" 1 "$dir" "$dependencies" overrides-file direct.allowed transitive-none.allowed
+because "pubspec_overrides.yaml exists"
+
+mkdir -p "$dir/local/meta"
+printf 'name: meta\nenvironment:\n  sdk: ^3.14.0\n' >"$dir/local/meta/pubspec.yaml"
+pubspec "$dir/path" "dependencies:
+  meta:
+    path: $dir/local/meta"
+expect "dependencies: a path source under an allowed name fails" 1 "$dir" "$dependencies" path direct.allowed transitive-none.allowed
+because "comes from path"
+pubspec "$dir/path-override" "dependencies:
+  meta: any
+dependency_overrides:
+  meta:
+    path: $dir/local/meta"
+expect "dependencies: a path override under an allowed name fails" 1 "$dir" "$dependencies" path-override direct.allowed transitive-none.allowed
+because "comes from path"
+
+git init -q -b main "$dir/gitmeta"
+printf 'name: meta\nenvironment:\n  sdk: ^3.14.0\n' >"$dir/gitmeta/pubspec.yaml"
+git -C "$dir/gitmeta" add pubspec.yaml
+git -C "$dir/gitmeta" -c user.name=fixture -c user.email=fixture@example.com commit -q -m "chore: fixture"
+pubspec "$dir/git" "dependencies:
+  meta:
+    git: file://$dir/gitmeta"
+expect "dependencies: a git source under an allowed name fails" 1 "$dir" "$dependencies" git direct.allowed transitive-none.allowed
+because "comes from git"
+
+pubspec "$dir/transitive" $'dependencies:\n  async: any'
+expect "dependencies: a transitive package that is not pinned fails" 1 "$dir" "$dependencies" transitive direct-async.allowed transitive-none.allowed
+because "transitive package collection"
+expect "dependencies: pinned transitive packages pass" 0 "$dir" "$dependencies" transitive direct-async.allowed transitive.allowed
+
+mkdir -p "$dir/other-host"
+sed 's#url: "https://pub.dev"#url: "https://pub.example.com"#' "$dir/allowed/pubspec.lock" >"$dir/other-host/pubspec.lock"
+expect "dependencies: a package from another pub server fails" 1 "$dir" "$dependencies" other-host direct.allowed transitive-none.allowed
+because "https://pub.example.com"
+mkdir -p "$dir/malformed"
+{ cat "$dir/allowed/pubspec.lock"; printf '  extra: [meta]\n'; } >"$dir/malformed/pubspec.lock"
+expect "dependencies: a lockfile in an unexpected layout is an error" 2 "$dir" "$dependencies" malformed direct.allowed transitive-none.allowed
+because "unexpected line"
+expect "dependencies: a missing lockfile is an error" 2 "$dir" "$dependencies" missing direct.allowed transitive-none.allowed
+expect "dependencies: the app's own lockfile passes" 0 "$repo_dir" "$dependencies"
 
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"

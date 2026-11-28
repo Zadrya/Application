@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Transitive packages allowed in pubspec.lock, checked by
+# tool/check-dependencies.sh. Names only: versions come from pubspec.lock.
+# A new name fails the check until a pull request reviews it (what pulls it
+# in, whether it has telemetry or networking of its own, its license) and adds
+# it here. Remove a name when it leaves the lockfile.
+#
+# Today they all come from the Flutter SDK packages (flutter, flutter_test,
+# integration_test) and from material_ui.
+async
+boolean_selector
+characters
+clock
+collection
+cupertino_ui
+fake_async
+file
+flutter_driver
+flutter_localizations
+fuchsia_remote_debug_protocol
+intl
+leak_tracker
+leak_tracker_flutter_testing
+leak_tracker_testing
+listen
+matcher
+material_color_utilities
+meta
+path
+platform
+process
+sky_engine
+source_span
+stack_trace
+stream_channel
+string_scanner
+sync_http
+term_glyph
+test_api
+vector_math
+vm_service
+web
+webdriver
