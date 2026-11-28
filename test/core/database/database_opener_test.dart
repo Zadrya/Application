@@ -164,6 +164,7 @@ void main() {
     );
     expect(await db.select(db.ingestions).get(), isEmpty);
   });
+
   group('schema creation is atomic and resumable', () {
     /// The schema objects of the encrypted file at [path], by name.
     Map<String, String?> schemaOf(String path, DatabaseKey key) {
