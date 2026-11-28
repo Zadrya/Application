@@ -62,7 +62,7 @@ l10n: ## Check that every message exists in English and Spanish and that lib/ ha
 
 generated: pub-get ## Regenerate the committed generated code and fail if it differs from the working tree
 	$(FLUTTER) gen-l10n
-	$(DART) run build_runner build --delete-conflicting-outputs
+	$(DART) run build_runner build
 	@git diff --exit-code --stat -- $(GENERATED) || \
 		{ echo "error: generated code is stale: run 'make generated' and commit the result" >&2; exit 1; }
 	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
