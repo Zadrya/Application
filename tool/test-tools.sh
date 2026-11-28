@@ -794,6 +794,12 @@ printf "// GENERATED CODE\n" >"$dir/lib/a.g.dart"
 expect "generated: a part without part of fails" 1 "$dir" "$generated_sources"
 because "lib/a.g.dart has no part of"
 
+dir="$(generated_repo generated-part-removed)"
+printf "// The part directive was removed.\n" >"$dir/lib/a.dart"
+git -C "$dir" add .
+expect "generated: a part whose source no longer declares it fails" 1 "$dir" "$generated_sources"
+because "lib/a.g.dart is part of a.dart, which no longer declares it (part 'a.g.dart';)"
+
 dir="$(generated_repo generated-untracked)"
 printf "part of 'gone.dart';\n" >"$dir/lib/gone.g.dart"
 expect "generated: an untracked orphan is left to the untracked-file check" 0 "$dir" "$generated_sources"
