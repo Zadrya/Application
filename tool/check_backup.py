@@ -3,6 +3,7 @@
 
 Usage: python3 -I tool/check_backup.py <res directory> <merged manifest>...
 """
+import glob
 import os
 import re
 import sys
@@ -51,6 +52,8 @@ def check_rules(path):
                 fail(f"{path}: unexpected <{element.tag}> in <{section}>")
                 continue
             domain = element.get("domain")
+            if element.get("path") is None:
+                fail(f"{path}: <{section}> has an <exclude domain={domain!r}> without a path")
             if domain not in DOMAINS:
                 fail(f"{path}: <{section}> excludes unknown domain {domain!r}")
             elif element.get("path") == ".":
@@ -58,6 +61,17 @@ def check_rules(path):
         missing = sorted(DOMAINS - excluded)
         if missing:
             fail(f"{path}: <{section}> does not exclude these domains whole (path \".\"): {', '.join(missing)}")
+
+def other_copies(name, path):
+    """Copies of the rules file that could replace the checked one: qualified
+    directories (xml-v31, xml-night...) next to it and, when res_dir is
+    src/<source set>/res, the xml directories of every other source set."""
+    res_abs = os.path.abspath(res_dir)
+    candidates = glob.glob(os.path.join(res_abs, "xml*", name + ".xml"))
+    parts = res_abs.split(os.sep)
+    if len(parts) >= 3 and parts[-1] == "res" and parts[-3] == "src":
+        candidates += glob.glob(os.path.join(os.sep.join(parts[:-2]), "*", "res", "xml*", name + ".xml"))
+    return sorted({os.path.abspath(c) for c in candidates} - {os.path.abspath(path)})
 
 res_dir, manifests = sys.argv[1], sys.argv[2:]
 checked = set()
@@ -71,6 +85,9 @@ for manifest in manifests:
         fail(f"{manifest}: expected one application element, found {len(applications)}")
         continue
     application = applications[0]
+    agent = application.get(ANDROID + "backupAgent")
+    if agent is not None:
+        fail(f"{manifest}: android:backupAgent is {agent!r}, no backup agent is allowed")
     for attribute in ("allowBackup", "fullBackupContent"):
         value = application.get(ANDROID + attribute)
         if value != "false":
@@ -87,6 +104,8 @@ for manifest in manifests:
     if path not in checked:
         checked.add(path)
         check_rules(path)
+        for copy in other_copies(match.group(1), path):
+            fail(f"{copy}: another copy of {path} could replace it in some builds or configurations, keep only one")
 
 if failures:
     sys.exit(1)

@@ -487,7 +487,7 @@ backup_manifest "$dir/good.xml" "$backup_attributes"
 backup_rules "$dir/res/xml/rules.xml" '' ''
 expect "backup: Auto Backup off and every domain excluded passes" 0 "$dir" "$backup" res good.xml good.xml
 because "every domain excluded"
-expect "backup: the repository's merged-manifest attributes and rules file pass" 0 "$dir" \
+expect "backup: the repository's source manifest and rules file pass" 0 "$dir" \
   "$backup" "$repo_dir/android/app/src/main/res" "$repo_dir/android/app/src/main/AndroidManifest.xml"
 
 backup_manifest "$dir/allow.xml" "${backup_attributes/allowBackup=\"false\"/allowBackup=\"true\"}"
@@ -502,6 +502,12 @@ because "android:fullBackupContent is '@xml/full'"
 backup_manifest "$dir/no-rules.xml" "${backup_attributes/android:dataExtractionRules=*/}"
 expect "backup: a missing dataExtractionRules fails" 1 "$dir" "$backup" res no-rules.xml
 because "android:dataExtractionRules is None"
+backup_manifest "$dir/no-full.xml" "${backup_attributes/android:fullBackupContent=\"false\"/}"
+expect "backup: a missing fullBackupContent fails" 1 "$dir" "$backup" res no-full.xml
+because "android:fullBackupContent is None"
+backup_manifest "$dir/agent.xml" "$backup_attributes android:backupAgent=\".Agent\""
+expect "backup: a backup agent fails" 1 "$dir" "$backup" res agent.xml
+because "android:backupAgent is '.Agent'"
 backup_manifest "$dir/missing-file.xml" "${backup_attributes/rules\"/missing\"}"
 expect "backup: dataExtractionRules pointing to no file fails" 1 "$dir" "$backup" res missing-file.xml
 because "which does not exist"
@@ -533,6 +539,28 @@ printf '<data-extraction-rules><cloud-backup><exclude domain="root" path="." /><
   >"$dir/no-transfer/xml/rules.xml"
 expect "backup: a rules file without device-transfer fails" 1 "$dir" "$backup" no-transfer good.xml
 because "expected one <device-transfer>, found 0"
+mkdir -p "$dir/two-cloud/xml"
+printf '<data-extraction-rules><cloud-backup /><cloud-backup /><device-transfer /></data-extraction-rules>\n' \
+  >"$dir/two-cloud/xml/rules.xml"
+expect "backup: two cloud-backup sections fail" 1 "$dir" "$backup" two-cloud good.xml
+because "expected one <cloud-backup>, found 2"
+mkdir -p "$dir/top-level/xml"
+backup_rules "$dir/top-level/xml/rules.xml" '' ''
+sed -i.bak 's|</data-extraction-rules>|<extra /></data-extraction-rules>|' "$dir/top-level/xml/rules.xml"
+expect "backup: an unexpected top-level child fails" 1 "$dir" "$backup" top-level good.xml
+because "unexpected <extra> in <data-extraction-rules>"
+rules_case no-path "an exclude without a path" "<exclude domain='file'> without a path" '<exclude domain="file" />' ''
+# Copies of the rules file that could take over in some builds.
+mkdir -p "$dir/app/src/main/res/xml" "$dir/app/src/main/res/xml-v31" "$dir/app/src/release/res/xml"
+backup_rules "$dir/app/src/main/res/xml/rules.xml" '' ''
+expect "backup: one rules file in the source sets passes" 0 "$dir" "$backup" app/src/main/res good.xml
+backup_rules "$dir/app/src/main/res/xml-v31/rules.xml" '' ''
+expect "backup: a qualified copy of the rules file fails" 1 "$dir" "$backup" app/src/main/res good.xml
+because "xml-v31/rules.xml: another copy"
+rm "$dir/app/src/main/res/xml-v31/rules.xml"
+backup_rules "$dir/app/src/release/res/xml/rules.xml" '' ''
+expect "backup: a copy of the rules file in another source set fails" 1 "$dir" "$backup" app/src/main/res good.xml
+because "release/res/xml/rules.xml: another copy"
 mkdir -p "$dir/old-format/xml"
 printf '<full-backup-content><exclude domain="root" path="." /></full-backup-content>\n' >"$dir/old-format/xml/rules.xml"
 expect "backup: a full-backup-content file as extraction rules fails" 1 "$dir" "$backup" old-format good.xml
