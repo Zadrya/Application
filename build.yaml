@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Read by `drift_dev make-migrations`; `make database-schema` runs the
+          # same steps one by one and checks the result is committed.
+          databases:
+            app_database: lib/core/database/app_database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/core/database/migrations/
+          # The oldest SQLite the app runs on is the one it ships
+          # (SQLite3MultipleCiphers 2.7.1, SQLite 3.54.1), so STRICT tables and
+          # JSON functions are available.
+          sql:
+            dialect: sqlite
+            options:
+              version: "3.54"
