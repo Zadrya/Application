@@ -13,13 +13,10 @@ boolean_selector
 characters
 clock
 collection
-cupertino_ui
 fake_async
 file
 flutter_driver
-flutter_localizations
 fuchsia_remote_debug_protocol
-intl
 leak_tracker
 leak_tracker_flutter_testing
 leak_tracker_testing

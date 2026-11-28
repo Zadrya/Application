@@ -13,6 +13,7 @@
 # Framework
 flutter                     # SDK
 material_ui                 # Flutter's Material library, a package outside the SDK, used by flutter create
+cupertino_ui                # Flutter's Cupertino library, outside the SDK: its Spanish CupertinoLocalizations
 flutter_localizations       # SDK, i18n: ARB + gen-l10n
 intl                        # i18n: ARB + gen-l10n
 

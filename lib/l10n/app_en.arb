@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "appTitle": "Zadrya",
+  "@appTitle": {
+    "description": "The app name, shown by the system and in the title bar. Not translated."
+  },
+  "ingestionCount": "{count, plural, =0{No ingestions} =1{1 ingestion} other{{count} ingestions}}",
+  "@ingestionCount": {
+    "description": "How many ingestions a list or a day holds.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  }
+}

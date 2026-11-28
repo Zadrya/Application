@@ -7,12 +7,10 @@ import 'package:zadrya/app.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the app starts and shows the placeholder screen', (
-    tester,
-  ) async {
+  testWidgets('the app starts and shows the app name', (tester) async {
     await tester.pumpWidget(const ZadryaApp());
     await tester.pumpAndSettle();
 
-    expect(find.text(ZadryaApp.placeholderText), findsOneWidget);
+    expect(find.text('Zadrya'), findsOneWidget);
   });
 }
