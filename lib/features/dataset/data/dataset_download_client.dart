@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -73,7 +74,10 @@ final class ReleaseTagException extends DatasetDownloadException {
 /// - `latest` is resolved once, from where GitHub redirects the latest
 ///   release page, so the three assets come from the same release;
 /// - every file has a size cap, checked against `Content-Length` and while
-///   reading, and every request a timeout.
+///   reading, and every file one timeout that covers its request, its
+///   redirect and its whole body;
+/// - bodies it does not need are never read: their subscription is
+///   cancelled.
 ///
 /// It decides nothing about the content: `verifyRelease` does. It is not
 /// wired to any screen or timer yet, and the app does not declare the
@@ -90,7 +94,7 @@ final class DatasetDownloadClient {
 
   final http.Client _client;
 
-  /// Limit of each request, redirect included.
+  /// Limit of each file: its request, its redirect and its whole body.
   final Duration timeout;
 
   /// Cap of `substances.json`.
@@ -134,8 +138,9 @@ final class DatasetDownloadClient {
   /// of the latest release page, which is not followed.
   Future<String> resolveLatestTag() async {
     final uri = Uri.parse('$releasesUri/latest');
-    final response = await _send(uri, _checkStart);
-    await response.stream.drain<void>();
+    final deadline = Stopwatch()..start();
+    final response = await _send(uri, _checkStart, deadline);
+    await _discard(response);
     final location = _location(uri, response);
     final prefix = '$releasesUri/tag/';
     final text = location?.toString() ?? '';
@@ -164,45 +169,66 @@ final class DatasetDownloadClient {
     );
   }
 
+  /// One file: the request, at most one redirect and the whole body, all
+  /// within one [timeout].
   Future<Uint8List> _download(Uri uri, int maxBytes) async {
-    var response = await _send(uri, _checkStart);
+    final deadline = Stopwatch()..start();
+    var response = await _send(uri, _checkStart, deadline);
     if (_isRedirect(response.statusCode)) {
-      await response.stream.drain<void>();
+      await _discard(response);
       final target = _location(uri, response);
       if (target == null) {
         throw DisallowedRedirectException('$uri redirected without a location');
       }
-      response = await _send(target, _checkAssetHost);
+      response = await _send(target, _checkAssetHost, deadline);
       if (_isRedirect(response.statusCode)) {
-        await response.stream.drain<void>();
+        await _discard(response);
         throw DisallowedRedirectException(
           '$target redirected again: one redirect is allowed',
         );
       }
     }
     if (response.statusCode != 200) {
-      await response.stream.drain<void>();
+      await _discard(response);
       throw DownloadStatusException(
         '${response.request?.url ?? uri} answered ${response.statusCode}',
       );
     }
-    return await _read(response, maxBytes, uri);
+    return await _read(response, maxBytes, uri, deadline);
   }
+
+  /// What is left of the [timeout] of a download started at [deadline].
+  Duration _remaining(Stopwatch deadline, Uri uri) {
+    final left = timeout - deadline.elapsed;
+    if (left <= Duration.zero) {
+      throw DownloadTimeoutException('$uri took longer than $timeout');
+    }
+    return left;
+  }
+
+  /// A body the client does not need is never read: the subscription is
+  /// cancelled at once, so a server cannot keep the app reading.
+  static Future<void> _discard(http.StreamedResponse response) =>
+      response.stream.listen(null).cancel();
 
   Future<http.StreamedResponse> _send(
     Uri uri,
     void Function(Uri uri) check,
+    Stopwatch deadline,
   ) async {
     check(uri);
     final request = http.Request('GET', uri)
       ..followRedirects = false
       ..persistentConnection = false;
     try {
-      return await _client.send(request).timeout(timeout);
+      return await _client.send(request).timeout(_remaining(deadline, uri));
     } on TimeoutException {
       throw DownloadTimeoutException('$uri took longer than $timeout');
     } on http.ClientException catch (error) {
       throw DownloadNetworkException('$uri failed: ${error.message}');
+    } on IOException catch (error) {
+      // SocketException, TlsException and HandshakeException.
+      throw DownloadNetworkException('$uri failed: $error');
     }
   }
 
@@ -210,10 +236,11 @@ final class DatasetDownloadClient {
     http.StreamedResponse response,
     int maxBytes,
     Uri uri,
+    Stopwatch deadline,
   ) async {
     final declared = response.contentLength;
     if (declared != null && declared > maxBytes) {
-      await response.stream.drain<void>();
+      await _discard(response);
       throw DownloadTooLargeException(
         '$uri is $declared bytes, the cap is $maxBytes',
       );
@@ -224,7 +251,7 @@ final class DatasetDownloadClient {
     subscription = response.stream.listen(
       (chunk) {
         bytes.add(chunk);
-        if (bytes.length > maxBytes) {
+        if (bytes.length > maxBytes && !done.isCompleted) {
           unawaited(subscription.cancel());
           done.completeError(
             DownloadTooLargeException(
@@ -244,10 +271,13 @@ final class DatasetDownloadClient {
       cancelOnError: true,
     );
     try {
-      return await done.future.timeout(timeout);
+      return await done.future.timeout(_remaining(deadline, uri));
     } on TimeoutException {
       unawaited(subscription.cancel());
       throw DownloadTimeoutException('$uri took longer than $timeout');
+    } on DownloadTimeoutException {
+      unawaited(subscription.cancel());
+      rethrow;
     }
   }
 
