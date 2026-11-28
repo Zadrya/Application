@@ -27,7 +27,7 @@ The spec asks for a pinned permission list and a network dependency check in CI,
 
 GitHub's dependency graph reports the license of several pub packages as a lowercase id (`apache-2.0`, `bsd-3-clause`), which `actions/dependency-review-action` rejects as invalid SPDX, or reports no license at all (`fake_async`, `matcher`, `freezed_annotation`, `http_multi_server`). The `licenses` check therefore failed on packages whose real licenses are on the allowlist. The policy stays the same: Application's `.github/workflows/licenses.yml` lists only these packages in `allow-dependencies-licenses`, after reading each LICENSE file by hand. The other three repositories have no pub dependencies and keep the file without the list.
 
-All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<package>-<version>/LICENSE`, with the version resolved in `pubspec.lock`. "BSD-3-Clause" means the standard three-clause text: retain the notice in source, reproduce it in binary distributions, and no endorsement by the named authors, followed by the usual disclaimer, with nothing added. "Apache-2.0" means the full text of the Apache License, Version 2.0, January 2004. "MIT" means the standard MIT permission notice and disclaimer, with nothing added (some files start with the title "MIT License"). Differences in the name of the copyright holder in the BSD endorsement clause (for example "Google Inc." or "Google LLC") do not change the license.
+All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<package>-<version>/LICENSE`, with the version resolved in `pubspec.lock`. "BSD-3-Clause" means the standard three-clause text: retain the notice in source, reproduce it in binary distributions, and no endorsement by the named authors, followed by the usual disclaimer, with nothing added. "Apache-2.0" means the full text of the Apache License, Version 2.0, January 2004. "MIT" means the standard MIT permission notice and disclaimer, with nothing added (some files start with the title "MIT License"). "BSD-2-Clause" means the BSD-3-Clause text above without the endorsement clause. Differences in the name of the copyright holder in the BSD endorsement clause (for example "Google Inc." or "Google LLC") do not change the license.
 
 | Package | Version | License found in LICENSE | Copyright line |
 | --- | --- | --- | --- |
@@ -38,11 +38,15 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | build_daemon | 4.1.7 | BSD-3-Clause | 2019, the Dart project authors |
 | built_collection | 6.0.0 | BSD-3-Clause | 2015, Google Inc. |
 | built_value | 8.13.1 | BSD-3-Clause | 2015, Google Inc. |
+| charcode | 1.4.0 | BSD-3-Clause | 2014, the Dart project authors |
+| cli_util | 0.6.1 | BSD-3-Clause | 2015, the Dart project authors |
 | clock | 1.1.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | code_assets | 2.2.0 | BSD-3-Clause | 2025, the Dart project authors |
 | crypto | 3.0.8 | BSD-3-Clause | 2015, the Dart project authors |
 | cupertino_ui | 1.1.7 | BSD-3-Clause | 2013 The Flutter Authors |
 | dart_style | 3.1.14 | BSD-3-Clause | 2014, the Dart project authors |
+| drift | 2.35.4 | MIT | 2021 Simon Binder |
+| drift_dev | 2.35.3 | MIT | 2021 Simon Binder |
 | fake_async | 1.3.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | _fe_analyzer_shared | 111.0.0 | BSD-3-Clause | 2019, the Dart project authors |
 | flutter_riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
@@ -63,12 +67,14 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | material_color_utilities | 0.13.0 | Apache-2.0 | 2021 Google LLC (in the appendix) |
 | material_ui | 1.11.1 | BSD-3-Clause | 2013 The Flutter Authors |
 | mime | 2.1.0 | BSD-3-Clause | 2015, the Dart project authors |
+| native_toolchain_c | 0.19.6 | BSD-3-Clause | 2023, the Dart project authors |
 | objective_c | 9.6.4 | BSD-3-Clause | 2024, the Dart project authors |
 | platform | 3.2.0 | BSD-3-Clause | 2017, the Dart project authors |
 | pool | 1.5.3 | BSD-3-Clause | 2014, the Dart project authors |
 | process | 5.0.6 | BSD-3-Clause | 2013, the Dart project authors |
 | pub_semver | 2.2.1 | BSD-3-Clause | 2014, the Dart project authors |
 | pubspec_parse | 1.7.0 | BSD-3-Clause | 2018, the Dart project authors |
+| recase | 4.1.0 | BSD-2-Clause | 2017 Keith Elliott |
 | record_use | 1.1.1 | BSD-3-Clause | 2024, the Dart project authors |
 | riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
 | riverpod_analyzer_utils | 1.0.0 | MIT | 2023 Remi Rousselet |
@@ -76,6 +82,8 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | shelf | 1.4.3 | BSD-3-Clause | 2014, the Dart project authors |
 | source_gen | 4.3.1 | BSD-3-Clause | 2015, the Dart project authors |
 | source_helper | 1.4.0 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
+| sqlite3 | 3.9.2 | MIT | 2020 Simon Binder |
+| sqlparser | 0.45.1 | MIT | 2019 Simon Binder |
 | stack_trace | 1.12.2 | BSD-3-Clause | 2014, the Dart project authors |
 | stream_transform | 2.1.2 | BSD-3-Clause | 2017, the Dart project authors |
 | test_api | 0.7.14 | BSD-3-Clause | 2018, the Dart project authors |
@@ -85,11 +93,13 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | webdriver | 3.2.0 | Apache-2.0 | 2013 Google LLC (in the appendix) |
 | win32 | 6.4.0 | BSD-3-Clause | (c) 2024, Halil Durmus |
 | yaml | 3.1.4 | MIT | 2014, the Dart project authors |
+| yaml_edit | 2.2.4 | BSD-3-Clause | 2020, the Dart project authors |
 
 Why they are GPL-3.0 compatible:
 
 - BSD-3-Clause is a permissive license the FSF lists as compatible with the GNU GPL: its conditions (keep the notice and disclaimer, no endorsement) add nothing the GPL forbids.
 - Apache-2.0 is compatible with GPL-3.0 (not with GPL-2.0): the FSF lists it as compatible with version 3, whose patent and additional-terms provisions accommodate Apache's patent clause.
+- BSD-2-Clause is the same permissive license without the endorsement clause, also listed by the FSF as compatible with the GNU GPL.
 - MIT (the Expat license) is a permissive license the FSF lists as compatible with the GNU GPL: its only condition, keeping the notice and the permission text, adds nothing the GPL forbids.
 
 All three ids are already on the `allow-licenses` list of the workflow; the exception only corrects metadata.
