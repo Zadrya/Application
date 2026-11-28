@@ -1,8 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- No Auto Backup and no device transfer (ADR 0012): allowBackup and
+         fullBackupContent for Android 11 and earlier, dataExtractionRules for
+         Android 12 and later. tool/check-backup.sh enforces all three. -->
     <application
         android:label="Zadrya"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
