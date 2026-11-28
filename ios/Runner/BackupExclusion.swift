@@ -8,11 +8,25 @@ import Foundation
 /// name in `lib/core/platform/backup_exclusion.dart`.
 struct BackupExclusionError: Error, Equatable {
   enum Code: String {
-    case invalidPath, outsideApplicationSupport, createFailed, setFailed, readFailed, notExcluded
+    case invalidPath, outsideApplicationSupport, createFailed, setFailed, readFailed, notExcluded,
+      unexpected
   }
 
   let code: Code
   let message: String
+
+  /// `error` as its domain and code, plus the underlying POSIX error when
+  /// there is one. `localizedDescription` is avoided: it loads localized
+  /// strings, which can take seconds on a cold simulator, and its text
+  /// depends on the device language.
+  static func describe(_ error: Error) -> String {
+    let error = error as NSError
+    var text = "\(error.domain) \(error.code)"
+    if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError {
+      text += " (\(underlying.domain) \(underlying.code))"
+    }
+    return text
+  }
 }
 
 /// Keeps directories under Application Support out of iCloud Backup by
@@ -35,7 +49,7 @@ struct BackupExclusion {
       return BackupExclusion(base: url)
     } catch {
       throw BackupExclusionError(
-        code: .createFailed, message: "Application Support: \(error.localizedDescription)")
+        code: .createFailed, message: "Application Support: \(BackupExclusionError.describe(error))")
     }
   }
 
@@ -44,10 +58,6 @@ struct BackupExclusion {
   @discardableResult
   func ensureExcluded(path: String) throws -> URL {
     var url = try resolve(path)
-    // A symbolic link on the way could point at a directory elsewhere: the
-    // real location must stay inside the base, checked before anything is
-    // created and again before the flag is set.
-    try checkResolvedLocation(nearestExisting(url))
     var isDirectory: ObjCBool = false
     if fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory) {
       guard isDirectory.boolValue else {
@@ -57,16 +67,17 @@ struct BackupExclusion {
       do {
         try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
       } catch {
-        throw BackupExclusionError(code: .createFailed, message: error.localizedDescription)
+        throw BackupExclusionError(code: .createFailed, message: BackupExclusionError.describe(error))
       }
     }
-    try checkResolvedLocation(url)
+    // Checked again now that the directory exists, before the flag is set.
+    try checkInside(url, path: path)
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
     do {
       try url.setResourceValues(values)
     } catch {
-      throw BackupExclusionError(code: .setFailed, message: error.localizedDescription)
+      throw BackupExclusionError(code: .setFailed, message: BackupExclusionError.describe(error))
     }
     guard try readFlag(url) else {
       throw BackupExclusionError(code: .notExcluded, message: "\(url.path) reads back as included")
@@ -90,32 +101,32 @@ struct BackupExclusion {
         code: .invalidPath, message: "\(path) is not an absolute path without . or ..")
     }
     let url = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
-    guard url.pathComponents.starts(with: base.pathComponents) else {
-      throw BackupExclusionError(
-        code: .outsideApplicationSupport, message: "\(path) is outside \(base.path)")
-    }
+    try checkInside(url, path: path)
     return url
   }
 
-  /// `url` or its nearest existing ancestor, never above the base.
-  private func nearestExisting(_ url: URL) -> URL {
-    var current = url
-    while !fileManager.fileExists(atPath: current.path),
-      current.pathComponents.count > base.pathComponents.count
-    {
-      current.deleteLastPathComponent()
+  /// Fails unless `url` is physically the base or inside it. Both sides are
+  /// compared with their symbolic links resolved, so an alias of the same
+  /// directory (`/var` and `/private/var` on iOS) is accepted, and a link
+  /// that leads out of the base is refused before anything is created.
+  private func checkInside(_ url: URL, path: String) throws {
+    guard realComponents(url).starts(with: realComponents(base)) else {
+      throw BackupExclusionError(
+        code: .outsideApplicationSupport, message: "\(path) is outside \(base.path)")
     }
-    return current
   }
 
-  private func checkResolvedLocation(_ url: URL) throws {
-    let real = url.resolvingSymlinksInPath().pathComponents
-    let realBase = base.resolvingSymlinksInPath().pathComponents
-    guard real.starts(with: realBase) else {
-      throw BackupExclusionError(
-        code: .outsideApplicationSupport,
-        message: "\(url.path) resolves outside \(base.path)")
+  /// The components of `url` with the symbolic links of its nearest existing
+  /// ancestor resolved (`resolvingSymlinksInPath` leaves a path that does not
+  /// exist unchanged), followed by the components that do not exist yet.
+  private func realComponents(_ url: URL) -> [String] {
+    var existing = url
+    var missing: [String] = []
+    while !fileManager.fileExists(atPath: existing.path), existing.pathComponents.count > 1 {
+      missing.insert(existing.lastPathComponent, at: 0)
+      existing.deleteLastPathComponent()
     }
+    return existing.resolvingSymlinksInPath().pathComponents + missing
   }
 
   /// Reads the flag from a new URL, so no value cached by an earlier call
@@ -127,7 +138,7 @@ struct BackupExclusion {
       return try fresh.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
         ?? false
     } catch {
-      throw BackupExclusionError(code: .readFailed, message: error.localizedDescription)
+      throw BackupExclusionError(code: .readFailed, message: BackupExclusionError.describe(error))
     }
   }
 }
@@ -174,8 +185,8 @@ enum BackupExclusionChannel {
       return FlutterError(code: error.code.rawValue, message: error.message, details: nil)
     } catch {
       return FlutterError(
-        code: BackupExclusionError.Code.readFailed.rawValue, message: error.localizedDescription,
-        details: nil)
+        code: BackupExclusionError.Code.unexpected.rawValue,
+        message: BackupExclusionError.describe(error), details: nil)
     }
   }
 }
