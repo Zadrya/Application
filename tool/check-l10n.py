@@ -8,19 +8,25 @@ It fails when:
 - a message uses other placeholders than the template's message;
 - the template has a message without its "@key" metadata or description;
 - a Dart file under the source directory passes a string literal with letters
-  to a widget that shows it: the first argument of Text, SelectableText or
-  Text.rich, or a named argument such as label, tooltip, message, title, text
-  (TextSpan) or semanticsLabel (see NAMED).
+  to a widget that shows it: in a positional argument of Text, SelectableText
+  or Text.rich, or in a named argument such as label, tooltip, message, title,
+  text (TextSpan) or semanticsLabel (see NAMED).
 
-Each file is read whole by a small Dart lexer (see lex), so a literal on the
-line after `Text(` or `message:`, as `dart format` writes it, is found, and so
-are raw and triple-quoted strings. Comments are ignored, and so is anything
-inside another string. Errors give the line of the literal.
+Each file is read whole by a small Dart lexer (see Lexer): comments are
+ignored, and so is anything inside another string or an interpolation. The
+whole argument expression is scanned, up to the next comma or closing bracket
+at its own bracket depth, and every literal at that depth counts: a literal on
+the line after `Text(` or `message:` (as `dart format` writes it), both
+branches of `on ? 'On' : 'Off'`, each part of `'a' + 'b'` or of adjacent
+literals, raw and triple-quoted strings, and positional arguments after a
+named one. Literals nested in a call, such as a date pattern in
+`DateFormat('HH:mm')`, are not flagged. Errors give the line of the literal.
 
 Generated files (lib/l10n/generated, *.g.dart, *.freezed.dart) are skipped. A
 literal that must stay (a brand name, a debug-only label) needs a trailing
-comment on its own line, outside any string, matching
-`// l10n-ignore: <reason>` with a non-empty reason.
+comment on the line where the literal starts, outside any string or
+interpolation, matching `// l10n-ignore: <reason>` with a non-empty reason.
+One such comment covers every literal that starts on its line.
 
 Usage: python3 -I tool/check-l10n.py [arb dir] [template] [source dir]
 Defaults: lib/l10n app_en.arb lib
@@ -52,18 +58,20 @@ NAMED = (
     "text",
 )
 
-# Widgets whose first positional argument is shown text.
+# Widgets whose positional arguments are shown text.
 POSITIONAL = ("Text", "SelectableText", "Text.rich")
 
-# Where a string literal starting right after the match is user-facing. The
-# patterns run on the code view of a file, where comments and string contents
-# are blanked, so they never match inside either.
-PATTERNS = (
-    re.compile(
-        r"(?<![\w$.])(?:" + "|".join(re.escape(name) for name in POSITIONAL) + r")\(\s*"
-    ),
-    re.compile(r"(?<![\w$.])(?:" + "|".join(NAMED) + r")\s*:\s*"),
+# The patterns run on the code view of a file, where comments and string
+# contents are blanked, so they never match inside either. A call matches up to
+# its opening parenthesis, a named argument (after `(` or `,`, so never the
+# middle of a ternary) up to its colon.
+CALL = re.compile(
+    r"(?<![\w$.])(?:" + "|".join(re.escape(name) for name in POSITIONAL) + r")\s*\("
 )
+NAMED_ARGUMENT = re.compile(r"[(,]\s*(?:" + "|".join(NAMED) + r")\s*:")
+NAME_COLON = re.compile(r"\s*[A-Za-z_$][\w$]*\s*:(?!:)")
+OPENING = "([{"
+CLOSING = ")]}"
 IGNORE = re.compile(r"^//\s*l10n-ignore:\s*\S.*$")
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 STRING_FILLER = "\0"
@@ -260,6 +268,62 @@ class Lexer:
         return "".join(text)
 
 
+def argument_end(code, start):
+    """The end of the argument expression that starts at `start`: the first
+    comma or unmatched closing bracket at its own bracket depth."""
+    depth = 0
+    for index in range(start, len(code)):
+        character = code[index]
+        if character in OPENING:
+            depth += 1
+        elif character in CLOSING:
+            if depth == 0:
+                return index
+            depth -= 1
+        elif character == "," and depth == 0:
+            return index
+    return len(code)
+
+
+def top_level_literals(code, strings, start, end):
+    """Start offsets of the literals in code[start:end] at bracket depth 0."""
+    found = []
+    depth = 0
+    index = start
+    while index < end:
+        character = code[index]
+        if character in OPENING:
+            depth += 1
+        elif character in CLOSING:
+            depth -= 1
+        elif depth == 0 and index in strings:
+            found.append(index)
+            index = strings[index][0]
+            continue
+        index += 1
+    return found
+
+
+def shown_literals(code, strings):
+    """Start offsets of every literal passed where it is shown."""
+    found = set()
+    for match in CALL.finditer(code):
+        start = match.end()
+        while start < len(code) and code[start] not in CLOSING:
+            end = argument_end(code, start)
+            # Named arguments are left to NAMED_ARGUMENT: key, style and
+            # the like are not shown text.
+            if not NAME_COLON.match(code, start):
+                found.update(top_level_literals(code, strings, start, end))
+            if end >= len(code) or code[end] in CLOSING:
+                break
+            start = end + 1
+    for match in NAMED_ARGUMENT.finditer(code):
+        start = match.end()
+        found.update(top_level_literals(code, strings, start, argument_end(code, start)))
+    return sorted(found)
+
+
 def check_sources(source_dir):
     errors = []
     files = 0
@@ -270,23 +334,18 @@ def check_sources(source_dir):
         source = path.read_text(encoding="utf-8")
         lexer = Lexer(source).run()
         code = "".join(lexer.code)
-        for pattern in PATTERNS:
-            for match in pattern.finditer(code):
-                literal = lexer.strings.get(match.end())
-                if literal is None:
-                    continue
-                end, text = literal
-                if not any(character.isalpha() for character in text):
-                    continue
-                line = lexer.line_of(match.end())
-                comment = lexer.line_comments.get(line, "")
-                if IGNORE.match(comment):
-                    continue
-                shown = source[match.end() : end].split("\n")[0]
-                errors.append(
-                    f"{path}:{line}: user-facing string literal "
-                    f"{shown}: move it to the ARB files"
-                )
+        for start in shown_literals(code, lexer.strings):
+            end, text = lexer.strings[start]
+            if not any(character.isalpha() for character in text):
+                continue
+            line = lexer.line_of(start)
+            if IGNORE.match(lexer.line_comments.get(line, "")):
+                continue
+            shown = source[start:end].split("\n")[0]
+            errors.append(
+                f"{path}:{line}: user-facing string literal "
+                f"{shown}: move it to the ARB files"
+            )
     return errors, files
 
 
