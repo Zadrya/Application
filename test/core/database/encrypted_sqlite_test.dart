@@ -64,6 +64,24 @@ void main() {
     expect(db.select('PRAGMA secure_delete').single.values.single, 1);
   });
 
+  test('another SQLCipher version is refused', () {
+    expect(
+      () => openEncryptedSqlite(
+        path,
+        DatabaseKey.generate(),
+        open: (uri) =>
+            sqlite3.open(uri.replaceFirst('legacy=4', 'legacy=3'), uri: true),
+      ),
+      throwsA(
+        isA<DatabaseEngineException>().having(
+          (e) => e.message,
+          'message',
+          'PRAGMA legacy is 3, expected 4',
+        ),
+      ),
+    );
+  });
+
   test('a wrong key fails with a typed error and leaves the file intact', () {
     final key = DatabaseKey.generate();
     createWithRow(key);
