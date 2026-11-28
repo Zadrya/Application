@@ -25,3 +25,10 @@ path = [
 precedence = "override"
 SPDX-FileCopyrightText = "2014 The Flutter Authors"
 SPDX-License-Identifier = "BSD-3-Clause"
+
+# Inter 4.1, copied unmodified from the official release (assets/fonts/inter/README.md).
+[[annotations]]
+path = ["assets/fonts/inter/*.ttf", "assets/fonts/inter/LICENSE.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2016 The Inter Project Authors (https://github.com/rsms/inter)"
+SPDX-License-Identifier = "OFL-1.1"

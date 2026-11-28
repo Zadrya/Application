@@ -19,7 +19,7 @@ MERGED_MANIFESTS := build/app/intermediates/merged_manifest
 GENERATED := lib/l10n/generated
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated licenses license-pins test test-scripts test-flutter coverage \
+.PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated licenses font-pins license-pins test test-scripts test-flutter coverage \
 	integration-test integration-test-ios permissions orientation build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -66,7 +66,7 @@ generated: pub-get ## Regenerate the committed generated code and fail if it dif
 licenses: ## Check that every file has license information (REUSE)
 	reuse lint
 
-test: test-scripts test-flutter license-pins ## Run the tests
+test: test-scripts test-flutter license-pins font-pins ## Run the tests
 
 test-scripts: pub-get ## Test the git hooks and the check scripts (needs the pub cache)
 	scripts/test-hooks.sh
@@ -78,6 +78,9 @@ test-flutter: pub-get ## Run the unit and widget tests, with coverage
 
 license-pins: pub-get ## Check the license exceptions against tool/license-exceptions.lock (needs the pub cache)
 	tool/check-license-pins.sh
+
+font-pins: ## Check the bundled Inter files against their pinned SHA-256 (assets/fonts/inter/README.md)
+	cd assets/fonts/inter && shasum -a 256 --check --strict SHA256SUMS
 
 coverage: test-flutter ## Gate the coverage of the domain and data layers
 	tool/check-coverage.sh coverage/lcov.info $(COVERAGE_MIN)
