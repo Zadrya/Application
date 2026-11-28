@@ -129,6 +129,44 @@ void main() {
     });
   });
 
+  group('planned ingestions', () {
+    test('an ingestion is real unless marked planned', () async {
+      final experience = await addExperience();
+      await db.into(db.ingestions).insert(ingestion(experience));
+      await db
+          .into(db.ingestions)
+          .insert(ingestion(experience).copyWith(isPlanned: const Value(true)));
+      final rows = await (db.select(
+        db.ingestions,
+      )..orderBy([(i) => OrderingTerm(expression: i.isPlanned)])).get();
+      expect(rows.map((r) => r.isPlanned), [false, true]);
+    });
+
+    test('is_planned holds only 0 or 1', () async {
+      final experience = await addExperience();
+      final columns = await db
+          .customSelect(
+            "SELECT sql FROM sqlite_master WHERE name = 'ingestion'",
+          )
+          .getSingle();
+      expect(
+        columns.read<String>('sql'),
+        contains(
+          '"is_planned" INTEGER NOT NULL DEFAULT 0 '
+          'CHECK ("is_planned" IN (0, 1))',
+        ),
+      );
+      await expectLater(
+        db.customStatement(
+          'INSERT INTO ingestion (id, experience_id, substance_ref, route, '
+          'units, start_at, tz, is_planned) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [ids.next(), experience, 'Caffeine', 'oral', 'mg', 1, 'UTC', 2],
+        ),
+        throwsConstraint(),
+      );
+    });
+  });
+
   group('relations', () {
     test('deleting an experience deletes its ingestions, ratings and timed '
         'notes', () async {

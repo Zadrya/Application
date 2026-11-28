@@ -175,6 +175,10 @@ class Ingestions extends Table {
   /// Free text notes.
   TextColumn get notes => text().withDefault(const Constant(''))();
 
+  /// A planned redose (UC-04), drawn dashed until it is turned into a real
+  /// ingestion; only a planned ingestion may lie in the future (UC-02).
+  BoolColumn get isPlanned => boolean().withDefault(const Constant(false))();
+
   /// The custom unit the dose is counted in, if any. A unit in use cannot be
   /// deleted (it is archived instead).
   TextColumn get customUnitId => text().nullable().references(
