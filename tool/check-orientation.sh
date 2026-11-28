@@ -15,7 +15,10 @@
 # - a launcher activity (for an alias, its target activity) does not resolve
 #   android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY to "true",
 #   from its own <property> or else the <application>'s, which keeps the
-#   portrait lock on large screens.
+#   portrait lock on large screens;
+# - a merged manifest has no numeric uses-sdk targetSdkVersion, or one of 37
+#   or higher, where Android ignores that property (ADR 0006 must be replaced
+#   by a new decision first).
 # Files are parsed (XML, plistlib, the pbxproj object layout Xcode writes),
 # never grepped for a line.
 #

@@ -341,12 +341,15 @@ expect "license pins: the app's own pins pass" 0 "$repo_dir" "$pins_check"
 orientation="$tool_dir/check-orientation.sh"
 dir="$(fresh orientation)"
 resizable='<property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />'
-# launcher <file> <extra activity attributes> [<activity children>] [<application children>]
-# The activity carries the restricted resizability opt-out unless the third
-# argument replaces it (an empty one leaves it out).
+uses_sdk='<uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />'
+# launcher <file> <extra activity attributes> [<activity children>] [<application children>] [<uses-sdk>]
+# The activity carries the restricted resizability opt-out and the manifest
+# targets SDK 36 unless the third or fifth argument replaces them (an empty
+# one leaves it out).
 launcher() {
   cat >"$1" <<XML
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.zadrya.app">
+  ${5-$uses_sdk}
   <application>
     ${4-}
     <activity android:name=".MainActivity" $2>
@@ -371,6 +374,7 @@ launcher "$dir/activity-overrides.xml" 'android:screenOrientation="portrait"' "$
 alias_manifest() { # <file> <target activity of the alias>
   cat >"$1" <<XML
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.zadrya.app">
+  $uses_sdk
   <application>
     <activity android:name="io.github.zadrya.app.MainActivity" android:screenOrientation="portrait">
       $resizable
@@ -386,6 +390,10 @@ alias_manifest() { # <file> <target activity of the alias>
 XML
 }
 alias_manifest "$dir/alias.xml" ".MainActivity"
+launcher "$dir/sdk-37.xml" 'android:screenOrientation="portrait"' "$resizable" '' "${uses_sdk/36/37}"
+launcher "$dir/sdk-40.xml" 'android:screenOrientation="portrait"' "$resizable" '' "${uses_sdk/36/40}"
+launcher "$dir/sdk-codename.xml" 'android:screenOrientation="portrait"' "$resizable" '' "${uses_sdk/36/CinnamonBun}"
+launcher "$dir/no-uses-sdk.xml" 'android:screenOrientation="portrait"' "$resizable" '' ''
 alias_manifest "$dir/alias-no-target.xml" ".Missing"
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]}, open(sys.argv[1], "wb"))' "$dir/portrait.plist"
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft"]}, open(sys.argv[1], "wb"))' "$dir/landscape.plist"
@@ -417,6 +425,14 @@ because "PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY 'false'"
 expect "orientation: a launcher alias reads the property of its target activity" 0 "$dir" "$orientation" portrait.plist project.pbxproj alias.xml
 expect "orientation: a launcher alias without its target activity fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj alias-no-target.xml
 because "launcher alias .IconNight has no target activity"
+expect "orientation: targetSdk 37 fails while ADR 0006 relies on the opt-out" 1 "$dir" "$orientation" portrait.plist project.pbxproj portrait.xml sdk-37.xml
+because "targetSdkVersion 37 ignores android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+expect "orientation: a targetSdk above 37 fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj sdk-40.xml
+because "targetSdkVersion 40 ignores"
+expect "orientation: a targetSdk codename fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj sdk-codename.xml
+because "targetSdkVersion 'CinnamonBun' is not a number"
+expect "orientation: a manifest without a targetSdkVersion fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj no-uses-sdk.xml
+because "no uses-sdk targetSdkVersion found"
 expect "orientation: a landscape orientation in Info.plist fails" 1 "$dir" "$orientation" landscape.plist project.pbxproj portrait.xml
 because "must be only portrait"
 expect "orientation: an iPad orientation list in Info.plist fails" 1 "$dir" "$orientation" ipad.plist project.pbxproj portrait.xml

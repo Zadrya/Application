@@ -72,8 +72,10 @@ for key in plist:
 
 # ADR 0006: the opt-out that keeps the portrait lock on large screens. Android
 # reads it from the <activity> and, when the activity has none, from the
-# <application>.
+# <application>. It is ignored from targetSdk 37, so a target of 37 or higher
+# fails until a new decision replaces ADR 0006.
 RESIZABILITY = "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+TARGET_SDK_LIMIT = 37
 
 def resizability(element):
     values = [p.get(ANDROID + "value") for p in element.findall("property") if p.get(ANDROID + "name") == RESIZABILITY]
@@ -88,6 +90,14 @@ for manifest in manifests:
     except (ET.ParseError, OSError) as error:
         sys.exit(f"error: {manifest}: {error}")
     package = root.get("package") or ""
+    sdk = root.find("uses-sdk")
+    target = sdk.get(ANDROID + "targetSdkVersion") if sdk is not None else None
+    if target is None:
+        fail(f"{manifest}: no uses-sdk targetSdkVersion found")
+    elif not target.isdecimal():
+        fail(f"{manifest}: targetSdkVersion {target!r} is not a number")
+    elif int(target) >= TARGET_SDK_LIMIT:
+        fail(f"{manifest}: targetSdkVersion {target} ignores {RESIZABILITY} (from {TARGET_SDK_LIMIT}); raising it needs a new decision replacing ADR 0006")
     applications = root.findall("application")
     application = applications[0] if len(applications) == 1 else None
     if application is None:
@@ -129,4 +139,4 @@ for manifest in manifests:
 
 if failures:
     sys.exit(1)
-print(f"orientation: iPhone only in {len(runner_settings)} Runner configurations, portrait only in Info.plist and in {len(manifests)} merged manifest(s), restricted resizability on every launcher")
+print(f"orientation: iPhone only in {len(runner_settings)} Runner configurations, portrait only in Info.plist and in {len(manifests)} merged manifest(s), restricted resizability below targetSdk {TARGET_SDK_LIMIT}")
