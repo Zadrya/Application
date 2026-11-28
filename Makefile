@@ -15,9 +15,11 @@ COVERAGE_MIN ?= 85
 # Device for integration tests, empty for the only one connected.
 DEVICE ?=
 MERGED_MANIFESTS := build/app/intermediates/merged_manifest
+# Generated code committed to the repository (CLAUDE.md), checked by `make generated`.
+GENERATED := lib/l10n/generated
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check ci lint pub-get format-check analyze dependencies licenses license-pins test test-scripts test-flutter coverage \
+.PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated licenses license-pins test test-scripts test-flutter coverage \
 	integration-test integration-test-ios permissions orientation build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -31,7 +33,7 @@ check: lint licenses test ## Fast checks, run before every commit
 
 ci: check coverage permissions orientation authorship commitlint ## Everything CI runs on every pull request, except the builds
 
-lint: format-check analyze dependencies ## Lint Dart, the dependency allowlist, workflows, YAML, Markdown and shell scripts
+lint: format-check analyze dependencies l10n generated ## Lint Dart, the dependency allowlist, translations, generated code, workflows, YAML, Markdown and shell scripts
 	actionlint
 	zizmor --no-progress .github/workflows
 	yamllint --strict .
@@ -50,6 +52,16 @@ analyze: pub-get ## Analyze the Dart code with the strict lints
 
 dependencies: pub-get ## Check the resolved packages in pubspec.lock against the allowlists in tool/
 	tool/check-dependencies.sh
+
+l10n: ## Check that every message exists in English and Spanish and that lib/ has no user-facing string literal
+	python3 -I tool/check-l10n.py
+
+generated: pub-get ## Regenerate the committed generated code and fail if it differs from the working tree
+	$(FLUTTER) gen-l10n
+	@git diff --exit-code --stat -- $(GENERATED) || \
+		{ echo "error: generated code is stale: run 'make generated' and commit the result" >&2; exit 1; }
+	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
+		[[ -z "$$untracked" ]] || { echo "error: generated files not committed: $$untracked" >&2; exit 1; }
 
 licenses: ## Check that every file has license information (REUSE)
 	reuse lint
