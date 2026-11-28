@@ -39,7 +39,7 @@ lint: format-check analyze dependencies ## Lint Dart, the dependency allowlist, 
 	shellcheck scripts/*.sh tool/*.sh .lefthook/*/*.sh
 	scripts/check-no-em-dash.sh
 
-format-check: ## Check that the Dart code is formatted
+format-check: pub-get ## Check that the Dart code is formatted (the language version comes from the resolved packages)
 	$(DART) format --output=none --set-exit-if-changed $(wildcard lib test integration_test)
 
 pub-get: ## Fetch the packages exactly as pubspec.lock pins them
