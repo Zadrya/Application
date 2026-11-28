@@ -1175,6 +1175,21 @@ class $IngestionsTable extends Ingestions
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _isPlannedMeta = const VerificationMeta(
+    'isPlanned',
+  );
+  @override
+  late final GeneratedColumn<bool> isPlanned = GeneratedColumn<bool>(
+    'is_planned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_planned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _customUnitIdMeta = const VerificationMeta(
     'customUnitId',
   );
@@ -1205,6 +1220,7 @@ class $IngestionsTable extends Ingestions
     stomach,
     consumerName,
     notes,
+    isPlanned,
     customUnitId,
   ];
   @override
@@ -1323,6 +1339,12 @@ class $IngestionsTable extends Ingestions
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('is_planned')) {
+      context.handle(
+        _isPlannedMeta,
+        isPlanned.isAcceptableOrUnknown(data['is_planned']!, _isPlannedMeta),
+      );
+    }
     if (data.containsKey('custom_unit_id')) {
       context.handle(
         _customUnitIdMeta,
@@ -1397,6 +1419,10 @@ class $IngestionsTable extends Ingestions
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      isPlanned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_planned'],
+      )!,
       customUnitId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}custom_unit_id'],
@@ -1457,6 +1483,10 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
   /// Free text notes.
   final String notes;
 
+  /// A planned redose (UC-04), drawn dashed until it is turned into a real
+  /// ingestion; only a planned ingestion may lie in the future (UC-02).
+  final bool isPlanned;
+
   /// The custom unit the dose is counted in, if any. A unit in use cannot be
   /// deleted (it is archived instead).
   final String? customUnitId;
@@ -1475,6 +1505,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
     this.stomach,
     this.consumerName,
     required this.notes,
+    required this.isPlanned,
     this.customUnitId,
   });
   @override
@@ -1504,6 +1535,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
       map['consumer_name'] = Variable<String>(consumerName);
     }
     map['notes'] = Variable<String>(notes);
+    map['is_planned'] = Variable<bool>(isPlanned);
     if (!nullToAbsent || customUnitId != null) {
       map['custom_unit_id'] = Variable<String>(customUnitId);
     }
@@ -1534,6 +1566,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
           ? const Value.absent()
           : Value(consumerName),
       notes: Value(notes),
+      isPlanned: Value(isPlanned),
       customUnitId: customUnitId == null && nullToAbsent
           ? const Value.absent()
           : Value(customUnitId),
@@ -1562,6 +1595,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
       stomach: serializer.fromJson<String?>(json['stomach']),
       consumerName: serializer.fromJson<String?>(json['consumerName']),
       notes: serializer.fromJson<String>(json['notes']),
+      isPlanned: serializer.fromJson<bool>(json['isPlanned']),
       customUnitId: serializer.fromJson<String?>(json['customUnitId']),
     );
   }
@@ -1583,6 +1617,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
       'stomach': serializer.toJson<String?>(stomach),
       'consumerName': serializer.toJson<String?>(consumerName),
       'notes': serializer.toJson<String>(notes),
+      'isPlanned': serializer.toJson<bool>(isPlanned),
       'customUnitId': serializer.toJson<String?>(customUnitId),
     };
   }
@@ -1602,6 +1637,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
     Value<String?> stomach = const Value.absent(),
     Value<String?> consumerName = const Value.absent(),
     String? notes,
+    bool? isPlanned,
     Value<String?> customUnitId = const Value.absent(),
   }) => IngestionRow(
     id: id ?? this.id,
@@ -1620,6 +1656,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
     stomach: stomach.present ? stomach.value : this.stomach,
     consumerName: consumerName.present ? consumerName.value : this.consumerName,
     notes: notes ?? this.notes,
+    isPlanned: isPlanned ?? this.isPlanned,
     customUnitId: customUnitId.present ? customUnitId.value : this.customUnitId,
   );
   IngestionRow copyWithCompanion(IngestionsCompanion data) {
@@ -1648,6 +1685,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
           ? data.consumerName.value
           : this.consumerName,
       notes: data.notes.present ? data.notes.value : this.notes,
+      isPlanned: data.isPlanned.present ? data.isPlanned.value : this.isPlanned,
       customUnitId: data.customUnitId.present
           ? data.customUnitId.value
           : this.customUnitId,
@@ -1671,6 +1709,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
           ..write('stomach: $stomach, ')
           ..write('consumerName: $consumerName, ')
           ..write('notes: $notes, ')
+          ..write('isPlanned: $isPlanned, ')
           ..write('customUnitId: $customUnitId')
           ..write(')'))
         .toString();
@@ -1692,6 +1731,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
     stomach,
     consumerName,
     notes,
+    isPlanned,
     customUnitId,
   );
   @override
@@ -1712,6 +1752,7 @@ class IngestionRow extends DataClass implements Insertable<IngestionRow> {
           other.stomach == this.stomach &&
           other.consumerName == this.consumerName &&
           other.notes == this.notes &&
+          other.isPlanned == this.isPlanned &&
           other.customUnitId == this.customUnitId);
 }
 
@@ -1730,6 +1771,7 @@ class IngestionsCompanion extends UpdateCompanion<IngestionRow> {
   final Value<String?> stomach;
   final Value<String?> consumerName;
   final Value<String> notes;
+  final Value<bool> isPlanned;
   final Value<String?> customUnitId;
   final Value<int> rowid;
   const IngestionsCompanion({
@@ -1747,6 +1789,7 @@ class IngestionsCompanion extends UpdateCompanion<IngestionRow> {
     this.stomach = const Value.absent(),
     this.consumerName = const Value.absent(),
     this.notes = const Value.absent(),
+    this.isPlanned = const Value.absent(),
     this.customUnitId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1765,6 +1808,7 @@ class IngestionsCompanion extends UpdateCompanion<IngestionRow> {
     this.stomach = const Value.absent(),
     this.consumerName = const Value.absent(),
     this.notes = const Value.absent(),
+    this.isPlanned = const Value.absent(),
     this.customUnitId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1789,6 +1833,7 @@ class IngestionsCompanion extends UpdateCompanion<IngestionRow> {
     Expression<String>? stomach,
     Expression<String>? consumerName,
     Expression<String>? notes,
+    Expression<bool>? isPlanned,
     Expression<String>? customUnitId,
     Expression<int>? rowid,
   }) {
@@ -1807,6 +1852,7 @@ class IngestionsCompanion extends UpdateCompanion<IngestionRow> {
       if (stomach != null) 'stomach': stomach,
       if (consumerName != null) 'consumer_name': consumerName,
       if (notes != null) 'notes': notes,
+      if (isPlanned != null) 'is_planned': isPlanned,
       if (customUnitId != null) 'custom_unit_id': customUnitId,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1827,6 +1873,7 @@ class IngestionsCompanion extends UpdateCompanion<IngestionRow> {
     Value<String?>? stomach,
     Value<String?>? consumerName,
     Value<String>? notes,
+    Value<bool>? isPlanned,
     Value<String?>? customUnitId,
     Value<int>? rowid,
   }) {
@@ -1845,6 +1892,7 @@ class IngestionsCompanion extends UpdateCompanion<IngestionRow> {
       stomach: stomach ?? this.stomach,
       consumerName: consumerName ?? this.consumerName,
       notes: notes ?? this.notes,
+      isPlanned: isPlanned ?? this.isPlanned,
       customUnitId: customUnitId ?? this.customUnitId,
       rowid: rowid ?? this.rowid,
     );
@@ -1895,6 +1943,9 @@ class IngestionsCompanion extends UpdateCompanion<IngestionRow> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (isPlanned.present) {
+      map['is_planned'] = Variable<bool>(isPlanned.value);
+    }
     if (customUnitId.present) {
       map['custom_unit_id'] = Variable<String>(customUnitId.value);
     }
@@ -1921,6 +1972,7 @@ class IngestionsCompanion extends UpdateCompanion<IngestionRow> {
           ..write('stomach: $stomach, ')
           ..write('consumerName: $consumerName, ')
           ..write('notes: $notes, ')
+          ..write('isPlanned: $isPlanned, ')
           ..write('customUnitId: $customUnitId, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -5314,6 +5366,7 @@ typedef $$IngestionsTableCreateCompanionBuilder = IngestionsCompanion Function({
   Value<String?> stomach,
   Value<String?> consumerName,
   Value<String> notes,
+  Value<bool> isPlanned,
   Value<String?> customUnitId,
   Value<int> rowid,
 });
@@ -5332,6 +5385,7 @@ typedef $$IngestionsTableUpdateCompanionBuilder = IngestionsCompanion Function({
   Value<String?> stomach,
   Value<String?> consumerName,
   Value<String> notes,
+  Value<bool> isPlanned,
   Value<String?> customUnitId,
   Value<int> rowid,
 });
@@ -5446,6 +5500,11 @@ class $$IngestionsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPlanned => $composableBuilder(
+    column: $table.isPlanned,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5570,6 +5629,11 @@ class $$IngestionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isPlanned => $composableBuilder(
+    column: $table.isPlanned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ExperiencesTableOrderingComposer get experienceId {
     final $$ExperiencesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5673,6 +5737,9 @@ class $$IngestionsTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<bool> get isPlanned =>
+      $composableBuilder(column: $table.isPlanned, builder: (column) => column);
+
   $$ExperiencesTableAnnotationComposer get experienceId {
     final $$ExperiencesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -5762,6 +5829,7 @@ class $$IngestionsTableTableManager
                 Value<String?> stomach = const Value.absent(),
                 Value<String?> consumerName = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<bool> isPlanned = const Value.absent(),
                 Value<String?> customUnitId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => IngestionsCompanion(
@@ -5779,6 +5847,7 @@ class $$IngestionsTableTableManager
                 stomach: stomach,
                 consumerName: consumerName,
                 notes: notes,
+                isPlanned: isPlanned,
                 customUnitId: customUnitId,
                 rowid: rowid,
               ),
@@ -5798,6 +5867,7 @@ class $$IngestionsTableTableManager
                 Value<String?> stomach = const Value.absent(),
                 Value<String?> consumerName = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<bool> isPlanned = const Value.absent(),
                 Value<String?> customUnitId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => IngestionsCompanion.insert(
@@ -5815,6 +5885,7 @@ class $$IngestionsTableTableManager
                 stomach: stomach,
                 consumerName: consumerName,
                 notes: notes,
+                isPlanned: isPlanned,
                 customUnitId: customUnitId,
                 rowid: rowid,
               ),

@@ -337,6 +337,15 @@ class Ingestion extends Table with TableInfo {
     $customConstraints: 'NOT NULL DEFAULT \'\'',
     defaultValue: const CustomExpression('\'\''),
   );
+  late final GeneratedColumn<int> isPlanned = GeneratedColumn<int>(
+    'is_planned',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (is_planned IN (0, 1))',
+    defaultValue: const CustomExpression('0'),
+  );
   late final GeneratedColumn<String> customUnitId = GeneratedColumn<String>(
     'custom_unit_id',
     aliasedName,
@@ -361,6 +370,7 @@ class Ingestion extends Table with TableInfo {
     stomach,
     consumerName,
     notes,
+    isPlanned,
     customUnitId,
   ];
   @override

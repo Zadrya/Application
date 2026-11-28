@@ -381,6 +381,20 @@
             "dsl_features": []
           },
           {
+            "name": "is_planned",
+            "getter_name": "isPlanned",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"is_planned\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"is_planned\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
             "name": "custom_unit_id",
             "getter_name": "customUnitId",
             "moor_type": "string",
@@ -1110,7 +1124,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"ingestion\" (\"id\" TEXT NOT NULL, \"experience_id\" TEXT NOT NULL REFERENCES experience (id) ON DELETE CASCADE, \"substance_ref\" TEXT NOT NULL, \"route\" TEXT NOT NULL, \"dose\" REAL NULL, \"units\" TEXT NOT NULL, \"is_estimate\" INTEGER NOT NULL DEFAULT 0 CHECK (\"is_estimate\" IN (0, 1)), \"estimate_deviation\" REAL NULL, \"start_at\" INTEGER NOT NULL, \"end_at\" INTEGER NULL, \"tz\" TEXT NOT NULL, \"stomach\" TEXT NULL, \"consumer_name\" TEXT NULL, \"notes\" TEXT NOT NULL DEFAULT '', \"custom_unit_id\" TEXT NULL REFERENCES custom_unit (id) ON DELETE RESTRICT, PRIMARY KEY (\"id\"), CHECK (length(id) = 36 AND substr(id, 15, 1) = '7' AND substr(id, 20, 1) IN ('8', '9', 'a', 'b')), CHECK (end_at IS NULL OR end_at >= start_at), CHECK (estimate_deviation IS NULL OR estimate_deviation >= 0), CHECK (dose IS NULL OR dose >= 0), CHECK (length(tz) > 0)) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"ingestion\" (\"id\" TEXT NOT NULL, \"experience_id\" TEXT NOT NULL REFERENCES experience (id) ON DELETE CASCADE, \"substance_ref\" TEXT NOT NULL, \"route\" TEXT NOT NULL, \"dose\" REAL NULL, \"units\" TEXT NOT NULL, \"is_estimate\" INTEGER NOT NULL DEFAULT 0 CHECK (\"is_estimate\" IN (0, 1)), \"estimate_deviation\" REAL NULL, \"start_at\" INTEGER NOT NULL, \"end_at\" INTEGER NULL, \"tz\" TEXT NOT NULL, \"stomach\" TEXT NULL, \"consumer_name\" TEXT NULL, \"notes\" TEXT NOT NULL DEFAULT '', \"is_planned\" INTEGER NOT NULL DEFAULT 0 CHECK (\"is_planned\" IN (0, 1)), \"custom_unit_id\" TEXT NULL REFERENCES custom_unit (id) ON DELETE RESTRICT, PRIMARY KEY (\"id\"), CHECK (length(id) = 36 AND substr(id, 15, 1) = '7' AND substr(id, 20, 1) IN ('8', '9', 'a', 'b')), CHECK (end_at IS NULL OR end_at >= start_at), CHECK (estimate_deviation IS NULL OR estimate_deviation >= 0), CHECK (dose IS NULL OR dose >= 0), CHECK (length(tz) > 0)) STRICT;"
         }
       ]
     },
