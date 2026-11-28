@@ -317,7 +317,7 @@ No change reaches `main` without green CI; minimum 85 % coverage in domain and d
 
 **Local parity**: lefthook hooks (`pre-commit`: format and analyze changed files; `commit-msg`: conventional commits and the Claude attribution block) and the same CI commands exposed in a `Makefile`, so passing locally means passing in CI.
 
-**Local environment**: macOS with Android Studio (SDK, arm64 emulator, Command-line Tools), `fvm` with the Flutter version pinned in `.fvmrc`, authenticated `gh`. A `flutter doctor -v` clean for Android is the starting condition. Xcode and CocoaPods are not required locally: iOS builds, XCTest and the Patrol suite on the iOS simulator run only on GitHub-hosted macOS runners (`docs/adr/0003-ios-verified-in-ci-only.md`).
+**Local environment**: macOS with Android Studio (SDK, arm64 emulator, Command-line Tools), `fvm` with the Flutter version pinned in `.fvmrc`, authenticated `gh`. A `flutter doctor -v` clean for Android is the starting condition. Xcode is not required locally (iOS plugins use Swift Package Manager, no CocoaPods): iOS builds, XCTest and the Patrol suite on the iOS simulator run only on GitHub-hosted macOS runners (`docs/adr/0003-ios-verified-in-ci-only.md`).
 
 ## Publishing and compliance
 
@@ -357,5 +357,5 @@ Channels: App Store and Google Play as primary, signed APK on GitHub Releases as
 
 - [x] Create the `Zadrya` organization on GitHub.
 - [ ] Search "Zadrya" in EUIPO TMview.
-- [ ] Install Android Studio, `fvm` and `gh`, and authenticate `gh` with the `repo`, `workflow` and `admin:org` scopes (Xcode and `cocoapods` are needed only on the CI macOS runners, ADR 0003).
-- [ ] Generate the Ed25519 data signing key locally and store it in a password manager.
+- [ ] Install Android Studio, `fvm` and `gh`, and authenticate `gh` with the `repo`, `workflow` and `admin:org` scopes (Xcode is needed only on the CI macOS runners, ADR 0003; iOS plugins use Swift Package Manager).
+- [x] Generate the Ed25519 data signing key locally, store it in a password manager, pin the public key in `Data/keys/` and add the private key as the `DATASET_SIGNING_KEY` secret of the `release` environment.
