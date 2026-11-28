@@ -2,6 +2,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/security/database_key.dart';
@@ -27,7 +28,13 @@ const _sqliteNotADatabase = 26;
 /// Throws [DatabaseKeyRejectedException] when the key does not decrypt the
 /// file and [DatabaseEngineException] when the library cannot encrypt or a
 /// setting does not hold. The connection is closed on any failure.
-Database openEncryptedSqlite(String path, DatabaseKey key) {
+///
+/// [open] opens the URI; tests replace it to inject failures.
+Database openEncryptedSqlite(
+  String path,
+  DatabaseKey key, {
+  @visibleForTesting Database Function(String uri) open = _openUri,
+}) {
   final uri = Uri(
     scheme: 'file',
     path: File(path).absolute.path,
@@ -35,14 +42,19 @@ Database openEncryptedSqlite(String path, DatabaseKey key) {
   );
   final Database db;
   try {
-    db = sqlite3.open(uri.toString(), uri: true);
+    db = open(uri.toString());
   } on SqliteException catch (error) {
     throw DatabaseEngineException('the database file cannot be opened', error);
   }
   try {
     // The hexadecimal form is validated by DatabaseKey: 64 hex digits, so it
     // cannot break out of the literal. x'...' is a raw key: no key derivation.
-    db.execute('PRAGMA key = "x\'${key.toHex()}\'"');
+    try {
+      db.execute('PRAGMA key = "x\'${key.toHex()}\'"');
+    } on SqliteException {
+      // No cause: a SqliteException prints its statement, which holds the key.
+      throw const DatabaseEngineException('the key could not be set');
+    }
     try {
       db.select('SELECT count(*) FROM sqlite_master');
     } on SqliteException catch (error) {
@@ -78,3 +90,5 @@ void _require(Database db, String pragma, Object expected) {
     );
   }
 }
+
+Database _openUri(String uri) => sqlite3.open(uri, uri: true);
