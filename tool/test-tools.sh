@@ -453,6 +453,95 @@ expect "orientation: a project without a Runner target fails" 1 "$dir" "$orienta
 because "expected one project and one Runner target"
 expect "orientation: the app's own Info.plist passes" 0 "$dir" "$orientation" "$repo_dir/ios/Runner/Info.plist" project.pbxproj portrait.xml
 
+# --- check-backup.sh ---------------------------------------------------------
+
+backup="$tool_dir/check-backup.sh"
+dir="$(fresh backup)"
+mkdir -p "$dir/res/xml"
+backup_attributes='android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/rules"'
+# backup_manifest <file> <application attributes>
+backup_manifest() {
+  cat >"$1" <<XML
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.zadrya.app">
+  <application android:label="Zadrya" $2>
+    <activity android:name=".MainActivity" />
+  </application>
+</manifest>
+XML
+}
+# backup_rules <file> <extra cloud-backup children> <extra device-transfer children> [<domains>]
+# Both sections exclude every domain in <domains> (all nine by default).
+backup_rules() {
+  local excludes="" domain
+  for domain in ${4-root file database sharedpref external device_root device_file device_database device_sharedpref}; do
+    excludes+="<exclude domain=\"$domain\" path=\".\" />"
+  done
+  cat >"$1" <<XML
+<data-extraction-rules>
+  <cloud-backup>$excludes $2</cloud-backup>
+  <device-transfer>$excludes $3</device-transfer>
+</data-extraction-rules>
+XML
+}
+backup_manifest "$dir/good.xml" "$backup_attributes"
+backup_rules "$dir/res/xml/rules.xml" '' ''
+expect "backup: Auto Backup off and every domain excluded passes" 0 "$dir" "$backup" res good.xml good.xml
+because "every domain excluded"
+expect "backup: the repository's merged-manifest attributes and rules file pass" 0 "$dir" \
+  "$backup" "$repo_dir/android/app/src/main/res" "$repo_dir/android/app/src/main/AndroidManifest.xml"
+
+backup_manifest "$dir/allow.xml" "${backup_attributes/allowBackup=\"false\"/allowBackup=\"true\"}"
+expect "backup: allowBackup true fails" 1 "$dir" "$backup" res good.xml allow.xml
+because "android:allowBackup is 'true'"
+backup_manifest "$dir/no-allow.xml" "${backup_attributes/android:allowBackup=\"false\"/}"
+expect "backup: a missing allowBackup fails" 1 "$dir" "$backup" res no-allow.xml
+because "android:allowBackup is None"
+backup_manifest "$dir/full.xml" "${backup_attributes/fullBackupContent=\"false\"/fullBackupContent=\"@xml/full\"}"
+expect "backup: fullBackupContent pointing to rules fails" 1 "$dir" "$backup" res full.xml
+because "android:fullBackupContent is '@xml/full'"
+backup_manifest "$dir/no-rules.xml" "${backup_attributes/android:dataExtractionRules=*/}"
+expect "backup: a missing dataExtractionRules fails" 1 "$dir" "$backup" res no-rules.xml
+because "android:dataExtractionRules is None"
+backup_manifest "$dir/missing-file.xml" "${backup_attributes/rules\"/missing\"}"
+expect "backup: dataExtractionRules pointing to no file fails" 1 "$dir" "$backup" res missing-file.xml
+because "which does not exist"
+backup_manifest "$dir/two-apps.xml" "$backup_attributes"
+sed -i.bak 's|</manifest>|<application /></manifest>|' "$dir/two-apps.xml"
+expect "backup: two application elements fail" 1 "$dir" "$backup" res two-apps.xml
+because "expected one application element"
+printf 'not xml\n' >"$dir/broken.xml"
+expect "backup: a manifest that is not XML is an error" 1 "$dir" "$backup" res broken.xml
+
+# rules_case <name> <description> <expected text> <backup_rules arguments...>
+rules_case() {
+  local name="$1" description="$2" text="$3"
+  shift 3
+  mkdir -p "$dir/$name/xml"
+  backup_rules "$dir/$name/xml/rules.xml" "$@"
+  expect "backup: $description fails" 1 "$dir" "$backup" "$name" good.xml
+  because "$text"
+}
+rules_case include-cloud "an include in cloud-backup" "no include is allowed" '<include domain="file" path="journal" />' ''
+rules_case include-transfer "an include in device-transfer" "no include is allowed" '' '<include domain="database" path="." />'
+rules_case partial-path "a domain excluded only in part" "does not exclude these domains whole (path \".\"): device_sharedpref" \
+  '<exclude domain="device_sharedpref" path="prefs.xml" />' '<exclude domain="device_sharedpref" path="prefs.xml" />' \
+  'root file database sharedpref external device_root device_file device_database'
+rules_case unknown-domain "an unknown domain" "unknown domain 'everything'" '<exclude domain="everything" path="." />' ''
+rules_case other-element "an element other than exclude" "unexpected <foo> in <device-transfer>" '' '<foo />'
+mkdir -p "$dir/no-transfer/xml"
+printf '<data-extraction-rules><cloud-backup><exclude domain="root" path="." /></cloud-backup></data-extraction-rules>\n' \
+  >"$dir/no-transfer/xml/rules.xml"
+expect "backup: a rules file without device-transfer fails" 1 "$dir" "$backup" no-transfer good.xml
+because "expected one <device-transfer>, found 0"
+mkdir -p "$dir/old-format/xml"
+printf '<full-backup-content><exclude domain="root" path="." /></full-backup-content>\n' >"$dir/old-format/xml/rules.xml"
+expect "backup: a full-backup-content file as extraction rules fails" 1 "$dir" "$backup" old-format good.xml
+because "expected <data-extraction-rules>"
+mkdir -p "$dir/rules-broken/xml"
+printf 'not xml\n' >"$dir/rules-broken/xml/rules.xml"
+expect "backup: a rules file that is not XML fails" 1 "$dir" "$backup" rules-broken good.xml
+expect "backup: no manifest is a usage error" 2 "$dir" "$backup" res
+
 # --- ios-integration-test.sh -------------------------------------------------
 #
 # Stubbed xcrun and flutter. MODE picks the behaviour: pass, fail, a hang with
