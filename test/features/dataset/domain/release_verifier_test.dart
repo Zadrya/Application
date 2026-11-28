@@ -275,6 +275,54 @@ void main() {
     );
   });
 
+  group('versions the schema allows but the app cannot read: refuses', () {
+    // The schema's pattern takes any number of digits; the app reads
+    // components up to 2^53 - 1 only, and refuses the rest with a type.
+    const oversized = '0.1.99999999999999999';
+
+    test('an oversized minAppVersion in the manifest', () async {
+      expect(
+        verify(
+          await signedRelease(signer, minimal(), minAppVersion: oversized),
+        ),
+        rejectedWith<ManifestFormatException>(),
+      );
+    });
+
+    test('an oversized datasetVersion in the manifest', () async {
+      expect(
+        verify(
+          await signedRelease(
+            signer,
+            minimal(),
+            manifestOverrides: {'datasetVersion': oversized},
+          ),
+        ),
+        rejectedWith<ManifestFormatException>(),
+      );
+    });
+
+    test('an oversized datasetVersion in the signed dataset', () async {
+      expect(
+        verify(
+          await signedRelease(
+            signer,
+            minimal(version: oversized),
+            manifestOverrides: {'datasetVersion': '1.0.1'},
+          ),
+        ),
+        rejectedWith<DatasetFormatException>(),
+      );
+    });
+
+    test('an oversized datasetVersion in the bundled dataset', () {
+      expect(
+        () => loadBundledDataset(minimal(version: oversized), schemas),
+        throwsA(isA<DatasetFormatException>()),
+      );
+    });
+  });
+
   group('step 4, consistency: refuses a manifest that states another', () {
     final cases = {
       'schemaVersion': {'schemaVersion': '1.0.1'},
