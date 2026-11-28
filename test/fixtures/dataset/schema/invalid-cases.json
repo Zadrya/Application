@@ -1,0 +1,954 @@
+{
+  "manifest": {
+    "attribution-empty": {
+      "path": "$.attribution",
+      "rule": "minItems"
+    },
+    "attribution-license-empty": {
+      "path": "$.attribution[0].license",
+      "rule": "pattern"
+    },
+    "attribution-license-wrong-type": {
+      "path": "$.attribution[0].license",
+      "rule": "type"
+    },
+    "attribution-list-wrong-type": {
+      "path": "$.attribution",
+      "rule": "type"
+    },
+    "attribution-missing-license": {
+      "path": "$.attribution[0]",
+      "rule": "required"
+    },
+    "attribution-missing-name": {
+      "path": "$.attribution[0]",
+      "rule": "required"
+    },
+    "attribution-missing-url": {
+      "path": "$.attribution[0]",
+      "rule": "required"
+    },
+    "attribution-name-wrong-type": {
+      "path": "$.attribution[0].name",
+      "rule": "type"
+    },
+    "attribution-unknown-property": {
+      "path": "$.attribution[0]",
+      "rule": "additionalProperties"
+    },
+    "attribution-url-not-https": {
+      "path": "$.attribution[0].url",
+      "rule": "pattern"
+    },
+    "attribution-url-trailing-newline": {
+      "path": "$.attribution[0].url",
+      "rule": "pattern"
+    },
+    "attribution-url-wrong-type": {
+      "path": "$.attribution[0].url",
+      "rule": "type"
+    },
+    "attribution-wrong-type": {
+      "path": "$.attribution[0]",
+      "rule": "type"
+    },
+    "dataset-version-not-semver": {
+      "path": "$.datasetVersion",
+      "rule": "pattern"
+    },
+    "dataset-version-trailing-newline": {
+      "path": "$.datasetVersion",
+      "rule": "pattern"
+    },
+    "dataset-version-wrong-type": {
+      "path": "$.datasetVersion",
+      "rule": "type"
+    },
+    "date-not-a-calendar-day": {
+      "path": "$.date",
+      "rule": "format"
+    },
+    "date-not-iso-8601": {
+      "path": "$.date",
+      "rule": "format"
+    },
+    "date-trailing-newline": {
+      "path": "$.date",
+      "rule": "format"
+    },
+    "date-with-time": {
+      "path": "$.date",
+      "rule": "format"
+    },
+    "date-wrong-type": {
+      "path": "$.date",
+      "rule": "type"
+    },
+    "min-app-version-not-semver": {
+      "path": "$.minAppVersion",
+      "rule": "pattern"
+    },
+    "min-app-version-wrong-type": {
+      "path": "$.minAppVersion",
+      "rule": "type"
+    },
+    "schema-version-not-semver": {
+      "path": "$.schemaVersion",
+      "rule": "pattern"
+    },
+    "schema-version-wrong-type": {
+      "path": "$.schemaVersion",
+      "rule": "type"
+    },
+    "sha256-not-a-string": {
+      "path": "$.sha256",
+      "rule": "type"
+    },
+    "sha256-too-short": {
+      "path": "$.sha256",
+      "rule": "pattern"
+    },
+    "sha256-trailing-newline": {
+      "path": "$.sha256",
+      "rule": "pattern"
+    },
+    "sha256-uppercase": {
+      "path": "$.sha256",
+      "rule": "pattern"
+    },
+    "text-leading-whitespace": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-null-character": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-only-whitespace": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-trailing-whitespace": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "top-level-missing-attribution": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-dataset-version": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-date": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-min-app-version": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-schema-version": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-sha256": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-not-an-object": {
+      "path": "$",
+      "rule": "type"
+    },
+    "unknown-property": {
+      "path": "$",
+      "rule": "additionalProperties"
+    }
+  },
+  "substances": {
+    "addiction-potential-wrong-type": {
+      "path": "$.substances[0].addictionPotential",
+      "rule": "type"
+    },
+    "alias-wrong-type": {
+      "path": "$.substances[0].aliases[0]",
+      "rule": "type"
+    },
+    "attribution-empty": {
+      "path": "$.attribution",
+      "rule": "minItems"
+    },
+    "attribution-license-wrong-type": {
+      "path": "$.attribution[0].license",
+      "rule": "type"
+    },
+    "attribution-list-wrong-type": {
+      "path": "$.attribution",
+      "rule": "type"
+    },
+    "attribution-missing-license": {
+      "path": "$.attribution[0]",
+      "rule": "required"
+    },
+    "attribution-missing-name": {
+      "path": "$.attribution[0]",
+      "rule": "required"
+    },
+    "attribution-missing-url": {
+      "path": "$.attribution[0]",
+      "rule": "required"
+    },
+    "attribution-name-empty": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "attribution-name-wrong-type": {
+      "path": "$.attribution[0].name",
+      "rule": "type"
+    },
+    "attribution-unknown-property": {
+      "path": "$.attribution[0]",
+      "rule": "additionalProperties"
+    },
+    "attribution-url-not-ascii": {
+      "path": "$.attribution[0].url",
+      "rule": "pattern"
+    },
+    "attribution-url-not-https": {
+      "path": "$.attribution[0].url",
+      "rule": "pattern"
+    },
+    "attribution-url-trailing-newline": {
+      "path": "$.attribution[0].url",
+      "rule": "pattern"
+    },
+    "attribution-url-with-a-space": {
+      "path": "$.attribution[0].url",
+      "rule": "pattern"
+    },
+    "attribution-url-wrong-type": {
+      "path": "$.attribution[0].url",
+      "rule": "type"
+    },
+    "attribution-wrong-type": {
+      "path": "$.attribution[0]",
+      "rule": "type"
+    },
+    "bioavailability-empty": {
+      "path": "$.substances[0].roas[0].bioavailability",
+      "rule": "minProperties"
+    },
+    "bioavailability-max-above-100": {
+      "path": "$.substances[0].roas[0].bioavailability.max",
+      "rule": "maximum"
+    },
+    "bioavailability-max-negative": {
+      "path": "$.substances[0].roas[0].bioavailability.max",
+      "rule": "minimum"
+    },
+    "bioavailability-max-wrong-type": {
+      "path": "$.substances[0].roas[0].bioavailability.max",
+      "rule": "type"
+    },
+    "bioavailability-min-above-100": {
+      "path": "$.substances[0].roas[0].bioavailability.min",
+      "rule": "maximum"
+    },
+    "bioavailability-min-negative": {
+      "path": "$.substances[0].roas[0].bioavailability.min",
+      "rule": "minimum"
+    },
+    "bioavailability-min-wrong-type": {
+      "path": "$.substances[0].roas[0].bioavailability.min",
+      "rule": "type"
+    },
+    "bioavailability-unknown-property": {
+      "path": "$.substances[0].roas[0].bioavailability",
+      "rule": "additionalProperties"
+    },
+    "bioavailability-wrong-type": {
+      "path": "$.substances[0].roas[0].bioavailability",
+      "rule": "type"
+    },
+    "categories-wrong-type": {
+      "path": "$.categories",
+      "rule": "type"
+    },
+    "category-description-wrong-type": {
+      "path": "$.categories[0].description",
+      "rule": "type"
+    },
+    "category-id-not-a-slug": {
+      "path": "$.categories[0].id",
+      "rule": "pattern"
+    },
+    "category-id-trailing-newline": {
+      "path": "$.categories[0].id",
+      "rule": "pattern"
+    },
+    "category-id-wrong-type": {
+      "path": "$.categories[0].id",
+      "rule": "type"
+    },
+    "category-missing-description": {
+      "path": "$.categories[0]",
+      "rule": "required"
+    },
+    "category-missing-id": {
+      "path": "$.categories[0]",
+      "rule": "required"
+    },
+    "category-missing-name": {
+      "path": "$.categories[0]",
+      "rule": "required"
+    },
+    "category-name-wrong-type": {
+      "path": "$.categories[0].name",
+      "rule": "type"
+    },
+    "category-unknown-property-color": {
+      "path": "$.categories[0]",
+      "rule": "additionalProperties"
+    },
+    "category-wrong-type": {
+      "path": "$.categories[0]",
+      "rule": "type"
+    },
+    "chemical-class-wrong-type": {
+      "path": "$.substances[0].classes.chemical[0]",
+      "rule": "type"
+    },
+    "classes-chemical-wrong-type": {
+      "path": "$.substances[0].classes.chemical",
+      "rule": "type"
+    },
+    "classes-missing-chemical": {
+      "path": "$.substances[0].classes",
+      "rule": "required"
+    },
+    "classes-missing-psychoactive": {
+      "path": "$.substances[0].classes",
+      "rule": "required"
+    },
+    "classes-psychoactive-wrong-type": {
+      "path": "$.substances[0].classes.psychoactive",
+      "rule": "type"
+    },
+    "classes-unknown-property": {
+      "path": "$.substances[0].classes",
+      "rule": "additionalProperties"
+    },
+    "cross-tolerance-group-id-not-a-slug": {
+      "path": "$.crossToleranceGroups[0].id",
+      "rule": "pattern"
+    },
+    "cross-tolerance-group-unknown-property": {
+      "path": "$.crossToleranceGroups[0]",
+      "rule": "additionalProperties"
+    },
+    "cross-tolerance-groups-not-a-list": {
+      "path": "$.crossToleranceGroups",
+      "rule": "type"
+    },
+    "cross-tolerance-not-a-group-id": {
+      "path": "$.substances[0].crossTolerances[0]",
+      "rule": "pattern"
+    },
+    "dataset-version-not-semver": {
+      "path": "$.datasetVersion",
+      "rule": "pattern"
+    },
+    "dataset-version-trailing-newline": {
+      "path": "$.datasetVersion",
+      "rule": "pattern"
+    },
+    "dataset-version-with-pre-release": {
+      "path": "$.datasetVersion",
+      "rule": "pattern"
+    },
+    "dataset-version-wrong-type": {
+      "path": "$.datasetVersion",
+      "rule": "type"
+    },
+    "dosage-remark-wrong-type": {
+      "path": "$.substances[0].dosageRemark",
+      "rule": "type"
+    },
+    "dose-common-min-negative": {
+      "path": "$.substances[0].roas[0].dose.commonMin",
+      "rule": "minimum"
+    },
+    "dose-common-min-not-a-number": {
+      "path": "$.substances[0].roas[0].dose.commonMin",
+      "rule": "type"
+    },
+    "dose-heavy-min-negative": {
+      "path": "$.substances[0].roas[0].dose.heavyMin",
+      "rule": "minimum"
+    },
+    "dose-heavy-min-not-a-number": {
+      "path": "$.substances[0].roas[0].dose.heavyMin",
+      "rule": "type"
+    },
+    "dose-light-min-negative": {
+      "path": "$.substances[0].roas[0].dose.lightMin",
+      "rule": "minimum"
+    },
+    "dose-light-min-not-a-number": {
+      "path": "$.substances[0].roas[0].dose.lightMin",
+      "rule": "type"
+    },
+    "dose-missing-units": {
+      "path": "$.substances[0].roas[0].dose",
+      "rule": "required"
+    },
+    "dose-not-an-object": {
+      "path": "$.substances[0].roas[0].dose",
+      "rule": "type"
+    },
+    "dose-strong-min-negative": {
+      "path": "$.substances[0].roas[0].dose.strongMin",
+      "rule": "minimum"
+    },
+    "dose-strong-min-not-a-number": {
+      "path": "$.substances[0].roas[0].dose.strongMin",
+      "rule": "type"
+    },
+    "dose-threshold-min-negative": {
+      "path": "$.substances[0].roas[0].dose.thresholdMin",
+      "rule": "minimum"
+    },
+    "dose-threshold-min-not-a-number": {
+      "path": "$.substances[0].roas[0].dose.thresholdMin",
+      "rule": "type"
+    },
+    "dose-units-empty": {
+      "path": "$.substances[0].roas[0].dose.units",
+      "rule": "pattern"
+    },
+    "dose-units-greek-mu": {
+      "path": "$.substances[0].roas[0].dose.units",
+      "rule": "not"
+    },
+    "dose-units-not-a-string": {
+      "path": "$.substances[0].roas[0].dose.units",
+      "rule": "type"
+    },
+    "dose-unknown-property-light-range": {
+      "path": "$.substances[0].roas[0].dose",
+      "rule": "additionalProperties"
+    },
+    "dose-unknown-property-threshold": {
+      "path": "$.substances[0].roas[0].dose",
+      "rule": "additionalProperties"
+    },
+    "duration-afterglow-wrong-type": {
+      "path": "$.substances[0].roas[0].duration.afterglow",
+      "rule": "type"
+    },
+    "duration-comeup-wrong-type": {
+      "path": "$.substances[0].roas[0].duration.comeup",
+      "rule": "type"
+    },
+    "duration-empty": {
+      "path": "$.substances[0].roas[0].duration",
+      "rule": "minProperties"
+    },
+    "duration-offset-wrong-type": {
+      "path": "$.substances[0].roas[0].duration.offset",
+      "rule": "type"
+    },
+    "duration-onset-wrong-type": {
+      "path": "$.substances[0].roas[0].duration.onset",
+      "rule": "type"
+    },
+    "duration-peak-wrong-type": {
+      "path": "$.substances[0].roas[0].duration.peak",
+      "rule": "type"
+    },
+    "duration-range-empty": {
+      "path": "$.substances[0].roas[0].duration.onset",
+      "rule": "minProperties"
+    },
+    "duration-range-max-negative": {
+      "path": "$.substances[0].roas[0].duration.onset.max",
+      "rule": "minimum"
+    },
+    "duration-range-max-not-a-number": {
+      "path": "$.substances[0].roas[0].duration.onset.max",
+      "rule": "type"
+    },
+    "duration-range-min-negative": {
+      "path": "$.substances[0].roas[0].duration.onset.min",
+      "rule": "minimum"
+    },
+    "duration-range-min-wrong-type": {
+      "path": "$.substances[0].roas[0].duration.onset.min",
+      "rule": "type"
+    },
+    "duration-range-unknown-property-units": {
+      "path": "$.substances[0].roas[0].duration.onset",
+      "rule": "additionalProperties"
+    },
+    "duration-total-wrong-type": {
+      "path": "$.substances[0].roas[0].duration.total",
+      "rule": "type"
+    },
+    "duration-unknown-phase": {
+      "path": "$.substances[0].roas[0].duration",
+      "rule": "additionalProperties"
+    },
+    "duration-wrong-type": {
+      "path": "$.substances[0].roas[0].duration",
+      "rule": "type"
+    },
+    "effects-summary-wrong-type": {
+      "path": "$.substances[0].effectsSummary",
+      "rule": "type"
+    },
+    "general-risks-wrong-type": {
+      "path": "$.substances[0].generalRisks",
+      "rule": "type"
+    },
+    "group-target-group-id-is-a-display-name": {
+      "path": "$.substances[0].interactions.unsafe[0].groupId",
+      "rule": "pattern"
+    },
+    "group-target-missing-group-id": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "required"
+    },
+    "group-target-unknown-property-name": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "additionalProperties"
+    },
+    "interaction-group-id-not-a-slug": {
+      "path": "$.interactionGroups[0].id",
+      "rule": "pattern"
+    },
+    "interaction-group-member-wrong-type": {
+      "path": "$.interactionGroups[0].members[0]",
+      "rule": "type"
+    },
+    "interaction-group-members-not-a-list": {
+      "path": "$.interactionGroups[0].members",
+      "rule": "type"
+    },
+    "interaction-group-missing-id": {
+      "path": "$.interactionGroups[0]",
+      "rule": "required"
+    },
+    "interaction-group-missing-members": {
+      "path": "$.interactionGroups[0]",
+      "rule": "required"
+    },
+    "interaction-group-missing-name": {
+      "path": "$.interactionGroups[0]",
+      "rule": "required"
+    },
+    "interaction-group-name-wrong-type": {
+      "path": "$.interactionGroups[0].name",
+      "rule": "type"
+    },
+    "interaction-group-unknown-property": {
+      "path": "$.interactionGroups[0]",
+      "rule": "additionalProperties"
+    },
+    "interaction-group-wrong-type": {
+      "path": "$.interactionGroups[0]",
+      "rule": "type"
+    },
+    "interaction-groups-wrong-type": {
+      "path": "$.interactionGroups",
+      "rule": "type"
+    },
+    "interaction-target-group-missing-kind": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "oneOf"
+    },
+    "interaction-target-kind-not-in-the-list": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "oneOf"
+    },
+    "interaction-target-missing-kind": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "oneOf"
+    },
+    "interaction-target-not-an-object": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "oneOf"
+    },
+    "interactions-dangerous-target-without-name": {
+      "path": "$.substances[0].interactions.dangerous[0]",
+      "rule": "required"
+    },
+    "interactions-dangerous-wrong-type": {
+      "path": "$.substances[0].interactions.dangerous",
+      "rule": "type"
+    },
+    "interactions-missing-dangerous": {
+      "path": "$.substances[0].interactions",
+      "rule": "required"
+    },
+    "interactions-missing-uncertain": {
+      "path": "$.substances[0].interactions",
+      "rule": "required"
+    },
+    "interactions-missing-unsafe": {
+      "path": "$.substances[0].interactions",
+      "rule": "required"
+    },
+    "interactions-uncertain-target-without-name": {
+      "path": "$.substances[0].interactions.uncertain[0]",
+      "rule": "required"
+    },
+    "interactions-uncertain-wrong-type": {
+      "path": "$.substances[0].interactions.uncertain",
+      "rule": "type"
+    },
+    "interactions-unknown-severity": {
+      "path": "$.substances[0].interactions",
+      "rule": "additionalProperties"
+    },
+    "interactions-unsafe-target-without-name": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "required"
+    },
+    "interactions-unsafe-wrong-type": {
+      "path": "$.substances[0].interactions.unsafe",
+      "rule": "type"
+    },
+    "longterm-risks-wrong-type": {
+      "path": "$.substances[0].longtermRisks",
+      "rule": "type"
+    },
+    "other-target-missing-name": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "required"
+    },
+    "other-target-name-empty": {
+      "path": "$.substances[0].interactions.unsafe[0].name",
+      "rule": "pattern"
+    },
+    "other-target-unknown-property": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "additionalProperties"
+    },
+    "paragraphs-carriage-return": {
+      "path": "$.substances[0].generalRisks",
+      "rule": "pattern"
+    },
+    "paragraphs-empty": {
+      "path": "$.substances[0].generalRisks",
+      "rule": "pattern"
+    },
+    "paragraphs-leading-line-break": {
+      "path": "$.substances[0].generalRisks",
+      "rule": "pattern"
+    },
+    "paragraphs-null-character": {
+      "path": "$.substances[0].generalRisks",
+      "rule": "pattern"
+    },
+    "paragraphs-trailing-line-break": {
+      "path": "$.substances[0].generalRisks",
+      "rule": "pattern"
+    },
+    "psychoactive-class-wrong-type": {
+      "path": "$.substances[0].classes.psychoactive[0]",
+      "rule": "type"
+    },
+    "roa-missing-route": {
+      "path": "$.substances[0].roas[0]",
+      "rule": "required"
+    },
+    "roa-route-not-in-the-list": {
+      "path": "$.substances[0].roas[0].route",
+      "rule": "enum"
+    },
+    "roa-unknown-property": {
+      "path": "$.substances[0].roas[0]",
+      "rule": "additionalProperties"
+    },
+    "roa-wrong-type": {
+      "path": "$.substances[0].roas[0]",
+      "rule": "type"
+    },
+    "safer-use-empty": {
+      "path": "$.substances[0].saferUse",
+      "rule": "minItems"
+    },
+    "safer-use-item-wrong-type": {
+      "path": "$.substances[0].saferUse[0]",
+      "rule": "type"
+    },
+    "safer-use-not-a-list": {
+      "path": "$.substances[0].saferUse",
+      "rule": "type"
+    },
+    "schema-version-major-not-1": {
+      "path": "$.schemaVersion",
+      "rule": "pattern"
+    },
+    "schema-version-not-semver": {
+      "path": "$.schemaVersion",
+      "rule": "pattern"
+    },
+    "schema-version-trailing-newline": {
+      "path": "$.schemaVersion",
+      "rule": "pattern"
+    },
+    "schema-version-wrong-type": {
+      "path": "$.schemaVersion",
+      "rule": "type"
+    },
+    "substance-aliases-not-a-list": {
+      "path": "$.substances[0].aliases",
+      "rule": "type"
+    },
+    "substance-categories-wrong-type": {
+      "path": "$.substances[0].categories",
+      "rule": "type"
+    },
+    "substance-category-not-a-slug": {
+      "path": "$.substances[0].categories[0]",
+      "rule": "pattern"
+    },
+    "substance-classes-wrong-type": {
+      "path": "$.substances[0].classes",
+      "rule": "type"
+    },
+    "substance-cross-tolerances-wrong-type": {
+      "path": "$.substances[0].crossTolerances",
+      "rule": "type"
+    },
+    "substance-interactions-wrong-type": {
+      "path": "$.substances[0].interactions",
+      "rule": "type"
+    },
+    "substance-missing-aliases": {
+      "path": "$.substances[0]",
+      "rule": "required"
+    },
+    "substance-missing-categories": {
+      "path": "$.substances[0]",
+      "rule": "required"
+    },
+    "substance-missing-classes": {
+      "path": "$.substances[0]",
+      "rule": "required"
+    },
+    "substance-missing-cross-tolerances": {
+      "path": "$.substances[0]",
+      "rule": "required"
+    },
+    "substance-missing-interactions": {
+      "path": "$.substances[0]",
+      "rule": "required"
+    },
+    "substance-missing-name": {
+      "path": "$.substances[0]",
+      "rule": "required"
+    },
+    "substance-missing-roas": {
+      "path": "$.substances[0]",
+      "rule": "required"
+    },
+    "substance-missing-toxicities": {
+      "path": "$.substances[0]",
+      "rule": "required"
+    },
+    "substance-missing-url": {
+      "path": "$.substances[0]",
+      "rule": "required"
+    },
+    "substance-name-empty": {
+      "path": "$.substances[0].name",
+      "rule": "pattern"
+    },
+    "substance-roas-wrong-type": {
+      "path": "$.substances[0].roas",
+      "rule": "type"
+    },
+    "substance-summary-not-a-string": {
+      "path": "$.substances[0].summary",
+      "rule": "type"
+    },
+    "substance-target-missing-name": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "required"
+    },
+    "substance-target-name-not-a-string": {
+      "path": "$.substances[0].interactions.unsafe[0].name",
+      "rule": "type"
+    },
+    "substance-target-unknown-property-group-id": {
+      "path": "$.substances[0].interactions.unsafe[0]",
+      "rule": "additionalProperties"
+    },
+    "substance-tolerance-wrong-type": {
+      "path": "$.substances[0].tolerance",
+      "rule": "type"
+    },
+    "substance-unknown-property-is-approved": {
+      "path": "$.substances[0]",
+      "rule": "additionalProperties"
+    },
+    "substance-url-not-a-psychonautwiki-article": {
+      "path": "$.substances[0].url",
+      "rule": "pattern"
+    },
+    "substance-url-not-ascii": {
+      "path": "$.substances[0].url",
+      "rule": "pattern"
+    },
+    "substance-url-not-https": {
+      "path": "$.substances[0].url",
+      "rule": "pattern"
+    },
+    "substance-url-trailing-newline": {
+      "path": "$.substances[0].url",
+      "rule": "pattern"
+    },
+    "substance-url-wrong-type": {
+      "path": "$.substances[0].url",
+      "rule": "type"
+    },
+    "substance-wrong-type": {
+      "path": "$.substances[0]",
+      "rule": "type"
+    },
+    "substances-wrong-type": {
+      "path": "$.substances",
+      "rule": "type"
+    },
+    "text-leading-byte-order-mark": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-leading-no-break-space": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-leading-whitespace": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-line-break-inside": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-null-character": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-only-whitespace": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-tab-inside": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-trailing-newline": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "text-trailing-whitespace": {
+      "path": "$.attribution[0].name",
+      "rule": "pattern"
+    },
+    "tolerance-empty": {
+      "path": "$.substances[0].tolerance",
+      "rule": "minProperties"
+    },
+    "tolerance-full-not-a-string": {
+      "path": "$.substances[0].tolerance.full",
+      "rule": "type"
+    },
+    "tolerance-half-not-an-object": {
+      "path": "$.substances[0].tolerance.half",
+      "rule": "type"
+    },
+    "tolerance-time-max-not-a-number": {
+      "path": "$.substances[0].tolerance.zero.max",
+      "rule": "type"
+    },
+    "tolerance-time-max-without-min": {
+      "path": "$.substances[0].tolerance.zero",
+      "rule": "dependentRequired"
+    },
+    "tolerance-time-min-negative": {
+      "path": "$.substances[0].tolerance.zero.min",
+      "rule": "minimum"
+    },
+    "tolerance-time-min-without-max": {
+      "path": "$.substances[0].tolerance.zero",
+      "rule": "dependentRequired"
+    },
+    "tolerance-time-missing-text": {
+      "path": "$.substances[0].tolerance.zero",
+      "rule": "required"
+    },
+    "tolerance-time-text-empty": {
+      "path": "$.substances[0].tolerance.zero.text",
+      "rule": "pattern"
+    },
+    "tolerance-time-unknown-property": {
+      "path": "$.substances[0].tolerance.zero",
+      "rule": "additionalProperties"
+    },
+    "tolerance-unknown-property": {
+      "path": "$.substances[0].tolerance",
+      "rule": "additionalProperties"
+    },
+    "tolerance-zero-not-an-object": {
+      "path": "$.substances[0].tolerance.zero",
+      "rule": "type"
+    },
+    "top-level-missing-attribution": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-categories": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-cross-tolerance-groups": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-dataset-version": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-interaction-groups": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-schema-version": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-missing-substances": {
+      "path": "$",
+      "rule": "required"
+    },
+    "top-level-not-an-object": {
+      "path": "$",
+      "rule": "type"
+    },
+    "top-level-unknown-property": {
+      "path": "$",
+      "rule": "additionalProperties"
+    },
+    "toxicities-not-a-list": {
+      "path": "$.substances[0].toxicities",
+      "rule": "type"
+    },
+    "toxicity-wrong-type": {
+      "path": "$.substances[0].toxicities[0]",
+      "rule": "type"
+    }
+  }
+}
