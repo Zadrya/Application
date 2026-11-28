@@ -15,8 +15,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The Makefile runs Flutter through fvm locally; CI installs the version pinned
-# in .fvmrc with tool/install-flutter.sh and calls it directly. The SDK cache is
-# per job, so each job keeps the engine artifacts it downloaded.
+# in .fvmrc with tool/install-flutter.sh and calls it directly. One SDK cache
+# per OS and architecture: a cache entry is about 2 GB, and one per job would
+# push the repository past the 10 GB cache limit. Jobs download the engine
+# artifacts the shared entry lacks.
 env:
   FLUTTER: flutter
   DART: dart
@@ -36,7 +38,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/zadrya-flutter
-          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
       - name: Cache pub packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -60,7 +62,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/zadrya-flutter
-          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
       - name: Cache pub packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -89,7 +91,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/zadrya-flutter
-          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
       - name: Cache pub packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -113,7 +115,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/zadrya-flutter
-          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
       - name: Cache pub packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -144,7 +146,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/zadrya-flutter
-          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
       - name: Cache pub packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -180,7 +182,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/zadrya-flutter
-          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
       - name: Cache pub packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
