@@ -13,6 +13,7 @@ boolean_selector
 characters
 clock
 collection
+cupertino_ui
 fake_async
 file
 flutter_driver

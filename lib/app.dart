@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show GlobalCupertinoLocalizations;
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -18,18 +14,20 @@ class ZadryaApp extends StatelessWidget {
   /// Creates the root widget.
   const new({super.key});
 
+  /// The app's messages, then the Material, Cupertino and widgets
+  /// localizations of material_ui (Cupertino ones are needed in Spanish too).
+  static const List<LocalizationsDelegate<Object?>> localizationsDelegates = [
+    AppLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Builder(
         builder: (context) => Scaffold(
