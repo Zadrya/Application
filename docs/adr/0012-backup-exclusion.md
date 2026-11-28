@@ -16,6 +16,11 @@ The spec ("Non-functional requirements", Privacy; "Local data model") excludes t
 - **Key**: the database key is stored in the Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, which is never in an iCloud or iTunes backup and never moves to another device, and in the Android Keystore, which is not backed up. Key storage is implemented in its own branch; this decision only relies on that attribute.
 - **Tests**: the Swift handler has XCTest cases in `ios/RunnerTests`, run by `tool/ios-native-test.sh` in the `ios-build` job after the simulator build (ADR 0003: there is no local Xcode). A Dart test keeps the Swift error codes and the Dart failure names in step.
 
+## Deferred
+
+- Nothing calls `ensureExcluded` yet: the database, dataset loading and first-launch (UC-01) slices call it when they land.
+- The `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` Keychain attribute this decision relies on comes with key storage (PR #22).
+
 ## Consequences
 
 - Nothing the app stores reaches Google's or Apple's cloud backups, or a new device by transfer. Users who lose or replace their phone lose their journal unless they exported it, as the spec intends.
