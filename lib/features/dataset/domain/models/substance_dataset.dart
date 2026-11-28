@@ -11,7 +11,7 @@ export 'package:zadrya/features/dataset/domain/models/attribution.dart';
 ///
 /// Written by hand to match the vendored schema: no maintained JSON Schema
 /// to Dart generator works offline without telemetry
-/// (docs/adr/0010-dataset-loading.md). Read a document only after it has
+/// (docs/adr/0011-dataset-loading.md). Read a document only after it has
 /// passed the schema; `test/features/dataset/domain/models_test.dart` checks
 /// that every bundled dataset reads and writes back to the same JSON.
 ///

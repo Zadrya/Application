@@ -10,7 +10,7 @@ import 'package:zadrya/features/dataset/domain/signature.dart';
 /// `NoPinnedKeysException`: the app fails closed. To pin a key, add
 /// `PinnedKey.fromBase64('<name>', '<base64>')` with the name of its file in
 /// Zadrya/Data `keys/` and the value of `PinnedKey.base64` there, in a
-/// reviewed pull request (docs/adr/0010-dataset-loading.md).
+/// reviewed pull request (docs/adr/0011-dataset-loading.md).
 ///
 /// A getter, not a constant, because [PinnedKey] checks every key when it is
 /// made: a key of the wrong length or a point of small order fails at once.

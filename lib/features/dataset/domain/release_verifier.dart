@@ -211,7 +211,7 @@ Future<VerifiedRelease> verifyRelease({
 }
 
 /// Reads the bundled dataset, which ships inside the app binary and has no
-/// signature (docs/adr/0010-dataset-loading.md): strict JSON, a compatible
+/// signature (docs/adr/0011-dataset-loading.md): strict JSON, a compatible
 /// schema version and the vendored schema, like a download. Throws a
 /// [DatasetRejectedException] otherwise.
 LoadedDataset loadBundledDataset(Uint8List bytes, DatasetSchemas schemas) {

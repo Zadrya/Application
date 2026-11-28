@@ -77,7 +77,7 @@ final class ReleaseTagException extends DatasetDownloadException {
 ///
 /// It decides nothing about the content: `verifyRelease` does. It is not
 /// wired to any screen or timer yet, and the app does not declare the
-/// INTERNET permission: both come with UC-13 (docs/adr/0010-dataset-loading.md).
+/// INTERNET permission: both come with UC-13 (docs/adr/0011-dataset-loading.md).
 final class DatasetDownloadClient {
   /// Creates the client over an HTTP client, which tests replace.
   new(

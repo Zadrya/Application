@@ -11,7 +11,7 @@ import 'package:zadrya/features/dataset/domain/strict_json.dart';
 
 /// Every bundled dataset is valid against the vendored schema and reads into
 /// the hand-written models and back to the same JSON, so the models cannot
-/// drift from the schema unnoticed (docs/adr/0010-dataset-loading.md).
+/// drift from the schema unnoticed (docs/adr/0011-dataset-loading.md).
 void main() {
   Object? read(String path) => parseStrictJson(File(path).readAsBytesSync());
 

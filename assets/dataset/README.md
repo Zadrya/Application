@@ -8,13 +8,13 @@ The substance dataset and its schemas, copied from [`Zadrya/Data`](https://githu
 | `schema/substances.schema.json` | `schema/substances.schema.json` (schema 1.0.0) | `acd75df7a81c0aac8e11125013b01fab17ab0c9f` | `7be13aae8230a32b354aad3ad6e474e65cabd2d5afabdc01f69c62390f40c327` |
 | `schema/manifest.schema.json` | `schema/manifest.schema.json` (schema 1.0.0) | `acd75df7a81c0aac8e11125013b01fab17ab0c9f` | `bbe2d84dff88d270c707e110143a84fb746e630c3c90ca7cef4013cb0ec0cac4` |
 
-`test/features/dataset/vendored_files_test.dart` pins each SHA-256, so a file never changes without a reviewed update of the test. The schemas are copied untouched: the app validates every dataset against them, and the Dart models in `lib/features/dataset/domain/` are written by hand to match them (`docs/adr/0010-dataset-loading.md`).
+`test/features/dataset/vendored_files_test.dart` pins each SHA-256, so a file never changes without a reviewed update of the test. The schemas are copied untouched: the app validates every dataset against them, and the Dart models in `lib/features/dataset/domain/` are written by hand to match them (`docs/adr/0011-dataset-loading.md`).
 
 `tool/update-bundled-dataset.sh <data-commit> <sha256>` replaces `substances.json` with the file of a reviewed commit (one on `origin/main` of a local `Zadrya/Data` clone) and refuses it unless its SHA-256 is the expected one. Update this table and the test in the same commit.
 
 ## Trust
 
-The bundled dataset has no signature: no signed release exists yet, and it ships inside the app binary, whose integrity the stores and the platform's code signing protect. It is trusted as part of the binary, as `PROMPT.md` (Phase 1) allows. It is still checked at every start against the vendored schema, like a download, and a downloaded release always needs a valid Ed25519 signature (`docs/adr/0010-dataset-loading.md`).
+The bundled dataset has no signature: no signed release exists yet, and it ships inside the app binary, whose integrity the stores and the platform's code signing protect. It is trusted as part of the binary, as `PROMPT.md` (Phase 1) allows. It is still checked at every start against the vendored schema, like a download, and a downloaded release always needs a valid Ed25519 signature (`docs/adr/0011-dataset-loading.md`).
 
 ## Licenses
 
