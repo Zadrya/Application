@@ -7,36 +7,83 @@
 # it here. Remove a name when it leaves the lockfile.
 #
 # Today they all come from the Flutter SDK packages (flutter, flutter_test,
-# integration_test) and from material_ui.
+# integration_test) and from material_ui, plus the packages marked "app"
+# (pulled by Riverpod and go_router into the app) and "build" (pulled by
+# build_runner, riverpod_generator and go_router_builder, dev dependencies that
+# run on the developer's machine and in CI and never ship in the app). None has
+# telemetry; build_daemon, shelf and the web_socket packages serve
+# `build_runner serve` and `daemon`, local servers this project never starts.
+analyzer                      # build: code generation
+analyzer_buffer               # build: code generation
+args                          # build: code generation
 async
 boolean_selector
+build                         # build: code generation
+build_config                  # build: code generation
+build_daemon                  # build: code generation
+built_collection              # build: code generation
+built_value                   # build: code generation
 characters
+checked_yaml                  # build: code generation
 clock
 collection
+convert                       # build: code generation
+crypto                        # app: from uuid
 cupertino_ui
+dart_style                    # build: code generation
 fake_async
+_fe_analyzer_shared           # build: code generation
 file
+fixnum                        # app: from uuid
 flutter_driver
+flutter_web_plugins           # app: SDK, from go_router (web only, not compiled for mobile)
+freezed_annotation            # build: code generation
 fuchsia_remote_debug_protocol
+glob                          # build: code generation
+graphs                        # build: code generation
+http_multi_server             # build: code generation
+http_parser                   # build: code generation
+io                            # build: code generation
+json_annotation               # build: code generation
 leak_tracker
 leak_tracker_flutter_testing
 leak_tracker_testing
 listen
+logging                       # app: from go_router
 matcher
 material_color_utilities
 meta
+mime                          # build: code generation
+package_config                # build: code generation
 path
 platform
+pool                          # build: code generation
 process
+pub_semver                    # build: code generation
+pubspec_parse                 # build: code generation
+riverpod                      # app: Riverpod core, from flutter_riverpod and riverpod_annotation
+riverpod_analyzer_utils       # build: code generation
+shelf                         # build: code generation
+shelf_web_socket              # build: code generation
 sky_engine
+source_gen                    # build: code generation
+source_helper                 # build: code generation
 source_span
 stack_trace
+state_notifier                # app: from riverpod
 stream_channel
+stream_transform              # build: code generation
 string_scanner
 sync_http
 term_glyph
 test_api
+typed_data                    # build: code generation
+uuid                          # app: from riverpod (ids for its devtools, offline, Random.secure)
 vector_math
 vm_service
+watcher                       # build: code generation
 web
+web_socket                    # build: code generation
+web_socket_channel            # build: code generation
 webdriver
+yaml                          # build: code generation
