@@ -17,7 +17,7 @@ DEVICE ?=
 MERGED_MANIFESTS := build/app/intermediates/merged_manifest
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check ci lint pub-get format-check analyze dependencies licenses test test-scripts test-flutter coverage \
+.PHONY: help setup check ci lint pub-get format-check analyze dependencies licenses license-pins test test-scripts test-flutter coverage \
 	integration-test permissions build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -54,7 +54,7 @@ dependencies: pub-get ## Check the resolved packages in pubspec.lock against the
 licenses: ## Check that every file has license information (REUSE)
 	reuse lint
 
-test: test-scripts test-flutter ## Run the tests
+test: test-scripts test-flutter license-pins ## Run the tests
 
 test-scripts: pub-get ## Test the git hooks and the check scripts (needs the pub cache)
 	scripts/test-hooks.sh
@@ -63,6 +63,9 @@ test-scripts: pub-get ## Test the git hooks and the check scripts (needs the pub
 
 test-flutter: pub-get ## Run the unit and widget tests, with coverage
 	$(FLUTTER) test --coverage
+
+license-pins: pub-get ## Check the license exceptions against tool/license-exceptions.lock (needs the pub cache)
+	tool/check-license-pins.sh
 
 coverage: test-flutter ## Gate the coverage of the domain and data layers
 	tool/check-coverage.sh coverage/lcov.info $(COVERAGE_MIN)

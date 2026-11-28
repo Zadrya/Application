@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Pins for the pub packages listed in allow-dependencies-licenses in
+# .github/workflows/licenses.yml (docs/adr/0005-app-allowlists-and-flutter-install-in-ci.md).
+# The action matches those exceptions by name only, so this file pins what was
+# verified by hand: tool/check-license-pins.sh fails when pubspec.lock resolves
+# another version or the LICENSE file in the pub cache has another SHA-256.
+# After a bump, read the new LICENSE, update the ADR table and this line.
+#
+# name version sha256(LICENSE)
+clock 1.1.3 58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
+cupertino_ui 1.1.7 420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d
+fake_async 1.3.3 58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
+listen 1.0.1 420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d
+matcher 0.12.20 3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16
+material_color_utilities 0.13.0 d103f246ef4c18dab8af0c1dcf6a8af884e5cff554da7261a48ac43c17d98f2e
+material_ui 1.11.1 420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d
+platform 3.2.0 143839f62c9b7f88143ea9f688361c27050888acde7696b34e04414bd254fafc
+process 5.0.6 5f018bbc25a55406d7a4e1d3229135439e315210b0050ca56dbb367a4934e85d
+stack_trace 1.12.2 ff0b91d4f3c32b25cb6ec84985e8da89b0ba2a2b2f7eef353cda5e5423a20390
+test_api 0.7.14 ff1b9f0df9036c04be424b1e3ce12789bea880ad5ffc3a48e069ae2d40a087a4
+vector_math 2.4.3 420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d
+vm_service 15.4.0 ad6a71997da90924b2cfb1fb47ec46537f70faf469efe016168794ae45ed6888
+web 1.1.2 aa913ff50d7542eb8cc35b9f48a80928ac6819ba9057f85d424655e3e8dc271c
+webdriver 3.2.0 74cb46b123c9fa918ea8e0a0f5be736a1cd661edf145ccc723dc7ce30324ebab

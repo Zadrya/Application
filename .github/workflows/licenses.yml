@@ -41,8 +41,9 @@ jobs:
           # invalid SPDX id (lowercase) or not at all. Each license was checked
           # by hand in the package's LICENSE file, see
           # docs/adr/0005-app-allowlists-and-flutter-install-in-ci.md. The action
-          # matches these by name only (it ignores versions), so a version bump
-          # of any of them must check its LICENSE again.
+          # matches these by name only (it ignores versions), so
+          # tool/license-exceptions.lock pins the verified version and LICENSE
+          # hash of each, checked by tool/check-license-pins.sh in make test.
           allow-dependencies-licenses: >-
             pkg:pub/clock, pkg:pub/cupertino_ui, pkg:pub/fake_async,
             pkg:pub/listen, pkg:pub/matcher, pkg:pub/material_color_utilities,
