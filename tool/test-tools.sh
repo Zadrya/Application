@@ -272,6 +272,14 @@ mkdir -p "$dir/other-host"
 sed 's#url: "https://pub.dev"#url: "https://pub.example.com"#' "$dir/allowed/pubspec.lock" >"$dir/other-host/pubspec.lock"
 expect "dependencies: a package from another pub server fails" 1 "$dir" "$dependencies" other-host direct.allowed transitive-none.allowed
 because "https://pub.example.com"
+mkdir -p "$dir/underscore"
+sed 's/^  meta:$/  _meta:/' "$dir/allowed/pubspec.lock" >"$dir/underscore/pubspec.lock"
+printf '_meta\n' >"$dir/direct-underscore.allowed"
+expect "dependencies: a package name with a leading underscore is read" 0 "$dir" "$dependencies" underscore direct-underscore.allowed transitive-none.allowed
+mkdir -p "$dir/uppercase"
+sed 's/^  meta:$/  Meta:/' "$dir/allowed/pubspec.lock" >"$dir/uppercase/pubspec.lock"
+expect "dependencies: a package name that is not a lowercase identifier is an error" 2 "$dir" "$dependencies" uppercase direct.allowed transitive-none.allowed
+because "invalid or repeated package name Meta"
 mkdir -p "$dir/malformed"
 { cat "$dir/allowed/pubspec.lock"; printf '  extra: [meta]\n'; } >"$dir/malformed/pubspec.lock"
 expect "dependencies: a lockfile in an unexpected layout is an error" 2 "$dir" "$dependencies" malformed direct.allowed transitive-none.allowed
