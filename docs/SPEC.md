@@ -4,7 +4,7 @@ Nov 16, 2026 · @Joan
 
 ## Vision and principles
 
-Zadrya is a harm reduction journal for iOS and Android: free, open source (GPL-3.0) and it never sends data off the device. It takes PsychonautWiki Journal (v11.11, the last GPL release) as its functional reference and improves on it in privacy, languages and design.
+Zadrya is a harm reduction journal for iOS and Android: free, open source (GPL-3.0-or-later) and it never sends data off the device. It takes PsychonautWiki Journal (v11.11, the last GPL release) as its functional reference and improves on it in privacy, languages and design.
 
 **Target user**: an adult who uses psychoactive substances and wants to log ingestions, understand durations and avoid dangerous combinations and redosing. Languages: English and Spanish.
 
@@ -32,7 +32,7 @@ The app and the GitHub organization are called **Zadrya**, inspired by Zarya (Zo
 | Bundle ID / applicationId | `io.github.zadrya.app` |
 | Dart package | `zadrya` |
 | Data manifest | `https://github.com/Zadrya/Data/releases/latest/download/manifest.json` |
-| License | GPL-3.0-or-later (code); CC BY-SA 4.0 (data derived from PsychonautWiki) |
+| License | GPL-3.0-or-later (code); CC BY-SA 4.0 (dataset derived from PsychonautWiki), plus GPL-3.0-or-later for the curation of the PsychonautWiki Journal base file |
 
 **Visual identity: direction A, "Night"**
 
@@ -202,7 +202,7 @@ The dataset is built in `Zadrya/Data` from PsychonautWiki, reviewed by hand, sig
 
 **Pipeline (Python 3.12, pytest, Black, type hints)**
 
-1. **Base**: `Substances.json` from PsychonautWiki Journal v11.11 (GPL-3.0, CC BY-SA content), as a curated starting point.
+1. **Base**: `Substances.json` from PsychonautWiki Journal v11.11 (GPL-3.0-or-later, CC BY-SA content), as a curated starting point.
 2. **Extraction**: the PsychonautWiki GraphQL API (`api.psychonautwiki.org`) and, where the API is stale, the wiki itself (MediaWiki API) for missing fields.
 3. **Normalization**: drop class and disambiguation pages; canonical names and aliases; units; routes; dose ranges; durations per phase; tolerance; interactions (dangerous, unsafe, uncertain, classes included).
 4. **Validation**: strict JSON Schema, invariants (increasing ranges, duration min ≤ max, symmetric interactions, existing references) and a readable diff against the previous version.
@@ -335,7 +335,7 @@ Channels: App Store and Google Play as primary, signed APK on GitHub Releases as
 | Notes for Apple review | Harm reduction purpose, data sources, no sales and no data collection (guideline 1.4.3) |
 | Apple plan B | Feature flag ready to switch the catalog to "partial by default, full when enabled" if rejected |
 | GDPR | No processing by the developer; encryption at rest, export under user control, no third parties |
-| Attribution | `DATA_LICENSES.md` and a licenses screen: PsychonautWiki (CC BY-SA 4.0 text, CC BY 4.0 semantic data), PsychonautWiki Journal v11.11 (GPL-3.0), OFL fonts and package licenses |
+| Attribution | `DATA_LICENSES.md` and a licenses screen: PsychonautWiki (CC BY-SA 4.0 text, CC BY 4.0 semantic data), PsychonautWiki Journal v11.11 (GPL-3.0-or-later), OFL fonts and package licenses |
 | Legal notice | Not medical advice; shown on first launch, substance pages and Settings |
 
 ## Out of scope and decisions
