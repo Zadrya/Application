@@ -13,13 +13,13 @@
 # add cases.
 #
 # Usage: tool/ios-native-test.sh
-# Environment: RUNNER_TEMP (where the log goes), MIN_TESTS (default 16).
+# Environment: RUNNER_TEMP (where the log goes), MIN_TESTS (default 17).
 set -euo pipefail
 
 log_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ios-native-test"
 mkdir -p "$log_dir"
 log="$log_dir/xcodebuild.log"
-min_tests="${MIN_TESTS:-16}"
+min_tests="${MIN_TESTS:-17}"
 if [[ ! "$min_tests" =~ ^[1-9][0-9]*$ ]]; then
   echo "error: MIN_TESTS must be a positive integer, got '$min_tests'" >&2
   exit 2
