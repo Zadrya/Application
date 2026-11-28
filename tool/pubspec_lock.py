@@ -17,7 +17,9 @@ path. Exits 2 if the file does not have the expected layout.
 import re
 import sys
 
-NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+# Pub package names are lowercase Dart identifiers, which may start with an
+# underscore (_fe_analyzer_shared, a dependency of analyzer).
+NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
 TOP = re.compile(r"^([a-z]+):$")
 PACKAGE = re.compile(r"^  ([^ :]+):$")
 FIELD = re.compile(r"^    ([a-z-]+):(?: (.*))?$")
