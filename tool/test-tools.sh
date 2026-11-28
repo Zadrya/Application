@@ -405,22 +405,29 @@ echo $(($(cat "$STATE" 2>/dev/null || echo 0) + 1)) >"$STATE"
 echo "[   +6 ms] Waiting for VM Service port to be available..."
 case "$MODE" in
   pass) echo "00:05 +1: All tests passed!" ;;
-  launch)
-    xcrun simctl spawn STUB-UDID log stream --style json &
-    stream=$!
+  launch-late)
+    # flutter's log stream starts 2 s after the launch is requested: the shim
+    # must hold the launch until the stream is running.
+    (sleep 2 && exec xcrun simctl spawn STUB-UDID log stream --style json) &
     xcrun simctl launch STUB-UDID io.github.zadrya.app
-    kill "$stream"
     pkill -f 'sleep 6012'
+    wait
+    echo "00:05 +1: All tests passed!" ;;
+  launch-none)
+    xcrun simctl launch STUB-UDID io.github.zadrya.app
     echo "00:05 +1: All tests passed!" ;;
   fail) echo "00:05 +0 -1: Some tests failed."; exit 1 ;;
   hang-*) sleep 6011 ;;
 esac
 STUB
 chmod +x "$dir/bin/xcrun" "$dir/bin/flutter"
-ios() { # <mode>
+# ios <mode>: run the script; a case can prefix attempt, launch_delay or
+# stream_wait to change those settings
+ios() {
   rm -f "$dir/state" "$dir/calls"
   PATH="$dir/bin:$PATH" MODE="$1" STATE="$dir/state" CALLS="$dir/calls" FLUTTER="$dir/bin/flutter" \
-    ATTEMPT_SECONDS=2 POLL_SECONDS=1 KILL_GRACE_SECONDS=1 LAUNCH_DELAY_SECONDS=0 LOG_STREAM_WAIT_SECONDS=3 \
+    ATTEMPT_SECONDS="${attempt:-2}" POLL_SECONDS=1 KILL_GRACE_SECONDS=1 \
+    LAUNCH_DELAY_SECONDS="${launch_delay:-1}" LOG_STREAM_WAIT_SECONDS="${stream_wait:-4}" \
     RUNNER_TEMP="$dir" "$ios_test"
 }
 attempts() { # <expected>
@@ -432,13 +439,27 @@ attempts() { # <expected>
 
 expect "ios: a passing run passes" 0 "$dir" ios pass
 attempts 1
-expect "ios: the xcrun shim launches the app after the log stream started" 0 "$dir" ios launch
+# line <pattern>: the line number of the first call matching the pattern, 0 if none
+line() { grep -n -m1 -- "$1" "$dir/calls" | cut -d: -f1 || true; }
+attempt=10 expect "ios: the xcrun shim holds the launch until a late log stream starts" 0 "$dir" ios launch-late
 because "xcrun shim: launching after flutter's log stream started"
-if ! grep -A1 '^simctl spawn STUB-UDID log stream' "$dir/calls" | grep -q '^simctl launch STUB-UDID io.github.zadrya.app$'; then
-  echo "FAIL:   ... but the launch did not reach the real xcrun after the log stream"
+stream_line="$(line '^simctl spawn STUB-UDID log stream')"
+launch_line="$(line '^simctl launch STUB-UDID io.github.zadrya.app$')"
+if [[ -z "$stream_line" || -z "$launch_line" ]] || ((launch_line < stream_line)); then
+  echo "FAIL:   ... but the launch reached xcrun before the log stream (stream line ${stream_line:-none}, launch line ${launch_line:-none})"
   sed 's/^/    /' "$dir/calls"
   failures=$((failures + 1))
 fi
+attempt=10 expect "ios: the xcrun shim launches anyway after a timeout with no log stream" 0 "$dir" ios launch-none
+because "xcrun shim: no log stream for STUB-UDID after 4s, launching anyway"
+if [[ -z "$(line '^simctl launch STUB-UDID io.github.zadrya.app$')" ]]; then
+  echo "FAIL:   ... but the launch never reached the real xcrun"
+  failures=$((failures + 1))
+fi
+launch_delay='5; touch pwned' expect "ios: a non-integer launch delay is refused" 2 "$dir" ios pass
+because "launch_delay_seconds must be a non-negative integer"
+stream_wait=-1 expect "ios: a non-integer log stream wait is refused" 2 "$dir" ios pass
+because "log_stream_wait_seconds must be a non-negative integer"
 expect "ios: a failing test fails without a retry" 1 "$dir" ios fail
 because "no retry"
 attempts 1
@@ -450,6 +471,7 @@ because "retrying once on an erased simulator"
 attempts 2
 if pgrep -f 'sleep 601[12]' >/dev/null; then
   echo "FAIL: ios: the watchdog left processes behind"
+  ps -o pid,ppid,pgid,etime,command -p "$(pgrep -d, -f 'sleep 601[12]')" | sed 's/^/    /'
   pkill -f 'sleep 601[12]'
   failures=$((failures + 1))
 else
