@@ -12,5 +12,10 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // Without the channel, Dart gets a MissingPluginException and reports
+    // the backup exclusion as unavailable: it never passes silently.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BackupExclusionChannel") {
+      BackupExclusionChannel.register(with: registrar.messenger())
+    }
   }
 }

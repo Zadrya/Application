@@ -1,13 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import Flutter
-import Testing
-import UIKit
+import XCTest
 
-struct RunnerTests {
+@testable import Runner
 
-  func testExample() {
-    // If you add code to the Runner application, consider adding tests here.
-    // See https://developer.apple.com/xcode/swift-testing/ for more information about using
-    // Swift Testing.
+/// Tests for `BackupExclusion` and `BackupExclusionChannel`
+/// (ios/Runner/BackupExclusion.swift), over a temporary stand-in for
+/// Application Support.
+final class BackupExclusionTests: XCTestCase {
+  private var root: URL!
+  private var support: URL!
+
+  override func setUpWithError() throws {
+    root = FileManager.default.temporaryDirectory
+      .appendingPathComponent("backup-\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    // Not created: the first call must create it (missing parent).
+    support = root.appendingPathComponent("Application Support", isDirectory: true)
   }
 
+  override func tearDownWithError() throws {
+    try? FileManager.default.removeItem(at: root)
+  }
+
+  private var exclusion: BackupExclusion { BackupExclusion(base: support) }
+
+  private func path(_ relative: String) -> String {
+    support.appendingPathComponent(relative, isDirectory: true).path
+  }
+
+  /// The flag as the file system reports it, read from a new URL.
+  private func flag(_ path: String) throws -> Bool? {
+    var url = URL(fileURLWithPath: path, isDirectory: true)
+    url.removeAllCachedResourceValues()
+    return try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+  }
+
+  private func isDirectory(_ path: String) -> Bool {
+    var directory: ObjCBool = false
+    return FileManager.default.fileExists(atPath: path, isDirectory: &directory)
+      && directory.boolValue
+  }
+
+  private func assertFails(
+    _ code: BackupExclusionError.Code, file: StaticString = #filePath, line: UInt = #line,
+    _ body: () throws -> Void
+  ) {
+    XCTAssertThrowsError(try body(), file: file, line: line) { error in
+      XCTAssertEqual((error as? BackupExclusionError)?.code, code, file: file, line: line)
+    }
+  }
+
+  // MARK: create, set, read back
+
+  func testCreatesSetsAndReadsBack() throws {
+    let database = path("database")
+
+    try exclusion.ensureExcluded(path: database)
+
+    XCTAssertTrue(isDirectory(database))
+    XCTAssertEqual(try flag(database), true)
+    XCTAssertTrue(try exclusion.isExcluded(path: database))
+  }
+
+  func testCreatesTheMissingParents() throws {
+    XCTAssertFalse(FileManager.default.fileExists(atPath: support.path))
+    let datasets = path("datasets/releases/1.0.0")
+
+    try exclusion.ensureExcluded(path: datasets)
+
+    XCTAssertTrue(isDirectory(support.path))
+    XCTAssertTrue(isDirectory(datasets))
+    XCTAssertEqual(try flag(datasets), true)
+  }
+
+  func testExcludesAnExistingDirectoryAndIsIdempotent() throws {
+    let database = path("database")
+    try FileManager.default.createDirectory(
+      atPath: database, withIntermediateDirectories: true)
+    XCTAssertFalse(try exclusion.isExcluded(path: database))
+
+    try exclusion.ensureExcluded(path: database)
+    try exclusion.ensureExcluded(path: database)
+
+    XCTAssertTrue(try exclusion.isExcluded(path: database))
+  }
+
+  func testAcceptsTheBaseItself() throws {
+    try exclusion.ensureExcluded(path: support.path)
+
+    XCTAssertEqual(try flag(support.path), true)
+  }
+
+  func testIsExcludedCreatesNothing() throws {
+    let missing = path("missing")
+
+    XCTAssertFalse(try exclusion.isExcluded(path: missing))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: missing))
+  }
+
+  // MARK: refused paths
+
+  func testRefusesAPathOutsideTheBase() throws {
+    assertFails(.outsideApplicationSupport) {
+      try self.exclusion.ensureExcluded(path: self.root.appendingPathComponent("other").path)
+    }
+    // A sibling whose name starts with the base's name is still outside.
+    assertFails(.outsideApplicationSupport) {
+      try self.exclusion.ensureExcluded(path: self.support.path + " Copy/database")
+    }
+    XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("other").path))
+  }
+
+  func testRefusesRelativeAndDotPaths() throws {
+    assertFails(.invalidPath) { try self.exclusion.ensureExcluded(path: "database") }
+    assertFails(.invalidPath) { try self.exclusion.ensureExcluded(path: self.path("a") + "/../../escape") }
+    assertFails(.invalidPath) { try self.exclusion.isExcluded(path: self.path("a") + "/./b") }
+    assertFails(.invalidPath) { try self.exclusion.ensureExcluded(path: "") }
+  }
+
+  func testRefusesASymbolicLinkThatLeavesTheBase() throws {
+    let outside = root.appendingPathComponent("outside", isDirectory: true)
+    try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+    try FileManager.default.createSymbolicLink(
+      atPath: path("link"), withDestinationPath: outside.path)
+
+    assertFails(.outsideApplicationSupport) {
+      try self.exclusion.ensureExcluded(path: self.path("link/database"))
+    }
+    XCTAssertEqual(try flag(outside.path), false)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: outside.appendingPathComponent("database").path))
+  }
+
+  func testFailsWhenAFileIsInTheWay() throws {
+    try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+    let database = path("database")
+    XCTAssertTrue(FileManager.default.createFile(atPath: database, contents: Data()))
+
+    assertFails(.createFailed) { try self.exclusion.ensureExcluded(path: database) }
+    assertFails(.createFailed) { try self.exclusion.ensureExcluded(path: database + "/nested") }
+  }
+
+  // MARK: channel
+
+  private func respond(_ method: String, _ arguments: Any?) -> Any {
+    BackupExclusionChannel.respond(
+      to: FlutterMethodCall(methodName: method, arguments: arguments)
+    ) { self.exclusion }
+  }
+
+  func testChannelName() {
+    XCTAssertEqual(BackupExclusionChannel.name, "io.github.zadrya.app/backup")
+  }
+
+  func testChannelEnsureExcludedAnswersTrue() throws {
+    let database = path("database")
+
+    XCTAssertEqual(respond("ensureExcluded", ["path": database]) as? Bool, true)
+    XCTAssertEqual(try flag(database), true)
+    XCTAssertEqual(respond("isExcluded", ["path": database]) as? Bool, true)
+    XCTAssertEqual(respond("isExcluded", ["path": path("other")]) as? Bool, false)
+  }
+
+  func testChannelErrorsCarryTheDartCodes() {
+    let outside = respond("ensureExcluded", ["path": root.appendingPathComponent("x").path])
+    XCTAssertEqual((outside as? FlutterError)?.code, "outsideApplicationSupport")
+    XCTAssertEqual((respond("ensureExcluded", nil) as? FlutterError)?.code, "invalidPath")
+    XCTAssertEqual((respond("ensureExcluded", ["path": 3]) as? FlutterError)?.code, "invalidPath")
+
+    let unavailable = BackupExclusionChannel.respond(
+      to: FlutterMethodCall(methodName: "ensureExcluded", arguments: ["path": path("database")])
+    ) { throw BackupExclusionError(code: .createFailed, message: "no Application Support") }
+    XCTAssertEqual((unavailable as? FlutterError)?.code, "createFailed")
+    XCTAssertEqual((unavailable as? FlutterError)?.message, "no Application Support")
+  }
+
+  func testChannelRejectsUnknownMethods() {
+    XCTAssertTrue((respond("deleteEverything", nil) as AnyObject) === FlutterMethodNotImplemented)
+  }
 }
