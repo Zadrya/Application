@@ -38,18 +38,27 @@
 set -uo pipefail
 
 read -ra flutter <<<"${FLUTTER:-flutter}"
-attempt_seconds="${ATTEMPT_SECONDS:-$((${ATTEMPT_MINUTES:-12} * 60))}"
+attempt_minutes="${ATTEMPT_MINUTES:-12}"
+attempt_seconds="${ATTEMPT_SECONDS:-}"
 poll_seconds="${POLL_SECONDS:-5}"
 kill_grace_seconds="${KILL_GRACE_SECONDS:-5}"
 log_stream_wait_seconds="${LOG_STREAM_WAIT_SECONDS:-30}"
 launch_delay_seconds="${LAUNCH_DELAY_SECONDS:-5}"
-# Every number is checked before use; two of them are written into the shim.
-for setting in attempt_seconds poll_seconds kill_grace_seconds log_stream_wait_seconds launch_delay_seconds; do
+# Every number is checked before any use: bash arithmetic would evaluate a
+# crafted value (an array index can hold a command substitution), and two of
+# them are written into the shim.
+for setting in attempt_minutes poll_seconds kill_grace_seconds log_stream_wait_seconds launch_delay_seconds; do
   if [[ ! "${!setting}" =~ ^[0-9]+$ ]]; then
     echo "error: $setting must be a non-negative integer, got '${!setting}'" >&2
     exit 2
   fi
 done
+if [[ -z "$attempt_seconds" ]]; then
+  attempt_seconds=$((attempt_minutes * 60))
+elif [[ ! "$attempt_seconds" =~ ^[0-9]+$ ]]; then
+  echo "error: attempt_seconds must be a non-negative integer, got '$attempt_seconds'" >&2
+  exit 2
+fi
 if ((poll_seconds == 0)); then
   echo "error: poll_seconds must be at least 1" >&2
   exit 2

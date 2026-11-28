@@ -448,13 +448,15 @@ STUB
 chmod +x "$dir/bin/xcrun" "$dir/bin/flutter"
 : >"$dir/pids"
 
-# ios <mode>: run the script; a case can prefix attempt, launch_delay or
-# stream_wait to change those settings
+# ios <mode>: run the script; a case can prefix attempt, minutes (which then
+# replaces attempt), launch_delay or stream_wait to change those settings
 ios() {
+  local seconds="${attempt:-2}"
+  [[ -n "${minutes:-}" ]] && seconds=""
   rm -f "$dir/state" "$dir/calls"
   PATH="$dir/bin:$PATH" MODE="$1" STATE="$dir/state" CALLS="$dir/calls" PIDS="$dir/pids" \
     STUB_UDID="$stub_udid" FLUTTER="$dir/bin/flutter" \
-    ATTEMPT_SECONDS="${attempt:-2}" POLL_SECONDS=1 KILL_GRACE_SECONDS=1 \
+    ATTEMPT_MINUTES="${minutes:-}" ATTEMPT_SECONDS="$seconds" POLL_SECONDS=1 KILL_GRACE_SECONDS=1 \
     LAUNCH_DELAY_SECONDS="${launch_delay:-1}" LOG_STREAM_WAIT_SECONDS="${stream_wait:-4}" \
     RUNNER_TEMP="$dir" "$ios_test"
 }
@@ -488,6 +490,12 @@ launch_delay='5; touch pwned' expect "ios: a non-integer launch delay is refused
 because "launch_delay_seconds must be a non-negative integer"
 stream_wait=-1 expect "ios: a non-integer log stream wait is refused" 2 "$dir" ios pass
 because "log_stream_wait_seconds must be a non-negative integer"
+minutes="x[\$(touch $dir/pwned)]" expect "ios: a non-integer ATTEMPT_MINUTES is refused before any arithmetic" 2 "$dir" ios pass
+because "attempt_minutes must be a non-negative integer"
+if [[ -e "$dir/pwned" ]]; then
+  echo "FAIL:   ... but the crafted value ran a command"
+  failures=$((failures + 1))
+fi
 expect "ios: a failing test fails without a retry" 1 "$dir" ios fail
 because "no retry"
 attempts 1
