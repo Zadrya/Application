@@ -669,9 +669,17 @@ expect "l10n: an l10n-ignore marker inside a string does not count" 1 "$dir" "${
 because "case.dart:1:"
 because "case.dart:2:"
 
+dir="$(l10n_source l10n-ignore-in-interpolation <<'DART'
+Widget f() => Text('Hello ${x // l10n-ignore: inside an interpolation
+}');
+DART
+)"
+expect "l10n: an l10n-ignore marker inside an interpolation does not count" 1 "$dir" "${l10n[@]}"
+because "case.dart:1: user-facing string literal 'Hello"
+
 dir="$(l10n_source l10n-ignore-empty <<'DART'
 final a = Text('Zadrya'); // l10n-ignore:
-final b = Text('Zadrya'); // l10n-ignore:
+final b = Text('Zadrya'); // l10n-ignore:   
 DART
 )"
 expect "l10n: an l10n-ignore marker without a reason does not count" 1 "$dir" "${l10n[@]}"
