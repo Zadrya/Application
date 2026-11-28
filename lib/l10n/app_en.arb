@@ -13,5 +13,33 @@
         "format": "decimalPattern"
       }
     }
+  },
+  "journalTab": "Journal",
+  "@journalTab": {
+    "description": "Name of the Journal tab and title of its screen."
+  },
+  "substancesTab": "Substances",
+  "@substancesTab": {
+    "description": "Name of the Substances tab and title of its screen."
+  },
+  "statsTab": "Stats",
+  "@statsTab": {
+    "description": "Name of the Stats tab and title of its screen."
+  },
+  "guidesTab": "Guides",
+  "@guidesTab": {
+    "description": "Name of the Guides tab and title of its screen."
+  },
+  "settingsTab": "Settings",
+  "@settingsTab": {
+    "description": "Name of the Settings tab and title of its screen."
+  },
+  "mainNavigationLabel": "Main sections",
+  "@mainNavigationLabel": {
+    "description": "Screen reader label of the bottom navigation bar that holds the five tabs."
+  },
+  "placeholderMessage": "This section is coming in a later version.",
+  "@placeholderMessage": {
+    "description": "Body of a tab whose features are not built yet."
   }
 }

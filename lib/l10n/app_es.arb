@@ -1,5 +1,12 @@
 {
   "@@locale": "es",
   "appTitle": "Zadrya",
-  "ingestionCount": "{count, plural, =0{Ningún consumo} =1{1 consumo} other{{count} consumos}}"
+  "ingestionCount": "{count, plural, =0{Ningún consumo} =1{1 consumo} other{{count} consumos}}",
+  "journalTab": "Diario",
+  "substancesTab": "Sustancias",
+  "statsTab": "Estadísticas",
+  "guidesTab": "Guías",
+  "settingsTab": "Ajustes",
+  "mainNavigationLabel": "Secciones principales",
+  "placeholderMessage": "Esta sección llegará en una versión posterior."
 }

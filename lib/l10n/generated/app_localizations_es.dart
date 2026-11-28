@@ -30,4 +30,26 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get journalTab => 'Diario';
+
+  @override
+  String get substancesTab => 'Sustancias';
+
+  @override
+  String get statsTab => 'Estadísticas';
+
+  @override
+  String get guidesTab => 'Guías';
+
+  @override
+  String get settingsTab => 'Ajustes';
+
+  @override
+  String get mainNavigationLabel => 'Secciones principales';
+
+  @override
+  String get placeholderMessage =>
+      'Esta sección llegará en una versión posterior.';
 }
