@@ -84,23 +84,33 @@ final class DatasetRepository {
   Future<DatasetStateRow?> state() =>
       _database.select(_database.datasetStates).getSingleOrNull();
 
-  /// Chooses the active dataset at start and records it.
+  /// Chooses the active dataset at start and records it. A stored download
+  /// that fails in any way, typed or not, falls back to the bundled dataset
+  /// with the reason; only a broken bundled dataset throws.
   Future<ActiveDataset> loadActive() async {
     final bundled = await this.bundled();
     final row = await state();
     if (row != null && row.source == DatasetSource.downloaded.name) {
+      final DatasetRejectedException reason;
       try {
         final loaded = await _verifyStored(row, bundled);
         return ActiveDataset(loaded: loaded, source: DatasetSource.downloaded);
-      } on DatasetRejectedException catch (reason) {
-        await _activateBundled(bundled, previous: row);
-        await _store.deleteAllExcept(null);
-        return ActiveDataset(
-          loaded: bundled,
-          source: DatasetSource.bundled,
-          fallbackReason: reason,
+      } on DatasetRejectedException catch (rejection) {
+        reason = rejection;
+      } on Object catch (problem) {
+        // Anything else still means a download that cannot be trusted, and
+        // must never stop the app from starting on the bundled dataset.
+        reason = StoredDatasetUnreadableException(
+          'the downloaded dataset could not be checked: $problem',
         );
       }
+      await _activateBundled(bundled, previous: row);
+      await _store.deleteAllExcept(null);
+      return ActiveDataset(
+        loaded: bundled,
+        source: DatasetSource.bundled,
+        fallbackReason: reason,
+      );
     }
     if (!_isRecorded(row, bundled, DatasetSource.bundled)) {
       await _activateBundled(bundled, previous: row);
