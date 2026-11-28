@@ -117,21 +117,26 @@ void main() {
     expect(raw.select('PRAGMA user_version').single.values.single, 2);
   });
 
-  test('a database from a newer app also fails in the background', () async {
-    final key = DatabaseKey.generate();
-    final db = await openAppDatabase(file: file, keys: managerWith(key));
-    await db.close();
-    openEncryptedSqlite(file.path, key)
-      ..execute('PRAGMA user_version = 2')
-      ..close();
+  test(
+    'a database from a newer app fails with its type in the background',
+    () async {
+      final key = DatabaseKey.generate();
+      final db = await openAppDatabase(file: file, keys: managerWith(key));
+      await db.close();
+      openEncryptedSqlite(file.path, key)
+        ..execute('PRAGMA user_version = 2')
+        ..close();
 
-    // Across the isolate boundary the error arrives wrapped, but opening
-    // still fails.
-    await expectLater(
-      openAppDatabase(file: file, keys: managerWith(key)),
-      throwsA(anything),
-    );
-  });
+      // Checked on the calling isolate, so the type survives.
+      await expectLater(
+        openAppDatabase(file: file, keys: managerWith(key)),
+        throwsA(isA<DatabaseTooNewException>()),
+      );
+      final raw = openEncryptedSqlite(file.path, key);
+      addTearDown(raw.close);
+      expect(raw.select('PRAGMA user_version').single.values.single, 2);
+    },
+  );
 
   test('the background connection has foreign keys on', () async {
     final db = await openAppDatabase(

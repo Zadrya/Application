@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/isolate.dart' show DriftIsolate;
 import 'package:drift/native.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
 import 'package:zadrya/core/security/database_key.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
@@ -30,9 +31,18 @@ Future<AppDatabase> openAppDatabase({
   final key = await keys.readKey();
   final path = file.absolute.path;
 
-  // Checked here first, on this isolate, so errors keep their types; the
+  // Checked here first, on this isolate, so errors keep their types: across
+  // the isolate boundary they would arrive as DriftRemoteException. The
   // background isolate repeats the same steps on its own connection.
-  openEncryptedSqlite(path, key).close();
+  final check = openEncryptedSqlite(path, key);
+  try {
+    final version = check.select('PRAGMA user_version').single.values.single;
+    if (version is int && version > AppDatabase.currentSchemaVersion) {
+      throw DatabaseTooNewException(version, AppDatabase.currentSchemaVersion);
+    }
+  } finally {
+    check.close();
+  }
 
   final QueryExecutor executor;
   if (inBackground) {
