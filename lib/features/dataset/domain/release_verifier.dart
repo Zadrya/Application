@@ -149,7 +149,11 @@ Future<VerifiedRelease> verifyRelease({
 
   // 3. Schemas, with the compatibility of the signed schema version.
   _requireValid(schemas.manifest, manifestJson, 'manifest.json');
-  final manifest = ReleaseManifest.fromJson(manifestJson);
+  final manifest = _read(
+    () => ReleaseManifest.fromJson(manifestJson),
+    'manifest.json',
+    ManifestFormatException.new,
+  );
   final signedJson = _strictObject(
     files.substances,
     'substances.json',
@@ -157,7 +161,11 @@ Future<VerifiedRelease> verifyRelease({
   );
   checkSchemaCompatibility(signedJson);
   _requireValid(schemas.substances, signedJson, 'substances.json');
-  final dataset = SubstanceDataset.fromJson(signedJson);
+  final dataset = _read(
+    () => SubstanceDataset.fromJson(signedJson),
+    'substances.json',
+    DatasetFormatException.new,
+  );
 
   // 4. Consistency of the unsigned manifest with the signed bytes.
   if (manifest.schemaVersion != dataset.schemaVersion) {
@@ -223,7 +231,11 @@ LoadedDataset loadBundledDataset(Uint8List bytes, DatasetSchemas schemas) {
   checkSchemaCompatibility(json);
   _requireValid(schemas.substances, json, 'substances.json');
   return LoadedDataset(
-    dataset: SubstanceDataset.fromJson(json),
+    dataset: _read(
+      () => SubstanceDataset.fromJson(json),
+      'substances.json',
+      DatasetFormatException.new,
+    ),
     sha256: sha256Hex(bytes),
   );
 }
@@ -246,6 +258,22 @@ void checkSchemaCompatibility(Map<String, Object?> dataset) {
       'the dataset follows schema $version, newer than the supported '
       '$supportedSchemaVersion',
     );
+  }
+}
+
+/// Builds a model from a document that passed its schema. The models are
+/// stricter than the schema in one place: a version component above
+/// 2^53 - 1, which the schema's pattern allows, cannot be read. Any failure
+/// is a typed refusal, never an untyped error.
+T _read<T>(
+  T Function() build,
+  String name,
+  DatasetRejectedException Function(String message) error,
+) {
+  try {
+    return build();
+  } on Object catch (problem) {
+    throw error('$name cannot be read: $problem');
   }
 }
 
