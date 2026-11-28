@@ -21,8 +21,9 @@ const _sqliteNotADatabase = 26;
 ///
 /// In order: the cipher scheme comes from the URI; `PRAGMA key` with the raw
 /// 256-bit key is the first statement; a read of the schema fails if the key
-/// is wrong; the connection must report the expected cipher (a plain SQLite
-/// library ignores `PRAGMA key` and would write clear text); then foreign
+/// is wrong; the connection must report the expected cipher and legacy
+/// version (a plain SQLite library ignores `PRAGMA key` and would write clear
+/// text); then foreign
 /// keys and secure delete are turned on and checked.
 ///
 /// Throws [DatabaseKeyRejectedException] when the key does not decrypt the
@@ -66,6 +67,8 @@ Database openEncryptedSqlite(
       rethrow;
     }
     _require(db, 'PRAGMA cipher', cipherParameters['cipher']!);
+    // SQLite3MultipleCiphers answers this pragma with text.
+    _require(db, 'PRAGMA legacy', cipherParameters['legacy']!);
     db
       ..execute('PRAGMA foreign_keys = ON')
       ..execute('PRAGMA secure_delete = ON');
