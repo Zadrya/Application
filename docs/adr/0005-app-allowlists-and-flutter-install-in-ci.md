@@ -25,34 +25,63 @@ The spec asks for a pinned permission list and a network dependency check in CI,
 
 ## License metadata exceptions for pub packages
 
-GitHub's dependency graph reports the license of several pub packages as a lowercase id (`apache-2.0`, `bsd-3-clause`), which `actions/dependency-review-action` rejects as invalid SPDX, or reports no license at all (`fake_async`, `matcher`). The `licenses` check therefore failed on packages whose real licenses are on the allowlist. The policy stays the same: Application's `.github/workflows/licenses.yml` lists only these packages in `allow-dependencies-licenses`, after reading each LICENSE file by hand. The other three repositories have no pub dependencies and keep the file without the list.
+GitHub's dependency graph reports the license of several pub packages as a lowercase id (`apache-2.0`, `bsd-3-clause`), which `actions/dependency-review-action` rejects as invalid SPDX, or reports no license at all (`fake_async`, `matcher`, `freezed_annotation`, `http_multi_server`). The `licenses` check therefore failed on packages whose real licenses are on the allowlist. The policy stays the same: Application's `.github/workflows/licenses.yml` lists only these packages in `allow-dependencies-licenses`, after reading each LICENSE file by hand. The other three repositories have no pub dependencies and keep the file without the list.
 
-All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<package>-<version>/LICENSE`, with the version resolved in `pubspec.lock`. "BSD-3-Clause" means the standard three-clause text: retain the notice in source, reproduce it in binary distributions, and no endorsement by the named authors, followed by the usual disclaimer, with nothing added. "Apache-2.0" means the full text of the Apache License, Version 2.0, January 2004.
+All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<package>-<version>/LICENSE`, with the version resolved in `pubspec.lock`. "BSD-3-Clause" means the standard three-clause text: retain the notice in source, reproduce it in binary distributions, and no endorsement by the named authors, followed by the usual disclaimer, with nothing added. "Apache-2.0" means the full text of the Apache License, Version 2.0, January 2004. "MIT" means the standard MIT permission notice and disclaimer, with nothing added (some files start with the title "MIT License"). Differences in the name of the copyright holder in the BSD endorsement clause (for example "Google Inc." or "Google LLC") do not change the license.
 
 | Package | Version | License found in LICENSE | Copyright line |
 | --- | --- | --- | --- |
+| analyzer | 14.7.0 | BSD-3-Clause | 2013, the Dart project authors |
+| analyzer_buffer | 0.3.4 | MIT | 2025 Remi Rousselet |
+| build | 5.0.0 | BSD-3-Clause | 2016, the Dart project authors |
+| build_config | 1.4.0 | BSD-3-Clause | 2017, the Dart project authors |
+| build_daemon | 4.1.7 | BSD-3-Clause | 2019, the Dart project authors |
+| built_collection | 6.0.0 | BSD-3-Clause | 2015, Google Inc. |
+| built_value | 8.13.1 | BSD-3-Clause | 2015, Google Inc. |
 | clock | 1.1.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
+| crypto | 3.0.8 | BSD-3-Clause | 2015, the Dart project authors |
 | cupertino_ui | 1.1.7 | BSD-3-Clause | 2013 The Flutter Authors |
+| dart_style | 3.1.14 | BSD-3-Clause | 2014, the Dart project authors |
 | fake_async | 1.3.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
+| _fe_analyzer_shared | 111.0.0 | BSD-3-Clause | 2019, the Dart project authors |
+| flutter_riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
+| freezed_annotation | 3.1.0 | MIT | 2020 Remi Rousselet |
+| glob | 2.2.0 | BSD-3-Clause | 2014, the Dart project authors |
+| go_router | 18.1.4 | BSD-3-Clause | 2013 The Flutter Authors |
+| http_multi_server | 3.2.3 | BSD-3-Clause | 2014, the Dart project authors |
+| io | 1.1.0 | BSD-3-Clause | 2017, the Dart project authors |
 | listen | 1.0.1 | BSD-3-Clause | 2013 The Flutter Authors |
 | matcher | 0.12.20 | BSD-3-Clause | 2014, the Dart project authors |
 | material_color_utilities | 0.13.0 | Apache-2.0 | 2021 Google LLC (in the appendix) |
 | material_ui | 1.11.1 | BSD-3-Clause | 2013 The Flutter Authors |
+| mime | 2.1.0 | BSD-3-Clause | 2015, the Dart project authors |
 | platform | 3.2.0 | BSD-3-Clause | 2017, the Dart project authors |
+| pool | 1.5.3 | BSD-3-Clause | 2014, the Dart project authors |
 | process | 5.0.6 | BSD-3-Clause | 2013, the Dart project authors |
+| pub_semver | 2.2.1 | BSD-3-Clause | 2014, the Dart project authors |
+| pubspec_parse | 1.7.0 | BSD-3-Clause | 2018, the Dart project authors |
+| riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
+| riverpod_analyzer_utils | 1.0.0 | MIT | 2023 Remi Rousselet |
+| riverpod_annotation | 4.0.8 | MIT | 2020 Remi Rousselet |
+| shelf | 1.4.3 | BSD-3-Clause | 2014, the Dart project authors |
+| source_gen | 4.3.1 | BSD-3-Clause | 2015, the Dart project authors |
+| source_helper | 1.4.0 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | stack_trace | 1.12.2 | BSD-3-Clause | 2014, the Dart project authors |
+| stream_transform | 2.1.2 | BSD-3-Clause | 2017, the Dart project authors |
 | test_api | 0.7.14 | BSD-3-Clause | 2018, the Dart project authors |
 | vector_math | 2.4.3 | BSD-3-Clause | 2013 The Flutter Authors |
 | vm_service | 15.4.0 | BSD-3-Clause | 2015, the Dart project authors |
 | web | 1.1.2 | BSD-3-Clause | 2023, the Dart project authors |
 | webdriver | 3.2.0 | Apache-2.0 | 2013 Google LLC (in the appendix) |
+| yaml | 3.1.4 | MIT | 2014, the Dart project authors |
 
 Why they are GPL-3.0 compatible:
 
 - BSD-3-Clause is a permissive license the FSF lists as compatible with the GNU GPL: its conditions (keep the notice and disclaimer, no endorsement) add nothing the GPL forbids.
 - Apache-2.0 is compatible with GPL-3.0 (not with GPL-2.0): the FSF lists it as compatible with version 3, whose patent and additional-terms provisions accommodate Apache's patent clause.
+- MIT (the Expat license) is a permissive license the FSF lists as compatible with the GNU GPL: its only condition, keeping the notice and the permission text, adds nothing the GPL forbids.
 
-Both ids are already on the `allow-licenses` list of the workflow; the exception only corrects metadata.
+All three ids are already on the `allow-licenses` list of the workflow; the exception only corrects metadata.
 
 Rules:
 
