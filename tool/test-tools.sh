@@ -584,23 +584,125 @@ arb "$dir/l10n/app_en.arb" '{"hello": "Hello", "items": "{count, plural, other{{
 expect "l10n: a template message without a description fails" 1 "$dir" "${l10n[@]}"
 because "hello has no @hello description"
 
-dir="$(l10n_fixture l10n-text)"
-printf "Widget f() => const Text(\n  'Hard-coded',\n);\nWidget g() => Text(\"Also\");\n" >"$dir/lib/bad.dart"
-expect "l10n: a Text with a literal fails" 1 "$dir" "${l10n[@]}"
-because "bad.dart:4"
+# l10n_source <name>: a passing fixture plus lib/case.dart read from stdin
+l10n_source() {
+  local dir
+  dir="$(l10n_fixture "$1")"
+  cat >"$dir/lib/case.dart"
+  echo "$dir"
+}
 
-dir="$(l10n_fixture l10n-named)"
-printf "final a = IconButton(tooltip: 'Add', onPressed: null, icon: x);\n" >"$dir/lib/bad.dart"
+dir="$(l10n_source l10n-text <<'DART'
+Widget f() => Text("Hard-coded");
+DART
+)"
+expect "l10n: a Text with a literal fails" 1 "$dir" "${l10n[@]}"
+because "case.dart:1: user-facing string literal \"Hard-coded\""
+
+dir="$(l10n_source l10n-text-multiline <<'DART'
+Widget f() => const Text(
+  'Hard-coded',
+  textAlign: TextAlign.center,
+);
+DART
+)"
+expect "l10n: a literal on the line after Text( fails" 1 "$dir" "${l10n[@]}"
+because "case.dart:2: user-facing string literal 'Hard-coded'"
+
+dir="$(l10n_source l10n-named-multiline <<'DART'
+Widget f() => Tooltip(
+  message:
+      'Add an entry',
+  child: child,
+);
+DART
+)"
+expect "l10n: a literal on the line after message: fails" 1 "$dir" "${l10n[@]}"
+because "case.dart:3: user-facing string literal 'Add an entry'"
+
+dir="$(l10n_source l10n-selectable <<'DART'
+Widget f() => SelectableText('Copy me');
+DART
+)"
+expect "l10n: a SelectableText literal fails" 1 "$dir" "${l10n[@]}"
+because "'Copy me'"
+
+dir="$(l10n_source l10n-triple <<'DART'
+Widget f() => Text('''Triple quoted''');
+Widget g() => Text(
+  """
+  Also triple""",
+);
+DART
+)"
+expect "l10n: triple-quoted literals fail" 1 "$dir" "${l10n[@]}"
+because "case.dart:1: user-facing string literal '''Triple quoted'''"
+because "case.dart:3: user-facing string literal \"\"\""
+
+dir="$(l10n_source l10n-rich <<'DART'
+Widget f() => Text.rich(TextSpan(text: 'Rich text'));
+DART
+)"
+expect "l10n: a TextSpan text literal in Text.rich fails" 1 "$dir" "${l10n[@]}"
+because "'Rich text'"
+
+dir="$(l10n_source l10n-named <<'DART'
+final a = IconButton(tooltip: 'Add', onPressed: null, icon: x);
+DART
+)"
 expect "l10n: a tooltip literal fails" 1 "$dir" "${l10n[@]}"
 because "'Add'"
-printf "final a = Semantics(label: r'Journal');\n" >"$dir/lib/bad.dart"
+
+dir="$(l10n_source l10n-raw <<'DART'
+final a = Semantics(label: r'Journal');
+DART
+)"
 expect "l10n: a raw semantics label literal fails" 1 "$dir" "${l10n[@]}"
 because "r'Journal'"
 
-dir="$(l10n_fixture l10n-allowed)"
-printf "%s\n" "final a = Text('\${count}');" "final b = Text('');" "final c = Text('12:30');" \
-  "// Text('a comment')" "final d = Text('Zadrya'); // l10n-ignore: brand name" >"$dir/lib/fine.dart"
-expect "l10n: interpolations, digits, comments and l10n-ignore pass" 0 "$dir" "${l10n[@]}"
+dir="$(l10n_source l10n-ignore-in-string <<'DART'
+final a = Text('Visible // l10n-ignore: inside the literal');
+final b = Text('Visible'); final c = '// l10n-ignore: inside another string';
+DART
+)"
+expect "l10n: an l10n-ignore marker inside a string does not count" 1 "$dir" "${l10n[@]}"
+because "case.dart:1:"
+because "case.dart:2:"
+
+dir="$(l10n_source l10n-ignore-empty <<'DART'
+final a = Text('Zadrya'); // l10n-ignore:
+final b = Text('Zadrya'); // l10n-ignore:
+DART
+)"
+expect "l10n: an l10n-ignore marker without a reason does not count" 1 "$dir" "${l10n[@]}"
+because "case.dart:1:"
+because "case.dart:2:"
+
+dir="$(l10n_source l10n-ignore-other-line <<'DART'
+// l10n-ignore: on the line above, not on the line of the literal
+final a = Text('Zadrya');
+DART
+)"
+expect "l10n: an l10n-ignore marker on another line does not count" 1 "$dir" "${l10n[@]}"
+because "case.dart:2:"
+
+dir="$(l10n_source l10n-allowed <<'DART'
+final a = Text('${count}');
+final b = Text('$count');
+final c = Text('');
+final d = Text('12:30');
+// Text('a line comment')
+/* Text('a block comment /* nested */ still a comment') */
+final e = 'Text("inside a string")';
+final f = Text('Zadrya'); // l10n-ignore: brand name
+final g = Text(
+  'Zadrya', // l10n-ignore: brand name
+);
+final h = Text(l10n.title, semanticsLabel: l10n.label);
+final i = Text('${l10n.count} · ${l10n.unit}');
+DART
+)"
+expect "l10n: interpolations, digits, comments, strings and l10n-ignore pass" 0 "$dir" "${l10n[@]}"
 
 dir="$(l10n_fixture l10n-alone)"
 rm "$dir/l10n/app_es.arb"
