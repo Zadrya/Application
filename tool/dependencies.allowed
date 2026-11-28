@@ -30,6 +30,7 @@ freezed                     # Models: freezed (generator)
 freezed_annotation          # Models: freezed
 json_serializable           # Models: json_serializable (generator)
 json_annotation             # Models: json_serializable
+meta                        # Models: @immutable in the pure Dart domain (Dart team, BSD-3-Clause, annotations only)
 
 # Database
 drift                       # Database: Drift
