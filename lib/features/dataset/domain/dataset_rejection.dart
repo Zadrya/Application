@@ -72,6 +72,14 @@ final class StoredDatasetMissingException extends DatasetRejectedException {
   const new(super.message);
 }
 
+/// The stored download could not be checked at all: an unexpected failure,
+/// such as a `dataset_state` row that does not name a valid hash. It is
+/// treated like any other refusal: the bundled dataset is used.
+final class StoredDatasetUnreadableException extends DatasetRejectedException {
+  /// Creates the exception.
+  const new(super.message);
+}
+
 /// The SHA-256 the manifest states is not the SHA-256 of the dataset bytes,
 /// or a stored dataset no longer has the hash it was installed with.
 final class HashMismatchException extends DatasetRejectedException {

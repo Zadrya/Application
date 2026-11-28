@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -165,6 +166,31 @@ void main() {
       });
       await expectFallback<StoredDatasetMissingException>();
     });
+
+    for (final field in ['minAppVersion', 'datasetVersion']) {
+      test('a stored manifest with an oversized $field falls back', () async {
+        await installThen((sha) {
+          final file = File('${store.root.path}/$sha/manifest.json');
+          final manifest = jsonDecode(file.readAsStringSync()) as Map;
+          manifest[field] = '0.1.99999999999999999';
+          file.writeAsStringSync(jsonEncode(manifest));
+        });
+        await expectFallback<ManifestFormatException>();
+      });
+    }
+
+    test(
+      'a row that names no valid hash falls back, untyped failures too',
+      () async {
+        await installThen((_) {});
+        await db.customStatement('PRAGMA ignore_check_constraints = ON');
+        await db.customStatement(
+          "UPDATE dataset_state SET sha256 = '../outside'",
+        );
+        await db.customStatement('PRAGMA ignore_check_constraints = OFF');
+        await expectFallback<StoredDatasetUnreadableException>();
+      },
+    );
 
     test('a download signed by a key no longer pinned falls back', () async {
       await installThen((_) {});
