@@ -8,7 +8,7 @@ The Zadrya app: a harm reduction journal for iOS and Android, built with Flutter
 
 - `make setup`: install the git hooks (lefthook), once per clone.
 - `make check`: Dart format and analyze, the dependency allowlist, lint, license metadata, script tests, unit and widget tests. Run before every commit.
-- `make ci`: `check` plus the coverage gate, the permission check (builds the Android debug APK), authorship and commitlint. Run before opening a pull request.
+- `make ci`: `check` plus the coverage gate, the permission and orientation checks (they build the Android debug APK), authorship and commitlint. Run before opening a pull request.
 - `make integration-test DEVICE=<id>`: the integration tests on a running emulator or simulator (`fvm flutter devices` lists the ids).
 - `make build-android-debug`, `make build-ios-simulator`, `make build-ios-release`: the builds the CI jobs run (iOS only on macOS with Xcode).
 - `make help` lists every target.
