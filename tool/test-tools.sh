@@ -344,6 +344,42 @@ printf 'clock 1.1.3\n' >"$dir/short.lock"
 expect "license pins: a malformed pin line is an error" 2 "$dir" pins pubspec.lock licenses.yml short.lock
 expect "license pins: the app's own pins pass" 0 "$repo_dir" "$pins_check"
 
+# --- update-bundled-dataset.sh ----------------------------------------------
+
+update_dataset="$tool_dir/update-bundled-dataset.sh"
+# Not "dir": expect() has a local of that name, which the helpers would see.
+ud="$(fresh update-dataset)"
+mkdir -p "$ud/data/dataset" "$ud/app/assets/dataset"
+echo '{"reviewed": true}' >"$ud/data/dataset/substances.json"
+echo '{"bundled": "old"}' >"$ud/app/assets/dataset/substances.json"
+git -C "$ud/data" init --quiet
+git -C "$ud/data" -c user.name=t -c user.email=t@example.invalid add dataset
+git -C "$ud/data" -c user.name=t -c user.email=t@example.invalid commit --quiet -m reviewed
+reviewed="$(git -C "$ud/data" rev-parse HEAD)"
+git -C "$ud/data" update-ref refs/remotes/origin/main "$reviewed"
+echo '{"reviewed": false}' >"$ud/data/dataset/substances.json"
+git -C "$ud/data" -c user.name=t -c user.email=t@example.invalid commit --quiet -am unreviewed
+unreviewed="$(git -C "$ud/data" rev-parse HEAD)"
+good_sha="$(git -C "$ud/data" show "$reviewed:dataset/substances.json" | shasum -a 256 | cut -d ' ' -f 1)"
+old_sha="$(shasum -a 256 "$ud/app/assets/dataset/substances.json" | cut -d ' ' -f 1)"
+update() { ZADRYA_DATA_DIR="$ud/data" "$update_dataset" "$@"; }
+unchanged() { [[ "$(shasum -a 256 "$ud/app/assets/dataset/substances.json" | cut -d ' ' -f 1)" == "$old_sha" ]]; }
+
+expect "update dataset: a wrong SHA-256 fails" 1 "$ud/app" update "$reviewed" "$old_sha"
+because "expected $old_sha"
+expect "update dataset: the bundled file is untouched after a refusal" 0 "$ud/app" unchanged
+expect "update dataset: a commit not on origin/main fails" 1 "$ud/app" update "$unreviewed" "$good_sha"
+because "only reviewed data is bundled"
+expect "update dataset: an unknown commit fails" 1 "$ud/app" update "$(printf '%040d' 0)" "$good_sha"
+because "git fetch first"
+expect "update dataset: a short commit is an error" 2 "$ud/app" update "${reviewed:0:7}" "$good_sha"
+expect "update dataset: an uppercase SHA-256 is an error" 2 "$ud/app" update "$reviewed" "$(tr 'a-f' 'A-F' <<<"$good_sha")"
+expect "update dataset: a missing Data clone is an error" 2 "$ud/app" env ZADRYA_DATA_DIR="$ud/none" "$update_dataset" "$reviewed" "$good_sha"
+only_dataset() { [[ "$(ls "$ud/app/assets/dataset")" == "substances.json" ]]; }
+expect "update dataset: no temporary file is left behind" 0 "$ud/app" only_dataset
+expect "update dataset: a reviewed commit with its SHA-256 is copied" 0 "$ud/app" update "$reviewed" "$good_sha"
+expect "update dataset: the copy has the expected bytes" 0 "$ud/app" grep -qF '"reviewed": true' assets/dataset/substances.json
+
 # --- check-orientation.sh ----------------------------------------------------
 
 orientation="$tool_dir/check-orientation.sh"
