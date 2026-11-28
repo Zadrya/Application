@@ -21,9 +21,16 @@ MERGED_MANIFESTS := build/app/intermediates/merged_manifest
 GOLDEN_HOST := $(if $(and $(filter Linux,$(shell uname -s)),$(filter x86_64,$(shell uname -m))),yes,)
 # Generated code committed to the repository (CLAUDE.md), checked by `make generated`.
 GENERATED := lib/l10n/generated ':(glob)**/*.g.dart'
+# Drift schema output committed to the repository (CLAUDE.md), checked by
+# `make database-schema`; app_database.g.dart is part of GENERATED above.
+DRIFT_DATABASE := lib/core/database/app_database.dart
+DRIFT_SCHEMAS := drift_schemas/app_database
+DRIFT_STEPS := lib/core/database/app_database.steps.dart
+DRIFT_TEST_HELPERS := test/core/database/migrations/app_database/generated
+DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter coverage \
+.PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter coverage \
 	integration-test integration-test-ios test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -37,7 +44,7 @@ check: lint licenses test ## Fast checks, run before every commit
 
 ci: check coverage goldens permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the builds
 
-lint: format-check analyze dependencies l10n generated ## Lint Dart, the dependency allowlist, translations, generated code, workflows, YAML, Markdown and shell scripts
+lint: format-check analyze dependencies l10n generated database-schema ## Lint Dart, the dependency allowlist, translations, generated code, the Drift schema output, workflows, YAML, Markdown and shell scripts
 	actionlint
 	zizmor --no-progress .github/workflows
 	yamllint --strict .
@@ -68,6 +75,15 @@ generated: pub-get ## Regenerate the committed generated code and fail if it dif
 		{ echo "error: generated code is stale: run 'make generated' and commit the result" >&2; exit 1; }
 	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
 		[[ -z "$$untracked" ]] || { echo "error: generated files not committed: $$untracked" >&2; exit 1; }
+
+database-schema: pub-get ## Regenerate the current Drift schema dump, the migration steps and test helpers; fail if they differ from the working tree
+	$(DART) run drift_dev schema dump $(DRIFT_DATABASE) $(DRIFT_SCHEMAS)/
+	$(DART) run drift_dev schema steps $(DRIFT_SCHEMAS) $(DRIFT_STEPS)
+	$(DART) run drift_dev schema generate $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
+	@git diff --exit-code --stat -- $(DRIFT_GENERATED) || \
+		{ echo "error: Drift output is stale: commit it, and bump schemaVersion instead of changing a released dump" >&2; exit 1; }
+	@untracked="$$(git ls-files --others --exclude-standard -- $(DRIFT_GENERATED))"; \
+		[[ -z "$$untracked" ]] || { echo "error: Drift output not committed: $$untracked" >&2; exit 1; }
 
 licenses: ## Check that every file has license information (REUSE)
 	reuse lint
