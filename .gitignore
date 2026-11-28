@@ -13,5 +13,7 @@ lefthook-local.yml
 .pub/
 build/
 coverage/
+# Images flutter test writes when a golden comparison fails
+failures/
 *.iml
 .fvm/
