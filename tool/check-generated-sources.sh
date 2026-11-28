@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Fails when a tracked *.g.dart file, anywhere in the repository, is orphaned:
-# it has no `part of '<file>';` directive, or the file that directive names
-# does not exist. build_runner never deletes a part whose source was removed or
-# renamed, so `make generated` would otherwise keep a stale file forever
-# (CLAUDE.md, generated code; docs/adr/0008-navigation-and-generated-code.md).
+# it has no `part of '<file>';` directive, the file that directive names does
+# not exist, or that file no longer declares `part '<basename>.g.dart';`.
+# build_runner never deletes a part whose source was removed, renamed or no
+# longer uses code generation, so `make generated` would otherwise keep a stale
+# file forever (CLAUDE.md, generated code;
+# docs/adr/0008-navigation-and-generated-code.md).
 #
 # Usage: tool/check-generated-sources.sh [repository directory]
 set -euo pipefail
@@ -22,6 +24,12 @@ while IFS= read -r -d '' part; do
   elif [[ ! -f "$(dirname "$part")/$source" ]]; then
     echo "error: $part is part of $source, which does not exist: delete it" >&2
     failures=$((failures + 1))
+  else
+    base="$(basename "$part")"
+    if ! grep -Eq "^part ['\"]${base//./\\.}['\"];" "$(dirname "$part")/$source"; then
+      echo "error: $part is part of $source, which no longer declares it (part '$base';): delete it" >&2
+      failures=$((failures + 1))
+    fi
   fi
 done < <(git ls-files -z -- '*.g.dart')
 
