@@ -362,19 +362,33 @@ python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrienta
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft"]}, open(sys.argv[1], "wb"))' "$dir/landscape.plist"
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"], "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationPortrait"]}, open(sys.argv[1], "wb"))' "$dir/ipad.plist"
 
-expect "orientation: portrait in the manifest and Info.plist passes" 0 "$dir" "$orientation" portrait.plist portrait.xml
-expect "orientation: a launcher activity without an orientation fails" 1 "$dir" "$orientation" portrait.plist portrait.xml unlocked.xml
+cp "$repo_dir/ios/Runner.xcodeproj/project.pbxproj" "$dir/project.pbxproj"
+python3 -I -c '
+import sys
+text = open(sys.argv[1]).read()
+open(sys.argv[2], "w").write(text.replace("TARGETED_DEVICE_FAMILY = 1;", "TARGETED_DEVICE_FAMILY = \"1,2\";", 1))
+open(sys.argv[3], "w").write(text.replace("PRODUCT_BUNDLE_IDENTIFIER = io.github.zadrya.app;", "PRODUCT_BUNDLE_IDENTIFIER = io.github.zadrya.app;\n\t\t\t\tTARGETED_DEVICE_FAMILY = \"1,2\";", 1))
+open(sys.argv[4], "w").write(text.replace("name = Runner;", "name = Other;"))
+' "$dir/project.pbxproj" "$dir/universal.pbxproj" "$dir/override.pbxproj" "$dir/no-runner.pbxproj"
+expect "orientation: portrait in the manifest and Info.plist passes" 0 "$dir" "$orientation" portrait.plist project.pbxproj portrait.xml
+expect "orientation: a launcher activity without an orientation fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj portrait.xml unlocked.xml
 because "launcher activity .MainActivity has screenOrientation None"
-expect "orientation: a landscape launcher activity fails" 1 "$dir" "$orientation" portrait.plist landscape.xml
+expect "orientation: a landscape launcher activity fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj landscape.xml
 because "screenOrientation 'landscape'"
 printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application /></manifest>\n' >"$dir/no-launcher.xml"
-expect "orientation: a manifest without a launcher activity fails" 1 "$dir" "$orientation" portrait.plist no-launcher.xml
+expect "orientation: a manifest without a launcher activity fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj no-launcher.xml
 because "no launcher activity found"
-expect "orientation: a landscape orientation in Info.plist fails" 1 "$dir" "$orientation" landscape.plist portrait.xml
+expect "orientation: a landscape orientation in Info.plist fails" 1 "$dir" "$orientation" landscape.plist project.pbxproj portrait.xml
 because "must be only portrait"
-expect "orientation: an iPad orientation list in Info.plist fails" 1 "$dir" "$orientation" ipad.plist portrait.xml
+expect "orientation: an iPad orientation list in Info.plist fails" 1 "$dir" "$orientation" ipad.plist project.pbxproj portrait.xml
 because "UISupportedInterfaceOrientations~ipad must not exist"
-expect "orientation: the app's own Info.plist passes" 0 "$dir" "$orientation" "$repo_dir/ios/Runner/Info.plist" portrait.xml
+expect "orientation: a project-level device family of 1,2 fails" 1 "$dir" "$orientation" portrait.plist universal.pbxproj portrait.xml
+because "has TARGETED_DEVICE_FAMILY '1,2', expected \"1\" (iPhone only)"
+expect "orientation: a Runner configuration overriding the device family to 1,2 fails" 1 "$dir" "$orientation" portrait.plist override.pbxproj portrait.xml
+because "has TARGETED_DEVICE_FAMILY '1,2'"
+expect "orientation: a project without a Runner target fails" 1 "$dir" "$orientation" portrait.plist no-runner.pbxproj portrait.xml
+because "expected one project and one Runner target"
+expect "orientation: the app's own Info.plist passes" 0 "$dir" "$orientation" "$repo_dir/ios/Runner/Info.plist" project.pbxproj portrait.xml
 
 # --- ios-integration-test.sh -------------------------------------------------
 #

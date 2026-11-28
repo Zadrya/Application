@@ -77,8 +77,8 @@ permissions: build-android-debug ## Check the merged manifests and Info.plist ag
 		$(MERGED_MANIFESTS)/release/processReleaseMainManifest/AndroidManifest.xml \
 		ios/Runner/Info.plist
 
-orientation: permissions ## Check portrait-only orientation in the merged manifests and Info.plist
-	tool/check-orientation.sh ios/Runner/Info.plist \
+orientation: permissions ## Check iPhone-only and portrait-only in the Xcode project, Info.plist and the merged manifests
+	tool/check-orientation.sh ios/Runner/Info.plist ios/Runner.xcodeproj/project.pbxproj \
 		$(MERGED_MANIFESTS)/debug/processDebugMainManifest/AndroidManifest.xml \
 		$(MERGED_MANIFESTS)/release/processReleaseMainManifest/AndroidManifest.xml
 
