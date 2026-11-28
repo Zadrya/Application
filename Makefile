@@ -20,7 +20,7 @@ MERGED_MANIFESTS := build/app/intermediates/merged_manifest
 # `make goldens` runs them in Docker (tool/goldens.sh, CLAUDE.md).
 GOLDEN_HOST := $(if $(and $(filter Linux,$(shell uname -s)),$(filter x86_64,$(shell uname -m))),yes,)
 # Generated code committed to the repository (CLAUDE.md), checked by `make generated`.
-GENERATED := lib/l10n/generated ':(glob)lib/**/*.g.dart'
+GENERATED := lib/l10n/generated ':(glob)**/*.g.dart'
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter coverage \
@@ -60,9 +60,10 @@ dependencies: pub-get ## Check the resolved packages in pubspec.lock against the
 l10n: ## Check that every message exists in English and Spanish and that lib/ has no user-facing string literal
 	python3 -I tool/check-l10n.py
 
-generated: pub-get ## Regenerate the committed generated code and fail if it differs from the working tree
+generated: pub-get ## Regenerate the committed generated code and fail if it differs, is untracked or has lost its source
 	$(FLUTTER) gen-l10n
 	$(DART) run build_runner build
+	tool/check-generated-sources.sh
 	@git diff --exit-code --stat -- $(GENERATED) || \
 		{ echo "error: generated code is stale: run 'make generated' and commit the result" >&2; exit 1; }
 	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
