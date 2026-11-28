@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:math';
+
+import 'package:zadrya/core/security/database_key.dart';
+import 'package:zadrya/core/security/key_store.dart';
+
+/// Creates and reads the database key, and fails closed: without a stored key
+/// there is no database (docs/SPEC.md, "Non-functional requirements",
+/// Security).
+///
+/// Every failure is a [KeyStoreException].
+final class DatabaseKeyManager {
+  /// Creates a manager over a key store. The random generator is for tests
+  /// only; the app uses the platform's secure generator.
+  new(this._store, {this._random});
+
+  final KeyStore _store;
+  final Random? _random;
+
+  /// Returns the stored key.
+  ///
+  /// Throws [DatabaseKeyMissingException] when none is stored: the caller
+  /// must not open or create the database then.
+  Future<DatabaseKey> readKey() async {
+    final key = await _store.read();
+    if (key == null) throw const DatabaseKeyMissingException();
+    return key;
+  }
+
+  /// Generates a new key, stores it and checks that it reads back unchanged.
+  ///
+  /// Refuses with [DatabaseKeyExistsException] when a key is already stored,
+  /// because replacing it would make an existing database unreadable.
+  /// Throws [KeyStoreWriteException] when the store cannot write, and
+  /// [KeyStoreVerificationException] when the key does not read back; in that
+  /// case the written value is deleted, best effort, so a retry starts clean.
+  Future<DatabaseKey> createKey() async {
+    if (await _store.read() != null) {
+      throw const DatabaseKeyExistsException();
+    }
+    final DatabaseKey key;
+    try {
+      key = DatabaseKey.generate(_random);
+    }
+    // Random.secure() reports a missing secure source with an Error, not an
+    // Exception, and it must still become a typed key store failure.
+    // ignore: avoid_catching_errors
+    on UnsupportedError catch (error) {
+      throw KeyStoreWriteException('no secure random source', error);
+    }
+    await _store.write(key);
+
+    final DatabaseKey? readBack;
+    try {
+      readBack = await _store.read();
+    } on KeyStoreReadException catch (error) {
+      await _deleteQuietly();
+      throw KeyStoreVerificationException(
+        'the key could not be read back after writing it: ${error.message}',
+      );
+    }
+    if (readBack != key) {
+      await _deleteQuietly();
+      throw KeyStoreVerificationException(
+        readBack == null
+            ? 'the key was missing right after writing it'
+            : 'the key read back differs from the key written',
+      );
+    }
+    return key;
+  }
+
+  Future<void> _deleteQuietly() async {
+    try {
+      await _store.delete();
+    } on KeyStoreException {
+      // The verification error is the one to report; a retry deletes again.
+    }
+  }
+}
