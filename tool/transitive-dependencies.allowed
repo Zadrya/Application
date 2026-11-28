@@ -8,15 +8,17 @@
 #
 # Today they all come from the Flutter SDK packages (flutter, flutter_test,
 # integration_test) and from material_ui, plus the packages marked "app"
-# (pulled into the app by Riverpod, go_router and flutter_secure_storage) and
-# "build" (pulled by build_runner, riverpod_generator and go_router_builder,
-# dev dependencies that run on the developer's machine and in CI and never
-# ship in the app). The flutter_secure_storage packages are the key store's
-# platform implementations and the Dart team's jni, objective_c, ffi and build
-# hook packages that its path_provider dependency uses; none of them opens a
-# network connection. None has telemetry; build_daemon, shelf and the
-# web_socket packages serve `build_runner serve` and `daemon`, local servers
-# this project never starts.
+# (pulled into the app by Riverpod, go_router, flutter_secure_storage and
+# drift), "build" (pulled by build_runner, drift_dev, riverpod_generator and
+# go_router_builder, dev dependencies that run on the developer's machine and
+# in CI and never ship in the app) and "hook" (the sqlite3 build hook, which
+# downloads and checks the native SQLite3MultipleCiphers library at build
+# time, docs/adr/0010-encrypted-database-and-schema-v1.md). The
+# flutter_secure_storage packages are the key store's platform implementations
+# and the Dart team's jni, objective_c, ffi and build hook packages that its
+# path_provider dependency uses; none of them opens a network connection. None
+# has telemetry; build_daemon, shelf and the web_socket packages serve
+# `build_runner serve` and `daemon`, local servers this project never starts.
 #
 # Not a pub package, so not listed below: flutter_secure_storage's Android
 # build.gradle still declares com.google.crypto.tink:tink-android 1.23.0, which
@@ -45,11 +47,13 @@ build_daemon                  # build: code generation
 built_collection              # build: code generation
 built_value                   # build: code generation
 characters
+charcode                      # build: code generation (drift_dev)
 checked_yaml                  # build: code generation
+cli_util                      # build: code generation (drift_dev)
 clock
 code_assets                   # app: from flutter_secure_storage (build hook of objective_c)
 collection
-convert                       # build: code generation
+convert                       # build: code generation; app: from drift
 crypto                        # app: from uuid
 cupertino_ui
 dart_style                    # build: code generation
@@ -68,7 +72,7 @@ flutter_secure_storage_windows # app: from flutter_secure_storage (Windows only)
 flutter_web_plugins           # app: SDK, from go_router (web only, not compiled for mobile)
 freezed_annotation            # build: code generation
 fuchsia_remote_debug_protocol
-glob                          # build: code generation
+glob                          # build: code generation; hook: sqlite3 build hook, runs at build time, not in the app
 graphs                        # build: code generation
 hooks                         # app: from flutter_secure_storage (build hook of objective_c)
 http_multi_server             # build: code generation
@@ -87,6 +91,7 @@ matcher
 material_color_utilities
 meta
 mime                          # build: code generation
+native_toolchain_c            # hook: sqlite3 build hook, runs at build time, not in the app
 objective_c                   # app: from flutter_secure_storage (from path_provider_foundation)
 package_config                # build: code generation; app: from flutter_secure_storage (jni)
 path
@@ -102,6 +107,7 @@ pool                          # build: code generation
 process
 pub_semver                    # build: code generation; app: from flutter_secure_storage (hooks)
 pubspec_parse                 # build: code generation
+recase                        # build: code generation (drift_dev)
 record_use                    # app: from flutter_secure_storage (from hooks)
 riverpod                      # app: Riverpod core, from flutter_riverpod and riverpod_annotation
 riverpod_analyzer_utils       # build: code generation
@@ -111,6 +117,7 @@ sky_engine
 source_gen                    # build: code generation
 source_helper                 # build: code generation
 source_span
+sqlparser                     # build: code generation (drift_dev)
 stack_trace
 state_notifier                # app: from riverpod
 stream_channel
@@ -119,7 +126,7 @@ string_scanner
 sync_http
 term_glyph
 test_api
-typed_data                    # build: code generation
+typed_data                    # build: code generation; app: from drift
 uuid                          # app: from riverpod (ids for its devtools, offline, Random.secure)
 vector_math
 vm_service
@@ -131,3 +138,4 @@ webdriver
 win32                         # app: from flutter_secure_storage (Windows only)
 xdg_directories               # app: from flutter_secure_storage (from path_provider_linux)
 yaml                          # build: code generation; app: from flutter_secure_storage (hooks)
+yaml_edit                     # build: code generation (drift_dev)

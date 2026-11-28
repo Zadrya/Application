@@ -8,6 +8,7 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  drift: ^2.35.4
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -18,9 +19,11 @@ dependencies:
   intl: ^0.20.3
   material_ui: ^1.11.1
   riverpod_annotation: ^4.0.8
+  sqlite3: ^3.9.2
 
 dev_dependencies:
   build_runner: ^2.17.1
+  drift_dev: ^2.35.3
   flutter_test:
     sdk: flutter
   go_router_builder: ^4.5.3
@@ -44,3 +47,13 @@ flutter:
           weight: 600
         - asset: assets/fonts/inter/Inter-Bold.ttf
           weight: 700
+
+# The database engine is SQLite3MultipleCiphers (docs/SPEC.md, "Local data
+# model"). The sqlite3 build hook downloads its prebuilt library for each target
+# from the sqlite3.dart GitHub release matching the pinned sqlite3 version, and
+# checks it against the SHA-256 list inside that package (pinned in turn by
+# pubspec.lock). Host tests load the same library. See docs/adr/0010.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
