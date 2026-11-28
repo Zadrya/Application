@@ -177,7 +177,11 @@ class Lexer:
             if pair == "//":
                 end = source.find("\n", self.position)
                 end = len(source) if end == -1 else end
-                self.line_comments.setdefault(self.line_of(self.position), source[self.position : end])
+                if closing is None:
+                    # A comment inside an interpolation is inside a string.
+                    self.line_comments.setdefault(
+                        self.line_of(self.position), source[self.position : end]
+                    )
                 self.blank(self.position, end)
                 self.position = end
             elif pair == "/*":
