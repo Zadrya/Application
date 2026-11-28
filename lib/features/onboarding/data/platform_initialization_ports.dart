@@ -175,7 +175,12 @@ final class PlatformInitializationPorts implements InitializationPorts {
     } on DatabaseEngineException catch (error) {
       throw StorageFailed(error.message);
     } on Exception catch (error) {
-      throw StorageFailed('the database could not be opened: $error');
+      // Only the type: a SqliteException prints its statement, and one from
+      // the connection set-up (for example across the background isolate)
+      // could be the `PRAGMA key` statement, which holds the key (ADR 0009).
+      throw StorageFailed(
+        'the database could not be opened (${error.runtimeType})',
+      );
     }
   }
 
