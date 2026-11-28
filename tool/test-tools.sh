@@ -279,6 +279,63 @@ because "unexpected line"
 expect "dependencies: a missing lockfile is an error" 2 "$dir" "$dependencies" missing direct.allowed transitive-none.allowed
 expect "dependencies: the app's own lockfile passes" 0 "$repo_dir" "$dependencies"
 
+# --- check-license-pins.sh ---------------------------------------------------
+
+pins_check="$tool_dir/check-license-pins.sh"
+dir="$(fresh license-pins)"
+mkdir -p "$dir/cache/hosted/pub.dev/clock-1.1.3" "$dir/cache/hosted/pub.dev/web-1.1.2"
+echo "Apache License text" >"$dir/cache/hosted/pub.dev/clock-1.1.3/LICENSE"
+echo "BSD license text" >"$dir/cache/hosted/pub.dev/web-1.1.2/LICENSE"
+sha() { shasum -a 256 "$1" | cut -d ' ' -f 1; }
+cat >"$dir/pubspec.lock" <<'LOCK'
+packages:
+  clock:
+    dependency: transitive
+    description:
+      name: clock
+      sha256: "0000"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.3"
+  web:
+    dependency: transitive
+    description:
+      name: web
+      sha256: "0000"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.2"
+sdks:
+  dart: ">=3.14.0 <4.0.0"
+LOCK
+printf 'allow-dependencies-licenses: >-\n  pkg:pub/clock, pkg:pub/web\n' >"$dir/licenses.yml"
+printf '# name version sha256\nclock 1.1.3 %s\nweb 1.1.2 %s\n' \
+  "$(sha "$dir/cache/hosted/pub.dev/clock-1.1.3/LICENSE")" "$(sha "$dir/cache/hosted/pub.dev/web-1.1.2/LICENSE")" >"$dir/pins.lock"
+pins() { PUB_CACHE="$dir/cache" "$pins_check" "$@"; }
+
+expect "license pins: matching versions and LICENSE hashes pass" 0 "$dir" pins pubspec.lock licenses.yml pins.lock
+sed 's/"1.1.2"/"1.1.3"/' "$dir/pubspec.lock" >"$dir/bumped.lock"
+expect "license pins: another resolved version fails" 1 "$dir" pins bumped.lock licenses.yml pins.lock
+because "web is pinned at 1.1.2 but pubspec.lock resolves 1.1.3"
+sed '/^  web:/,/version:/d' "$dir/pubspec.lock" >"$dir/removed.lock"
+expect "license pins: a pinned package that left the lockfile fails" 1 "$dir" pins removed.lock licenses.yml pins.lock
+because "pubspec.lock resolves nothing"
+cp -R "$dir/cache" "$dir/changed-cache"
+echo "now a different license" >"$dir/changed-cache/hosted/pub.dev/web-1.1.2/LICENSE"
+expect "license pins: a changed LICENSE fails" 1 "$dir" env PUB_CACHE="$dir/changed-cache" "$pins_check" pubspec.lock licenses.yml pins.lock
+because "the LICENSE of web 1.1.2 changed"
+expect "license pins: a missing LICENSE fails" 1 "$dir" env PUB_CACHE="$dir/empty-cache" "$pins_check" pubspec.lock licenses.yml pins.lock
+because "not found, run pub get first"
+printf 'allow-dependencies-licenses: pkg:pub/clock, pkg:pub/web, pkg:pub/http\n' >"$dir/extra.yml"
+expect "license pins: an exception without a pin fails" 1 "$dir" pins pubspec.lock extra.yml pins.lock
+because "http is excepted"
+printf 'allow-dependencies-licenses: pkg:pub/clock\n' >"$dir/fewer.yml"
+expect "license pins: a pin without an exception fails" 1 "$dir" pins pubspec.lock fewer.yml pins.lock
+because "web is pinned"
+printf 'clock 1.1.3\n' >"$dir/short.lock"
+expect "license pins: a malformed pin line is an error" 2 "$dir" pins pubspec.lock licenses.yml short.lock
+expect "license pins: the app's own pins pass" 0 "$repo_dir" "$pins_check"
+
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
   exit 1

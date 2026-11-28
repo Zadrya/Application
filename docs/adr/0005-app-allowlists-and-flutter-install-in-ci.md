@@ -58,3 +58,4 @@ Rules:
 
 - Every new entry in `allow-dependencies-licenses` needs the same verification in the pull request that adds it: package, version, license found in its LICENSE file, where it was read, and why it is GPL-3.0 compatible, added to the table above. The `reviewer` agent checks it.
 - The action matches these entries by name only and ignores any version (`purlsMatch` in its `src/purl.ts`), so versionless purls are used and the exception covers every version. A pull request that changes the resolved version of a listed package must read its LICENSE again and update the table.
+- That rule is enforced mechanically: `tool/license-exceptions.lock` pins each excepted package's version and the SHA-256 of its LICENSE, and `tool/check-license-pins.sh` (in `make test`, the `test` job) fails when `pubspec.lock` resolves another version, the LICENSE hash differs, or the pin list and the workflow's list differ.
