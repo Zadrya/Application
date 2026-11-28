@@ -677,6 +677,56 @@ DART
 expect "l10n: an l10n-ignore marker inside an interpolation does not count" 1 "$dir" "${l10n[@]}"
 because "case.dart:1: user-facing string literal 'Hello"
 
+dir="$(l10n_source l10n-ternary <<'DART'
+Widget f() => Text(on ? 'On' : 'Off');
+DART
+)"
+expect "l10n: both branches of a ternary fail" 1 "$dir" "${l10n[@]}"
+because "user-facing string literal 'On'"
+because "user-facing string literal 'Off'"
+
+dir="$(l10n_source l10n-concatenation <<'DART'
+Widget f() => Text('' + 'Hello');
+DART
+)"
+expect "l10n: a literal after an empty one and + fails" 1 "$dir" "${l10n[@]}"
+because "user-facing string literal 'Hello'"
+
+dir="$(l10n_source l10n-adjacent-multiline <<'DART'
+Widget f() => Text(''
+    'Hello');
+DART
+)"
+expect "l10n: an adjacent literal on the next line fails" 1 "$dir" "${l10n[@]}"
+because "case.dart:2: user-facing string literal 'Hello'"
+
+dir="$(l10n_source l10n-adjacent <<'DART'
+Widget f() => Text('1. ' 'Hello');
+DART
+)"
+expect "l10n: an adjacent literal after a digits-only one fails" 1 "$dir" "${l10n[@]}"
+because "user-facing string literal 'Hello'"
+
+dir="$(l10n_source l10n-after-named <<'DART'
+Widget f() => Text(key: k, 'Hello');
+DART
+)"
+expect "l10n: a positional literal after a named argument fails" 1 "$dir" "${l10n[@]}"
+because "user-facing string literal 'Hello'"
+
+dir="$(l10n_source l10n-space-before-paren <<'DART'
+Widget f() => Text ('Hello');
+DART
+)"
+expect "l10n: a literal after Text and a space fails" 1 "$dir" "${l10n[@]}"
+because "user-facing string literal 'Hello'"
+
+dir="$(l10n_source l10n-one-ignore-per-line <<'DART'
+final a = Text(on ? 'On' : 'Off'); // l10n-ignore: one comment covers both
+DART
+)"
+expect "l10n: one l10n-ignore comment covers every literal on its line" 0 "$dir" "${l10n[@]}"
+
 dir="$(l10n_source l10n-ignore-empty <<'DART'
 final a = Text('Zadrya'); // l10n-ignore:
 final b = Text('Zadrya'); // l10n-ignore:   
@@ -708,6 +758,11 @@ final g = Text(
 );
 final h = Text(l10n.title, semanticsLabel: l10n.label);
 final i = Text('${l10n.count} · ${l10n.unit}');
+final j = Text(DateFormat('HH:mm').format(time), key: const Key('time'));
+final k = Text(l10n.title, style: style.copyWith(fontFamily: 'Inter'));
+final l = Text(on ? l10n.on : l10n.off, textAlign: TextAlign.end);
+final m = cond ? title : 'x';
+final n = Text('${count}', semanticsLabel: l10n.countLabel(count));
 DART
 )"
 expect "l10n: interpolations, digits, comments, strings and l10n-ignore pass" 0 "$dir" "${l10n[@]}"
