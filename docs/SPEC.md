@@ -118,7 +118,7 @@ One encrypted SQLite database (Drift + SQLite3MultipleCiphers) with the original
 | Table | Key fields | Relations and indexes |
 | --- | --- | --- |
 | `experience` | id, title, location\_text, notes, is\_favorite, created\_at, sort\_at | 1:N ingestion, rating, timed\_note; index on sort\_at |
-| `ingestion` | id, experience\_id, substance\_ref (canonical name or custom id), route, dose (nullable), units, is\_estimate, estimate\_deviation, start\_at, end\_at, tz, stomach, consumer\_name (null = me), notes, custom\_unit\_id | N:1 experience; indexes on start\_at, (substance\_ref, start\_at), consumer\_name |
+| `ingestion` | id, experience\_id, substance\_ref (canonical name or custom id), route, dose (nullable), units, is\_estimate, estimate\_deviation, start\_at, end\_at, tz, stomach, consumer\_name (null = me), notes, custom\_unit\_id, is\_planned | N:1 experience; indexes on start\_at, (substance\_ref, start\_at), consumer\_name |
 | `substance_color` | substance\_ref (PK), color\_argb | stable color per substance |
 | `custom_substance` | id, name, units, description | referenced by substance\_ref |
 | `custom_unit` | id, substance\_ref, name, unit, dose\_per\_unit, is\_estimate, archived, created\_at | 1:N ingestion |
@@ -127,6 +127,8 @@ One encrypted SQLite database (Drift + SQLite3MultipleCiphers) with the original
 | `reminder` | id, kind (hydration, supplement, redose, frequency), enabled, schedule (JSON), params (JSON) | standalone |
 | `setting` | key (PK), value (JSON) | user preferences |
 | `dataset_state` | active\_version, schema\_version, source (bundled or downloaded), sha256, installed\_at, last\_check\_at | single row |
+
+**Planned ingestions**: `ingestion.is_planned` is `INTEGER NOT NULL DEFAULT 0` (0 or 1); 1 marks an ingestion that has not happened yet (a redose planned in UC-04, or a future time in UC-02), drawn with a dashed stroke until the user turns it into a real one, which sets it to 0.
 
 **Outside the database**: the 256-bit encryption key lives in the Keychain (iOS, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, never synced to iCloud) and in the Android Keystore via flutter\_secure\_storage; the downloaded dataset lives in the app support directory with its signature.
 
