@@ -1,0 +1,185 @@
+{
+  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts, and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'databaseOpened' whether the database was created or opened.",
+  "cases": [
+    {
+      "name": "a fresh install creates the key and everything after it",
+      "given": { "key": false, "database": false, "onboardingDone": false },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "created",
+        "onboardingDone": false,
+        "keyWritten": true,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "an iOS reinstall reuses the key the Keychain kept",
+      "given": { "key": true, "database": false, "onboardingDone": false },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "existing",
+        "onboardingDone": false,
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a later launch checks everything and reports onboarding done",
+      "given": { "key": true, "database": true, "onboardingDone": true },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "existing",
+        "onboardingDone": true,
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a launch after an onboarding left halfway resumes it",
+      "given": { "key": true, "database": true, "onboardingDone": false },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "existing",
+        "onboardingDone": false,
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a database without its key fails closed and creates no key",
+      "given": { "key": false, "database": true, "onboardingDone": false },
+      "expect": {
+        "steps": ["key"],
+        "result": "failed",
+        "step": "key",
+        "failure": "keyMissingForExistingDatabase",
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a key store that cannot be read stops before any file",
+      "given": { "key": true, "database": false, "onboardingDone": false, "fail": { "hasStoredKey": "keyStoreUnavailable" } },
+      "expect": {
+        "steps": ["key"],
+        "result": "failed",
+        "step": "key",
+        "failure": "keyStoreUnavailable",
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a key store that cannot write stops before any file",
+      "given": { "key": false, "database": false, "onboardingDone": false, "fail": { "createKey": "keyStoreUnavailable" } },
+      "expect": {
+        "steps": ["key"],
+        "result": "failed",
+        "step": "key",
+        "failure": "keyStoreUnavailable",
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a stored key that does not read back stops before any file",
+      "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "verifyStoredKey": "keyStoreUnavailable" } },
+      "expect": {
+        "steps": ["key"],
+        "result": "failed",
+        "step": "key",
+        "failure": "keyStoreUnavailable",
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a directory that cannot be excluded from backups stops before the database",
+      "given": { "key": false, "database": false, "onboardingDone": false, "fail": { "excludeFromBackup": "backupExclusionFailed" } },
+      "expect": {
+        "steps": ["key", "backupExclusion"],
+        "result": "failed",
+        "step": "backupExclusion",
+        "failure": "backupExclusionFailed",
+        "keyWritten": true,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a database the key does not decrypt is reported and kept",
+      "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "openDatabase": "databaseUnreadable" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database"],
+        "result": "failed",
+        "step": "database",
+        "failure": "databaseUnreadable",
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a database from a newer app is reported and kept",
+      "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "openDatabase": "databaseFromNewerApp" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database"],
+        "result": "failed",
+        "step": "database",
+        "failure": "databaseFromNewerApp",
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a storage error while opening the database can be retried",
+      "given": { "key": false, "database": false, "onboardingDone": false, "fail": { "openDatabase": "storageFailed" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database"],
+        "result": "failed",
+        "step": "database",
+        "failure": "storageFailed",
+        "keyWritten": true,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "an invalid bundled dataset is a build defect",
+      "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "loadBundledDataset": "bundledDatasetInvalid" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset"],
+        "result": "failed",
+        "step": "bundledDataset",
+        "failure": "bundledDatasetInvalid",
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a failed dataset_state write can be retried",
+      "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "recordDatasetState": "storageFailed" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "failed",
+        "step": "datasetState",
+        "failure": "storageFailed",
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a failed read of the onboarding setting can be retried",
+      "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "isOnboardingDone": "storageFailed" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "failed",
+        "step": "onboarding",
+        "failure": "storageFailed",
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    }
+  ]
+}

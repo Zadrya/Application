@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:meta/meta.dart';
+import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
+
+export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
+
+/// The operations the first-launch initialization is made of, implemented on
+/// the platform in the data layer and by fakes in tests.
+///
+/// Each operation is idempotent: running it again after it succeeded, or
+/// after the app was killed in the middle of it, leaves the same result.
+/// Each throws only [InitializationFailure]s.
+abstract interface class InitializationPorts {
+  /// Whether a database key is stored. Reads the key store; creates nothing.
+  Future<bool> hasStoredKey();
+
+  /// Whether the database file exists. Creates nothing.
+  Future<bool> databaseExists();
+
+  /// Generates a key, stores it and checks that it reads back unchanged.
+  /// Called only when no key is stored and no database exists.
+  Future<void> createKey();
+
+  /// Reads the stored key back and checks it is a valid key.
+  Future<void> verifyStoredKey();
+
+  /// Creates the private directories (database, downloaded datasets) if they
+  /// are missing and excludes them from cloud backups (ADR 0012).
+  Future<void> excludeFromBackup();
+
+  /// Opens the encrypted database with the stored key, creating it when it
+  /// does not exist. Never creates an unencrypted database.
+  Future<void> openDatabase();
+
+  /// Reads and validates the bundled dataset.
+  Future<void> loadBundledDataset();
+
+  /// Chooses the active dataset and records it in `dataset_state`.
+  Future<void> recordDatasetState();
+
+  /// Whether the onboarding was completed, read from `setting`.
+  Future<bool> isOnboardingDone();
+
+  /// Records in `setting` that the onboarding was completed.
+  Future<void> markOnboardingDone();
+}
+
+/// The steps of the first-launch initialization, in the order they run
+/// (docs/adr/0013-first-launch.md gives the reasons for the order).
+enum InitializationStep {
+  /// Create the key, or reuse and verify the stored one.
+  key,
+
+  /// Exclude the private directories from cloud backups.
+  backupExclusion,
+
+  /// Create or open the encrypted database.
+  database,
+
+  /// Load and validate the bundled dataset.
+  bundledDataset,
+
+  /// Choose the active dataset and record it in `dataset_state`.
+  datasetState,
+
+  /// Read, and at the end of the onboarding record, that it was completed.
+  onboarding,
+}
+
+/// Where the key the database uses came from in this run.
+enum KeyOrigin {
+  /// Generated and stored in this run.
+  created,
+
+  /// Already stored: a later launch, a retry, or an iOS reinstall (the
+  /// Keychain keeps items after an uninstall).
+  existing,
+}
+
+/// The outcome of [FirstLaunchInitializer.initialize] or
+/// [FirstLaunchInitializer.completeOnboarding].
+@immutable
+sealed class InitializationResult {
+  const new();
+}
+
+/// Every step succeeded: the key is stored, the database is open and the
+/// active dataset is recorded.
+final class InitializationReady extends InitializationResult {
+  /// Creates the result.
+  const new({required this.keyOrigin, required this.onboardingDone});
+
+  /// Where the key came from.
+  final KeyOrigin keyOrigin;
+
+  /// Whether the onboarding was completed, in this or an earlier launch.
+  final bool onboardingDone;
+
+  @override
+  bool operator ==(Object other) =>
+      other is InitializationReady &&
+      other.keyOrigin == keyOrigin &&
+      other.onboardingDone == onboardingDone;
+
+  @override
+  int get hashCode => Object.hash(keyOrigin, onboardingDone);
+
+  @override
+  String toString() =>
+      'InitializationReady(${keyOrigin.name}, onboardingDone: '
+      '$onboardingDone)';
+}
+
+/// A step failed; the steps after it did not run.
+final class InitializationFailed extends InitializationResult {
+  /// Creates the result.
+  const new(this.step, this.failure);
+
+  /// The step that failed.
+  final InitializationStep step;
+
+  /// Why.
+  final InitializationFailure failure;
+
+  @override
+  bool operator ==(Object other) =>
+      other is InitializationFailed &&
+      other.step == step &&
+      other.failure.kind == failure.kind;
+
+  @override
+  int get hashCode => Object.hash(step, failure.kind);
+
+  @override
+  String toString() => 'InitializationFailed(${step.name}, $failure)';
+}
+
+/// The UC-01 initialization (docs/SPEC.md, UC-01; ADR 0013) as a state
+/// machine over [InitializationPorts].
+///
+/// [initialize] runs at the end of the welcome screen and at every later
+/// start. It derives what to do from what the device holds, so a run that
+/// was killed after any step resumes where it stopped:
+///
+/// 1. key: no key and no database creates one; a stored key is reused and
+///    verified, also when there is no database (an iOS reinstall); a
+///    database without a key fails closed with
+///    [KeyMissingForExistingDatabase] and never gets a new key;
+/// 2. backup exclusion of the private directories, before anything private
+///    is written into them;
+/// 3. the encrypted database, created or opened;
+/// 4. the bundled dataset, read and validated;
+/// 5. the active dataset, recorded in `dataset_state`;
+/// 6. the onboarding setting: read at the end of [initialize], written by
+///    [completeOnboarding] when the user starts using the app.
+///
+/// Nothing is ever deleted, and a failure stops at its step with a typed
+/// [InitializationFailed].
+final class FirstLaunchInitializer {
+  /// Creates the machine over [_ports].
+  new(this._ports);
+
+  final InitializationPorts _ports;
+
+  InitializationReady? _ready;
+
+  /// Runs steps 1 to 5 and reads step 6. [onStep] is told when each of steps
+  /// 1 to 5 starts.
+  Future<InitializationResult> initialize({
+    void Function(InitializationStep step)? onStep,
+  }) async {
+    _ready = null;
+    var step = InitializationStep.key;
+    void start(InitializationStep next) {
+      step = next;
+      onStep?.call(next);
+    }
+
+    try {
+      start(InitializationStep.key);
+      final keyOrigin = await _ensureKey();
+
+      start(InitializationStep.backupExclusion);
+      await _ports.excludeFromBackup();
+
+      start(InitializationStep.database);
+      await _ports.openDatabase();
+
+      start(InitializationStep.bundledDataset);
+      await _ports.loadBundledDataset();
+
+      start(InitializationStep.datasetState);
+      await _ports.recordDatasetState();
+
+      step = InitializationStep.onboarding;
+      final ready = InitializationReady(
+        keyOrigin: keyOrigin,
+        onboardingDone: await _ports.isOnboardingDone(),
+      );
+      return _ready = ready;
+    } on InitializationFailure catch (failure) {
+      return InitializationFailed(step, failure);
+    }
+  }
+
+  /// Records that the onboarding was completed (step 6). Only after a
+  /// successful [initialize] in this run, so "done" always means that every
+  /// earlier step succeeded.
+  ///
+  /// Throws [StateError] when [initialize] has not succeeded.
+  Future<InitializationResult> completeOnboarding() async {
+    final ready = _ready;
+    if (ready == null) {
+      throw StateError('completeOnboarding needs a successful initialize');
+    }
+    try {
+      await _ports.markOnboardingDone();
+    } on InitializationFailure catch (failure) {
+      return InitializationFailed(InitializationStep.onboarding, failure);
+    }
+    return _ready = InitializationReady(
+      keyOrigin: ready.keyOrigin,
+      onboardingDone: true,
+    );
+  }
+
+  Future<KeyOrigin> _ensureKey() async {
+    final hasKey = await _ports.hasStoredKey();
+    if (hasKey) {
+      // A later launch, a retry after a later step failed, or an iOS
+      // reinstall (key kept by the Keychain, database deleted with the app).
+      // Reusing it is safe in every case: it is the only key that can open
+      // an existing database, and without a database it protects nothing yet.
+      await _ports.verifyStoredKey();
+      return KeyOrigin.existing;
+    }
+    if (await _ports.databaseExists()) {
+      // A new key would not open the database, and replacing the database
+      // would lose the journal: fail closed (ADR 0009, ADR 0013).
+      throw const KeyMissingForExistingDatabase();
+    }
+    await _ports.createKey();
+    return KeyOrigin.created;
+  }
+}
