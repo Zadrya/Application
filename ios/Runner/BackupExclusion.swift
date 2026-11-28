@@ -107,8 +107,10 @@ struct BackupExclusion {
 
   /// Fails unless `url` is physically the base or inside it. Both sides are
   /// compared with their symbolic links resolved, so an alias of the same
-  /// directory (`/var` and `/private/var` on iOS) is accepted, and a link
-  /// that leads out of the base is refused before anything is created.
+  /// directory (`/var` and `/private/var` on iOS) is accepted, and an
+  /// existing link that leads out of the base is refused before anything is
+  /// created. A dangling link cannot be resolved here: `createDirectory`
+  /// refuses it, and `ensureExcluded` checks again before setting the flag.
   private func checkInside(_ url: URL, path: String) throws {
     guard realComponents(url).starts(with: realComponents(base)) else {
       throw BackupExclusionError(
