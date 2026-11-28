@@ -48,6 +48,7 @@ Subagents live in `.claude/agents/`: `app-core`, `native-ios`, `native-android`,
 - Generated platform files under `android/` and `ios/` stay as `flutter create` wrote them (apart from identifiers and minimum OS versions) and are covered by `REUSE.toml`, not by SPDX headers.
 - iOS plugins use Swift Package Manager: it is on by default in Flutter 3.50 stable, `Runner.xcodeproj` references `FlutterGeneratedPluginSwiftPackage` (generated under `ios/Flutter/ephemeral/`, ignored), and the `ios-build` job runs no CocoaPods step. That is why there is no Podfile; the iOS 17.0 minimum lives in `IPHONEOS_DEPLOYMENT_TARGET` in `project.pbxproj`. If a plugin ever needs CocoaPods and Flutter generates a Podfile, set `platform :ios, '17.0'` in it.
 - When `.fvmrc` changes, add the new version's archives and SHA-256 to `tool/flutter-sdk.lock`, or every CI job fails at "Install Flutter".
+- The iOS integration job runs `make integration-test-ios` (`tool/ios-integration-test.sh`): fresh simulator, verbose log, a 10-minute watchdog per attempt, and one retry only when the log shows the app never published its VM service. A hang after that is a bug in the app or the test, never retried.
 - The CI job names are `lint`, `test` (required checks), `android-build`, `ios-build`, `integration-android` and `integration-ios`.
 - There is no local Xcode: iOS builds and tests run only on GitHub macOS runners (see `docs/adr/0003-ios-verified-in-ci-only.md`).
 - Actions must be pinned by full commit SHA: the organization enforces it and unpinned workflows do not start.
