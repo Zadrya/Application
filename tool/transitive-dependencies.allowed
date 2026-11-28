@@ -13,6 +13,15 @@
 # run on the developer's machine and in CI and never ship in the app). None has
 # telemetry; build_daemon, shelf and the web_socket packages serve
 # `build_runner serve` and `daemon`, local servers this project never starts.
+#
+# flutter_riverpod and riverpod also import flutter_test and test_api for their
+# testing helpers (a WidgetTester extension and ProviderContainer.test), so
+# flutter_test, test_api, matcher, fake_async and the leak_tracker packages are
+# in the app's import graph, not only in dev_dependencies. The app never calls
+# those helpers, so the release build tree-shakes them out. Their source was
+# checked: none makes a network call (the only network code is leak_tracker's
+# connection to the local Dart VM service, used only when a test asks for leak
+# retaining paths).
 analyzer                      # build: code generation
 analyzer_buffer               # build: code generation
 args                          # build: code generation
