@@ -64,7 +64,7 @@ final class SchemaViolation {
 ///
 /// There is no maintained pure Dart validator without networking (the
 /// `json_schema` package fetches remote references over HTTP), hence this one
-/// (docs/adr/0010-dataset-loading.md).
+/// (docs/adr/0011-dataset-loading.md).
 final class JsonSchema {
   new _(this._root) {
     _check(_root, '#');

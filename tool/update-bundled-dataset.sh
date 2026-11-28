@@ -3,7 +3,7 @@
 #
 # Replaces the bundled dataset, assets/dataset/substances.json, with
 # dataset/substances.json of a reviewed Zadrya/Data commit
-# (docs/adr/0010-dataset-loading.md, "Bundled dataset").
+# (docs/adr/0011-dataset-loading.md, "Bundled dataset").
 #
 # It fails, and leaves the bundled file untouched, when:
 # - the commit is not a full 40-character SHA, or the SHA-256 not 64 lowercase
@@ -13,7 +13,8 @@
 # - the file at that commit does not have the expected SHA-256.
 #
 # The file is written to a temporary sibling and renamed into place. Then
-# update the SHA-256 and the commit in assets/dataset/README.md and in
+# update the SHA-256 and the commit in assets/dataset/README.md,
+# DATA_LICENSES.md and
 # test/features/dataset/vendored_files_test.dart, in the same commit.
 #
 # Usage: tool/update-bundled-dataset.sh <data-commit> <sha256>
@@ -72,4 +73,4 @@ mv -f "$temporary" "$target"
 trap - EXIT
 
 echo "updated $target from Zadrya/Data $commit (SHA-256 $actual)"
-echo "now update the SHA-256 and the commit in assets/dataset/README.md and test/features/dataset/vendored_files_test.dart"
+echo "now update the SHA-256 and the commit in assets/dataset/README.md, DATA_LICENSES.md and test/features/dataset/vendored_files_test.dart"
