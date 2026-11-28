@@ -13,16 +13,16 @@ The spec ("Local data model", "Non-functional requirements": Security and Reliab
 
 - `package:sqlite3` 3.9.2 with the build hook user define `source: sqlite3mc` (pubspec.yaml). For every target (Android ABIs, iOS device and simulator, and the macOS or Linux host that runs `flutter test`) the hook downloads the prebuilt SQLite3MultipleCiphers library (2.7.1, SQLite 3.54.1) from the GitHub release of the pinned sqlite3 version and rejects it unless its SHA-256 matches the list in the package (`lib/src/hook/asset_hashes.dart`); the package itself is pinned by its hash in `pubspec.lock`. Tests therefore run against the same build as the app, and no extra download or pin is needed in CI or the Makefile.
 - The download happens at build time only, on developer machines and CI runners. The app makes no network request for it, and the hook's HTTP client is not part of the app.
-- The library is MIT-licensed (SQLite itself is public domain). It ships inside the app as a binary that GitHub's dependency review does not see, so it goes into `NOTICE` and the licenses screen (Phase 7).
+- The library is MIT-licensed (SQLite itself is public domain). It ships inside the app as a binary that GitHub's dependency review does not see, so it goes into `NOTICE` and the licenses screen (Phase 7), tracked for the Phase 2 checkpoint.
 
 ### Opening
 
 - Cipher scheme: `sqlcipher` with `legacy=4`, AES-256-CBC with an HMAC-SHA512 per page, the scheme the spec's "AES-256" names. The library's default, ChaCha20-Poly1305, is not used.
-- The scheme is given as URI parameters (`file:...?cipher=sqlcipher&legacy=4`), so `PRAGMA key` is the first statement on the connection. The key is passed raw (`x'<64 hex digits>'`): it is already 256 random bits, so no key derivation runs and opening takes milliseconds.
-- Then, in order: `SELECT count(*) FROM sqlite_master`, which fails with SQLITE\_NOTADB on a wrong key, an unencrypted file or a foreign file (`DatabaseKeyRejectedException`); `PRAGMA cipher` must answer `sqlcipher`, because a plain SQLite library ignores `PRAGMA key` and would write clear text (`DatabaseEngineException`); `PRAGMA foreign_keys = ON` and `PRAGMA secure_delete = ON`, both read back. `AppDatabase` refuses to open if foreign keys are off.
+- The scheme is given as URI parameters (`file:...?cipher=sqlcipher&legacy=4`), so `PRAGMA key` is the first statement on the connection. The key is passed raw (`x'<64 hex digits>'`): it is already 256 random bits, so no key derivation runs and opening takes milliseconds. If that statement fails, the error is `DatabaseEngineException('the key could not be set')` with no cause, because a `SqliteException` prints its statement, which holds the key.
+- Then, in order: `SELECT count(*) FROM sqlite_master`, which fails with SQLITE\_NOTADB on a wrong key, an unencrypted file or a foreign file (`DatabaseKeyRejectedException`); `PRAGMA cipher` must answer `sqlcipher` and `PRAGMA legacy` must answer `4`, because a plain SQLite library ignores `PRAGMA key` and would write clear text, and another SQLCipher version would write files this app cannot keep reading (`DatabaseEngineException`); `PRAGMA foreign_keys = ON` and `PRAGMA secure_delete = ON`, both read back. `AppDatabase` refuses to open if foreign keys are off.
 - `secure_delete` is not in the spec. It overwrites deleted content, so a hard delete also removes the bytes from the file, in line with "everything can be deleted instantly".
 - `openAppDatabase` reads the key first (no key, no file), runs the steps above once on the calling isolate so errors keep their types, then opens the Drift connection on a background isolate with the same steps. An existing unencrypted file is rejected, never adopted or converted.
-- A file whose `user_version` is newer than the app's schema is refused (`DatabaseTooNewException`) and left untouched.
+- A file whose `user_version` is newer than the app's schema is refused (`DatabaseTooNewException`) and left untouched. The check runs on the calling isolate before the background connection opens, so the error keeps its type.
 
 ### Schema v1
 
@@ -37,7 +37,7 @@ The tables, names and key fields are the spec's. Where it is silent:
 - `reminder.enabled` defaults to off ("all off by default"), `timed_note.show_in_timeline` to on.
 - `dataset_state` is a single row: an INTEGER `id` primary key with `CHECK (id = 1)`. Because `id` is the rowid, writes name it explicitly.
 - Indexes: the four the spec lists (`experience.sort_at`; `ingestion.start_at`, `(substance_ref, start_at)` and `consumer_name`), plus one on `experience_id` in each of the three child tables, which the experience screens and cascading deletes read by.
-- `ingestion.is_planned`, INTEGER 0 or 1, default 0, marks a planned redose (UC-04; UC-02 allows future times only as planned). The spec's table first left it out; the owner decided to add it to schema v1, since nothing had shipped, and the spec gets the column through its own pull request.
+- `ingestion.is_planned`, INTEGER 0 or 1, default 0, marks a planned redose (UC-04; UC-02 allows future times only as planned). The spec's table first left it out; the owner decided to add it to schema v1, since nothing had shipped, and the spec has the column on `main` since 80fd694.
 - Not added, because the spec's table does not name it: a zone for experiences, ratings and notes. If a feature needs one, it comes as a new schema version through a tested migration.
 
 ### Migrations and generated code
