@@ -1,0 +1,599 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Zadrya/Data/main/schema/substances.schema.json",
+  "$comment": "Schema version 1.0.0. The versioning rules are in schema/README.md.",
+  "title": "Zadrya substance dataset",
+  "description": "The substance catalog built from PsychonautWiki. This schema checks shape only: cross-field invariants (increasing ranges, min not above max, existing references, symmetric interactions, unique names) are checked by the pipeline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "datasetVersion",
+    "attribution",
+    "categories",
+    "interactionGroups",
+    "crossToleranceGroups",
+    "substances"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Semantic version of the schema this document follows. This schema accepts major version 1 only.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$(?![\\s\\S])"
+    },
+    "datasetVersion": {
+      "description": "Semantic version of the dataset content.",
+      "$ref": "#/$defs/semver"
+    },
+    "attribution": {
+      "description": "Sources the dataset is derived from, with their licenses. Never empty.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/attribution"
+      }
+    },
+    "categories": {
+      "description": "Categories a substance can belong to.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/category"
+      }
+    },
+    "interactionGroups": {
+      "description": "Named groups of substances that interaction targets of kind group refer to.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/substanceGroup"
+      }
+    },
+    "crossToleranceGroups": {
+      "description": "Groups of substances that share tolerance with each other. A substance lists the groups it has cross tolerance with in crossTolerances.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/substanceGroup"
+      }
+    },
+    "substances": {
+      "description": "The substance catalog.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/substance"
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "description": "A semantic version of the form MAJOR.MINOR.PATCH, without pre-release or build metadata.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$(?![\\s\\S])"
+    },
+    "text": {
+      "description": "One line of text: not empty, no whitespace at the start or the end, and no control character or line break anywhere.",
+      "type": "string",
+      "pattern": "^[^\\s\\ufeff\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]([^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]*[^\\s\\ufeff\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029])?$(?![\\s\\S])"
+    },
+    "paragraphs": {
+      "description": "Text of one or more paragraphs separated by line feeds (U+000A): not empty, no whitespace at the start or the end, and no other control character.",
+      "type": "string",
+      "pattern": "^[^\\s\\ufeff\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]([^\\u0000-\\u0009\\u000b-\\u001f\\u007f-\\u009f\\u2028\\u2029]*[^\\s\\ufeff\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029])?$(?![\\s\\S])"
+    },
+    "slug": {
+      "description": "A lowercase token: letters and digits, with single hyphens between words.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$(?![\\s\\S])"
+    },
+    "nonNegative": {
+      "description": "A number that is zero or more.",
+      "type": "number",
+      "minimum": 0
+    },
+    "percent": {
+      "description": "A number from 0 to 100.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "attribution": {
+      "description": "One source of the dataset.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "url",
+        "license"
+      ],
+      "properties": {
+        "name": {
+          "description": "Name of the source.",
+          "$ref": "#/$defs/text"
+        },
+        "url": {
+          "description": "Address of the source: https only, printable ASCII (anything else percent-encoded).",
+          "type": "string",
+          "pattern": "^https://[!-~]+$(?![\\s\\S])"
+        },
+        "license": {
+          "description": "License of the source, as an SPDX identifier where one exists.",
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "category": {
+      "description": "A category of substances.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "description": "Stable identifier that substances refer to.",
+          "$ref": "#/$defs/slug"
+        },
+        "name": {
+          "description": "Display name.",
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "description": "Short explanation of the category.",
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "substanceGroup": {
+      "description": "A named group of substances, such as a pharmacological class. Interactions can target a group as a whole, and substances in the same cross tolerance group share tolerance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "members"
+      ],
+      "properties": {
+        "id": {
+          "description": "Stable identifier. Interaction targets and cross tolerances refer to a group by it.",
+          "$ref": "#/$defs/slug"
+        },
+        "name": {
+          "description": "Display name.",
+          "$ref": "#/$defs/text"
+        },
+        "members": {
+          "description": "Canonical names of the catalog substances in the group. May be empty when no catalog substance belongs to it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "substance": {
+      "description": "One substance of the catalog.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "aliases",
+        "url",
+        "categories",
+        "classes",
+        "roas",
+        "crossTolerances",
+        "interactions",
+        "toxicities"
+      ],
+      "properties": {
+        "name": {
+          "description": "Canonical name, unique in the catalog. Ingestions store this name.",
+          "$ref": "#/$defs/text"
+        },
+        "aliases": {
+          "description": "Other names the substance is known by. May be empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "url": {
+          "description": "PsychonautWiki article of the substance: https only, printable ASCII (anything else percent-encoded).",
+          "type": "string",
+          "pattern": "^https://psychonautwiki\\.org/wiki/[!-~]+$(?![\\s\\S])"
+        },
+        "summary": {
+          "description": "Short description of the substance.",
+          "$ref": "#/$defs/text"
+        },
+        "categories": {
+          "description": "Identifiers of the categories the substance belongs to.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slug"
+          }
+        },
+        "classes": {
+          "description": "Classes PsychonautWiki assigns to the substance.",
+          "$ref": "#/$defs/classes"
+        },
+        "roas": {
+          "description": "Routes of administration with their dose and duration data.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/roa"
+          }
+        },
+        "tolerance": {
+          "description": "How tolerance builds up and fades. Absent when nothing is known.",
+          "$ref": "#/$defs/tolerance"
+        },
+        "crossTolerances": {
+          "description": "Identifiers of the entries of crossToleranceGroups the substance has cross tolerance with. May be empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slug"
+          }
+        },
+        "interactions": {
+          "description": "Known interactions, by severity.",
+          "$ref": "#/$defs/interactions"
+        },
+        "addictionPotential": {
+          "description": "Free text describing the addiction potential.",
+          "$ref": "#/$defs/text"
+        },
+        "toxicities": {
+          "description": "Free text statements about toxicity. May be empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "effectsSummary": {
+          "description": "Free text, possibly several paragraphs, overview of the effects.",
+          "$ref": "#/$defs/paragraphs"
+        },
+        "dosageRemark": {
+          "description": "Free text, possibly several paragraphs, remark about dosing.",
+          "$ref": "#/$defs/paragraphs"
+        },
+        "generalRisks": {
+          "description": "Free text, possibly several paragraphs, about the general risks.",
+          "$ref": "#/$defs/paragraphs"
+        },
+        "longtermRisks": {
+          "description": "Free text, possibly several paragraphs, about the long-term risks.",
+          "$ref": "#/$defs/paragraphs"
+        },
+        "saferUse": {
+          "description": "Safer use advice, one item per piece of advice. Absent when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "classes": {
+      "description": "Psychoactive and chemical classes of a substance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "psychoactive",
+        "chemical"
+      ],
+      "properties": {
+        "psychoactive": {
+          "description": "Psychoactive classes, for example Psychedelics. May be empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "chemical": {
+          "description": "Chemical classes, for example Lysergamides. May be empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "tolerance": {
+      "description": "Tolerance timeline. At least one of the three is present.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "full": {
+          "description": "When full tolerance is reached, in the wording of the wiki.",
+          "$ref": "#/$defs/text"
+        },
+        "half": {
+          "description": "Time until tolerance falls to half.",
+          "$ref": "#/$defs/toleranceTime"
+        },
+        "zero": {
+          "description": "Time until tolerance returns to baseline.",
+          "$ref": "#/$defs/toleranceTime"
+        }
+      }
+    },
+    "toleranceTime": {
+      "description": "A time in the tolerance timeline: the wording of the wiki and, when it can be read as a time, the same as a range in minutes. The app draws from the numbers and never parses the text. For example \"5 days\" is 7200 and 7200, and \"1-2 weeks\" is 10080 and 20160.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "dependentRequired": {
+        "min": [
+          "max"
+        ],
+        "max": [
+          "min"
+        ]
+      },
+      "properties": {
+        "text": {
+          "description": "The wording of the wiki.",
+          "$ref": "#/$defs/text"
+        },
+        "min": {
+          "description": "Lower bound in minutes. Present exactly when max is.",
+          "$ref": "#/$defs/nonNegative"
+        },
+        "max": {
+          "description": "Upper bound in minutes. Present exactly when min is.",
+          "$ref": "#/$defs/nonNegative"
+        }
+      }
+    },
+    "interactions": {
+      "description": "Interaction targets by severity.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dangerous",
+        "unsafe",
+        "uncertain"
+      ],
+      "properties": {
+        "dangerous": {
+          "description": "Combinations that are dangerous.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/interactionTarget"
+          }
+        },
+        "unsafe": {
+          "description": "Combinations that are unsafe.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/interactionTarget"
+          }
+        },
+        "uncertain": {
+          "description": "Combinations whose risk is uncertain.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/interactionTarget"
+          }
+        }
+      }
+    },
+    "interactionTarget": {
+      "description": "What a substance interacts with: a substance of the catalog, a group of interactionGroups, or something outside the catalog. The value of kind tells which.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/substanceTarget"
+        },
+        {
+          "$ref": "#/$defs/groupTarget"
+        },
+        {
+          "$ref": "#/$defs/otherTarget"
+        }
+      ]
+    },
+    "substanceTarget": {
+      "description": "An interaction with one substance of the catalog.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Marks a target that is a substance of the catalog.",
+          "const": "substance"
+        },
+        "name": {
+          "description": "Canonical name of the substance.",
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "groupTarget": {
+      "description": "An interaction with every member of a group.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "groupId"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Marks a target that is an entry of interactionGroups.",
+          "const": "group"
+        },
+        "groupId": {
+          "description": "Identifier of the entry of interactionGroups.",
+          "$ref": "#/$defs/slug"
+        }
+      }
+    },
+    "otherTarget": {
+      "description": "An interaction with a drug or thing outside the catalog, for example Ritonavir or Grapefruit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Marks a target outside the catalog.",
+          "const": "other"
+        },
+        "name": {
+          "description": "Name of the drug or thing, kept as text.",
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "roa": {
+      "description": "One route of administration of a substance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "route"
+      ],
+      "properties": {
+        "route": {
+          "description": "The route of administration.",
+          "enum": [
+            "oral",
+            "sublingual",
+            "buccal",
+            "insufflated",
+            "rectal",
+            "transdermal",
+            "subcutaneous",
+            "intramuscular",
+            "intravenous",
+            "smoked",
+            "inhaled"
+          ]
+        },
+        "dose": {
+          "description": "Dose boundaries for this route. Absent when nothing is known, not even the units.",
+          "$ref": "#/$defs/dose"
+        },
+        "duration": {
+          "description": "Duration of each phase for this route. Absent when unknown.",
+          "$ref": "#/$defs/duration"
+        },
+        "bioavailability": {
+          "description": "Bioavailability for this route. Absent when unknown.",
+          "$ref": "#/$defs/bioavailability"
+        }
+      }
+    },
+    "dose": {
+      "description": "Dose boundaries for one route, in the given units. A dose below thresholdMin is below threshold and has no class; from thresholdMin up to, but not including, lightMin it is a threshold dose; from lightMin up to commonMin it is light; from commonMin up to strongMin it is common; from strongMin up to heavyMin it is strong; from heavyMin up it is heavy. When a boundary is missing, the two classes it separates cannot be told apart, and the app shows the lower one up to the next known boundary. A dose with units and no boundary only says which unit the wiki uses.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "units"
+      ],
+      "properties": {
+        "units": {
+          "description": "Units of every boundary, as text. Exactly three spellings are mass units that the app may convert between: µg (with the micro sign U+00B5), mg and g. Every other value is opaque and is never converted. The Greek letter mu (U+03BC) is rejected, so micrograms have one spelling.",
+          "$ref": "#/$defs/text",
+          "not": {
+            "type": "string",
+            "pattern": "\\u03bc"
+          }
+        },
+        "thresholdMin": {
+          "description": "Lowest dose with a noticeable effect (the threshold of the wiki). Below it a dose has no class.",
+          "$ref": "#/$defs/nonNegative"
+        },
+        "lightMin": {
+          "description": "Lowest light dose.",
+          "$ref": "#/$defs/nonNegative"
+        },
+        "commonMin": {
+          "description": "Lowest common dose.",
+          "$ref": "#/$defs/nonNegative"
+        },
+        "strongMin": {
+          "description": "Lowest strong dose.",
+          "$ref": "#/$defs/nonNegative"
+        },
+        "heavyMin": {
+          "description": "Lowest heavy dose.",
+          "$ref": "#/$defs/nonNegative"
+        }
+      }
+    },
+    "duration": {
+      "description": "Duration of each phase, in minutes. At least one phase is present.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "onset": {
+          "description": "Time until the first effects.",
+          "$ref": "#/$defs/durationRange"
+        },
+        "comeup": {
+          "description": "Time from the first effects to the peak.",
+          "$ref": "#/$defs/durationRange"
+        },
+        "peak": {
+          "description": "Length of the peak.",
+          "$ref": "#/$defs/durationRange"
+        },
+        "offset": {
+          "description": "Time the effects take to fade after the peak.",
+          "$ref": "#/$defs/durationRange"
+        },
+        "total": {
+          "description": "Total length of the experience.",
+          "$ref": "#/$defs/durationRange"
+        },
+        "afterglow": {
+          "description": "Length of the after effects.",
+          "$ref": "#/$defs/durationRange"
+        }
+      }
+    },
+    "durationRange": {
+      "description": "A duration range in minutes. Each bound is optional, at least one is present.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "min": {
+          "description": "Lower bound in minutes.",
+          "$ref": "#/$defs/nonNegative"
+        },
+        "max": {
+          "description": "Upper bound in minutes.",
+          "$ref": "#/$defs/nonNegative"
+        }
+      }
+    },
+    "bioavailability": {
+      "description": "Bioavailability in percent. Each bound is optional, at least one is present.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "min": {
+          "description": "Lower bound in percent.",
+          "$ref": "#/$defs/percent"
+        },
+        "max": {
+          "description": "Upper bound in percent.",
+          "$ref": "#/$defs/percent"
+        }
+      }
+    }
+  }
+}
