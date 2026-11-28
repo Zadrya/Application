@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// The files copied from Zadrya/Data, pinned by SHA-256 (assets/dataset/README.md).
 /// A change to any of them must come with a reviewed change of this list.
 const _pinned = {
+  'assets/dataset/substances.json':
+      '73434e22b39b44e217c70d45c8c9e7ae005e2fd062c5259e918daafac86907a6',
   'assets/dataset/schema/substances.schema.json':
       '7be13aae8230a32b354aad3ad6e474e65cabd2d5afabdc01f69c62390f40c327',
   'assets/dataset/schema/manifest.schema.json':

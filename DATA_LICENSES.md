@@ -1,0 +1,20 @@
+# Data licenses
+
+The code of this repository is GPL-3.0-or-later. The app also ships data that is not code, each file under its own terms. The machine-readable record per file is [`REUSE.toml`](REUSE.toml), and the license texts are in [`LICENSES/`](LICENSES).
+
+## Substance dataset: `assets/dataset/substances.json`
+
+| | |
+| --- | --- |
+| File here | [`assets/dataset/substances.json`](assets/dataset/substances.json), copied untouched |
+| Source | [`Zadrya/Data`](https://github.com/Zadrya/Data), `dataset/substances.json`, dataset version 1.0.0 |
+| Commit | `acd75df7a81c0aac8e11125013b01fab17ab0c9f` |
+| SHA-256 | `73434e22b39b44e217c70d45c8c9e7ae005e2fd062c5259e918daafac86907a6` |
+| License | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), for the dataset as a whole (Zadrya/Data ADR 9) |
+| Copyright | PsychonautWiki contributors, Isaak Hanimann, Zadrya contributors |
+
+The dataset is derived from PsychonautWiki (text under CC BY-SA 4.0, semantic data under CC BY 4.0, per its [Copyrights](https://psychonautwiki.org/wiki/Copyrights) page) and from `Substances.json` of PsychonautWiki Journal v11.11 by Isaak Hanimann (GPL-3.0-or-later, [repository](https://github.com/isaakhanimann/psychonautwiki-journal-android), commit `73f013752cea2f05558c1ed091cdccd3dfcde62b`). Its `attribution` list repeats these sources, each with the license of that source. The full record, including the open questions about this license, is `DATA_LICENSES.md` in Zadrya/Data.
+
+## Dataset schemas: `assets/dataset/schema/`
+
+Copied untouched from `Zadrya/Data` (`schema/`, version 1.0.0), GPL-3.0-or-later like this repository. See [`assets/dataset/README.md`](assets/dataset/README.md).

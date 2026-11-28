@@ -40,8 +40,9 @@ flutter:
   generate: true
   assets:
     - assets/fonts/inter/LICENSE.txt
-    # The dataset schemas the app validates every dataset against
-    # (assets/dataset/README.md).
+    # The bundled dataset and the schemas the app validates every dataset
+    # against (assets/dataset/README.md).
+    - assets/dataset/substances.json
     - assets/dataset/schema/substances.schema.json
     - assets/dataset/schema/manifest.schema.json
   fonts:
