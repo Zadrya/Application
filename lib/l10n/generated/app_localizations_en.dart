@@ -51,4 +51,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeholderMessage => 'This section is coming in a later version.';
+
+  @override
+  String get welcomeTitle => 'Welcome to Zadrya';
+
+  @override
+  String get welcomeIntro =>
+      'A private journal for harm reduction. Everything you log stays on this device, encrypted.';
+
+  @override
+  String get harmReductionNoticeTitle => 'Not medical advice';
+
+  @override
+  String get harmReductionNoticeBody =>
+      'Zadrya gives harm reduction information. It does not replace a doctor or emergency services, and it does not encourage drug use. In an emergency, call your local emergency number.';
+
+  @override
+  String get ageConfirmation => 'I am 18 or older';
+
+  @override
+  String get ageRequirement => 'Zadrya is only for adults.';
+
+  @override
+  String get welcomeContinue => 'Continue';
+
+  @override
+  String get setupInProgress => 'Preparing your encrypted journal…';
+
+  @override
+  String get setupFailedTitle => 'Zadrya could not start';
+
+  @override
+  String get setupRetry => 'Try again';
+
+  @override
+  String get setupFailureKeyStore =>
+      'Your device\'s secure storage did not respond, so Zadrya stopped before saving anything. Nothing was stored without encryption. Unlock your device and try again.';
+
+  @override
+  String get setupFailureKeyMissing =>
+      'The encryption key of your journal is missing, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.';
+
+  @override
+  String get setupFailureBackup =>
+      'Zadrya could not keep its data out of cloud backups, so it stopped before saving anything. Check that your device has free space and try again.';
+
+  @override
+  String get setupFailureDatabaseUnreadable =>
+      'Your journal cannot be decrypted with the key on this device. Zadrya has not changed or deleted it.';
+
+  @override
+  String get setupFailureDatabaseNewer =>
+      'Your journal was saved by a newer version of Zadrya. Update the app to open it. Nothing has been changed.';
+
+  @override
+  String get setupFailureDataset =>
+      'The substance data that comes with this version of Zadrya is damaged. Update or reinstall the app.';
+
+  @override
+  String get setupFailureStorage =>
+      'Zadrya could not read or write its files. Check that your device has free space and try again.';
+
+  @override
+  String get choiceTitle => 'How do you want to start?';
+
+  @override
+  String get importFromJournal => 'Import from PsychonautWiki Journal';
+
+  @override
+  String get importAvailableLater => 'Available in a later version.';
+
+  @override
+  String get startFresh => 'Start fresh';
+
+  @override
+  String get startFreshDescription => 'Begin with an empty journal.';
 }

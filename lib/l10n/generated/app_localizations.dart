@@ -153,6 +153,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This section is coming in a later version.'**
   String get placeholderMessage;
+
+  /// Heading of the welcome screen shown at first launch.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Zadrya'**
+  String get welcomeTitle;
+
+  /// Introduction on the welcome screen.
+  ///
+  /// In en, this message translates to:
+  /// **'A private journal for harm reduction. Everything you log stays on this device, encrypted.'**
+  String get welcomeIntro;
+
+  /// Heading of the harm reduction notice on the welcome screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not medical advice'**
+  String get harmReductionNoticeTitle;
+
+  /// Body of the harm reduction notice on the welcome screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya gives harm reduction information. It does not replace a doctor or emergency services, and it does not encourage drug use. In an emergency, call your local emergency number.'**
+  String get harmReductionNoticeBody;
+
+  /// Label of the checkbox that confirms the user's age on the welcome screen.
+  ///
+  /// In en, this message translates to:
+  /// **'I am 18 or older'**
+  String get ageConfirmation;
+
+  /// Explanation under the age checkbox on the welcome screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya is only for adults.'**
+  String get ageRequirement;
+
+  /// Button that leaves the welcome screen; enabled once the age is confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get welcomeContinue;
+
+  /// Shown, with a progress indicator, while the key, the database and the dataset are prepared.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your encrypted journal…'**
+  String get setupInProgress;
+
+  /// Heading of the screen shown when the first-launch preparation fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya could not start'**
+  String get setupFailedTitle;
+
+  /// Button that runs the failed preparation again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get setupRetry;
+
+  /// Error shown when the Keychain or the Keystore cannot store or read the encryption key.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device\'s secure storage did not respond, so Zadrya stopped before saving anything. Nothing was stored without encryption. Unlock your device and try again.'**
+  String get setupFailureKeyStore;
+
+  /// Error shown when a journal exists on the device but its encryption key is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'The encryption key of your journal is missing, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.'**
+  String get setupFailureKeyMissing;
+
+  /// Error shown when the app cannot exclude its data folders from iCloud backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya could not keep its data out of cloud backups, so it stopped before saving anything. Check that your device has free space and try again.'**
+  String get setupFailureBackup;
+
+  /// Error shown when the stored key does not open the journal.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal cannot be decrypted with the key on this device. Zadrya has not changed or deleted it.'**
+  String get setupFailureDatabaseUnreadable;
+
+  /// Error shown when the journal was written by a newer version of the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal was saved by a newer version of Zadrya. Update the app to open it. Nothing has been changed.'**
+  String get setupFailureDatabaseNewer;
+
+  /// Error shown when the dataset bundled with the app does not validate.
+  ///
+  /// In en, this message translates to:
+  /// **'The substance data that comes with this version of Zadrya is damaged. Update or reinstall the app.'**
+  String get setupFailureDataset;
+
+  /// Error shown when a file or database operation fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya could not read or write its files. Check that your device has free space and try again.'**
+  String get setupFailureStorage;
+
+  /// Heading of the screen that offers importing data or starting with an empty journal.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you want to start?'**
+  String get choiceTitle;
+
+  /// Button that imports data from the PsychonautWiki Journal app. 'PsychonautWiki Journal' is an app name and is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from PsychonautWiki Journal'**
+  String get importFromJournal;
+
+  /// Note under the disabled import button.
+  ///
+  /// In en, this message translates to:
+  /// **'Available in a later version.'**
+  String get importAvailableLater;
+
+  /// Button that starts with an empty journal and opens the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Start fresh'**
+  String get startFresh;
+
+  /// Explanation under the Start fresh button.
+  ///
+  /// In en, this message translates to:
+  /// **'Begin with an empty journal.'**
+  String get startFreshDescription;
 }
 
 class _AppLocalizationsDelegate
