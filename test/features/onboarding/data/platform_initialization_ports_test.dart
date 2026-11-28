@@ -10,6 +10,7 @@ import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/database_key.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
+import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
@@ -197,6 +198,31 @@ void main() {
         expect(backup.calls, hasLength(4), reason: 'excluded at every start');
       },
     );
+  });
+
+  test('a downloaded dataset that is gone falls back to the bundled one and '
+      'keeps the reason for UC-13', () async {
+    await launch(portsFor());
+    final first = opened.single.database!;
+    await first.customStatement(
+      "UPDATE dataset_state SET source = 'downloaded', sha256 = ?",
+      ['a' * 64],
+    );
+    await opened.single.close();
+
+    final ports = portsFor();
+    final result = await FirstLaunchInitializer(ports).initialize();
+
+    expect(
+      result,
+      const InitializationReady(
+        keyOrigin: KeyOrigin.existing,
+        onboardingDone: true,
+      ),
+    );
+    expect(ports.fallbackReason, isA<StoredDatasetMissingException>());
+    final db = ports.database!;
+    expect((await db.select(db.datasetStates).getSingle()).source, 'bundled');
   });
 
   test('an iOS reinstall reuses the stored key for a new database', () async {
