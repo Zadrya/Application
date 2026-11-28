@@ -388,7 +388,9 @@ dir="$(fresh ios)"
 mkdir -p "$dir/bin"
 cat >"$dir/bin/xcrun" <<'STUB'
 #!/usr/bin/env bash
+echo "$*" >>"$CALLS"
 case "$*" in
+  "simctl spawn STUB-UDID log stream"*) sleep 6012 ;;
   "simctl list devices available --json")
     echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"name":"iPhone 17","udid":"STUB-UDID"}]}}' ;;
   *"log show"*)
@@ -403,15 +405,23 @@ echo $(($(cat "$STATE" 2>/dev/null || echo 0) + 1)) >"$STATE"
 echo "[   +6 ms] Waiting for VM Service port to be available..."
 case "$MODE" in
   pass) echo "00:05 +1: All tests passed!" ;;
+  launch)
+    xcrun simctl spawn STUB-UDID log stream --style json &
+    stream=$!
+    xcrun simctl launch STUB-UDID io.github.zadrya.app
+    kill "$stream"
+    pkill -f 'sleep 6012'
+    echo "00:05 +1: All tests passed!" ;;
   fail) echo "00:05 +0 -1: Some tests failed."; exit 1 ;;
   hang-*) sleep 6011 ;;
 esac
 STUB
 chmod +x "$dir/bin/xcrun" "$dir/bin/flutter"
 ios() { # <mode>
-  rm -f "$dir/state"
-  PATH="$dir/bin:$PATH" MODE="$1" STATE="$dir/state" FLUTTER="$dir/bin/flutter" \
-    ATTEMPT_SECONDS=2 POLL_SECONDS=1 KILL_GRACE_SECONDS=1 RUNNER_TEMP="$dir" "$ios_test"
+  rm -f "$dir/state" "$dir/calls"
+  PATH="$dir/bin:$PATH" MODE="$1" STATE="$dir/state" CALLS="$dir/calls" FLUTTER="$dir/bin/flutter" \
+    ATTEMPT_SECONDS=2 POLL_SECONDS=1 KILL_GRACE_SECONDS=1 LAUNCH_DELAY_SECONDS=0 LOG_STREAM_WAIT_SECONDS=3 \
+    RUNNER_TEMP="$dir" "$ios_test"
 }
 attempts() { # <expected>
   if [[ "$(cat "$dir/state")" != "$1" ]]; then
@@ -422,6 +432,13 @@ attempts() { # <expected>
 
 expect "ios: a passing run passes" 0 "$dir" ios pass
 attempts 1
+expect "ios: the xcrun shim launches the app after the log stream started" 0 "$dir" ios launch
+because "xcrun shim: launching after flutter's log stream started"
+if ! grep -A1 '^simctl spawn STUB-UDID log stream' "$dir/calls" | grep -q '^simctl launch STUB-UDID io.github.zadrya.app$'; then
+  echo "FAIL:   ... but the launch did not reach the real xcrun after the log stream"
+  sed 's/^/    /' "$dir/calls"
+  failures=$((failures + 1))
+fi
 expect "ios: a failing test fails without a retry" 1 "$dir" ios fail
 because "no retry"
 attempts 1
@@ -431,9 +448,9 @@ attempts 1
 expect "ios: a hang with VM service evidence retries once" 124 "$dir" ios hang-tool
 because "retrying once on an erased simulator"
 attempts 2
-if pgrep -f 'sleep 6011' >/dev/null; then
+if pgrep -f 'sleep 601[12]' >/dev/null; then
   echo "FAIL: ios: the watchdog left processes behind"
-  pkill -f 'sleep 6011'
+  pkill -f 'sleep 601[12]'
   failures=$((failures + 1))
 else
   echo "ok: ios: the watchdog leaves no process behind"

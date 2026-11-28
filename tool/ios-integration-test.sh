@@ -11,6 +11,15 @@
 #   available..." after the app had launched: flutter reads the app's VM
 #   service address from the simulator's log stream, which failed ("The log
 #   reader failed unexpectedly").
+# - The cause is a race in flutter_tools 3.50 (ios/simulators.dart, startApp):
+#   the log reader starts `simctl spawn <udid> log stream` asynchronously and
+#   `simctl launch` runs at once, so an app that prints its address before the
+#   stream is attached is never seen (on 2026-11-28 the app logged it 2 s
+#   before flutter began waiting, and flutter waited 7 minutes). flutter calls
+#   `xcrun` through PATH, so this script puts a shim first in PATH for the run:
+#   on `simctl launch` it waits until flutter's log stream for the simulator is
+#   running, plus LAUNCH_DELAY_SECONDS (default 5) for it to attach, then
+#   calls the real xcrun. Every other call goes straight through.
 # - On a hang the script collects evidence from the simulator itself: the
 #   app's process, its own log (log show) and crash reports.
 # - One retry, only when that evidence shows the hang is not in the app: the
@@ -20,8 +29,9 @@
 #
 # Usage: tool/ios-integration-test.sh
 # Environment: FLUTTER (default flutter), ATTEMPT_MINUTES, RUNNER_TEMP. For the
-# tests in tool/test-tools.sh: ATTEMPT_SECONDS, POLL_SECONDS (default 5) and
-# KILL_GRACE_SECONDS (default 5).
+# tests in tool/test-tools.sh: ATTEMPT_SECONDS, POLL_SECONDS (default 5),
+# KILL_GRACE_SECONDS (default 5), LAUNCH_DELAY_SECONDS and
+# LOG_STREAM_WAIT_SECONDS (default 30).
 set -uo pipefail
 
 read -ra flutter <<<"${FLUTTER:-flutter}"
@@ -51,6 +61,26 @@ for runtime in sorted(devices, reverse=True):
 sys.exit("error: no available iPhone simulator")
 ')" || exit 1
 echo "simulator: $udid"
+
+# The xcrun shim described above. The real xcrun is resolved now, before the
+# shim directory goes first in PATH.
+real_xcrun="$(command -v xcrun)"
+shim_dir="$log_dir/xcrun-shim"
+mkdir -p "$shim_dir"
+cat >"$shim_dir/xcrun" <<SHIM
+#!/bin/bash
+if [[ "\${1:-}" == simctl && "\${2:-}" == launch ]]; then
+  waited=0
+  until pgrep -f "simctl spawn \$3 log stream" >/dev/null || ((waited >= ${LOG_STREAM_WAIT_SECONDS:-30})); do
+    sleep 1
+    waited=\$((waited + 1))
+  done
+  sleep ${LAUNCH_DELAY_SECONDS:-5}
+  echo "xcrun shim: launching after flutter's log stream started (waited \${waited}s)" >&2
+fi
+exec "$real_xcrun" "\$@"
+SHIM
+chmod +x "$shim_dir/xcrun"
 "${flutter[@]}" --version
 
 # reset_simulator [erase]
@@ -96,14 +126,14 @@ attempt() {
   # Job control gives flutter its own process group, so the watchdog can stop
   # it with everything it started (xcodebuild, simctl, the Dart VM).
   set -m
-  "${flutter[@]}" test integration_test -d "$udid" -r expanded --verbose >"$log" 2>&1 &
+  PATH="$shim_dir:$PATH" "${flutter[@]}" test integration_test -d "$udid" -r expanded --verbose >"$log" 2>&1 &
   pid=$!
   set +m
   # Verbose lines start with a "[ +12 ms]" timing prefix: strip it, then show
   # only the reporter and the main steps.
   (tail -n +1 -f "$log" 2>/dev/null \
     | sed "$sed_unbuffered" -E 's/^\[[^]]*\] //' \
-    | grep --line-buffered -E '^[0-9]+:[0-9]+ \+|Xcode build done|Installing|Launching|VM Service|Error|error:') &
+    | grep --line-buffered -E '^[0-9]+:[0-9]+ \+|Xcode build done|Installing|Launching|VM Service|xcrun shim|Error|error:') &
   follower=$!
   while kill -0 "$pid" 2>/dev/null; do
     if ((elapsed >= attempt_seconds)); then
