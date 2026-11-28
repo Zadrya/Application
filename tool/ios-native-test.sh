@@ -43,7 +43,11 @@ xcodebuild test \
   -only-testing:RunnerTests \
   CODE_SIGNING_ALLOWED=NO >"$log" 2>&1 || status=$?
 
-grep -E "^Test Case '.*' (passed|failed)|^Executed [0-9]+ tests?|error:" "$log" || true
+# Xcode prints "Test Case '...' passed" for serial runs and "Test case '...'
+# passed on 'Clone 1 of ...'" for parallel ones (the scheme runs RunnerTests
+# in parallel), so the match ignores case.
+case_pattern="test case '[^']+' (passed|failed)"
+grep -iE "$case_pattern|^Executed [0-9]+ tests?|error:" "$log" || true
 if ((status != 0)); then
   echo "::group::last 200 lines of the xcodebuild log"
   tail -n 200 "$log"
@@ -51,7 +55,10 @@ if ((status != 0)); then
   echo "error: xcodebuild test failed with status $status" >&2
   exit "$status"
 fi
-if ! grep -qE "^Test Case '.*' passed" "$log"; then
+if ! grep -qiE "$case_pattern" "$log"; then
+  echo "::group::last 100 lines of the xcodebuild log"
+  tail -n 100 "$log"
+  echo "::endgroup::"
   echo "error: xcodebuild test passed but ran no test case" >&2
   exit 1
 fi
