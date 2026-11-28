@@ -134,6 +134,21 @@ final class BackupExclusionTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: outside.appendingPathComponent("database").path))
   }
 
+  func testRefusesADanglingSymbolicLinkThatPointsOutside() throws {
+    // The link exists but its target does not, so the first check cannot
+    // resolve it: createDirectory must refuse it, and nothing is created at
+    // the target.
+    let outside = root.appendingPathComponent("outside", isDirectory: true)
+    try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+    try FileManager.default.createSymbolicLink(
+      atPath: path("link"), withDestinationPath: outside.path)
+
+    assertFails(.createFailed) { try self.exclusion.ensureExcluded(path: self.path("link/database")) }
+    assertFails(.createFailed) { try self.exclusion.ensureExcluded(path: self.path("link")) }
+    XCTAssertFalse(FileManager.default.fileExists(atPath: outside.path))
+    XCTAssertFalse(try exclusion.isExcluded(path: path("link")))
+  }
+
   func testFailsWhenAFileIsAtThePath() throws {
     try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
     let database = path("database")
