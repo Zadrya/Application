@@ -6,7 +6,7 @@
 # - Attempt 1 shuts the simulator down and boots it; a retry also erases it.
 # - flutter runs with the expanded reporter and --verbose; the verbose log goes
 #   to a file, and the console shows the reporter and the main tool steps.
-# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 6). Runs on
+# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 10). Runs on
 #   2026-11-21 and 2026-11-28 hung at "Waiting for VM Service port to be
 #   available..." after the app had launched: flutter reads the app's VM
 #   service address from the simulator's log stream, which failed ("The log
@@ -24,7 +24,7 @@
 set -uo pipefail
 
 read -ra flutter <<<"${FLUTTER:-flutter}"
-attempt_seconds="${ATTEMPT_SECONDS:-$((${ATTEMPT_MINUTES:-6} * 60))}"
+attempt_seconds="${ATTEMPT_SECONDS:-$((${ATTEMPT_MINUTES:-10} * 60))}"
 log_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ios-integration"
 mkdir -p "$log_dir"
 
