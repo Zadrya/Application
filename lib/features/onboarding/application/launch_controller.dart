@@ -10,6 +10,10 @@ import 'package:zadrya/core/security/secure_storage_key_store.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
+export 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart'
+    show InitializationStep;
+export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
+
 part 'launch_controller.g.dart';
 
 /// Where the app is between its start and the five tabs (docs/SPEC.md,
