@@ -134,13 +134,57 @@ final class BackupExclusionTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: outside.appendingPathComponent("database").path))
   }
 
-  func testFailsWhenAFileIsInTheWay() throws {
+  func testFailsWhenAFileIsAtThePath() throws {
     try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
     let database = path("database")
     XCTAssertTrue(FileManager.default.createFile(atPath: database, contents: Data()))
 
     assertFails(.createFailed) { try self.exclusion.ensureExcluded(path: database) }
-    assertFails(.createFailed) { try self.exclusion.ensureExcluded(path: database + "/nested") }
+  }
+
+  func testFailsWhenAFileIsInPlaceOfAParent() throws {
+    try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+    let database = path("database")
+    XCTAssertTrue(FileManager.default.createFile(atPath: database, contents: Data()))
+
+    // FileManager's error, reported by domain and code.
+    XCTAssertThrowsError(try exclusion.ensureExcluded(path: database + "/nested")) { error in
+      let failure = error as? BackupExclusionError
+      XCTAssertEqual(failure?.code, .createFailed)
+      XCTAssertTrue(failure?.message.hasPrefix(NSCocoaErrorDomain) ?? false, failure?.message ?? "")
+    }
+  }
+
+  // MARK: aliases of the base (/var and /private/var on iOS)
+
+  /// A directory and a symbolic link to it, as two spellings of one base.
+  private func aliases() throws -> (real: URL, alias: URL) {
+    let real = root.appendingPathComponent("real", isDirectory: true)
+    try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+    let alias = root.appendingPathComponent("alias", isDirectory: true)
+    try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: real)
+    return (real, alias)
+  }
+
+  func testAcceptsTheRealSpellingOfAnAliasedBase() throws {
+    let (real, alias) = try aliases()
+    let exclusion = BackupExclusion(base: alias.appendingPathComponent("Application Support"))
+    let database = real.appendingPathComponent("Application Support/database").path
+
+    try exclusion.ensureExcluded(path: database)
+
+    XCTAssertEqual(try flag(database), true)
+    XCTAssertTrue(try exclusion.isExcluded(path: database))
+  }
+
+  func testAcceptsTheAliasSpellingOfARealBase() throws {
+    let (real, alias) = try aliases()
+    let exclusion = BackupExclusion(base: real.appendingPathComponent("Application Support"))
+    let database = alias.appendingPathComponent("Application Support/datasets/1").path
+
+    try exclusion.ensureExcluded(path: database)
+
+    XCTAssertEqual(try flag(database), true)
   }
 
   // MARK: channel
@@ -175,6 +219,11 @@ final class BackupExclusionTests: XCTestCase {
     ) { throw BackupExclusionError(code: .createFailed, message: "no Application Support") }
     XCTAssertEqual((unavailable as? FlutterError)?.code, "createFailed")
     XCTAssertEqual((unavailable as? FlutterError)?.message, "no Application Support")
+
+    let unexpected = BackupExclusionChannel.respond(
+      to: FlutterMethodCall(methodName: "isExcluded", arguments: ["path": path("database")])
+    ) { throw CocoaError(.fileReadUnknown) }
+    XCTAssertEqual((unexpected as? FlutterError)?.code, "unexpected")
   }
 
   func testChannelRejectsUnknownMethods() {

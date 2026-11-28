@@ -29,6 +29,9 @@ enum BackupExclusionFailure {
   /// The flag reads back as not excluded after it was set.
   notExcluded,
 
+  /// The platform failed in a way it does not classify.
+  unexpected,
+
   /// The platform channel is missing or answered something unexpected.
   unavailable,
 }

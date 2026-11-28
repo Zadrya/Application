@@ -89,8 +89,9 @@ void main() {
 
     test('knows every error code the Swift handler sends', () {
       final swift = File('ios/Runner/BackupExclusion.swift').readAsStringSync();
-      final cases = RegExp(r'enum Code: String \{\s*case ([^\n]+)')
-          .firstMatch(swift);
+      final cases = RegExp(
+        r'enum Code: String \{\s*case ((?:[^\n]*,\s*\n\s*)*[^\n]+)',
+      ).firstMatch(swift);
       expect(cases, isNotNull, reason: 'BackupExclusionError.Code not found');
       final codes = cases!.group(1)!.split(',').map((c) => c.trim()).toSet();
 
