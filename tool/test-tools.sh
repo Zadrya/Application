@@ -776,6 +776,41 @@ DART
 expect "l10n: a literal after Text and a space fails" 1 "$dir" "${l10n[@]}"
 because "user-facing string literal 'Hello'"
 
+dir="$(l10n_source l10n-switch <<'DART'
+Widget f(Shape s) => Text(switch (s) {
+  Circle() => 'Hello',
+  _ => 'Bye',
+});
+DART
+)"
+expect "l10n: the arm values of a switch expression fail" 1 "$dir" "${l10n[@]}"
+because "case.dart:2: user-facing string literal 'Hello'"
+because "case.dart:3: user-facing string literal 'Bye'"
+
+dir="$(l10n_source l10n-grouping <<'DART'
+Widget f() => Text(('Hello'));
+DART
+)"
+expect "l10n: a literal in grouping parentheses fails" 1 "$dir" "${l10n[@]}"
+because "user-facing string literal 'Hello'"
+
+dir="$(l10n_source l10n-grouped-branch <<'DART'
+Widget f() => Text(on ? ('On') : 'Off');
+DART
+)"
+expect "l10n: a grouped ternary branch fails" 1 "$dir" "${l10n[@]}"
+because "user-facing string literal 'On'"
+because "user-facing string literal 'Off'"
+
+dir="$(l10n_source l10n-nested-ternary <<'DART'
+final a = IconButton(tooltip: a ? 'A' : (b ? 'B' : 'C'), onPressed: null, icon: x);
+DART
+)"
+expect "l10n: every branch of a grouped nested ternary fails" 1 "$dir" "${l10n[@]}"
+because "user-facing string literal 'A'"
+because "user-facing string literal 'B'"
+because "user-facing string literal 'C'"
+
 dir="$(l10n_source l10n-one-ignore-per-line <<'DART'
 final a = Text(on ? 'On' : 'Off'); // l10n-ignore: one comment covers both
 DART
@@ -818,6 +853,10 @@ final k = Text(l10n.title, style: style.copyWith(fontFamily: 'Inter'));
 final l = Text(on ? l10n.on : l10n.off, textAlign: TextAlign.end);
 final m = cond ? title : 'x';
 final n = Text('${count}', semanticsLabel: l10n.countLabel(count));
+final o = Text(switch (code) { 'es' => l10n.spanish, _ => l10n.english });
+final p = Text(['a', 'b'][index]);
+final q = Text(names['key'] ?? l10n.unknown);
+final r = Text(format<String>('pattern'), maxLines: (lines));
 DART
 )"
 expect "l10n: interpolations, digits, comments, strings and l10n-ignore pass" 0 "$dir" "${l10n[@]}"
