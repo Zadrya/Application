@@ -6,7 +6,7 @@
 # - Attempt 1 shuts the simulator down and boots it; a retry also erases it.
 # - flutter runs with the expanded reporter and --verbose; the verbose log goes
 #   to a file, and the console shows the reporter and the main tool steps.
-# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 10). Runs on
+# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 12). Runs on
 #   2026-11-21 and 2026-11-28 hung at "Waiting for VM Service port to be
 #   available..." after the app had launched: flutter reads the app's VM
 #   service address from the simulator's log stream, which failed ("The log
@@ -19,7 +19,10 @@
 #   `xcrun` through PATH, so this script puts a shim first in PATH for the run:
 #   on `simctl launch` it waits until flutter's log stream for the simulator is
 #   running, plus LAUNCH_DELAY_SECONDS (default 5) for it to attach, then
-#   calls the real xcrun. Every other call goes straight through.
+#   calls the real xcrun. If no stream appears within LOG_STREAM_WAIT_SECONDS
+#   (default 30) it launches anyway and says so. Every other call goes
+#   straight through. Remove the shim when a flutter_tools later than 3.50
+#   starts the log stream before `simctl launch`.
 # - On a hang the script collects evidence from the simulator itself: the
 #   app's process, its own log (log show) and crash reports.
 # - One retry, only when that evidence shows the hang is not in the app: the
@@ -35,9 +38,22 @@
 set -uo pipefail
 
 read -ra flutter <<<"${FLUTTER:-flutter}"
-attempt_seconds="${ATTEMPT_SECONDS:-$((${ATTEMPT_MINUTES:-10} * 60))}"
+attempt_seconds="${ATTEMPT_SECONDS:-$((${ATTEMPT_MINUTES:-12} * 60))}"
 poll_seconds="${POLL_SECONDS:-5}"
 kill_grace_seconds="${KILL_GRACE_SECONDS:-5}"
+log_stream_wait_seconds="${LOG_STREAM_WAIT_SECONDS:-30}"
+launch_delay_seconds="${LAUNCH_DELAY_SECONDS:-5}"
+# Every number is checked before use; two of them are written into the shim.
+for setting in attempt_seconds poll_seconds kill_grace_seconds log_stream_wait_seconds launch_delay_seconds; do
+  if [[ ! "${!setting}" =~ ^[0-9]+$ ]]; then
+    echo "error: $setting must be a non-negative integer, got '${!setting}'" >&2
+    exit 2
+  fi
+done
+if ((poll_seconds == 0)); then
+  echo "error: poll_seconds must be at least 1" >&2
+  exit 2
+fi
 log_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ios-integration"
 # Line-buffered sed: -u in GNU sed (the Linux test job), -l in BSD sed (macOS).
 if sed --version >/dev/null 2>&1; then
@@ -71,11 +87,15 @@ cat >"$shim_dir/xcrun" <<SHIM
 #!/bin/bash
 if [[ "\${1:-}" == simctl && "\${2:-}" == launch ]]; then
   waited=0
-  until pgrep -f "simctl spawn \$3 log stream" >/dev/null || ((waited >= ${LOG_STREAM_WAIT_SECONDS:-30})); do
+  until pgrep -f "simctl spawn \$3 log stream" >/dev/null; do
+    if ((waited >= $log_stream_wait_seconds)); then
+      echo "xcrun shim: no log stream for \$3 after ${log_stream_wait_seconds}s, launching anyway" >&2
+      exec "$real_xcrun" "\$@"
+    fi
     sleep 1
     waited=\$((waited + 1))
   done
-  sleep ${LAUNCH_DELAY_SECONDS:-5}
+  sleep $launch_delay_seconds
   echo "xcrun shim: launching after flutter's log stream started (waited \${waited}s)" >&2
 fi
 exec "$real_xcrun" "\$@"
