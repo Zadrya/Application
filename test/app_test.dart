@@ -2,62 +2,50 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zadrya/app.dart';
 import 'package:zadrya/core/theme/night_palette.dart';
+import 'package:zadrya/features/journal/presentation/journal_screen.dart';
+
+import 'pump_app.dart';
+
+Locale localeOfJournal(WidgetTester tester) =>
+    Localizations.localeOf(tester.element(find.byType(JournalScreen)));
 
 void main() {
-  testWidgets('shows the app name in English by default', (tester) async {
-    await tester.pumpWidget(const ZadryaApp());
+  testWidgets('starts on the Journal tab, in English by default', (
+    tester,
+  ) async {
+    await pumpApp(tester);
 
-    expect(find.text('Zadrya'), findsOneWidget);
-    expect(
-      Localizations.localeOf(tester.element(find.text('Zadrya'))),
-      const Locale('en'),
-    );
+    expect(find.byType(JournalScreen), findsOneWidget);
+    expect(localeOfJournal(tester), const Locale('en'));
   });
 
   testWidgets('follows the system language when it is Spanish', (tester) async {
-    tester.platformDispatcher.localesTestValue = const [Locale('es', 'ES')];
-    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await pumpApp(tester, locale: const Locale('es', 'ES'));
 
-    await tester.pumpWidget(const ZadryaApp());
-
-    expect(
-      Localizations.localeOf(tester.element(find.text('Zadrya'))),
-      const Locale('es'),
-    );
+    expect(localeOfJournal(tester), const Locale('es'));
+    expect(find.widgetWithText(AppBar, 'Diario'), findsOneWidget);
   });
 
   testWidgets('falls back to English for an unsupported language', (
     tester,
   ) async {
-    tester.platformDispatcher.localesTestValue = const [Locale('fr', 'FR')];
-    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await pumpApp(tester, locale: const Locale('fr', 'FR'));
 
-    await tester.pumpWidget(const ZadryaApp());
-
-    expect(
-      Localizations.localeOf(tester.element(find.text('Zadrya'))),
-      const Locale('en'),
-    );
+    expect(localeOfJournal(tester), const Locale('en'));
   });
 
-  testWidgets('follows the system brightness with the Night themes', (
-    tester,
-  ) async {
-    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await tester.pumpWidget(const ZadryaApp());
-    expect(
-      Theme.of(tester.element(find.text('Zadrya'))).colorScheme.surface,
-      NightPalette.night,
-    );
+  for (final (brightness, background) in [
+    (Brightness.dark, NightPalette.night),
+    (Brightness.light, NightPalette.dawn),
+  ]) {
+    testWidgets('uses the ${brightness.name} Night theme with the system', (
+      tester,
+    ) async {
+      await pumpApp(tester, brightness: brightness);
 
-    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
-    await tester.pumpAndSettle();
-    expect(
-      Theme.of(tester.element(find.text('Zadrya'))).colorScheme.surface,
-      NightPalette.dawn,
-    );
-  });
+      final theme = Theme.of(tester.element(find.byType(JournalScreen)));
+      expect(theme.colorScheme.surface, background);
+    });
+  }
 }
