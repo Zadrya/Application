@@ -95,7 +95,6 @@ native_toolchain_c            # hook: sqlite3 build hook, runs at build time, no
 objective_c                   # app: from flutter_secure_storage (from path_provider_foundation)
 package_config                # build: code generation; app: from flutter_secure_storage (jni)
 path
-path_provider                 # app: from flutter_secure_storage (from its Windows package)
 path_provider_android         # app: from flutter_secure_storage (path_provider)
 path_provider_foundation      # app: from flutter_secure_storage (path_provider)
 path_provider_linux           # app: from flutter_secure_storage (path_provider)
