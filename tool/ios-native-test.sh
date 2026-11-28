@@ -8,24 +8,34 @@
 #
 # The full xcodebuild log goes to a file; the console shows each test case and
 # the totals, and the last 200 lines of the log on a failure. A run that
-# executes no test fails, so a target that silently drops out of the scheme
-# cannot pass.
+# passes fewer than MIN_TESTS test cases fails, so a target, a class or a case
+# that silently drops out of the scheme cannot pass: raise MIN_TESTS when you
+# add cases.
 #
 # Usage: tool/ios-native-test.sh
-# Environment: RUNNER_TEMP (where the log goes).
+# Environment: RUNNER_TEMP (where the log goes), MIN_TESTS (default 13).
 set -euo pipefail
 
 log_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ios-native-test"
 mkdir -p "$log_dir"
 log="$log_dir/xcodebuild.log"
+min_tests="${MIN_TESTS:-13}"
+if [[ ! "$min_tests" =~ ^[1-9][0-9]*$ ]]; then
+  echo "error: MIN_TESTS must be a positive integer, got '$min_tests'" >&2
+  exit 2
+fi
 
 udid="$(xcrun simctl list devices available --json \
   | python3 -I -c '
 import json, sys
+import re
 devices = json.load(sys.stdin)["devices"]
-for runtime in sorted(devices, reverse=True):
-    if "iOS" not in runtime:
-        continue
+# Runtimes look like com.apple.CoreSimulator.SimRuntime.iOS-26-1: newest
+# first by numeric version, so iOS 26 comes before iOS 9.
+def version(runtime):
+    match = re.search(r"\.iOS-([0-9-]+)$", runtime)
+    return tuple(int(part) for part in match.group(1).split("-") if part) if match else None
+for runtime in sorted((r for r in devices if version(r)), key=version, reverse=True):
     for device in devices[runtime]:
         if device["name"].startswith("iPhone"):
             print(device["udid"])
@@ -55,11 +65,13 @@ if ((status != 0)); then
   echo "error: xcodebuild test failed with status $status" >&2
   exit "$status"
 fi
-if ! grep -qiE "$case_pattern" "$log"; then
+passed="$(grep -ciE "test case '[^']+' passed" "$log" || true)"
+failed="$(grep -ciE "test case '[^']+' failed" "$log" || true)"
+if ((failed > 0 || passed < min_tests)); then
   echo "::group::last 100 lines of the xcodebuild log"
   tail -n 100 "$log"
   echo "::endgroup::"
-  echo "error: xcodebuild test passed but ran no test case" >&2
+  echo "error: $passed test case(s) passed and $failed failed, expected at least $min_tests passing and none failing" >&2
   exit 1
 fi
-echo "RunnerTests passed"
+echo "RunnerTests passed: $passed test cases"
