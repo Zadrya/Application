@@ -39,6 +39,8 @@ sqlite3                     # Database: sqlite3 with SQLite3MultipleCiphers
 # Platform services
 flutter_secure_storage      # Key storage: Keychain and Keystore
 cryptography                # Cryptography: Argon2id, AES-GCM, Ed25519, SHA-256
+http                        # Dataset download (the only network connection), Dart team, BSD-3-Clause, no telemetry
+path_provider               # Application Support directory for the downloaded dataset, Flutter team, BSD-3-Clause, no networking
 fl_chart                    # Stats charts
 flutter_local_notifications # Notifications
 timezone                    # Notifications: time zones
