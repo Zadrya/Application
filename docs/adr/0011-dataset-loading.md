@@ -9,7 +9,7 @@ The spec ("Substance dataset", "In the app" and "Shared schema"; "Local data mod
 
 Zadrya/Data defines the release format and the full acceptance check in `src/zadrya_data/release_check.py`, `signing.py` and `manifest.py`, and its ADR 3 ("Dataset signature") lists what the app must do: the same checks in the same order and with the same strictness, verification at every start, no downgrade, numeric version comparison, the signature length checked before the verifier, small-order keys refused, and strict JSON. It left four interoperability points to check when the app implements the download.
 
-The owner has not sent the public signing key yet, and no signed release exists. The dataset 1.0.0 is merged in Zadrya/Data.
+When this slice started, the owner had not sent the public signing key yet, and no signed release exists. The dataset 1.0.0 is merged in Zadrya/Data.
 
 ## Decision
 
@@ -63,9 +63,9 @@ A newer minor schema is refused although a minor change is meant to be additive:
 
 The repository adds one check of `release_download.py`: the release tag `dataset-vX.Y.Z` must name the signed `datasetVersion`.
 
-### Pinned keys: none yet
+### Pinned keys
 
-`productionPinnedKeys` is empty, so every download is refused with `NoPinnedKeysException`: the app fails closed until the owner's public key is pinned. A key is pinned as `PinnedKey.fromBase64(name, base64)`, the 32 raw bytes that `PinnedKey.base64` gives in Zadrya/Data, in a reviewed pull request; `PinnedKey` refuses a key of another length or of small order when it is made. Tests generate throwaway keys in memory, and no private key exists in the repository.
+`productionPinnedKeys` holds one key, `2026-11`, the owner's first signing key: Zadrya/Data `keys/2026-11.pem`, raw bytes `5013bf9cf158a768356d1f12155521480a9b348e0bc055dc58e1e89fd5215c19`, base64 `UBO/nPFYp2g1bR8SFVUhSAqbNI4LwFXcWOHon9UhXBk=`. `test/features/dataset/domain/pinned_keys_test.dart` pins those exact bytes and checks that the key is not of small order. A download is accepted only if this key verifies its exact bytes; anything else is refused with `SignatureMismatchException`, and an empty list would refuse everything with `NoPinnedKeysException`. Until the key arrived the list was empty and the app failed closed. A key is pinned as `PinnedKey.fromBase64(name, base64)`, the 32 raw bytes that `PinnedKey.base64` gives in Zadrya/Data, in a reviewed pull request; `PinnedKey` refuses a key of another length or of small order when it is made. Tests generate throwaway keys in memory, and no private key exists in the repository.
 
 ### Storage, start and restore
 
@@ -101,7 +101,7 @@ None has telemetry, and no package new to the graph comes with them. `cryptograp
 
 ## Consequences
 
-- No download can succeed until a public key is pinned; the bundled dataset is always available.
+- A download succeeds only when it is signed by the pinned key `2026-11` and passes every other check; the bundled dataset is always available. No signed release exists yet, so nothing has been downloaded. Rotating the key is a new app release that pins both keys for a while (Zadrya/Data `keys/README.md`).
 - The spec's privacy row names `github.com` and `objects.githubusercontent.com`; GitHub now serves release assets from `release-assets.githubusercontent.com`, which Zadrya/Data ADR 6 also allows. The client allows the three hosts; the spec row should be updated through a pull request.
 - Excluding `dataset/` in Application Support from iCloud Backup is part of the backup exclusion slice; the files are public data, but the spec lists the downloaded dataset with the database.
 - A schema change in Zadrya/Data needs, in one app pull request: the new schema files and their hashes, the fixtures and `invalid-cases.json` of the same commit, `supportedSchemaVersion`, the models, and the validator if a keyword is added.

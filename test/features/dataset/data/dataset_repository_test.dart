@@ -230,8 +230,8 @@ void main() {
       expect(stored(), isEmpty);
     }
 
-    test('refuses every release with the production key list', () async {
-      await expectRefused<NoPinnedKeysException>(
+    test('refuses a release not signed by a production key', () async {
+      await expectRefused<SignatureMismatchException>(
         repo: repository(keys: productionPinnedKeys),
         (repo) async =>
             await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1'),

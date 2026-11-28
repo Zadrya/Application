@@ -71,23 +71,26 @@ void main() {
     );
   });
 
-  test('the production repository refuses every download', () async {
-    final repo = await createDatasetRepository(
-      db,
-      bundle: _DiskBundle(),
-      directory: () async => temp,
-    );
-    final signer = await TestSigner.generate('unpinned');
-    final files = await signedRelease(
-      signer,
-      encode(minimalDataset(datasetVersion: '1.0.1')),
-    );
-    await expectLater(
-      repo.install(files, tag: 'dataset-v1.0.1'),
-      throwsA(isA<NoPinnedKeysException>()),
-    );
-    expect(temp.listSync(), isEmpty);
-  });
+  test(
+    'the production repository refuses a download it cannot verify',
+    () async {
+      final repo = await createDatasetRepository(
+        db,
+        bundle: _DiskBundle(),
+        directory: () async => temp,
+      );
+      final signer = await TestSigner.generate('unpinned');
+      final files = await signedRelease(
+        signer,
+        encode(minimalDataset(datasetVersion: '1.0.1')),
+      );
+      await expectLater(
+        repo.install(files, tag: 'dataset-v1.0.1'),
+        throwsA(isA<SignatureMismatchException>()),
+      );
+      expect(temp.listSync(), isEmpty);
+    },
+  );
 
   test('the asset bundle serves bytes with an offset correctly', () async {
     final bundle = _OffsetBundle(Uint8List.fromList([9, 1, 2, 3]));
