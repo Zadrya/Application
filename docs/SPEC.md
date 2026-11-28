@@ -181,7 +181,7 @@ Measurable targets are verified in CI or in the release checklist; performance t
 
 | Area | Requirement | Verification |
 | --- | --- | --- |
-| Privacy | Zero network requests except `github.com` and `objects.githubusercontent.com` for the dataset, and only with updates enabled or "Check now" | Integration test with a spied HTTP client; dependency review in CI |
+| Privacy | Zero network requests except `github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com` for the dataset, and only with updates enabled or "Check now" | Integration test with a spied HTTP client; dependency review in CI |
 | Privacy | No analytics, crash reporting or ad SDKs; no location, contacts, camera or microphone permissions | Pinned permission list checked in CI (manifest and Info.plist) |
 | Security | Database always encrypted (AES-256 via SQLite3MultipleCiphers); startup fails closed without the key | Test that opens the file without the key and expects an error |
 | Security | Export encrypted with Argon2id (m=64 MiB, t=3, p=1) and AES-256-GCM; minimum password of 10 characters with a strength meter | Test vectors and round-trip |
