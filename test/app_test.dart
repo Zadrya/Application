@@ -48,4 +48,21 @@ void main() {
       expect(theme.colorScheme.surface, background);
     });
   }
+
+  testWidgets('follows a brightness change while the app runs', (tester) async {
+    await pumpApp(tester);
+    final journal = find.byType(JournalScreen);
+    expect(
+      Theme.of(tester.element(journal)).colorScheme.surface,
+      NightPalette.night,
+    );
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+
+    expect(
+      Theme.of(tester.element(journal)).colorScheme.surface,
+      NightPalette.dawn,
+    );
+  });
 }

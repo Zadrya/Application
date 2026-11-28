@@ -48,6 +48,22 @@ Future<void> pushDetail(WidgetTester tester, Type screen, String text) async {
   await tester.pumpAndSettle();
 }
 
+/// Runs [body] with semantics enabled, and disposes the handle even when an
+/// expectation fails. flutter_test checks for live handles at the end of the
+/// test body, before tear-downs run, so addTearDown(handle.dispose) would be
+/// too late.
+Future<void> withSemantics(
+  WidgetTester tester,
+  Future<void> Function() body,
+) async {
+  final handle = tester.ensureSemantics();
+  try {
+    await body();
+  } finally {
+    handle.dispose();
+  }
+}
+
 void main() {
   testWidgets('shows the five tabs and starts on Journal', (tester) async {
     await pumpApp(tester);
@@ -124,64 +140,64 @@ void main() {
   testWidgets('exposes every tab to screen readers, with its state', (
     tester,
   ) async {
-    final semantics = tester.ensureSemantics();
-    await pumpApp(tester);
+    await withSemantics(tester, () async {
+      await pumpApp(tester);
 
-    expect(
-      tester.getSemantics(destination('Journal')),
-      matchesSemantics(
-        label: 'Journal\nTab 1 of 5',
-        isSelected: true,
-        hasSelectedState: true,
-        isFocusable: true,
-        hasTapAction: true,
-        hasFocusAction: true,
-        isButton: true,
-        hasEnabledState: true,
-        isEnabled: true,
-      ),
-    );
-    expect(
-      tester.getSemantics(destination('Stats')),
-      matchesSemantics(
-        label: 'Stats\nTab 3 of 5',
-        hasSelectedState: true,
-        isFocusable: true,
-        hasTapAction: true,
-        hasFocusAction: true,
-        isButton: true,
-        hasEnabledState: true,
-        isEnabled: true,
-      ),
-    );
-    expect(find.bySemanticsLabel('Main sections'), findsOneWidget);
-    expect(
-      tester.getSemantics(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.text('Journal'),
+      expect(
+        tester.getSemantics(destination('Journal')),
+        matchesSemantics(
+          label: 'Journal\nTab 1 of 5',
+          isSelected: true,
+          hasSelectedState: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
         ),
-      ),
-      isSemantics(label: 'Journal', isHeader: true),
-    );
-    semantics.dispose();
+      );
+      expect(
+        tester.getSemantics(destination('Stats')),
+        matchesSemantics(
+          label: 'Stats\nTab 3 of 5',
+          hasSelectedState: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+        ),
+      );
+      expect(find.bySemanticsLabel('Main sections'), findsOneWidget);
+      expect(
+        tester.getSemantics(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Journal'),
+          ),
+        ),
+        isSemantics(label: 'Journal', isHeader: true),
+      );
+    });
   });
 
   for (final brightness in Brightness.values) {
     testWidgets('meets the touch target, label and contrast guidelines '
         '(${brightness.name})', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await pumpApp(tester, brightness: brightness);
+      await withSemantics(tester, () async {
+        await pumpApp(tester, brightness: brightness);
 
-      for (final (label, _, _, _) in tabs) {
-        await selectTab(tester, label);
+        for (final (label, _, _, _) in tabs) {
+          await selectTab(tester, label);
 
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
-      }
-      semantics.dispose();
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+        }
+      });
     });
   }
 
@@ -198,6 +214,12 @@ void main() {
         await selectTab(tester, locale.languageCode == 'es' ? es : en);
 
         expect(find.byType(screen), findsOneWidget);
+        expect(
+          MediaQuery.textScalerOf(tester.element(find.byType(screen)))
+              .scale(14),
+          28,
+          reason: 'the text scale of 200 % reaches the screen',
+        );
         expect(tester.takeException(), isNull);
       }
     });
