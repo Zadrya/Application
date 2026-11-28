@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/database/database_opener.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/database_key.dart';
@@ -225,6 +226,44 @@ void main() {
     expect((await db.select(db.datasetStates).getSingle()).source, 'bundled');
   });
 
+  test('a schema left half built at version 0 is completed', () async {
+    final key = DatabaseKey.generate();
+    store = FakeKeyStore(key: key);
+    dirs.database.createSync(recursive: true);
+    // The real statements, from a database created in full elsewhere.
+    final fresh = File('${temp.path}/fresh.db');
+    await (await openAppDatabase(
+      file: fresh,
+      keys: DatabaseKeyManager(FakeKeyStore(key: key)),
+      inBackground: false,
+    )).close();
+    final source = openEncryptedSqlite(fresh.path, key);
+    String sqlOf(String name) =>
+        source.select('SELECT sql FROM sqlite_master WHERE name = ?', [
+              name,
+            ]).single['sql']
+            as String;
+    // Two tables and one index, as a crash in the middle of creating the
+    // schema could leave them before the creation was made atomic.
+    openEncryptedSqlite(dirs.databaseFile.path, key)
+      ..execute(sqlOf('setting'))
+      ..execute(sqlOf('experience'))
+      ..execute(sqlOf('experience_sort_at'))
+      ..close();
+    source.close();
+
+    final result = await launch(portsFor());
+
+    expect(
+      result,
+      const InitializationReady(
+        keyOrigin: KeyOrigin.existing,
+        onboardingDone: true,
+      ),
+    );
+    expect(store.writes, 0);
+  });
+
   test('an iOS reinstall reuses the stored key for a new database', () async {
     final key = DatabaseKey.generate();
     store = FakeKeyStore(key: key);
@@ -439,34 +478,71 @@ void main() {
   });
 
   group('a launch killed after any operation resumes correctly', () {
-    for (final crash in PortOp.values) {
-      test('killed after ${crash.name}', () async {
-        try {
-          await launch(_CrashingPorts(portsFor(), crash));
-        }
-        // The simulated crash is an Error on purpose; only the test catches
-        // it, as the process death it stands for.
-        // ignore: avoid_catching_errors
-        on SimulatedCrash catch (crashed) {
-          expect(crashed.op, crash);
-        }
-        // The process is gone: its connection closes with it.
-        await opened.last.close();
+    /// One launch on the real stack, killed after [crash] if it gets there.
+    Future<void> killedLaunch(PortOp crash) async {
+      try {
+        await launch(_CrashingPorts(portsFor(), crash));
+      }
+      // The simulated crash is an Error on purpose; only the test catches
+      // it, as the process death it stands for.
+      // ignore: avoid_catching_errors
+      on SimulatedCrash catch (crashed) {
+        expect(crashed.op, crash);
+      }
+      // The process is gone: its connection closes with it.
+      await opened.last.close();
+    }
 
-        final result = await launch(portsFor());
+    /// Wipes the device back to a fresh install, or to an iOS reinstall
+    /// when [keyed] (the Keychain kept the key, the files are gone).
+    Future<DatabaseKey?> resetDevice({required bool keyed}) async {
+      for (final ports in opened) {
+        await ports.close();
+      }
+      opened.clear();
+      for (final entity in temp.listSync()) {
+        entity.deleteSync(recursive: true);
+      }
+      final key = keyed ? DatabaseKey.generate() : null;
+      store = FakeKeyStore(key: key);
+      backup = _CreatingBackupExclusion();
+      return key;
+    }
 
-        expect(
-          result,
-          isA<InitializationReady>().having(
-            (r) => r.onboardingDone,
-            'onboardingDone',
-            isTrue,
-          ),
-        );
-        expect(store.writes, 1, reason: 'one key, never replaced');
-        final db = opened.last.database!;
-        expect(await db.select(db.datasetStates).get(), hasLength(1));
-      });
+    for (final keyed in [false, true]) {
+      final start = keyed ? 'an iOS reinstall' : 'a fresh install';
+      for (final first in PortOp.values) {
+        test('$start killed after ${first.name}, then after each operation '
+            'of the next launch', () async {
+          for (final second in [null, ...PortOp.values]) {
+            final key = await resetDevice(keyed: keyed);
+
+            await killedLaunch(first);
+            if (second != null) await killedLaunch(second);
+            final result = await launch(portsFor());
+
+            final reason = 'then killed after ${second?.name}';
+            expect(
+              result,
+              isA<InitializationReady>().having(
+                (r) => r.onboardingDone,
+                'onboardingDone',
+                isTrue,
+              ),
+              reason: reason,
+            );
+            // One key for the life of the database, never replaced.
+            expect(store.writes, keyed ? 0 : 1, reason: reason);
+            if (key != null) expect(store.storedKey, key, reason: reason);
+            final db = opened.last.database!;
+            expect(
+              await db.select(db.datasetStates).get(),
+              hasLength(1),
+              reason: reason,
+            );
+          }
+        });
+      }
     }
   });
 }
