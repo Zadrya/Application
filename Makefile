@@ -15,11 +15,15 @@ COVERAGE_MIN ?= 85
 # Device for integration tests, empty for the only one connected.
 DEVICE ?=
 MERGED_MANIFESTS := build/app/intermediates/merged_manifest
+# Golden images are rendered and compared on Linux x64 only, as in CI's test job:
+# font rasterization differs on macOS. Elsewhere `make test` skips them and
+# `make goldens` runs them in Docker (tool/goldens.sh, CLAUDE.md).
+GOLDEN_HOST := $(if $(and $(filter Linux,$(shell uname -s)),$(filter x86_64,$(shell uname -m))),yes,)
 # Generated code committed to the repository (CLAUDE.md), checked by `make generated`.
 GENERATED := lib/l10n/generated
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated licenses font-pins license-pins test test-scripts test-flutter coverage \
+.PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter coverage \
 	integration-test integration-test-ios permissions orientation build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -31,7 +35,7 @@ setup: ## Install the git hooks in this clone
 
 check: lint licenses test ## Fast checks, run before every commit
 
-ci: check coverage permissions orientation authorship commitlint ## Everything CI runs on every pull request, except the builds
+ci: check coverage goldens permissions orientation authorship commitlint ## Everything CI runs on every pull request, except the builds
 
 lint: format-check analyze dependencies l10n generated ## Lint Dart, the dependency allowlist, translations, generated code, workflows, YAML, Markdown and shell scripts
 	actionlint
@@ -73,8 +77,14 @@ test-scripts: pub-get ## Test the git hooks and the check scripts (needs the pub
 	scripts/test-hooks-isolation.sh
 	DART="$(DART)" tool/test-tools.sh
 
-test-flutter: pub-get ## Run the unit and widget tests, with coverage
-	$(FLUTTER) test --coverage
+test-flutter: pub-get ## Run the unit and widget tests, with coverage (and the golden tests on Linux x64)
+	$(FLUTTER) test --coverage $(if $(GOLDEN_HOST),,--exclude-tags golden)
+
+goldens: ## Run the golden tests on Linux x64 (in Docker elsewhere)
+	FLUTTER="$(FLUTTER)" tool/goldens.sh
+
+goldens-update: ## Render the golden images again on Linux x64 (in Docker elsewhere)
+	FLUTTER="$(FLUTTER)" tool/goldens.sh --update
 
 license-pins: pub-get ## Check the license exceptions against tool/license-exceptions.lock (needs the pub cache)
 	tool/check-license-pins.sh

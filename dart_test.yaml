@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Golden tests are tagged so `make goldens` can run them alone (on Linux, see
+# CLAUDE.md).
+tags:
+  golden:
