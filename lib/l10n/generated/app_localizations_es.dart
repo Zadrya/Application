@@ -52,4 +52,79 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get placeholderMessage =>
       'Esta sección llegará en una versión posterior.';
+
+  @override
+  String get welcomeTitle => 'Te damos la bienvenida a Zadrya';
+
+  @override
+  String get welcomeIntro =>
+      'Un diario privado para la reducción de riesgos. Todo lo que registres se queda en este dispositivo, cifrado.';
+
+  @override
+  String get harmReductionNoticeTitle => 'No es consejo médico';
+
+  @override
+  String get harmReductionNoticeBody =>
+      'Zadrya ofrece información de reducción de riesgos. No sustituye a un médico ni a los servicios de emergencia, y no fomenta el consumo de drogas. En una emergencia, llama al número de emergencias de tu zona.';
+
+  @override
+  String get ageConfirmation => 'Tengo 18 años o más';
+
+  @override
+  String get ageRequirement => 'Zadrya es solo para personas adultas.';
+
+  @override
+  String get welcomeContinue => 'Continuar';
+
+  @override
+  String get setupInProgress => 'Preparando tu diario cifrado…';
+
+  @override
+  String get setupFailedTitle => 'Zadrya no ha podido iniciarse';
+
+  @override
+  String get setupRetry => 'Reintentar';
+
+  @override
+  String get setupFailureKeyStore =>
+      'El almacenamiento seguro del dispositivo no ha respondido, así que Zadrya se ha detenido antes de guardar nada. No se ha guardado nada sin cifrar. Desbloquea el dispositivo y vuelve a intentarlo.';
+
+  @override
+  String get setupFailureKeyMissing =>
+      'Falta la clave de cifrado de tu diario, así que no se puede abrir. Zadrya no ha borrado nada y no sustituirá la clave.';
+
+  @override
+  String get setupFailureBackup =>
+      'Zadrya no ha podido excluir sus datos de las copias de seguridad en la nube, así que se ha detenido antes de guardar nada. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo.';
+
+  @override
+  String get setupFailureDatabaseUnreadable =>
+      'Tu diario no se puede descifrar con la clave de este dispositivo. Zadrya no lo ha modificado ni borrado.';
+
+  @override
+  String get setupFailureDatabaseNewer =>
+      'Tu diario se guardó con una versión más reciente de Zadrya. Actualiza la app para abrirlo. No se ha cambiado nada.';
+
+  @override
+  String get setupFailureDataset =>
+      'Los datos de sustancias que incluye esta versión de Zadrya están dañados. Actualiza o reinstala la app.';
+
+  @override
+  String get setupFailureStorage =>
+      'Zadrya no ha podido leer o escribir sus archivos. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo.';
+
+  @override
+  String get choiceTitle => '¿Cómo quieres empezar?';
+
+  @override
+  String get importFromJournal => 'Importar desde PsychonautWiki Journal';
+
+  @override
+  String get importAvailableLater => 'Disponible en una versión posterior.';
+
+  @override
+  String get startFresh => 'Empezar de cero';
+
+  @override
+  String get startFreshDescription => 'Empieza con un diario vacío.';
 }

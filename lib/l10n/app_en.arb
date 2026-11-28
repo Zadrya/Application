@@ -41,5 +41,93 @@
   "placeholderMessage": "This section is coming in a later version.",
   "@placeholderMessage": {
     "description": "Body of a tab whose features are not built yet."
+  },
+  "welcomeTitle": "Welcome to Zadrya",
+  "@welcomeTitle": {
+    "description": "Heading of the welcome screen shown at first launch."
+  },
+  "welcomeIntro": "A private journal for harm reduction. Everything you log stays on this device, encrypted.",
+  "@welcomeIntro": {
+    "description": "Introduction on the welcome screen."
+  },
+  "harmReductionNoticeTitle": "Not medical advice",
+  "@harmReductionNoticeTitle": {
+    "description": "Heading of the harm reduction notice on the welcome screen."
+  },
+  "harmReductionNoticeBody": "Zadrya gives harm reduction information. It does not replace a doctor or emergency services, and it does not encourage drug use. In an emergency, call your local emergency number.",
+  "@harmReductionNoticeBody": {
+    "description": "Body of the harm reduction notice on the welcome screen."
+  },
+  "ageConfirmation": "I am 18 or older",
+  "@ageConfirmation": {
+    "description": "Label of the checkbox that confirms the user's age on the welcome screen."
+  },
+  "ageRequirement": "Zadrya is only for adults.",
+  "@ageRequirement": {
+    "description": "Explanation under the age checkbox on the welcome screen."
+  },
+  "welcomeContinue": "Continue",
+  "@welcomeContinue": {
+    "description": "Button that leaves the welcome screen; enabled once the age is confirmed."
+  },
+  "setupInProgress": "Preparing your encrypted journal…",
+  "@setupInProgress": {
+    "description": "Shown, with a progress indicator, while the key, the database and the dataset are prepared."
+  },
+  "setupFailedTitle": "Zadrya could not start",
+  "@setupFailedTitle": {
+    "description": "Heading of the screen shown when the first-launch preparation fails."
+  },
+  "setupRetry": "Try again",
+  "@setupRetry": {
+    "description": "Button that runs the failed preparation again."
+  },
+  "setupFailureKeyStore": "Your device's secure storage did not respond, so Zadrya stopped before saving anything. Nothing was stored without encryption. Unlock your device and try again.",
+  "@setupFailureKeyStore": {
+    "description": "Error shown when the Keychain or the Keystore cannot store or read the encryption key."
+  },
+  "setupFailureKeyMissing": "The encryption key of your journal is missing, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.",
+  "@setupFailureKeyMissing": {
+    "description": "Error shown when a journal exists on the device but its encryption key is gone."
+  },
+  "setupFailureBackup": "Zadrya could not keep its data out of cloud backups, so it stopped before saving anything. Check that your device has free space and try again.",
+  "@setupFailureBackup": {
+    "description": "Error shown when the app cannot exclude its data folders from iCloud backups."
+  },
+  "setupFailureDatabaseUnreadable": "Your journal cannot be decrypted with the key on this device. Zadrya has not changed or deleted it.",
+  "@setupFailureDatabaseUnreadable": {
+    "description": "Error shown when the stored key does not open the journal."
+  },
+  "setupFailureDatabaseNewer": "Your journal was saved by a newer version of Zadrya. Update the app to open it. Nothing has been changed.",
+  "@setupFailureDatabaseNewer": {
+    "description": "Error shown when the journal was written by a newer version of the app."
+  },
+  "setupFailureDataset": "The substance data that comes with this version of Zadrya is damaged. Update or reinstall the app.",
+  "@setupFailureDataset": {
+    "description": "Error shown when the dataset bundled with the app does not validate."
+  },
+  "setupFailureStorage": "Zadrya could not read or write its files. Check that your device has free space and try again.",
+  "@setupFailureStorage": {
+    "description": "Error shown when a file or database operation fails."
+  },
+  "choiceTitle": "How do you want to start?",
+  "@choiceTitle": {
+    "description": "Heading of the screen that offers importing data or starting with an empty journal."
+  },
+  "importFromJournal": "Import from PsychonautWiki Journal",
+  "@importFromJournal": {
+    "description": "Button that imports data from the PsychonautWiki Journal app. 'PsychonautWiki Journal' is an app name and is not translated."
+  },
+  "importAvailableLater": "Available in a later version.",
+  "@importAvailableLater": {
+    "description": "Note under the disabled import button."
+  },
+  "startFresh": "Start fresh",
+  "@startFresh": {
+    "description": "Button that starts with an empty journal and opens the app."
+  },
+  "startFreshDescription": "Begin with an empty journal.",
+  "@startFreshDescription": {
+    "description": "Explanation under the Start fresh button."
   }
 }
