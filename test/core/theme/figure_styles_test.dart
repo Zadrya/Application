@@ -77,4 +77,34 @@ void main() {
     expect(fromTheme, same(AppTheme.dark.extension<FigureStyles>()));
     expect(fallback.time.fontFeatures, contains(FigureStyles.tabularFigures));
   });
+
+  group('with the bundled Inter (loaded by flutter_test_config.dart)', () {
+    double width(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      addTearDown(painter.dispose);
+      return painter.width;
+    }
+
+    test('proportional digits differ in width, so the font is Inter', () {
+      final body = AppTheme.dark.textTheme.bodyMedium!;
+
+      expect(width('1111', body), lessThan(width('0000', body)));
+    });
+
+    for (final (name, theme) in [
+      ('dark', AppTheme.dark),
+      ('light', AppTheme.light),
+    ]) {
+      test('every figure style gives every digit the same width ($name)', () {
+        final styles = theme.extension<FigureStyles>()!;
+        for (final style in [styles.doseLarge, styles.dose, styles.time]) {
+          expect(width('1111', style), width('0000', style));
+          expect(width('12:47', style), width('10:00', style));
+        }
+      });
+    }
+  });
 }
