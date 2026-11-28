@@ -179,6 +179,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Cache the Flutter SDK
+        id: flutter-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/zadrya-flutter
@@ -192,14 +193,12 @@ jobs:
       - name: Install Flutter
         run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
       - name: Integration smoke test on the iOS simulator
+        # Two attempts of at most 10 minutes each (tool/ios-integration-test.sh)
+        # plus the simulator resets; a passing run takes about 8 minutes.
+        timeout-minutes: 25
+        env:
+          ATTEMPT_MINUTES: "10"
+          SDK_CACHE_HIT: ${{ steps.flutter-cache.outputs.cache-hit }}
         run: |
-          udid="$(xcrun simctl list devices available --json \
-            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[]
-                     | select(.name | startswith("iPhone"))][0].udid')"
-          if [[ -z "$udid" || "$udid" == null ]]; then
-            echo "error: no available iPhone simulator" >&2
-            exit 1
-          fi
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid"
-          make integration-test DEVICE="$udid"
+          echo "Flutter SDK restored from cache: ${SDK_CACHE_HIT:-no}"
+          make integration-test-ios
