@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -212,6 +213,71 @@ void main() {
         throwsA(isA<DownloadTimeoutException>()),
       );
     });
+
+    test('one timeout covers the request, the redirect and the body', () async {
+      // Each step alone fits in the 200 ms timeout; together they do not.
+      github.routes['$releases/download/$tag/substances.json'] = () async {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        return http.StreamedResponse(
+          const Stream.empty(),
+          302,
+          headers: {'location': '$assets/s'},
+        );
+      };
+      github.routes['$assets/s'] = () async => http.StreamedResponse(
+        Stream.fromFuture(
+          Future.delayed(const Duration(milliseconds: 120), () => [1]),
+        ),
+        200,
+      );
+      await expectLater(
+        client.downloadRelease(tag),
+        throwsA(isA<DownloadTimeoutException>()),
+      );
+    });
+
+    test('never reads the body of a redirect or an error', () async {
+      var cancelled = 0;
+      Stream<List<int>> endless() {
+        late final StreamController<List<int>> body;
+        return (body = StreamController<List<int>>(
+          onListen: () => body.add(List.filled(10, 0)),
+          onCancel: () => cancelled++,
+        )).stream;
+      }
+
+      github.routes['$releases/download/$tag/substances.json'] = () async =>
+          http.StreamedResponse(
+            endless(),
+            302,
+            headers: {'location': '$assets/s'},
+          );
+      github.routes['$assets/s'] = () async =>
+          http.StreamedResponse(endless(), 500);
+      await expectLater(
+        client.downloadRelease(tag),
+        throwsA(isA<DownloadStatusException>()),
+      );
+      expect(cancelled, 2);
+    });
+
+    for (final error in [
+      const SocketException('connection refused'),
+      const HandshakeException('bad certificate'),
+      const TlsException('TLS failure'),
+    ]) {
+      test('reports ${error.runtimeType} as a failed connection', () async {
+        final failing = DatasetDownloadClient(MockClient((_) => throw error));
+        await expectLater(
+          failing.downloadRelease(tag),
+          throwsA(isA<DownloadNetworkException>()),
+        );
+        await expectLater(
+          failing.resolveLatestTag(),
+          throwsA(isA<DownloadNetworkException>()),
+        );
+      });
+    }
 
     test('reports a failed connection', () async {
       final failing = DatasetDownloadClient(
