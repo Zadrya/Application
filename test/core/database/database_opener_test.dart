@@ -164,4 +164,92 @@ void main() {
     );
     expect(await db.select(db.ingestions).get(), isEmpty);
   });
+  group('schema creation is atomic and resumable', () {
+    /// The schema objects of the encrypted file at [path], by name.
+    Map<String, String?> schemaOf(String path, DatabaseKey key) {
+      final raw = openEncryptedSqlite(path, key);
+      try {
+        return {
+          for (final row in raw.select(
+            'SELECT name, sql FROM sqlite_master '
+            "WHERE name NOT LIKE 'sqlite_%'",
+          ))
+            row['name'] as String: row['sql'] as String?,
+        };
+      } finally {
+        raw.close();
+      }
+    }
+
+    int userVersion(String path, DatabaseKey key) {
+      final raw = openEncryptedSqlite(path, key);
+      try {
+        return raw.select('PRAGMA user_version').single.values.single! as int;
+      } finally {
+        raw.close();
+      }
+    }
+
+    /// The schema a fresh database gets, from a file of its own.
+    Future<Map<String, String?>> freshSchema(DatabaseKey key) async {
+      final fresh = File('${dir.path}/fresh.db');
+      final db = await openAppDatabase(
+        file: fresh,
+        keys: managerWith(key),
+        inBackground: false,
+      );
+      await db.close();
+      return schemaOf(fresh.path, key);
+    }
+
+    for (final inBackground in [true, false]) {
+      final where = inBackground ? 'in the background' : 'on this isolate';
+
+      test('completes a schema a crash left half built at version 0, '
+          '$where', () async {
+        final key = DatabaseKey.generate();
+        final fresh = await freshSchema(key);
+        // Two tables and one index, as a crash in the middle of creating the
+        // schema before this fix could leave them.
+        openEncryptedSqlite(file.path, key)
+          ..execute(fresh['experience']!)
+          ..execute(fresh['setting']!)
+          ..execute(fresh['experience_sort_at']!)
+          ..close();
+        expect(userVersion(file.path, key), 0);
+
+        final db = await openAppDatabase(
+          file: file,
+          keys: managerWith(key),
+          inBackground: inBackground,
+        );
+        await db.close();
+
+        expect(schemaOf(file.path, key), fresh);
+        expect(userVersion(file.path, key), AppDatabase.currentSchemaVersion);
+      });
+
+      test('a creation that fails part way leaves nothing behind, '
+          '$where', () async {
+        final key = DatabaseKey.generate();
+        // A table squatting on an index name makes CREATE INDEX fail after
+        // every table was created.
+        openEncryptedSqlite(file.path, key)
+          ..execute('CREATE TABLE experience_sort_at (x INTEGER)')
+          ..close();
+
+        await expectLater(
+          openAppDatabase(
+            file: file,
+            keys: managerWith(key),
+            inBackground: inBackground,
+          ),
+          throwsA(anything),
+        );
+
+        expect(schemaOf(file.path, key).keys, ['experience_sort_at']);
+        expect(userVersion(file.path, key), 0);
+      });
+    }
+  });
 }
