@@ -46,7 +46,7 @@ Future<Directory> downloadedDatasetDirectory() async =>
 
 /// The repository the app uses: the bundled dataset and schemas from the
 /// assets, downloads in Application Support, the production pinned keys
-/// (none yet, so every download is refused) and this app's version.
+/// and this app's version.
 ///
 /// The first-launch initialization (UC-01) calls `loadActive` on it at every
 /// start. Nothing downloads yet: the download client is wired in UC-13.

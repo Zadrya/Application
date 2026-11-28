@@ -132,13 +132,20 @@ void main() {
       );
     });
 
-    test('every release while the production key list is empty', () async {
-      expect(productionPinnedKeys, isEmpty);
+    test('a release not signed by a production key', () async {
+      expect(productionPinnedKeys, isNotEmpty);
       expect(
         verify(
           await signedRelease(signer, minimal()),
           keys: productionPinnedKeys,
         ),
+        rejectedWith<SignatureMismatchException>(),
+      );
+    });
+
+    test('every release when no key is pinned', () async {
+      expect(
+        verify(await signedRelease(signer, minimal()), keys: const []),
         rejectedWith<NoPinnedKeysException>(),
       );
     });

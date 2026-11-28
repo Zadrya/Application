@@ -153,8 +153,7 @@ final class PinnedKey {
 /// [signature] is, mirroring `verify` in Zadrya/Data.
 ///
 /// Throws, in this order of checks:
-/// - [NoPinnedKeysException] when [keys] is empty (the production list is
-///   empty until the owner's public key is pinned: everything is refused);
+/// - [NoPinnedKeysException] when [keys] is empty;
 /// - [TooManyPinnedKeysException] for more than [maxPinnedKeys];
 /// - [SignatureFormatException] when the signature is not 64 bytes, checked
 ///   before the verifier, which throws on another length;
