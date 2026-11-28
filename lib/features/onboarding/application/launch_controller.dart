@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:meta/meta.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/security/database_key_manager.dart';
+import 'package:zadrya/core/security/secure_storage_key_store.dart';
+import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
+import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+
+part 'launch_controller.g.dart';
+
+/// Where the app is between its start and the five tabs (docs/SPEC.md,
+/// UC-01). The router shows the screen of each state (ADR 0013).
+@immutable
+sealed class LaunchState {
+  const new();
+}
+
+/// The start-up check is running, or has not started yet.
+final class LaunchChecking extends LaunchState {
+  /// Creates the state.
+  const new();
+}
+
+/// The welcome screen: age confirmation and the harm reduction notice.
+final class LaunchWelcome extends LaunchState {
+  /// Creates the state.
+  const new();
+}
+
+/// The initialization is running; [step] is the step under way.
+final class LaunchInitializing extends LaunchState {
+  /// Creates the state.
+  const new([this.step]);
+
+  /// The step under way, once the first one started.
+  final InitializationStep? step;
+}
+
+/// The choice between importing and starting fresh.
+final class LaunchChoice extends LaunchState {
+  /// Creates the state.
+  const new();
+}
+
+/// Everything is ready and the onboarding is done: the five tabs.
+final class LaunchReady extends LaunchState {
+  /// Creates the state.
+  const new();
+}
+
+/// The initialization stopped at [step] because of [failure].
+final class LaunchFailed extends LaunchState {
+  /// Creates the state.
+  const new(this.step, this.failure);
+
+  /// Where it stopped.
+  final InitializationStep step;
+
+  /// Why; the screen shows its message and a retry if it can help.
+  final InitializationFailure failure;
+}
+
+/// The operations the initialization runs on: the platform's in the app,
+/// overridden in tests.
+@Riverpod(keepAlive: true)
+InitializationPorts initializationPorts(Ref ref) {
+  final ports = PlatformInitializationPorts(
+    keys: DatabaseKeyManager(SecureStorageKeyStore()),
+    backup: BackupExclusion.forPlatform(),
+  );
+  ref.onDispose(ports.close);
+  return ports;
+}
+
+/// Drives the app from its start to the five tabs.
+///
+/// At start: when no database exists this is a first launch (or an iOS
+/// reinstall) and the welcome screen comes first, before any key is created;
+/// otherwise the whole initialization runs again, as a check, and a completed
+/// onboarding goes straight to the tabs. After the welcome screen the
+/// initialization runs, then the choice screen, whose "Start fresh"
+/// records the onboarding (ADR 0013).
+@Riverpod(keepAlive: true)
+class LaunchController extends _$LaunchController {
+  late InitializationPorts _ports;
+  late FirstLaunchInitializer _machine;
+  bool _welcomeConfirmed = false;
+  bool _busy = false;
+  Future<void> Function()? _retry;
+
+  @override
+  LaunchState build() {
+    _ports = ref.watch(initializationPortsProvider);
+    _machine = FirstLaunchInitializer(_ports);
+    _welcomeConfirmed = false;
+    _busy = false;
+    unawaited(Future.microtask(() => _guard(_start)));
+    return const LaunchChecking();
+  }
+
+  /// The user confirmed their age and read the notice: run the
+  /// initialization.
+  Future<void> confirmWelcome() async {
+    if (state is! LaunchWelcome) return;
+    _welcomeConfirmed = true;
+    await _guard(_initialize);
+  }
+
+  /// "Start fresh": record the onboarding and open the tabs.
+  Future<void> startFresh() async {
+    if (state is! LaunchChoice) return;
+    await _guard(_completeOnboarding);
+  }
+
+  /// Runs the failed operation again, when its failure allows a retry.
+  Future<void> retry() async {
+    final current = state;
+    final again = _retry;
+    if (current is! LaunchFailed || !current.failure.canRetry) return;
+    if (again == null) return;
+    await _guard(again);
+  }
+
+  Future<void> _start() async {
+    final bool exists;
+    try {
+      exists = await _ports.databaseExists();
+    } on InitializationFailure catch (failure) {
+      _fail(InitializationStep.key, failure, _start);
+      return;
+    }
+    if (!exists) {
+      _set(const LaunchWelcome());
+      return;
+    }
+    await _initialize();
+  }
+
+  Future<void> _initialize() async {
+    _set(const LaunchInitializing());
+    final result = await _machine.initialize(
+      onStep: (step) => _set(LaunchInitializing(step)),
+    );
+    switch (result) {
+      case InitializationReady(onboardingDone: true):
+        _set(const LaunchReady());
+      case InitializationReady():
+        _set(_welcomeConfirmed ? const LaunchChoice() : const LaunchWelcome());
+      case InitializationFailed(:final step, :final failure):
+        _fail(step, failure, _initialize);
+    }
+  }
+
+  Future<void> _completeOnboarding() async {
+    final result = await _machine.completeOnboarding();
+    switch (result) {
+      case InitializationReady():
+        _set(const LaunchReady());
+      case InitializationFailed(:final step, :final failure):
+        _fail(step, failure, _completeOnboarding);
+    }
+  }
+
+  /// Runs [action] once at a time, and turns an unexpected error into a
+  /// failure on screen rather than a start-up that never ends.
+  Future<void> _guard(Future<void> Function() action) async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      await action();
+    } on Object catch (error) {
+      final step = switch (state) {
+        LaunchInitializing(:final step?) => step,
+        LaunchChoice() => InitializationStep.onboarding,
+        _ => InitializationStep.key,
+      };
+      _fail(step, StorageFailed('unexpected: $error'), action);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void _fail(
+    InitializationStep step,
+    InitializationFailure failure,
+    Future<void> Function() retry,
+  ) {
+    _retry = retry;
+    _set(LaunchFailed(step, failure));
+  }
+
+  void _set(LaunchState next) {
+    if (ref.mounted) state = next;
+  }
+}
