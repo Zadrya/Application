@@ -118,8 +118,10 @@ expect "permissions: the current allowlist passes" 0 "$dir" "$permissions" debug
 
 manifest "$dir/camera.xml" android.permission.INTERNET android.permission.CAMERA
 expect "permissions: an added Android permission fails" 1 "$dir" "$permissions" camera.xml release.xml Info.plist
+because "android.permission.CAMERA"
 manifest "$dir/release-internet.xml" android.permission.INTERNET
 expect "permissions: a debug-only permission in release fails" 1 "$dir" "$permissions" debug.xml release-internet.xml Info.plist
+because "release Android manifest declares"
 cat >"$dir/multiline.xml" <<'XML'
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission-sdk-23
@@ -128,9 +130,60 @@ cat >"$dir/multiline.xml" <<'XML'
 </manifest>
 XML
 expect "permissions: a multi-line uses-permission-sdk-23 fails" 1 "$dir" "$permissions" debug.xml multiline.xml Info.plist
+because "android.permission.ACCESS_FINE_LOCATION"
 plist "$dir/camera.plist" NSCameraUsageDescription
 expect "permissions: an added Info.plist privacy key fails" 1 "$dir" "$permissions" debug.xml release.xml camera.plist
+because "NSCameraUsageDescription"
 expect "permissions: a missing manifest is an error" 2 "$dir" "$permissions" missing.xml release.xml Info.plist
+
+cat >"$dir/entity.xml" <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.C&#65;MERA" />
+</manifest>
+XML
+expect "permissions: a name written with an XML character reference fails" 1 "$dir" "$permissions" debug.xml entity.xml Info.plist
+because "android.permission.CAMERA"
+cat >"$dir/sdk-m.xml" <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission-sdk-m android:name="android.permission.RECORD_AUDIO" />
+</manifest>
+XML
+expect "permissions: uses-permission-sdk-m fails" 1 "$dir" "$permissions" debug.xml sdk-m.xml Info.plist
+because "android.permission.RECORD_AUDIO"
+cat >"$dir/no-namespace.xml" <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission name="android.permission.READ_CONTACTS" />
+</manifest>
+XML
+expect "permissions: a name without the android namespace fails" 1 "$dir" "$permissions" debug.xml no-namespace.xml Info.plist
+because "android.permission.READ_CONTACTS"
+cat >"$dir/commented.xml" <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- <uses-permission android:name="android.permission.CAMERA" /> -->
+    <uses-permission android:name="io.github.zadrya.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+</manifest>
+XML
+expect "permissions: a commented-out permission does not count" 0 "$dir" "$permissions" debug.xml commented.xml Info.plist
+printf '<manifest><uses-permission android:name="x"></manifest>\n' >"$dir/broken.xml"
+expect "permissions: a manifest that is not well-formed XML is an error" 2 "$dir" "$permissions" debug.xml broken.xml Info.plist
+
+cat >"$dir/entity.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>NSCamera&#85;sageDescription</key><string>why</string>
+</dict></plist>
+PLIST
+expect "permissions: an Info.plist key written with a character reference fails" 1 "$dir" "$permissions" debug.xml release.xml entity.plist
+because "NSCameraUsageDescription"
+python3 -I -c 'import plistlib, sys; plistlib.dump({"NSMicrophoneUsageDescription": "why"}, open(sys.argv[1], "wb"), fmt=plistlib.FMT_BINARY)' "$dir/binary.plist"
+expect "permissions: a binary Info.plist is read" 1 "$dir" "$permissions" debug.xml release.xml binary.plist
+because "NSMicrophoneUsageDescription"
+python3 -I -c 'import plistlib, sys; plistlib.dump({"Nested": [{"NSContactsUsageDescription": "why"}]}, open(sys.argv[1], "wb"))' "$dir/nested.plist"
+expect "permissions: a nested Info.plist privacy key fails" 1 "$dir" "$permissions" debug.xml release.xml nested.plist
+because "NSContactsUsageDescription"
+printf 'not a plist\n' >"$dir/broken.plist"
+expect "permissions: an Info.plist that cannot be parsed is an error" 2 "$dir" "$permissions" debug.xml release.xml broken.plist
+expect "permissions: the app's own Info.plist has no privacy key" 0 "$dir" "$permissions" debug.xml release.xml "$repo_dir/ios/Runner/Info.plist"
 
 # --- check-dependencies.sh ---------------------------------------------------
 #
