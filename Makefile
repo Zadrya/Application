@@ -24,7 +24,7 @@ GENERATED := lib/l10n/generated ':(glob)**/*.g.dart'
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter coverage \
-	integration-test integration-test-ios permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
+	integration-test integration-test-ios test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -119,6 +119,9 @@ integration-test: ## Run the integration tests on a device or emulator (DEVICE=i
 
 integration-test-ios: ## Run the integration tests on an iOS simulator with a watchdog (macOS with Xcode, CI)
 	FLUTTER="$(FLUTTER)" tool/ios-integration-test.sh
+
+test-ios-native: ## Run the XCTest suite in ios/RunnerTests on an iOS simulator, after build-ios-simulator (macOS with Xcode, CI)
+	tool/ios-native-test.sh
 
 build-android-debug: ## Build the Android debug APK
 	$(FLUTTER) build apk --debug

@@ -126,6 +126,10 @@ jobs:
         run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
       - name: Build for the simulator, unsigned
         run: make build-ios-simulator
+      - name: Swift unit tests (RunnerTests) on the simulator
+        # After the simulator build, which generates the debug files the test
+        # target needs, and before the release build, which replaces them.
+        run: make test-ios-native
       - name: Build for release, unsigned
         run: make build-ios-release
 
