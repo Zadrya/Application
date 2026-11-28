@@ -57,6 +57,15 @@ void main() {
     });
   }
 
+  test('the manifest schema refuses date-year-zero, as the pipeline does', () {
+    final manifest =
+        read(File('$fixtures/manifest/valid/release.json'))!
+            as Map<String, Object?>;
+    final found = schemaOf('manifest')
+        .validate({...manifest, 'date': '0000-01-01'});
+    expect(found.map((v) => (v.path, v.keyword)), [(r'$.date', 'format')]);
+  });
+
   group('refuses schemas it cannot apply in full', () {
     Map<String, Object?> schema(Map<String, Object?> rules) => {
       r'$schema': 'https://json-schema.org/draft/2020-12/schema',
@@ -147,6 +156,8 @@ void main() {
       expect(schema.isValid(1.0), isTrue);
       expect(schema.isValid(null), isTrue);
       expect(schema.isValid(1.5), isFalse);
+      expect(schema.isValid(1e300), isTrue, reason: 'a large double');
+      expect(schema.isValid(-0.0), isTrue);
       expect(of({'type': 'boolean'}).isValid(true), isTrue);
       expect(of({'type': 'boolean'}).isValid(0), isFalse);
     });
@@ -221,6 +232,8 @@ void main() {
       expect(schema.isValid('2023-00-01'), isFalse);
       expect(schema.isValid('2023-01-00'), isFalse);
       expect(schema.isValid('2023-1-01'), isFalse);
+      expect(schema.isValid('0001-01-01'), isTrue);
+      expect(schema.isValid('0000-01-01'), isFalse, reason: 'date-year-zero');
       expect(schema.isValid(7), isTrue, reason: 'format applies to strings');
     });
 
