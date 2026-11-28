@@ -192,12 +192,17 @@ jobs:
           restore-keys: pub-${{ runner.os }}-
       - name: Install Flutter
         run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
+      - name: Build the integration test app for the simulator
+        # Built apart, so the watchdog of each test attempt covers only the
+        # incremental build, the install, the launch and the test.
+        timeout-minutes: 15
+        run: make build-ios-integration
       - name: Integration smoke test on the iOS simulator
-        # Two attempts of at most 10 minutes each (tool/ios-integration-test.sh)
-        # plus the simulator resets; a passing run takes about 8 minutes.
-        timeout-minutes: 25
+        # At most two attempts of 6 minutes (tool/ios-integration-test.sh) plus
+        # the simulator resets; a passing attempt takes about 2 minutes here.
+        timeout-minutes: 20
         env:
-          ATTEMPT_MINUTES: "10"
+          ATTEMPT_MINUTES: "6"
           SDK_CACHE_HIT: ${{ steps.flutter-cache.outputs.cache-hit }}
         run: |
           echo "Flutter SDK restored from cache: ${SDK_CACHE_HIT:-no}"
