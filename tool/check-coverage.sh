@@ -46,7 +46,11 @@ fi
 # The first input is the list of gated files, the second is lcov.info.
 # Paths in lcov.info can be absolute: they are made relative to the root.
 # A file is in the domain layer when a `domain` directory holds it, else in data.
+# A file in several SF records counts each line once, covered if any record
+# covers it. Percentages are rounded down, so a failing layer never shows its
+# minimum. File lists are sorted.
 awk -v root="$PWD/" -v domain_minimum="$domain_minimum" -v data_minimum="$data_minimum" '
+  function percent(covered, total) { return int(1000 * covered / total) / 10 }
   FNR == NR {
     gated[$0] = 1
     layer[$0] = ($0 ~ /^lib\/(.*\/)?domain\//) ? "domain" : "data"
@@ -61,17 +65,19 @@ awk -v root="$PWD/" -v domain_minimum="$domain_minimum" -v data_minimum="$data_m
   }
   /^DA:/ && current != "" {
     split(substr($0, 4), fields, ",")
-    found[current]++
-    if (fields[2] > 0) hit[current]++
+    key = current SUBSEP fields[1]
+    if (!(key in lines)) { lines[key] = 1; found[current]++ }
+    if (fields[2] > 0 && !(key in covered_lines)) { covered_lines[key] = 1; hit[current]++ }
   }
   END {
     missing = 0
     for (file in gated) {
       if (!(file in seen)) {
-        print "error: " file " is not loaded by any test" > "/dev/stderr"
+        print "error: " file " is not loaded by any test" | "LC_ALL=C sort >&2"
         missing++
       }
     }
+    close("LC_ALL=C sort >&2")
     if (missing > 0) exit 1
     minimum["domain"] = domain_minimum
     minimum["data"] = data_minimum
@@ -88,14 +94,15 @@ awk -v root="$PWD/" -v domain_minimum="$domain_minimum" -v data_minimum="$data_m
         continue
       }
       printf "coverage: %d of %d lines in %s (%.1f %%), minimum %d %%\n", \
-        covered[name], total[name], name, 100 * covered[name] / total[name], minimum[name]
+        covered[name], total[name], name, percent(covered[name], total[name]), minimum[name]
       if (covered[name] * 100 < minimum[name] * total[name]) {
         print "error: coverage of " name " is below the minimum; files below it:" > "/dev/stderr"
         for (file in found) {
           if (layer[file] == name && hit[file] * 100 < minimum[name] * found[file]) {
-            printf "  %s (%.1f %%)\n", file, 100 * hit[file] / found[file] > "/dev/stderr"
+            printf "  %s (%.1f %%)\n", file, percent(hit[file], found[file]) | "LC_ALL=C sort >&2"
           }
         }
+        close("LC_ALL=C sort >&2")
         status = 1
       }
     }
