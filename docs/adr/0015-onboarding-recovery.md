@@ -64,6 +64,8 @@ Each operation is idempotent, and the machine decides from what the device holds
 | the setting was committed, before the marker removal | marker, database, setting done | key kept: removes the marker and opens the tabs; key lost: discards it (no journal data, the tabs never opened) |
 | the marker was removed | database, setting done, no marker | completed: never deleted |
 
+The table is about the process dying. A power loss can also undo a file operation that was not synced to its directory: a marker write (the database is then kept, as above) or a marker removal, which brings the marker back next to a completed database. That database is still deleted only if its key is missing too, and the Android key write reaches disk within moments of `apply()`, long before the user can get through the welcome and choice screens and complete the onboarding; with the key there, the next start removes the marker again.
+
 The tests run these sequences: the domain crash tests kill a start after every operation, then the next start after every operation again, from a fresh install, an iOS reinstall, an onboarding left halfway, a database whose key was lost with a marker, and a malformed key with no database; a variant also drops a key created in a start that was killed, as a lost `apply()` would. The real-stack crash tests do the same over real files, and check that the side files of a discarded database are gone.
 
 ## Consequences
