@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:meta/meta.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/substances/domain/curve/piecewise_linear.dart';
+
+/// The shortest duration, in minutes, of the come-up and the offset: a
+/// phase of zero minutes would make the curve jump straight up or down.
+const minimumSlopeMinutes = 0.1;
+
+/// The durations, in minutes, that shape the curve of one ingestion taken
+/// at once: flat at zero during [onset], up to its height over [comeup],
+/// flat over [peak], down to zero over [offset]
+/// (docs/adr/0017-curve-model.md).
+@immutable
+final class EffectShape {
+  /// Creates the shape; the come-up and offset last at least
+  /// [minimumSlopeMinutes].
+  const new({
+    required this.onset,
+    required double comeup,
+    required this.peak,
+    required double offset,
+  }) : comeup = comeup < minimumSlopeMinutes ? minimumSlopeMinutes : comeup,
+       offset = offset < minimumSlopeMinutes ? minimumSlopeMinutes : offset;
+
+  /// Minutes before any effect.
+  final double onset;
+
+  /// Minutes from the end of the onset to the peak.
+  final double comeup;
+
+  /// Minutes at the peak.
+  final double peak;
+
+  /// Minutes from the end of the peak to no effect.
+  final double offset;
+
+  /// Minutes from the ingestion to the start of the offset.
+  double get offsetStart => onset + comeup + peak;
+
+  /// Minutes from the ingestion to the end of the effects.
+  double get length => offsetStart + offset;
+
+  /// The curve of a dose taken at minute zero whose peak is one.
+  PiecewiseLinear get unitCurve => PiecewiseLinear(
+    [0, onset, onset + comeup, offsetStart, length],
+    const [0, 0, 1, 1, 0],
+  );
+}
+
+/// The three shapes a route's durations give, or null when they do not
+/// shape a curve.
+@immutable
+final class ShapeSet {
+  /// Creates the set.
+  const new({
+    required this.expected,
+    required this.shortest,
+    required this.longest,
+    required this.isApproximate,
+    this.total,
+    this.afterglow,
+  });
+
+  /// The shape for a dose whose weight is [doseWeight], from 0 (threshold)
+  /// to 1 (heavy): onset and come-up at the middle of their ranges, peak
+  /// and offset at [doseWeight] between their minimum and maximum. Built
+  /// from the onset, come-up, peak and offset when all four are known, or
+  /// else, approximately, from the total and the onset (zero when unknown).
+  /// Null when neither is possible.
+  static ShapeSet? of(PhaseDurations durations, double doseWeight) {
+    final onset = _Range.of(durations.onset);
+    final comeup = _Range.of(durations.comeup);
+    final peak = _Range.of(durations.peak);
+    final offset = _Range.of(durations.offset);
+    final total = _Range.of(durations.total);
+    final afterglow = _Range.of(durations.afterglow)?.max;
+    if (onset != null && comeup != null && peak != null && offset != null) {
+      EffectShape at(double fast, double slow) => EffectShape(
+        onset: onset.at(fast),
+        comeup: comeup.at(fast),
+        peak: peak.at(slow),
+        offset: offset.at(slow),
+      );
+      return ShapeSet(
+        expected: at(0.5, doseWeight),
+        shortest: at(0, 0),
+        longest: at(1, 1),
+        isApproximate: false,
+        total: total?.max,
+        afterglow: afterglow,
+      );
+    }
+    if (total == null) return null;
+    EffectShape at(double fast, double slow) {
+      final start = onset?.at(fast) ?? 0;
+      final rest = total.at(slow) - start;
+      final half = rest > 0 ? rest / 2 : 0.0;
+      return EffectShape(onset: start, comeup: half, peak: 0, offset: half);
+    }
+
+    return ShapeSet(
+      expected: at(0.5, doseWeight),
+      shortest: at(0, 0),
+      longest: at(1, 1),
+      isApproximate: true,
+      total: total.max,
+      afterglow: afterglow,
+    );
+  }
+
+  /// The shape drawn as the curve.
+  final EffectShape expected;
+
+  /// Every phase at its minimum: one edge of the uncertainty shading.
+  final EffectShape shortest;
+
+  /// Every phase at its maximum: the other edge, and the latest end.
+  final EffectShape longest;
+
+  /// Whether the shape comes from the total rather than the four phases.
+  final bool isApproximate;
+
+  /// The longest total in minutes, if known.
+  final double? total;
+
+  /// The longest afterglow in minutes, if known.
+  final double? afterglow;
+}
+
+/// A duration range with both bounds; a missing bound takes the other's
+/// value.
+final class _Range {
+  const new(this.min, this.max);
+
+  static _Range? of(DurationRange? range) {
+    final min = range?.min ?? range?.max;
+    final max = range?.max ?? range?.min;
+    if (min == null || max == null) return null;
+    return _Range(min.toDouble(), max.toDouble());
+  }
+
+  final double min;
+  final double max;
+
+  double at(double weight) => min + (max - min) * weight;
+}
