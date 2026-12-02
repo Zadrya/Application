@@ -15,6 +15,8 @@ The code of this repository is GPL-3.0-or-later. The app also ships data that is
 
 The dataset is derived from PsychonautWiki (text under CC BY-SA 4.0, semantic data under CC BY 4.0, per its [Copyrights](https://psychonautwiki.org/wiki/Copyrights) page) and from `Substances.json` of PsychonautWiki Journal v11.11 by Isaak Hanimann (GPL-3.0-or-later, [repository](https://github.com/isaakhanimann/psychonautwiki-journal-android), commit `73f013752cea2f05558c1ed091cdccd3dfcde62b`). Its `attribution` list repeats these sources, each with the license of that source. The full record, including the open questions about this license, is `DATA_LICENSES.md` in Zadrya/Data.
 
+The intensity curve model (`lib/features/substances/domain/curve/`) is code, not data, but it reuses the timeline algorithm of the same PsychonautWiki Journal v11.11 (GPL-3.0-or-later, same commit), reimplemented in Dart and credited in [`NOTICE`](NOTICE).
+
 ## Dataset schemas: `assets/dataset/schema/`
 
 Copied untouched from `Zadrya/Data` (`schema/`, version 1.0.0), GPL-3.0-or-later like this repository. See [`assets/dataset/README.md`](assets/dataset/README.md).

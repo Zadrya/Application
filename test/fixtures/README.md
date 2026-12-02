@@ -5,7 +5,7 @@ Inputs the tests read from files, one directory per area:
 - `dataset/`: the vendored schema fixtures of Zadrya/Data and the signature vectors (see its README);
 - `onboarding/`: the UC-01 initialization cases;
 - `journal/`: the journal value types;
-- `substances/`: dose classification and mass units.
+- `substances/`: dose classification, mass units and the intensity curve.
 
 ## Reference cases for domain rules
 
