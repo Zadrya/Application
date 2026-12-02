@@ -28,7 +28,7 @@ The model lives in `lib/features/substances/domain/tolerance/` (pure Dart, ADR 0
 ### Decay times
 
 - The estimate uses `min` of each range, the shortest time the wiki gives: tolerance is assumed lost sooner, never kept longer. A longer window would **overstate** tolerance, and that is the lethal direction: someone back from a break who believes they are still tolerant takes their usual dose (opioids: half "3 - 7 days", zero "1 - 2 weeks"). So a returning user is never told to expect more tolerance than the short figure supports.
-- The `max` of the zero time is kept apart: from the shortest to the longest zero time, a **may not have recovered yet** window says that recovery may be incomplete. Its unrecovered share is 0. It is a hint to space ingestions, never a hint about a dose.
+- The `max` of the zero time is kept apart: from the shortest to the longest zero time, a **recovery time uncertain** window (`recoveryTimeUncertain`) marks where the dataset's times disagree. Its unrecovered share is 0: people must assume no tolerance there. It is a hint to space ingestions, never a hint about a dose. The kind is not named "may not have recovered", because read literally that suggests some tolerance remains, the deadly reading for opioids between days 7 and 14.
 - A time is unknown unless both bounds are finite numbers, `min` is positive and `max` is not below `min`.
 - No zero time means no estimate: the result is "no data", never a guessed curve.
 - A shortest half time that is not before the shortest zero time is dropped (2-FA: half "3 - 7 days", zero "1 - 10 days"), and the substance is treated as having only a zero time.
@@ -49,7 +49,7 @@ The `full` text says when tolerance develops, and for most substances (149 of th
 
 ### Several ingestions
 
-The unrecovered share at an instant is the **highest** of all counted ingestions, and the window kind is the least recovered kind active then (recovering, then recovering with an unknown halfway point, then partly recovered, then may not have recovered yet). Neither adds up. For one substance this means a new ingestion restarts the clock, which is what the dataset describes ("back to half after N days" after use). A sum, with or without a cap, would need a dose response and an accumulation rate that the dataset does not have. The cost: tolerance that builds over weeks of repeated use ("develops with prolonged and repeated use") is underestimated, and the screen must say that the estimate ignores it.
+The unrecovered share at an instant is the **highest** of all counted ingestions, and the window kind is the least recovered kind active then (recovering, then recovering with an unknown halfway point, then partly recovered, then recovery time uncertain). Neither adds up. For one substance this means a new ingestion restarts the clock, which is what the dataset describes ("back to half after N days" after use). A sum, with or without a cap, would need a dose response and an accumulation rate that the dataset does not have. The cost: tolerance that builds over weeks of repeated use ("develops with prolonged and repeated use") is underestimated, and the screen must say that the estimate ignores it.
 
 ### Cross-tolerance
 
@@ -76,5 +76,5 @@ Nothing: v11.11 for Android has no tolerance model. Its FAQ answer above (`FAQSc
 
 - Every tolerance screen must call the chart an estimate of recovery, show the dataset's build-up wording next to it, say that it ignores dose and build-up from repeated use, label cross-tolerance as such, and never suggest a higher dose to make up for tolerance. Those are presentation rules for the UC-08 slice.
 - A gap between windows, or an unrecovered share of 0, is shown as "no estimated tolerance", never as "safe" or "no tolerance".
-- The screen must warn that tolerance may be lower than shown, especially for opioids and depressants, and must never suggest a dose. The "may not have recovered yet" window is drawn as a reason to wait, never as remaining tolerance.
+- The screen must warn that tolerance may be lower than shown, especially for opioids and depressants, and must never suggest a dose. The "recovery time uncertain" window is drawn as a reason to wait, never as remaining tolerance, and its copy must tell people to assume no tolerance.
 - If a later dataset adds dose-dependent or cumulative tolerance data, this ADR is superseded and the cases change with the code.
