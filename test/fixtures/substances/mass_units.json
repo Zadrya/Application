@@ -14,6 +14,8 @@
     { "name": "the same unit that is not a mass", "amount": 2, "from": "mL", "to": "mL", "expect": 2, "source": "docs/adr/0016-dose-classification-and-units.md: identical units compare as they are" },
     { "name": "a mass to a volume", "amount": 2, "from": "mg", "to": "mL", "expect": null, "source": "docs/SPEC.md, UC-02 edge cases: unit different from the dataset's (no implicit conversion, only between mass units)" },
     { "name": "a mass to a mass of one compound", "amount": 10, "from": "mg", "to": "mg THC", "expect": null, "source": "docs/SPEC.md, UC-02 edge cases: no implicit conversion, only between mass units" },
+    { "name": "a mass to a dose per body weight", "amount": 10, "from": "mg", "to": "mg/kg of body weight", "expect": null, "source": "docs/SPEC.md, UC-02 edge cases: no implicit conversion, only between mass units" },
+    { "name": "a mass to the dataset unit Mg#", "amount": 10, "from": "mg", "to": "Mg#", "expect": null, "source": "docs/adr/0016-dose-classification-and-units.md: units are compared as written" },
     { "name": "a unit written in capitals", "amount": 10, "from": "MG", "to": "mg", "expect": null, "source": "docs/adr/0016-dose-classification-and-units.md: units are compared as written (Mg is not mg)" },
     { "name": "a unit with spaces around it", "amount": 10, "from": " mg", "to": "mg", "expect": null, "source": "docs/adr/0016-dose-classification-and-units.md: units are compared as written" }
   ]
