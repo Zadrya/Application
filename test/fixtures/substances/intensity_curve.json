@@ -331,6 +331,13 @@
       "source": "docs/adr/0017-curve-model.md: an onset that lasts as long as the total leaves no time for effects, so no curve rather than a spike"
     },
     {
+      "name": "a longest onset as long as the longest total",
+      "roa": { "route": "oral", "duration": { "onset": { "min": 20, "max": 300 }, "total": { "min": 200, "max": 250 } } },
+      "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
+      "expect": { "missing": "incompleteDurationData" },
+      "source": "docs/adr/0017-curve-model.md: an onset that lasts as long as the total leaves no time for effects. Worked: the middle of the onset (160) is below the shortest total (200), but the longest onset (300) passes the longest total (250)"
+    },
+    {
       "name": "no ingestions",
       "ingestions": [],
       "expect": { "error": "ingestions" },
