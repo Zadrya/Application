@@ -15,7 +15,8 @@
       "Synthetic half in words": { "half": { "text": "soon" }, "zero": { "text": "7 days", "min": 10080, "max": 10080 } },
       "Synthetic zero in words": { "half": { "text": "3 days", "min": 4320, "max": 4320 }, "zero": { "text": "a few days" } },
       "Synthetic half only": { "half": { "text": "3 days", "min": 4320, "max": 4320 } },
-      "Synthetic zero of nothing": { "zero": { "text": "0 days", "min": 0, "max": 0 } }
+      "Synthetic zero of nothing": { "zero": { "text": "0 days", "min": 0, "max": 0 } },
+      "Synthetic zero range reversed": { "zero": { "text": "5 - 3 days", "min": 7200, "max": 4320 } }
     },
     "groups": [
       { "id": "psychedelics", "name": "Psychedelics", "members": ["DMT", "LSD", "Psilocybin mushrooms"] },
@@ -253,6 +254,13 @@
       "name": "a zero time of nothing",
       "substance": "Synthetic zero of nothing",
       "ingestions": [],
+      "expect": { "noData": "noTimes" },
+      "source": "docs/adr/0020-tolerance-model.md: a time is unknown unless both bounds are finite numbers, min is positive and max is not below min"
+    },
+    {
+      "name": "a zero range whose max is below its min",
+      "substance": "Synthetic zero range reversed",
+      "ingestions": [{ "substance": "Synthetic zero range reversed", "startAt": "2026-11-01T20:00:00.000Z" }],
       "expect": { "noData": "noTimes" },
       "source": "docs/adr/0020-tolerance-model.md: a time is unknown unless both bounds are finite numbers, min is positive and max is not below min"
     },
