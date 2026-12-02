@@ -76,7 +76,8 @@ ToleranceContribution _contribute(
 }
 
 /// The ingestions that count: not planned, and taken by [consumer] (null is
-/// the user).
+/// the user). Names are compared exactly: the data layer normalizes them when
+/// they are entered (docs/adr/0020-tolerance-model.md).
 Iterable<Ingestion> _counted(
   Iterable<Ingestion> ingestions,
   String? consumer,
