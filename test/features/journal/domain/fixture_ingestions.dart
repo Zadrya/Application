@@ -12,12 +12,18 @@ Map<String, Object?> journalFixture(String name) =>
         as Map<String, Object?>;
 
 /// The UUIDv7 a short fixture identifier stands for: `e<n>` an experience,
-/// `i<n>` an ingestion, `c<n>` a custom unit.
-String uuid(String short) => switch (short[0]) {
-  'e' => '019ad2a0-0000-7000-8000-0000000000e${short.substring(1)}',
-  'c' => '019ad2a0-0000-7000-8000-0000000000c${short.substring(1)}',
-  _ => '019ad2a0-0000-7000-8000-00000000000${short.substring(1)}',
-};
+/// `i<n>` an ingestion, `c<n>` a custom unit, with one digit for n.
+String uuid(String short) {
+  assert(
+    RegExp(r'^[eic][0-9]$').hasMatch(short),
+    'not a short fixture identifier: $short',
+  );
+  return switch (short[0]) {
+    'e' => '019ad2a0-0000-7000-8000-0000000000e${short.substring(1)}',
+    'c' => '019ad2a0-0000-7000-8000-0000000000c${short.substring(1)}',
+    _ => '019ad2a0-0000-7000-8000-00000000000${short.substring(1)}',
+  };
+}
 
 /// An ingestion from a fixture entry, its missing fields from [defaults].
 Ingestion ingestionFrom(
