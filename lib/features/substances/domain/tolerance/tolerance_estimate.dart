@@ -37,17 +37,21 @@ final class NoToleranceData extends ToleranceEstimate {
   int get hashCode => reason.hashCode;
 }
 
-/// The kind of a tolerance window, from the highest to the lowest.
+/// The kind of a recovery window, from the least to the most recovered.
+///
+/// The kinds describe recovery from whatever tolerance an ingestion built,
+/// never how much was built: one dose of a substance whose tolerance needs
+/// repeated use may build little or none (docs/adr/0020-tolerance-model.md).
 enum ToleranceWindowKind {
-  /// Not yet back to half tolerance.
-  full,
+  /// Not yet halfway recovered.
+  recovering,
 
-  /// Not yet back to zero, and the dataset does not say when half is
+  /// Not yet fully recovered, and the dataset does not say when halfway is
   /// reached.
-  fullOrHalf,
+  recoveringHalfUnknown,
 
-  /// Back to half, not yet to zero.
-  half,
+  /// Halfway recovered, not yet fully.
+  partlyRecovered,
 }
 
 /// A span of time with one window kind, from [start] (included) to [end]
@@ -57,7 +61,7 @@ final class ToleranceWindow {
   /// Creates a window.
   const new(this.kind, this.start, this.end);
 
-  /// The kind of tolerance in the window.
+  /// The kind of recovery in the window.
   final ToleranceWindowKind kind;
 
   /// When the window starts, in UTC.
@@ -92,6 +96,7 @@ final class ToleranceContribution {
     required this.recoveryFrom,
     required this.halfAt,
     required this.zeroAt,
+    this.buildUp,
   });
 
   /// The ingestion.
@@ -101,21 +106,28 @@ final class ToleranceContribution {
   /// groups.
   final bool isCross;
 
-  /// When tolerance starts: the start of the ingestion.
+  /// When the window starts: the start of the ingestion.
   final DateTime start;
 
   /// When recovery starts: the end of the ingestion.
   final DateTime recoveryFrom;
 
-  /// When tolerance is back to half, null when the dataset does not say.
+  /// When it is estimated halfway recovered, null when the dataset does not
+  /// say.
   final DateTime? halfAt;
 
-  /// When tolerance is back to zero.
+  /// When it is estimated fully recovered.
   final DateTime zeroAt;
 
-  /// The estimated level at [instant], from 0 (none) to 1 (full): straight
-  /// lines through 1 at [recoveryFrom], 0.5 at [halfAt] and 0 at [zeroAt].
-  double levelAt(DateTime instant) {
+  /// The dataset's wording of when tolerance to the ingested substance
+  /// develops (its `full` text), shown as is; null when it has none.
+  final String? buildUp;
+
+  /// The share of whatever tolerance this ingestion built that is not yet
+  /// recovered at [instant], from 1 to 0: straight lines through 1 at
+  /// [recoveryFrom], 0.5 at [halfAt] and 0 at [zeroAt]. It does not say how
+  /// much tolerance was built.
+  double unrecoveredAt(DateTime instant) {
     if (instant.isBefore(start) || !instant.isBefore(zeroAt)) return 0;
     if (!instant.isAfter(recoveryFrom)) return 1;
     final half = halfAt;
@@ -126,14 +138,15 @@ final class ToleranceContribution {
     return 0.5 - 0.5 * _fraction(half, instant, zeroAt);
   }
 
-  /// The window kind at [instant], null when there is no tolerance.
+  /// The window kind at [instant], null when there is no estimated
+  /// tolerance left.
   ToleranceWindowKind? kindAt(DateTime instant) {
     if (instant.isBefore(start) || !instant.isBefore(zeroAt)) return null;
     final half = halfAt;
-    if (half == null) return ToleranceWindowKind.fullOrHalf;
+    if (half == null) return ToleranceWindowKind.recoveringHalfUnknown;
     return instant.isBefore(half)
-        ? ToleranceWindowKind.full
-        : ToleranceWindowKind.half;
+        ? ToleranceWindowKind.recovering
+        : ToleranceWindowKind.partlyRecovered;
   }
 
   static double _fraction(DateTime from, DateTime instant, DateTime to) =>
@@ -141,14 +154,15 @@ final class ToleranceContribution {
       to.difference(from).inMicroseconds;
 }
 
-/// An estimated tolerance timeline. Each query can leave out the cross
-/// contributions, so the chart can draw them apart.
+/// An estimated tolerance recovery timeline. Each query can leave out the
+/// cross contributions, so the chart can draw them apart.
 @immutable
 final class ToleranceTimeline extends ToleranceEstimate {
   /// Creates a timeline.
   new({
     required List<ToleranceContribution> contributions,
     required List<Ingestion> uncounted,
+    this.buildUp,
   }) : contributions = List.unmodifiable(contributions),
        uncounted = List.unmodifiable(uncounted);
 
@@ -158,21 +172,27 @@ final class ToleranceTimeline extends ToleranceEstimate {
   /// Ingestions of group members the dataset has no usable times for.
   final List<Ingestion> uncounted;
 
+  /// The dataset's wording of when tolerance to the asked substance develops
+  /// (its `full` text); null for a group or when it has none.
+  final String? buildUp;
+
   Iterable<ToleranceContribution> _counted({required bool includeCross}) =>
       includeCross ? contributions : contributions.where((c) => !c.isCross);
 
-  /// The highest level of all contributions at [instant].
-  double levelAt(DateTime instant, {bool includeCross = true}) {
+  /// The highest unrecovered share of all contributions at [instant]; 0 is
+  /// "no estimated tolerance", never "safe".
+  double unrecoveredAt(DateTime instant, {bool includeCross = true}) {
     var level = 0.0;
     for (final c in _counted(includeCross: includeCross)) {
-      final value = c.levelAt(instant);
+      final value = c.unrecoveredAt(instant);
       if (value > level) level = value;
     }
     return level;
   }
 
-  /// The windows, each with the highest kind active in it, merged when they
-  /// touch and have the same kind; the gaps are zero tolerance.
+  /// The windows, each with the least recovered kind active in it, merged
+  /// when they touch and have the same kind; a gap is "no estimated
+  /// tolerance", never "safe".
   List<ToleranceWindow> windows({bool includeCross = true}) {
     final counted = _counted(includeCross: includeCross).toList();
     final bounds = <DateTime>{
