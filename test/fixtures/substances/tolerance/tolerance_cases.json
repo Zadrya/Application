@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the tolerance model (lib/features/substances/domain/tolerance/; docs/adr/0020-tolerance-model.md). 'catalog' is the input catalog: 'tolerances' maps a canonical name to its dataset tolerance (times in minutes, null for none), copied from assets/dataset/substances.json unless the name says it is synthetic, and 'groups' is an excerpt of its crossToleranceGroups. Each case asks for one 'substance' or one 'group', for 'consumer' (null is me), over 'ingestions' (startAt, optional endAt, dose, isPlanned and consumerName; the dose is 100 mg unless given). 'expect' is either 'noData' with the reason, or a timeline: 'contributions' (how many ingestions count), 'uncounted' (indexes into 'ingestions'), 'windows' as [kind, start, end] with cross contributions, 'directWindows' without them, and 'levels' and 'directLevels' as [instant, level], with a tolerance of 1e-9. Worked examples: an ingestion at T0 = 2026-11-01T20:00Z of a substance with half time H and zero time Z gives full [T0, T0+H), half [T0+H, T0+Z), and a level 1 - 0.5 * t / H before H, then 0.5 - 0.5 * (t - H) / (Z - H) before Z, then 0; with only Z, one fullOrHalf window [T0, T0+Z) and a level 1 - t / Z. Several contributions take the highest level and the highest kind (full, fullOrHalf, half).",
+  "$comment": "Reference cases of the tolerance model (lib/features/substances/domain/tolerance/; docs/adr/0020-tolerance-model.md). 'catalog' is the input catalog: 'tolerances' maps a canonical name to its dataset tolerance (times in minutes, null for none), copied from assets/dataset/substances.json unless the name says it is synthetic, and 'groups' is an excerpt of its crossToleranceGroups. Each case asks for one 'substance' or one 'group', for 'consumer' (null is me), over 'ingestions' (startAt, optional endAt, dose, isPlanned and consumerName; the dose is 100 mg unless given). 'expect' is either 'noData' with the reason, or a timeline: 'contributions' (how many ingestions count), 'uncounted' (indexes into 'ingestions'), 'windows' as [kind, start, end] with cross contributions, 'directWindows' without them, 'unrecovered' and 'directUnrecovered' as [instant, unrecovered share] with a tolerance of 1e-9, 'buildUp' (the asked substance's dataset 'full' wording) and 'contributionBuildUps' (the same wording of each counted ingestion's substance). Worked examples: an ingestion at T0 = 2026-11-01T20:00Z of a substance with half time H and zero time Z gives recovering [T0, T0+H), partlyRecovered [T0+H, T0+Z), and an unrecovered share 1 - 0.5 * t / H before H, then 0.5 - 0.5 * (t - H) / (Z - H) before Z, then 0; with only Z, one recoveringHalfUnknown window [T0, T0+Z) and a share 1 - t / Z. Several contributions take the highest share and the least recovered kind (recovering, recoveringHalfUnknown, partlyRecovered).",
   "catalog": {
     "tolerances": {
       "Psilocybin mushrooms": { "full": "almost immediately after ingestion", "half": { "text": "3 days", "min": 4320, "max": 4320 }, "zero": { "text": "7 days", "min": 10080, "max": 10080 } },
@@ -31,10 +31,22 @@
       "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z" }],
       "expect": {
         "contributions": 1,
-        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
-        "levels": [["2026-11-01T19:59:59.999Z", 0], ["2026-11-01T20:00:00.000Z", 1], ["2026-11-03T08:00:00.000Z", 0.75], ["2026-11-04T20:00:00.000Z", 0.5], ["2026-11-06T20:00:00.000Z", 0.25], ["2026-11-08T20:00:00.000Z", 0], ["2026-11-09T20:00:00.000Z", 0]]
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["partlyRecovered", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
+        "unrecovered": [["2026-11-01T19:59:59.999Z", 0], ["2026-11-01T20:00:00.000Z", 1], ["2026-11-03T08:00:00.000Z", 0.75], ["2026-11-04T20:00:00.000Z", 0.5], ["2026-11-06T20:00:00.000Z", 0.25], ["2026-11-08T20:00:00.000Z", 0], ["2026-11-09T20:00:00.000Z", 0]]
       },
       "source": "assets/dataset/substances.json, Psilocybin mushrooms: half \"3 days\", zero \"7 days\"; docs/adr/0020-tolerance-model.md: one ingestion"
+    },
+    {
+      "name": "one dose of a substance whose tolerance needs repeated use",
+      "substance": "Cannabis",
+      "ingestions": [{ "substance": "Cannabis", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": {
+        "contributions": 1,
+        "buildUp": "develops with prolonged and repeated use",
+        "contributionBuildUps": ["develops with prolonged and repeated use"],
+        "unrecovered": [["2026-11-01T20:00:00.000Z", 1]]
+      },
+      "source": "assets/dataset/substances.json, Cannabis: full \"develops with prolonged and repeated use\"; docs/adr/0020-tolerance-model.md: a single dose still opens a recovery window, an overestimate the screen offsets with the dataset wording"
     },
     {
       "name": "time ranges use their longest bound",
@@ -42,8 +54,8 @@
       "ingestions": [{ "substance": "Cannabis", "startAt": "2026-11-01T20:00:00.000Z" }],
       "expect": {
         "contributions": 1,
-        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-15T20:00:00.000Z"], ["half", "2026-11-15T20:00:00.000Z", "2026-11-22T20:00:00.000Z"]],
-        "levels": [["2026-11-08T20:00:00.000Z", 0.75], ["2026-11-15T20:00:00.000Z", 0.5]]
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-15T20:00:00.000Z"], ["partlyRecovered", "2026-11-15T20:00:00.000Z", "2026-11-22T20:00:00.000Z"]],
+        "unrecovered": [["2026-11-08T20:00:00.000Z", 0.75], ["2026-11-15T20:00:00.000Z", 0.5]]
       },
       "source": "assets/dataset/substances.json, Cannabis: half \"1 - 2 weeks\", zero \"2 - 3 weeks\"; docs/adr/0020-tolerance-model.md: the model uses max of each range"
     },
@@ -53,10 +65,10 @@
       "ingestions": [{ "substance": "LSD", "startAt": "2026-11-01T20:00:00.000Z" }],
       "expect": {
         "contributions": 1,
-        "windows": [["fullOrHalf", "2026-11-01T20:00:00.000Z", "2026-11-06T20:00:00.000Z"]],
-        "levels": [["2026-11-04T08:00:00.000Z", 0.5], ["2026-11-06T20:00:00.000Z", 0]]
+        "windows": [["recoveringHalfUnknown", "2026-11-01T20:00:00.000Z", "2026-11-06T20:00:00.000Z"]],
+        "unrecovered": [["2026-11-04T08:00:00.000Z", 0.5], ["2026-11-06T20:00:00.000Z", 0]]
       },
-      "source": "assets/dataset/substances.json, LSD: zero \"5 days\", no half; docs/adr/0020-tolerance-model.md: one full or half window"
+      "source": "assets/dataset/substances.json, LSD: zero \"5 days\", no half; docs/adr/0020-tolerance-model.md: one recovering window with an unknown halfway point"
     },
     {
       "name": "a second ingestion restarts the clock",
@@ -67,8 +79,8 @@
       ],
       "expect": {
         "contributions": 2,
-        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-06T20:00:00.000Z"], ["half", "2026-11-06T20:00:00.000Z", "2026-11-10T20:00:00.000Z"]],
-        "levels": [["2026-11-03T20:00:00.000Z", 1], ["2026-11-04T20:00:00.000Z", 0.8333333333333334]]
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-06T20:00:00.000Z"], ["partlyRecovered", "2026-11-06T20:00:00.000Z", "2026-11-10T20:00:00.000Z"]],
+        "unrecovered": [["2026-11-03T20:00:00.000Z", 1], ["2026-11-04T20:00:00.000Z", 0.8333333333333334]]
       },
       "source": "docs/adr/0020-tolerance-model.md: the highest level of all counted ingestions, never a sum (at 11-04T20 the first gives 0.5, the second 1 - 0.5 / 3)"
     },
@@ -82,10 +94,10 @@
       "expect": {
         "contributions": 2,
         "windows": [
-          ["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"],
-          ["full", "2026-11-11T20:00:00.000Z", "2026-11-14T20:00:00.000Z"], ["half", "2026-11-14T20:00:00.000Z", "2026-11-18T20:00:00.000Z"]
+          ["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["partlyRecovered", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"],
+          ["recovering", "2026-11-11T20:00:00.000Z", "2026-11-14T20:00:00.000Z"], ["partlyRecovered", "2026-11-14T20:00:00.000Z", "2026-11-18T20:00:00.000Z"]
         ],
-        "levels": [["2026-11-10T20:00:00.000Z", 0]]
+        "unrecovered": [["2026-11-10T20:00:00.000Z", 0]]
       },
       "source": "docs/adr/0020-tolerance-model.md: the gaps are zero tolerance"
     },
@@ -95,7 +107,7 @@
       "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "dose": null }],
       "expect": {
         "contributions": 1,
-        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]]
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["partlyRecovered", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]]
       },
       "source": "docs/adr/0020-tolerance-model.md: an unknown dose, or a dose of zero, counts like any other"
     },
@@ -103,14 +115,14 @@
       "name": "a dose of zero counts",
       "substance": "Psilocybin mushrooms",
       "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "dose": 0 }],
-      "expect": { "contributions": 1, "levels": [["2026-11-01T20:00:00.000Z", 1]] },
+      "expect": { "contributions": 1, "unrecovered": [["2026-11-01T20:00:00.000Z", 1]] },
       "source": "docs/adr/0020-tolerance-model.md: an unknown dose, or a dose of zero, counts like any other"
     },
     {
       "name": "a planned ingestion does not count",
       "substance": "Psilocybin mushrooms",
       "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "isPlanned": true }],
-      "expect": { "contributions": 0, "windows": [], "levels": [["2026-11-01T20:00:00.000Z", 0]] },
+      "expect": { "contributions": 0, "windows": [], "unrecovered": [["2026-11-01T20:00:00.000Z", 0]] },
       "source": "docs/adr/0020-tolerance-model.md: planned ingestions (UC-04) never count"
     },
     {
@@ -119,8 +131,8 @@
       "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "endAt": "2026-11-01T22:00:00.000Z" }],
       "expect": {
         "contributions": 1,
-        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T22:00:00.000Z"], ["half", "2026-11-04T22:00:00.000Z", "2026-11-08T22:00:00.000Z"]],
-        "levels": [["2026-11-01T21:00:00.000Z", 1], ["2026-11-04T22:00:00.000Z", 0.5]]
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T22:00:00.000Z"], ["partlyRecovered", "2026-11-04T22:00:00.000Z", "2026-11-08T22:00:00.000Z"]],
+        "unrecovered": [["2026-11-01T21:00:00.000Z", 1], ["2026-11-04T22:00:00.000Z", 0.5]]
       },
       "source": "docs/adr/0020-tolerance-model.md: an ingestion starts at startAt and its times count from its end"
     },
@@ -141,7 +153,7 @@
       ],
       "expect": {
         "contributions": 1,
-        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]]
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["partlyRecovered", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]]
       },
       "source": "docs/SPEC.md, Stats: consumer filter; docs/adr/0020-tolerance-model.md: only that consumer's ingestions count"
     },
@@ -170,14 +182,14 @@
       "name": "a half time not before the zero time is dropped",
       "substance": "Synthetic half after zero",
       "ingestions": [{ "substance": "Synthetic half after zero", "startAt": "2026-11-01T20:00:00.000Z" }],
-      "expect": { "contributions": 1, "windows": [["fullOrHalf", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"]] },
+      "expect": { "contributions": 1, "windows": [["recoveringHalfUnknown", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"]] },
       "source": "docs/adr/0020-tolerance-model.md: a half time that is not before the zero time is dropped"
     },
     {
       "name": "a half time in words only",
       "substance": "Synthetic half in words",
       "ingestions": [{ "substance": "Synthetic half in words", "startAt": "2026-11-01T20:00:00.000Z" }],
-      "expect": { "contributions": 1, "windows": [["fullOrHalf", "2026-11-01T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]] },
+      "expect": { "contributions": 1, "windows": [["recoveringHalfUnknown", "2026-11-01T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]] },
       "source": "docs/adr/0020-tolerance-model.md: a time without numbers is unknown"
     },
     {
@@ -207,10 +219,10 @@
       "ingestions": [{ "substance": "LSD", "startAt": "2026-11-01T20:00:00.000Z" }],
       "expect": {
         "contributions": 1,
-        "windows": [["fullOrHalf", "2026-11-01T20:00:00.000Z", "2026-11-06T20:00:00.000Z"]],
+        "windows": [["recoveringHalfUnknown", "2026-11-01T20:00:00.000Z", "2026-11-06T20:00:00.000Z"]],
         "directWindows": [],
-        "levels": [["2026-11-01T20:00:00.000Z", 1]],
-        "directLevels": [["2026-11-01T20:00:00.000Z", 0]]
+        "unrecovered": [["2026-11-01T20:00:00.000Z", 1]],
+        "directUnrecovered": [["2026-11-01T20:00:00.000Z", 0]]
       },
       "source": "docs/SPEC.md, Tolerance: per cross-tolerance class; docs/adr/0020-tolerance-model.md: cross contributions with the ingested substance's own times"
     },
@@ -223,10 +235,10 @@
       ],
       "expect": {
         "contributions": 2,
-        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["fullOrHalf", "2026-11-04T20:00:00.000Z", "2026-11-09T20:00:00.000Z"]],
-        "directWindows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
-        "levels": [["2026-11-05T20:00:00.000Z", 0.8]],
-        "directLevels": [["2026-11-05T20:00:00.000Z", 0.375]]
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["recoveringHalfUnknown", "2026-11-04T20:00:00.000Z", "2026-11-09T20:00:00.000Z"]],
+        "directWindows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["partlyRecovered", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
+        "unrecovered": [["2026-11-05T20:00:00.000Z", 0.8]],
+        "directUnrecovered": [["2026-11-05T20:00:00.000Z", 0.375]]
       },
       "source": "docs/adr/0020-tolerance-model.md: cross contributions stay marked (at 11-05T20 psilocybin gives 0.5 - 0.5 / 4, LSD 1 - 1 / 5)"
     },
@@ -250,7 +262,7 @@
       "ingestions": [{ "substance": "2-FA", "startAt": "2026-11-01T20:00:00.000Z" }],
       "expect": {
         "contributions": 1,
-        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-08T20:00:00.000Z"], ["half", "2026-11-08T20:00:00.000Z", "2026-11-11T20:00:00.000Z"]],
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-08T20:00:00.000Z"], ["partlyRecovered", "2026-11-08T20:00:00.000Z", "2026-11-11T20:00:00.000Z"]],
         "directWindows": []
       },
       "source": "assets/dataset/substances.json, 2-FA: half \"3 - 7 days\", zero \"1 - 10 days\", groups dopaminergic and stimulants; docs/adr/0020-tolerance-model.md: once even if it shares several groups"
@@ -274,9 +286,11 @@
       "expect": {
         "contributions": 2,
         "uncounted": [2],
-        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["fullOrHalf", "2026-11-04T20:00:00.000Z", "2026-11-07T20:00:00.000Z"], ["half", "2026-11-07T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
-        "directWindows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["fullOrHalf", "2026-11-04T20:00:00.000Z", "2026-11-07T20:00:00.000Z"], ["half", "2026-11-07T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
-        "levels": [["2026-11-04T20:00:00.000Z", 0.6]]
+        "buildUp": null,
+        "contributionBuildUps": ["almost immediately after ingestion", "almost immediately after ingestion"],
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["recoveringHalfUnknown", "2026-11-04T20:00:00.000Z", "2026-11-07T20:00:00.000Z"], ["partlyRecovered", "2026-11-07T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
+        "directWindows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["recoveringHalfUnknown", "2026-11-04T20:00:00.000Z", "2026-11-07T20:00:00.000Z"], ["partlyRecovered", "2026-11-07T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
+        "unrecovered": [["2026-11-04T20:00:00.000Z", 0.6]]
       },
       "source": "docs/SPEC.md, Tolerance: per cross-tolerance class; docs/adr/0020-tolerance-model.md: a group's estimate counts every member (at 11-04T20 psilocybin gives 0.5, LSD 1 - 2 / 5)"
     },

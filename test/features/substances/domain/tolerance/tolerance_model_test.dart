@@ -59,17 +59,17 @@ List<ToleranceWindow> windowsFrom(Object? json) => [
     },
 ];
 
-void expectLevels(
+void expectUnrecovered(
   ToleranceTimeline timeline,
   Object? json, {
   required bool includeCross,
 }) {
   for (final raw in json as List<Object?>? ?? const []) {
-    final [at, level] = raw! as List<Object?>;
+    final [at, share] = raw! as List<Object?>;
     expect(
-      timeline.levelAt(instant(at), includeCross: includeCross),
-      closeTo((level! as num).toDouble(), 1e-9),
-      reason: 'level at $at',
+      timeline.unrecoveredAt(instant(at), includeCross: includeCross),
+      closeTo((share! as num).toDouble(), 1e-9),
+      reason: 'unrecovered share at $at',
     );
   }
 }
@@ -124,8 +124,24 @@ void main() {
             windowsFrom(expected['directWindows']),
           );
         }
-        expectLevels(timeline, expected['levels'], includeCross: true);
-        expectLevels(timeline, expected['directLevels'], includeCross: false);
+        if (expected.containsKey('buildUp')) {
+          expect(timeline.buildUp, expected['buildUp']);
+        }
+        if (expected.containsKey('contributionBuildUps')) {
+          expect([
+            for (final c in timeline.contributions) c.buildUp,
+          ], expected['contributionBuildUps']);
+        }
+        expectUnrecovered(
+          timeline,
+          expected['unrecovered'],
+          includeCross: true,
+        );
+        expectUnrecovered(
+          timeline,
+          expected['directUnrecovered'],
+          includeCross: false,
+        );
       });
     }
   });
@@ -150,12 +166,12 @@ void main() {
       ) as ToleranceTimeline;
       expect(estimate.windows(), [
         ToleranceWindow(
-          ToleranceWindowKind.full,
+          ToleranceWindowKind.recovering,
           start,
           start.add(const Duration(days: 3)),
         ),
         ToleranceWindow(
-          ToleranceWindowKind.half,
+          ToleranceWindowKind.partlyRecovered,
           start.add(const Duration(days: 3)),
           start.add(const Duration(days: 7)),
         ),
@@ -187,13 +203,20 @@ void main() {
     test('compare by value', () {
       const noData = NoToleranceData(NoToleranceDataReason.noTimes);
       expect(noData.hashCode, NoToleranceDataReason.noTimes.hashCode);
-      final window = ToleranceWindow(ToleranceWindowKind.half, at, at);
-      expect(window, ToleranceWindow(ToleranceWindowKind.half, at, at));
+      final window = ToleranceWindow(
+        ToleranceWindowKind.partlyRecovered,
+        at,
+        at,
+      );
+      expect(
+        window,
+        ToleranceWindow(ToleranceWindowKind.partlyRecovered, at, at),
+      );
       expect(
         window.hashCode,
-        ToleranceWindow(ToleranceWindowKind.half, at, at).hashCode,
+        ToleranceWindow(ToleranceWindowKind.partlyRecovered, at, at).hashCode,
       );
-      expect(window.toString(), contains('half'));
+      expect(window.toString(), contains('partlyRecovered'));
     });
 
     test('a timeline cannot be changed', () {

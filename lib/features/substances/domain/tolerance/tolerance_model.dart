@@ -48,6 +48,7 @@ _Decay? _decayOf(ToleranceCatalog catalog, String substance) {
 }
 
 ToleranceContribution _contribute(
+  ToleranceCatalog catalog,
   Ingestion ingestion,
   _Decay decay, {
   required bool isCross,
@@ -60,6 +61,7 @@ ToleranceContribution _contribute(
     recoveryFrom: end,
     halfAt: decay.half == null ? null : end.add(decay.half!),
     zeroAt: end.add(decay.zero),
+    buildUp: catalog._tolerances[ingestion.substanceRef]?.full,
   );
 }
 
@@ -77,6 +79,7 @@ ToleranceTimeline _timeline(
   Iterable<Ingestion> ingestions,
   Set<String> members, {
   required bool Function(String substance) isCross,
+  String? buildUp,
 }) {
   final contributions = <ToleranceContribution>[];
   final uncounted = <Ingestion>[];
@@ -88,12 +91,16 @@ ToleranceTimeline _timeline(
       uncounted.add(ingestion);
     } else {
       contributions.add(
-        _contribute(ingestion, decay, isCross: isCross(substance)),
+        _contribute(catalog, ingestion, decay, isCross: isCross(substance)),
       );
     }
   }
   contributions.sort((a, b) => a.start.compareTo(b.start));
-  return ToleranceTimeline(contributions: contributions, uncounted: uncounted);
+  return ToleranceTimeline(
+    contributions: contributions,
+    uncounted: uncounted,
+    buildUp: buildUp,
+  );
 }
 
 /// The estimated tolerance of [substance] (a canonical name or a custom
@@ -122,6 +129,7 @@ ToleranceEstimate estimateSubstanceTolerance(
     _counted(ingestions, consumer),
     members,
     isCross: (name) => name != substance,
+    buildUp: catalog._tolerances[substance]?.full,
   );
 }
 
