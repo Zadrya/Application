@@ -36,6 +36,10 @@ enum UnclassifiedReason {
   /// The route has no dose boundaries in the dataset.
   noDoseRanges,
 
+  /// The boundaries break the dataset's invariant: one is below zero or
+  /// below an earlier one.
+  invalidDoseRanges,
+
   /// The dose's unit is not the dataset's and does not convert to it.
   incompatibleUnits,
 }
@@ -116,6 +120,9 @@ DoseClassification classifyDose({
   if (boundaries == null) {
     return const UnclassifiedDose(UnclassifiedReason.noDoseRanges);
   }
+  if (!_nonDecreasing(boundaries)) {
+    return const UnclassifiedDose(UnclassifiedReason.invalidDoseRanges);
+  }
   final spread = deviation ?? 0;
   final low = convertDose(
     math.max(0, amount - spread),
@@ -151,6 +158,17 @@ List<num?>? _boundaries(Dose ranges) {
   ];
   if (known.every((boundary) => boundary == null)) return null;
   return [0, ...known];
+}
+
+/// Whether the known [boundaries], from the zero of
+/// [DoseClass.belowThreshold], never decrease (equal neighbours allowed).
+bool _nonDecreasing(List<num?> boundaries) {
+  num previous = 0;
+  for (final boundary in boundaries.nonNulls) {
+    if (boundary < previous) return false;
+    previous = boundary;
+  }
+  return true;
 }
 
 /// The highest class whose known boundary is at or below [dose]. With equal
