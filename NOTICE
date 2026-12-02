@@ -1,0 +1,17 @@
+Zadrya
+Copyright (C) 2026 Zadrya contributors
+Licensed under the GNU General Public License, version 3 or later (see LICENSE).
+
+This product reuses algorithms from the following work.
+
+PsychonautWiki Journal (Android), version 11.11
+  Copyright (c) 2022-2023 Isaak Hanimann
+  Repository: https://github.com/isaakhanimann/psychonautwiki-journal-android
+  Commit: 73f013752cea2f05558c1ed091cdccd3dfcde62b (tag v11.11)
+  License: GNU General Public License, version 3 or later
+  Reused in lib/features/substances/domain/curve/ (reimplemented in Dart):
+  the intensity curve built from the onset, come-up, peak and offset, the
+  dose weighting of the peak and offset, the height relative to the middle of
+  the common dose range, the infusion of a time range as a convolution, and
+  the curve from the total duration. What was taken and what differs is
+  described in docs/adr/0017-curve-model.md.
