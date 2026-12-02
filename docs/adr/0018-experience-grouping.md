@@ -29,12 +29,13 @@ They are pure functions in `lib/features/journal/domain/`: assignment and sort t
   - µg, mg and g (the mass units of the dataset) are one group, summed after conversion and shown in the unit of the group's first ingestion with a known dose; as in ADR 0016, µg may be written with the micro sign (U+00B5) or the Greek mu (U+03BC), and each converted dose and the sum are rounded to 15 significant digits, so 0.1 g + 50 mg is exactly 0.15 g;
   - any other unit is its own group, matched exactly, and so is each custom unit (by `customUnitId`), since the conversion of a custom unit lives in another table;
   - unknown doses are counted (`unknownDoses`) and never added; a group with only unknown doses has a null total;
-  - a total that includes at least one estimate is flagged (`includesEstimate`).
+  - a total that includes at least one estimate is flagged (`includesEstimate`); estimate deviations are not summed yet, the way the screen shows the uncertainty of a total is decided in Phase 4;
+  - consumers and substances compare exactly as stored: the data layer normalizes a companion's name when it is entered, so "Alex" and "alex " are never two people by accident.
 
   The mass conversion is a private helper of this file. The dose classification slice adds a shared mass unit conversion under `lib/features/substances/domain/`; once both are merged, this helper should be replaced by it.
 
 ## Consequences
 
 - The data layer must keep `experience.sort_at` equal to the derived sort time whenever an ingestion is added, moved or deleted.
-- Changing the window setting does not regroup past experiences; it only affects new assignments.
+- Changing the window setting does not regroup past experiences; it only affects new assignments, and the settings screen must say so.
 - A companion's doses are never added to the user's, so the totals cannot overstate what one person took.
