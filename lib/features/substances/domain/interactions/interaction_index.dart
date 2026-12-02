@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:meta/meta.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+
+/// How serious a combination is, as the dataset lists it, from the least.
+enum InteractionSeverity {
+  /// Listed under `uncertain`.
+  uncertain,
+
+  /// Listed under `unsafe`.
+  unsafe,
+
+  /// Listed under `dangerous`: the warning needs explicit confirmation.
+  dangerous,
+}
+
+/// What the dataset says about a pair, from the least concerning
+/// (docs/adr/0019-interaction-engine.md).
+enum InteractionLevel {
+  /// Both substances are in the dataset and neither lists the other. This is
+  /// never "safe": the dataset has known gaps, so it must be shown as "no
+  /// known interaction".
+  noneKnown,
+
+  /// At least one substance is not in the dataset (a custom substance, or
+  /// one a newer dataset dropped) and no target matched it: nothing is
+  /// known, which is not the same as no interaction.
+  noData,
+
+  /// The highest reason is [InteractionSeverity.uncertain].
+  uncertain,
+
+  /// The highest reason is [InteractionSeverity.unsafe].
+  unsafe,
+
+  /// The highest reason is [InteractionSeverity.dangerous].
+  dangerous;
+
+  /// Whether the warning screen requires explicit confirmation (UC-02).
+  bool get requiresConfirmation => this == dangerous;
+}
+
+/// One entry of a dataset list that matches the other substance of a pair.
+@immutable
+final class InteractionReason {
+  /// Creates a reason.
+  const new({
+    required this.listedBy,
+    required this.severity,
+    required this.target,
+    this.group,
+  });
+
+  /// The substance whose list has the entry.
+  final String listedBy;
+
+  /// The list the entry is in.
+  final InteractionSeverity severity;
+
+  /// The entry: the other substance by name, a group it is a member of, or
+  /// an `other` name that matches a substance outside the dataset.
+  final InteractionTarget target;
+
+  /// The interaction group of a [GroupTarget], to name it in the warning.
+  final SubstanceGroup? group;
+}
+
+/// What the dataset says about two different substances.
+@immutable
+final class PairInteraction {
+  /// Creates the result.
+  const new({
+    required this.first,
+    required this.second,
+    required this.level,
+    required this.reasons,
+    required this.missingData,
+  });
+
+  /// The first substance_ref, as asked.
+  final String first;
+
+  /// The second substance_ref, as asked.
+  final String second;
+
+  /// The highest severity of [reasons], or why there is none.
+  final InteractionLevel level;
+
+  /// Every matching entry, highest severity first; within a severity those
+  /// of [first]'s lists before those of [second]'s, in the dataset's order.
+  final List<InteractionReason> reasons;
+
+  /// The refs the dataset does not know, to say that the data is missing
+  /// even when an `other` target matched.
+  final List<String> missingData;
+}
+
+/// The pairwise lookup over a dataset (docs/adr/0019-interaction-engine.md).
+///
+/// Build once when the dataset or the custom substances change.
+@immutable
+final class InteractionIndex {
+  /// Indexes [dataset]. [customNames] maps the substance_ref of each custom
+  /// substance (its id) to the name the user gave it, matched against the
+  /// dataset's `other` targets.
+  new(SubstanceDataset dataset, {Map<String, String> customNames = const {}})
+    : _substances = {for (final s in dataset.substances) s.name: s},
+      _groups = {for (final g in dataset.interactionGroups) g.id: g},
+      _customNames = Map.unmodifiable(customNames);
+
+  final Map<String, Substance> _substances;
+  final Map<String, SubstanceGroup> _groups;
+  final Map<String, String> _customNames;
+
+  /// The dataset entry of [ref], or null when the dataset does not know it.
+  Substance? substance(String ref) => _substances[ref];
+
+  /// What the dataset says about [first] and [second]: the highest severity
+  /// of a substance target naming the other, a group target whose group has
+  /// the other as a member, or an `other` target naming a substance outside
+  /// the dataset, read from both lists. Throws an [ArgumentError] when they
+  /// are the same substance: a redose is not a combination.
+  PairInteraction pair(String first, String second) {
+    if (first == second) {
+      throw ArgumentError.value(second, 'second', 'the same substance');
+    }
+    final reasons = [
+      for (final severity in InteractionSeverity.values.reversed) ...[
+        ..._reasons(first, second, severity),
+        ..._reasons(second, first, severity),
+      ],
+    ];
+    final missingData = [
+      for (final ref in [first, second])
+        if (!_substances.containsKey(ref)) ref,
+    ];
+    final level = reasons.isNotEmpty
+        ? InteractionLevel.values.byName(reasons.first.severity.name)
+        : missingData.isNotEmpty
+        ? InteractionLevel.noData
+        : InteractionLevel.noneKnown;
+    return PairInteraction(
+      first: first,
+      second: second,
+      level: level,
+      reasons: List.unmodifiable(reasons),
+      missingData: List.unmodifiable(missingData),
+    );
+  }
+
+  Iterable<InteractionReason> _reasons(
+    String listedBy,
+    String other,
+    InteractionSeverity severity,
+  ) sync* {
+    final interactions = _substances[listedBy]?.interactions;
+    if (interactions == null) return;
+    final targets = switch (severity) {
+      InteractionSeverity.dangerous => interactions.dangerous,
+      InteractionSeverity.unsafe => interactions.unsafe,
+      InteractionSeverity.uncertain => interactions.uncertain,
+    };
+    final known = _substances.containsKey(other);
+    final otherName = (_customNames[other] ?? other).trim().toLowerCase();
+    for (final target in targets) {
+      final group = target is GroupTarget ? _groups[target.groupId] : null;
+      final matches = switch (target) {
+        SubstanceTarget(:final name) => known && name == other,
+        GroupTarget() => known && (group?.members.contains(other) ?? false),
+        OtherTarget(:final name) =>
+          !known && name.trim().toLowerCase() == otherName,
+      };
+      if (matches) {
+        yield InteractionReason(
+          listedBy: listedBy,
+          severity: severity,
+          target: target,
+          group: group,
+        );
+      }
+    }
+  }
+}
