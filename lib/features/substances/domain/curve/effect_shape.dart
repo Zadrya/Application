@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/substances/domain/curve/piecewise_linear.dart';
@@ -130,15 +132,16 @@ final class ShapeSet {
 }
 
 /// A duration range with both bounds; a missing bound takes the other's
-/// value.
+/// value, and reversed bounds are read in order, so that a range the
+/// dataset validation should have refused never ends the effects early.
 final class _Range {
   const new(this.min, this.max);
 
   static _Range? of(DurationRange? range) {
-    final min = range?.min ?? range?.max;
-    final max = range?.max ?? range?.min;
-    if (min == null || max == null) return null;
-    return _Range(min.toDouble(), max.toDouble());
+    final a = range?.min ?? range?.max;
+    final b = range?.max ?? range?.min;
+    if (a == null || b == null) return null;
+    return _Range(math.min(a, b).toDouble(), math.max(a, b).toDouble());
   }
 
   final double min;

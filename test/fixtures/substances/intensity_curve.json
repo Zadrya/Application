@@ -29,6 +29,31 @@
       "source": "docs/SPEC.md, Timeline: intensity curve per ingestion built from the onset, comeup, peak and offset phases; height proportional to the dose relative to the common range. Worked: 45 is halfway up the come-up (30 to 60); 195 halfway down the offset (150 to 240); the shortest shape is at its peak at 45 and over at 195, the longest 5/40 up at 45 and at its peak at 195; the latest offset starts at 40 + 40 + 120 = 200 and ends at 320, after the longest total (300), and the afterglow at 320 + 120"
     },
     {
+      "name": "reversed ranges are read in order",
+      "roa": {
+        "route": "oral",
+        "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+        "duration": {
+          "onset": { "min": 20, "max": 40 },
+          "comeup": { "min": 40, "max": 20 },
+          "peak": { "min": 120, "max": 60 },
+          "offset": { "min": 60, "max": 120 },
+          "total": { "min": 300, "max": 180 },
+          "afterglow": { "min": 120, "max": 60 }
+        }
+      },
+      "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
+      "expect": {
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "readings": [
+          { "at": 45, "height": 0.5, "lowest": 0.125, "highest": 1, "percent": 50, "equivalentDose": 50 },
+          { "at": 195, "height": 0.5, "lowest": 0, "highest": 1, "percent": 50, "equivalentDose": 50 }
+        ]
+      },
+      "source": "docs/adr/0017-curve-model.md: reversed bounds are read in order, so the result is that of one common dose with the base durations (the latest end stays 320, not earlier)"
+    },
+    {
       "name": "a light dose is lower and shorter",
       "ingestions": [{ "at": 0, "dose": 30, "units": "mg" }],
       "expect": {
