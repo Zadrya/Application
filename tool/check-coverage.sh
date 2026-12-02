@@ -2,27 +2,32 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Coverage gate for the domain and data layers (docs/SPEC.md, "Quality, testing
-# and CI/CD"): the lines of lib/**/domain/** and lib/**/data/** covered by the
-# tests must reach the minimum. Generated files (*.g.dart, *.freezed.dart) are
-# left out. A gated file that no test loads is missing from lcov.info, so it
-# would silently not count: the gate fails on it instead.
-# It passes when there is no domain or data file yet.
+# and CI/CD"; docs/adr/0014-domain-layout-and-purity.md): the lines of
+# lib/**/domain/** covered by the tests must reach the domain minimum, and
+# those of lib/**/data/** the data minimum, each layer counted on its own.
+# Generated files (*.g.dart, *.freezed.dart) are left out. A gated file that
+# no test loads is missing from lcov.info, so it would silently not count: the
+# gate fails on it instead. When a layer is below its minimum, the files below
+# it are listed. It passes when there is no domain or data file yet.
 #
-# Usage: tool/check-coverage.sh <lcov.info> <minimum percent>
+# Usage: tool/check-coverage.sh <lcov.info> <domain minimum> <data minimum>
 # Run from the repository root, after `flutter test --coverage`.
 set -euo pipefail
 
-if [[ $# -ne 2 ]]; then
-  echo "usage: $0 <lcov.info> <minimum percent>" >&2
+if [[ $# -ne 3 ]]; then
+  echo "usage: $0 <lcov.info> <domain minimum percent> <data minimum percent>" >&2
   exit 2
 fi
 lcov="$1"
-minimum="$2"
+domain_minimum="$2"
+data_minimum="$3"
 
-if [[ ! "$minimum" =~ ^[0-9]+$ ]] || ((minimum > 100)); then
-  echo "error: the minimum must be an integer from 0 to 100, got '$minimum'" >&2
-  exit 2
-fi
+for minimum in "$domain_minimum" "$data_minimum"; do
+  if [[ ! "$minimum" =~ ^[0-9]+$ ]] || ((minimum > 100)); then
+    echo "error: a minimum must be an integer from 0 to 100, got '$minimum'" >&2
+    exit 2
+  fi
+done
 
 gated="$(find lib -type f -name '*.dart' \
   \( -path 'lib/domain/*' -o -path 'lib/data/*' -o -path 'lib/*/domain/*' -o -path 'lib/*/data/*' \) \
@@ -40,8 +45,13 @@ fi
 
 # The first input is the list of gated files, the second is lcov.info.
 # Paths in lcov.info can be absolute: they are made relative to the root.
-awk -v root="$PWD/" -v minimum="$minimum" '
-  FNR == NR { gated[$0] = 1; next }
+# A file is in the domain layer when a `domain` directory holds it, else in data.
+awk -v root="$PWD/" -v domain_minimum="$domain_minimum" -v data_minimum="$data_minimum" '
+  FNR == NR {
+    gated[$0] = 1
+    layer[$0] = ($0 ~ /^lib\/(.*\/)?domain\//) ? "domain" : "data"
+    next
+  }
   /^SF:/ {
     file = substr($0, 4)
     if (index(file, root) == 1) file = substr(file, length(root) + 1)
@@ -51,8 +61,8 @@ awk -v root="$PWD/" -v minimum="$minimum" '
   }
   /^DA:/ && current != "" {
     split(substr($0, 4), fields, ",")
-    found++
-    if (fields[2] > 0) hit++
+    found[current]++
+    if (fields[2] > 0) hit[current]++
   }
   END {
     missing = 0
@@ -63,14 +73,32 @@ awk -v root="$PWD/" -v minimum="$minimum" '
       }
     }
     if (missing > 0) exit 1
-    if (found == 0) {
-      print "coverage: domain and data have no executable lines"
-      exit 0
+    minimum["domain"] = domain_minimum
+    minimum["data"] = data_minimum
+    for (file in found) {
+      total[layer[file]] += found[file]
+      covered[layer[file]] += hit[file]
     }
-    printf "coverage: %d of %d lines in domain and data (%.1f %%), minimum %d %%\n", hit, found, 100 * hit / found, minimum
-    if (hit * 100 < minimum * found) {
-      print "error: coverage of domain and data is below the minimum" > "/dev/stderr"
-      exit 1
+    status = 0
+    split("domain data", layers, " ")
+    for (i = 1; i <= 2; i++) {
+      name = layers[i]
+      if (total[name] == 0) {
+        printf "coverage: %s has no executable lines\n", name
+        continue
+      }
+      printf "coverage: %d of %d lines in %s (%.1f %%), minimum %d %%\n", \
+        covered[name], total[name], name, 100 * covered[name] / total[name], minimum[name]
+      if (covered[name] * 100 < minimum[name] * total[name]) {
+        print "error: coverage of " name " is below the minimum; files below it:" > "/dev/stderr"
+        for (file in found) {
+          if (layer[file] == name && hit[file] * 100 < minimum[name] * found[file]) {
+            printf "  %s (%.1f %%)\n", file, 100 * hit[file] / found[file] > "/dev/stderr"
+          }
+        }
+        status = 1
+      }
     }
+    exit status
   }
 ' <(printf '%s\n' "$gated") "$lcov"

@@ -10,7 +10,9 @@ SHELL := bash
 BASE ?= origin/main
 FLUTTER ?= fvm flutter
 DART ?= fvm dart
-# Minimum line coverage of lib/**/domain/** and lib/**/data/** (docs/SPEC.md).
+# Minimum line coverage of lib/**/domain/** (docs/adr/0014-domain-layout-and-purity.md)
+# and of lib/**/data/** (docs/SPEC.md), each layer on its own.
+DOMAIN_COVERAGE_MIN ?= 95
 COVERAGE_MIN ?= 85
 # Device for integration tests, empty for the only one connected.
 DEVICE ?=
@@ -114,7 +116,7 @@ font-pins: ## Check the bundled Inter files against their pinned SHA-256 (assets
 	cd assets/fonts/inter && shasum -a 256 --check --strict SHA256SUMS
 
 coverage: test-flutter ## Gate the coverage of the domain and data layers
-	tool/check-coverage.sh coverage/lcov.info $(COVERAGE_MIN)
+	tool/check-coverage.sh coverage/lcov.info $(DOMAIN_COVERAGE_MIN) $(COVERAGE_MIN)
 
 permissions: build-android-debug ## Check the merged manifests and Info.plist against tool/permissions.allowed
 	cd android && ./gradlew --quiet :app:processReleaseMainManifest
