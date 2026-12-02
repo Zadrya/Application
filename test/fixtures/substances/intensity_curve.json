@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of SubstanceTimeline.build (lib/features/substances/domain/curve/; docs/adr/0017-curve-model.md). 'base' is a route entry as in substances.json, with round durations chosen to be worked by hand (not a real substance): onset 20 to 40, come-up 20 to 40, peak 60 to 120, offset 60 to 120, total 180 to 300 and afterglow 60 to 120 minutes; its common reference is (50 + 150) / 2 = 100 mg. A case replaces it with 'roa' when it has one (null for no entry). Each ingestion gives 'at' and optionally 'end' in minutes after the origin (2026-12-01T20:00:00Z), the dose and units, and 'planned'; the substance is 'Example' and the route 'oral' unless given. 'expect' is {missing: reason}, {error: argument} or the curve: 'peak' and every 'height' in common doses, each effect's 'offsetStart', 'effectsEnd' and 'afterglowEnd' in minutes after the origin, the same three for the whole curve (the latest offset start, the latest effects end, and the end of the interaction window: the latest of the effects end and every afterglow end), and 'readings' at minutes after the origin (lowest and highest are the shading edges; percent is of the peak; equivalentDose is in 'units'). Values match to within 'tolerance' (1e-9 unless given). Worked by hand: the expected shape of a common dose rises from 30 to 60 minutes, stays at its height until 150 and falls to zero at 240; its shortest shape has breakpoints 20, 40, 100 and 160, its longest 40, 80, 200 and 320.",
+  "$comment": "Reference cases of SubstanceTimeline.build (lib/features/substances/domain/curve/; docs/adr/0017-curve-model.md). 'base' is a route entry as in substances.json, with round durations chosen to be worked by hand (not a real substance): onset 20 to 40, come-up 20 to 40, peak 60 to 120, offset 60 to 120, total 180 to 300 and afterglow 60 to 120 minutes; its common reference is (50 + 150) / 2 = 100 mg. A case replaces it with 'roa' when it has one (null for no entry). Each ingestion gives 'at' and optionally 'end' in minutes after the origin (2026-12-01T20:00:00Z), the dose and units, and 'planned'; the substance is 'Example' and the route 'oral' unless given. 'expect' is {missing: reason}, {error: argument} or the curve: 'peak' and every 'height' in common doses, each effect's 'offsetStart', 'effectsEnd' and 'afterglowEnd' in minutes after the origin, 'redoseAt' (the offset start, or for an approximate shape the end of the longest total), the same four for the whole curve (the latest offset start, the latest effects end, and the end of the interaction window: the latest of the effects end and every afterglow end), and 'readings' at minutes after the origin (lowest and highest are the shading edges; percent is of the peak; equivalentDose is in 'units'). Values match to within 'tolerance' (1e-9 unless given). Worked by hand: the expected shape of a common dose rises from 30 to 60 minutes, stays at its height until 150 and falls to zero at 240; its shortest shape has breakpoints 20, 40, 100 and 160, its longest 40, 80, 200 and 320.",
   "base": {
     "route": "oral",
     "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
@@ -17,8 +17,8 @@
       "name": "one common dose",
       "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
       "expect": {
-        "approximate": false, "hasPlanned": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
-        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "approximate": false, "hasPlanned": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
         "readings": [
           { "at": 45, "height": 0.5, "lowest": 0.125, "highest": 1, "percent": 50, "equivalentDose": 50 },
           { "at": 100, "height": 1, "lowest": 1, "highest": 1, "percent": 100, "equivalentDose": 100 },
@@ -44,8 +44,8 @@
       },
       "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
       "expect": {
-        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
-        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
         "readings": [
           { "at": 45, "height": 0.5, "lowest": 0.125, "highest": 1, "percent": 50, "equivalentDose": 50 },
           { "at": 195, "height": 0.5, "lowest": 0, "highest": 1, "percent": 50, "equivalentDose": 50 }
@@ -57,8 +57,8 @@
       "name": "a light dose is lower and shorter",
       "ingestions": [{ "at": 0, "dose": 30, "units": "mg" }],
       "expect": {
-        "approximate": false, "peak": 0.3, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
-        "effects": [{ "height": 0.3, "relativeDose": 0.3, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "approximate": false, "peak": 0.3, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 0.3, "relativeDose": 0.3, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
         "readings": [
           { "at": 135, "height": 0.3, "percent": 100, "equivalentDose": 30 },
           { "at": 172.5, "height": 0.15, "percent": 50, "equivalentDose": 15 }
@@ -70,8 +70,8 @@
       "name": "a strong dose is higher and longer",
       "ingestions": [{ "at": 0, "dose": 200, "units": "mg" }],
       "expect": {
-        "approximate": false, "peak": 2, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
-        "effects": [{ "height": 2, "relativeDose": 2, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "approximate": false, "peak": 2, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 2, "relativeDose": 2, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
         "readings": [{ "at": 217.5, "height": 1, "percent": 50, "equivalentDose": 100 }]
       },
       "source": "docs/adr/0017-curve-model.md: height 200 / 100; peak and offset at 3/4 of their range for a strong dose (105 minutes each): the offset runs from 165 to 270"
@@ -80,8 +80,8 @@
       "name": "a heavy dose is capped at three common doses",
       "ingestions": [{ "at": 0, "dose": 500, "units": "mg" }],
       "expect": {
-        "approximate": false, "peak": 3, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
-        "effects": [{ "height": 3, "relativeDose": 5, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "approximate": false, "peak": 3, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 3, "relativeDose": 5, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
         "readings": [
           { "at": 100, "height": 3, "percent": 100, "equivalentDose": 500 },
           { "at": 240, "height": 1.5, "percent": 50, "equivalentDose": 250 }
@@ -93,8 +93,8 @@
       "name": "an unknown dose is drawn at one common dose",
       "ingestions": [{ "at": 0, "dose": null, "units": "mg" }],
       "expect": {
-        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
-        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
         "readings": [{ "at": 195, "height": 0.5, "percent": 50, "equivalentDose": null }]
       },
       "source": "docs/SPEC.md, UC-02 edge cases: unknown dose; docs/adr/0017-curve-model.md: height one and durations of a common dose, no equivalent dose"
@@ -103,10 +103,10 @@
       "name": "two doses of the same substance add up",
       "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }, { "at": 60, "dose": 100, "units": "mg" }],
       "expect": {
-        "approximate": false, "hasPlanned": false, "peak": 2, "units": "mg", "effectsEnd": 380, "offsetStart": 260, "afterglowEnd": 500,
+        "approximate": false, "hasPlanned": false, "peak": 2, "units": "mg", "effectsEnd": 380, "offsetStart": 260, "redoseAt": 260, "afterglowEnd": 500,
         "effects": [
-          { "height": 1, "relativeDose": 1, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false },
-          { "height": 1, "relativeDose": 1, "offsetStart": 260, "effectsEnd": 380, "afterglowEnd": 500, "planned": false }
+          { "height": 1, "relativeDose": 1, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false },
+          { "height": 1, "relativeDose": 1, "offsetStart": 260, "redoseAt": 260, "effectsEnd": 380, "afterglowEnd": 500, "planned": false }
         ],
         "readings": [
           { "at": 100, "height": 1.3333333333333333, "percent": 66.66666666666667, "equivalentDose": 133.33333333333334 },
@@ -119,10 +119,10 @@
       "name": "a planned redose is included and flagged",
       "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }, { "at": 60, "dose": 100, "units": "mg", "planned": true }],
       "expect": {
-        "approximate": false, "hasPlanned": true, "peak": 2, "units": "mg", "effectsEnd": 380, "offsetStart": 260, "afterglowEnd": 500,
+        "approximate": false, "hasPlanned": true, "peak": 2, "units": "mg", "effectsEnd": 380, "offsetStart": 260, "redoseAt": 260, "afterglowEnd": 500,
         "effects": [
-          { "height": 1, "relativeDose": 1, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false },
-          { "height": 1, "relativeDose": 1, "offsetStart": 260, "effectsEnd": 380, "afterglowEnd": 500, "planned": true }
+          { "height": 1, "relativeDose": 1, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false },
+          { "height": 1, "relativeDose": 1, "offsetStart": 260, "redoseAt": 260, "effectsEnd": 380, "afterglowEnd": 500, "planned": true }
         ],
         "readings": [{ "at": 120, "height": 2, "percent": 100, "equivalentDose": 200 }]
       },
@@ -133,8 +133,8 @@
       "ingestions": [{ "at": 0, "end": 60, "dose": 100, "units": "mg" }],
       "tolerance": 0.001,
       "expect": {
-        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 380, "offsetStart": 260, "afterglowEnd": 500,
-        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 260, "effectsEnd": 380, "afterglowEnd": 500, "planned": false }],
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 380, "offsetStart": 260, "redoseAt": 260, "afterglowEnd": 500,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 260, "redoseAt": 260, "effectsEnd": 380, "afterglowEnd": 500, "planned": false }],
         "readings": [
           { "at": 45, "height": 0.0625, "percent": 6.25, "equivalentDose": 6.25 },
           { "at": 60, "height": 0.25, "percent": 25, "equivalentDose": 25 },
@@ -149,8 +149,8 @@
       "name": "grams against milligram ranges",
       "ingestions": [{ "at": 0, "dose": 0.1, "units": "g" }],
       "expect": {
-        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
-        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
         "readings": [{ "at": 100, "height": 1, "percent": 100, "equivalentDose": 100 }]
       },
       "source": "docs/SPEC.md, UC-02 edge cases: only between mass units (0.1 g = 100 mg); docs/adr/0016-dose-classification-and-units.md"
@@ -159,8 +159,8 @@
       "name": "a unit that does not convert is drawn at one common dose",
       "ingestions": [{ "at": 0, "dose": 2, "units": "mL" }],
       "expect": {
-        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
-        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
         "readings": [{ "at": 100, "height": 1, "percent": 100, "equivalentDose": null }]
       },
       "source": "docs/SPEC.md, UC-02 edge cases: unit different from the dataset's (no implicit conversion); docs/adr/0017-curve-model.md: no relative dose, height one"
@@ -173,10 +173,10 @@
       },
       "ingestions": [{ "at": 0, "dose": 10, "units": "mg" }, { "at": 0, "dose": 10, "units": "mg" }],
       "expect": {
-        "approximate": false, "peak": 2, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 320,
+        "approximate": false, "peak": 2, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 320,
         "effects": [
-          { "height": 1, "relativeDose": null, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": null, "planned": false },
-          { "height": 1, "relativeDose": null, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": null, "planned": false }
+          { "height": 1, "relativeDose": null, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": null, "planned": false },
+          { "height": 1, "relativeDose": null, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": null, "planned": false }
         ],
         "readings": [{ "at": 100, "height": 2, "percent": 100, "equivalentDose": 20 }]
       },
@@ -191,8 +191,8 @@
       },
       "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
       "expect": {
-        "approximate": false, "peak": 2, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 320,
-        "effects": [{ "height": 2, "relativeDose": 2, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": null, "planned": false }],
+        "approximate": false, "peak": 2, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 320,
+        "effects": [{ "height": 2, "relativeDose": 2, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": null, "planned": false }],
         "readings": [{ "at": 217.5, "height": 1, "percent": 50, "equivalentDose": 50 }]
       },
       "source": "docs/adr/0017-curve-model.md: the reference is commonMin when strongMin is unknown (100 / 50); the class is common to heavy (ADR 0016), weight (1/2 + 1) / 2 = 3/4, so the offset runs from 165 to 270"
@@ -201,8 +201,8 @@
       "name": "a dose of zero",
       "ingestions": [{ "at": 0, "dose": 0, "units": "mg" }],
       "expect": {
-        "approximate": false, "peak": 0, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "afterglowEnd": 440,
-        "effects": [{ "height": 0, "relativeDose": 0, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "approximate": false, "peak": 0, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 0, "relativeDose": 0, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
         "readings": [{ "at": 100, "height": 0, "percent": 0, "equivalentDose": 0 }]
       },
       "source": "schema v1: CHECK (dose IS NULL OR dose >= 0); docs/adr/0017-curve-model.md: a flat curve reads 0 % of its peak"
@@ -216,8 +216,8 @@
       },
       "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
       "expect": {
-        "approximate": true, "peak": 1, "units": "mg", "effectsEnd": 300, "offsetStart": null, "afterglowEnd": 420,
-        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": null, "effectsEnd": 300, "afterglowEnd": 420, "planned": false }],
+        "approximate": true, "peak": 1, "units": "mg", "effectsEnd": 300, "offsetStart": null, "redoseAt": 300, "afterglowEnd": 420,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": null, "redoseAt": 300, "effectsEnd": 300, "afterglowEnd": 420, "planned": false }],
         "readings": [
           { "at": 135, "height": 1, "percent": 100, "equivalentDose": 100 },
           { "at": 82.5, "height": 0.5, "percent": 50, "equivalentDose": 50 }
@@ -230,8 +230,8 @@
       "roa": { "route": "oral", "duration": { "total": { "min": 120, "max": 240 } } },
       "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
       "expect": {
-        "approximate": true, "peak": 1, "units": "mg", "effectsEnd": 240, "offsetStart": null, "afterglowEnd": 240,
-        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": null, "effectsEnd": 240, "afterglowEnd": null, "planned": false }],
+        "approximate": true, "peak": 1, "units": "mg", "effectsEnd": 240, "offsetStart": null, "redoseAt": 240, "afterglowEnd": 240,
+        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": null, "redoseAt": 240, "effectsEnd": 240, "afterglowEnd": null, "planned": false }],
         "readings": [{ "at": 45, "height": 0.5, "percent": 50, "equivalentDose": 50 }]
       },
       "source": "docs/adr/0017-curve-model.md: with no onset the triangle starts at the ingestion; total 180 for an unclassified dose, top at 90"
@@ -244,8 +244,8 @@
       },
       "ingestions": [{ "at": 0, "dose": 1, "units": "mg", "route": "intravenous" }],
       "expect": {
-        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 10.7, "offsetStart": 10.6, "afterglowEnd": 10.7,
-        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": 10.6, "effectsEnd": 10.7, "afterglowEnd": null, "planned": false }],
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 10.7, "offsetStart": 10.6, "redoseAt": 10.6, "afterglowEnd": 10.7,
+        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": 10.6, "redoseAt": 10.6, "effectsEnd": 10.7, "afterglowEnd": null, "planned": false }],
         "readings": [
           { "at": 0.55, "height": 0.5, "lowest": 0.5, "highest": 0.5, "percent": 50, "equivalentDose": 0.5 },
           { "at": 5, "height": 1, "lowest": 1, "highest": 1, "percent": 100, "equivalentDose": 1 },
@@ -263,8 +263,8 @@
       },
       "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
       "expect": {
-        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 240, "offsetStart": 150, "afterglowEnd": 240,
-        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 150, "effectsEnd": 240, "afterglowEnd": null, "planned": false }],
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 240, "offsetStart": 150, "redoseAt": 150, "afterglowEnd": 240,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 150, "redoseAt": 150, "effectsEnd": 240, "afterglowEnd": null, "planned": false }],
         "readings": [
           { "at": 45, "height": 0.5, "lowest": 0.5, "highest": 0.5, "percent": 50, "equivalentDose": 50 },
           { "at": 195, "height": 0.5, "lowest": 0.5, "highest": 0.5, "percent": 50, "equivalentDose": 50 }
@@ -276,10 +276,10 @@
       "name": "ingestions out of order start at the earliest",
       "ingestions": [{ "at": 60, "dose": 100, "units": "mg" }, { "at": 0, "dose": 100, "units": "mg" }],
       "expect": {
-        "approximate": false, "hasPlanned": false, "peak": 2, "units": "mg", "effectsEnd": 380, "offsetStart": 260, "afterglowEnd": 500,
+        "approximate": false, "hasPlanned": false, "peak": 2, "units": "mg", "effectsEnd": 380, "offsetStart": 260, "redoseAt": 260, "afterglowEnd": 500,
         "effects": [
-          { "height": 1, "relativeDose": 1, "offsetStart": 260, "effectsEnd": 380, "afterglowEnd": 500, "planned": false },
-          { "height": 1, "relativeDose": 1, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }
+          { "height": 1, "relativeDose": 1, "offsetStart": 260, "redoseAt": 260, "effectsEnd": 380, "afterglowEnd": 500, "planned": false },
+          { "height": 1, "relativeDose": 1, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }
         ],
         "readings": [
           { "at": 100, "height": 1.3333333333333333, "percent": 66.66666666666667, "equivalentDose": 133.33333333333334 },
