@@ -105,7 +105,14 @@ ToleranceTimeline _timeline(
       );
     }
   }
-  contributions.sort((a, b) => a.start.compareTo(b.start));
+  // List.sort is not stable: the identifier breaks ties.
+  int byStart(Ingestion a, Ingestion b) =>
+      switch (a.startAt.compareTo(b.startAt)) {
+        0 => a.id.compareTo(b.id),
+        final order => order,
+      };
+  contributions.sort((a, b) => byStart(a.ingestion, b.ingestion));
+  uncounted.sort(byStart);
   return ToleranceTimeline(
     contributions: contributions,
     uncounted: uncounted,

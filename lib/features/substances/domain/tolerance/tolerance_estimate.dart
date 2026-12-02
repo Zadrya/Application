@@ -182,10 +182,11 @@ final class ToleranceTimeline extends ToleranceEstimate {
   }) : contributions = List.unmodifiable(contributions),
        uncounted = List.unmodifiable(uncounted);
 
-  /// The counted ingestions, by start.
+  /// The counted ingestions, by start, then by identifier.
   final List<ToleranceContribution> contributions;
 
-  /// Ingestions of group members the dataset has no usable times for.
+  /// Ingestions of group members the dataset has no usable times for, by
+  /// start, then by identifier.
   final List<Ingestion> uncounted;
 
   /// The dataset's wording of when tolerance to the asked substance develops
