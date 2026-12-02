@@ -1,0 +1,298 @@
+{
+  "$comment": "Reference cases of the tolerance model (lib/features/substances/domain/tolerance/; docs/adr/0020-tolerance-model.md). 'catalog' is the input catalog: 'tolerances' maps a canonical name to its dataset tolerance (times in minutes, null for none), copied from assets/dataset/substances.json unless the name says it is synthetic, and 'groups' is an excerpt of its crossToleranceGroups. Each case asks for one 'substance' or one 'group', for 'consumer' (null is me), over 'ingestions' (startAt, optional endAt, dose, isPlanned and consumerName; the dose is 100 mg unless given). 'expect' is either 'noData' with the reason, or a timeline: 'contributions' (how many ingestions count), 'uncounted' (indexes into 'ingestions'), 'windows' as [kind, start, end] with cross contributions, 'directWindows' without them, and 'levels' and 'directLevels' as [instant, level], with a tolerance of 1e-9. Worked examples: an ingestion at T0 = 2026-11-01T20:00Z of a substance with half time H and zero time Z gives full [T0, T0+H), half [T0+H, T0+Z), and a level 1 - 0.5 * t / H before H, then 0.5 - 0.5 * (t - H) / (Z - H) before Z, then 0; with only Z, one fullOrHalf window [T0, T0+Z) and a level 1 - t / Z. Several contributions take the highest level and the highest kind (full, fullOrHalf, half).",
+  "catalog": {
+    "tolerances": {
+      "Psilocybin mushrooms": { "full": "almost immediately after ingestion", "half": { "text": "3 days", "min": 4320, "max": 4320 }, "zero": { "text": "7 days", "min": 10080, "max": 10080 } },
+      "LSD": { "full": "almost immediately after ingestion", "zero": { "text": "5 days", "min": 7200, "max": 7200 } },
+      "DMT": { "full": "does not appear to occur" },
+      "Cannabis": { "full": "develops with prolonged and repeated use", "half": { "text": "1 - 2 weeks", "min": 10080, "max": 20160 }, "zero": { "text": "2 - 3 weeks", "min": 20160, "max": 30240 } },
+      "Amphetamine": { "full": "develops with prolonged and repeated use", "half": { "text": "3 - 7 days", "min": 4320, "max": 10080 }, "zero": { "text": "1 - 2 weeks", "min": 10080, "max": 20160 } },
+      "2-FA": { "full": "develops with prolonged and repeated use", "half": { "text": "3 - 7 days", "min": 4320, "max": 10080 }, "zero": { "text": "1 - 10 days", "min": 1440, "max": 14400 } },
+      "Ketamine": { "full": "develops with prolonged and repeated use" },
+      "2C-B": null,
+      "Synthetic half after zero": { "half": { "text": "7 days", "min": 10080, "max": 10080 }, "zero": { "text": "3 days", "min": 4320, "max": 4320 } },
+      "Synthetic half in words": { "half": { "text": "soon" }, "zero": { "text": "7 days", "min": 10080, "max": 10080 } },
+      "Synthetic zero in words": { "half": { "text": "3 days", "min": 4320, "max": 4320 }, "zero": { "text": "a few days" } },
+      "Synthetic half only": { "half": { "text": "3 days", "min": 4320, "max": 4320 } },
+      "Synthetic zero of nothing": { "zero": { "text": "0 days", "min": 0, "max": 0 } }
+    },
+    "groups": [
+      { "id": "psychedelics", "name": "Psychedelics", "members": ["DMT", "LSD", "Psilocybin mushrooms"] },
+      { "id": "stimulants", "name": "Stimulants", "members": ["2-FA", "Amphetamine"] },
+      { "id": "dopaminergic", "name": "Dopaminergic", "members": ["2-FA", "Amphetamine"] },
+      { "id": "cannabinoids", "name": "Cannabinoids", "members": ["Cannabis"] },
+      { "id": "dissociatives", "name": "Dissociatives", "members": ["Ketamine"] }
+    ]
+  },
+  "cases": [
+    {
+      "name": "one ingestion with half and zero times",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": {
+        "contributions": 1,
+        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
+        "levels": [["2026-11-01T19:59:59.999Z", 0], ["2026-11-01T20:00:00.000Z", 1], ["2026-11-03T08:00:00.000Z", 0.75], ["2026-11-04T20:00:00.000Z", 0.5], ["2026-11-06T20:00:00.000Z", 0.25], ["2026-11-08T20:00:00.000Z", 0], ["2026-11-09T20:00:00.000Z", 0]]
+      },
+      "source": "assets/dataset/substances.json, Psilocybin mushrooms: half \"3 days\", zero \"7 days\"; docs/adr/0020-tolerance-model.md: one ingestion"
+    },
+    {
+      "name": "time ranges use their longest bound",
+      "substance": "Cannabis",
+      "ingestions": [{ "substance": "Cannabis", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": {
+        "contributions": 1,
+        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-15T20:00:00.000Z"], ["half", "2026-11-15T20:00:00.000Z", "2026-11-22T20:00:00.000Z"]],
+        "levels": [["2026-11-08T20:00:00.000Z", 0.75], ["2026-11-15T20:00:00.000Z", 0.5]]
+      },
+      "source": "assets/dataset/substances.json, Cannabis: half \"1 - 2 weeks\", zero \"2 - 3 weeks\"; docs/adr/0020-tolerance-model.md: the model uses max of each range"
+    },
+    {
+      "name": "only a zero time",
+      "substance": "LSD",
+      "ingestions": [{ "substance": "LSD", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": {
+        "contributions": 1,
+        "windows": [["fullOrHalf", "2026-11-01T20:00:00.000Z", "2026-11-06T20:00:00.000Z"]],
+        "levels": [["2026-11-04T08:00:00.000Z", 0.5], ["2026-11-06T20:00:00.000Z", 0]]
+      },
+      "source": "assets/dataset/substances.json, LSD: zero \"5 days\", no half; docs/adr/0020-tolerance-model.md: one full or half window"
+    },
+    {
+      "name": "a second ingestion restarts the clock",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z" },
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-03T20:00:00.000Z" }
+      ],
+      "expect": {
+        "contributions": 2,
+        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-06T20:00:00.000Z"], ["half", "2026-11-06T20:00:00.000Z", "2026-11-10T20:00:00.000Z"]],
+        "levels": [["2026-11-03T20:00:00.000Z", 1], ["2026-11-04T20:00:00.000Z", 0.8333333333333334]]
+      },
+      "source": "docs/adr/0020-tolerance-model.md: the highest level of all counted ingestions, never a sum (at 11-04T20 the first gives 0.5, the second 1 - 0.5 / 3)"
+    },
+    {
+      "name": "ingestions far apart leave a gap",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z" },
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-11T20:00:00.000Z" }
+      ],
+      "expect": {
+        "contributions": 2,
+        "windows": [
+          ["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"],
+          ["full", "2026-11-11T20:00:00.000Z", "2026-11-14T20:00:00.000Z"], ["half", "2026-11-14T20:00:00.000Z", "2026-11-18T20:00:00.000Z"]
+        ],
+        "levels": [["2026-11-10T20:00:00.000Z", 0]]
+      },
+      "source": "docs/adr/0020-tolerance-model.md: the gaps are zero tolerance"
+    },
+    {
+      "name": "an unknown dose counts",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "dose": null }],
+      "expect": {
+        "contributions": 1,
+        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]]
+      },
+      "source": "docs/adr/0020-tolerance-model.md: an unknown dose, or a dose of zero, counts like any other"
+    },
+    {
+      "name": "a dose of zero counts",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "dose": 0 }],
+      "expect": { "contributions": 1, "levels": [["2026-11-01T20:00:00.000Z", 1]] },
+      "source": "docs/adr/0020-tolerance-model.md: an unknown dose, or a dose of zero, counts like any other"
+    },
+    {
+      "name": "a planned ingestion does not count",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "isPlanned": true }],
+      "expect": { "contributions": 0, "windows": [], "levels": [["2026-11-01T20:00:00.000Z", 0]] },
+      "source": "docs/adr/0020-tolerance-model.md: planned ingestions (UC-04) never count"
+    },
+    {
+      "name": "a time range counts from its end",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "endAt": "2026-11-01T22:00:00.000Z" }],
+      "expect": {
+        "contributions": 1,
+        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T22:00:00.000Z"], ["half", "2026-11-04T22:00:00.000Z", "2026-11-08T22:00:00.000Z"]],
+        "levels": [["2026-11-01T21:00:00.000Z", 1], ["2026-11-04T22:00:00.000Z", 0.5]]
+      },
+      "source": "docs/adr/0020-tolerance-model.md: an ingestion starts at startAt and its times count from its end"
+    },
+    {
+      "name": "a companion's ingestion does not count for me",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [{ "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "consumerName": "Alex" }],
+      "expect": { "contributions": 0, "windows": [] },
+      "source": "docs/SPEC.md, Stats: consumer filter; docs/adr/0020-tolerance-model.md: only that consumer's ingestions count"
+    },
+    {
+      "name": "the estimate for a companion",
+      "substance": "Psilocybin mushrooms",
+      "consumer": "Alex",
+      "ingestions": [
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "consumerName": "Alex" },
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-11T20:00:00.000Z" }
+      ],
+      "expect": {
+        "contributions": 1,
+        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]]
+      },
+      "source": "docs/SPEC.md, Stats: consumer filter; docs/adr/0020-tolerance-model.md: only that consumer's ingestions count"
+    },
+    {
+      "name": "a substance with only the full text",
+      "substance": "Ketamine",
+      "ingestions": [{ "substance": "Ketamine", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "noData": "noTimes" },
+      "source": "assets/dataset/substances.json, Ketamine: full only; docs/adr/0020-tolerance-model.md: no zero time means no estimate"
+    },
+    {
+      "name": "a substance without tolerance",
+      "substance": "2C-B",
+      "ingestions": [{ "substance": "2C-B", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "noData": "noTimes" },
+      "source": "assets/dataset/substances.json, 2C-B: no tolerance; docs/adr/0020-tolerance-model.md: no zero time means no estimate"
+    },
+    {
+      "name": "a custom substance",
+      "substance": "My herbal tea",
+      "ingestions": [{ "substance": "My herbal tea", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "noData": "notInDataset" },
+      "source": "docs/SPEC.md, UC-13: a renamed or removed substance is marked \"no data\"; docs/adr/0020-tolerance-model.md: not in the dataset"
+    },
+    {
+      "name": "a half time not before the zero time is dropped",
+      "substance": "Synthetic half after zero",
+      "ingestions": [{ "substance": "Synthetic half after zero", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "contributions": 1, "windows": [["fullOrHalf", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"]] },
+      "source": "docs/adr/0020-tolerance-model.md: a half time that is not before the zero time is dropped"
+    },
+    {
+      "name": "a half time in words only",
+      "substance": "Synthetic half in words",
+      "ingestions": [{ "substance": "Synthetic half in words", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "contributions": 1, "windows": [["fullOrHalf", "2026-11-01T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]] },
+      "source": "docs/adr/0020-tolerance-model.md: a time without numbers is unknown"
+    },
+    {
+      "name": "a zero time in words only",
+      "substance": "Synthetic zero in words",
+      "ingestions": [],
+      "expect": { "noData": "noTimes" },
+      "source": "docs/adr/0020-tolerance-model.md: a time without numbers is unknown; no zero time means no estimate"
+    },
+    {
+      "name": "a half time without a zero time",
+      "substance": "Synthetic half only",
+      "ingestions": [],
+      "expect": { "noData": "noTimes" },
+      "source": "docs/adr/0020-tolerance-model.md: no zero time means no estimate"
+    },
+    {
+      "name": "a zero time of nothing",
+      "substance": "Synthetic zero of nothing",
+      "ingestions": [],
+      "expect": { "noData": "noTimes" },
+      "source": "docs/adr/0020-tolerance-model.md: a max that is not a positive finite number is unknown"
+    },
+    {
+      "name": "cross-tolerance from a group member",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [{ "substance": "LSD", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": {
+        "contributions": 1,
+        "windows": [["fullOrHalf", "2026-11-01T20:00:00.000Z", "2026-11-06T20:00:00.000Z"]],
+        "directWindows": [],
+        "levels": [["2026-11-01T20:00:00.000Z", 1]],
+        "directLevels": [["2026-11-01T20:00:00.000Z", 0]]
+      },
+      "source": "docs/SPEC.md, Tolerance: per cross-tolerance class; docs/adr/0020-tolerance-model.md: cross contributions with the ingested substance's own times"
+    },
+    {
+      "name": "direct and cross contributions together",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z" },
+        { "substance": "LSD", "startAt": "2026-11-04T20:00:00.000Z" }
+      ],
+      "expect": {
+        "contributions": 2,
+        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["fullOrHalf", "2026-11-04T20:00:00.000Z", "2026-11-09T20:00:00.000Z"]],
+        "directWindows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["half", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
+        "levels": [["2026-11-05T20:00:00.000Z", 0.8]],
+        "directLevels": [["2026-11-05T20:00:00.000Z", 0.375]]
+      },
+      "source": "docs/adr/0020-tolerance-model.md: cross contributions stay marked (at 11-05T20 psilocybin gives 0.5 - 0.5 / 4, LSD 1 - 1 / 5)"
+    },
+    {
+      "name": "a group member without times is listed as uncounted",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [{ "substance": "DMT", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "contributions": 0, "uncounted": [0], "windows": [] },
+      "source": "assets/dataset/substances.json, DMT: full \"does not appear to occur\"; docs/adr/0020-tolerance-model.md: uncounted"
+    },
+    {
+      "name": "a substance outside the groups is ignored",
+      "substance": "Psilocybin mushrooms",
+      "ingestions": [{ "substance": "Cannabis", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "contributions": 0, "uncounted": [], "windows": [] },
+      "source": "docs/adr/0020-tolerance-model.md: only the members of its groups"
+    },
+    {
+      "name": "a member sharing two groups counts once",
+      "substance": "Amphetamine",
+      "ingestions": [{ "substance": "2-FA", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": {
+        "contributions": 1,
+        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-08T20:00:00.000Z"], ["half", "2026-11-08T20:00:00.000Z", "2026-11-11T20:00:00.000Z"]],
+        "directWindows": []
+      },
+      "source": "assets/dataset/substances.json, 2-FA: half \"3 - 7 days\", zero \"1 - 10 days\", groups dopaminergic and stimulants; docs/adr/0020-tolerance-model.md: once even if it shares several groups"
+    },
+    {
+      "name": "a substance without times ignores cross ingestions",
+      "substance": "DMT",
+      "ingestions": [{ "substance": "LSD", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "noData": "noTimes" },
+      "source": "docs/adr/0020-tolerance-model.md: a substance without usable times is \"no data\" even when other members were taken"
+    },
+    {
+      "name": "a cross-tolerance group",
+      "group": "psychedelics",
+      "ingestions": [
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z" },
+        { "substance": "LSD", "startAt": "2026-11-02T20:00:00.000Z" },
+        { "substance": "DMT", "startAt": "2026-11-03T20:00:00.000Z" },
+        { "substance": "Cannabis", "startAt": "2026-11-03T20:00:00.000Z" }
+      ],
+      "expect": {
+        "contributions": 2,
+        "uncounted": [2],
+        "windows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["fullOrHalf", "2026-11-04T20:00:00.000Z", "2026-11-07T20:00:00.000Z"], ["half", "2026-11-07T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
+        "directWindows": [["full", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["fullOrHalf", "2026-11-04T20:00:00.000Z", "2026-11-07T20:00:00.000Z"], ["half", "2026-11-07T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]],
+        "levels": [["2026-11-04T20:00:00.000Z", 0.6]]
+      },
+      "source": "docs/SPEC.md, Tolerance: per cross-tolerance class; docs/adr/0020-tolerance-model.md: a group's estimate counts every member (at 11-04T20 psilocybin gives 0.5, LSD 1 - 2 / 5)"
+    },
+    {
+      "name": "a group none of whose members has times",
+      "group": "dissociatives",
+      "ingestions": [{ "substance": "Ketamine", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "noData": "noTimes" },
+      "source": "docs/adr/0020-tolerance-model.md: a group none of whose members has usable times is \"no data\""
+    },
+    {
+      "name": "an unknown group",
+      "group": "nootropics",
+      "ingestions": [],
+      "expect": { "noData": "notInDataset" },
+      "source": "docs/adr/0020-tolerance-model.md: an unknown group is \"no data\""
+    }
+  ]
+}
