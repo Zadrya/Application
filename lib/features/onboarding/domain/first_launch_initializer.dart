@@ -18,6 +18,23 @@ abstract interface class InitializationPorts {
   /// Whether the database file exists. Creates nothing.
   Future<bool> databaseExists();
 
+  /// Whether the marker of an unfinished onboarding exists, outside the
+  /// database (ADR 0015). Creates nothing.
+  Future<bool> isOnboardingPending();
+
+  /// Writes the marker of an unfinished onboarding, durably. Called only
+  /// when no database exists, before it is created.
+  Future<void> markOnboardingPending();
+
+  /// Removes the marker. Called only once the completed onboarding is
+  /// recorded in `setting`; does nothing when there is no marker.
+  Future<void> clearOnboardingPending();
+
+  /// Deletes a database whose onboarding never completed: its files, then
+  /// the marker. Called only when no key is stored and the marker exists
+  /// (ADR 0015).
+  Future<void> discardUnfinishedDatabase();
+
   /// Generates a key, stores it and checks that it reads back unchanged.
   /// Called only when no key is stored and no database exists.
   Future<void> createKey();
@@ -163,18 +180,24 @@ final class InitializationFailed extends InitializationResult {
 /// 1. key: no key and no database creates one; a stored key is reused and
 ///    verified, also when there is no database (an iOS reinstall); a
 ///    malformed stored value is replaced only when there is no database
-///    (ADR 0015); a database without a key fails closed with
-///    [KeyMissingForExistingDatabase] and never gets a new key;
+///    (ADR 0015); a database without a key is deleted when its onboarding
+///    never completed (the marker exists, ADR 0015), and otherwise fails
+///    closed with [KeyMissingForExistingDatabase] and never gets a new key;
 /// 2. backup exclusion of the private directories, before anything private
 ///    is written into them;
-/// 3. the encrypted database, created or opened;
+/// 3. the encrypted database, created (after the marker of an unfinished
+///    onboarding) or opened;
 /// 4. the bundled dataset, read and validated;
 /// 5. the active dataset, recorded in `dataset_state`;
 /// 6. the onboarding setting: read at the end of [initialize], written by
-///    [completeOnboarding] when the user starts using the app.
+///    [completeOnboarding] when the user starts using the app. The marker is
+///    removed only after the setting is recorded, and a result with
+///    `onboardingDone` is only returned once it is gone, so no journal data
+///    is ever written to a database that could be deleted.
 ///
-/// A valid key is never deleted or replaced, and a failure stops at its step
-/// with a typed [InitializationFailed].
+/// A valid key is never deleted or replaced, a database is only deleted
+/// while its onboarding is unfinished, and a failure stops at its step with
+/// a typed [InitializationFailed].
 final class FirstLaunchInitializer {
   /// Creates the machine over [_ports].
   new(this._ports);
@@ -203,6 +226,11 @@ final class FirstLaunchInitializer {
       await _ports.excludeFromBackup();
 
       start(InitializationStep.database);
+      if (!await _ports.databaseExists()) {
+        // Before the file exists, so that a database whose key is lost can
+        // only ever be one whose onboarding had not completed (ADR 0015).
+        await _ports.markOnboardingPending();
+      }
       await _ports.openDatabase();
 
       start(InitializationStep.bundledDataset);
@@ -212,9 +240,13 @@ final class FirstLaunchInitializer {
       await _ports.recordDatasetState();
 
       step = InitializationStep.onboarding;
+      final done = await _ports.isOnboardingDone();
+      // A crash between recording the setting and removing the marker
+      // leaves the marker: remove it before the tabs open.
+      if (done) await _ports.clearOnboardingPending();
       final ready = InitializationReady(
         keyOrigin: keyOrigin,
-        onboardingDone: await _ports.isOnboardingDone(),
+        onboardingDone: done,
       );
       return _ready = ready;
     } on InitializationFailure catch (failure) {
@@ -222,9 +254,9 @@ final class FirstLaunchInitializer {
     }
   }
 
-  /// Records that the onboarding was completed (step 6). Only after a
-  /// successful [initialize] in this run, so "done" always means that every
-  /// earlier step succeeded.
+  /// Records that the onboarding was completed (step 6), then removes the
+  /// marker of an unfinished onboarding. Only after a successful [initialize]
+  /// in this run, so "done" always means that every earlier step succeeded.
   ///
   /// Throws [StateError] when [initialize] has not succeeded.
   Future<InitializationResult> completeOnboarding() async {
@@ -234,6 +266,7 @@ final class FirstLaunchInitializer {
     }
     try {
       await _ports.markOnboardingDone();
+      await _ports.clearOnboardingPending();
     } on InitializationFailure catch (failure) {
       return InitializationFailed(InitializationStep.onboarding, failure);
     }
@@ -263,10 +296,16 @@ final class FirstLaunchInitializer {
         await _ports.discardMalformedKey();
       case StoredKeyState.absent:
         if (await _ports.databaseExists()) {
-          // A new key would not open the database, and replacing the
-          // database would lose the journal: fail closed (ADR 0009,
-          // ADR 0013).
-          throw const KeyMissingForExistingDatabase();
+          if (!await _ports.isOnboardingPending()) {
+            // A new key would not open the database, and the database may
+            // hold the journal: fail closed (ADR 0009, ADR 0013). A database
+            // from before ADR 0015 has no marker and is kept the same way.
+            throw const KeyMissingForExistingDatabase();
+          }
+          // The onboarding never completed, so the database holds no
+          // journal data: typically an Android key write lost with the
+          // process before it reached disk (ADR 0015).
+          await _ports.discardUnfinishedDatabase();
         }
     }
     await _ports.createKey();

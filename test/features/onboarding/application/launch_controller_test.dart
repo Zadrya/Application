@@ -55,6 +55,39 @@ void main() {
     apps.clear();
   });
 
+  test('an unfinished database whose key was lost is deleted, and the '
+      'welcome screen comes again', () async {
+    final device = FakeDevice(hasDatabase: true, onboardingPending: true);
+    final app = start(device);
+
+    expect(await app.settled(), isA<LaunchWelcome>());
+    expect(device.databaseDiscards, 1);
+    expect(device.keyWrites, 1);
+
+    await app.controller.confirmWelcome();
+    expect(app.state, isA<LaunchChoice>());
+    await app.controller.startFresh();
+    expect(app.state, isA<LaunchReady>());
+    expect(device.onboardingPending, isFalse);
+  });
+
+  test('a database without its key and without the marker stops at the '
+      'missing key and is kept', () async {
+    final device = FakeDevice(hasDatabase: true, onboardingDone: true);
+    final app = start(device);
+
+    expect(
+      await app.settled(),
+      isA<LaunchFailed>().having(
+        (s) => s.failure,
+        'failure',
+        isA<KeyMissingForExistingDatabase>(),
+      ),
+    );
+    expect(device.hasDatabase, isTrue);
+    expect(device.databaseDiscards, 0);
+  });
+
   test('a fresh install shows the welcome screen before creating a key, '
       'then the choice, then the tabs', () async {
     final device = FakeDevice();

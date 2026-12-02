@@ -12,6 +12,7 @@ final class FakeDevice {
     this.keyMalformed = false,
     this.hasDatabase = false,
     this.onboardingDone = false,
+    this.onboardingPending = false,
   });
 
   /// A device on which onboarding is complete, as after a normal first
@@ -40,6 +41,16 @@ final class FakeDevice {
   /// Whether `setting` says the onboarding was completed.
   bool onboardingDone;
 
+  /// Whether the marker of an unfinished onboarding exists (ADR 0015).
+  bool onboardingPending;
+
+  /// Whether the tabs were opened, after which the user may have written
+  /// journal data; set by the tests when a launch ends ready and done.
+  bool tabsOpened = false;
+
+  /// How many unfinished databases were deleted.
+  int databaseDiscards = 0;
+
   /// How many keys were stored.
   int keyWrites = 0;
 
@@ -54,15 +65,19 @@ final class FakeDevice {
 enum PortOp {
   storedKeyState,
   databaseExists,
+  isOnboardingPending,
+  discardUnfinishedDatabase,
   discardMalformedKey,
   createKey,
   verifyStoredKey,
   excludeFromBackup,
+  markOnboardingPending,
   openDatabase,
   loadBundledDataset,
   recordDatasetState,
   isOnboardingDone,
   markOnboardingDone,
+  clearOnboardingPending,
 }
 
 /// The app process dying right after an operation took effect. An [Error],
@@ -84,8 +99,11 @@ final class SimulatedCrash extends Error {
 /// It also enforces the invariants of ADR 0013 and ADR 0015 and throws
 /// [StateError] when the machine breaks one: a key created over a stored key
 /// or over an existing database, a valid key deleted, a malformed key
-/// deleted while a database exists, a database opened without a valid key or
-/// before the backup
+/// deleted while a database exists, a database deleted that has a key, no
+/// marker or opened tabs, a marker written outside the excluded directory or
+/// next to an existing database, a database created without the marker, the
+/// marker removed before the setting, a database opened without a valid key
+/// or before the backup
 /// exclusion, a dataset recorded without an open database, onboarding
 /// marked before the dataset was recorded.
 final class FakeInitializationPorts implements InitializationPorts {
@@ -137,6 +155,55 @@ final class FakeInitializationPorts implements InitializationPorts {
     return device.keyMalformed
         ? StoredKeyState.malformed
         : StoredKeyState.valid;
+  }
+
+  @override
+  Future<bool> isOnboardingPending() async {
+    await _enter(PortOp.isOnboardingPending);
+    _leave(PortOp.isOnboardingPending);
+    return device.onboardingPending;
+  }
+
+  @override
+  Future<void> markOnboardingPending() async {
+    await _enter(PortOp.markOnboardingPending);
+    if (device.hasDatabase) {
+      throw StateError('a marker would make an existing database deletable');
+    }
+    if (!device.excluded) {
+      throw StateError('the marker written before the backup exclusion');
+    }
+    device.onboardingPending = true;
+    _leave(PortOp.markOnboardingPending);
+  }
+
+  @override
+  Future<void> clearOnboardingPending() async {
+    await _enter(PortOp.clearOnboardingPending);
+    if (!device.onboardingDone) {
+      throw StateError('the marker removed before the onboarding was done');
+    }
+    device.onboardingPending = false;
+    _leave(PortOp.clearOnboardingPending);
+  }
+
+  @override
+  Future<void> discardUnfinishedDatabase() async {
+    await _enter(PortOp.discardUnfinishedDatabase);
+    if (device.hasKey) throw StateError('a database with a key deleted');
+    if (!device.onboardingPending || !device.hasDatabase) {
+      throw StateError('a database without the marker deleted');
+    }
+    if (device.tabsOpened) {
+      throw StateError('a database that may hold journal data deleted');
+    }
+    device
+      ..hasDatabase = false
+      ..datasetRecorded = false
+      ..onboardingDone = false
+      ..onboardingPending = false
+      ..databaseDiscards += 1;
+    _leave(PortOp.discardUnfinishedDatabase);
   }
 
   @override
@@ -199,6 +266,9 @@ final class FakeInitializationPorts implements InitializationPorts {
     }
     if (!device.excluded) {
       throw StateError('the database opened before the backup exclusion');
+    }
+    if (!device.hasDatabase && !device.onboardingPending) {
+      throw StateError('the database created without the marker');
     }
     device
       ..hasDatabase = true

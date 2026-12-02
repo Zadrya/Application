@@ -61,6 +61,18 @@ final class _CrashingPorts implements InitializationPorts {
   Future<StoredKeyState> storedKeyState() =>
       _run(PortOp.storedKeyState, inner.storedKeyState);
   @override
+  Future<bool> isOnboardingPending() =>
+      _run(PortOp.isOnboardingPending, inner.isOnboardingPending);
+  @override
+  Future<void> markOnboardingPending() =>
+      _run(PortOp.markOnboardingPending, inner.markOnboardingPending);
+  @override
+  Future<void> clearOnboardingPending() =>
+      _run(PortOp.clearOnboardingPending, inner.clearOnboardingPending);
+  @override
+  Future<void> discardUnfinishedDatabase() =>
+      _run(PortOp.discardUnfinishedDatabase, inner.discardUnfinishedDatabase);
+  @override
   Future<void> discardMalformedKey() =>
       _run(PortOp.discardMalformedKey, inner.discardMalformedKey);
   @override
@@ -180,6 +192,7 @@ void main() {
       expect(setting.key, onboardingCompletedSetting);
       expect(jsonDecode(setting.value), isTrue);
       expect(ports.fallbackReason, isNull);
+      expect(dirs.onboardingMarker.existsSync(), isFalse);
     });
 
     test(
@@ -304,6 +317,137 @@ void main() {
     expect(store.storedKey, isNull);
     expect(store.writes, writes);
     expect(dirs.databaseFile.readAsBytesSync(), bytes);
+  });
+
+  group('the marker of an unfinished onboarding (ADR 0015)', () {
+    test('is written before the database and kept until the onboarding is '
+        'recorded', () async {
+      final ports = portsFor();
+      final machine = FirstLaunchInitializer(ports);
+
+      expect(await machine.initialize(), isA<InitializationReady>());
+      expect(dirs.onboardingMarker.existsSync(), isTrue);
+      expect(dirs.onboardingMarker.lengthSync(), 0, reason: 'holds nothing');
+      expect(backup.calls, contains(dirs.database.path));
+
+      await machine.completeOnboarding();
+      expect(dirs.onboardingMarker.existsSync(), isFalse);
+    });
+
+    test('left by a crash after the onboarding was recorded is removed at '
+        'the next start', () async {
+      await launch(portsFor());
+      await opened.single.close();
+      dirs.onboardingMarker.createSync();
+
+      expect(
+        await FirstLaunchInitializer(portsFor()).initialize(),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.existing,
+          onboardingDone: true,
+        ),
+      );
+      expect(dirs.onboardingMarker.existsSync(), isFalse);
+    });
+
+    test('with a lost key, the database and its side files are deleted and '
+        'the start continues as a fresh install', () async {
+      final first = portsFor();
+      expect(
+        await FirstLaunchInitializer(first).initialize(),
+        isA<InitializationReady>(),
+      );
+      await first.close();
+      final oldKey = store.storedKey;
+      final side = dirs.databaseSideFiles;
+      for (final file in side) {
+        file.writeAsStringSync('stale');
+      }
+      await store.delete();
+
+      final ports = portsFor();
+      final machine = FirstLaunchInitializer(ports);
+      expect(
+        await machine.initialize(),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.created,
+          onboardingDone: false,
+        ),
+      );
+      expect(store.storedKey, isNot(oldKey));
+      for (final file in side) {
+        expect(
+          file.existsSync() && file.readAsStringSync() == 'stale',
+          isFalse,
+          reason: file.path,
+        );
+      }
+      expect(dirs.onboardingMarker.existsSync(), isTrue);
+      final db = ports.database!;
+      expect(await db.select(db.datasetStates).get(), hasLength(1));
+      expect(await machine.completeOnboarding(), isA<InitializationReady>());
+    });
+
+    test('a completed database is never deleted by the ports', () async {
+      await launch(portsFor());
+      await opened.single.close();
+      await store.delete();
+      final bytes = dirs.databaseFile.readAsBytesSync();
+
+      await expectLater(
+        portsFor().discardUnfinishedDatabase(),
+        throwsStateError,
+      );
+      expect(dirs.databaseFile.readAsBytesSync(), bytes);
+    });
+
+    test(
+      'a database with a stored key is never deleted by the ports',
+      () async {
+        final first = portsFor();
+        await FirstLaunchInitializer(first).initialize();
+        await first.close();
+
+        await expectLater(
+          portsFor().discardUnfinishedDatabase(),
+          throwsStateError,
+        );
+        expect(dirs.databaseFile.existsSync(), isTrue);
+      },
+    );
+
+    test('an open database is never deleted by the ports', () async {
+      final ports = portsFor();
+      await FirstLaunchInitializer(ports).initialize();
+      await store.delete();
+
+      await expectLater(ports.discardUnfinishedDatabase(), throwsStateError);
+      expect(dirs.databaseFile.existsSync(), isTrue);
+    });
+
+    test('is never written next to an existing database', () async {
+      await launch(portsFor());
+      await opened.single.close();
+
+      await expectLater(portsFor().markOnboardingPending(), throwsStateError);
+      expect(dirs.onboardingMarker.existsSync(), isFalse);
+    });
+
+    test('is never removed before the onboarding is recorded', () async {
+      final ports = portsFor();
+      await FirstLaunchInitializer(ports).initialize();
+
+      await expectLater(ports.clearOnboardingPending(), throwsStateError);
+      expect(dirs.onboardingMarker.existsSync(), isTrue);
+    });
+
+    test('that cannot be written is a storage failure', () async {
+      await expectLater(
+        portsFor().markOnboardingPending(),
+        throwsA(isA<StorageFailed>()),
+        reason: 'no directory yet',
+      );
+    });
   });
 
   group('a malformed stored key', () {
@@ -542,8 +686,10 @@ void main() {
   });
 
   group('a launch killed after any operation resumes correctly', () {
-    /// One launch on the real stack, killed after [crash] if it gets there.
-    Future<void> killedLaunch(PortOp crash) async {
+    /// One launch on the real stack, killed after [crash] if it gets there;
+    /// returns whether it was killed.
+    Future<bool> killedLaunch(PortOp crash) async {
+      var killed = false;
       try {
         await launch(_CrashingPorts(portsFor(), crash));
       }
@@ -552,9 +698,11 @@ void main() {
       // ignore: avoid_catching_errors
       on SimulatedCrash catch (crashed) {
         expect(crashed.op, crash);
+        killed = true;
       }
       // The process is gone: its connection closes with it.
       await opened.last.close();
+      return killed;
     }
 
     /// Wipes the device back to a fresh install, or to an iOS reinstall
@@ -575,6 +723,44 @@ void main() {
       store = FakeKeyStore(key: key)..malformed = malformed;
       backup = _CreatingBackupExclusion();
       return malformed ? null : key;
+    }
+
+    for (final first in PortOp.values) {
+      test('a fresh install killed after ${first.name}, losing the key it '
+          'wrote, then started again', () async {
+        await resetDevice(keyed: false);
+
+        final killed = await killedLaunch(first);
+        // An Android key not yet on disk dies with the process (ADR 0009).
+        final lost = killed && store.storedKey != null;
+        if (lost) await store.delete();
+        final result = await launch(portsFor());
+
+        if (lost && first == PortOp.clearOnboardingPending) {
+          // The one window left (ADR 0015): the onboarding completed, so
+          // the database is kept.
+          expect(
+            result,
+            const InitializationFailed(
+              InitializationStep.key,
+              KeyMissingForExistingDatabase(),
+            ),
+          );
+          expect(dirs.databaseFile.existsSync(), isTrue);
+          return;
+        }
+        expect(
+          result,
+          isA<InitializationReady>().having(
+            (r) => r.onboardingDone,
+            'onboardingDone',
+            isTrue,
+          ),
+        );
+        expect(dirs.onboardingMarker.existsSync(), isFalse);
+        final db = opened.last.database!;
+        expect(await db.select(db.datasetStates).get(), hasLength(1));
+      });
     }
 
     for (final (start, keyed, malformed) in [

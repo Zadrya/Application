@@ -33,8 +33,21 @@ final class AppDirectories {
   /// The database file.
   File get databaseFile => File('${database.path}/$databaseFileName');
 
+  /// The files SQLite may keep next to [databaseFile], which belong to it.
+  List<File> get databaseSideFiles => [
+    for (final suffix in const ['-wal', '-shm', '-journal'])
+      File('${databaseFile.path}$suffix'),
+  ];
+
+  /// The marker of an unfinished onboarding (ADR 0015): empty, next to the
+  /// database in the directory excluded from backups.
+  File get onboardingMarker => File('${database.path}/$onboardingMarkerName');
+
   /// The name of the database file.
   static const databaseFileName = 'zadrya.db';
+
+  /// The name of the marker file.
+  static const onboardingMarkerName = 'onboarding-pending';
 }
 
 /// The app's directories: `database/` and `dataset/` in Application Support.
@@ -110,6 +123,78 @@ final class PlatformInitializationPorts implements InitializationPorts {
       return StoredKeyState.malformed;
     } on KeyStoreException catch (error) {
       throw KeyStoreUnavailable(error.message);
+    }
+  }
+
+  @override
+  Future<bool> isOnboardingPending() async {
+    final marker = (await _dirs()).onboardingMarker;
+    try {
+      return marker.existsSync();
+    } on FileSystemException catch (error) {
+      throw StorageFailed('the onboarding marker cannot be checked: $error');
+    }
+  }
+
+  @override
+  Future<void> markOnboardingPending() async {
+    final dirs = await _dirs();
+    // The last guard: a marker next to an existing database would make a
+    // completed journal deletable (ADR 0015).
+    if (dirs.databaseFile.existsSync()) {
+      throw StateError('the marker is only written before the database');
+    }
+    try {
+      // Flushed, so that it reaches disk before the database file does.
+      // The directory exists and is excluded from backups (ADR 0012): the
+      // exclusion step runs first and creates it.
+      dirs.onboardingMarker.writeAsBytesSync(const [], flush: true);
+    } on FileSystemException catch (error) {
+      throw StorageFailed('the onboarding marker could not be written: $error');
+    }
+  }
+
+  @override
+  Future<void> clearOnboardingPending() async {
+    // The last guard: the marker goes only once the onboarding is recorded.
+    if (!await isOnboardingDone()) {
+      throw StateError('the marker is only removed after the onboarding');
+    }
+    final marker = (await _dirs()).onboardingMarker;
+    try {
+      if (marker.existsSync()) marker.deleteSync();
+    } on FileSystemException catch (error) {
+      throw StorageFailed('the onboarding marker could not be removed: $error');
+    }
+  }
+
+  @override
+  Future<void> discardUnfinishedDatabase() async {
+    final dirs = await _dirs();
+    // The last guards before an irreversible delete (ADR 0015).
+    if (_database != null) {
+      throw StateError('an open database is never deleted');
+    }
+    if (!dirs.onboardingMarker.existsSync()) {
+      throw StateError(
+        'a database whose onboarding completed is never deleted',
+      );
+    }
+    if (await storedKeyState() != StoredKeyState.absent) {
+      throw StateError('a database with a stored key is never deleted');
+    }
+    try {
+      // SQLite's side files first, so that a stale journal is never left
+      // next to a new database; the marker last, so that a crash part way
+      // leaves it for the next start to finish the job.
+      for (final file in [...dirs.databaseSideFiles, dirs.databaseFile]) {
+        if (file.existsSync()) file.deleteSync();
+      }
+      dirs.onboardingMarker.deleteSync();
+    } on FileSystemException catch (error) {
+      throw StorageFailed(
+        'the unfinished database could not be deleted: $error',
+      );
     }
   }
 
