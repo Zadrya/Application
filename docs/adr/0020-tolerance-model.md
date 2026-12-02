@@ -66,7 +66,7 @@ Cross-tolerance in the dataset is a group label, not a measured fraction, so the
 `estimateSubstanceTolerance` and `estimateGroupTolerance` return a sealed `ToleranceEstimate`:
 
 - `NoToleranceData`, with the reason: not in the dataset (a custom substance, or one a dataset update removed, UC-13), or no usable times;
-- `ToleranceTimeline`, with the counted contributions (ingestion, start, half, shortest and longest zero, direct or cross, build-up wording), the uncounted ingestions, the asked substance's build-up wording, `unrecoveredAt(instant)` and `windows()`, each with or without cross contributions. Windows are merged when they touch and have the same kind.
+- `ToleranceTimeline`, with the counted contributions (ingestion, start, half, shortest and longest zero, direct or cross, build-up wording), the uncounted ingestions, the asked substance's build-up wording, `unrecoveredAt(instant)` and `windows()`, each with or without cross contributions. Windows are merged when they touch and have the same kind. Contributions and uncounted ingestions are listed by start, then by identifier, whatever the input order.
 
 ### What was taken from PsychonautWiki Journal
 

@@ -34,7 +34,9 @@ ToleranceCatalog catalogFrom(Map<String, Object?> json) {
 DateTime instant(Object? value) => DateTime.parse(value! as String);
 
 Ingestion ingestionFrom(int index, Map<String, Object?> json) => Ingestion(
-  id: '019ad2a0-0000-7000-8000-${index.toString().padLeft(12, '0')}',
+  id:
+      '019ad2a0-0000-7000-8000-'
+      '${(json['id'] as int? ?? index).toString().padLeft(12, '0')}',
   experienceId: '019ad2a0-0000-7000-8000-0000000000e1',
   substanceRef: json['substance']! as String,
   route: IngestionRoute.parse('oral'),
@@ -110,6 +112,12 @@ void main() {
         }
         final timeline = estimate as ToleranceTimeline;
         expect(timeline.contributions, hasLength(expected['contributions']));
+        if (expected['contributionIngestions'] case final List<Object?> order) {
+          expect(
+            [for (final c in timeline.contributions) c.ingestion],
+            [for (final i in order) ingestions[i! as int]],
+          );
+        }
         if (expected['uncounted'] case final List<Object?> indexes) {
           expect(timeline.uncounted, [
             for (final i in indexes) ingestions[i! as int],

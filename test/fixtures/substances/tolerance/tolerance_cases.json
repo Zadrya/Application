@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the tolerance model (lib/features/substances/domain/tolerance/; docs/adr/0020-tolerance-model.md). 'catalog' is the input catalog: 'tolerances' maps a canonical name to its dataset tolerance (times in minutes, null for none), copied from assets/dataset/substances.json unless the name says it is synthetic, and 'groups' is an excerpt of its crossToleranceGroups. Each case asks for one 'substance' or one 'group', for 'consumer' (null is me), over 'ingestions' (startAt, optional endAt, dose, isPlanned and consumerName; the dose is 100 mg unless given). 'expect' is either 'noData' with the reason, or a timeline: 'contributions' (how many ingestions count), 'uncounted' (indexes into 'ingestions'), 'windows' as [kind, start, end] with cross contributions, 'directWindows' without them, 'unrecovered' and 'directUnrecovered' as [instant, unrecovered share] with a tolerance of 1e-9, 'buildUp' (the asked substance's dataset 'full' wording) and 'contributionBuildUps' (the same wording of each counted ingestion's substance). Worked examples: an ingestion at T0 = 2026-11-01T20:00Z of a substance with half time H and zero time Z (the min of each range) gives recovering [T0, T0+H), partlyRecovered [T0+H, T0+Z), and an unrecovered share 1 - 0.5 * t / H before H, then 0.5 - 0.5 * (t - H) / (Z - H) before Z, then 0; when the longest zero time Z' is longer, mayNotHaveRecovered [T0+Z, T0+Z') follows with a share of 0; with only Z, one recoveringHalfUnknown window [T0, T0+Z) and a share 1 - t / Z. Several contributions take the highest share and the least recovered kind (recovering, recoveringHalfUnknown, partlyRecovered, mayNotHaveRecovered).",
+  "$comment": "Reference cases of the tolerance model (lib/features/substances/domain/tolerance/; docs/adr/0020-tolerance-model.md). 'catalog' is the input catalog: 'tolerances' maps a canonical name to its dataset tolerance (times in minutes, null for none), copied from assets/dataset/substances.json unless the name says it is synthetic, and 'groups' is an excerpt of its crossToleranceGroups. Each case asks for one 'substance' or one 'group', for 'consumer' (null is me), over 'ingestions' (startAt, optional endAt, dose, isPlanned, consumerName and id, a number that becomes the last part of the UUIDv7 and defaults to the index; the dose is 100 mg unless given). 'expect' is either 'noData' with the reason, or a timeline: 'contributions' (how many ingestions count), 'contributionIngestions' (indexes into 'ingestions', in the order of the contributions), 'uncounted' (indexes into 'ingestions'), 'windows' as [kind, start, end] with cross contributions, 'directWindows' without them, 'unrecovered' and 'directUnrecovered' as [instant, unrecovered share] with a tolerance of 1e-9, 'buildUp' (the asked substance's dataset 'full' wording) and 'contributionBuildUps' (the same wording of each counted ingestion's substance). Worked examples: an ingestion at T0 = 2026-11-01T20:00Z of a substance with half time H and zero time Z (the min of each range) gives recovering [T0, T0+H), partlyRecovered [T0+H, T0+Z), and an unrecovered share 1 - 0.5 * t / H before H, then 0.5 - 0.5 * (t - H) / (Z - H) before Z, then 0; when the longest zero time Z' is longer, mayNotHaveRecovered [T0+Z, T0+Z') follows with a share of 0; with only Z, one recoveringHalfUnknown window [T0, T0+Z) and a share 1 - t / Z. Several contributions take the highest share and the least recovered kind (recovering, recoveringHalfUnknown, partlyRecovered, mayNotHaveRecovered).",
   "catalog": {
     "tolerances": {
       "Psilocybin mushrooms": { "full": "almost immediately after ingestion", "half": { "text": "3 days", "min": 4320, "max": 4320 }, "zero": { "text": "7 days", "min": 10080, "max": 10080 } },
@@ -11,6 +11,7 @@
       "Ketamine": { "full": "develops with prolonged and repeated use" },
       "2C-B": null,
       "Synthetic half after zero": { "half": { "text": "7 days", "min": 10080, "max": 10080 }, "zero": { "text": "3 days", "min": 4320, "max": 4320 } },
+      "Synthetic half equal to zero": { "half": { "text": "3 days", "min": 4320, "max": 4320 }, "zero": { "text": "3 days", "min": 4320, "max": 4320 } },
       "Synthetic half in words": { "half": { "text": "soon" }, "zero": { "text": "7 days", "min": 10080, "max": 10080 } },
       "Synthetic zero in words": { "half": { "text": "3 days", "min": 4320, "max": 4320 }, "zero": { "text": "a few days" } },
       "Synthetic half only": { "half": { "text": "3 days", "min": 4320, "max": 4320 } },
@@ -195,6 +196,37 @@
       "ingestions": [{ "substance": "Synthetic half after zero", "startAt": "2026-11-01T20:00:00.000Z" }],
       "expect": { "contributions": 1, "windows": [["recoveringHalfUnknown", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"]] },
       "source": "docs/adr/0020-tolerance-model.md: a half time that is not before the zero time is dropped"
+    },
+    {
+      "name": "a half time equal to the zero time is dropped",
+      "substance": "Synthetic half equal to zero",
+      "ingestions": [{ "substance": "Synthetic half equal to zero", "startAt": "2026-11-01T20:00:00.000Z" }],
+      "expect": { "contributions": 1, "windows": [["recoveringHalfUnknown", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"]] },
+      "source": "docs/adr/0020-tolerance-model.md: a half time that is not before the zero time is dropped"
+    },
+    {
+      "name": "ingestions given in reverse order are sorted by start",
+      "group": "psychedelics",
+      "ingestions": [
+        { "substance": "DMT", "startAt": "2026-11-04T20:00:00.000Z" },
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-03T20:00:00.000Z" },
+        { "substance": "DMT", "startAt": "2026-11-02T20:00:00.000Z" },
+        { "substance": "LSD", "startAt": "2026-11-01T20:00:00.000Z" }
+      ],
+      "expect": { "contributions": 2, "contributionIngestions": [3, 1], "uncounted": [2, 0] },
+      "source": "docs/adr/0020-tolerance-model.md: contributions and uncounted ingestions are listed by start, then by identifier"
+    },
+    {
+      "name": "ingestions at the same instant are sorted by identifier",
+      "group": "psychedelics",
+      "ingestions": [
+        { "id": 9, "substance": "LSD", "startAt": "2026-11-01T20:00:00.000Z" },
+        { "id": 1, "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z" },
+        { "id": 8, "substance": "DMT", "startAt": "2026-11-01T20:00:00.000Z" },
+        { "id": 2, "substance": "DMT", "startAt": "2026-11-01T20:00:00.000Z" }
+      ],
+      "expect": { "contributions": 2, "contributionIngestions": [1, 0], "uncounted": [3, 2] },
+      "source": "docs/adr/0020-tolerance-model.md: contributions and uncounted ingestions are listed by start, then by identifier"
     },
     {
       "name": "a half time in words only",
