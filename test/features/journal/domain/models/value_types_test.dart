@@ -152,6 +152,18 @@ void main() {
       });
     }
 
+    test('a different estimateDeviation makes a different value', () {
+      final estimate = {...base, 'isEstimate': true, 'estimateDeviation': 10};
+      expect(
+        ingestionFrom({...estimate}).hashCode,
+        ingestionFrom(estimate).hashCode,
+      );
+      expect(
+        ingestionFrom({...estimate, 'estimateDeviation': 20}),
+        isNot(ingestionFrom(estimate)),
+      );
+    });
+
     test('refuses a deviation of NaN', () {
       expect(
         () => ingestionFrom({
