@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts, and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'databaseOpened' whether the database was created or opened.",
+  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseOpened' whether the database was created or opened.",
   "cases": [
     {
       "name": "a fresh install creates the key and everything after it",
@@ -62,8 +62,47 @@
       }
     },
     {
+      "name": "a malformed key and no database is deleted and replaced",
+      "given": { "key": true, "keyMalformed": true, "database": false, "onboardingDone": false },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "created",
+        "onboardingDone": false,
+        "keyDiscarded": true,
+        "keyWritten": true,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a malformed key with a database fails as before and is kept",
+      "given": { "key": true, "keyMalformed": true, "database": true, "onboardingDone": true },
+      "expect": {
+        "steps": ["key"],
+        "result": "failed",
+        "step": "key",
+        "failure": "keyStoreUnavailable",
+        "keyDiscarded": false,
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a malformed key that cannot be deleted stops before any file",
+      "given": { "key": true, "keyMalformed": true, "database": false, "onboardingDone": false, "fail": { "discardMalformedKey": "keyStoreUnavailable" } },
+      "expect": {
+        "steps": ["key"],
+        "result": "failed",
+        "step": "key",
+        "failure": "keyStoreUnavailable",
+        "keyDiscarded": false,
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
       "name": "a key store that cannot be read stops before any file",
-      "given": { "key": true, "database": false, "onboardingDone": false, "fail": { "hasStoredKey": "keyStoreUnavailable" } },
+      "given": { "key": true, "database": false, "onboardingDone": false, "fail": { "storedKeyState": "keyStoreUnavailable" } },
       "expect": {
         "steps": ["key"],
         "result": "failed",
