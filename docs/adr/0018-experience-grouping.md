@@ -16,7 +16,7 @@ They are pure functions in `lib/features/journal/domain/`: assignment and sort t
 - **Automatic assignment.** The new ingestion joins the experience of the anchor nearest to it in time when that distance is at most the window (inclusive: exactly 12 h still joins). The window applies both ways, so:
   - logging now, the nearest anchor is the last ingestion, which is the spec's rule;
   - a retroactive ingestion that falls inside an older experience (distance zero) joins it, even if a newer experience exists;
-  - a retroactive ingestion just before the first ingestion of an experience joins it.
+  - a retroactive ingestion logged before the first ingestion of an experience joins it when it is at most the window before it and no other experience is nearer.
 
   Ties go to the anchor that ends later, then to the larger experience id (UUIDv7, so the newer one), so the result never depends on the order of the input. Two experiences are never merged: a new ingestion between them joins only the nearer one.
 - **Time zones.** Instants are UTC, so grouping ignores the zone: an ingestion logged in another zone joins an experience exactly as one in the same zone would (UC-02 edge case).
