@@ -1,0 +1,68 @@
+{
+  "$comment": "Reference cases of StatsPeriod (lib/features/stats/domain/stats_period.dart; docs/adr/0022-stats.md). Each case builds one 'period': 'kind' is last30Days, last26Weeks, last12Months or calendarYear; 'today' is the user's civil date (midnight UTC of that date), 'firstWeekday' the locale's week start (1 is Monday, 7 is Sunday) and 'year' the calendar year. 'expect' gives 'start' (inclusive, the first bar's first date), 'end' (exclusive, the day after the last bar), 'bars' (how many), 'firstBar' and 'lastBar' (their start dates) and 'bucketOf' as [civil date, bar index or null when outside]. Worked examples: 2026-12-02 is a Wednesday, so its Monday week starts on 2026-11-30 and its Sunday week on 2026-11-29; 25 weeks (175 days) before 2026-11-30 is 2026-06-08, and before 2026-11-29 is 2026-06-07; 29 days before 2026-12-02 is 2026-11-03 (28 days of November from the 3rd, then the 1st and 2nd of December).",
+  "cases": [
+    {
+      "name": "last 30 days end with today, a partial day",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "expect": {
+        "start": "2026-11-03", "end": "2026-12-03", "bars": 30, "firstBar": "2026-11-03", "lastBar": "2026-12-02",
+        "bucketOf": [["2026-11-02", null], ["2026-11-03", 0], ["2026-11-30", 27], ["2026-12-02", 29], ["2026-12-03", null]]
+      },
+      "source": "docs/adr/0022-stats.md: the last 30 days are today and the 29 days before it, one bar a day"
+    },
+    {
+      "name": "last 26 weeks with Monday weeks end with the current week",
+      "period": { "kind": "last26Weeks", "today": "2026-12-02", "firstWeekday": 1 },
+      "expect": {
+        "start": "2026-06-08", "end": "2026-12-07", "bars": 26, "firstBar": "2026-06-08", "lastBar": "2026-11-30",
+        "bucketOf": [["2026-06-07", null], ["2026-06-08", 0], ["2026-06-14", 0], ["2026-06-15", 1], ["2026-12-06", 25], ["2026-12-07", null]]
+      },
+      "source": "docs/adr/0022-stats.md: 26 whole weeks from the locale's week start, the last one holding today"
+    },
+    {
+      "name": "last 26 weeks with Sunday weeks",
+      "period": { "kind": "last26Weeks", "today": "2026-12-02", "firstWeekday": 7 },
+      "expect": {
+        "start": "2026-06-07", "end": "2026-12-06", "bars": 26, "firstBar": "2026-06-07", "lastBar": "2026-11-29",
+        "bucketOf": [["2026-06-06", null], ["2026-06-07", 0], ["2026-12-05", 25], ["2026-12-06", null]]
+      },
+      "source": "docs/SPEC.md, Calendar: week start by locale; docs/adr/0022-stats.md: the same week start for the weekly bars"
+    },
+    {
+      "name": "last 26 weeks when today is the first day of the week",
+      "period": { "kind": "last26Weeks", "today": "2026-11-30", "firstWeekday": 1 },
+      "expect": {
+        "start": "2026-06-08", "end": "2026-12-07", "bars": 26, "firstBar": "2026-06-08", "lastBar": "2026-11-30",
+        "bucketOf": [["2026-11-30", 25]]
+      },
+      "source": "docs/adr/0022-stats.md: the current week starts on today when today is the locale's first weekday"
+    },
+    {
+      "name": "last 12 months end with the current month",
+      "period": { "kind": "last12Months", "today": "2026-12-02" },
+      "expect": {
+        "start": "2026-01-01", "end": "2027-01-01", "bars": 12, "firstBar": "2026-01-01", "lastBar": "2026-12-01",
+        "bucketOf": [["2025-12-31", null], ["2026-01-31", 0], ["2026-02-01", 1], ["2026-12-31", 11], ["2027-01-01", null]]
+      },
+      "source": "docs/adr/0022-stats.md: 12 whole months, the last one holding today"
+    },
+    {
+      "name": "last 12 months across a year boundary",
+      "period": { "kind": "last12Months", "today": "2026-03-15" },
+      "expect": {
+        "start": "2025-04-01", "end": "2026-04-01", "bars": 12, "firstBar": "2025-04-01", "lastBar": "2026-03-01",
+        "bucketOf": [["2025-03-31", null], ["2025-12-31", 8], ["2026-01-01", 9], ["2026-03-31", 11]]
+      },
+      "source": "docs/adr/0022-stats.md: 12 whole months, the last one holding today"
+    },
+    {
+      "name": "a calendar year is January to December",
+      "period": { "kind": "calendarYear", "year": 2026 },
+      "expect": {
+        "start": "2026-01-01", "end": "2027-01-01", "bars": 12, "firstBar": "2026-01-01", "lastBar": "2026-12-01",
+        "bucketOf": [["2025-12-31", null], ["2026-01-01", 0], ["2026-12-31", 11], ["2027-01-01", null]]
+      },
+      "source": "docs/SPEC.md, Stats: calendar year; docs/adr/0022-stats.md: one bar a month"
+    }
+  ]
+}
