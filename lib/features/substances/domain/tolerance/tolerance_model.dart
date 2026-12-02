@@ -28,23 +28,32 @@ final class ToleranceCatalog {
   final Map<String, SubstanceGroup> _groups;
 }
 
-/// The recovery times of one substance, from the end of an ingestion.
-typedef _Decay = ({Duration? half, Duration zero});
+/// The recovery times of one substance, from the end of an ingestion: the
+/// shortest half and zero times, and the longest zero time.
+typedef _Decay = ({Duration? half, Duration zero, Duration slowestZero});
 
-/// The longest time of [time] (docs/adr/0020-tolerance-model.md), null when
-/// it has no positive finite number.
-Duration? _longest(ToleranceTime? time) {
-  final max = time?.max;
-  if (max == null || !max.isFinite || max <= 0) return null;
-  return Duration(milliseconds: (max * Duration.millisecondsPerMinute).round());
+/// The range of [time] (docs/adr/0020-tolerance-model.md), null unless both
+/// bounds are finite, the shortest is positive and the longest is not
+/// shorter.
+({Duration shortest, Duration longest})? _range(ToleranceTime? time) {
+  final (min, max) = (time?.min, time?.max);
+  if (min == null || max == null) return null;
+  if (!min.isFinite || !max.isFinite || min <= 0 || max < min) return null;
+  Duration minutes(num value) =>
+      Duration(milliseconds: (value * Duration.millisecondsPerMinute).round());
+  return (shortest: minutes(min), longest: minutes(max));
 }
 
 _Decay? _decayOf(ToleranceCatalog catalog, String substance) {
   final tolerance = catalog._tolerances[substance];
-  final zero = _longest(tolerance?.zero);
+  final zero = _range(tolerance?.zero);
   if (zero == null) return null;
-  final half = _longest(tolerance?.half);
-  return (half: half != null && half < zero ? half : null, zero: zero);
+  final half = _range(tolerance?.half)?.shortest;
+  return (
+    half: half != null && half < zero.shortest ? half : null,
+    zero: zero.shortest,
+    slowestZero: zero.longest,
+  );
 }
 
 ToleranceContribution _contribute(
@@ -61,6 +70,7 @@ ToleranceContribution _contribute(
     recoveryFrom: end,
     halfAt: decay.half == null ? null : end.add(decay.half!),
     zeroAt: end.add(decay.zero),
+    slowestZeroAt: end.add(decay.slowestZero),
     buildUp: catalog._tolerances[ingestion.substanceRef]?.full,
   );
 }

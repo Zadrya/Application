@@ -52,6 +52,11 @@ enum ToleranceWindowKind {
 
   /// Halfway recovered, not yet fully.
   partlyRecovered,
+
+  /// Estimated recovered by the dataset's shortest time, maybe not yet by
+  /// its longest: a hint to space ingestions, never a hint about a dose.
+  /// The unrecovered share is 0 here.
+  mayNotHaveRecovered,
 }
 
 /// A span of time with one window kind, from [start] (included) to [end]
@@ -88,7 +93,7 @@ final class ToleranceWindow {
 @immutable
 final class ToleranceContribution {
   /// Creates a contribution; [halfAt], when given, is after [recoveryFrom]
-  /// and before [zeroAt].
+  /// and before [zeroAt], and [slowestZeroAt] is not before [zeroAt].
   const new({
     required this.ingestion,
     required this.isCross,
@@ -96,6 +101,7 @@ final class ToleranceContribution {
     required this.recoveryFrom,
     required this.halfAt,
     required this.zeroAt,
+    required this.slowestZeroAt,
     this.buildUp,
   });
 
@@ -112,12 +118,17 @@ final class ToleranceContribution {
   /// When recovery starts: the end of the ingestion.
   final DateTime recoveryFrom;
 
-  /// When it is estimated halfway recovered, null when the dataset does not
-  /// say.
+  /// When it is estimated halfway recovered, by the dataset's shortest half
+  /// time; null when the dataset does not say.
   final DateTime? halfAt;
 
-  /// When it is estimated fully recovered.
+  /// When it is estimated fully recovered, by the dataset's shortest zero
+  /// time: tolerance is assumed lost sooner, never kept longer.
   final DateTime zeroAt;
+
+  /// When it is fully recovered by the dataset's longest zero time; between
+  /// [zeroAt] and this instant it may not have recovered yet.
+  final DateTime slowestZeroAt;
 
   /// The dataset's wording of when tolerance to the ingested substance
   /// develops (its `full` text), shown as is; null when it has none.
@@ -141,7 +152,12 @@ final class ToleranceContribution {
   /// The window kind at [instant], null when there is no estimated
   /// tolerance left.
   ToleranceWindowKind? kindAt(DateTime instant) {
-    if (instant.isBefore(start) || !instant.isBefore(zeroAt)) return null;
+    if (instant.isBefore(start) || !instant.isBefore(slowestZeroAt)) {
+      return null;
+    }
+    if (!instant.isBefore(zeroAt)) {
+      return ToleranceWindowKind.mayNotHaveRecovered;
+    }
     final half = halfAt;
     if (half == null) return ToleranceWindowKind.recoveringHalfUnknown;
     return instant.isBefore(half)
@@ -196,7 +212,12 @@ final class ToleranceTimeline extends ToleranceEstimate {
   List<ToleranceWindow> windows({bool includeCross = true}) {
     final counted = _counted(includeCross: includeCross).toList();
     final bounds = <DateTime>{
-      for (final c in counted) ...[c.start, ?c.halfAt, c.zeroAt],
+      for (final c in counted) ...[
+        c.start,
+        ?c.halfAt,
+        c.zeroAt,
+        c.slowestZeroAt,
+      ],
     }.toList()..sort();
     final windows = <ToleranceWindow>[];
     for (var i = 0; i + 1 < bounds.length; i++) {
