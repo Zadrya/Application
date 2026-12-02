@@ -8,7 +8,9 @@ PsychonautWiki Journal (Android), version 11.11
   Copyright (c) 2022-2023 Isaak Hanimann
   Repository: https://github.com/isaakhanimann/psychonautwiki-journal-android
   Commit: 73f013752cea2f05558c1ed091cdccd3dfcde62b (tag v11.11)
-  License: GNU General Public License, version 3 or later
+  License: GNU General Public License, version 3 or later (COPYING and the
+  license section of README.md at that commit; the files the algorithm comes
+  from carry copyright notices of Isaak Hanimann dated 2022 to 2023)
   Reused in lib/features/substances/domain/curve/ (reimplemented in Dart):
   the intensity curve built from the onset, come-up, peak and offset, the
   dose weighting of the peak and offset, the height relative to the middle of
