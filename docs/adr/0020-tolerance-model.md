@@ -1,0 +1,74 @@
+# 20. Tolerance model
+
+- Status: accepted (decided on 2026-12-02 by delegation from the owner)
+- Date: 2026-12-02
+
+## Context
+
+The spec asks for an "estimated tolerance chart based on history, per substance and per cross-tolerance class" (MVP scope, Tolerance) and shows it in UC-08 next to frequency and total dose. The substance page also lists tolerance (full, half, zero) and cross-tolerance as the dataset words them.
+
+The dataset gives very little to build on. For each substance, `tolerance` has `full` (text only: "almost immediately after ingestion", "develops with prolonged and repeated use"), and `half` and `zero`, the time until tolerance is back to half and to zero, each as text and, when the text reads as a time, a range in minutes (`min`, `max`). In the bundled dataset (292 substances):
+
+- 223 have a tolerance; 186 have half and zero times, 33 only a zero time, and 4 only the `full` text (DMT, Ephylone, Ketamine, Mephenaqualone);
+- many times are ranges (Cannabis: half 1 to 2 weeks, zero 2 to 3 weeks), and for 2-FA, 3-FA and 3-FMA the zero range (1 to 10 days) starts before the half range ends (3 to 7 days);
+- nothing depends on the dose, and nothing says how repeated use adds up;
+- 19 cross-tolerance groups list their members, and each substance lists its groups; both lists agree.
+
+PsychonautWiki Journal v11.11 for Android (the reference the plan allows) shows the tolerance text on the substance page but has no tolerance chart, and its FAQ says that every ingestion is treated on its own "because the information on tolerance and cross tolerance does not yet allow to do this reliably". The spec still asks for the chart, so the model must be simple, explain itself, and never claim more than the data says.
+
+## Decision
+
+The model lives in `lib/features/substances/domain/tolerance/` (pure Dart, ADR 0014). Its reference cases are in `test/fixtures/substances/tolerance/tolerance_cases.json`.
+
+### Inputs
+
+- A `ToleranceCatalog`: each substance's `Tolerance` by canonical name, and the cross-tolerance groups, built from the active dataset.
+- The ingestions, and the consumer: `null` (the user, the default) or one companion's name. Only that consumer's ingestions count. There is no "everyone" option: tolerance belongs to one body, and mixing people would draw a level nobody has.
+
+### Decay times
+
+- The model uses `max` of each range, the longest time the wiki gives, so a window never ends earlier than the dataset allows. A spacing rule that errs long is the conservative side for harm reduction.
+- A time without numbers, or with a `max` that is not a positive finite number, is unknown.
+- No zero time means no estimate: the result is "no data", never a guessed curve.
+- A half time that is not before the zero time is dropped, and the substance is treated as having only a zero time.
+
+### One ingestion
+
+An ingestion starts at `startAt` and its times count from its end (`endAt`, or `startAt` for a single instant): tolerance is full while a time range lasts and recovers only after it. Its dose is not used, because the dataset times do not depend on it; an unknown dose, or a dose of zero, counts like any other. Planned ingestions (UC-04) never count: they have not happened.
+
+The ingestion gives:
+
+- a **full** window from its start until the half time, and a **half** window from the half time until the zero time;
+- with only a zero time, one **full or half** window until the zero time, because the dataset does not say when half is reached;
+- a level for the chart, a straight line through the points the dataset gives: 1 from the start to the end, 0.5 at the half time, 0 at the zero time (1 to 0 with only a zero time), and 0 before the start and after the zero time. The straight lines are a drawing convention, not a measured decay.
+
+### Several ingestions
+
+The level at an instant is the **highest** level of all counted ingestions, and the window kind is the highest kind active then (full, then full or half, then half). Neither adds up. For one substance this means a new ingestion restarts the clock, which is what the dataset describes ("back to half after N days" after use). A sum, with or without a cap, would need a dose response and an accumulation rate that the dataset does not have. The cost: tolerance that builds over weeks of repeated use ("develops with prolonged and repeated use") is underestimated, and the screen must say that the estimate ignores it.
+
+### Cross-tolerance
+
+- A substance's estimate also counts, as **cross** contributions, the ingestions of the other members of its groups. Each contributes with its own substance's times (the tolerance it built), and once even if it shares several groups with the target.
+- Cross contributions stay marked: the timeline gives the level and windows with or without them, so the chart can draw them apart and label them as cross-tolerance.
+- An ingestion of a group member without usable times is not counted and is listed as **uncounted**, so the screen can say that some ingestions were left out.
+- A group's estimate counts the ingestions of every member the same way. A group none of whose members has usable times, or an unknown group, is "no data".
+- A substance without usable times is "no data" even when other members of its groups were taken: the dataset says nothing about how its own tolerance recovers.
+
+Cross-tolerance in the dataset is a group label, not a measured fraction, so the model treats a member's ingestion as if it were the target's. It is an estimate, and often an overestimate. It must never be read as protection: cross-tolerance between opioids, for example, is incomplete, and switching substances at the "same" tolerance can be fatal.
+
+### Results
+
+`estimateSubstanceTolerance` and `estimateGroupTolerance` return a sealed `ToleranceEstimate`:
+
+- `NoToleranceData`, with the reason: not in the dataset (a custom substance, or one a dataset update removed, UC-13), or no usable times;
+- `ToleranceTimeline`, with the counted contributions (ingestion, substance, start, half, zero, direct or cross), the uncounted ingestions, `levelAt(instant)` and `windows()`, each with or without cross contributions. Windows are merged when they touch and have the same kind; the gaps are zero tolerance.
+
+### What was taken from PsychonautWiki Journal
+
+Nothing: v11.11 for Android has no tolerance model. Its FAQ answer above is the reason this model stays this simple and says it is an estimate. `NOTICE` is not changed.
+
+## Consequences
+
+- Every tolerance screen must call the chart an estimate, say that it ignores dose and build-up from repeated use, label cross-tolerance as such, and never suggest a higher dose to make up for tolerance. Those are presentation rules for the UC-08 slice.
+- The windows use the longest times, so they can end days after the wiki's shortest figure. Showing the range would need a second set of windows; it can be added without changing the inputs.
+- If a later dataset adds dose-dependent or cumulative tolerance data, this ADR is superseded and the cases change with the code.
