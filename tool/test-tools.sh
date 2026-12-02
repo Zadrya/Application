@@ -122,23 +122,48 @@ DART
   echo "$dir"
 }
 
-dir="$(purity_fixture purity-ok "import 'package:timezone/timezone.dart';")"
-expect "purity: allowed libraries, packages and domain files pass" 0 "$dir" "$purity"
+dir="$(purity_fixture purity-ok "import 'package:timezone/timezone.dart';
+import 'package:timezone/data/latest.dart' as data;
+@Deprecated('kept') // an annotation and a comment
+/* a block /* nested */ comment */ export 'models/../route.dart';
+void f() { final part = 'package:flutter/widgets.dart'; }")"
+printf "part of 'dose.dart';\n" >"$dir/lib/features/journal/domain/models/dose.g.dart"
+expect "purity: allowed libraries, packages, domain files and parts pass" 0 "$dir" "$purity"
+dir="$(purity_fixture purity-after "@Deprecated('kept') // an annotation and a comment
+/* a block /* nested */ comment */ export 'models/../route.dart';
+import 'dart:io';")"
+expect "purity: reading goes on past annotations and comments" 1 "$dir" "$purity"
+because "dose.dart:8"
 for line in "import 'package:flutter/foundation.dart';" "import 'package:material_ui/material_ui.dart';" \
-  "import 'dart:ui';" "import 'dart:io' show File;" "import 'package:http/http.dart';"; do
+  "import 'dart:ui';" "import 'dart:io' show File;" "import 'package:http/http.dart';" \
+  "import r'dart:io';" "import '''dart:io''';" "import 'dart:math'; import 'dart:io';" \
+  $'import\n    \'dart:io\';' "/* comment */ import 'dart:isolate';" "@pragma('x') import 'dart:ffi';" \
+  "import 'package:timezone/standalone.dart';" "import 'package:timezone/src/env.dart';" \
+  "import 'package:freezed_annotation/freezed_annotation.dart';" "import 'file:///etc/x.dart';"; do
   dir="$(purity_fixture purity-bad "$line")"
-  expect "purity: $line fails" 1 "$dir" "$purity"
+  expect "purity: ${line//$'\n'/ } fails" 1 "$dir" "$purity"
   because "dose.dart:6"
 done
-dir="$(purity_fixture purity-core "import 'package:zadrya/core/database/tables.dart';")"
-expect "purity: a same-package import outside the domain fails" 1 "$dir" "$purity"
-because "outside the domain layer"
-dir="$(purity_fixture purity-relative "import '../../data/repository.dart';")"
-expect "purity: a relative import that leaves the domain fails" 1 "$dir" "$purity"
-because "outside the domain layer"
-dir="$(purity_fixture purity-conditional "    if (dart.library.io) 'io.dart';")"
-expect "purity: a conditional import fails" 1 "$dir" "$purity"
-because "conditional import"
+for line in "import 'package:zadrya/core/database/tables.dart';" \
+  "import 'package:zadrya/features/journal/domain/../../../core/database/tables.dart';" \
+  "import '../../data/repository.dart';"; do
+  dir="$(purity_fixture purity-outside "$line")"
+  expect "purity: $line fails" 1 "$dir" "$purity"
+  because "outside the domain layer"
+done
+for line in "import 'route.dart' if (dart.library.io) 'io.dart';" \
+  "export 'route.dart' if (dart.tool.dart2wasm) 'wasm.dart';" \
+  $'import \'route.dart\'\n    if (dart.library.js_interop) \'web.dart\';'; do
+  dir="$(purity_fixture purity-conditional "$line")"
+  expect "purity: a conditional directive fails (${line//$'\n'/ })" 1 "$dir" "$purity"
+  because "conditional"
+done
+for line in "import 'dart:\${x}';" "import 'dart:' 'io';" "import 'dart:\\x69o';" "import dartIo;" \
+  "import 'dart:math'" "import 'dart:math;"; do
+  dir="$(purity_fixture purity-unreadable "$line")"
+  expect "purity: an unreadable directive fails ($line)" 1 "$dir" "$purity"
+  because "cannot read the directives"
+done
 
 # --- check-permissions.sh ----------------------------------------------------
 
