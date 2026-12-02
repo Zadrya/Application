@@ -53,10 +53,10 @@ enum ToleranceWindowKind {
   /// Halfway recovered, not yet fully.
   partlyRecovered,
 
-  /// Estimated recovered by the dataset's shortest time, maybe not yet by
-  /// its longest: a hint to space ingestions, never a hint about a dose.
-  /// The unrecovered share is 0 here.
-  mayNotHaveRecovered,
+  /// Between the dataset's shortest and longest zero times, where it is
+  /// uncertain when recovery ends. The unrecovered share is 0 here: assume
+  /// no tolerance. It is a hint to space ingestions, never about a dose.
+  recoveryTimeUncertain,
 }
 
 /// A span of time with one window kind, from [start] (included) to [end]
@@ -127,7 +127,7 @@ final class ToleranceContribution {
   final DateTime zeroAt;
 
   /// When it is fully recovered by the dataset's longest zero time; between
-  /// [zeroAt] and this instant it may not have recovered yet.
+  /// [zeroAt] and this instant the dataset is uncertain about recovery.
   final DateTime slowestZeroAt;
 
   /// The dataset's wording of when tolerance to the ingested substance
@@ -156,7 +156,7 @@ final class ToleranceContribution {
       return null;
     }
     if (!instant.isBefore(zeroAt)) {
-      return ToleranceWindowKind.mayNotHaveRecovered;
+      return ToleranceWindowKind.recoveryTimeUncertain;
     }
     final half = halfAt;
     if (half == null) return ToleranceWindowKind.recoveringHalfUnknown;
