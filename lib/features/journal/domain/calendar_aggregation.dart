@@ -101,8 +101,9 @@ final class CalendarMonth {
 /// The grid of [month] of [year], in whole weeks starting on [firstWeekday]
 /// (`DateTime.monday` to `DateTime.sunday`, from the locale).
 ///
-/// An ingestion is active from its start to [activeUntil] (by default its
-/// end, or its start), and each instant is placed on a date in the zone it
+/// An ingestion is active from its start to [activeUntil] (the
+/// end of its effects from the curve model, or its end or start when there
+/// is no duration data), and each instant is placed on a date in the zone it
 /// was logged in, found by [locate] (by default the `timezone` database).
 /// A zone that [locate] does not know (null) is placed by its UTC date and
 /// reported. Planned ingestions and those the [filter] hides are left out.
@@ -114,15 +115,13 @@ CalendarMonth calendarMonth({
   required int month,
   required int firstWeekday,
   required Iterable<Ingestion> ingestions,
+  required DateTime Function(Ingestion) activeUntil,
   CalendarFilter filter = const CalendarFilter(),
-  DateTime Function(Ingestion)? activeUntil,
   tz.Location? Function(String zoneId)? locate,
 }) {
   RangeError.checkValueInInterval(month, 1, 12, 'month');
   RangeError.checkValueInInterval(firstWeekday, 1, 7, 'firstWeekday');
   final zoneOf = locate ?? _locate;
-  final until =
-      activeUntil ?? (ingestion) => ingestion.endAt ?? ingestion.startAt;
   final firstOfMonth = DateTime.utc(year, month);
   final first = _addDays(
     firstOfMonth,
@@ -162,7 +161,10 @@ CalendarMonth calendarMonth({
     final isUnresolved = zoneOf(ingestion.zoneId) == null;
     if (isUnresolved) unresolved.add(ingestion.zoneId);
     final start = dateOf(ingestion.startAt, ingestion);
-    final end = dateOf(_latest(until(ingestion), ingestion.startAt), ingestion);
+    final end = dateOf(
+      _latest(activeUntil(ingestion), ingestion.startAt),
+      ingestion,
+    );
     intensity[start] = (intensity[start] ?? 0) + 1;
     for (
       var day = start.isBefore(first) ? first : start;
