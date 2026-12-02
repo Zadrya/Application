@@ -30,7 +30,7 @@ DRIFT_TEST_HELPERS := test/core/database/migrations/app_database/generated
 DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check ci lint pub-get format-check analyze dependencies l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter coverage \
+.PHONY: help setup check ci lint pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter coverage \
 	integration-test integration-test-ios test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -44,7 +44,7 @@ check: lint licenses test ## Fast checks, run before every commit
 
 ci: check coverage goldens permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the builds
 
-lint: format-check analyze dependencies l10n generated database-schema ## Lint Dart, the dependency allowlist, translations, generated code, the Drift schema output, workflows, YAML, Markdown and shell scripts
+lint: format-check analyze dependencies domain-purity l10n generated database-schema ## Lint Dart, the dependency allowlist, the purity of the domain layer, translations, generated code, the Drift schema output, workflows, YAML, Markdown and shell scripts
 	actionlint
 	zizmor --no-progress .github/workflows
 	yamllint --strict .
@@ -63,6 +63,9 @@ analyze: pub-get ## Analyze the Dart code with the strict lints
 
 dependencies: pub-get ## Check the resolved packages in pubspec.lock against the allowlists in tool/
 	tool/check-dependencies.sh
+
+domain-purity: ## Check that lib/**/domain/** imports no Flutter, dart:io or dart:ui, and only allowlisted packages
+	tool/check-domain-purity.sh
 
 l10n: ## Check that every message exists in English and Spanish and that lib/ has no user-facing string literal
 	python3 -I tool/check-l10n.py
