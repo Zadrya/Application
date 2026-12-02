@@ -84,7 +84,8 @@ final class NewExperience extends ExperienceAssignment {
 /// [window] away, measured between the intervals of both ingestions; ties
 /// go to the anchor that ends later, then to the larger experience id. It
 /// starts a new experience when none is that near. Throws an
-/// [ArgumentError] when [window] is negative or an instant is not UTC.
+/// [ArgumentError] when [window] is negative, an instant is not UTC or
+/// [endAt] is before [startAt].
 ExperienceAssignment assignExperience({
   required DateTime startAt,
   required Iterable<Ingestion> existing,
@@ -97,7 +98,12 @@ ExperienceAssignment assignExperience({
     throw ArgumentError.value(window, 'window', 'negative');
   }
   checkInstant(startAt, 'startAt');
-  if (endAt != null) checkInstant(endAt, 'endAt');
+  if (endAt != null) {
+    checkInstant(endAt, 'endAt');
+    if (endAt.isBefore(startAt)) {
+      throw ArgumentError.value(endAt, 'endAt', 'before startAt');
+    }
+  }
   switch (override) {
     case ChooseExperience(:final experienceId):
       return ExistingExperience(experienceId);
