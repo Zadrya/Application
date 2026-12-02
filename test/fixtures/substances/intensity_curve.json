@@ -237,6 +237,58 @@
       "source": "docs/adr/0017-curve-model.md: with no onset the triangle starts at the ingestion; total 180 for an unclassified dose, top at 90"
     },
     {
+      "name": "phases of zero minutes last 0.1 minutes",
+      "roa": {
+        "route": "intravenous",
+        "duration": { "onset": { "min": 0.5, "max": 0.5 }, "comeup": { "min": 0, "max": 0.0833 }, "peak": { "min": 10, "max": 10 }, "offset": { "min": 0, "max": 0 } }
+      },
+      "ingestions": [{ "at": 0, "dose": 1, "units": "mg", "route": "intravenous" }],
+      "expect": {
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 10.7, "offsetStart": 10.6, "afterglowEnd": 10.7,
+        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": 10.6, "effectsEnd": 10.7, "afterglowEnd": null, "planned": false }],
+        "readings": [
+          { "at": 0.55, "height": 0.5, "lowest": 0.5, "highest": 0.5, "percent": 50, "equivalentDose": 0.5 },
+          { "at": 5, "height": 1, "lowest": 1, "highest": 1, "percent": 100, "equivalentDose": 1 },
+          { "at": 10.65, "height": 0.5, "lowest": 0.5, "highest": 0.5, "percent": 50, "equivalentDose": 0.5 }
+        ]
+      },
+      "source": "docs/adr/0017-curve-model.md: a come-up or offset of zero minutes is drawn as 0.1 minutes (bundled data: THJ-2201, smoked, offset 0 to 0; Heroin, intravenous, come-up 0 to 0.0833). Worked: every shape rises from 0.5 to 0.6, stays at one until 10.6 and falls to zero at 10.7"
+    },
+    {
+      "name": "one-sided ranges take the known bound for both",
+      "roa": {
+        "route": "oral",
+        "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+        "duration": { "onset": { "min": 30 }, "comeup": { "max": 30 }, "peak": { "min": 90 }, "offset": { "max": 90 } }
+      },
+      "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
+      "expect": {
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 240, "offsetStart": 150, "afterglowEnd": 240,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 150, "effectsEnd": 240, "afterglowEnd": null, "planned": false }],
+        "readings": [
+          { "at": 45, "height": 0.5, "lowest": 0.5, "highest": 0.5, "percent": 50, "equivalentDose": 50 },
+          { "at": 195, "height": 0.5, "lowest": 0.5, "highest": 0.5, "percent": 50, "equivalentDose": 50 }
+        ]
+      },
+      "source": "docs/adr/0017-curve-model.md: a missing bound takes the other's value, so every shape is the expected one (30, 30, 90, 90 minutes) and the shading has no width"
+    },
+    {
+      "name": "ingestions out of order start at the earliest",
+      "ingestions": [{ "at": 60, "dose": 100, "units": "mg" }, { "at": 0, "dose": 100, "units": "mg" }],
+      "expect": {
+        "approximate": false, "hasPlanned": false, "peak": 2, "units": "mg", "effectsEnd": 380, "offsetStart": 260, "afterglowEnd": 500,
+        "effects": [
+          { "height": 1, "relativeDose": 1, "offsetStart": 260, "effectsEnd": 380, "afterglowEnd": 500, "planned": false },
+          { "height": 1, "relativeDose": 1, "offsetStart": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }
+        ],
+        "readings": [
+          { "at": 100, "height": 1.3333333333333333, "percent": 66.66666666666667, "equivalentDose": 133.33333333333334 },
+          { "at": 120, "height": 2, "percent": 100, "equivalentDose": 200 }
+        ]
+      },
+      "source": "docs/adr/0017-curve-model.md: minute zero is the earliest start whatever the order of the ingestions; the effects keep that order. Same sums as two doses 60 minutes apart"
+    },
+    {
       "name": "no entry for the route",
       "roa": null,
       "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
