@@ -44,7 +44,7 @@ http                        # Dataset download (the only network connection), Da
 path_provider               # Application Support directory for the downloaded dataset, Flutter team, BSD-3-Clause, no networking
 fl_chart                    # Stats charts
 flutter_local_notifications # Notifications
-timezone                    # Notifications: time zones
+timezone                    # Notifications and calendar: time zones
 home_widget                 # Widgets: App Group and SharedPreferences
 file_picker                 # Files: import
 share_plus                  # Files: export through the system sheet
