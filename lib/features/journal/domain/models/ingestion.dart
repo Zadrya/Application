@@ -101,7 +101,8 @@ final class Ingestion {
   /// Free text notes.
   final String notes;
 
-  /// A planned redose (UC-04) that has not happened yet.
+  /// An ingestion that has not happened yet: a planned redose (UC-04), or one
+  /// logged at a future time (UC-02), which is allowed only as planned.
   final bool isPlanned;
 
   /// The custom unit the dose is counted in, if any.
