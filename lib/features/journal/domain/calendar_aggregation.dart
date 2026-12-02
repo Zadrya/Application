@@ -60,6 +60,7 @@ final class CalendarDay {
     required this.substances,
     required this.experiences,
     required this.intensity,
+    required this.hasUnresolvedZone,
   });
 
   /// The civil date, as midnight UTC of that date.
@@ -77,6 +78,24 @@ final class CalendarDay {
 
   /// How many ingestions started on the day.
   final int intensity;
+
+  /// Whether an ingestion on the day was logged in a zone the time zone
+  /// database does not know, so it was placed by its UTC date.
+  final bool hasUnresolvedZone;
+}
+
+/// A month grid and the zones it could not resolve.
+@immutable
+final class CalendarMonth {
+  /// Creates the month.
+  const new({required this.days, required this.unresolvedZones});
+
+  /// Whole weeks covering the month.
+  final List<CalendarDay> days;
+
+  /// The zone identifiers of shown ingestions that the time zone database
+  /// does not know; their ingestions are placed by their UTC date.
+  final Set<String> unresolvedZones;
 }
 
 /// The grid of [month] of [year], in whole weeks starting on [firstWeekday]
@@ -84,19 +103,20 @@ final class CalendarDay {
 ///
 /// An ingestion is active from its start to [activeUntil] (by default its
 /// end, or its start), and each instant is placed on a date in the zone it
-/// was logged in, found by [locate] (by default the `timezone` database,
-/// with UTC for a zone it does not know). Planned ingestions and those the
-/// [filter] hides are left out. Throws an [ArgumentError] for a month or
-/// weekday out of range, and a [StateError] when [locate] is the default and
-/// the time zone database was not initialized.
-List<CalendarDay> calendarMonth({
+/// was logged in, found by [locate] (by default the `timezone` database).
+/// A zone that [locate] does not know (null) is placed by its UTC date and
+/// reported. Planned ingestions and those the [filter] hides are left out.
+/// Throws an [ArgumentError] for a month or weekday out of range, and a
+/// [StateError] when [locate] is the default and the time zone database was
+/// not initialized.
+CalendarMonth calendarMonth({
   required int year,
   required int month,
   required int firstWeekday,
   required Iterable<Ingestion> ingestions,
   CalendarFilter filter = const CalendarFilter(),
   DateTime Function(Ingestion)? activeUntil,
-  tz.Location Function(String zoneId)? locate,
+  tz.Location? Function(String zoneId)? locate,
 }) {
   RangeError.checkValueInInterval(month, 1, 12, 'month');
   RangeError.checkValueInInterval(firstWeekday, 1, 7, 'firstWeekday');
@@ -119,8 +139,10 @@ List<CalendarDay> calendarMonth({
           final byStart = a.startAt.compareTo(b.startAt);
           return byStart != 0 ? byStart : a.id.compareTo(b.id);
         });
+  final unresolved = <String>{};
   DateTime dateOf(DateTime instant, Ingestion ingestion) {
-    final local = tz.TZDateTime.from(instant, zoneOf(ingestion.zoneId));
+    final zone = zoneOf(ingestion.zoneId);
+    final local = zone == null ? instant : tz.TZDateTime.from(instant, zone);
     return DateTime.utc(local.year, local.month, local.day);
   }
 
@@ -135,7 +157,10 @@ List<CalendarDay> calendarMonth({
   final substances = <DateTime, Set<String>>{};
   final experiences = <DateTime, Set<String>>{};
   final intensity = <DateTime, int>{};
+  final flagged = <DateTime>{};
   for (final ingestion in happened.where(filter._shows)) {
+    final isUnresolved = zoneOf(ingestion.zoneId) == null;
+    if (isUnresolved) unresolved.add(ingestion.zoneId);
     final start = dateOf(ingestion.startAt, ingestion);
     final end = dateOf(_latest(until(ingestion), ingestion.startAt), ingestion);
     intensity[start] = (intensity[start] ?? 0) + 1;
@@ -146,24 +171,29 @@ List<CalendarDay> calendarMonth({
     ) {
       (substances[day] ??= {}).add(ingestion.substanceRef);
       (experiences[day] ??= {}).add(ingestion.experienceId);
+      if (isUnresolved) flagged.add(day);
     }
   }
-  return [
-    for (var day = first; !day.isAfter(last); day = _addDays(day, 1))
-      CalendarDay(
-        date: day,
-        isInMonth: day.month == month,
-        substances: List.unmodifiable(substances[day] ?? const <String>{}),
-        experiences: List.unmodifiable([
-          for (final id in experiences[day] ?? const <String>{})
-            CalendarExperience(
-              experienceId: id,
-              isContinuation: experienceStart[id]!.isBefore(day),
-            ),
-        ]),
-        intensity: intensity[day] ?? 0,
-      ),
-  ];
+  return CalendarMonth(
+    days: List.unmodifiable([
+      for (var day = first; !day.isAfter(last); day = _addDays(day, 1))
+        CalendarDay(
+          date: day,
+          isInMonth: day.month == month,
+          substances: List.unmodifiable(substances[day] ?? const <String>{}),
+          experiences: List.unmodifiable([
+            for (final id in experiences[day] ?? const <String>{})
+              CalendarExperience(
+                experienceId: id,
+                isContinuation: experienceStart[id]!.isBefore(day),
+              ),
+          ]),
+          intensity: intensity[day] ?? 0,
+          hasUnresolvedZone: flagged.contains(day),
+        ),
+    ]),
+    unresolvedZones: Set.unmodifiable(unresolved),
+  );
 }
 
 DateTime _addDays(DateTime date, int days) =>
@@ -171,13 +201,9 @@ DateTime _addDays(DateTime date, int days) =>
 
 DateTime _latest(DateTime a, DateTime b) => a.isAfter(b) ? a : b;
 
-tz.Location _locate(String zoneId) {
+tz.Location? _locate(String zoneId) {
   if (!tz.timeZoneDatabase.isInitialized) {
     throw StateError('the time zone database is not initialized');
   }
-  try {
-    return tz.getLocation(zoneId);
-  } on tz.LocationNotFoundException {
-    return tz.UTC;
-  }
+  return tz.timeZoneDatabase.locations[zoneId];
 }
