@@ -195,6 +195,30 @@ for line in "import 'dart:\${x}';" "import 'dart:' 'io';" "import 'dart:\\x69o';
   because "cannot read the directives"
 done
 
+for line in "import '%2E%2E/%2E%2E/data/repository.dart';" \
+  "import 'package:zadrya/features/journal/domain/%2E%2E/%2E%2E/%2E%2E/core/database/tables.dart';"; do
+  dir="$(purity_fixture purity-percent "$line")"
+  expect "purity: a percent-encoded URI fails ($line)" 1 "$dir" "$purity"
+  because "percent-encoded"
+done
+for line in "@Foo<int>() import 'dart:io';" "@Foo<Map<String, List<int>>>.named() import 'dart:io';"; do
+  dir="$(purity_fixture purity-generic "$line")"
+  expect "purity: reading goes on past a generic annotation ($line)" 1 "$dir" "$purity"
+  because "dose.dart:6"
+done
+dir="$(purity_fixture purity-script "")"
+printf "#!/usr/bin/env dart\nimport 'dart:io';\n" >"$dir/lib/features/journal/domain/models/dose.dart"
+expect "purity: reading goes on past a script tag" 1 "$dir" "$purity"
+because "dose.dart:2"
+dir="$(purity_fixture purity-bom "")"
+printf "\357\273\277import 'dart:io';\n" >"$dir/lib/features/journal/domain/models/dose.dart"
+expect "purity: reading goes on past a byte order mark" 1 "$dir" "$purity"
+because "dose.dart:1"
+dir="$(purity_fixture purity-late "class A {}
+import 'dart:io';")"
+expect "purity: a directive after the first declaration fails" 1 "$dir" "$purity"
+because "import after the directives"
+
 # --- check-permissions.sh ----------------------------------------------------
 
 permissions="$tool_dir/check-permissions.sh"
