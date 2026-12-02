@@ -324,6 +324,13 @@
       "source": "docs/adr/0017-curve-model.md: a curve needs the onset, come-up, peak and offset, or the total"
     },
     {
+      "name": "an onset as long as the total",
+      "roa": { "route": "oral", "duration": { "onset": { "min": 200, "max": 300 }, "total": { "min": 120, "max": 240 } } },
+      "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
+      "expect": { "missing": "incompleteDurationData" },
+      "source": "docs/adr/0017-curve-model.md: an onset that lasts as long as the total leaves no time for effects, so no curve rather than a spike"
+    },
+    {
       "name": "no ingestions",
       "ingestions": [],
       "expect": { "error": "ingestions" },
