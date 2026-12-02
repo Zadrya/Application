@@ -55,7 +55,7 @@ coverage="$tool_dir/check-coverage.sh"
 dir="$(fresh coverage-empty)"
 mkdir -p "$dir/lib/core"
 touch "$dir/lib/app.dart" "$dir/lib/core/theme.dart"
-expect "coverage: passes with no domain or data files" 0 "$dir" "$coverage" missing.info 85
+expect "coverage: passes with no domain or data files" 0 "$dir" "$coverage" missing.info 95 85
 
 dir="$(fresh coverage-gated)"
 mkdir -p "$dir/lib/features/journal/domain" "$dir/lib/features/journal/data" "$dir/lib/features/journal/presentation"
@@ -69,21 +69,31 @@ lcov_record() { # <file> <hit lines> <missed lines>
   echo "end_of_record"
 }
 {
-  lcov_record lib/features/journal/domain/dose.dart 9 1
-  lcov_record "$dir/lib/features/journal/data/repo.dart" 8 2
+  lcov_record lib/features/journal/domain/dose.dart 19 1
+  lcov_record "$dir/lib/features/journal/data/repo.dart" 17 3
   lcov_record lib/features/journal/presentation/screen.dart 0 50
   lcov_record lib/features/journal/domain/dose.g.dart 0 50
 } >"$dir/high.info"
-expect "coverage: 85 % in domain and data passes, other layers ignored" 0 "$dir" "$coverage" high.info 85
+expect "coverage: 95 % in domain and 85 % in data pass, other layers ignored" 0 "$dir" "$coverage" high.info 95 85
+because "19 of 20 lines in domain (95.0 %)"
 {
   lcov_record lib/features/journal/domain/dose.dart 9 1
-  lcov_record lib/features/journal/data/repo.dart 7 3
-} >"$dir/low.info"
-expect "coverage: 80 % fails a minimum of 85 %" 1 "$dir" "$coverage" low.info 85
+  lcov_record lib/features/journal/data/repo.dart 17 3
+} >"$dir/domain-low.info"
+expect "coverage: 90 % in domain fails a domain minimum of 95 %" 1 "$dir" "$coverage" domain-low.info 95 85
+because "lib/features/journal/domain/dose.dart (90.0 %)"
+{
+  lcov_record lib/features/journal/domain/dose.dart 20 0
+  lcov_record lib/features/journal/data/repo.dart 8 2
+} >"$dir/data-low.info"
+expect "coverage: 80 % in data fails although both layers together reach 85 %" 1 "$dir" "$coverage" data-low.info 95 85
+because "coverage of data is below the minimum"
 lcov_record lib/features/journal/domain/dose.dart 10 0 >"$dir/partial.info"
-expect "coverage: a gated file no test loads fails" 1 "$dir" "$coverage" partial.info 85
-expect "coverage: a missing lcov.info is an error" 2 "$dir" "$coverage" missing.info 85
-expect "coverage: an invalid minimum is an error" 2 "$dir" "$coverage" high.info 85.5
+expect "coverage: a gated file no test loads fails" 1 "$dir" "$coverage" partial.info 95 85
+expect "coverage: a missing lcov.info is an error" 2 "$dir" "$coverage" missing.info 95 85
+expect "coverage: an invalid domain minimum is an error" 2 "$dir" "$coverage" high.info 95.5 85
+expect "coverage: an invalid data minimum is an error" 2 "$dir" "$coverage" high.info 95 101
+expect "coverage: a missing minimum is an error" 2 "$dir" "$coverage" high.info 85
 
 # --- check-domain-purity.sh --------------------------------------------------
 
