@@ -1,0 +1,18 @@
+{
+  "$comment": "Reference cases of convertDose (lib/features/substances/domain/dose/mass_unit.dart; docs/adr/0016-dose-classification-and-units.md). Each case converts 'amount' from the unit 'from' to the unit 'to': 'expect' is the converted amount, exact to within 1e-12 relative, or null when the units do not convert. Units are compared as written, without trimming or case folding; 'μg' is the Greek small letter mu (U+03BC) and 'µg' the micro sign (U+00B5) the dataset writes.",
+  "cases": [
+    { "name": "grams to milligrams", "amount": 1, "from": "g", "to": "mg", "expect": 1000, "source": "docs/SPEC.md, UC-02 edge cases: only between mass units; 1 g = 1000 mg" },
+    { "name": "micrograms to milligrams", "amount": 250, "from": "µg", "to": "mg", "expect": 0.25, "source": "docs/SPEC.md, UC-02 edge cases: only between mass units; 1 mg = 1000 µg" },
+    { "name": "milligrams to micrograms", "amount": 1.5, "from": "mg", "to": "µg", "expect": 1500, "source": "docs/SPEC.md, UC-02 edge cases: only between mass units; 1 mg = 1000 µg" },
+    { "name": "grams to micrograms", "amount": 2, "from": "g", "to": "µg", "expect": 2000000, "source": "docs/SPEC.md, UC-02 edge cases: only between mass units; 1 g = 1000000 µg" },
+    { "name": "micrograms to grams", "amount": 1000000, "from": "µg", "to": "g", "expect": 1, "source": "docs/SPEC.md, UC-02 edge cases: only between mass units; 1 g = 1000000 µg" },
+    { "name": "a decimal that a binary product would round badly", "amount": 0.15, "from": "g", "to": "mg", "expect": 150, "source": "docs/adr/0016-dose-classification-and-units.md: the result is rounded to 15 significant digits so a dose on a boundary stays on it" },
+    { "name": "the Greek mu spelling of micrograms", "amount": 100, "from": "μg", "to": "µg", "expect": 100, "source": "docs/adr/0016-dose-classification-and-units.md: both spellings of µg are the same unit" },
+    { "name": "the same mass unit", "amount": 80, "from": "mg", "to": "mg", "expect": 80, "source": "docs/SPEC.md, UC-02 edge cases: no implicit conversion (none is needed)" },
+    { "name": "the same unit that is not a mass", "amount": 2, "from": "mL", "to": "mL", "expect": 2, "source": "docs/adr/0016-dose-classification-and-units.md: identical units compare as they are" },
+    { "name": "a mass to a volume", "amount": 2, "from": "mg", "to": "mL", "expect": null, "source": "docs/SPEC.md, UC-02 edge cases: unit different from the dataset's (no implicit conversion, only between mass units)" },
+    { "name": "a mass to a mass of one compound", "amount": 10, "from": "mg", "to": "mg THC", "expect": null, "source": "docs/SPEC.md, UC-02 edge cases: no implicit conversion, only between mass units" },
+    { "name": "a unit written in capitals", "amount": 10, "from": "MG", "to": "mg", "expect": null, "source": "docs/adr/0016-dose-classification-and-units.md: units are compared as written (Mg is not mg)" },
+    { "name": "a unit with spaces around it", "amount": 10, "from": " mg", "to": "mg", "expect": null, "source": "docs/adr/0016-dose-classification-and-units.md: units are compared as written" }
+  ]
+}
