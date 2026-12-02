@@ -433,6 +433,22 @@ void main() {
       expect(dirs.onboardingMarker.existsSync(), isFalse);
     });
 
+    test(
+      'is never written next to a database entry whose stat fails',
+      () async {
+        dirs.database.createSync(recursive: true);
+        // A dangling link: `existsSync` answers false, the listing shows it.
+        Link(dirs.databaseFile.path).createSync('${temp.path}/nowhere');
+        expect(dirs.databaseFile.existsSync(), isFalse);
+
+        await expectLater(
+          portsFor().markOnboardingPending(),
+          throwsA(isA<StorageFailed>()),
+        );
+        expect(dirs.onboardingMarker.existsSync(), isFalse);
+      },
+    );
+
     test('is never removed before the onboarding is recorded', () async {
       final ports = portsFor();
       await FirstLaunchInitializer(ports).initialize();

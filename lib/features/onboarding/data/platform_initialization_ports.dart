@@ -140,9 +140,24 @@ final class PlatformInitializationPorts implements InitializationPorts {
   Future<void> markOnboardingPending() async {
     final dirs = await _dirs();
     // The last guard: a marker next to an existing database would make a
-    // completed journal deletable (ADR 0015).
+    // completed journal deletable (ADR 0015). The machine only calls this
+    // when the file is absent, so a file found here is a bug. The directory
+    // is also listed, because `existsSync` answers false on any stat error,
+    // while a listing that cannot be read throws: an entry the stat missed
+    // (or that is not a file) is a storage failure.
     if (dirs.databaseFile.existsSync()) {
       throw StateError('the marker is only written before the database');
+    }
+    final bool databaseListed;
+    try {
+      databaseListed = dirs.database
+          .listSync(followLinks: false)
+          .any((entity) => entity.path == dirs.databaseFile.path);
+    } on FileSystemException catch (error) {
+      throw StorageFailed('the database directory cannot be listed: $error');
+    }
+    if (databaseListed) {
+      throw const StorageFailed('the database file cannot be checked');
     }
     try {
       // `flush` syncs the (empty) contents, not the directory entry, so it
@@ -220,6 +235,15 @@ final class PlatformInitializationPorts implements InitializationPorts {
   Future<bool> databaseExists() async {
     final file = (await _dirs()).databaseFile;
     try {
+      // `existsSync` answers false on any stat error, not only when the file
+      // is absent. In the app's own sandbox a stat of this file fails only
+      // on an I/O error, and the consequences stay on the safe side: with a
+      // stored key, opening the file fails with a typed failure and keeps
+      // it; with no key, a new key is created that does not open it, and
+      // opening fails with DatabaseUnreadable, the file kept. The one write
+      // that a wrong "absent" could make dangerous, a marker next to the
+      // database, is guarded by a listing that fails instead (see
+      // markOnboardingPending, ADR 0015).
       return file.existsSync();
     } on FileSystemException catch (error) {
       throw StorageFailed('the database file cannot be checked: $error');
