@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of checkLogging (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). 'dataset' is a synthetic dataset: 'Logged' is the substance being logged and lists Long as dangerous, Short as unsafe and NoDurations as uncertain; Quiet lists nothing and nobody lists it. Each substance gives its oral route as in substances.json, or null for no route. Every ingestion gives 'substance', 'at' and optionally 'end' in minutes relative to the logging time (2026-12-02T12:00:00Z; negative is before it), and optionally 'route' (oral unless given), 'consumer' and 'planned'; a substance outside the dataset is the custom id 019ad2a0-0000-7000-8000-0000000000c2. 'options' may set 'consumer' (who is logging, null for me), 'allConsumers' and 'windowHours' (24 unless given). 'expect' lists the entries in order (highest level first, then the most recent ingestion first), each with the 'substance', its 'level', the indexes of its 'ingestions' in the window (latest first) and 'stillActive' (at least one is inside its interaction window by its curve), plus 'requiresConfirmation'. Worked by hand: Long's longest shape lasts 20 + 20 + 120 + 120 = 280 minutes, its longest total 300, so its effects end 300 minutes after the last moment taken and its afterglow 300 + 1200 = 1500 minutes (25 h) after it (docs/adr/0017-curve-model.md, When effects end); Short's effects end 40 minutes after it and it has no afterglow; NoDurations has a route without durations and Quiet has no route, so only the 24 h rule applies to them.",
+  "$comment": "Reference cases of checkLogging (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). 'dataset' is a synthetic dataset: 'Logged' is the substance being logged and lists Long as dangerous, Short as unsafe and NoDurations as uncertain; Quiet lists nothing and nobody lists it. Each substance gives its oral route as in substances.json, or null for no route. Every ingestion gives 'substance', 'at' and optionally 'end' in minutes relative to the logging time (2026-12-02T12:00:00Z; negative is before it), and optionally 'route' (oral unless given), 'consumer' and 'planned'; a substance outside the dataset is a custom id (019ad2a0-0000-7000-8000-0000000000c2 or ...c3). 'options' may set 'consumer' (who is logging, null for me), 'allConsumers' and 'windowHours' (24 unless given). 'expect' lists the entries in order (highest level first, then the most recent ingestion first), each with the 'substance', its 'level', the indexes of its 'ingestions' in the window (latest first) and 'stillActive' (at least one is inside its interaction window by its curve), plus 'requiresConfirmation'. Worked by hand: Long's longest shape lasts 20 + 20 + 120 + 120 = 280 minutes, its longest total 300, so its effects end 300 minutes after the last moment taken and its afterglow 300 + 1200 = 1500 minutes (25 h) after it (docs/adr/0017-curve-model.md, When effects end); Short's effects end 40 minutes after it and it has no afterglow; NoDurations has a route without durations and Quiet has no route, so only the 24 h rule applies to them.",
   "dataset": {
     "Logged": {"dangerous": ["substance:Long"], "unsafe": ["substance:Short"], "uncertain": ["substance:NoDurations"], "oral": null},
     "Long": {"dangerous": ["substance:Logged"], "oral": {"onset": {"min": 10, "max": 20}, "comeup": {"min": 10, "max": 20}, "peak": {"min": 60, "max": 120}, "offset": {"min": 60, "max": 120}, "total": {"min": 180, "max": 300}, "afterglow": {"min": 600, "max": 1200}}},
@@ -131,6 +131,24 @@
         "requiresConfirmation": true
       },
       "source": "docs/adr/0019-interaction-engine.md: the window is a parameter; the custom substance taken 1000 minutes ago is outside 12 h"
+    },
+    {
+      "name": "ties go by ingestion id within an entry and by ref between entries",
+      "ingestions": [
+        {"substance": "019ad2a0-0000-7000-8000-0000000000c3", "at": -20},
+        {"substance": "Long", "at": -100},
+        {"substance": "019ad2a0-0000-7000-8000-0000000000c2", "at": -20},
+        {"substance": "Long", "at": -100}
+      ],
+      "expect": {
+        "entries": [
+          {"substance": "Long", "level": "dangerous", "ingestions": [1, 3], "stillActive": true},
+          {"substance": "019ad2a0-0000-7000-8000-0000000000c2", "level": "noData", "ingestions": [2], "stillActive": false},
+          {"substance": "019ad2a0-0000-7000-8000-0000000000c3", "level": "noData", "ingestions": [0], "stillActive": false}
+        ],
+        "requiresConfirmation": true
+      },
+      "source": "docs/adr/0019-interaction-engine.md: a stable order, so the warning screen does not reorder between checks"
     },
     {
       "name": "logging a substance the dataset does not know gives no data",
