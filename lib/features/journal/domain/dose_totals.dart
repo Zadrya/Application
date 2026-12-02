@@ -89,14 +89,16 @@ List<DoseTotal> doseTotals(Iterable<Ingestion> ingestions) {
           final byStart = a.startAt.compareTo(b.startAt);
           return byStart != 0 ? byStart : a.id.compareTo(b.id);
         });
-  final groups = <(String?, String, String), List<Ingestion>>{};
+  final groups = <(String?, String, _UnitKey), List<Ingestion>>{};
   for (final ingestion in happened) {
-    final unitKey =
-        ingestion.customUnitId ??
-        (_microgramsPer.containsKey(ingestion.units)
-            ? 'mass'
-            : ingestion.units);
-    final key = (ingestion.consumerName, ingestion.substanceRef, unitKey);
+    final isMass =
+        ingestion.customUnitId == null &&
+        _microgramsPer.containsKey(ingestion.units);
+    final unit = (
+      customUnitId: ingestion.customUnitId,
+      exactUnits: isMass ? null : ingestion.units,
+    );
+    final key = (ingestion.consumerName, ingestion.substanceRef, unit);
     (groups[key] ??= []).add(ingestion);
   }
   final consumers = groups.keys.map((key) => key.$1).toSet().toList()
@@ -107,6 +109,10 @@ List<DoseTotal> doseTotals(Iterable<Ingestion> ingestions) {
         if (key.$1 == consumer) _total(value),
   ];
 }
+
+/// What the doses of one group are counted in: a custom unit, units
+/// matched exactly, or (both null) any mass unit.
+typedef _UnitKey = ({String? customUnitId, String? exactUnits});
 
 DoseTotal _total(List<Ingestion> group) {
   final known = group.where((ingestion) => ingestion.dose != null).toList();
