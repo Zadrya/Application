@@ -87,6 +87,7 @@ void main() {
         expect(curve.units, expected['units']);
         expect(curve.effectsEndAt, instantAt(expected['effectsEnd']));
         expect(curve.offsetStartAt, instantAt(expected['offsetStart']));
+        expect(curve.redoseAt, instantAt(expected['redoseAt']));
         expect(curve.afterglowEndAt, instantAt(expected['afterglowEnd']));
         final effects = expected['effects']! as List<Object?>;
         expect(curve.effects, hasLength(effects.length));
@@ -97,6 +98,7 @@ void main() {
           expect(effect.height, near(want['height'], tolerance));
           expect(effect.relativeDose, near(want['relativeDose'], tolerance));
           expect(effect.offsetStartAt, instantAt(want['offsetStart']));
+          expect(effect.redoseAt, instantAt(want['redoseAt']));
           expect(effect.effectsEndAt, instantAt(want['effectsEnd']));
           expect(effect.afterglowEndAt, instantAt(want['afterglowEnd']));
           expect(effect.isPlanned, want['planned']);

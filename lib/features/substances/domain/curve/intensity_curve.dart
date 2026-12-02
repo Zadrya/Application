@@ -111,6 +111,7 @@ final class IngestionEffect {
     offsetStartAt = isApproximate
         ? null
         : _after(last, shapes.longest.offsetStart);
+    redoseAt = offsetStartAt ?? effectsEndAt;
     afterglowEndAt = shapes.afterglow == null
         ? null
         : _after(last, longestEnd + shapes.afterglow!);
@@ -142,8 +143,14 @@ final class IngestionEffect {
   final bool isApproximate;
 
   /// When the offset starts at the latest, with every phase at its maximum;
-  /// null for an approximate shape. The redose alert fires here.
+  /// null for an approximate shape.
   late final DateTime? offsetStartAt;
+
+  /// When the redose alert fires: [offsetStartAt], or for an approximate
+  /// shape, which has none, the end of the longest total ([effectsEndAt]),
+  /// later than any real offset start so never early. Flagged by
+  /// [isApproximate].
+  late final DateTime redoseAt;
 
   /// When the effects end at the latest: the end of the offset with every
   /// phase at its maximum, or of the longest total if that is later.
@@ -232,6 +239,11 @@ final class IntensityCurve extends SubstanceTimeline {
   /// [effectsEndAt].
   DateTime? get offsetStartAt =>
       _latest(effects.map((e) => e.offsetStartAt).nonNulls);
+
+  /// When the redose alert fires for the last ingestion: the latest
+  /// [IngestionEffect.redoseAt], approximate when [isApproximate]. Build
+  /// from the real ingestions only, as for [effectsEndAt].
+  DateTime get redoseAt => _latest(effects.map((e) => e.redoseAt))!;
 
   /// The end of the interaction window, the effects or after effects of
   /// docs/SPEC.md (Interactions): the latest afterglow end, or
