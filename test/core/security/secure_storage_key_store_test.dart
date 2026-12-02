@@ -137,7 +137,7 @@ void main() {
       await expectLater(
         SecureStorageKeyStore().read(),
         throwsA(
-          isA<KeyStoreReadException>().having(
+          isA<StoredKeyMalformedException>().having(
             (e) => e.toString(),
             'description',
             isNot(contains('abab')),

@@ -86,6 +86,30 @@ final class DatabaseKeyManager {
     return key;
   }
 
+  /// Deletes the stored value when it is not a valid key (a corrupted item),
+  /// so that [createKey] can store a new one. Does nothing when no key is
+  /// stored.
+  ///
+  /// Only for a device that holds no database: a malformed value cannot
+  /// open anything, but deleting it is irreversible, so the caller must have
+  /// checked that no database exists (docs/adr/0015-onboarding-recovery.md).
+  ///
+  /// Refuses with [DatabaseKeyExistsException] when the stored value is a
+  /// valid key, which is never deleted here. Any other read failure is
+  /// rethrown and nothing is deleted, since the value may be a valid key the
+  /// store cannot reach right now. Throws [KeyStoreWriteException] when the
+  /// delete fails.
+  Future<void> discardMalformedKey() async {
+    final DatabaseKey? key;
+    try {
+      key = await _store.read();
+    } on StoredKeyMalformedException {
+      await _store.delete();
+      return;
+    }
+    if (key != null) throw const DatabaseKeyExistsException();
+  }
+
   Future<void> _deleteQuietly() async {
     try {
       await _store.delete();

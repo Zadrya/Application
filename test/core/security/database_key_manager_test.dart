@@ -193,9 +193,71 @@ void main() {
     });
   });
 
+  group('DatabaseKeyManager.discardMalformedKey', () {
+    test('deletes a stored value that is not a key', () async {
+      final store = FakeKeyStore()..malformed = true;
+      final manager = DatabaseKeyManager(store);
+
+      await manager.discardMalformedKey();
+
+      expect(store.deletes, 1);
+      await expectLater(
+        manager.readKey(),
+        throwsA(isA<DatabaseKeyMissingException>()),
+      );
+    });
+
+    test('never deletes a valid key', () async {
+      final key = DatabaseKey.generate();
+      final store = FakeKeyStore(key: key);
+
+      await expectLater(
+        DatabaseKeyManager(store).discardMalformedKey(),
+        throwsA(isA<DatabaseKeyExistsException>()),
+      );
+      expect(store.storedKey, key);
+      expect(store.deletes, 0);
+    });
+
+    test('does nothing when no key is stored', () async {
+      final store = FakeKeyStore();
+
+      await DatabaseKeyManager(store).discardMalformedKey();
+
+      expect(store.deletes, 0);
+    });
+
+    test('never deletes when the store cannot be read', () async {
+      final store = FakeKeyStore(
+        key: DatabaseKey.generate(),
+        fault: FakeKeyStoreFault.failRead,
+      );
+
+      await expectLater(
+        DatabaseKeyManager(store).discardMalformedKey(),
+        throwsA(
+          isA<KeyStoreReadException>().having(
+            (e) => e,
+            'type',
+            isNot(isA<StoredKeyMalformedException>()),
+          ),
+        ),
+      );
+      expect(store.deletes, 0);
+    });
+
+    test('reports a failed delete as a write error', () async {
+      await expectLater(
+        DatabaseKeyManager(_MalformedFailDelete()).discardMalformedKey(),
+        throwsA(isA<KeyStoreWriteException>()),
+      );
+    });
+  });
+
   test('every key store exception has a readable description', () {
     const errors = <KeyStoreException>[
       KeyStoreReadException('read', 'platform'),
+      StoredKeyMalformedException(),
       KeyStoreWriteException('write'),
       KeyStoreVerificationException('verify'),
       DatabaseKeyMissingException(),
@@ -218,6 +280,20 @@ final class _NoSecureRandom implements Random {
 
   @override
   double nextDouble() => throw UnimplementedError();
+}
+
+/// Holds a malformed value and cannot delete it.
+final class _MalformedFailDelete implements KeyStore {
+  @override
+  Future<DatabaseKey?> read() async =>
+      throw const StoredKeyMalformedException();
+
+  @override
+  Future<void> write(DatabaseKey key) async {}
+
+  @override
+  Future<void> delete() async =>
+      throw const KeyStoreWriteException('injected delete failure');
 }
 
 /// Writes a different key, then fails to delete it.

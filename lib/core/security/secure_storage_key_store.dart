@@ -58,7 +58,7 @@ final class SecureStorageKeyStore implements KeyStore {
       return DatabaseKey.fromHex(value);
     } on FormatException {
       // The value is not passed on: it may be most of a key.
-      throw const KeyStoreReadException('the stored key is malformed');
+      throw const StoredKeyMalformedException();
     }
   }
 

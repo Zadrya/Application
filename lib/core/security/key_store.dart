@@ -10,8 +10,9 @@ import 'package:zadrya/core/security/database_key.dart';
 abstract interface class KeyStore {
   /// Returns the stored key, or null when none has been stored.
   ///
-  /// Throws [KeyStoreReadException] when the platform store fails or the
-  /// stored value is not a valid key.
+  /// Throws [KeyStoreReadException] when the platform store fails, and its
+  /// subtype [StoredKeyMalformedException] when the stored value is not a
+  /// valid key.
   Future<DatabaseKey?> read();
 
   /// Stores [key], replacing any stored key.
@@ -47,13 +48,25 @@ sealed class KeyStoreException implements Exception {
   String toString() => '$_kind: $message${cause == null ? '' : ' ($cause)'}';
 }
 
-/// The platform store could not be read, or held a value that is not a key.
-final class KeyStoreReadException extends KeyStoreException {
+/// The platform store could not be read, or held a value that is not a key
+/// ([StoredKeyMalformedException]).
+base class KeyStoreReadException extends KeyStoreException {
   /// Creates the exception.
   const new(super.message, [super.cause]);
 
   @override
   String get _kind => 'KeyStoreReadException';
+}
+
+/// The platform store was read, but the stored value is not a key (a
+/// corrupted item). The value is never part of the message: it may be most
+/// of a key.
+final class StoredKeyMalformedException extends KeyStoreReadException {
+  /// Creates the exception.
+  const new() : super('the stored key is malformed');
+
+  @override
+  String get _kind => 'StoredKeyMalformedException';
 }
 
 /// The platform store could not write or delete the key.
