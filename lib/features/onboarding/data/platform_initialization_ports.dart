@@ -145,8 +145,11 @@ final class PlatformInitializationPorts implements InitializationPorts {
       throw StateError('the marker is only written before the database');
     }
     try {
-      // Flushed, so that it reaches disk before the database file does.
-      // The directory exists and is excluded from backups (ADR 0012): the
+      // `flush` syncs the (empty) contents, not the directory entry, so it
+      // does not order the marker before the database file on disk. After a
+      // power loss the marker may be gone while the database stays: a
+      // database without a marker is kept, the safe side (ADR 0015). The
+      // directory exists and is excluded from backups (ADR 0012): the
       // exclusion step runs first and creates it.
       dirs.onboardingMarker.writeAsBytesSync(const [], flush: true);
     } on FileSystemException catch (error) {

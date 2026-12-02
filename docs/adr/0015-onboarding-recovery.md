@@ -20,7 +20,7 @@ The record that the onboarding has not completed is a marker file, `database/onb
 
 Its life, in the order of `FirstLaunchInitializer` (ADR 0013):
 
-1. **Written before the database file is created.** At the database step, when no database file exists, the marker is written (flushed to disk) and only then is the database created. A crash between the two leaves a marker without a database, which the next start treats as a fresh install.
+1. **Written before the database file is created.** At the database step, when no database file exists, the marker is written and only then is the database created. A crash between the two leaves a marker without a database, which the next start treats as a fresh install. The write uses `flush: true`, which syncs the file's (empty) contents but not the directory entry, so it does not order the marker before the database file on disk: after a power loss the marker can be lost while the database file survives. A database without a marker is kept, which is the safe side.
 2. **Kept while the onboarding is under way**, across any number of interrupted starts.
 3. **Removed only after the onboarding is durably complete.** "Start fresh" first commits the `onboarding.completed` setting (a SQLite transaction), and only then removes the marker. A start that reads the setting as done also removes a marker left behind (a crash between the two writes), before the tabs open. If the removal fails, the step fails with `StorageFailed` and a retry, and the tabs stay closed.
 
