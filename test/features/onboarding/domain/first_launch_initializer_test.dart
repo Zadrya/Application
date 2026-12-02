@@ -86,8 +86,10 @@ void main() {
       test(c['name']! as String, () async {
         final given = c['given']! as Map<String, Object?>;
         final want = c['expect']! as Map<String, Object?>;
+        final malformed = given['keyMalformed'] as bool? ?? false;
         final device = FakeDevice(
-          hasKey: given['key']! as bool,
+          hasKey: given['key']! as bool || malformed,
+          keyMalformed: malformed,
           hasDatabase: given['database']! as bool,
           onboardingDone: given['onboardingDone']! as bool,
         );
@@ -107,6 +109,10 @@ void main() {
         expect(steps, want['steps']);
         expect(device.keyWrites, want['keyWritten']! as bool ? 1 : 0);
         expect(device.databaseOpens, want['databaseOpened']! as bool ? 1 : 0);
+        expect(
+          device.keyDiscards,
+          want['keyDiscarded'] as bool? ?? false ? 1 : 0,
+        );
         if (want['result'] == 'ready') {
           expect(
             result,
@@ -134,6 +140,8 @@ void main() {
       'an iOS reinstall': () => FakeDevice(hasKey: true),
       'an onboarding left halfway': () =>
           FakeDevice(hasKey: true, hasDatabase: true),
+      'a malformed key and no database': () =>
+          FakeDevice(hasKey: true, keyMalformed: true),
     };
 
     for (final MapEntry(key: name, value: start) in starts.entries) {
@@ -142,7 +150,7 @@ void main() {
             'operation of the next launch', () async {
           for (final second in [null, ...PortOp.values]) {
             final device = start();
-            final keyed = device.hasKey;
+            final keyed = device.hasKey && !device.keyMalformed;
 
             final result = await launchUntilDone(device, [first, ?second]);
 
@@ -157,6 +165,7 @@ void main() {
               reason: 'second crash: $second',
             );
             expect(device.hasKey && device.hasDatabase, isTrue);
+            expect(device.keyMalformed, isFalse);
             expect(device.excluded && device.datasetRecorded, isTrue);
             // One key for the whole life of the database, never a second.
             expect(device.keyWrites, keyed ? 0 : 1);
@@ -226,6 +235,30 @@ void main() {
       }
       expect(device.keyWrites, 0);
       expect(device.hasDatabase, isTrue);
+    });
+
+    test('a malformed key with a database is reported at every retry, and '
+        'is never deleted or replaced', () async {
+      final device = FakeDevice(
+        hasKey: true,
+        keyMalformed: true,
+        hasDatabase: true,
+        onboardingDone: true,
+      );
+      final machine = FirstLaunchInitializer(FakeInitializationPorts(device));
+
+      for (var i = 0; i < 3; i++) {
+        expect(
+          await machine.initialize(),
+          const InitializationFailed(
+            InitializationStep.key,
+            KeyStoreUnavailable('malformed'),
+          ),
+        );
+      }
+      expect(device.keyDiscards, 0);
+      expect(device.keyWrites, 0);
+      expect(device.keyMalformed && device.hasDatabase, isTrue);
     });
 
     test('a failure after the key keeps it for the retry', () async {

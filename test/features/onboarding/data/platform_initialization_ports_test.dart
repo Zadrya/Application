@@ -58,7 +58,11 @@ final class _CrashingPorts implements InitializationPorts {
   }
 
   @override
-  Future<bool> hasStoredKey() => _run(PortOp.hasStoredKey, inner.hasStoredKey);
+  Future<StoredKeyState> storedKeyState() =>
+      _run(PortOp.storedKeyState, inner.storedKeyState);
+  @override
+  Future<void> discardMalformedKey() =>
+      _run(PortOp.discardMalformedKey, inner.discardMalformedKey);
   @override
   Future<bool> databaseExists() =>
       _run(PortOp.databaseExists, inner.databaseExists);
@@ -302,6 +306,66 @@ void main() {
     expect(dirs.databaseFile.readAsBytesSync(), bytes);
   });
 
+  group('a malformed stored key', () {
+    test('is replaced when no database exists', () async {
+      store = FakeKeyStore(key: DatabaseKey.generate())..malformed = true;
+
+      expect(
+        await launch(portsFor()),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.created,
+          onboardingDone: true,
+        ),
+      );
+      expect(store.deletes, 1);
+      expect(store.writes, 1);
+      expect(store.malformed, isFalse);
+      expect(dirs.databaseFile.existsSync(), isTrue);
+    });
+
+    test('is kept, and the database too, when a database exists', () async {
+      await launch(portsFor());
+      await opened.single.close();
+      final bytes = dirs.databaseFile.readAsBytesSync();
+      store.malformed = true;
+      final writes = store.writes;
+
+      final result = await FirstLaunchInitializer(portsFor()).initialize();
+
+      expect(
+        result,
+        isA<InitializationFailed>()
+            .having((r) => r.step, 'step', InitializationStep.key)
+            .having((r) => r.failure, 'failure', isA<KeyStoreUnavailable>()),
+      );
+      expect(store.malformed, isTrue);
+      expect(store.deletes, 0);
+      expect(store.writes, writes);
+      expect(dirs.databaseFile.readAsBytesSync(), bytes);
+    });
+
+    test('is never discarded by the ports while a database exists', () async {
+      await launch(portsFor());
+      await opened.single.close();
+      store.malformed = true;
+
+      await expectLater(portsFor().discardMalformedKey(), throwsStateError);
+      expect(store.malformed, isTrue);
+      expect(store.deletes, 0);
+    });
+
+    test('that cannot be deleted is a key store failure', () async {
+      store
+        ..malformed = true
+        ..fault = FakeKeyStoreFault.failDelete;
+
+      await expectLater(
+        portsFor().discardMalformedKey(),
+        throwsA(isA<KeyStoreUnavailable>()),
+      );
+    });
+  });
+
   group('key store failures stop before any file is written', () {
     for (final (fault, step) in [
       (FakeKeyStoreFault.failWrite, 'write'),
@@ -337,7 +401,7 @@ void main() {
     test('a stored key that cannot be read back again', () async {
       store = FakeKeyStore(key: DatabaseKey.generate());
       final ports = portsFor();
-      expect(await ports.hasStoredKey(), isTrue);
+      expect(await ports.storedKeyState(), StoredKeyState.valid);
 
       store.fault = FakeKeyStoreFault.failRead;
       await expectLater(
@@ -494,8 +558,12 @@ void main() {
     }
 
     /// Wipes the device back to a fresh install, or to an iOS reinstall
-    /// when [keyed] (the Keychain kept the key, the files are gone).
-    Future<DatabaseKey?> resetDevice({required bool keyed}) async {
+    /// when [keyed] (the Keychain kept the key, the files are gone), whose
+    /// stored value is not a key when [malformed].
+    Future<DatabaseKey?> resetDevice({
+      required bool keyed,
+      bool malformed = false,
+    }) async {
       for (final ports in opened) {
         await ports.close();
       }
@@ -504,18 +572,21 @@ void main() {
         entity.deleteSync(recursive: true);
       }
       final key = keyed ? DatabaseKey.generate() : null;
-      store = FakeKeyStore(key: key);
+      store = FakeKeyStore(key: key)..malformed = malformed;
       backup = _CreatingBackupExclusion();
-      return key;
+      return malformed ? null : key;
     }
 
-    for (final keyed in [false, true]) {
-      final start = keyed ? 'an iOS reinstall' : 'a fresh install';
+    for (final (start, keyed, malformed) in [
+      ('a fresh install', false, false),
+      ('an iOS reinstall', true, false),
+      ('a malformed key and no database', true, true),
+    ]) {
       for (final first in PortOp.values) {
         test('$start killed after ${first.name}, then after each operation '
             'of the next launch', () async {
           for (final second in [null, ...PortOp.values]) {
-            final key = await resetDevice(keyed: keyed);
+            final key = await resetDevice(keyed: keyed, malformed: malformed);
 
             await killedLaunch(first);
             if (second != null) await killedLaunch(second);
@@ -532,7 +603,8 @@ void main() {
               reason: reason,
             );
             // One key for the life of the database, never replaced.
-            expect(store.writes, keyed ? 0 : 1, reason: reason);
+            expect(store.writes, key != null ? 0 : 1, reason: reason);
+            expect(store.malformed, isFalse, reason: reason);
             if (key != null) expect(store.storedKey, key, reason: reason);
             final db = opened.last.database!;
             expect(

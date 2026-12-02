@@ -25,6 +25,9 @@ enum FakeKeyStoreFault {
   /// Writes keep the key, then throw [KeyStoreWriteException], as a store
   /// that fails after persisting the item does.
   storeThenFailWrite,
+
+  /// Every delete throws [KeyStoreWriteException]; writes work.
+  failDelete,
 }
 
 /// An in-memory [KeyStore] for tests, with injectable faults.
@@ -77,6 +80,7 @@ final class FakeKeyStore implements KeyStore {
         throw const KeyStoreWriteException('injected failure after storing');
       case FakeKeyStoreFault.none:
       case FakeKeyStoreFault.failRead:
+      case FakeKeyStoreFault.failDelete:
         _key = key;
     }
   }
@@ -84,6 +88,9 @@ final class FakeKeyStore implements KeyStore {
   @override
   Future<void> delete() async {
     deletes++;
+    if (fault == FakeKeyStoreFault.failDelete) {
+      throw const KeyStoreWriteException('injected delete failure');
+    }
     malformed = false;
     _key = null;
   }

@@ -12,8 +12,8 @@ export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 /// after the app was killed in the middle of it, leaves the same result.
 /// Each throws only [InitializationFailure]s.
 abstract interface class InitializationPorts {
-  /// Whether a database key is stored. Reads the key store; creates nothing.
-  Future<bool> hasStoredKey();
+  /// What the key store holds. Reads it; creates and deletes nothing.
+  Future<StoredKeyState> storedKeyState();
 
   /// Whether the database file exists. Creates nothing.
   Future<bool> databaseExists();
@@ -24,6 +24,11 @@ abstract interface class InitializationPorts {
 
   /// Reads the stored key back and checks it is a valid key.
   Future<void> verifyStoredKey();
+
+  /// Deletes a stored value that is not a valid key, so a new key can be
+  /// created. Called only when no database exists (ADR 0015); never deletes
+  /// a valid key.
+  Future<void> discardMalformedKey();
 
   /// Creates the private directories (database, downloaded datasets) if they
   /// are missing and excludes them from cloud backups (ADR 0012).
@@ -44,6 +49,18 @@ abstract interface class InitializationPorts {
 
   /// Records in `setting` that the onboarding was completed.
   Future<void> markOnboardingDone();
+}
+
+/// What the key store holds.
+enum StoredKeyState {
+  /// No key is stored.
+  absent,
+
+  /// A value that parses as a key is stored.
+  valid,
+
+  /// A value is stored, but it is not a key (a corrupted item).
+  malformed,
 }
 
 /// The steps of the first-launch initialization, in the order they run
@@ -145,7 +162,8 @@ final class InitializationFailed extends InitializationResult {
 ///
 /// 1. key: no key and no database creates one; a stored key is reused and
 ///    verified, also when there is no database (an iOS reinstall); a
-///    database without a key fails closed with
+///    malformed stored value is replaced only when there is no database
+///    (ADR 0015); a database without a key fails closed with
 ///    [KeyMissingForExistingDatabase] and never gets a new key;
 /// 2. backup exclusion of the private directories, before anything private
 ///    is written into them;
@@ -155,8 +173,8 @@ final class InitializationFailed extends InitializationResult {
 /// 6. the onboarding setting: read at the end of [initialize], written by
 ///    [completeOnboarding] when the user starts using the app.
 ///
-/// Nothing is ever deleted, and a failure stops at its step with a typed
-/// [InitializationFailed].
+/// A valid key is never deleted or replaced, and a failure stops at its step
+/// with a typed [InitializationFailed].
 final class FirstLaunchInitializer {
   /// Creates the machine over [_ports].
   new(this._ports);
@@ -226,19 +244,30 @@ final class FirstLaunchInitializer {
   }
 
   Future<KeyOrigin> _ensureKey() async {
-    final hasKey = await _ports.hasStoredKey();
-    if (hasKey) {
-      // A later launch, a retry after a later step failed, or an iOS
-      // reinstall (key kept by the Keychain, database deleted with the app).
-      // Reusing it is safe in every case: it is the only key that can open
-      // an existing database, and without a database it protects nothing yet.
-      await _ports.verifyStoredKey();
-      return KeyOrigin.existing;
-    }
-    if (await _ports.databaseExists()) {
-      // A new key would not open the database, and replacing the database
-      // would lose the journal: fail closed (ADR 0009, ADR 0013).
-      throw const KeyMissingForExistingDatabase();
+    switch (await _ports.storedKeyState()) {
+      case StoredKeyState.valid:
+        // A later launch, a retry after a later step failed, or an iOS
+        // reinstall (key kept by the Keychain, database deleted with the
+        // app). Reusing it is safe in every case: it is the only key that can
+        // open an existing database, and without a database it protects
+        // nothing yet.
+        await _ports.verifyStoredKey();
+        return KeyOrigin.existing;
+      case StoredKeyState.malformed:
+        if (await _ports.databaseExists()) {
+          // The value may be a damaged copy of the only key that opens the
+          // database: never replace it (ADR 0009, ADR 0015).
+          throw const KeyStoreUnavailable('the stored key is malformed');
+        }
+        // Without a database the value protects nothing (ADR 0015).
+        await _ports.discardMalformedKey();
+      case StoredKeyState.absent:
+        if (await _ports.databaseExists()) {
+          // A new key would not open the database, and replacing the
+          // database would lose the journal: fail closed (ADR 0009,
+          // ADR 0013).
+          throw const KeyMissingForExistingDatabase();
+        }
     }
     await _ports.createKey();
     return KeyOrigin.created;

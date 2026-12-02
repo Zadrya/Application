@@ -100,12 +100,29 @@ final class PlatformInitializationPorts implements InitializationPorts {
   }
 
   @override
-  Future<bool> hasStoredKey() async {
+  Future<StoredKeyState> storedKeyState() async {
     try {
       await _keys.readKey();
-      return true;
+      return StoredKeyState.valid;
     } on DatabaseKeyMissingException {
-      return false;
+      return StoredKeyState.absent;
+    } on StoredKeyMalformedException {
+      return StoredKeyState.malformed;
+    } on KeyStoreException catch (error) {
+      throw KeyStoreUnavailable(error.message);
+    }
+  }
+
+  @override
+  Future<void> discardMalformedKey() async {
+    // Checked again here, as the last guard before an irreversible delete:
+    // a malformed value is only ever deleted when no database exists
+    // (ADR 0015).
+    if (await databaseExists()) {
+      throw StateError('a key is never deleted while a database exists');
+    }
+    try {
+      await _keys.discardMalformedKey();
     } on KeyStoreException catch (error) {
       throw KeyStoreUnavailable(error.message);
     }

@@ -9,6 +9,7 @@ final class FakeDevice {
   /// Creates a device, empty by default (a fresh install).
   new({
     this.hasKey = false,
+    this.keyMalformed = false,
     this.hasDatabase = false,
     this.onboardingDone = false,
   });
@@ -22,6 +23,10 @@ final class FakeDevice {
 
   /// Whether a key is stored.
   bool hasKey;
+
+  /// Whether the stored value is not a key (a corrupted item); only with
+  /// [hasKey].
+  bool keyMalformed;
 
   /// Whether the database file exists.
   bool hasDatabase;
@@ -38,14 +43,18 @@ final class FakeDevice {
   /// How many keys were stored.
   int keyWrites = 0;
 
+  /// How many malformed values were deleted.
+  int keyDiscards = 0;
+
   /// How many times the database was opened (or created).
   int databaseOpens = 0;
 }
 
 /// The operations of [InitializationPorts], to inject faults by name.
 enum PortOp {
-  hasStoredKey,
+  storedKeyState,
   databaseExists,
+  discardMalformedKey,
   createKey,
   verifyStoredKey,
   excludeFromBackup,
@@ -72,9 +81,11 @@ final class SimulatedCrash extends Error {
 /// [InitializationPorts] over a [FakeDevice], with injectable failures,
 /// crashes and pauses.
 ///
-/// It also enforces the invariants of ADR 0013 and throws [StateError] when
-/// the machine breaks one: a key created over a stored key or over an
-/// existing database, a database opened without a key or before the backup
+/// It also enforces the invariants of ADR 0013 and ADR 0015 and throws
+/// [StateError] when the machine breaks one: a key created over a stored key
+/// or over an existing database, a valid key deleted, a malformed key
+/// deleted while a database exists, a database opened without a valid key or
+/// before the backup
 /// exclusion, a dataset recorded without an open database, onboarding
 /// marked before the dataset was recorded.
 final class FakeInitializationPorts implements InitializationPorts {
@@ -119,10 +130,29 @@ final class FakeInitializationPorts implements InitializationPorts {
   }
 
   @override
-  Future<bool> hasStoredKey() async {
-    await _enter(PortOp.hasStoredKey);
-    _leave(PortOp.hasStoredKey);
-    return device.hasKey;
+  Future<StoredKeyState> storedKeyState() async {
+    await _enter(PortOp.storedKeyState);
+    _leave(PortOp.storedKeyState);
+    if (!device.hasKey) return StoredKeyState.absent;
+    return device.keyMalformed
+        ? StoredKeyState.malformed
+        : StoredKeyState.valid;
+  }
+
+  @override
+  Future<void> discardMalformedKey() async {
+    await _enter(PortOp.discardMalformedKey);
+    if (!device.hasKey || !device.keyMalformed) {
+      throw StateError('a valid key, or no key, would be deleted');
+    }
+    if (device.hasDatabase) {
+      throw StateError('a key would be deleted while a database exists');
+    }
+    device
+      ..hasKey = false
+      ..keyMalformed = false
+      ..keyDiscards += 1;
+    _leave(PortOp.discardMalformedKey);
   }
 
   @override
@@ -148,7 +178,9 @@ final class FakeInitializationPorts implements InitializationPorts {
   @override
   Future<void> verifyStoredKey() async {
     await _enter(PortOp.verifyStoredKey);
-    if (!device.hasKey) throw StateError('no key to verify');
+    if (!device.hasKey || device.keyMalformed) {
+      throw StateError('no valid key to verify');
+    }
     _leave(PortOp.verifyStoredKey);
   }
 
@@ -162,7 +194,9 @@ final class FakeInitializationPorts implements InitializationPorts {
   @override
   Future<void> openDatabase() async {
     await _enter(PortOp.openDatabase);
-    if (!device.hasKey) throw StateError('the database opened without a key');
+    if (!device.hasKey || device.keyMalformed) {
+      throw StateError('the database opened without a valid key');
+    }
     if (!device.excluded) {
       throw StateError('the database opened before the backup exclusion');
     }
