@@ -85,6 +85,51 @@ expect "coverage: a gated file no test loads fails" 1 "$dir" "$coverage" partial
 expect "coverage: a missing lcov.info is an error" 2 "$dir" "$coverage" missing.info 85
 expect "coverage: an invalid minimum is an error" 2 "$dir" "$coverage" high.info 85.5
 
+# --- check-domain-purity.sh --------------------------------------------------
+
+purity="$tool_dir/check-domain-purity.sh"
+
+expect "purity: the repository's domain passes" 0 "$repo_dir" "$purity"
+
+# purity_fixture <name> <import line>: a package whose one domain file has
+# that line next to allowed imports, and a presentation file that may use
+# Flutter
+purity_fixture() {
+  local dir
+  dir="$(fresh "$1")"
+  mkdir -p "$dir/lib/features/journal/domain/models" "$dir/lib/features/journal/data" \
+    "$dir/lib/features/journal/presentation"
+  printf 'name: zadrya\n' >"$dir/pubspec.yaml"
+  cat >"$dir/lib/features/journal/domain/models/dose.dart" <<DART
+import 'dart:math';
+import 'package:meta/meta.dart';
+import "package:zadrya/features/dataset/domain/models/route.dart";
+export '../grouping.dart' show group;
+part 'dose.g.dart';
+$2
+DART
+  printf "import 'package:flutter/widgets.dart';\n" >"$dir/lib/features/journal/presentation/screen.dart"
+  echo "$dir"
+}
+
+dir="$(purity_fixture purity-ok "import 'package:timezone/timezone.dart';")"
+expect "purity: allowed libraries, packages and domain files pass" 0 "$dir" "$purity"
+for line in "import 'package:flutter/foundation.dart';" "import 'package:material_ui/material_ui.dart';" \
+  "import 'dart:ui';" "import 'dart:io' show File;" "import 'package:http/http.dart';"; do
+  dir="$(purity_fixture purity-bad "$line")"
+  expect "purity: $line fails" 1 "$dir" "$purity"
+  because "dose.dart:6"
+done
+dir="$(purity_fixture purity-core "import 'package:zadrya/core/database/tables.dart';")"
+expect "purity: a same-package import outside the domain fails" 1 "$dir" "$purity"
+because "outside the domain layer"
+dir="$(purity_fixture purity-relative "import '../../data/repository.dart';")"
+expect "purity: a relative import that leaves the domain fails" 1 "$dir" "$purity"
+because "outside the domain layer"
+dir="$(purity_fixture purity-conditional "    if (dart.library.io) 'io.dart';")"
+expect "purity: a conditional import fails" 1 "$dir" "$purity"
+because "conditional import"
+
 # --- check-permissions.sh ----------------------------------------------------
 
 permissions="$tool_dir/check-permissions.sh"
