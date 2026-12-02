@@ -25,7 +25,7 @@ void main() {
         if (expected == null) {
           expect(result, isNull);
         } else {
-          expect(result, closeTo(expected, expected.abs() * 1e-12));
+          expect(result, equals(expected.toDouble()));
         }
       });
     }

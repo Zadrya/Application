@@ -34,16 +34,19 @@ enum MassUnit {
 /// [amount] in the unit [from], expressed in the unit [to], or null when the
 /// two units do not convert.
 ///
-/// Identical units return [amount] as it is, whatever they are. Otherwise
-/// both must be [MassUnit]s; there is no other implicit conversion. The
-/// result is rounded to 15 significant digits, so that a decimal such as
-/// 0.15 g lands on 150 mg and not a hair beside a dose boundary.
+/// Identical units keep [amount], whatever they are. Otherwise both must be
+/// [MassUnit]s; there is no other implicit conversion. Every result, in the
+/// same unit too, goes through [roundDose], so that 1.005 g is exactly
+/// 1005 mg and an estimate's 0.7 + 0.1 mg is exactly 0.8 mg, never a hair
+/// below a dose boundary.
 double? convertDose(double amount, {required String from, required String to}) {
-  if (from == to) return amount;
+  if (from == to) return roundDose(amount);
   final source = MassUnit.parse(from);
   final target = MassUnit.parse(to);
   if (source == null || target == null) return null;
-  if (source == target) return amount;
-  final converted = amount * source.micrograms / target.micrograms;
-  return double.parse(converted.toStringAsPrecision(15));
+  return roundDose(amount * source.micrograms / target.micrograms);
 }
+
+/// [amount] rounded to 15 significant digits, which drops the error of
+/// binary arithmetic on decimal doses (a double holds about 15.9).
+double roundDose(double amount) => double.parse(amount.toStringAsPrecision(15));
