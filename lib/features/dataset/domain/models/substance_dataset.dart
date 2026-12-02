@@ -549,8 +549,9 @@ final class Roa {
   }
 }
 
-/// Dose boundaries for one route, in [units]: below [thresholdMin] no class,
-/// then threshold, light, common, strong and, from [heavyMin], heavy.
+/// Dose boundaries for one route, in [units]: below [thresholdMin] the dose
+/// is below threshold, then threshold, light, common, strong and, from
+/// [heavyMin], heavy (docs/adr/0016-dose-classification-and-units.md).
 @immutable
 final class Dose {
   /// Creates the boundaries.
