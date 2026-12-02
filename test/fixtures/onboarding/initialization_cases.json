@@ -183,6 +183,36 @@
       }
     },
     {
+      "name": "a malformed key with a database and the marker fails as before: neither the key nor the database is deleted",
+      "given": { "key": true, "keyMalformed": true, "database": true, "onboardingDone": false, "onboardingPending": true },
+      "expect": {
+        "steps": ["key"],
+        "result": "failed",
+        "step": "key",
+        "failure": "keyStoreUnavailable",
+        "keyDiscarded": false,
+        "databaseDiscarded": false,
+        "onboardingPending": true,
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a key store that cannot be read, with a database and the marker, deletes nothing",
+      "given": { "key": false, "database": true, "onboardingDone": false, "onboardingPending": true, "fail": { "storedKeyState": "keyStoreUnavailable" } },
+      "expect": {
+        "steps": ["key"],
+        "result": "failed",
+        "step": "key",
+        "failure": "keyStoreUnavailable",
+        "keyDiscarded": false,
+        "databaseDiscarded": false,
+        "onboardingPending": true,
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
       "name": "a key store that cannot be read stops before any file",
       "given": { "key": true, "database": false, "onboardingDone": false, "fail": { "storedKeyState": "keyStoreUnavailable" } },
       "expect": {
