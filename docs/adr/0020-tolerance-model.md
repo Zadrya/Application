@@ -35,7 +35,7 @@ The model lives in `lib/features/substances/domain/tolerance/` (pure Dart, ADR 0
 
 ### One ingestion
 
-An ingestion starts at `startAt` and its times count from its end (`endAt`, or `startAt` for a single instant): tolerance is full while a time range lasts and recovers only after it. Its dose is not used, because the dataset times do not depend on it; an unknown dose, or a dose of zero, counts like any other. Planned ingestions (UC-04) never count: they have not happened.
+An ingestion starts at `startAt` and its times count from its end (`endAt`, or `startAt` for a single instant): nothing has recovered while a time range lasts, and recovery starts only after it. Its dose is not used, because the dataset times do not depend on it; an unknown dose, or a dose of zero, counts like any other. Planned ingestions (UC-04) never count: they have not happened.
 
 The model describes **recovery** from whatever tolerance the ingestion built, never how much it built. The ingestion gives:
 
