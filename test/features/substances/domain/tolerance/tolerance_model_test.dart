@@ -155,12 +155,31 @@ void main() {
   });
 
   group('the bundled dataset', () {
-    final bundled = ToleranceCatalog.of(
-      SubstanceDataset.fromJson(
-        jsonDecode(File('assets/dataset/substances.json').readAsStringSync()),
-      ),
+    final dataset = SubstanceDataset.fromJson(
+      jsonDecode(File('assets/dataset/substances.json').readAsStringSync()),
     );
+    final bundled = ToleranceCatalog.of(dataset);
     final start = DateTime.utc(2026, 11, 1, 20);
+    final catalogJson = fixture['catalog']! as Map<String, Object?>;
+
+    test('has the tolerance of every real substance of the fixture', () {
+      final byName = {for (final s in dataset.substances) s.name: s};
+      final tolerances = catalogJson['tolerances']! as Map<String, Object?>;
+      for (final MapEntry(:key, :value) in tolerances.entries) {
+        if (key.startsWith('Synthetic ')) continue;
+        expect(byName, contains(key));
+        expect(byName[key]!.tolerance?.toJson(), value, reason: key);
+      }
+    });
+
+    test('has every member of the fixture groups', () {
+      final byId = {for (final g in dataset.crossToleranceGroups) g.id: g};
+      for (final raw in catalogJson['groups']! as List<Object?>) {
+        final group = SubstanceGroup.fromJson(raw);
+        expect(byId, contains(group.id));
+        expect(byId[group.id]!.members, containsAll(group.members));
+      }
+    });
 
     test('gives the times of the reference cases', () {
       final psilocybin = ingestionFrom(0, {
