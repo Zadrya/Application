@@ -65,7 +65,7 @@ lcov_record() { # <file> <hit lines> <missed lines>
   echo "SF:$1"
   local i
   for ((i = 1; i <= $2; i++)); do echo "DA:$i,1"; done
-  for ((i = 1; i <= $3; i++)); do echo "DA:$((100 + i)),0"; done
+  for ((i = 1; i <= $3; i++)); do echo "DA:$((10000 + i)),0"; done
   echo "end_of_record"
 }
 {
@@ -88,12 +88,42 @@ because "lib/features/journal/domain/dose.dart (90.0 %)"
 } >"$dir/data-low.info"
 expect "coverage: 80 % in data fails although both layers together reach 85 %" 1 "$dir" "$coverage" data-low.info 95 85
 because "coverage of data is below the minimum"
+{
+  lcov_record lib/features/journal/domain/dose.dart 19 1
+  printf 'SF:lib/features/journal/domain/dose.dart\nDA:10001,1\nDA:1,1\nend_of_record\n'
+  lcov_record lib/features/journal/data/repo.dart 17 3
+} >"$dir/twice.info"
+expect "coverage: a file in two records counts each line once" 0 "$dir" "$coverage" twice.info 100 85
+because "20 of 20 lines in domain (100.0 %)"
+{
+  lcov_record lib/features/journal/domain/dose.dart 1899 101
+  lcov_record lib/features/journal/data/repo.dart 17 3
+} >"$dir/rounded.info"
+expect "coverage: a layer below its minimum never shows the minimum" 1 "$dir" "$coverage" rounded.info 95 85
+because "(94.9 %), minimum 95 %"
 lcov_record lib/features/journal/domain/dose.dart 10 0 >"$dir/partial.info"
 expect "coverage: a gated file no test loads fails" 1 "$dir" "$coverage" partial.info 95 85
 expect "coverage: a missing lcov.info is an error" 2 "$dir" "$coverage" missing.info 95 85
 expect "coverage: an invalid domain minimum is an error" 2 "$dir" "$coverage" high.info 95.5 85
 expect "coverage: an invalid data minimum is an error" 2 "$dir" "$coverage" high.info 95 101
 expect "coverage: a missing minimum is an error" 2 "$dir" "$coverage" high.info 85
+
+dir="$(fresh coverage-sorted)"
+mkdir -p "$dir/lib/features/b/domain" "$dir/lib/features/a/domain"
+touch "$dir/lib/features/b/domain/z.dart" "$dir/lib/features/a/domain/a.dart" "$dir/lib/features/a/domain/m.dart"
+{
+  lcov_record lib/features/b/domain/z.dart 1 1
+  lcov_record lib/features/a/domain/m.dart 2 0
+} >"$dir/sorted.info"
+expect "coverage: missing files are listed in order" 1 "$dir" "$coverage" sorted.info 95 85
+because "error: lib/features/a/domain/a.dart is not loaded by any test"
+lcov_record lib/features/a/domain/a.dart 1 1 >>"$dir/sorted.info"
+expect "coverage: the files below the minimum are listed in order" 1 "$dir" "$coverage" sorted.info 95 85
+if ! awk '/a\/domain\/a.dart \(/ { a = NR } /b\/domain\/z.dart \(/ { z = NR } END { exit !(a && z && a < z) }' "$work/out"; then
+  echo "FAIL:   ... but the files below the minimum are not sorted"
+  sed 's/^/    /' "$work/out"
+  failures=$((failures + 1))
+fi
 
 # --- check-domain-purity.sh --------------------------------------------------
 
