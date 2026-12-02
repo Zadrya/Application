@@ -42,6 +42,9 @@ sealed class SubstanceTimeline {
   /// ones to show the curve without them. Throws an [ArgumentError] when
   /// [ingestions] is empty or mixes substances or routes, or when [roa] is
   /// for another route.
+  ///
+  /// Build once when the ingestions or the dataset change, never per frame:
+  /// painting and the drag gesture only read the result.
   factory build({required List<Ingestion> ingestions, required Roa? roa}) {
     if (ingestions.isEmpty) {
       throw ArgumentError.value(ingestions, 'ingestions', 'empty');
@@ -159,7 +162,8 @@ final class IngestionEffect {
   /// When the afterglow ends at the latest, if the dataset gives one.
   late final DateTime? afterglowEndAt;
 
-  /// The expected curve with a peak of one, in minutes from the start.
+  /// The expected curve for a height of one, in minutes from the start: a
+  /// dose taken at once peaks at one, a time range lower.
   late final PiecewiseLinear expected;
 
   /// The curve with every phase at its minimum.
@@ -294,8 +298,8 @@ final class CurveReading {
 
   /// The dose, in [IntensityCurve.units], that taken at once would be at
   /// this point of its curve now: the sum of each dose times its curve's
-  /// fraction of its own peak. Null when a dose is unknown or does not
-  /// convert.
+  /// value as a fraction of the peak the same dose reaches taken at once.
+  /// Null when a dose is unknown or does not convert.
   final double? equivalentDose;
 }
 
