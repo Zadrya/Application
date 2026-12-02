@@ -12,7 +12,9 @@ sealed class IngestionRoute {
   const new();
 
   /// The route stored as [name]: the dataset route of that name, or else a
-  /// custom route.
+  /// custom route. Throws an [ArgumentError] when [name] is blank, or names
+  /// a dataset route in another case or with spaces around it ("Oral",
+  /// " oral "); the data mapper trims and lowercases those first (ADR 0014).
   factory parse(String name) {
     for (final route in AdministrationRoute.values) {
       if (route.name == name) return DatasetRoute(route);
