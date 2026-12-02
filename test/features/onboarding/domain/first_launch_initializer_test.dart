@@ -28,20 +28,33 @@ Future<InitializationResult> launch(
   final machine = FirstLaunchInitializer(
     FakeInitializationPorts(device, crashAfter: crashAfter),
   );
-  final result = await machine.initialize();
+  var result = await machine.initialize();
   if (result case InitializationReady(onboardingDone: false)) {
-    return await machine.completeOnboarding();
+    result = await machine.completeOnboarding();
+  }
+  if (result case InitializationReady(onboardingDone: true)) {
+    // The tabs open: from now on the database may hold journal data, so it
+    // must never be deleted, and the marker must already be gone.
+    expect(device.onboardingPending, isFalse);
+    device.tabsOpened = true;
   }
   return result;
 }
 
 /// Launches the app on [device] once per entry of [crashes], each launch
 /// killed after that operation, then once more without a crash.
+///
+/// With [loseUnflushedKey], a key created by a launch that is killed is lost
+/// with it, as an Android `apply()` that had not reached disk yet (ADR 0009);
+/// [lostAfter] receives the operations after which that happened.
 Future<InitializationResult> launchUntilDone(
   FakeDevice device,
-  List<PortOp> crashes,
-) async {
+  List<PortOp> crashes, {
+  bool loseUnflushedKey = false,
+  List<PortOp>? lostAfter,
+}) async {
   for (final crash in crashes) {
+    final hadKey = device.hasKey && !device.keyMalformed;
     try {
       await launch(device, crashAfter: crash);
       // A crash after an operation the run does not call never fires.
@@ -51,6 +64,11 @@ Future<InitializationResult> launchUntilDone(
     // ignore: avoid_catching_errors
     on SimulatedCrash catch (crashed) {
       expect(crashed.op, crash);
+      final wroteKey = !hadKey && device.hasKey && !device.keyMalformed;
+      if (loseUnflushedKey && wroteKey) {
+        device.hasKey = false;
+        lostAfter?.add(crash);
+      }
     }
   }
   return await launch(device);
@@ -92,6 +110,7 @@ void main() {
           keyMalformed: malformed,
           hasDatabase: given['database']! as bool,
           onboardingDone: given['onboardingDone']! as bool,
+          onboardingPending: given['onboardingPending'] as bool? ?? false,
         );
         final fail = (given['fail'] as Map<String, Object?>?) ?? {};
         final ports = FakeInitializationPorts(
@@ -113,6 +132,13 @@ void main() {
           device.keyDiscards,
           want['keyDiscarded'] as bool? ?? false ? 1 : 0,
         );
+        expect(
+          device.databaseDiscards,
+          want['databaseDiscarded'] as bool? ?? false ? 1 : 0,
+        );
+        if (want['onboardingPending'] case final bool pending) {
+          expect(device.onboardingPending, pending);
+        }
         if (want['result'] == 'ready') {
           expect(
             result,
@@ -139,9 +165,13 @@ void main() {
       'a fresh install': FakeDevice.new,
       'an iOS reinstall': () => FakeDevice(hasKey: true),
       'an onboarding left halfway': () =>
+          FakeDevice(hasKey: true, hasDatabase: true, onboardingPending: true),
+      'an onboarding left halfway before the marker existed': () =>
           FakeDevice(hasKey: true, hasDatabase: true),
       'a malformed key and no database': () =>
           FakeDevice(hasKey: true, keyMalformed: true),
+      'an unfinished database whose key was lost': () =>
+          FakeDevice(hasDatabase: true, onboardingPending: true),
     };
 
     for (final MapEntry(key: name, value: start) in starts.entries) {
@@ -165,10 +195,66 @@ void main() {
               reason: 'second crash: $second',
             );
             expect(device.hasKey && device.hasDatabase, isTrue);
-            expect(device.keyMalformed, isFalse);
+            expect(device.keyMalformed || device.onboardingPending, isFalse);
             expect(device.excluded && device.datasetRecorded, isTrue);
             // One key for the whole life of the database, never a second.
             expect(device.keyWrites, keyed ? 0 : 1);
+          }
+        });
+      }
+    }
+
+    for (final MapEntry(key: name, value: start) in {
+      'a fresh install': FakeDevice.new,
+      'a malformed key and no database': () =>
+          FakeDevice(hasKey: true, keyMalformed: true),
+    }.entries) {
+      for (final first in PortOp.values) {
+        test('$name, killed after ${first.name} losing the key it wrote, '
+            'then after each operation of the next launch', () async {
+          for (final second in [null, ...PortOp.values]) {
+            final device = start();
+            final lost = <PortOp>[];
+
+            final result = await launchUntilDone(
+              device,
+              [first, ?second],
+              loseUnflushedKey: true,
+              lostAfter: lost,
+            );
+
+            final reason = 'second crash: $second, keys lost after $lost';
+            if (lost.contains(PortOp.clearOnboardingPending)) {
+              // The one window left (ADR 0015): the marker is gone, so the
+              // database is kept, and the key is missing.
+              expect(
+                result,
+                const InitializationFailed(
+                  InitializationStep.key,
+                  KeyMissingForExistingDatabase(),
+                ),
+                reason: reason,
+              );
+              // Kept: the fake fails the test if it was deleted after the
+              // tabs opened.
+              expect(
+                device.hasDatabase && device.onboardingDone,
+                isTrue,
+                reason: reason,
+              );
+            } else {
+              expect(
+                result,
+                isA<InitializationReady>().having(
+                  (r) => r.onboardingDone,
+                  'onboardingDone',
+                  isTrue,
+                ),
+                reason: reason,
+              );
+              expect(device.hasKey && device.hasDatabase, isTrue);
+              expect(device.onboardingPending, isFalse);
+            }
           }
         });
       }
@@ -218,8 +304,8 @@ void main() {
       expect(device.keyWrites, 1);
     });
 
-    test('a missing key with a database is reported at every retry, and '
-        'never creates a key', () async {
+    test('a missing key with a database and no marker is reported at every '
+        'retry, and never creates a key or deletes anything', () async {
       final device = FakeDevice(hasDatabase: true);
       final machine = FirstLaunchInitializer(FakeInitializationPorts(device));
 
@@ -234,6 +320,7 @@ void main() {
         );
       }
       expect(device.keyWrites, 0);
+      expect(device.databaseDiscards, 0);
       expect(device.hasDatabase, isTrue);
     });
 
@@ -313,6 +400,39 @@ void main() {
       expect(await machine.completeOnboarding(), done);
       expect(await machine.completeOnboarding(), done);
       expect(device.onboardingDone, isTrue);
+    });
+
+    test('removes the marker only after recording the onboarding, and a '
+        'failed removal is reported and retried', () async {
+      final device = FakeDevice();
+      final ports = FakeInitializationPorts(
+        device,
+        failures: {
+          PortOp.clearOnboardingPending: const StorageFailed('read-only'),
+        },
+      );
+      final machine = FirstLaunchInitializer(ports);
+      await machine.initialize();
+      expect(device.onboardingPending, isTrue);
+
+      expect(
+        await machine.completeOnboarding(),
+        const InitializationFailed(
+          InitializationStep.onboarding,
+          StorageFailed('read-only'),
+        ),
+      );
+      expect(device.onboardingDone && device.onboardingPending, isTrue);
+
+      ports.failures.clear();
+      expect(await machine.completeOnboarding(), isA<InitializationReady>());
+      expect(device.onboardingPending, isFalse);
+      expect(ports.calls.skipWhile((op) => op != PortOp.markOnboardingDone), [
+        PortOp.markOnboardingDone,
+        PortOp.clearOnboardingPending,
+        PortOp.markOnboardingDone,
+        PortOp.clearOnboardingPending,
+      ]);
     });
 
     test('reports a failed write at the onboarding step', () async {

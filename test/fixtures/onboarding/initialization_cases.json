@@ -1,14 +1,15 @@
 {
-  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseOpened' whether the database was created or opened.",
+  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key; 'onboardingPending', false when absent, says the marker of an unfinished onboarding of ADR 0015 exists), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseDiscarded' (false when absent) whether an unfinished database was deleted, 'onboardingPending' (checked when present) whether the marker exists afterwards, 'databaseOpened' whether the database was created or opened.",
   "cases": [
     {
-      "name": "a fresh install creates the key and everything after it",
+      "name": "a fresh install creates the key and everything after it, and the marker before the database",
       "given": { "key": false, "database": false, "onboardingDone": false },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
         "result": "ready",
         "keyOrigin": "created",
         "onboardingDone": false,
+        "onboardingPending": true,
         "keyWritten": true,
         "databaseOpened": true
       }
@@ -33,6 +34,7 @@
         "result": "ready",
         "keyOrigin": "existing",
         "onboardingDone": true,
+        "onboardingPending": false,
         "keyWritten": false,
         "databaseOpened": true
       }
@@ -50,14 +52,94 @@
       }
     },
     {
-      "name": "a database without its key fails closed and creates no key",
+      "name": "a database without its key and without the marker (onboarding completed, or created before the marker) fails closed, is kept and gets no key",
       "given": { "key": false, "database": true, "onboardingDone": false },
       "expect": {
         "steps": ["key"],
         "result": "failed",
         "step": "key",
         "failure": "keyMissingForExistingDatabase",
+        "databaseDiscarded": false,
         "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a database without its key whose onboarding never completed is deleted and created again",
+      "given": { "key": false, "database": true, "onboardingDone": false, "onboardingPending": true },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "created",
+        "onboardingDone": false,
+        "onboardingPending": true,
+        "databaseDiscarded": true,
+        "keyWritten": true,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "an unfinished database that cannot be deleted can be retried, and gets no key",
+      "given": { "key": false, "database": true, "onboardingDone": false, "onboardingPending": true, "fail": { "discardUnfinishedDatabase": "storageFailed" } },
+      "expect": {
+        "steps": ["key"],
+        "result": "failed",
+        "step": "key",
+        "failure": "storageFailed",
+        "databaseDiscarded": false,
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a launch after an onboarding left halfway keeps its database and the marker",
+      "given": { "key": true, "database": true, "onboardingDone": false, "onboardingPending": true },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "existing",
+        "onboardingDone": false,
+        "onboardingPending": true,
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a marker left after the onboarding was recorded is removed before the tabs",
+      "given": { "key": true, "database": true, "onboardingDone": true, "onboardingPending": true },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "existing",
+        "onboardingDone": true,
+        "onboardingPending": false,
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a marker that cannot be removed keeps the tabs closed and can be retried",
+      "given": { "key": true, "database": true, "onboardingDone": true, "onboardingPending": true, "fail": { "clearOnboardingPending": "storageFailed" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "failed",
+        "step": "onboarding",
+        "failure": "storageFailed",
+        "onboardingPending": true,
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a marker that cannot be written stops before the database",
+      "given": { "key": false, "database": false, "onboardingDone": false, "fail": { "markOnboardingPending": "storageFailed" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database"],
+        "result": "failed",
+        "step": "database",
+        "failure": "storageFailed",
+        "onboardingPending": false,
+        "keyWritten": true,
         "databaseOpened": false
       }
     },
