@@ -1,0 +1,143 @@
+{
+  "$comment": "Reference cases of checkLogging (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). 'dataset' is a synthetic dataset: 'Logged' is the substance being logged and lists Long as dangerous, Short as unsafe and NoDurations as uncertain; Quiet lists nothing and nobody lists it. Each substance gives its oral route as in substances.json, or null for no route. Every ingestion gives 'substance', 'at' and optionally 'end' in minutes relative to the logging time (2026-12-02T12:00:00Z; negative is before it), and optionally 'route' (oral unless given), 'consumer' and 'planned'; a substance outside the dataset is the custom id 019ad2a0-0000-7000-8000-0000000000c2. 'options' may set 'consumer' (who is logging, null for me), 'allConsumers' and 'windowHours' (24 unless given). 'expect' lists the entries in order (highest level first, then the most recent ingestion first), each with the 'substance', its 'level', the indexes of its 'ingestions' in the window (latest first) and 'stillActive' (at least one is inside its interaction window by its curve), plus 'requiresConfirmation'. Worked by hand: Long's longest shape lasts 20 + 20 + 120 + 120 = 280 minutes, its longest total 300, so its effects end 300 minutes after the last moment taken and its afterglow 300 + 1200 = 1500 minutes (25 h) after it (docs/adr/0017-curve-model.md, When effects end); Short's effects end 40 minutes after it and it has no afterglow; NoDurations has a route without durations and Quiet has no route, so only the 24 h rule applies to them.",
+  "dataset": {
+    "Logged": {"dangerous": ["substance:Long"], "unsafe": ["substance:Short"], "uncertain": ["substance:NoDurations"], "oral": null},
+    "Long": {"dangerous": ["substance:Logged"], "oral": {"onset": {"min": 10, "max": 20}, "comeup": {"min": 10, "max": 20}, "peak": {"min": 60, "max": 120}, "offset": {"min": 60, "max": 120}, "total": {"min": 180, "max": 300}, "afterglow": {"min": 600, "max": 1200}}},
+    "Short": {"unsafe": ["substance:Logged"], "oral": {"onset": {"min": 5, "max": 5}, "comeup": {"min": 5, "max": 5}, "peak": {"min": 10, "max": 10}, "offset": {"min": 10, "max": 10}, "total": {"min": 30, "max": 40}}},
+    "NoDurations": {"uncertain": ["substance:Logged"], "oral": {}},
+    "Quiet": {}
+  },
+  "cases": [
+    {
+      "name": "an afterglow still running after 24 h keeps the ingestion in the window",
+      "ingestions": [{"substance": "Long", "at": -1470}],
+      "expect": {"entries": [{"substance": "Long", "level": "dangerous", "ingestions": [0], "stillActive": true}], "requiresConfirmation": true},
+      "source": "docs/SPEC.md, Interactions: ingestions whose effects or after effects are still active, or the last 24 h; Long's afterglow ends 30 minutes after the logging time"
+    },
+    {
+      "name": "an afterglow that ended more than 24 h ago is out of the window",
+      "ingestions": [{"substance": "Long", "at": -1530}],
+      "expect": {"entries": [], "requiresConfirmation": false},
+      "source": "docs/SPEC.md, Confirmed defaults: interaction check window = active effects or the last 24 h; Long's afterglow ended 30 minutes before"
+    },
+    {
+      "name": "an ingestion within 24 h counts after its effects end",
+      "ingestions": [{"substance": "Short", "at": -1380}],
+      "expect": {"entries": [{"substance": "Short", "level": "unsafe", "ingestions": [0], "stillActive": false}], "requiresConfirmation": false},
+      "source": "docs/SPEC.md, Confirmed defaults: interaction check window = active effects or the last 24 h"
+    },
+    {
+      "name": "an ingestion whose effects are still running is still active",
+      "ingestions": [{"substance": "Short", "at": -30}],
+      "expect": {"entries": [{"substance": "Short", "level": "unsafe", "ingestions": [0], "stillActive": true}], "requiresConfirmation": false},
+      "source": "docs/SPEC.md, Interactions: effects still active; Short's effects end 10 minutes after the logging time"
+    },
+    {
+      "name": "without durations, exactly 24 h ago is still in the window",
+      "ingestions": [{"substance": "NoDurations", "at": -1440}],
+      "expect": {"entries": [{"substance": "NoDurations", "level": "uncertain", "ingestions": [0], "stillActive": false}], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md: without duration data only the 24 h rule applies, and its bounds are inclusive"
+    },
+    {
+      "name": "without durations, a minute over 24 h is out of the window",
+      "ingestions": [{"substance": "NoDurations", "at": -1441}],
+      "expect": {"entries": [], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md: without duration data only the 24 h rule applies"
+    },
+    {
+      "name": "a custom route has no durations, so only the 24 h rule applies",
+      "ingestions": [{"substance": "Long", "at": -1470, "route": "patch"}],
+      "expect": {"entries": [], "requiresConfirmation": false},
+      "source": "docs/adr/0017-curve-model.md, Missing data: noRouteData for a custom route; docs/adr/0019-interaction-engine.md: only the 24 h rule applies"
+    },
+    {
+      "name": "a time range counts from its end",
+      "ingestions": [{"substance": "NoDurations", "at": -1500, "end": -1400}],
+      "expect": {"entries": [{"substance": "NoDurations", "level": "uncertain", "ingestions": [0], "stillActive": false}], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md: the 24 h rule counts from the last moment taken, so the window errs long"
+    },
+    {
+      "name": "planned ingestions, the logged substance itself and other consumers are left out",
+      "ingestions": [
+        {"substance": "Long", "at": -10, "planned": true},
+        {"substance": "Logged", "at": -10},
+        {"substance": "Long", "at": -10, "consumer": "Alex"}
+      ],
+      "expect": {"entries": [], "requiresConfirmation": false},
+      "source": "docs/adr/0017-curve-model.md: the interaction window reads the real ingestions only; Zadrya/Data docs/adr/0005-relations.md: a redose is not a combination; docs/adr/0019-interaction-engine.md: the same consumer by default"
+    },
+    {
+      "name": "a companion's check reads the companion's ingestions",
+      "options": {"consumer": "Alex"},
+      "ingestions": [
+        {"substance": "Long", "at": -10},
+        {"substance": "Short", "at": -20, "consumer": "Alex"}
+      ],
+      "expect": {"entries": [{"substance": "Short", "level": "unsafe", "ingestions": [1], "stillActive": true}], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md: the same consumer by default"
+    },
+    {
+      "name": "every consumer when asked",
+      "options": {"allConsumers": true},
+      "ingestions": [{"substance": "Long", "at": -10, "consumer": "Alex"}],
+      "expect": {"entries": [{"substance": "Long", "level": "dangerous", "ingestions": [0], "stillActive": true}], "requiresConfirmation": true},
+      "source": "docs/adr/0019-interaction-engine.md: the consumer filter can be turned off"
+    },
+    {
+      "name": "a backdated log sees later ingestions within 24 h, not beyond",
+      "ingestions": [
+        {"substance": "Long", "at": 600},
+        {"substance": "Short", "at": 1441}
+      ],
+      "expect": {"entries": [{"substance": "Long", "level": "dangerous", "ingestions": [0], "stillActive": false}], "requiresConfirmation": true},
+      "source": "docs/adr/0019-interaction-engine.md: the 24 h rule reaches both ways from the logging time, so a backdated entry is checked against what followed it"
+    },
+    {
+      "name": "entries are ordered by level, with no data above no known interaction",
+      "ingestions": [
+        {"substance": "Quiet", "at": -10},
+        {"substance": "NoDurations", "at": -60},
+        {"substance": "Long", "at": -120},
+        {"substance": "Short", "at": -30},
+        {"substance": "019ad2a0-0000-7000-8000-0000000000c2", "at": -20}
+      ],
+      "expect": {
+        "entries": [
+          {"substance": "Long", "level": "dangerous", "ingestions": [2], "stillActive": true},
+          {"substance": "Short", "level": "unsafe", "ingestions": [3], "stillActive": true},
+          {"substance": "NoDurations", "level": "uncertain", "ingestions": [1], "stillActive": false},
+          {"substance": "019ad2a0-0000-7000-8000-0000000000c2", "level": "noData", "ingestions": [4], "stillActive": false},
+          {"substance": "Quiet", "level": "noneKnown", "ingestions": [0], "stillActive": false}
+        ],
+        "requiresConfirmation": true
+      },
+      "source": "docs/adr/0019-interaction-engine.md: highest level first; missing data is surfaced, never shown as safe"
+    },
+    {
+      "name": "ingestions of one substance are one entry, latest first, and equal levels go by the latest",
+      "ingestions": [
+        {"substance": "Quiet", "at": -300},
+        {"substance": "Long", "at": -300},
+        {"substance": "Long", "at": -100},
+        {"substance": "019ad2a0-0000-7000-8000-0000000000c2", "at": -1000},
+        {"substance": "Quiet", "at": -50}
+      ],
+      "options": {"windowHours": 12},
+      "expect": {
+        "entries": [
+          {"substance": "Long", "level": "dangerous", "ingestions": [2, 1], "stillActive": true},
+          {"substance": "Quiet", "level": "noneKnown", "ingestions": [4, 0], "stillActive": false}
+        ],
+        "requiresConfirmation": true
+      },
+      "source": "docs/adr/0019-interaction-engine.md: the window is a parameter; the custom substance taken 1000 minutes ago is outside 12 h"
+    },
+    {
+      "name": "logging a substance the dataset does not know gives no data",
+      "logged": "019ad2a0-0000-7000-8000-0000000000c2",
+      "ingestions": [{"substance": "Long", "at": -10}],
+      "expect": {"entries": [{"substance": "Long", "level": "noData", "ingestions": [0], "stillActive": true}], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md: a substance the dataset does not know is reported as no data, never as no known interaction"
+    }
+  ]
+}

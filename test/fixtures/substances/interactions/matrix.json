@@ -1,0 +1,35 @@
+{
+  "$comment": "Reference cases of InteractionMatrix.of (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md), on the bundled dataset (assets/dataset/substances.json). 'substances' are the refs picked, in order; the custom id 019ad2a0-0000-7000-8000-0000000000c2 is a custom substance named 'My blend'. 'expect' is {error: argument} or every pair in order (each picked substance with each later one) with its level, and 'highest', the highest level of all pairs. The levels of the pairs are those of pairs.json or worked from the raw dataset the same way: MDMA lists Caffeine as uncertain and Caffeine lists MDMA and Substituted amphetamines as uncertain; Ayahuasca and Caffeine list neither each other nor a group of the other.",
+  "cases": [
+    {
+      "name": "every pair of three substances, with the highest",
+      "substances": ["MDMA", "Ayahuasca", "Caffeine"],
+      "expect": {"pairs": [["MDMA", "Ayahuasca", "dangerous"], ["MDMA", "Caffeine", "uncertain"], ["Ayahuasca", "Caffeine", "noneKnown"]], "highest": "dangerous"},
+      "source": "docs/SPEC.md, UC-06: pick 2 or more substances and see the risk matrix with its explanation"
+    },
+    {
+      "name": "a custom substance shows no data in every pair",
+      "substances": ["Ayahuasca", "Caffeine", "019ad2a0-0000-7000-8000-0000000000c2"],
+      "expect": {"pairs": [["Ayahuasca", "Caffeine", "noneKnown"], ["Ayahuasca", "019ad2a0-0000-7000-8000-0000000000c2", "noData"], ["Caffeine", "019ad2a0-0000-7000-8000-0000000000c2", "noData"]], "highest": "noData"},
+      "source": "docs/adr/0019-interaction-engine.md: missing data is surfaced and ranks above no known interaction"
+    },
+    {
+      "name": "two substances are one pair",
+      "substances": ["LSD", "Cannabis"],
+      "expect": {"pairs": [["LSD", "Cannabis", "uncertain"]], "highest": "uncertain"},
+      "source": "docs/SPEC.md, UC-06: pick 2 or more substances"
+    },
+    {
+      "name": "one substance is not a matrix",
+      "substances": ["LSD"],
+      "expect": {"error": "substances"},
+      "source": "docs/SPEC.md, UC-06: pick 2 or more substances"
+    },
+    {
+      "name": "a substance picked twice is refused",
+      "substances": ["LSD", "Cannabis", "LSD"],
+      "expect": {"error": "substances"},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: a substance is never an interaction with itself"
+    }
+  ]
+}

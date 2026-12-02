@@ -1,0 +1,168 @@
+{
+  "$comment": "Reference cases of InteractionIndex.pair (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). A case reads either the bundled dataset (assets/dataset/substances.json, 'dataset': 'bundled') or the synthetic one below ('dataset': 'synthetic'), whose substances give only their interaction lists and classes, and whose groups give only their members. 'customNames' maps the substance_ref of a custom substance (its id) to the name the user gave it. 'pair' is [first, second], each a substance_ref. 'expect' is {error: argument} or the level (noneKnown, noData, uncertain, unsafe, dangerous), the reasons in order (highest severity first; within a severity the first substance's list before the second's; within a list the dataset's order), each written as [listedBy, severity, target] with the target as 'substance:<name>', 'group:<id>' or 'other:<name>', and 'missingData', the refs the dataset does not know. The bundled cases follow the app contract of Zadrya/Data ADR 5 ('The contract for the app'): a pair's severity is the highest of a substance target naming the other and a group target whose group has the other as a member, from both lists. test/features/substances/domain/interactions/bundled_fixture_test.dart checks every bundled reason against the raw dataset JSON, without the engine.",
+  "synthetic": {
+    "substances": {
+      "A": {"psychoactive": ["Shared"], "uncertain": ["substance:B"]},
+      "B": {"dangerous": ["substance:A"], "unsafe": ["group:g-ab"]},
+      "C": {"unsafe": ["group:g-ab"]},
+      "D": {"psychoactive": ["Shared"], "chemical": ["Shared chemical"]},
+      "E": {"dangerous": ["other:Lithium"], "uncertain": ["other:D"]},
+      "F": {"unsafe": ["substance:B"]},
+      "G": {"dangerous": ["group:g-empty"]}
+    },
+    "groups": {"g-ab": ["A", "B"], "g-empty": []}
+  },
+  "customNames": {
+    "019ad2a0-0000-7000-8000-0000000000c1": " lithium ",
+    "019ad2a0-0000-7000-8000-0000000000c2": "My blend"
+  },
+  "cases": [
+    {
+      "name": "MDMA lists MAOIs as dangerous and Ayahuasca is a member",
+      "dataset": "bundled",
+      "pair": ["MDMA", "Ayahuasca"],
+      "expect": {"level": "dangerous", "reasons": [["MDMA", "dangerous", "group:maois"]], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: a group target of X whose group has Y as a member; MDMA lists group maois as dangerous, maois has Ayahuasca as a member, Ayahuasca lists nothing"
+    },
+    {
+      "name": "the same pair in the other order gives the same severity",
+      "dataset": "bundled",
+      "pair": ["Ayahuasca", "MDMA"],
+      "expect": {"level": "dangerous", "reasons": [["MDMA", "dangerous", "group:maois"]], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: groups are resolved through members in both directions"
+    },
+    {
+      "name": "an opioid with a benzodiazepine is dangerous from both lists",
+      "dataset": "bundled",
+      "pair": ["Heroin", "Alprazolam"],
+      "expect": {"level": "dangerous", "reasons": [["Heroin", "dangerous", "group:benzodiazepines"], ["Alprazolam", "dangerous", "group:depressants"]], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app; Heroin lists benzodiazepines as dangerous, Alprazolam lists depressants as dangerous and Heroin is a depressant"
+    },
+    {
+      "name": "alcohol with GHB, by name both ways and by Alcohol's own group",
+      "dataset": "bundled",
+      "pair": ["Alcohol", "GHB"],
+      "expect": {"level": "dangerous", "reasons": [["Alcohol", "dangerous", "substance:GHB"], ["Alcohol", "dangerous", "group:depressants"], ["GHB", "dangerous", "substance:Alcohol"]], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: a group target applies to every member, including another member of the substance's own group (Alcohol and GHB both in depressants)"
+    },
+    {
+      "name": "a group target outranks the pair's own uncertain entry",
+      "dataset": "bundled",
+      "pair": ["Nitrous", "Alcohol"],
+      "expect": {"level": "dangerous", "reasons": [["Alcohol", "dangerous", "group:dissociatives"], ["Nitrous", "uncertain", "substance:Alcohol"], ["Alcohol", "uncertain", "substance:Nitrous"]], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, Questions resolved on 2026-11-28, 5: the highest severity wins (Nitrous and Alcohol become dangerous through a group)"
+    },
+    {
+      "name": "LSD with cannabis is uncertain",
+      "dataset": "bundled",
+      "pair": ["LSD", "Cannabis"],
+      "expect": {"level": "uncertain", "reasons": [["LSD", "uncertain", "substance:Cannabis"], ["Cannabis", "uncertain", "substance:LSD"]], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, Symmetry: when A lists B, B lists A"
+    },
+    {
+      "name": "a broad group names the class: LSD lists Stimulants and Caffeine is one",
+      "dataset": "bundled",
+      "pair": ["Caffeine", "LSD"],
+      "expect": {"level": "uncertain", "reasons": [["LSD", "uncertain", "group:stimulants"]], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: a warning that comes from a broad group names the group"
+    },
+    {
+      "name": "two psychedelics that list neither each other nor a group of the other have no known interaction",
+      "dataset": "bundled",
+      "pair": ["Psilocybin mushrooms", "Ayahuasca"],
+      "expect": {"level": "noneKnown", "reasons": [], "missingData": []},
+      "source": "docs/adr/0019-interaction-engine.md: classes count only through interaction groups, never through a shared class alone; both are psychedelics and both are in the psychedelics group, but neither lists it"
+    },
+    {
+      "name": "cannabis lists Lithium as dangerous and a custom substance is named lithium",
+      "dataset": "bundled",
+      "pair": ["Cannabis", "019ad2a0-0000-7000-8000-0000000000c1"],
+      "expect": {"level": "dangerous", "reasons": [["Cannabis", "dangerous", "other:Lithium"]], "missingData": ["019ad2a0-0000-7000-8000-0000000000c1"]},
+      "source": "docs/adr/0019-interaction-engine.md: an other target matches a substance outside the dataset by name, ignoring case and surrounding spaces (Zadrya/Data ADR 5, Open for the app)"
+    },
+    {
+      "name": "the highest of both directions wins and every reason is kept",
+      "dataset": "synthetic",
+      "pair": ["A", "B"],
+      "expect": {"level": "dangerous", "reasons": [["B", "dangerous", "substance:A"], ["B", "unsafe", "group:g-ab"], ["A", "uncertain", "substance:B"]], "missingData": []},
+      "source": "docs/adr/0019-interaction-engine.md: the severity of a pair is the highest of both lists, even if the dataset were not symmetric"
+    },
+    {
+      "name": "a group target matches a member",
+      "dataset": "synthetic",
+      "pair": ["A", "C"],
+      "expect": {"level": "unsafe", "reasons": [["C", "unsafe", "group:g-ab"]], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app"
+    },
+    {
+      "name": "a one-sided entry counts from either order",
+      "dataset": "synthetic",
+      "pair": ["B", "F"],
+      "expect": {"level": "unsafe", "reasons": [["F", "unsafe", "substance:B"]], "missingData": []},
+      "source": "docs/adr/0019-interaction-engine.md: both directions are read, defensive even though the dataset is symmetric"
+    },
+    {
+      "name": "a shared class alone is not an interaction",
+      "dataset": "synthetic",
+      "pair": ["A", "D"],
+      "expect": {"level": "noneKnown", "reasons": [], "missingData": []},
+      "source": "docs/adr/0019-interaction-engine.md: the dataset expresses classes only through interaction groups, so the engine does not compare classes"
+    },
+    {
+      "name": "an other target never matches a dataset substance of the same name",
+      "dataset": "synthetic",
+      "pair": ["E", "D"],
+      "expect": {"level": "noneKnown", "reasons": [], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: an other target never matches a catalog substance"
+    },
+    {
+      "name": "an empty group matches nobody",
+      "dataset": "synthetic",
+      "pair": ["G", "A"],
+      "expect": {"level": "noneKnown", "reasons": [], "missingData": []},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, Interaction groups: five groups are empty because no catalog substance belongs to them"
+    },
+    {
+      "name": "a custom substance with no matching other target has no data, not no interaction",
+      "dataset": "synthetic",
+      "pair": ["A", "019ad2a0-0000-7000-8000-0000000000c2"],
+      "expect": {"level": "noData", "reasons": [], "missingData": ["019ad2a0-0000-7000-8000-0000000000c2"]},
+      "source": "docs/adr/0019-interaction-engine.md: a substance the dataset does not know is reported as no data, never as no known interaction"
+    },
+    {
+      "name": "two custom substances have no data",
+      "dataset": "synthetic",
+      "pair": ["019ad2a0-0000-7000-8000-0000000000c1", "019ad2a0-0000-7000-8000-0000000000c2"],
+      "expect": {"level": "noData", "reasons": [], "missingData": ["019ad2a0-0000-7000-8000-0000000000c1", "019ad2a0-0000-7000-8000-0000000000c2"]},
+      "source": "docs/adr/0019-interaction-engine.md: a substance the dataset does not know is reported as no data"
+    },
+    {
+      "name": "a custom substance matches an other target listed by the second substance",
+      "dataset": "synthetic",
+      "pair": ["019ad2a0-0000-7000-8000-0000000000c1", "E"],
+      "expect": {"level": "dangerous", "reasons": [["E", "dangerous", "other:Lithium"]], "missingData": ["019ad2a0-0000-7000-8000-0000000000c1"]},
+      "source": "docs/adr/0019-interaction-engine.md: an other target matches a substance outside the dataset by name, ignoring case and surrounding spaces"
+    },
+    {
+      "name": "a reference the dataset no longer has is matched by the reference itself",
+      "dataset": "synthetic",
+      "pair": ["E", "Lithium"],
+      "expect": {"level": "dangerous", "reasons": [["E", "dangerous", "other:Lithium"]], "missingData": ["Lithium"]},
+      "source": "docs/adr/0019-interaction-engine.md: a reference outside the dataset that is not a custom substance is matched by its own text"
+    },
+    {
+      "name": "a reference the dataset no longer has and no target names has no data",
+      "dataset": "synthetic",
+      "pair": ["Retired", "A"],
+      "expect": {"level": "noData", "reasons": [], "missingData": ["Retired"]},
+      "source": "docs/adr/0019-interaction-engine.md: a substance the dataset does not know is reported as no data"
+    },
+    {
+      "name": "a substance with itself is a redose, not a combination",
+      "dataset": "synthetic",
+      "pair": ["A", "A"],
+      "expect": {"error": "second"},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: a substance is never an interaction with itself"
+    }
+  ]
+}
