@@ -221,8 +221,25 @@ final class IntensityCurve extends SubstanceTimeline {
   double get peak => curve.max;
 
   /// When the last effects end, at the latest.
-  DateTime get effectsEndAt =>
-      effects.map((e) => e.effectsEndAt).reduce((a, b) => a.isAfter(b) ? a : b);
+  ///
+  /// The interaction window and the redose alert must use a timeline built
+  /// from the real ingestions only: a planned one has not happened.
+  DateTime get effectsEndAt => _latest(effects.map((e) => e.effectsEndAt))!;
+
+  /// When the last offset starts, at the latest; null when every shape is
+  /// approximate. Build from the real ingestions only, as for
+  /// [effectsEndAt].
+  DateTime? get offsetStartAt =>
+      _latest(effects.map((e) => e.offsetStartAt).nonNulls);
+
+  /// The end of the interaction window, the effects or after effects of
+  /// docs/SPEC.md (Interactions): the latest afterglow end, or
+  /// [effectsEndAt] when that is later or no afterglow is known. Build from
+  /// the real ingestions only, as for [effectsEndAt].
+  DateTime get afterglowEndAt => _latest([
+    effectsEndAt,
+    ...effects.map((e) => e.afterglowEndAt).nonNulls,
+  ])!;
 
   /// The curve at [at], for the drag gesture.
   CurveReading readingAt(DateTime at) {
@@ -302,6 +319,10 @@ double? _convertedDose(Ingestion ingestion, String units) {
       ? null
       : convertDose(dose, from: ingestion.units, to: units);
 }
+
+/// The latest of [instants], or null when there is none.
+DateTime? _latest(Iterable<DateTime> instants) =>
+    instants.isEmpty ? null : instants.reduce((a, b) => a.isAfter(b) ? a : b);
 
 DateTime _earlier(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
 

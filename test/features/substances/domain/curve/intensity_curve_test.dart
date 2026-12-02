@@ -86,6 +86,8 @@ void main() {
         expect(curve.peak, near(expected['peak'], tolerance));
         expect(curve.units, expected['units']);
         expect(curve.effectsEndAt, instantAt(expected['effectsEnd']));
+        expect(curve.offsetStartAt, instantAt(expected['offsetStart']));
+        expect(curve.afterglowEndAt, instantAt(expected['afterglowEnd']));
         final effects = expected['effects']! as List<Object?>;
         expect(curve.effects, hasLength(effects.length));
         for (final (i, raw) in effects.indexed) {
