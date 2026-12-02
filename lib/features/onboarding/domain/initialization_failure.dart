@@ -3,8 +3,10 @@
 /// Why the first-launch initialization stopped (docs/SPEC.md, UC-01;
 /// docs/adr/0013-first-launch.md).
 ///
-/// Every failure leaves the device as it was: no key is replaced, no database
-/// is deleted, and no unencrypted database is created. The UI shows a message
+/// No failure replaces a valid key, deletes a database whose onboarding
+/// completed, or creates an unencrypted database (ADR 0015 describes the
+/// only deletions: a malformed key with no database, and a database whose
+/// onboarding never completed). The UI shows a message
 /// for each subtype, with a retry where [canRetry] is true.
 sealed class InitializationFailure implements Exception {
   const new(this.detail);
@@ -15,7 +17,7 @@ sealed class InitializationFailure implements Exception {
 
   /// Whether running the initialization again may succeed. A retry is always
   /// safe: it never creates a key over an existing database and never
-  /// deletes anything.
+  /// deletes a database whose onboarding completed.
   bool get canRetry;
 
   /// A stable name for logs and tests (runtime type names are not stable in
@@ -38,9 +40,10 @@ final class KeyStoreUnavailable extends InitializationFailure {
   String get kind => 'keyStoreUnavailable';
 }
 
-/// A database exists but no key is stored. A new key would not open it, so
-/// none is created and the database is kept (fail closed). A retry only
-/// checks again.
+/// A database exists but no key is stored, and its onboarding completed (or
+/// it predates the marker of ADR 0015). A new key would not open it, so none
+/// is created and the database is kept (fail closed). A retry only checks
+/// again.
 final class KeyMissingForExistingDatabase extends InitializationFailure {
   /// Creates the failure.
   const new()
