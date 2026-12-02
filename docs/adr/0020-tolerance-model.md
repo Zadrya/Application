@@ -14,7 +14,7 @@ The dataset gives very little to build on. For each substance, `tolerance` has `
 - nothing depends on the dose, and nothing says how repeated use adds up;
 - 19 cross-tolerance groups list their members, and each substance lists its groups; both lists agree.
 
-PsychonautWiki Journal v11.11 for Android (the reference the plan allows) shows the tolerance text on the substance page but has no tolerance chart, and its FAQ says that every ingestion is treated on its own "because the information on tolerance and cross tolerance does not yet allow to do this reliably". The spec still asks for the chart, so the model must be simple, explain itself, and never claim more than the data says.
+PsychonautWiki Journal v11.11 for Android (the reference the plan allows) shows the tolerance text on the substance page but has no tolerance chart, and its FAQ says that every ingestion is treated on its own "because the information on tolerance and cross tolerance does not yet allow to do this reliably" (`app/src/main/java/com/isaakhanimann/journal/ui/tabs/settings/FAQScreen.kt`, a string in the code, at commit 73f013752cea2f05558c1ed091cdccd3dfcde62b). The spec still asks for the chart, so the model must be simple, explain itself, and never claim more than the data says.
 
 ## Decision
 
@@ -23,7 +23,7 @@ The model lives in `lib/features/substances/domain/tolerance/` (pure Dart, ADR 0
 ### Inputs
 
 - A `ToleranceCatalog`: each substance's `Tolerance` by canonical name, and the cross-tolerance groups, built from the active dataset.
-- The ingestions, and the consumer: `null` (the user, the default) or one companion's name. Only that consumer's ingestions count. There is no "everyone" option: tolerance belongs to one body, and mixing people would draw a level nobody has.
+- The ingestions, and the consumer: `null` (the user, the default) or one companion's name. Only that consumer's ingestions count. Names are compared exactly, the same rule as the stats consumer filter, so the data layer must normalize a companion's name when it is entered (trimmed, one spelling per person); the model does not fold case or spaces. There is no "everyone" option: tolerance belongs to one body, and mixing people would draw a curve nobody has.
 
 ### Decay times
 
@@ -70,10 +70,11 @@ Cross-tolerance in the dataset is a group label, not a measured fraction, so the
 
 ### What was taken from PsychonautWiki Journal
 
-Nothing: v11.11 for Android has no tolerance model. Its FAQ answer above is the reason this model stays this simple and says it is an estimate. `NOTICE` is not changed.
+Nothing: v11.11 for Android has no tolerance model. Its FAQ answer above (`FAQScreen.kt`, question "Why does the timeline treat every ingestion independently?") is the reason this model stays this simple and says it is an estimate. `NOTICE` is not changed.
 
 ## Consequences
 
 - Every tolerance screen must call the chart an estimate of recovery, show the dataset's build-up wording next to it, say that it ignores dose and build-up from repeated use, label cross-tolerance as such, and never suggest a higher dose to make up for tolerance. Those are presentation rules for the UC-08 slice.
+- A gap between windows, or an unrecovered share of 0, is shown as "no estimated tolerance", never as "safe" or "no tolerance".
 - The screen must warn that tolerance may be lower than shown, especially for opioids and depressants, and must never suggest a dose. The "may not have recovered yet" window is drawn as a reason to wait, never as remaining tolerance.
 - If a later dataset adds dose-dependent or cumulative tolerance data, this ADR is superseded and the cases change with the code.
