@@ -75,22 +75,21 @@ final class NewExperience extends ExperienceAssignment {
   String toString() => 'NewExperience()';
 }
 
-/// The experience an ingestion from [startAt] to [endAt] (a single instant
-/// when [endAt] is null) joins, given the [existing] ingestions.
+/// The experience a new ingestion from [startAt] to [endAt] (a single
+/// instant when [endAt] is null) joins, given the [existing] ingestions. An
+/// edited ingestion goes through [reassignExperience] instead.
 ///
 /// With an [override], the user's choice wins. Otherwise it joins the
-/// experience of the nearest ingestion that happened (not planned, and not
-/// the one with [ingestionId], which is being edited) when it is at most
-/// [window] away, measured between the intervals of both ingestions; ties
-/// go to the anchor that ends later, then to the larger experience id. It
-/// starts a new experience when none is that near. Throws an
+/// experience of the nearest ingestion that happened (not planned) when it
+/// is at most [window] away, measured between the intervals of both
+/// ingestions; ties go to the anchor that ends later, then to the larger
+/// experience id. It starts a new experience when none is that near. Throws an
 /// [ArgumentError] when [window] is negative, an instant is not UTC or
 /// [endAt] is before [startAt].
 ExperienceAssignment assignExperience({
   required DateTime startAt,
   required Iterable<Ingestion> existing,
   DateTime? endAt,
-  String? ingestionId,
   Duration window = defaultGroupingWindow,
   GroupingOverride? override,
 }) {
@@ -115,7 +114,7 @@ ExperienceAssignment assignExperience({
   Ingestion? best;
   Duration? bestDistance;
   for (final anchor in existing) {
-    if (anchor.isPlanned || anchor.id == ingestionId) continue;
+    if (anchor.isPlanned) continue;
     final distance = _distance(startAt, end, anchor.startAt, _end(anchor));
     if (distance > window) continue;
     if (best == null || _isBetter(anchor, distance, best, bestDistance!)) {
@@ -126,6 +125,61 @@ ExperienceAssignment assignExperience({
   return best == null
       ? const NewExperience()
       : ExistingExperience(best.experienceId);
+}
+
+/// Where an edited ingestion goes, and the experience it leaves empty.
+@immutable
+final class Reassignment {
+  /// Creates the result.
+  const new(this.assignment, {this.emptiedExperienceId});
+
+  /// The experience the edited ingestion belongs to after the edit.
+  final ExperienceAssignment assignment;
+
+  /// The experience the move leaves without any ingestion, which UC-03
+  /// deletes only after the user confirms; null when nothing is left empty.
+  final String? emptiedExperienceId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Reassignment &&
+      other.assignment == assignment &&
+      other.emptiedExperienceId == emptiedExperienceId;
+
+  @override
+  int get hashCode => Object.hash(assignment, emptiedExperienceId);
+
+  @override
+  String toString() => 'Reassignment($assignment, $emptiedExperienceId)';
+}
+
+/// Where the [edited] ingestion (its new values, with the experience it is
+/// stored in) goes, given the [existing] ingestions, which include its
+/// stored row.
+///
+/// An edit never moves an ingestion by itself, whatever its new time: it
+/// stays in `edited.experienceId` unless the [override] chooses another
+/// experience or forces a new one. When the move leaves the old experience
+/// without any other ingestion, planned ones included, the result names it.
+Reassignment reassignExperience({
+  required Ingestion edited,
+  required Iterable<Ingestion> existing,
+  GroupingOverride? override,
+}) {
+  final current = edited.experienceId;
+  final target = switch (override) {
+    ChooseExperience(:final experienceId) => experienceId,
+    ForceNewExperience() => null,
+    null => current,
+  };
+  if (target == current) return Reassignment(ExistingExperience(current));
+  final keepsOthers = existing.any(
+    (other) => other.experienceId == current && other.id != edited.id,
+  );
+  return Reassignment(
+    target == null ? const NewExperience() : ExistingExperience(target),
+    emptiedExperienceId: keepsOthers ? null : current,
+  );
 }
 
 /// The instant the journal sorts an experience with these [ingestions] by:

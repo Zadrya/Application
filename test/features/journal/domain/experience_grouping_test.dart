@@ -19,7 +19,6 @@ void main() {
         ];
         final added = entry['new']! as Map<String, Object?>;
         final end = added['endAt'] as String?;
-        final edited = added['id'] as String?;
         final hours = entry['windowHours'] as int? ?? 12;
         final override = switch (entry['override'] as String?) {
           null => null,
@@ -29,7 +28,6 @@ void main() {
         ExperienceAssignment assign() => assignExperience(
           startAt: DateTime.parse(added['startAt']! as String),
           endAt: end == null ? null : DateTime.parse(end),
-          ingestionId: edited == null ? null : uuid(edited),
           existing: existing,
           window: Duration(hours: hours),
           override: override,
@@ -81,6 +79,56 @@ void main() {
       expect(const NewExperience(), isNot(ExistingExperience(uuid('e1'))));
       expect('${ExistingExperience(uuid('e1'))}', contains(uuid('e1')));
       expect('${const NewExperience()}', 'NewExperience()');
+    });
+  });
+
+  group('reassignExperience', () {
+    for (final entry in casesOf(fixture, 'reassignment')) {
+      test('${entry['name']} (${entry['source']})', () {
+        final existing = [
+          for (final raw in entry['existing']! as List<Object?>)
+            ingestionFrom(defaults, raw! as Map<String, Object?>),
+        ];
+        final override = switch (entry['override'] as String?) {
+          null => null,
+          'new' => const ForceNewExperience(),
+          final id => ChooseExperience(uuid(id)),
+        };
+        final expected = entry['expect']! as String;
+        final emptied = entry['emptied'] as String?;
+        expect(
+          reassignExperience(
+            edited: ingestionFrom(
+              defaults,
+              entry['edited']! as Map<String, Object?>,
+            ),
+            existing: existing,
+            override: override,
+          ),
+          Reassignment(
+            expected == 'new'
+                ? const NewExperience()
+                : ExistingExperience(uuid(expected)),
+            emptiedExperienceId: emptied == null ? null : uuid(emptied),
+          ),
+        );
+      });
+    }
+
+    test('results are values', () {
+      final moved = Reassignment(
+        const NewExperience(),
+        emptiedExperienceId: uuid('e1'),
+      );
+      expect(
+        moved.hashCode,
+        Reassignment(
+          const NewExperience(),
+          emptiedExperienceId: uuid('e1'),
+        ).hashCode,
+      );
+      expect(moved, isNot(const Reassignment(NewExperience())));
+      expect('$moved', contains(uuid('e1')));
     });
   });
 
