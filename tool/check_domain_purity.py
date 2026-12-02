@@ -2,10 +2,14 @@
 """Domain purity check, called by tool/check-domain-purity.sh.
 
 Reads the directives (import, export, part) at the top of every Dart file
-under lib/**/domain/** with a small Dart tokenizer: comments, annotations,
-raw, triple-quoted and adjacent strings, several directives on one line and
-directives over several lines are all handled. Anything it cannot read is an
-error, never a pass.
+under lib/**/domain/** with a small Dart tokenizer: a byte order mark, a
+script tag, comments, annotations (generic ones too), raw, triple-quoted and
+adjacent strings, several directives on one line and directives over several
+lines are all handled. Anything it cannot read is an error, never a pass:
+after the directives, the rest of the file is tokenized too, and an import,
+export or part followed by a string anywhere in it fails (a false positive in
+code is reworded). URIs with a percent sign are refused, since a
+percent-encoded dot segment would hide a `..`.
 
 Usage: python3 -I tool/check_domain_purity.py (from the repository root)
 """
@@ -132,22 +136,35 @@ def skip_balanced(stream, close):
     raise Unreadable(f"no closing '{close}'")
 
 
-def directives(text):
+def skip_type_arguments(stream):
+    """Consumes the tokens of <...> after the '<' just read; returns the next."""
+    depth = 1
+    for token in stream:
+        depth += {"<": 1, ">": -1}.get(token[1], 0)
+        if depth == 0:
+            return next(stream, None)
+    raise Unreadable("no closing '>'")
+
+
+def directives(stream):
     """Yields (keyword, uri, line, conditional) for each directive.
 
     Directives come before every declaration (the Dart grammar), so reading
-    stops at the first token that starts neither an annotation nor one.
+    stops at the first token that starts neither an annotation nor one; the
+    caller then scans the rest of the stream.
     """
-    stream = tokens(text)
     for kind, value, line, _ in stream:
         if kind == "punct" and value == "@":
             kind, value, line, _ = next(stream, ("", "", line, None))
             if kind != "id":
                 raise Unreadable(f"line {line}: annotation without a name")
             peek = next(stream, None)
-            while peek and peek[1] == ".":
-                next(stream, None)
-                peek = next(stream, None)
+            while peek and peek[1] in (".", "<"):
+                if peek[1] == "<":
+                    peek = skip_type_arguments(stream)
+                else:
+                    next(stream, None)
+                    peek = next(stream, None)
             if peek and peek[1] == "(":
                 skip_balanced(stream, ")")
                 continue
@@ -194,14 +211,32 @@ def normalize(path):
 
 def check(file, package):
     """Checks every directive of file, a path relative to the root."""
-    text = pathlib.Path(file).read_text(encoding="utf-8")
+    text = pathlib.Path(file).read_text(encoding="utf-8").removeprefix("\ufeff")
+    if text.startswith("#!"):
+        # The script tag: blanked, so line numbers stay right.
+        text = text[text.find("\n") :] if "\n" in text else ""
     try:
-        found = list(directives(text))
+        stream = tokens(text)
+        found = list(directives(stream))
+        previous = None
+        for token in stream:
+            if (
+                token[0] == "str"
+                and previous is not None
+                and previous[:2] in (("id", "import"), ("id", "export"), ("id", "part"))
+            ):
+                raise Unreadable(
+                    f"line {previous[2]}: {previous[1]} after the directives"
+                )
+            previous = token
     except Unreadable as error:
         fail(file, f"cannot read the directives: {error}")
         return
     for keyword, uri, line, conditional in found:
         where = f"{file}:{line}"
+        if "%" in uri:
+            fail(where, f"{uri} is percent-encoded")
+            continue
         if conditional:
             fail(where, f"conditional {keyword} of {uri}")
             continue
