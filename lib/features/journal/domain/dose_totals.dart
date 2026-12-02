@@ -113,11 +113,13 @@ DoseTotal _total(List<Ingestion> group) {
   final first = known.isEmpty ? group.first : known.first;
   final isMass =
       first.customUnitId == null && _microgramsPer.containsKey(first.units);
-  double inFirstUnit(Ingestion ingestion) => isMass
-      ? ingestion.dose! *
-            _microgramsPer[ingestion.units]! /
-            _microgramsPer[first.units]!
-      : ingestion.dose!;
+  double inFirstUnit(Ingestion ingestion) => _roundDose(
+    isMass
+        ? ingestion.dose! *
+              _microgramsPer[ingestion.units]! /
+              _microgramsPer[first.units]!
+        : ingestion.dose!,
+  );
   return DoseTotal(
     consumerName: first.consumerName,
     substanceRef: first.substanceRef,
@@ -125,15 +127,22 @@ DoseTotal _total(List<Ingestion> group) {
     customUnitId: first.customUnitId,
     total: known.isEmpty
         ? null
-        : known.map(inFirstUnit).reduce((sum, dose) => sum + dose),
+        : _roundDose(known.map(inFirstUnit).reduce((sum, dose) => sum + dose)),
     knownDoses: known.length,
     unknownDoses: group.length - known.length,
     includesEstimate: known.any((ingestion) => ingestion.isEstimate),
   );
 }
 
-/// The mass units of the dataset and their size in micrograms. A private
-/// seam: the dose classification slice adds the shared mass unit conversion
-/// in lib/features/substances/domain/, which should replace this table once
-/// both are merged (docs/adr/0018-experience-grouping.md).
-const _microgramsPer = {'µg': 1.0, 'mg': 1e3, 'g': 1e6};
+/// The mass units of the dataset and their size in micrograms, µg written
+/// with the micro sign (U+00B5) or the Greek mu (U+03BC). A private seam:
+/// the dose classification slice adds the shared mass unit conversion in
+/// lib/features/substances/domain/ (docs/adr/0016), which should replace
+/// this table and [_roundDose] once both are merged
+/// (docs/adr/0018-experience-grouping.md).
+const _microgramsPer = {'\u00b5g': 1.0, '\u03bcg': 1.0, 'mg': 1e3, 'g': 1e6};
+
+/// [amount] rounded to 15 significant digits, as `roundDose` of ADR 0016
+/// does, so that 0.1 g + 50 mg is exactly 0.15 g.
+double _roundDose(double amount) =>
+    double.parse(amount.toStringAsPrecision(15));

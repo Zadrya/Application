@@ -42,10 +42,7 @@ void main() {
             customUnit == null ? null : uuid(customUnit),
           );
           final total = want['total'] as num?;
-          expect(
-            got.total,
-            total == null ? isNull : closeTo(total.toDouble(), 1e-9),
-          );
+          expect(got.total, total?.toDouble());
           expect(got.knownDoses, want['known']);
           expect(got.unknownDoses, want['unknown']);
           expect(got.includesEstimate, want['estimate']);
