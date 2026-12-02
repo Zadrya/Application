@@ -25,7 +25,8 @@ enum MissingDurationReason {
   noDurationData,
 
   /// The durations shape no curve: neither the onset, come-up, peak and
-  /// offset, nor the total, are all known.
+  /// offset, nor the total, are all known, or the onset lasts as long as the
+  /// total.
   incompleteDurationData,
 }
 

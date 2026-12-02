@@ -70,7 +70,8 @@ final class ShapeSet {
   /// and offset at [doseWeight] between their minimum and maximum. Built
   /// from the onset, come-up, peak and offset when all four are known, or
   /// else, approximately, from the total and the onset (zero when unknown).
-  /// Null when neither is possible.
+  /// Null when neither is possible, or when the onset (at its middle or its
+  /// maximum) lasts as long as the total (at its minimum or its maximum).
   static ShapeSet? of(PhaseDurations durations, double doseWeight) {
     final onset = _Range.of(durations.onset);
     final comeup = _Range.of(durations.comeup);
@@ -95,11 +96,21 @@ final class ShapeSet {
       );
     }
     if (total == null) return null;
+    // An onset that lasts as long as the total leaves no time for effects:
+    // no curve rather than a spike.
+    if (onset != null &&
+        (onset.at(0.5) >= total.min || onset.max >= total.max)) {
+      return null;
+    }
     EffectShape at(double fast, double slow) {
       final start = onset?.at(fast) ?? 0;
       final rest = total.at(slow) - start;
-      final half = rest > 0 ? rest / 2 : 0.0;
-      return EffectShape(onset: start, comeup: half, peak: 0, offset: half);
+      return EffectShape(
+        onset: start,
+        comeup: rest / 2,
+        peak: 0,
+        offset: rest / 2,
+      );
     }
 
     return ShapeSet(
