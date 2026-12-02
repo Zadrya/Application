@@ -37,6 +37,11 @@ final class FakeKeyStore implements KeyStore {
 
   DatabaseKey? _key;
 
+  /// Whether the store holds a value that is not a key, as a corrupted item
+  /// would: [read] then throws [StoredKeyMalformedException]. A write or a
+  /// delete replaces the value.
+  bool malformed = false;
+
   /// The stored key, read without going through [read] or its faults.
   DatabaseKey? get storedKey => _key;
 
@@ -51,12 +56,14 @@ final class FakeKeyStore implements KeyStore {
     if (fault == FakeKeyStoreFault.failRead) {
       throw const KeyStoreReadException('injected read failure');
     }
+    if (malformed) throw const StoredKeyMalformedException();
     return _key;
   }
 
   @override
   Future<void> write(DatabaseKey key) async {
     writes++;
+    if (fault != FakeKeyStoreFault.failWrite) malformed = false;
     switch (fault) {
       case FakeKeyStoreFault.failWrite:
         throw const KeyStoreWriteException('injected write failure');
@@ -77,6 +84,7 @@ final class FakeKeyStore implements KeyStore {
   @override
   Future<void> delete() async {
     deletes++;
+    malformed = false;
     _key = null;
   }
 }
