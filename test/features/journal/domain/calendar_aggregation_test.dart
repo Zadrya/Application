@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/features/journal/domain/calendar_aggregation.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 
 import 'fixture_ingestions.dart';
 
@@ -13,6 +14,11 @@ final Map<String, Object?> defaults =
         as Map<String, Object?>;
 
 String dateKey(DateTime date) => date.toIso8601String().substring(0, 10);
+
+/// The end of activity without duration data: the end of a time range, or
+/// the start of a single instant.
+DateTime endOrStart(Ingestion ingestion) =>
+    ingestion.endAt ?? ingestion.startAt;
 
 void main() {
   group('before the time zone database is initialized', () {
@@ -25,6 +31,7 @@ void main() {
           ingestions: [
             ingestionFrom(defaults, {'startAt': '2026-11-29T12:00:00.000Z'}),
           ],
+          activeUntil: endOrStart,
         ),
         throwsStateError,
       );
@@ -45,7 +52,7 @@ void main() {
         final filter = entry['filter'] as Map<String, Object?>?;
         final substances = filter?['substances'] as List<Object?>?;
         final consumers = filter?['consumers'] as List<Object?>?;
-        List<CalendarDay> build() => calendarMonth(
+        CalendarMonth build() => calendarMonth(
           year: entry['year']! as int,
           month: entry['month']! as int,
           firstWeekday: entry['firstWeekday']! as int,
@@ -55,7 +62,7 @@ void main() {
             consumers: consumers?.cast<String?>().toSet(),
           ),
           activeUntil: hours == null
-              ? null
+              ? endOrStart
               : (ingestion) => ingestion.startAt.add(Duration(hours: hours)),
         );
         if (entry['expect'] == 'invalid') {
@@ -63,7 +70,8 @@ void main() {
           return;
         }
         final expected = entry['expect']! as Map<String, Object?>;
-        final days = build();
+        final month = build();
+        final days = month.days;
         if (expected['grid'] case final Map<String, Object?> grid) {
           expect(dateKey(days.first.date), grid['first']);
           expect(dateKey(days.last.date), grid['last']);
@@ -71,15 +79,20 @@ void main() {
         }
         expect(days.length % 7, 0);
         expect(days.first.date.weekday, entry['firstWeekday']);
+        expect(
+          month.unresolvedZones,
+          (expected['unresolved'] as List<Object?>? ?? []).toSet(),
+        );
         final wanted = expected['days']! as Map<String, Object?>;
         for (final day in days) {
+          final reason = dateKey(day.date);
           expect(day.date.isUtc, isTrue);
           expect(day.isInMonth, day.date.month == entry['month']);
-          final want = wanted[dateKey(day.date)] as Map<String, Object?>?;
+          final want = wanted[reason] as Map<String, Object?>?;
           expect(
             day.substances,
             want?['substances'] ?? isEmpty,
-            reason: dateKey(day.date),
+            reason: reason,
           );
           expect(day.experiences, [
             for (final pair
@@ -89,28 +102,32 @@ void main() {
                 experienceId: uuid(pair[0]! as String),
                 isContinuation: pair[1]! as bool,
               ),
-          ], reason: dateKey(day.date));
+          ], reason: reason);
+          expect(day.intensity, want?['intensity'] ?? 0, reason: reason);
           expect(
-            day.intensity,
-            want?['intensity'] ?? 0,
-            reason: dateKey(day.date),
+            day.hasUnresolvedZone,
+            want?['unresolvedZone'] ?? false,
+            reason: reason,
           );
         }
       });
     }
 
     test('a custom zone lookup is used', () {
-      final days = calendarMonth(
+      final month = calendarMonth(
         year: 2026,
         month: 11,
         firstWeekday: DateTime.monday,
         ingestions: [
           ingestionFrom(defaults, {'startAt': '2026-11-29T23:30:00.000Z'}),
         ],
+        activeUntil: endOrStart,
         locate: (_) => tz.getLocation('Pacific/Kiritimati'),
       );
       expect(
-        days.where((day) => day.intensity > 0).map((day) => dateKey(day.date)),
+        month.days
+            .where((day) => day.intensity > 0)
+            .map((day) => dateKey(day.date)),
         ['2026-11-30'],
       );
     });
