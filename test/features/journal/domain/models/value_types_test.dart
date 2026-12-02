@@ -188,7 +188,11 @@ void main() {
     });
 
     test('a custom route cannot take a dataset route name', () {
-      expect(() => CustomRoute('oral'), throwsArgumentError);
+      for (final name in ['oral', 'Oral', ' oral ', 'SMOKED']) {
+        expect(() => CustomRoute(name), throwsArgumentError);
+      }
+      // The data mapper lowercases and trims a stored route first (ADR 0014).
+      expect(() => IngestionRoute.parse('Oral'), throwsArgumentError);
     });
 
     test('dataset routes are equal by route', () {

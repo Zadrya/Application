@@ -33,6 +33,8 @@
       { "name": "a deviation of an unknown dose", "change": { "dose": null, "isEstimate": true, "estimateDeviation": 20 }, "expect": "invalid", "field": "estimateDeviation", "source": "docs/adr/0014-domain-layout-and-purity.md: a deviation needs a dose" },
       { "name": "a negative deviation", "change": { "isEstimate": true, "estimateDeviation": -1 }, "expect": "invalid", "field": "estimateDeviation", "source": "schema v1: CHECK (estimate_deviation IS NULL OR estimate_deviation >= 0)" },
       { "name": "a route the dataset does not name", "change": { "route": "nasal spray" }, "expect": "valid", "source": "docs/adr/0014-domain-layout-and-purity.md: custom routes" },
+      { "name": "a dataset route name in another case", "change": { "route": "Oral" }, "expect": "invalid", "field": "route", "source": "docs/adr/0014-domain-layout-and-purity.md: a custom route cannot take a dataset route name after trimming and case folding" },
+      { "name": "a dataset route name with spaces", "change": { "route": " oral " }, "expect": "invalid", "field": "route", "source": "docs/adr/0014-domain-layout-and-purity.md: a custom route cannot take a dataset route name after trimming and case folding" },
       { "name": "an empty route", "change": { "route": "" }, "expect": "invalid", "field": "route", "source": "docs/adr/0014-domain-layout-and-purity.md: custom routes" },
       { "name": "a retroactive ingestion logged in another zone", "change": { "zoneId": "America/Argentina/Buenos_Aires" }, "expect": "valid", "source": "docs/SPEC.md, UC-02 edge cases: retroactive ingestion in another time zone" },
       { "name": "an empty zone", "change": { "zoneId": "" }, "expect": "invalid", "field": "zoneId", "source": "schema v1: CHECK (length(tz) > 0)" },

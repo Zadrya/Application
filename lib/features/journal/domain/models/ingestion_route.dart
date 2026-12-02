@@ -46,11 +46,14 @@ final class DatasetRoute extends IngestionRoute {
 /// A route the dataset does not name; no dose range, curve or interaction
 /// window comes from the dataset for it.
 final class CustomRoute extends IngestionRoute {
-  /// Creates the route. [name] must not be blank nor the name of a dataset
-  /// route, so that a stored name always parses back to the same route.
+  /// Creates the route. [name] must not be blank, nor the name of a dataset
+  /// route once trimmed and lowercased ("Oral", " oral "): a stored name
+  /// always parses back to the same route, and a dataset route is never
+  /// hidden behind a custom one without doses or durations.
   new(this.name) {
     checkNotBlank(name, 'route');
-    if (AdministrationRoute.values.any((route) => route.name == name)) {
+    final folded = name.trim().toLowerCase();
+    if (AdministrationRoute.values.any((route) => route.name == folded)) {
       throw ArgumentError.value(name, 'route', 'a dataset route');
     }
   }
