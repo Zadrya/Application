@@ -101,7 +101,9 @@ final class CalendarMonth {
 /// The grid of [month] of [year], in whole weeks starting on [firstWeekday]
 /// (`DateTime.monday` to `DateTime.sunday`, from the locale).
 ///
-/// An ingestion is active from its start to [activeUntil] (the
+/// Pass every ingestion of each experience that touches the grid, not only
+/// those inside it: the start date of an experience comes from its earliest
+/// ingestion. An ingestion is active from its start to [activeUntil] (the
 /// end of its effects from the curve model, or its end or start when there
 /// is no duration data), and each instant is placed on a date in the zone it
 /// was logged in, found by [locate] (by default the `timezone` database).
@@ -145,13 +147,13 @@ CalendarMonth calendarMonth({
     return DateTime.utc(local.year, local.month, local.day);
   }
 
+  // The first ingestion by instant starts the experience, on its own date.
   final experienceStart = <String, DateTime>{};
   for (final ingestion in happened) {
-    final date = dateOf(ingestion.startAt, ingestion);
-    final known = experienceStart[ingestion.experienceId];
-    if (known == null || date.isBefore(known)) {
-      experienceStart[ingestion.experienceId] = date;
-    }
+    experienceStart.putIfAbsent(
+      ingestion.experienceId,
+      () => dateOf(ingestion.startAt, ingestion),
+    );
   }
   final substances = <DateTime, Set<String>>{};
   final experiences = <DateTime, Set<String>>{};
