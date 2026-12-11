@@ -1,0 +1,418 @@
+{
+  "$comment": "Reference cases of the timeline layout (lib/features/journal/domain/timeline/; docs/adr/0031-timeline-painter.md), built on the curve model (docs/adr/0017-curve-model.md). 'routes' holds the dataset entries. 'base' is the base route of test/fixtures/substances/intensity_curve.json, worked by hand there: a common dose (100 mg) rises from 30 to 60 minutes, stays at 1 until 150 and falls to zero at 240; its longest shape rises from 40 to 80, stays until 200 and falls to zero at 320, the latest effects end; its common reference is 100 mg. 'approximate' is the route of the ADR 0017 amendment: onset 30 to 60, peak 600 to 900, total 240 to 360 minutes and no come-up or offset, so the drawn curve ends at 360 but the effects end at 60 + 900 = 960. 'totalOnly' is 'base' without its come-up: an approximate triangle that, for a common dose, rises from 30 (the middle of the onset) to its peak at 30 + (240 - 30) / 2 = 135. Ingestions give 'at' and optionally 'end' in minutes after the origin (2026-12-01T20:00:00Z, 21:00 in Europe/Madrid), 'dose' in mg (null for unknown), 'planned', and 'substance' ('A' unless given) and 'route' ('oral' unless given). 'roas' maps a substance to 'base', 'approximate' or null (no dataset entry); a substance it does not name uses 'base', and the entry applies to the oral route only (any other route has none). Instants in 'expect' are minutes after the origin, except in 'ticks', which are UTC ISO strings with the local wall time in the zone ('HH:mm'). Real numbers match to within 1e-9 unless 'tolerance' is given.",
+  "routes": {
+    "base": {
+      "route": "oral",
+      "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+      "duration": { "onset": { "min": 20, "max": 40 }, "comeup": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "offset": { "min": 60, "max": 120 }, "total": { "min": 180, "max": 300 }, "afterglow": { "min": 60, "max": 120 } }
+    },
+    "approximate": {
+      "route": "oral",
+      "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+      "duration": { "onset": { "min": 30, "max": 60 }, "peak": { "min": 600, "max": 900 }, "total": { "min": 240, "max": 360 } }
+    },
+    "totalOnly": {
+      "route": "oral",
+      "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+      "duration": { "onset": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "offset": { "min": 60, "max": 120 }, "total": { "min": 180, "max": 300 } }
+    }
+  },
+  "series": [
+    {
+      "name": "one ingestion: one series with a curve and no planned part",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "expect": [{ "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [0], "withPlanned": null, "withPlannedIngestions": null }],
+      "source": "docs/SPEC.md, Timeline: intensity curve per ingestion"
+    },
+    {
+      "name": "no ingestions: no series",
+      "ingestions": [],
+      "expect": [],
+      "source": "docs/adr/0031-timeline-painter.md (Series): one series per substance and route of the ingestions given"
+    },
+    {
+      "name": "two routes of one substance are two series",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 30, "dose": 20, "route": "insufflated" }],
+      "expect": [
+        { "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [0], "withPlanned": null, "withPlannedIngestions": null },
+        { "substance": "A", "route": "insufflated", "actual": "missing:noRouteData", "actualIngestions": [1], "withPlanned": null, "withPlannedIngestions": null }
+      ],
+      "source": "docs/adr/0017-curve-model.md (Sum): different routes are not added"
+    },
+    {
+      "name": "series in the order of their earliest ingestion, ingestions by start",
+      "ingestions": [{ "at": 60, "dose": 100, "substance": "B" }, { "at": 30, "dose": 100 }, { "at": 0, "dose": 50, "substance": "B" }],
+      "expect": [
+        { "substance": "B", "route": "oral", "actual": "curve", "actualIngestions": [2, 0], "withPlanned": null, "withPlannedIngestions": null },
+        { "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [1], "withPlanned": null, "withPlannedIngestions": null }
+      ],
+      "source": "docs/adr/0031-timeline-painter.md (Series): ordered by earliest start, then substance and route; ingestions by start"
+    },
+    {
+      "name": "the same start: by substance, then by route",
+      "ingestions": [{ "at": 0, "dose": 100, "substance": "B" }, { "at": 0, "dose": 100 }, { "at": 0, "dose": 20, "route": "insufflated" }],
+      "expect": [
+        { "substance": "A", "route": "insufflated", "actual": "missing:noRouteData", "actualIngestions": [2], "withPlanned": null, "withPlannedIngestions": null },
+        { "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [1], "withPlanned": null, "withPlannedIngestions": null },
+        { "substance": "B", "route": "oral", "actual": "curve", "actualIngestions": [0], "withPlanned": null, "withPlannedIngestions": null }
+      ],
+      "source": "docs/adr/0031-timeline-painter.md (Series): ordered by earliest start, then substance and route"
+    },
+    {
+      "name": "a planned redose: the actual curve has the real ingestions only",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 120, "dose": 100, "planned": true }],
+      "expect": [{ "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [0], "withPlanned": "curve", "withPlannedIngestions": [0, 1] }],
+      "source": "docs/adr/0017-curve-model.md (Planned ingestions): the caller builds a second timeline from the real ingestions to draw the solid part"
+    },
+    {
+      "name": "only planned ingestions: no actual curve",
+      "ingestions": [{ "at": 120, "dose": 100, "planned": true }],
+      "expect": [{ "substance": "A", "route": "oral", "actual": null, "actualIngestions": null, "withPlanned": "curve", "withPlannedIngestions": [0] }],
+      "source": "docs/adr/0031-timeline-painter.md (Series): nothing has happened yet, so only the planned curve, dashed"
+    },
+    {
+      "name": "a substance without a dataset entry: markers and the reason",
+      "roas": { "A": null },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "expect": [{ "substance": "A", "route": "oral", "actual": "missing:noRouteData", "actualIngestions": [0], "withPlanned": null, "withPlannedIngestions": null }],
+      "source": "docs/SPEC.md, Timeline: if duration data is missing, only an ingestion marker is drawn and the user is told why"
+    }
+  ],
+  "window": [
+    {
+      "name": "one ingestion: from its start to the latest effects end, not the expected end",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "now": 100,
+      "expect": { "start": 0, "end": 320 },
+      "source": "docs/adr/0031-timeline-painter.md (Window): the window never ends before effectsEndAt (expected end 240, latest 320)"
+    },
+    {
+      "name": "known phases that outlast the drawn curve",
+      "roas": { "A": "approximate" },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "now": 100,
+      "expect": { "start": 0, "end": 960 },
+      "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-11): effects end at 960 although the curve reaches zero at 360"
+    },
+    {
+      "name": "a time range: to the latest end after the range",
+      "ingestions": [{ "at": 0, "end": 60, "dose": 100 }],
+      "now": 100,
+      "expect": { "start": 0, "end": 380 },
+      "source": "docs/adr/0017-curve-model.md (When effects end): measured from the end of a time range, 60 + 320"
+    },
+    {
+      "name": "a planned redose: to the end of its effects",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 120, "dose": 100, "planned": true }],
+      "now": 100,
+      "expect": { "start": 0, "end": 440 },
+      "source": "docs/SPEC.md, Timeline: preview of a planned redose; 120 + 320"
+    },
+    {
+      "name": "now after the end, within 12 hours: the window reaches now",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "now": 600,
+      "expect": { "start": 0, "end": 600 },
+      "source": "docs/adr/0031-timeline-painter.md (Window): now is shown when it is within 12 hours of the ingestions"
+    },
+    {
+      "name": "now exactly 12 hours after the end: still reached",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "now": 1040,
+      "expect": { "start": 0, "end": 1040 },
+      "source": "docs/adr/0031-timeline-painter.md (Window): 320 + 720, inclusive"
+    },
+    {
+      "name": "now more than 12 hours after the end: left out",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "now": 1041,
+      "expect": { "start": 0, "end": 320 },
+      "source": "docs/adr/0031-timeline-painter.md (Window): an old experience is not squeezed to reach now"
+    },
+    {
+      "name": "now before a planned ingestion: the window starts at now",
+      "ingestions": [{ "at": 0, "dose": 100, "planned": true }],
+      "now": -60,
+      "expect": { "start": -60, "end": 320 },
+      "source": "docs/adr/0031-timeline-painter.md (Window): now is shown when it is within 12 hours of the ingestions"
+    },
+    {
+      "name": "missing data only: at least two hours",
+      "roas": { "A": null },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "now": -2000,
+      "expect": { "start": 0, "end": 120 },
+      "source": "docs/adr/0031-timeline-painter.md (Window): a window of at least two hours, so markers alone have room"
+    },
+    {
+      "name": "a timed note after the curve",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "notes": [400],
+      "now": 100,
+      "expect": { "start": 0, "end": 400 },
+      "source": "docs/SPEC.md, Experiences: timed notes shown as markers on the timeline"
+    },
+    {
+      "name": "nothing to draw",
+      "ingestions": [],
+      "now": 0,
+      "expect": null,
+      "source": "docs/adr/0031-timeline-painter.md (Window): no ingestion and no note, no window"
+    }
+  ],
+  "top": [
+    {
+      "name": "one common dose: one common dose high",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "expect": 1,
+      "source": "docs/adr/0017-curve-model.md (Consequences): all substances scaled to the highest curve"
+    },
+    {
+      "name": "a light dose: the scale stays at one common dose",
+      "ingestions": [{ "at": 0, "dose": 50 }],
+      "expect": 1,
+      "source": "docs/adr/0031-timeline-painter.md (Scale): at least one common dose, so a light dose looks light"
+    },
+    {
+      "name": "the highest curve sets the scale for every substance",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 0, "dose": 200, "substance": "B" }],
+      "expect": 2,
+      "source": "docs/adr/0017-curve-model.md (Consequences): it scales all substances to the highest curve"
+    },
+    {
+      "name": "the planned curve and the shading count",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 60, "dose": 100, "planned": true }],
+      "expect": 2,
+      "source": "docs/adr/0031-timeline-painter.md (Scale): the upper shading edge of every curve fits; the longest shapes are both at their peak from 140 to 200"
+    },
+    {
+      "name": "a typo is capped at three common doses",
+      "ingestions": [{ "at": 0, "dose": 1000 }],
+      "expect": 3,
+      "source": "docs/adr/0017-curve-model.md (Height): capped at 3 common doses"
+    },
+    {
+      "name": "markers only",
+      "roas": { "A": null },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "expect": 1,
+      "source": "docs/adr/0031-timeline-painter.md (Scale): at least one common dose"
+    }
+  ],
+  "peak": [
+    {
+      "name": "one common dose: the whole plateau",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "expect": { "from": 60, "to": 150 },
+      "source": "docs/adr/0017-curve-model.md (Shape): flat over the peak, from 30 + 30 to 60 + 90"
+    },
+    {
+      "name": "two equal doses far apart: the first plateau",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 600, "dose": 100 }],
+      "expect": { "from": 60, "to": 150 },
+      "source": "docs/adr/0031-timeline-painter.md (Summary): the first time the curve reaches its highest point"
+    },
+    {
+      "name": "a redose on the way down: one point",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 120, "dose": 100 }],
+      "expect": { "from": 180, "to": 180, "height": 1.6666666666666667 },
+      "source": "Worked: at 180 the first curve is (240 - 180) / 90 = 2/3 and the second at its peak; before, the sum rises, after, it falls"
+    },
+    {
+      "name": "an approximate curve: a point",
+      "roas": { "A": "totalOnly" },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "expect": { "from": 135, "to": 135 },
+      "source": "docs/adr/0017-curve-model.md (Total only): onset 30, then half of 240 - 30"
+    }
+  ],
+  "reading": [
+    {
+      "name": "on the come-up: percent with its range and the equivalent dose",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "at": 45,
+      "expect": { "actual": { "percent": 50, "lowestPercent": 12.5, "highestPercent": 100, "equivalentDose": 50, "units": "mg", "beyondDrawnCurve": false }, "planned": null },
+      "source": "docs/SPEC.md, Timeline: drag to see the percentage of peak and the equivalent dose; values from test/fixtures/substances/intensity_curve.json"
+    },
+    {
+      "name": "after the latest end: zero, and not beyond the drawn curve",
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "at": 400,
+      "expect": { "actual": { "percent": 0, "lowestPercent": 0, "highestPercent": 0, "equivalentDose": 0, "units": "mg", "beyondDrawnCurve": false }, "planned": null },
+      "source": "docs/adr/0017-curve-model.md (When effects end): ended at 320"
+    },
+    {
+      "name": "after the drawn curve but before the latest end: flagged",
+      "roas": { "A": "approximate" },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "at": 500,
+      "expect": { "actual": { "percent": 0, "highestPercent": 0, "beyondDrawnCurve": true }, "planned": null },
+      "source": "docs/adr/0031-timeline-painter.md (Reading): zero on the drawn curve is never shown as the end of effects before effectsEndAt (960)"
+    },
+    {
+      "name": "at the latest end: still flagged",
+      "roas": { "A": "approximate" },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "at": 960,
+      "expect": { "actual": { "percent": 0, "beyondDrawnCurve": true }, "planned": null },
+      "source": "docs/adr/0031-timeline-painter.md (Reading): inclusive at effectsEndAt"
+    },
+    {
+      "name": "after the latest end: no longer flagged",
+      "roas": { "A": "approximate" },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "at": 961,
+      "expect": { "actual": { "percent": 0, "beyondDrawnCurve": false }, "planned": null },
+      "source": "docs/adr/0031-timeline-painter.md (Reading): only until effectsEndAt"
+    },
+    {
+      "name": "before a planned redose: no planned reading",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 120, "dose": 100, "planned": true }],
+      "at": 100,
+      "expect": { "actual": { "percent": 100, "equivalentDose": 100 }, "planned": null },
+      "source": "docs/adr/0031-timeline-painter.md (Reading): the planned curve is read from the first planned start"
+    },
+    {
+      "name": "after a planned redose starts: both readings",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 120, "dose": 100, "planned": true }],
+      "at": 180,
+      "tolerance": 1e-9,
+      "expect": { "actual": { "percent": 66.66666666666667, "equivalentDose": 66.66666666666667 }, "planned": { "percent": 100, "equivalentDose": 166.66666666666669 } },
+      "source": "Worked: at 180 the real curve is at 2/3 of its peak; the summed curve peaks there at 5/3 (see 'a redose on the way down')"
+    },
+    {
+      "name": "only planned: no actual reading",
+      "ingestions": [{ "at": 120, "dose": 100, "planned": true }],
+      "at": 200,
+      "expect": { "actual": null, "planned": { "percent": 100, "equivalentDose": 100 } },
+      "source": "docs/adr/0031-timeline-painter.md (Reading): a planned ingestion has not happened"
+    },
+    {
+      "name": "an unknown dose: no equivalent dose",
+      "ingestions": [{ "at": 0, "dose": null }],
+      "at": 100,
+      "expect": { "actual": { "percent": 100, "equivalentDose": null }, "planned": null },
+      "source": "docs/adr/0017-curve-model.md (Reading): null when a dose is unknown"
+    },
+    {
+      "name": "missing data: the reason instead of a reading",
+      "roas": { "A": null },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "at": 100,
+      "expect": { "missing": "noRouteData" },
+      "source": "docs/SPEC.md, Timeline: if duration data is missing, the user is told why"
+    }
+  ],
+  "ticks": [
+    {
+      "name": "relative: 15 minutes when they fit",
+      "window": ["2026-12-01T20:00:00Z", "2026-12-01T21:00:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "relative",
+      "zone": "Europe/Madrid",
+      "maxTicks": 5,
+      "expect": { "step": 15, "ticks": [0, 15, 30, 45, 60] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): the smallest step of 15, 30 minutes, 1, 2, 3, 4, 6, 12 hours or 1, 2, 3, 7 days that fits"
+    },
+    {
+      "name": "relative: the next step when 15 minutes are too many",
+      "window": ["2026-12-01T20:00:00Z", "2026-12-01T22:00:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "relative",
+      "zone": "Europe/Madrid",
+      "maxTicks": 5,
+      "expect": { "step": 30, "ticks": [0, 30, 60, 90, 120] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): 9 ticks of 15 minutes do not fit in 5"
+    },
+    {
+      "name": "relative: before the first ingestion, negative offsets",
+      "window": ["2026-12-01T19:00:00Z", "2026-12-01T21:00:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "relative",
+      "zone": "Europe/Madrid",
+      "maxTicks": 5,
+      "expect": { "step": 30, "ticks": [-60, -30, 0, 30, 60] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): relative time counts from the first ingestion"
+    },
+    {
+      "name": "relative: an unaligned window keeps ticks on the step from the origin",
+      "window": ["2026-12-01T20:10:00Z", "2026-12-01T21:05:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "relative",
+      "zone": "Europe/Madrid",
+      "maxTicks": 4,
+      "expect": { "step": 15, "ticks": [15, 30, 45, 60] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): ticks at whole steps from the origin, inside the window"
+    },
+    {
+      "name": "a limit below one counts as one",
+      "window": ["2026-12-01T20:00:00Z", "2026-12-01T21:00:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "relative",
+      "zone": "Europe/Madrid",
+      "maxTicks": 0,
+      "expect": { "step": 120, "ticks": [0] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): a limit below one counts as one; 2 hours is the smallest step with a single tick in one hour"
+    },
+    {
+      "name": "clock: on the local hour",
+      "window": ["2026-12-01T20:10:00Z", "2026-12-01T23:50:00Z"],
+      "origin": "2026-12-01T20:10:00Z",
+      "mode": "clock",
+      "zone": "Europe/Madrid",
+      "maxTicks": 4,
+      "expect": { "step": 60, "ticks": [["2026-12-01T21:00:00Z", "22:00"], ["2026-12-01T22:00:00Z", "23:00"], ["2026-12-01T23:00:00Z", "00:00"]] },
+      "source": "docs/SPEC.md, Timeline: clock time; docs/adr/0031-timeline-painter.md (Axis): in the zone given, 21:10 to 00:50 in Madrid"
+    },
+    {
+      "name": "clock: a half-hour zone",
+      "window": ["2026-12-01T20:00:00Z", "2026-12-01T22:00:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "clock",
+      "zone": "Asia/Kolkata",
+      "maxTicks": 3,
+      "expect": { "step": 60, "ticks": [["2026-12-01T20:30:00Z", "02:00"], ["2026-12-01T21:30:00Z", "03:00"]] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): on the local hour, 01:30 to 03:30 at UTC+5:30"
+    },
+    {
+      "name": "clock: the spring-forward gap has no tick",
+      "window": ["2026-03-28T23:30:00Z", "2026-03-29T03:30:00Z"],
+      "origin": "2026-03-28T23:30:00Z",
+      "mode": "clock",
+      "zone": "Europe/Madrid",
+      "maxTicks": 5,
+      "expect": { "step": 60, "ticks": [["2026-03-29T00:00:00Z", "01:00"], ["2026-03-29T01:00:00Z", "03:00"], ["2026-03-29T02:00:00Z", "04:00"], ["2026-03-29T03:00:00Z", "05:00"]] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): a wall time that does not exist (02:00 on 2026-03-29 in Madrid) gets no tick"
+    },
+    {
+      "name": "clock: the repeated hour of the fall-back change",
+      "window": ["2026-10-24T23:30:00Z", "2026-10-25T03:30:00Z"],
+      "origin": "2026-10-24T23:30:00Z",
+      "mode": "clock",
+      "zone": "Europe/Madrid",
+      "maxTicks": 5,
+      "expect": { "step": 60, "ticks": [["2026-10-25T00:00:00Z", "02:00"], ["2026-10-25T01:00:00Z", "02:00"], ["2026-10-25T02:00:00Z", "03:00"], ["2026-10-25T03:00:00Z", "04:00"]] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): a wall time that happens twice (02:00 on 2026-10-25 in Madrid) gets a tick each time"
+    },
+    {
+      "name": "clock: several days, at local midnight",
+      "window": ["2026-12-01T20:00:00Z", "2026-12-04T20:00:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "clock",
+      "zone": "Europe/Madrid",
+      "maxTicks": 4,
+      "expect": { "step": 1440, "ticks": [["2026-12-01T23:00:00Z", "00:00"], ["2026-12-02T23:00:00Z", "00:00"], ["2026-12-03T23:00:00Z", "00:00"]] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): 6 ticks of 12 hours do not fit in 4"
+    },
+    {
+      "name": "clock: two-day steps from the first midnight",
+      "window": ["2026-12-01T20:00:00Z", "2026-12-08T20:00:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "clock",
+      "zone": "Europe/Madrid",
+      "maxTicks": 4,
+      "expect": { "step": 2880, "ticks": [["2026-12-01T23:00:00Z", "00:00"], ["2026-12-03T23:00:00Z", "00:00"], ["2026-12-05T23:00:00Z", "00:00"], ["2026-12-07T23:00:00Z", "00:00"]] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): 7 daily ticks do not fit in 4"
+    }
+  ]
+}
