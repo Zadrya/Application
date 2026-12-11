@@ -1126,6 +1126,7 @@ needs() {
   local expected="$1" name="$2"
   shift 2
   printf '%s\n' "$@" >"$dir/paths"
+  # shellcheck disable=SC2016 # $1 expands in the inner sh, not here
   expect "ios-needed: $name" 0 "$dir" sh -c '"$1" - <paths' sh "$ios_needed"
   because "ios=$expected"
 }
