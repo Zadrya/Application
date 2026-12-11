@@ -186,7 +186,7 @@ List<DateTime> _clock(TimelineWindow window, tz.Location zone, int step) {
     var index = 0;
     for (final day in days) {
       final first = _firstInstantOf(zone, day);
-      if (!window.contains(first)) continue;
+      if (first == null || !window.contains(first)) continue;
       if (index % every == 0) result.add(first);
       index++;
     }
@@ -224,8 +224,9 @@ List<DateTime> _wallInstants(
 }
 
 /// The first instant of [day] in [zone]: its midnight (the earlier one when
-/// it happens twice), or the end of the gap when midnight is skipped.
-DateTime _firstInstantOf(tz.Location zone, DateTime day) {
+/// it happens twice), the end of the gap when midnight is skipped, or null
+/// when the zone skipped the whole day (Pacific/Apia, 2011-12-30).
+DateTime? _firstInstantOf(tz.Location zone, DateTime day) {
   final midnights = _wallInstants(zone, day, 0, 0);
   if (midnights.isNotEmpty) return midnights.first;
   final wall = DateTime.utc(day.year, day.month, day.day);
@@ -237,12 +238,15 @@ DateTime _firstInstantOf(tz.Location zone, DateTime day) {
             .offset,
       ),
   ]..sort();
-  return candidates.firstWhere((candidate) {
+  for (final candidate in candidates) {
     final local = tz.TZDateTime.from(candidate, zone);
-    return local.year == day.year &&
+    if (local.year == day.year &&
         local.month == day.month &&
-        local.day == day.day;
-  });
+        local.day == day.day) {
+      return candidate;
+    }
+  }
+  return null;
 }
 
 /// Hours around a wall time at which to read the zone's offset: every

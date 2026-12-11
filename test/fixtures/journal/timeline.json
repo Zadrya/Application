@@ -458,6 +458,16 @@
     {"name": "clock: a day whose midnight is skipped starts when the gap ends", "window": ["2026-09-04T12:00:00Z", "2026-09-08T12:00:00Z"], "origin": "2026-09-04T12:00:00Z", "mode": "clock", "zone": "America/Santiago", "maxTicks": 5, "expect": {"step": 1440, "ticks": [["2026-09-05T04:00:00Z", "00:00"], ["2026-09-06T04:00:00Z", "01:00"], ["2026-09-07T03:00:00Z", "00:00"], ["2026-09-08T03:00:00Z", "00:00"]]}, "source": "docs/adr/0031-timeline-painter.md (Axis): on 2026-09-06 Santiago goes from 00:00 at UTC-4 to 01:00 at UTC-3, so that day's first instant is 01:00"},
     {"name": "clock: two-day steps count days, not ticks, across a skipped midnight", "window": ["2026-09-04T12:00:00Z", "2026-09-12T12:00:00Z"], "origin": "2026-09-04T12:00:00Z", "mode": "clock", "zone": "America/Santiago", "maxTicks": 4, "expect": {"step": 2880, "ticks": [["2026-09-05T04:00:00Z", "00:00"], ["2026-09-07T03:00:00Z", "00:00"], ["2026-09-09T03:00:00Z", "00:00"], ["2026-09-11T03:00:00Z", "00:00"]]}, "source": "docs/adr/0031-timeline-painter.md (Axis): every other day from the first one in the window, 5, 7, 9 and 11 September"},
     {
+      "name": "clock: a skipped local day has no tick",
+      "window": ["2011-12-28T12:00:00Z", "2012-01-01T12:00:00Z"],
+      "origin": "2011-12-28T12:00:00Z",
+      "mode": "clock",
+      "zone": "Pacific/Apia",
+      "maxTicks": 5,
+      "expect": { "step": 1440, "ticks": [["2011-12-29T10:00:00Z", "00:00"], ["2011-12-30T10:00:00Z", "00:00"], ["2011-12-31T10:00:00Z", "00:00"], ["2012-01-01T10:00:00Z", "00:00"]] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): Samoa went from 23:59 on 2011-12-29 at UTC-10 to 00:00 on 2011-12-31 at UTC+14, so 2011-12-30 has no instant and no tick"
+    },
+    {
       "name": "clock: several days, at local midnight",
       "window": ["2026-12-01T20:00:00Z", "2026-12-04T20:00:00Z"],
       "origin": "2026-12-01T20:00:00Z",
