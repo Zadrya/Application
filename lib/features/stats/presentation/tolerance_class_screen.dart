@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/stats/application/stats_providers.dart';
 import 'package:zadrya/features/stats/presentation/stats_widgets.dart';
 import 'package:zadrya/features/stats/presentation/tolerance_section.dart';
-import 'package:zadrya/features/substances/domain/tolerance/tolerance_model.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The estimated tolerance of one cross-tolerance class for one consumer:
@@ -43,26 +42,30 @@ class ToleranceClassScreen extends StatelessWidget {
       body: SafeArea(
         child: StatsLoader(
           builder: (context, sources) {
-            final estimate = estimateGroupTolerance(
-              sources.tolerance,
-              groupId,
-              sources.ingestions.items,
-              consumer: consumer,
-            );
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                if (consumer != null)
-                  StatsNotice('${l10n.statsConsumerLabel}: $consumer'),
+                if (consumer case final name?)
+                  StatsNotice(l10n.statsConsumerNamed(name)),
                 if (sources.problemCount > 0)
                   StatsNotice(
                     l10n.statsReadProblems(sources.problemCount),
                     icon: Icons.warning_amber,
                   ),
-                ToleranceSection(
-                  sources: sources,
-                  estimate: estimate,
-                  isClass: true,
+                ...zoneNotices(context, sources),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final view = ref.watch(
+                      statsToleranceViewProvider(
+                        target: groupId,
+                        isClass: true,
+                        consumer: consumer,
+                      ),
+                    );
+                    return view == null
+                        ? const SizedBox.shrink()
+                        : ToleranceSection(sources: sources, view: view);
+                  },
                 ),
               ],
             );

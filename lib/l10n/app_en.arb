@@ -580,9 +580,9 @@
       }
     }
   },
-  "statsDeviceZoneFallback": "The device's time zone could not be read, so today is taken in UTC.",
+  "statsDeviceZoneFallback": "The device's time zone could not be read or is not known, so dates and times are taken in UTC.",
   "@statsDeviceZoneFallback": {
-    "description": "Note when the device's time zone could not be read."
+    "description": "Note when the device's time zone could not be read or the time zone database does not know it."
   },
   "statsConsumerLabel": "Whose doses",
   "@statsConsumerLabel": {
@@ -887,27 +887,18 @@
       }
     }
   },
-  "statsToleranceBuildUp": "When tolerance develops, according to the dataset: {text}",
-  "@statsToleranceBuildUp": {
-    "description": "The dataset's wording of when tolerance develops, shown as is (in English).",
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "statsToleranceNow": "Now: {percent} not yet recovered (estimate)",
+  "statsToleranceNow": "Now, from its own doses: {percent} not yet recovered (estimate)",
   "@statsToleranceNow": {
-    "description": "The estimated share not yet recovered at the current time.",
+    "description": "The estimated share not yet recovered at the current time, from the substance's own doses only.",
     "placeholders": {
       "percent": {
         "type": "String"
       }
     }
   },
-  "statsToleranceNowNone": "Now: no estimated tolerance from the logged doses. This does not make any dose safe.",
+  "statsToleranceNowNone": "Now, from its own doses: no estimated tolerance. This does not make any dose safe.",
   "@statsToleranceNowNone": {
-    "description": "Shown when the estimate is zero now; never \"safe\" or \"no tolerance\" (ADR 0020)."
+    "description": "Shown when the estimate from the substance's own doses is zero now; never \"safe\" or \"no tolerance\" (ADR 0020)."
   },
   "statsToleranceAxis": "Not yet recovered (estimate)",
   "@statsToleranceAxis": {
@@ -989,6 +980,142 @@
   "statsToleranceNoClasses": "The dataset lists no cross-tolerance class for this substance.",
   "@statsToleranceNoClasses": {
     "description": "Shown when the substance has no cross-tolerance class."
+  },
+  "statsConsumerNamed": "Whose doses: {name}",
+  "@statsConsumerNamed": {
+    "description": "The consumer whose doses a screen shows.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statsTimeUtc": "{time} (UTC)",
+  "@statsTimeUtc": {
+    "description": "A date and time shown in UTC because its time zone is not known.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "statsUnresolvedZoneTimes": "{count, plural, =1{1 dose has a time zone this device does not know: its time is shown in UTC.} other{{count} doses have a time zone this device does not know: their times are shown in UTC.}}",
+  "@statsUnresolvedZoneTimes": {
+    "description": "Note above a history with doses logged in an unknown time zone.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTotalChartTitle": "{bucket, select, day{Total in {unit} per day} week{Total in {unit} per week} month{Total in {unit} per month} other{Total in {unit}}}",
+  "@statsTotalChartTitle": {
+    "description": "Title of the bar chart of one total unit of a substance.",
+    "placeholders": {
+      "bucket": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "statsTotalChartSummary": "Bar chart of the total in {unit}, {bars} bars from {from} to {to}. Highest bar: {max} {unit}.",
+  "@statsTotalChartSummary": {
+    "description": "Screen reader summary of a total-dose bar chart.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "bars": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "statsChartUnknownBars": "{count, plural, =1{1 bar also has doses of unknown amount, not added.} other{{count} bars also have doses of unknown amount, not added.}}",
+  "@statsChartUnknownBars": {
+    "description": "Part of a total chart's summary: bars with unknown doses.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsChartEstimateBars": "{count, plural, =1{1 bar includes estimated doses.} other{{count} bars include estimated doses.}}",
+  "@statsChartEstimateBars": {
+    "description": "Part of a total chart's summary: bars with estimates.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsMarkerUnknown": "? under a bar: it also has doses of unknown amount, not added.",
+  "@statsMarkerUnknown": {
+    "description": "Legend of the ? marker under a total chart's bar. Keep the ? sign."
+  },
+  "statsMarkerEstimate": "≈ under a bar: it includes estimated doses.",
+  "@statsMarkerEstimate": {
+    "description": "Legend of the ≈ marker under a total chart's bar. Keep the ≈ sign."
+  },
+  "statsToleranceNowClass": "Now: {percent} not yet recovered (estimate)",
+  "@statsToleranceNowClass": {
+    "description": "The estimated share not yet recovered now, from every dose of a cross-tolerance class.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceNowNoneClass": "Now: no estimated tolerance from the doses in this class. This does not make any dose safe.",
+  "@statsToleranceNowNoneClass": {
+    "description": "Shown when a class's estimate is zero now (ADR 0020)."
+  },
+  "statsToleranceNowCross": "With cross-tolerance from its classes: {percent} not yet recovered (estimate)",
+  "@statsToleranceNowCross": {
+    "description": "The estimated share not yet recovered now, counting the other members of the substance's classes too.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceNowCrossNone": "With cross-tolerance from its classes: no estimated tolerance. This does not make any dose safe.",
+  "@statsToleranceNowCrossNone": {
+    "description": "Shown when the estimate with cross-tolerance is zero now (ADR 0020)."
+  },
+  "statsToleranceBuildUpOf": "When tolerance to {name} develops, according to the dataset: {text}",
+  "@statsToleranceBuildUpOf": {
+    "description": "The dataset's wording of when tolerance to one substance develops, shown as is (in English).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceClassNoData": "{reason, select, notInDataset{No data: this cross-tolerance class is not in the dataset, so no estimate can be made. That does not mean there is no tolerance.} noTimes{No data: the dataset gives no recovery times for any substance in this class, so no estimate can be made. That does not mean there is no tolerance.} other{No data. That does not mean there is no tolerance.}}",
+  "@statsToleranceClassNoData": {
+    "description": "Shown instead of a class's tolerance chart when there is no estimate (ADR 0020).",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   },
   "guidesTab": "Guides",
   "@guidesTab": {

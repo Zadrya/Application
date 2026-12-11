@@ -771,10 +771,10 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 dose has a time zone this device does not know: it is placed on its UTC date.} other{{count} doses have a time zone this device does not know: they are placed on their UTC date.}}'**
   String statsUnresolvedZones(int count);
 
-  /// Note when the device's time zone could not be read.
+  /// Note when the device's time zone could not be read or the time zone database does not know it.
   ///
   /// In en, this message translates to:
-  /// **'The device\'s time zone could not be read, so today is taken in UTC.'**
+  /// **'The device\'s time zone could not be read or is not known, so dates and times are taken in UTC.'**
   String get statsDeviceZoneFallback;
 
   /// Label of the consumer filter (the user or one companion).
@@ -1047,22 +1047,16 @@ abstract class AppLocalizations {
   /// **'{reason, select, notInDataset{No data: this substance is not in the dataset, so no estimate can be made. That does not mean there is no tolerance.} noTimes{No data: the dataset gives no recovery times for this substance, so no estimate can be made. That does not mean there is no tolerance.} other{No data. That does not mean there is no tolerance.}}'**
   String statsToleranceNoData(String reason);
 
-  /// The dataset's wording of when tolerance develops, shown as is (in English).
+  /// The estimated share not yet recovered at the current time, from the substance's own doses only.
   ///
   /// In en, this message translates to:
-  /// **'When tolerance develops, according to the dataset: {text}'**
-  String statsToleranceBuildUp(String text);
-
-  /// The estimated share not yet recovered at the current time.
-  ///
-  /// In en, this message translates to:
-  /// **'Now: {percent} not yet recovered (estimate)'**
+  /// **'Now, from its own doses: {percent} not yet recovered (estimate)'**
   String statsToleranceNow(String percent);
 
-  /// Shown when the estimate is zero now; never "safe" or "no tolerance" (ADR 0020).
+  /// Shown when the estimate from the substance's own doses is zero now; never "safe" or "no tolerance" (ADR 0020).
   ///
   /// In en, this message translates to:
-  /// **'Now: no estimated tolerance from the logged doses. This does not make any dose safe.'**
+  /// **'Now, from its own doses: no estimated tolerance. This does not make any dose safe.'**
   String get statsToleranceNowNone;
 
   /// Title of the vertical axis of a tolerance chart.
@@ -1148,6 +1142,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The dataset lists no cross-tolerance class for this substance.'**
   String get statsToleranceNoClasses;
+
+  /// The consumer whose doses a screen shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose doses: {name}'**
+  String statsConsumerNamed(String name);
+
+  /// A date and time shown in UTC because its time zone is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} (UTC)'**
+  String statsTimeUtc(String time);
+
+  /// Note above a history with doses logged in an unknown time zone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 dose has a time zone this device does not know: its time is shown in UTC.} other{{count} doses have a time zone this device does not know: their times are shown in UTC.}}'**
+  String statsUnresolvedZoneTimes(int count);
+
+  /// Title of the bar chart of one total unit of a substance.
+  ///
+  /// In en, this message translates to:
+  /// **'{bucket, select, day{Total in {unit} per day} week{Total in {unit} per week} month{Total in {unit} per month} other{Total in {unit}}}'**
+  String statsTotalChartTitle(String bucket, String unit);
+
+  /// Screen reader summary of a total-dose bar chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar chart of the total in {unit}, {bars} bars from {from} to {to}. Highest bar: {max} {unit}.'**
+  String statsTotalChartSummary(
+    String unit,
+    String bars,
+    String from,
+    String to,
+    String max,
+  );
+
+  /// Part of a total chart's summary: bars with unknown doses.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bar also has doses of unknown amount, not added.} other{{count} bars also have doses of unknown amount, not added.}}'**
+  String statsChartUnknownBars(int count);
+
+  /// Part of a total chart's summary: bars with estimates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bar includes estimated doses.} other{{count} bars include estimated doses.}}'**
+  String statsChartEstimateBars(int count);
+
+  /// Legend of the ? marker under a total chart's bar. Keep the ? sign.
+  ///
+  /// In en, this message translates to:
+  /// **'? under a bar: it also has doses of unknown amount, not added.'**
+  String get statsMarkerUnknown;
+
+  /// Legend of the ≈ marker under a total chart's bar. Keep the ≈ sign.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ under a bar: it includes estimated doses.'**
+  String get statsMarkerEstimate;
+
+  /// The estimated share not yet recovered now, from every dose of a cross-tolerance class.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {percent} not yet recovered (estimate)'**
+  String statsToleranceNowClass(String percent);
+
+  /// Shown when a class's estimate is zero now (ADR 0020).
+  ///
+  /// In en, this message translates to:
+  /// **'Now: no estimated tolerance from the doses in this class. This does not make any dose safe.'**
+  String get statsToleranceNowNoneClass;
+
+  /// The estimated share not yet recovered now, counting the other members of the substance's classes too.
+  ///
+  /// In en, this message translates to:
+  /// **'With cross-tolerance from its classes: {percent} not yet recovered (estimate)'**
+  String statsToleranceNowCross(String percent);
+
+  /// Shown when the estimate with cross-tolerance is zero now (ADR 0020).
+  ///
+  /// In en, this message translates to:
+  /// **'With cross-tolerance from its classes: no estimated tolerance. This does not make any dose safe.'**
+  String get statsToleranceNowCrossNone;
+
+  /// The dataset's wording of when tolerance to one substance develops, shown as is (in English).
+  ///
+  /// In en, this message translates to:
+  /// **'When tolerance to {name} develops, according to the dataset: {text}'**
+  String statsToleranceBuildUpOf(String name, String text);
+
+  /// Shown instead of a class's tolerance chart when there is no estimate (ADR 0020).
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, notInDataset{No data: this cross-tolerance class is not in the dataset, so no estimate can be made. That does not mean there is no tolerance.} noTimes{No data: the dataset gives no recovery times for any substance in this class, so no estimate can be made. That does not mean there is no tolerance.} other{No data. That does not mean there is no tolerance.}}'**
+  String statsToleranceClassNoData(String reason);
 
   /// Name of the Guides tab and title of its screen.
   ///

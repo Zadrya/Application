@@ -12,32 +12,24 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The estimated tolerance of a substance or a class, with every caveat the
 /// model's ADR asks for (docs/adr/0020-tolerance-model.md, Consequences):
-/// an estimate of recovery, the build-up wording, dose and repeated use
-/// ignored, cross-tolerance labelled, "may be lower than shown", no dose
+/// an estimate of recovery, the build-up wording of every counted
+/// substance, dose and repeated use ignored, cross-tolerance labelled and
+/// apart from the substance's own doses, "may be lower than shown", no dose
 /// suggestion, and "no data" never shown as zero.
 class ToleranceSection extends StatelessWidget {
-  /// Creates the section for [estimate]; [isClass] when it is a
-  /// cross-tolerance class's estimate.
-  const new({
-    required this.sources,
-    required this.estimate,
-    required this.isClass,
-    super.key,
-  });
+  /// Creates the section for [view].
+  const new({required this.sources, required this.view, super.key});
 
   /// The sources, for the current time and the zone.
   final StatsSources sources;
 
-  /// The estimate.
-  final ToleranceEstimate estimate;
-
-  /// Whether it is a class's estimate (one line, no cross line).
-  final bool isClass;
+  /// The estimate and what it shows, computed once.
+  final ToleranceView view;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final estimate = this.estimate;
+    final estimate = view.estimate;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -45,60 +37,68 @@ class ToleranceSection extends StatelessWidget {
         StatsNotice(l10n.statsToleranceLowerWarning, icon: Icons.warning_amber),
         if (estimate is NoToleranceData)
           StatsNotice(
-            l10n.statsToleranceNoData(estimate.reason.name),
+            view.isClass
+                ? l10n.statsToleranceClassNoData(estimate.reason.name)
+                : l10n.statsToleranceNoData(estimate.reason.name),
             icon: Icons.block,
           )
-        else if (estimate is ToleranceTimeline)
-          ..._timeline(context, estimate),
+        else
+          ..._timeline(context),
       ],
     );
   }
 
-  List<Widget> _timeline(BuildContext context, ToleranceTimeline timeline) {
+  List<Widget> _timeline(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final now = sources.now;
-    final hasCross = !isClass && timeline.contributions.any((c) => c.isCross);
-    final level = timeline.unrecoveredAt(now);
     final percent = NumberFormat.percentPattern(localeTag(context));
-    final buildUp = timeline.buildUp;
+    final dose = FigureStyles.of(context).dose;
+    final own = view.ownNow > 0
+        ? (view.isClass
+              ? l10n.statsToleranceNowClass(percent.format(view.ownNow))
+              : l10n.statsToleranceNow(percent.format(view.ownNow)))
+        : (view.isClass
+              ? l10n.statsToleranceNowNoneClass
+              : l10n.statsToleranceNowNone);
     return [
-      if (buildUp != null) StatsNotice(l10n.statsToleranceBuildUp(buildUp)),
-      if (hasCross || isClass) StatsNotice(l10n.statsToleranceCrossNote),
-      if (timeline.uncounted.isNotEmpty)
+      for (final b in view.buildUps)
+        StatsNotice(l10n.statsToleranceBuildUpOf(b.substance, b.text)),
+      if (view.hasCross || view.isClass)
+        StatsNotice(l10n.statsToleranceCrossNote),
+      if (view.uncountedCount > 0)
         StatsNotice(
-          l10n.statsToleranceUncounted(timeline.uncounted.length),
+          l10n.statsToleranceUncounted(view.uncountedCount),
           icon: Icons.warning_amber,
         ),
       const SizedBox(height: 8),
-      Text(
-        level > 0
-            ? l10n.statsToleranceNow(percent.format(level))
-            : l10n.statsToleranceNowNone,
-        style: FigureStyles.of(context).dose,
-      ),
+      Text(own, style: dose),
+      if (view.hasCross)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            view.crossNow > 0
+                ? l10n.statsToleranceNowCross(percent.format(view.crossNow))
+                : l10n.statsToleranceNowCrossNone,
+            style: dose,
+          ),
+        ),
       const SizedBox(height: 8),
-      _ToleranceChart(
-        sources: sources,
-        timeline: timeline,
-        isClass: isClass,
-        hasCross: hasCross,
-      ),
+      _ToleranceChart(sources: sources, view: view),
       SectionHeading(l10n.statsToleranceWindowsHeading),
-      if (isClass)
-        ..._windows(context, timeline.windows())
+      if (view.isClass)
+        ..._windows(context, view.ownWindows)
       else ...[
         Text(
           l10n.statsToleranceLegendDirect,
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        ..._windows(context, timeline.windows(includeCross: false)),
-        if (hasCross) ...[
+        ..._windows(context, view.ownWindows),
+        if (view.hasCross) ...[
           const SizedBox(height: 8),
           Text(
             l10n.statsToleranceLegendCross,
             style: Theme.of(context).textTheme.titleSmall,
           ),
-          ..._windows(context, timeline.windows()),
+          ..._windows(context, view.crossWindows),
         ],
       ],
     ];
@@ -106,14 +106,12 @@ class ToleranceSection extends StatelessWidget {
 
   List<Widget> _windows(BuildContext context, List<ToleranceWindow> windows) {
     final l10n = AppLocalizations.of(context);
-    final shown = windows
-        .where((w) => w.end.isAfter(sources.now.subtract(toleranceChartPast)))
-        .toList();
-    if (shown.isEmpty) return [NoteText(l10n.statsToleranceNoWindows)];
+    if (windows.isEmpty) return [NoteText(l10n.statsToleranceNoWindows)];
+    final markUtc = !sources.deviceZoneResolved();
     String at(DateTime instant) =>
-        dateTimeText(context, instant, sources.deviceZoneId);
+        dateTimeText(context, instant, sources.deviceZoneId, markUtc: markUtc);
     return [
-      for (final window in shown)
+      for (final window in windows)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Text(
@@ -130,17 +128,10 @@ class ToleranceSection extends StatelessWidget {
 }
 
 class _ToleranceChart extends StatelessWidget {
-  const new({
-    required this.sources,
-    required this.timeline,
-    required this.isClass,
-    required this.hasCross,
-  });
+  const new({required this.sources, required this.view});
 
   final StatsSources sources;
-  final ToleranceTimeline timeline;
-  final bool isClass;
-  final bool hasCross;
+  final ToleranceView view;
 
   @override
   Widget build(BuildContext context) {
@@ -148,31 +139,26 @@ class _ToleranceChart extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final now = sources.now;
-    final range = toleranceRange(timeline, now);
-    final tag = localeTag(context);
+    final range = view.range!;
+    final markUtc = !sources.deviceZoneResolved();
     String day(DateTime instant) =>
-        dateTimeText(context, instant, sources.deviceZoneId);
+        dateTimeText(context, instant, sources.deviceZoneId, markUtc: markUtc);
     double x(DateTime instant) =>
         instant.difference(range.from).inMinutes / Duration.minutesPerHour;
-    List<FlSpot> spots(bool includeCross) => [
-      for (final (instant, value) in tolerancePoints(
-        timeline,
-        from: range.from,
-        to: range.to,
-        includeCross: includeCross,
-      ))
-        FlSpot(x(instant), value),
+    List<FlSpot> spots(List<(DateTime, double)> points) => [
+      for (final (instant, value) in points) FlSpot(x(instant), value),
     ];
-    final uncertain = timeline
-        .windows()
-        .where(
-          (w) =>
-              w.kind == ToleranceWindowKind.recoveryTimeUncertain &&
-              w.end.isAfter(range.from) &&
-              w.start.isBefore(range.to),
-        )
-        .toList();
-    final percent = NumberFormat.percentPattern(tag);
+    DateTime clip(DateTime t) => t.isBefore(range.from)
+        ? range.from
+        : t.isAfter(range.to)
+        ? range.to
+        : t;
+    final bands = [
+      for (final span in view.uncertain)
+        if (span.end.isAfter(range.from) && span.start.isBefore(range.to))
+          (x1: x(clip(span.start)), x2: x(clip(span.end))),
+    ];
+    final percent = NumberFormat.percentPattern(localeTag(context));
     final axisStyle = FigureStyles.of(context).time
         .copyWith(color: colors.onSurfaceVariant);
     final scaler = MediaQuery.textScalerOf(context);
@@ -218,18 +204,24 @@ class _ToleranceChart extends StatelessWidget {
             ),
           ),
         ),
+        // The fill of an uncertain span is decorative; its edges are drawn
+        // in the outline color, which reaches 3:1 on the page.
         rangeAnnotations: RangeAnnotations(
           verticalRangeAnnotations: [
-            for (final w in uncertain)
+            for (final band in bands)
               VerticalRangeAnnotation(
-                x1: x(w.start.isBefore(range.from) ? range.from : w.start),
-                x2: x(w.end.isAfter(range.to) ? range.to : w.end),
+                x1: band.x1,
+                x2: band.x2,
                 color: colors.surfaceContainerHighest,
               ),
           ],
         ),
         extraLinesData: ExtraLinesData(
           verticalLines: [
+            for (final band in bands) ...[
+              VerticalLine(x: band.x1, color: colors.outline, strokeWidth: 1),
+              VerticalLine(x: band.x2, color: colors.outline, strokeWidth: 1),
+            ],
             VerticalLine(
               x: x(now),
               color: colors.onSurfaceVariant,
@@ -239,16 +231,16 @@ class _ToleranceChart extends StatelessWidget {
           ],
         ),
         lineBarsData: [
-          if (hasCross)
+          if (view.hasCross)
             LineChartBarData(
-              spots: spots(true),
+              spots: spots(view.crossPoints),
               color: colors.secondary,
               barWidth: 2,
               dashArray: const [6, 4],
               dotData: const FlDotData(show: false),
             ),
           LineChartBarData(
-            spots: spots(false),
+            spots: spots(view.ownPoints),
             color: colors.primary,
             barWidth: 3,
             dotData: const FlDotData(show: false),
@@ -294,11 +286,11 @@ class _ToleranceChart extends StatelessWidget {
         _LegendLine(
           dashed: false,
           color: colors.primary,
-          text: isClass
+          text: view.isClass
               ? l10n.statsToleranceLegendClass
               : l10n.statsToleranceLegendDirect,
         ),
-        if (hasCross)
+        if (view.hasCross)
           _LegendLine(
             dashed: true,
             color: colors.secondary,

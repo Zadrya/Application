@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/stats/application/stats_providers.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 
 import '../../../pump_app.dart';
@@ -19,6 +25,7 @@ Future<void> openStats(
   Object? failure,
   DeviceZone zone = const DeviceZone('Europe/Madrid'),
   double textScale = 1,
+  List<Override>? overrides,
 }) async {
   tester.view
     ..physicalSize = const Size(400, 2400)
@@ -28,12 +35,14 @@ Future<void> openStats(
     tester,
     dataset: statsDataset,
     textScale: textScale,
-    overrides: statsOverrides(
-      ingestions: ingestions,
-      problems: problems,
-      failure: failure,
-      zone: zone,
-    ),
+    overrides:
+        overrides ??
+        statsOverrides(
+          ingestions: ingestions,
+          problems: problems,
+          failure: failure,
+          zone: zone,
+        ),
   );
   GoRouter.of(tester.element(find.byType(NavigationBar))).go(location);
   await tester.pumpAndSettle();
@@ -145,7 +154,10 @@ void main() {
       tester,
     ) async {
       await openStats(tester, zone: DeviceZone.utcFallback);
-      expect(find.textContaining('today is taken in UTC'), findsOneWidget);
+      expect(
+        find.textContaining('dates and times are taken in UTC'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('opens the history and tolerance of a substance', (
@@ -181,7 +193,7 @@ void main() {
       );
       expect(find.textContaining('never protection'), findsOneWidget);
       expect(
-        find.text('Now: 99% not yet recovered (estimate)'),
+        find.text('Now, from its own doses: 99% not yet recovered (estimate)'),
         findsOneWidget,
       );
       expect(find.text('With cross-tolerance from its classes'), findsWidgets);
@@ -233,9 +245,237 @@ void main() {
     });
   });
 
-  testWidgets('an unknown class is "no data"', (tester) async {
+  testWidgets('an unknown class has its own "no data" wording', (tester) async {
     await openStats(tester, location: '/stats/class/nope');
-    expect(find.textContaining('No data'), findsOneWidget);
+    expect(
+      find.textContaining('this cross-tolerance class is not in the dataset'),
+      findsOneWidget,
+    );
+  });
+
+  group('review', () {
+    testWidgets('only a class member taken: own and cross apart', (
+      tester,
+    ) async {
+      await openStats(
+        tester,
+        location: '/stats/substance/MDMA',
+        ingestions: [
+          statsIngestion(
+            80,
+            'Ayahuasca',
+            DateTime.utc(2026, 12, 8, 20),
+            units: 'mL',
+          ),
+        ],
+      );
+      expect(
+        find.text(
+          'Now, from its own doses: no estimated tolerance. '
+          'This does not make any dose safe.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          RegExp(r'^With cross-tolerance from its classes: \d+%'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'When tolerance to Ayahuasca develops, according to the dataset: '
+          'almost immediately after ingestion',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the class screen lists every build-up wording', (
+      tester,
+    ) async {
+      await openStats(tester, location: '/stats/class/serotonergic');
+      expect(
+        find.textContaining('When tolerance to MDMA develops'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('When tolerance to Ayahuasca develops'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('now moves while the tab stays open', (tester) async {
+      final clock = FixedClock(statsNow);
+      await openStats(
+        tester,
+        location: '/stats/substance/MDMA',
+        overrides: statsOverrides(clock: clock),
+      );
+      expect(
+        find.text('Now, from its own doses: 99% not yet recovered (estimate)'),
+        findsOneWidget,
+      );
+      clock.advance(const Duration(days: 45));
+      await tester.pump(statsClockTick);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Now, from its own doses: 24% not yet recovered (estimate)'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a total chart per unit, with its summary', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openStats(tester);
+      expect(find.text('Total in mg per day'), findsWidgets);
+      expect(find.text('Total in Spoon per day'), findsOneWidget);
+      expect(find.text('Total in mL per day'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(
+            '^Bar chart of the total in mg, 30 bars from Nov 12 to '
+            r'Dec 11 \(in progress\)\. Highest bar: 120 mg\. '
+            r'1 bar includes estimated doses\.$',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('≈ under a bar'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('unknown doses are marked on their bar', (tester) async {
+      await openStats(
+        tester,
+        ingestions: [
+          statsIngestion(90, 'MDMA', DateTime.utc(2026, 12, 9, 20)),
+          statsIngestion(91, 'MDMA', DateTime.utc(2026, 12, 9, 21), dose: 50),
+        ],
+      );
+      expect(find.text('?'), findsOneWidget);
+      expect(find.textContaining('? under a bar'), findsOneWidget);
+    });
+
+    testWidgets('the current year ends at the current month', (tester) async {
+      await openStats(
+        tester,
+        overrides: statsOverrides(
+          clock: FixedClock(DateTime.utc(2026, 3, 15, 12)),
+          ingestions: [
+            statsIngestion(92, 'MDMA', DateTime.utc(2026, 2, 3, 20), dose: 80),
+          ],
+        ),
+      );
+      await tester.tap(find.text('Year'));
+      await tester.pumpAndSettle();
+      final chart = tester.widget<BarChart>(find.byType(BarChart).first);
+      expect(chart.data.barGroups, hasLength(3));
+      // March is in progress with no dose: its outline is still drawn.
+      expect(chart.data.barGroups.last.barRods.single.toY, greaterThan(0));
+      expect(find.text('Mar 2026 (in progress)'), findsWidgets);
+      await tester.tap(find.text('Show as a table'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mar 2026 (in progress)'), findsOneWidget);
+      expect(find.text('Apr 2026'), findsNothing);
+    });
+
+    testWidgets('an unknown zone is reported and its times marked UTC', (
+      tester,
+    ) async {
+      await openStats(
+        tester,
+        location: '/stats/substance/MDMA',
+        zone: const DeviceZone('Mars/Olympus'),
+        ingestions: [
+          statsIngestion(
+            93,
+            'MDMA',
+            DateTime.utc(2026, 12, 9, 20),
+            dose: 80,
+            zoneId: 'Mars/Phobos',
+          ),
+        ],
+      );
+      expect(
+        find.textContaining('dates and times are taken in UTC'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('1 dose has a time zone this device does not know'),
+        findsOneWidget,
+      );
+      expect(find.text('Dec 9, 2026 20:00 (UTC)'), findsOneWidget);
+      expect(find.textContaining('(UTC) to '), findsWidgets);
+    });
+
+    testWidgets('companion spellings are folded into one', (tester) async {
+      await openStats(
+        tester,
+        overrides: statsOverrides(
+          companions: const ['Alex', 'alex ', '   '],
+          ingestions: [
+            statsIngestion(
+              94,
+              'MDMA',
+              DateTime.utc(2026, 12, 9, 20),
+              consumer: 'alex ',
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.byType(DropdownMenu<String?>));
+      await tester.pumpAndSettle();
+      expect(find.text('alex '), findsNothing);
+      await tester.tap(find.text('Alex').last);
+      await tester.pumpAndSettle();
+      expect(find.text('1 dose'), findsOneWidget);
+    });
+
+    testWidgets('many doses still build', (tester) async {
+      await openStats(
+        tester,
+        location: '/stats/substance/MDMA',
+        ingestions: [
+          for (var i = 0; i < 3000; i++)
+            statsIngestion(
+              200 + i,
+              'MDMA',
+              DateTime.utc(2025).add(Duration(hours: 5 * i)),
+              dose: 50,
+              experience: i,
+            ),
+        ],
+      );
+      expect(find.text('Estimated tolerance'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (name, overrides) in [
+      ('custom units', statsOverrides(customUnitsFailure: StateError('x'))),
+      ('companions', statsOverrides(companionsFailure: StateError('x'))),
+    ]) {
+      testWidgets('a failed read of $name shows an error', (tester) async {
+        await openStats(tester, overrides: overrides);
+        expect(find.textContaining('could not be read'), findsOneWidget);
+        expect(find.text('MDMA'), findsNothing);
+      });
+    }
+
+    testWidgets('an error after data replaces the stats', (tester) async {
+      final reads = StreamController<JournalRead<Ingestion>>();
+      addTearDown(reads.close);
+      reads.add(JournalRead(statsIngestions));
+      await openStats(
+        tester,
+        overrides: statsOverrides(ingestionStream: reads.stream),
+      );
+      expect(find.text('MDMA'), findsOneWidget);
+      reads.addError(StateError('read failed'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('could not be read'), findsOneWidget);
+      expect(find.text('MDMA'), findsNothing);
+    });
   });
 
   testWidgets('no overflow at 200 % text', (tester) async {

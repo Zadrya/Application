@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/features/stats/application/stats_providers.dart';
@@ -18,7 +19,7 @@ typedef OpenStatsSubstance = void Function(
 /// substance over a period, for one consumer, with a bar chart per
 /// substance (docs/SPEC.md, "Stats"; docs/adr/0022-stats.md,
 /// docs/adr/0033-stats-and-tolerance-screens.md).
-class StatsScreen extends StatefulWidget {
+class StatsScreen extends ConsumerStatefulWidget {
   /// Creates the screen; [onOpenSubstance] opens a substance's history and
   /// tolerance.
   const new({this.onOpenSubstance, super.key});
@@ -27,10 +28,10 @@ class StatsScreen extends StatefulWidget {
   final OpenStatsSubstance? onOpenSubstance;
 
   @override
-  State<StatsScreen> createState() => _StatsScreenState();
+  ConsumerState<StatsScreen> createState() => _StatsScreenState();
 }
 
-class _StatsScreenState extends State<StatsScreen> {
+class _StatsScreenState extends ConsumerState<StatsScreen> {
   StatsPeriodKind _kind = StatsPeriodKind.last30Days;
   int? _year;
   String? _consumer;
@@ -52,15 +53,15 @@ class _StatsScreenState extends State<StatsScreen> {
         // DateTime.monday is 1 and Sunday 7; the locale gives 0 for Sunday.
         (MaterialLocalizations.of(context).firstDayOfWeekIndex + 6) % 7 + 1;
     final consumer = sources.companions.contains(_consumer) ? _consumer : null;
-    final years = sources.years(consumer);
-    final year = years.contains(_year) ? _year! : years.first;
-    final overview = statsOverview(
-      sources,
-      kind: _kind,
-      firstWeekday: firstWeekday,
-      year: year,
-      consumer: consumer,
+    final overview = ref.watch(
+      statsOverviewViewProvider(
+        kind: _kind,
+        firstWeekday: firstWeekday,
+        year: _year,
+        consumer: consumer,
+      ),
     );
+    if (overview == null) return const SizedBox.shrink();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -86,8 +87,8 @@ class _StatsScreenState extends State<StatsScreen> {
         ),
         if (_kind == StatsPeriodKind.calendarYear)
           _YearPicker(
-            year: year,
-            years: years,
+            year: overview.year,
+            years: overview.years,
             onChanged: (value) => setState(() => _year = value),
           ),
         const SizedBox(height: 8),
@@ -97,8 +98,7 @@ class _StatsScreenState extends State<StatsScreen> {
             l10n.statsReadProblems(sources.problemCount),
             icon: Icons.warning_amber,
           ),
-        if (sources.deviceZoneIsFallback)
-          StatsNotice(l10n.statsDeviceZoneFallback, icon: Icons.public_off),
+        ...zoneNotices(context, sources),
         if (overview.unresolvedZoneCount > 0)
           StatsNotice(
             l10n.statsUnresolvedZones(overview.unresolvedZoneCount),
@@ -289,12 +289,7 @@ class _SubstanceCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            FrequencyChart(
-              sources: sources,
-              period: overview.period,
-              stats: stats,
-              partialBar: overview.partialBar,
-            ),
+            SubstanceCharts(sources: sources, overview: overview, stats: stats),
             if (onOpen != null)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
