@@ -319,9 +319,19 @@ void main() {
         'apart', (tester) async {
       final db = calendarDatabase();
       final e = await addExperience(db, 1);
+      // The first is stored with a blank name, which the mapper skips; the
+      // second is not stored at all.
+      await db.customStatement(
+        'INSERT INTO custom_substance (id, name, units) '
+        "VALUES ('${testId('c', 1)}', ' ', 'mg')",
+      );
       await addIngestion(db, e, testId('c', 1), '2026-12-03T12:00:00Z');
       await addIngestion(db, e, testId('c', 2), '2026-12-03T13:00:00Z');
       await pumpCalendar(tester, db);
+      expect(
+        find.text('Some names of your custom substances could not be read.'),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Filter'));
       await tester.pumpAndSettle();
       expect(
