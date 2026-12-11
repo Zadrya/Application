@@ -58,6 +58,23 @@ void main() {
     ...entries(b, a),
   }.where((e) => !e.contains('|other:')).toSet();
 
+  test('no name or alias of the bundled dataset stands for two substances '
+      '(docs/adr/0019-interaction-engine.md: a custom name resolves to the '
+      'catalog substance of that name or alias)', () {
+    final owners = <String, Set<String>>{};
+    for (final MapEntry(key: name, value: substance) in substances.entries) {
+      for (final text in [name, ...(substance['aliases']! as List<Object?>)]) {
+        final key = (text! as String).trim().toLowerCase();
+        owners.putIfAbsent(key, () => {}).add(name);
+      }
+    }
+    final shared = {
+      for (final MapEntry(:key, :value) in owners.entries)
+        if (value.length > 1) key: value,
+    };
+    expect(shared, isEmpty, reason: 'names or aliases of several substances');
+  });
+
   group('pairs.json', () {
     for (final raw in readFixture('pairs.json')['cases']! as List<Object?>) {
       final entry = raw! as Map<String, Object?>;
