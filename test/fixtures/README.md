@@ -1,11 +1,19 @@
 # Test fixtures
 
-Inputs the tests read from files, one directory per area:
+Inputs the tests read from files, one directory per area.
 
-- `dataset/`: the vendored schema fixtures of Zadrya/Data and the signature vectors (see its README);
-- `onboarding/`: the UC-01 initialization cases;
-- `journal/`: the journal value types;
-- `substances/`: dose classification, mass units and the intensity curve.
+- `dataset/`: the vendored schema fixtures of Zadrya/Data (`schema/`: valid and invalid manifests and substance files, and `invalid-cases.json`) and the signature vectors (see its README).
+- `onboarding/`: `initialization_cases.json`, the UC-01 first launch and its recovery (ADR 0013, ADR 0015).
+- `journal/`:
+  - `value_types.json`: the `Ingestion` and `Experience` value types;
+  - `experience_grouping.json`: automatic assignment to an experience, reassignment after an edit, sort time and dose totals per experience (ADR 0018);
+  - `calendar.json`: the month grid, time zones, midnight crossings and DST changes (ADR 0021).
+- `substances/`:
+  - `dose_classification.json` and `mass_units.json`: dose classes and mass unit conversion (ADR 0016);
+  - `intensity_curve.json`: the curve model, its readings, the redose time and the end of effects (ADR 0017);
+  - `tolerance/tolerance_cases.json`: tolerance and cross-tolerance (ADR 0020);
+  - `interactions/`: `pairs.json` (one pair), `logging_check.json` (the check on logging and its window) and `matrix.json` (the manual checker), ADR 0019.
+- `stats/`: `periods.json` (the periods and their bars), `substance_stats.json` (frequency and totals) and `dose_history.json` (the history with time between doses), ADR 0022.
 
 ## Reference cases for domain rules
 
