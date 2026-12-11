@@ -339,6 +339,7 @@
     {"name": "a time range: nothing undrawn", "ingestions": [{"at": 0, "end": 60, "dose": 100}], "expect": [], "source": "docs/adr/0017-curve-model.md (Infusion): the spread shape ends at 380, its effects end"},
     {"name": "an approximate shape: from its drawn end to its effects end", "roas": {"A": "approximate"}, "ingestions": [{"at": 0, "dose": 100}], "expect": [[360, 960]], "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-11)"},
     {"name": "two doses far apart: one span each", "roas": {"A": "approximate"}, "ingestions": [{"at": 0, "dose": 100}, {"at": 700, "dose": 100}], "expect": [[360, 960], [1060, 1660]], "source": "docs/adr/0031-timeline-painter.md (Drawing): each ingestion's undrawn effects are marked on the plot"},
+    {"name": "a planned redose: its span is marked planned", "roas": {"A": "approximate"}, "ingestions": [{"at": 0, "dose": 100}, {"at": 700, "dose": 100, "planned": true}], "expect": [[360, 960], [1060, 1660, "planned"]], "source": "docs/adr/0031-timeline-painter.md (Drawing): a planned dose's undrawn effects are drawn and named apart from a real one's"},
     {"name": "all four phases, a longer total", "roas": {"A": "longTotal"}, "ingestions": [{"at": 0, "dose": 100}], "expect": [[320, 400]], "source": "docs/adr/0017-curve-model.md (When effects end): the longest total outlasts the longest shape"},
     {"name": "bundled Kratom", "roas": {"A": "kratom"}, "ingestions": [{"at": 0, "dose": 5, "units": "g"}], "expect": [[240, 520]], "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-11)"}
   ],

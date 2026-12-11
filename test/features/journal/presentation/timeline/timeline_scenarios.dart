@@ -133,6 +133,7 @@ Map<String, Scenario> scenarios() => {
     series: seriesOf([
       ingestion('Gamma', 0),
       ingestion('Delta', 30, dose: null),
+      ingestion('Gamma', 240, planned: true),
     ]),
     now: at(60),
     notes: const [],

@@ -16,7 +16,8 @@ import '../timeline_scenarios.dart';
 /// The timeline in English and Spanish, dark and light, at 100 % and 200 %
 /// text (docs/SPEC.md, Quality: timeline goldens), for a single ingestion,
 /// several substances with a planned redose and a note, an infusion,
-/// missing and approximate data, and the drag readout.
+/// missing and approximate data (with the undrawn effects of a real and
+/// a planned dose), and the drag readout.
 void main() {
   setUpAll(tz_data.initializeTimeZones);
 

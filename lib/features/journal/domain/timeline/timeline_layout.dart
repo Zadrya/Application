@@ -108,11 +108,18 @@ DateTime drawnEnd(IntensityCurve curve) =>
 /// its curve is not drawn: from the end of its drawn (longest) shape to its
 /// [IngestionEffect.effectsEndAt], for each ingestion whose effects end
 /// later (docs/adr/0017-curve-model.md, Amendment 2026-12-11), in the order
-/// of the ingestions.
-List<({DateTime from, DateTime to})> undrawnSpans(IntensityCurve curve) => [
+/// of the ingestions. `planned` tells a planned ingestion's span apart,
+/// so that its end is never presented like a real one's.
+List<({DateTime from, DateTime to, bool planned})> undrawnSpans(
+  IntensityCurve curve,
+) => [
   for (final effect in curve.effects)
     if (_effectDrawnEnd(effect).isBefore(effect.effectsEndAt))
-      (from: _effectDrawnEnd(effect), to: effect.effectsEndAt),
+      (
+        from: _effectDrawnEnd(effect),
+        to: effect.effectsEndAt,
+        planned: effect.isPlanned,
+      ),
 ];
 
 DateTime _effectDrawnEnd(IngestionEffect effect) => _after(

@@ -348,12 +348,19 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
         }
       }
       if (series.withPlanned ?? series.actual case final IntensityCurve all) {
-        final spans = undrawnSpans(all);
-        if (spans.isNotEmpty) {
-          final end = spans
-              .map((span) => span.to)
-              .reduce((a, b) => a.isAfter(b) ? a : b);
+        // A planned dose's end is named apart, never like a real one's.
+        DateTime? latest(bool planned) =>
+            undrawnSpans(all)
+                .where((span) => span.planned == planned)
+                .map((span) => span.to)
+                .fold(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+        if (latest(false) case final end?) {
           parts.add(l10n.timelineSummaryUndrawn(name, format.instant(end)));
+        }
+        if (latest(true) case final end?) {
+          parts.add(
+            l10n.timelineSummaryUndrawnPlanned(name, format.instant(end)),
+          );
         }
       }
       for (final ingestion in series.ingestions) {
@@ -593,9 +600,12 @@ class _LegendEntry extends StatelessWidget {
       if (actual is IntensityCurve && actual.isApproximate)
         l10n.timelineApproximate,
       if (series.withPlanned != null) l10n.timelinePlannedLegend,
-      if (series.withPlanned ?? actual case final IntensityCurve curve
-          when undrawnSpans(curve).isNotEmpty)
-        l10n.timelineUndrawnLegend,
+      if (series.withPlanned ?? actual case final IntensityCurve curve) ...[
+        if (undrawnSpans(curve).any((span) => !span.planned))
+          l10n.timelineUndrawnLegend,
+        if (undrawnSpans(curve).any((span) => span.planned))
+          l10n.timelineUndrawnPlannedLegend,
+      ],
     ];
     final pattern = series.missingReason != null
         ? _Pattern.marker

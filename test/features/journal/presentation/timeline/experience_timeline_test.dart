@@ -182,6 +182,28 @@ void main() {
         '12:40\u202fAM.',
       ),
     );
+    // The real dose's end and the planned dose's end are named apart.
+    final label = plotNode(tester).label;
+    expect(
+      label,
+      contains(
+        '1. Gamma, Oral: effects can last past the drawn curve, until '
+        'Dec 2, 1:00\u202fPM.',
+      ),
+    );
+    expect(
+      label,
+      contains(
+        '1. Gamma, Oral: if the planned dose is taken, its effects can last '
+        'past the drawn curve, until Dec 3, 12:40\u202fAM.',
+      ),
+    );
+    expect(find.textContaining('Dotted line on the baseline'), findsOneWidget);
+    expect(find.textContaining('Dashed line on the baseline'), findsOneWidget);
+    expect(
+      [for (final mark in painterOf(tester).scene.undrawn) mark.planned],
+      [false, true],
+    );
     handle.dispose();
   });
 

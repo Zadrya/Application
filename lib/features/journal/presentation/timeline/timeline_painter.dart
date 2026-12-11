@@ -116,21 +116,29 @@ class TimelinePainter extends CustomPainter {
     }
   }
 
-  /// A dotted segment just above the baseline from where the shape ends to
-  /// where effects can last until, closed by a bracket.
+  /// A segment just above the baseline from where the shape ends to where
+  /// effects can last until, closed by a bracket: dotted for a real
+  /// ingestion, dashed like the planned curve for a planned one, whose
+  /// bracket is open (a tick each way) rather than a single bar.
   static void _undrawn(Canvas canvas, UndrawnMark mark, Rect plot) {
     final paint = Paint()
       ..color = mark.color
       ..strokeWidth = 2;
     final y = plot.bottom - 4;
-    for (var x = mark.fromX; x < mark.toX; x += 6) {
+    final (on, off) = mark.planned ? (8.0, 5.0) : (3.0, 3.0);
+    for (var x = mark.fromX; x < mark.toX; x += on + off) {
       canvas.drawLine(
         Offset(x, y),
-        Offset(math.min(x + 3, mark.toX), y),
+        Offset(math.min(x + on, mark.toX), y),
         paint,
       );
     }
     canvas.drawLine(Offset(mark.toX, y - 6), Offset(mark.toX, y + 3), paint);
+    if (mark.planned) {
+      canvas
+        ..drawLine(Offset(mark.toX, y - 6), Offset(mark.toX - 4, y - 6), paint)
+        ..drawLine(Offset(mark.toX, y + 3), Offset(mark.toX - 4, y + 3), paint);
+    }
   }
 
   static void _marker(Canvas canvas, TimelineMarker marker, Rect plot) {
