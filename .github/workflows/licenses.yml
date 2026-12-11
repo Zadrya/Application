@@ -68,6 +68,8 @@ jobs:
             pkg:pub/shelf, pkg:pub/source_gen, pkg:pub/source_helper,
             pkg:pub/sqlite3, pkg:pub/sqlparser, pkg:pub/stack_trace,
             pkg:pub/stream_transform, pkg:pub/test_api, pkg:pub/timezone,
+            pkg:pub/url_launcher_android, pkg:pub/url_launcher_ios,
+            pkg:pub/url_launcher_linux, pkg:pub/url_launcher_macos,
             pkg:pub/vector_math,
             pkg:pub/vm_service, pkg:pub/web, pkg:pub/webdriver, pkg:pub/win32,
             pkg:pub/yaml, pkg:pub/yaml_edit
