@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:meta/meta.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/calendar_aggregation.dart';
+import 'package:zadrya/features/journal/domain/calendar_screen_rules.dart';
+import 'package:zadrya/features/journal/domain/models/experience.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/substances/application/substance_catalog.dart';
+
+export 'package:zadrya/features/journal/domain/calendar_aggregation.dart';
+
+part 'calendar_providers.g.dart';
+
+/// Every ingestion the calendar reads, with its end of activity, built once
+/// per change of the journal or the dataset
+/// (docs/adr/0032-calendar-screen.md).
+@immutable
+final class CalendarSource {
+  /// Creates the source.
+  new({
+    required List<Ingestion> ingestions,
+    required Map<String, DateTime> activeUntil,
+    required List<ReadProblem> problems,
+    required this.durationsUnavailable,
+  }) : ingestions = List.unmodifiable(ingestions),
+       _activeUntil = Map.unmodifiable(activeUntil),
+       problems = List.unmodifiable(problems),
+       substances = List.unmodifiable(
+         {for (final i in ingestions) i.substanceRef}.toList()..sort(),
+       ),
+       companions = List.unmodifiable(
+         {for (final i in ingestions) ?i.consumerName}.toList()..sort(),
+       );
+
+  /// The ingestions that could be read, oldest first.
+  final List<Ingestion> ingestions;
+
+  final Map<String, DateTime> _activeUntil;
+
+  /// The rows the journal skipped or changed while reading them.
+  final List<ReadProblem> problems;
+
+  /// Whether the dataset could not be read, so every ingestion is active
+  /// only until its end or start.
+  final bool durationsUnavailable;
+
+  /// Every substance in the journal, by reference, for the filter.
+  final List<String> substances;
+
+  /// Every companion in the journal, for the filter.
+  final List<String> companions;
+
+  /// The end of activity of [ingestion] (`calendarActiveUntil`).
+  DateTime activeUntil(Ingestion ingestion) =>
+      _activeUntil[ingestion.id] ?? ingestion.endAt ?? ingestion.startAt;
+}
+
+/// The calendar's ingestions. Fails when the journal cannot be read, so the
+/// screen never shows an empty month for a read that failed; a dataset that
+/// cannot be read only shortens activity, and says so.
+@riverpod
+Future<CalendarSource> calendarSource(Ref ref) async {
+  final read = await ref.watch(allIngestionsProvider.future);
+  SubstanceCatalog? catalog;
+  var durationsUnavailable = false;
+  try {
+    catalog = await ref.watch(substanceCatalogProvider.future);
+  } on Object {
+    durationsUnavailable = true;
+  }
+  return CalendarSource(
+    ingestions: read.items,
+    activeUntil: {
+      for (final ingestion in read.items)
+        ingestion.id: calendarActiveUntil(
+          ingestion,
+          catalog?.substance(ingestion.substanceRef)?.roas,
+        ),
+    },
+    problems: read.problems,
+    durationsUnavailable: durationsUnavailable,
+  );
+}
+
+/// The grid of one month, computed once per month, week start and filter,
+/// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz).
+@riverpod
+Future<CalendarMonth> calendarMonthGrid(
+  Ref ref, {
+  required int year,
+  required int month,
+  required int firstWeekday,
+  required CalendarFilter filter,
+}) async {
+  final source = await ref.watch(calendarSourceProvider.future);
+  return calendarMonth(
+    year: year,
+    month: month,
+    firstWeekday: firstWeekday,
+    ingestions: source.ingestions,
+    activeUntil: source.activeUntil,
+    filter: filter,
+  );
+}
+
+/// Today's date in the device's zone, as midnight UTC of that date (the
+/// form of `CalendarDay.date`). A zone the time zone database does not know
+/// falls back to the system's local time.
+@riverpod
+Future<DateTime> calendarToday(Ref ref) async {
+  final now = ref.watch(clockProvider).now();
+  final zone = await ref.watch(currentDeviceZoneProvider.future);
+  final location = tz.timeZoneDatabase.isInitialized
+      ? tz.timeZoneDatabase.locations[zone.id]
+      : null;
+  final local = location == null
+      ? now.toLocal()
+      : tz.TZDateTime.from(now, location);
+  return DateTime.utc(local.year, local.month, local.day);
+}
+
+/// The experiences by id, for the day sheet's titles.
+@riverpod
+Future<Map<String, Experience>> calendarExperiences(Ref ref) async {
+  final read = await ref.watch(experiencesProvider.future);
+  return {for (final e in read.items) e.id: e};
+}
+
+/// The names of the custom substances by id. When they cannot be read, the
+/// screen names them as unknown and says so.
+@riverpod
+Future<Map<String, String>> calendarCustomNames(Ref ref) async {
+  final read = await ref.watch(customSubstancesProvider.future);
+  return {for (final s in read.items) s.id: s.name};
+}
