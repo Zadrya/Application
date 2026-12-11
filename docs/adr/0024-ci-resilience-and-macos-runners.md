@@ -1,6 +1,6 @@
 # 24. CI resilience to registry limits, flaky tools and scarce macOS runners
 
-- Status: accepted (decided by the owner's approval of the CI speed-up and the review of PR #48)
+- Status: accepted (decided by the owner, who approved the CI speed-up on 2026-12-11)
 - Date: 2026-12-11
 
 ## Context
