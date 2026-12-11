@@ -11,7 +11,7 @@
             "title": "Set and setting",
             "summary": "Where and how.",
             "blocks": [{ "paragraph": "Text." }],
-            "sources": [{ "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }]
+            "sources": [{ "name": "PsychonautWiki: Responsible drug use", "creator": "C", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }]
           }
         ]
       },
@@ -35,8 +35,8 @@
               { "link": { "label": "PsychonautWiki", "url": "https://psychonautwiki.org/wiki/Recovery_position" } }
             ],
             "sources": [
-              { "name": "A", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" },
-              { "name": "B", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android", "license": "GPL-3.0-or-later" }
+              { "name": "A", "creator": "C", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" },
+              { "name": "B", "creator": "C", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android", "license": "GPL-3.0-or-later" }
             ]
           }
         ]
@@ -49,8 +49,8 @@
       "input": {
         "language": "en",
         "guides": [
-          { "id": "b", "title": "B", "summary": "B.", "blocks": [{ "paragraph": "B." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
-          { "id": "a", "title": "A", "summary": "A.", "blocks": [{ "paragraph": "A." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
+          { "id": "b", "title": "B", "summary": "B.", "blocks": [{ "paragraph": "B." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
+          { "id": "a", "title": "A", "summary": "A.", "blocks": [{ "paragraph": "A." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
         ]
       },
       "expect": { "guides": [["b", ["paragraph"], 1], ["a", ["paragraph"], 1]] },
@@ -84,7 +84,7 @@
       "name": "an id with capitals",
       "input": {
         "language": "en",
-        "guides": [{ "id": "Set", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "Set", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide id \"Set\" is not lowercase words joined by hyphens" },
       "source": "docs/adr/0028-guides.md: ids are lowercase words joined by hyphens, used in the route"
@@ -94,8 +94,8 @@
       "input": {
         "language": "en",
         "guides": [
-          { "id": "a", "title": "A", "summary": "A.", "blocks": [{ "paragraph": "A." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
-          { "id": "a", "title": "A2", "summary": "A.", "blocks": [{ "paragraph": "A." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
+          { "id": "a", "title": "A", "summary": "A.", "blocks": [{ "paragraph": "A." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
+          { "id": "a", "title": "A2", "summary": "A.", "blocks": [{ "paragraph": "A." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
         ]
       },
       "expect": { "error": "guide id \"a\" is repeated" },
@@ -105,7 +105,7 @@
       "name": "a blank title",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "  ", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "  ", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\": \"title\" is blank" },
       "source": "docs/adr/0028-guides.md: every text is non-blank"
@@ -114,7 +114,7 @@
       "name": "a missing summary",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\": \"summary\" is missing or not text" },
       "source": "docs/adr/0028-guides.md: a guide is an id, a title, a summary, its blocks and its sources"
@@ -123,7 +123,7 @@
       "name": "a guide without blocks",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\" has no blocks" },
       "source": "docs/adr/0028-guides.md: an empty guide is an error"
@@ -141,7 +141,7 @@
       "name": "an unknown key in a guide",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "body": "x", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "body": "x", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\" has an unknown key \"body\"" },
       "source": "docs/adr/0028-guides.md: unknown keys are refused, so a typo never hides content"
@@ -150,7 +150,7 @@
       "name": "an unknown kind of block",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "quote": "Q." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "quote": "Q." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\", block 1: an unknown kind \"quote\"" },
       "source": "docs/adr/0028-guides.md: only the five kinds of block exist; another one is refused, never skipped"
@@ -159,7 +159,7 @@
       "name": "a block with two kinds",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "heading": "H", "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "heading": "H", "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\", block 1: a block has exactly one key" },
       "source": "docs/adr/0028-guides.md: each block is an object with one key, its kind"
@@ -168,7 +168,7 @@
       "name": "a blank paragraph",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "" }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "" }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\", block 1: \"paragraph\" is blank" },
       "source": "docs/adr/0028-guides.md: every text is non-blank"
@@ -177,7 +177,7 @@
       "name": "an empty bullet list",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "bullets": [] }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "bullets": [] }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\", block 1: \"bullets\" is empty" },
       "source": "docs/adr/0028-guides.md: every list has at least one item"
@@ -186,7 +186,7 @@
       "name": "a step that is not text",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "steps": ["One.", 2] }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "steps": ["One.", 2] }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\", block 1: \"steps\" item 2 is not text" },
       "source": "docs/adr/0028-guides.md: every item is non-blank text"
@@ -195,7 +195,7 @@
       "name": "a link over plain http",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "http://example.org/" } }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "http://example.org/" } }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\", block 1: \"http://example.org/\" is not an https address" },
       "source": "docs/adr/0028-guides.md: links are https addresses with a host, no user information and the default port"
@@ -204,7 +204,7 @@
       "name": "a link with user information",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://user@example.org/" } }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://user@example.org/" } }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\", block 1: \"https://user@example.org/\" is not an https address" },
       "source": "docs/adr/0028-guides.md: links are https addresses with a host, no user information and the default port"
@@ -213,7 +213,7 @@
       "name": "a link with a port",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://example.org:8443/" } }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://example.org:8443/" } }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\", block 1: \"https://example.org:8443/\" is not an https address" },
       "source": "docs/adr/0028-guides.md: links are https addresses with a host, no user information and the default port"
@@ -222,7 +222,7 @@
       "name": "a link without a label",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "url": "https://example.org/" } }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "url": "https://example.org/" } }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": { "error": "guide \"a\", block 1: \"label\" is missing or not text" },
       "source": "docs/adr/0028-guides.md: a link has a label and an address"
@@ -231,7 +231,7 @@
       "name": "a source with an unknown key",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0", "author": "X" }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0", "author": "X" }] }]
       },
       "expect": { "error": "guide \"a\", source 1 has an unknown key \"author\"" },
       "source": "docs/adr/0028-guides.md: unknown keys are refused, so a typo never hides content"
@@ -240,98 +240,98 @@
       "name": "a source without a license",
       "input": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": " " }] }]
+        "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": " " }] }]
       },
       "expect": { "error": "guide \"a\", source 1: \"license\" is blank" },
       "source": "docs/adr/0028-guides.md: every guide names its sources and their licenses"
     },
     {
       "name": "a link without a host",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https:///x" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https:///x" }}], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"https:///x\" is not an https address" },
       "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
     },
     {
       "name": "a link whose host is a dot",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://." }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://." }}], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"https://.\" is not an https address" },
       "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
     },
     {
       "name": "a link whose host starts with a hyphen",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://-example.org/" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://-example.org/" }}], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"https://-example.org/\" is not an https address" },
       "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
     },
     {
       "name": "a link whose host has no dot",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://localhost/" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://localhost/" }}], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"https://localhost/\" is not an https address" },
       "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
     },
     {
       "name": "a link with a space in the address",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://example.org/a b" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://example.org/a b" }}], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"https://example.org/a b\" is not an https address" },
       "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
     },
     {
       "name": "a source with an invalid host",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://exa_mple.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://exa_mple.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", source 1: \"https://exa_mple.org/s\" is not an https address" },
       "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
     },
     {
       "name": "a title with a leading space",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": " T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": " T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\": \"title\" has leading or trailing spaces" },
       "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
     },
     {
       "name": "a paragraph with a trailing newline",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P.\n" }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P.\n" }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"paragraph\" has leading or trailing spaces" },
       "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
     },
     {
       "name": "a paragraph with a control character",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P.\u0007 Q." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P.\u0007 Q." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"paragraph\" has a control character" },
       "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
     },
     {
       "name": "a bullet with a right-to-left override",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "bullets": ["One.", "Two \u202e.owT"]}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "bullets": ["One.", "Two \u202e.owT"]}], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"bullets\" item 2 has a bidirectional control character" },
       "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
     },
     {
       "name": "a step with an isolate character",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "steps": ["\u2066One.\u2069 x"]}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "steps": ["\u2066One.\u2069 x"]}], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"steps\" item 1 has a bidirectional control character" },
       "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
     },
     {
       "name": "a bullet with a leading space",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "bullets": [" One."]}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "bullets": [" One."]}], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"bullets\" item 1 has leading or trailing spaces" },
       "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
     },
     {
       "name": "a source under a license outside the allowed set",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "MIT" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "MIT" }]}]},
       "expect": { "error": "guide \"a\", source 1: \"license\" \"MIT\" is not an allowed license" },
       "source": "docs/adr/0028-guides.md: a source is under GPL-3.0-or-later or CC-BY-SA-4.0, the licenses of the adapted sources; the reader links each to its text"
     },
     {
       "name": "a link that is not an object",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": "https://example.org/" }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": "https://example.org/" }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1: \"link\" is not a JSON object" },
       "source": "docs/adr/0028-guides.md: a link has a label and an address"
     },
     {
       "name": "a link with an unknown key",
-      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://example.org/", "title": "x" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://example.org/", "title": "x" }}], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
       "expect": { "error": "guide \"a\", block 1, the link has an unknown key \"title\"" },
       "source": "docs/adr/0028-guides.md: unknown keys are refused, so a typo never hides content"
     },
@@ -340,6 +340,12 @@
       "input": { "language": "en" },
       "expect": { "error": "\"guides\" is missing or not an array" },
       "source": "docs/adr/0028-guides.md: a catalog is a language and its guides"
+    },
+    {
+      "name": "a source without a creator",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }] },
+      "expect": { "error": "guide \"a\", source 1: \"creator\" is missing or not text" },
+      "source": "docs/adr/0028-guides.md: every source names its creator, its address and its license (CC BY-SA 4.0, section 3(a)(1))"
     }
   ],
   "structure": [
@@ -347,11 +353,11 @@
       "name": "the same guides with the same structure",
       "a": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "Title", "summary": "S.", "blocks": [{ "heading": "H" }, { "bullets": ["One.", "Two."] }, { "link": { "label": "Article", "url": "https://example.org/a" } }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "Title", "summary": "S.", "blocks": [{ "heading": "H" }, { "bullets": ["One.", "Two."] }, { "link": { "label": "Article", "url": "https://example.org/a" } }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "b": {
         "language": "es",
-        "guides": [{ "id": "a", "title": "Título", "summary": "R.", "blocks": [{ "heading": "E" }, { "bullets": ["Uno.", "Dos."] }, { "link": { "label": "Artículo", "url": "https://example.org/a" } }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "Título", "summary": "R.", "blocks": [{ "heading": "E" }, { "bullets": ["Uno.", "Dos."] }, { "link": { "label": "Artículo", "url": "https://example.org/a" } }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": [],
       "source": "docs/adr/0028-guides.md: translations change the text only; ids, block kinds, item counts, link addresses and sources stay equal"
@@ -361,15 +367,15 @@
       "a": {
         "language": "en",
         "guides": [
-          { "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
-          { "id": "b", "title": "B", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
+          { "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
+          { "id": "b", "title": "B", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
         ]
       },
       "b": {
         "language": "es",
         "guides": [
-          { "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
-          { "id": "c", "title": "C", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
+          { "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
+          { "id": "c", "title": "C", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
         ]
       },
       "expect": ["guide \"b\" is missing in es", "guide \"c\" is missing in en"],
@@ -380,15 +386,15 @@
       "a": {
         "language": "en",
         "guides": [
-          { "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
-          { "id": "b", "title": "B", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
+          { "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
+          { "id": "b", "title": "B", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
         ]
       },
       "b": {
         "language": "es",
         "guides": [
-          { "id": "b", "title": "B", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
-          { "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
+          { "id": "b", "title": "B", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] },
+          { "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }
         ]
       },
       "expect": ["the guides are in another order: a, b in en and b, a in es"],
@@ -398,11 +404,11 @@
       "name": "a missing block, a changed kind, a changed item count and a changed link",
       "a": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "heading": "H" }, { "steps": ["1.", "2."] }, { "link": { "label": "L", "url": "https://example.org/en" } }, { "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "heading": "H" }, { "steps": ["1.", "2."] }, { "link": { "label": "L", "url": "https://example.org/en" } }, { "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "b": {
         "language": "es",
-        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "H" }, { "steps": ["1."] }, { "link": { "label": "L", "url": "https://example.org/es" } }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "H" }, { "steps": ["1."] }, { "link": { "label": "L", "url": "https://example.org/es" } }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": [
         "guide \"a\": 4 blocks in en and 3 in es",
@@ -416,11 +422,11 @@
       "name": "different sources",
       "a": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }] }]
       },
       "b": {
         "language": "es",
-        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "GPL-3.0-or-later" }] }]
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/s", "license": "GPL-3.0-or-later" }] }]
       },
       "expect": ["guide \"a\": the sources differ between en and es"],
       "source": "docs/adr/0028-guides.md: both languages credit the same sources under the same licenses"
@@ -429,11 +435,11 @@
       "name": "a translated source name",
       "a": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "PsychonautWiki: Recovery position", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "PsychonautWiki: Recovery position", "creator": "C", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" }] }]
       },
       "b": {
         "language": "es",
-        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "PsychonautWiki: Posición lateral de seguridad", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "PsychonautWiki: Posición lateral de seguridad", "creator": "C", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": [],
       "source": "docs/adr/0028-guides.md: a source is the same in both languages when its address and license are; its name may be translated"
@@ -442,11 +448,11 @@
       "name": "a source at another address",
       "a": {
         "language": "en",
-        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/en", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/en", "license": "CC-BY-SA-4.0" }] }]
       },
       "b": {
         "language": "es",
-        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/es", "license": "CC-BY-SA-4.0" }] }]
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "creator": "C", "url": "https://example.org/es", "license": "CC-BY-SA-4.0" }] }]
       },
       "expect": ["guide \"a\": the sources differ between en and es"],
       "source": "docs/adr/0028-guides.md: both languages credit the same sources, by address, under the same licenses"

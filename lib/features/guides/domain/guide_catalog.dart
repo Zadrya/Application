@@ -74,10 +74,18 @@ final class GuideLink extends GuideBlock {
 @immutable
 final class GuideSource {
   /// Creates a source.
-  const new({required this.name, required this.url, required this.license});
+  const new({
+    required this.name,
+    required this.creator,
+    required this.url,
+    required this.license,
+  });
 
   /// Name of the source.
   final String name;
+
+  /// Who made the source, as its license asks to credit them.
+  final String creator;
 
   /// Address of the source (same rules as [GuideLink.url]).
   final Uri url;
@@ -92,11 +100,12 @@ final class GuideSource {
   bool operator ==(Object other) =>
       other is GuideSource &&
       other.name == name &&
+      other.creator == creator &&
       other.url == url &&
       other.license == license;
 
   @override
-  int get hashCode => Object.hash(name, url, license);
+  int get hashCode => Object.hash(name, creator, url, license);
 }
 
 /// One guide in one language.
@@ -265,9 +274,10 @@ GuideLink _link(Object? raw, String where) {
 
 GuideSource _source(Object? raw, String where) {
   final map = _object(raw, '$where is not a JSON object');
-  _onlyKeys(map, const {'name', 'url', 'license'}, where);
+  _onlyKeys(map, const {'name', 'creator', 'url', 'license'}, where);
   return GuideSource(
     name: _text(map, 'name', '$where: '),
+    creator: _text(map, 'creator', '$where: '),
     url: _address(_text(map, 'url', '$where: '), where),
     license: _license(_text(map, 'license', '$where: '), where),
   );

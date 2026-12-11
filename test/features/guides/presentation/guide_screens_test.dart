@@ -130,8 +130,20 @@ void main() {
     // Bullet markers are decoration, not read by screen readers.
     expect(find.bySemanticsLabel('•'), findsNothing);
 
-    expect(find.text('License: CC-BY-SA-4.0'), findsNWidgets(2));
-    expect(find.text('License: GPL-3.0-or-later'), findsOneWidget);
+    expect(
+      find.text(
+        'By PsychonautWiki contributors. License: CC-BY-SA-4.0 '
+        '(https://creativecommons.org/licenses/by-sa/4.0/)',
+      ),
+      findsNWidgets(2),
+    );
+    expect(
+      find.text(
+        'By Isaak Hanimann. License: GPL-3.0-or-later '
+        '(https://www.gnu.org/licenses/gpl-3.0.html)',
+      ),
+      findsOneWidget,
+    );
     expect(
       find.text('https://psychonautwiki.org/wiki/Substance_overdose'),
       findsNWidgets(2),

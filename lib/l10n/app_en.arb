@@ -92,13 +92,21 @@
   "@guideSourcesNote": {
     "description": "Attribution note above the sources of a guide."
   },
-  "guideSourceLicense": "License: {license}",
-  "@guideSourceLicense": {
-    "description": "The license of one source of a guide.",
+  "guideSourceCredit": "By {creator}. License: {license} ({licenseUrl})",
+  "@guideSourceCredit": {
+    "description": "Who made a source of a guide and its license, with the address of the license text, as the license asks.",
     "placeholders": {
+      "creator": {
+        "type": "String",
+        "example": "PsychonautWiki contributors"
+      },
       "license": {
         "type": "String",
         "example": "CC-BY-SA-4.0"
+      },
+      "licenseUrl": {
+        "type": "String",
+        "example": "https://creativecommons.org/licenses/by-sa/4.0/"
       }
     }
   },
