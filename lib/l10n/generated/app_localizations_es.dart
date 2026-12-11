@@ -41,6 +41,376 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statsTab => 'Estadísticas';
 
   @override
+  String get statsLoading => 'Cargando las estadísticas';
+
+  @override
+  String get statsReadError =>
+      'No se ha podido leer el diario, así que no se muestran estadísticas ni tolerancia.';
+
+  @override
+  String statsReadProblems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString entradas del diario no se han podido leer tal como están guardadas: lo que contenían puede faltar o aparecer cambiado aquí.',
+      one: '1 entrada del diario no se ha podido leer tal como está guardada: lo que contenía puede faltar o aparecer cambiado aquí.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsUnresolvedZones(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString dosis tienen una zona horaria que este dispositivo no conoce: se colocan en su fecha UTC.',
+      one: '1 dosis tiene una zona horaria que este dispositivo no conoce: se coloca en su fecha UTC.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsDeviceZoneFallback =>
+      'No se ha podido leer la zona horaria del dispositivo, así que el día de hoy se toma en UTC.';
+
+  @override
+  String get statsConsumerLabel => 'De quién son las dosis';
+
+  @override
+  String get statsConsumerYou => 'Tú';
+
+  @override
+  String get statsPeriodLabel => 'Periodo';
+
+  @override
+  String statsPeriod(String period) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'last30Days': '30 días',
+      'last26Weeks': '26 semanas',
+      'last12Months': '12 meses',
+      'calendarYear': 'Año',
+      'other': '$period',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statsYear(String year) {
+    return 'Año $year';
+  }
+
+  @override
+  String get statsPreviousYear => 'Año anterior';
+
+  @override
+  String get statsNextYear => 'Año siguiente';
+
+  @override
+  String get statsEmpty => 'No hay dosis registradas en este periodo.';
+
+  @override
+  String get statsDescriptiveNote =>
+      'Estas cifras describen lo registrado. No son un límite, un objetivo ni una cantidad segura.';
+
+  @override
+  String statsDoseCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString dosis',
+      one: '1 dosis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsDayAndExperienceCount(int days, int experiences) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+    final intl.NumberFormat experiencesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String experiencesString = experiencesNumberFormat.format(
+      experiences,
+    );
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$daysString días',
+      one: '1 día',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      experiences,
+      locale: localeName,
+      other: '$experiencesString experiencias',
+      one: '1 experiencia',
+    );
+    return 'en $_temp0, en $_temp1';
+  }
+
+  @override
+  String get statsTotalsHeading => 'Dosis totales';
+
+  @override
+  String statsTotalAmount(String amount, String unit) {
+    return '$amount $unit';
+  }
+
+  @override
+  String statsTotalCustomAmount(String amount, String unitName) {
+    return '$amount × $unitName (unidad personalizada)';
+  }
+
+  @override
+  String statsTotalNoKnownDose(String unit) {
+    return 'Cantidad desconocida en $unit';
+  }
+
+  @override
+  String get statsCustomUnitMissing =>
+      'una unidad personalizada que no se ha encontrado';
+
+  @override
+  String statsUnknownDoses(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'más $countString dosis de cantidad desconocida, no sumadas',
+      one: 'más 1 dosis de cantidad desconocida, no sumada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsIncludesEstimate => 'incluye dosis estimadas';
+
+  @override
+  String statsChartTitle(String bucket) {
+    String _temp0 = intl.Intl.selectLogic(bucket, {
+      'day': 'Dosis por día',
+      'week': 'Dosis por semana',
+      'month': 'Dosis por mes',
+      'other': 'Dosis',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statsChartSummary(String bars, String from, String to, String max) {
+    return 'Gráfico de barras, $bars barras del $from al $to. Máximo de dosis en una barra: $max.';
+  }
+
+  @override
+  String get statsPartialBarNote =>
+      'La barra con contorno sigue en curso, así que no es comparable con las completas.';
+
+  @override
+  String get statsShowTable => 'Mostrar como tabla';
+
+  @override
+  String get statsShowChart => 'Mostrar como gráfico';
+
+  @override
+  String get statsTableBar => 'Barra';
+
+  @override
+  String get statsTableDoses => 'Dosis';
+
+  @override
+  String get statsTableTotals => 'Total';
+
+  @override
+  String statsInProgress(String label) {
+    return '$label (en curso)';
+  }
+
+  @override
+  String statsWeekOf(String date) {
+    return 'Semana del $date';
+  }
+
+  @override
+  String get statsOpenSubstance => 'Historial y tolerancia';
+
+  @override
+  String get statsUnknownSubstance => 'Sustancia desconocida';
+
+  @override
+  String get statsHistoryHeading => 'Historial';
+
+  @override
+  String get statsHistoryNote =>
+      'Primero las más recientes. El tiempo desde la dosis anterior es un registro, no un temporizador para redosificar.';
+
+  @override
+  String get statsHistoryEmpty =>
+      'No hay dosis de esta sustancia registradas para esta persona.';
+
+  @override
+  String get statsDoseUnknown => 'Dosis desconocida';
+
+  @override
+  String statsDoseEstimate(String dose) {
+    return '$dose (estimada)';
+  }
+
+  @override
+  String statsSincePrevious(String duration) {
+    return '$duration después de la dosis anterior';
+  }
+
+  @override
+  String get statsFirstDose => 'Primera dosis registrada';
+
+  @override
+  String statsDurationDays(String days, String hours) {
+    return '$days d $hours h';
+  }
+
+  @override
+  String statsDurationHours(String hours, String minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String statsDurationMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get statsToleranceHeading => 'Tolerancia estimada';
+
+  @override
+  String statsToleranceClassTitle(String name) {
+    return 'Clase de tolerancia cruzada: $name';
+  }
+
+  @override
+  String get statsToleranceIntro =>
+      'Una estimación de la recuperación de la tolerancia que haya creado cada dosis, con los tiempos de recuperación más cortos del conjunto de datos. No tiene en cuenta la dosis ni la tolerancia que se acumula con el uso repetido. No es una medida.';
+
+  @override
+  String get statsToleranceLowerWarning =>
+      'Tu tolerancia puede ser menor de lo que se muestra, sobre todo a opioides y depresores. Nunca tomes una dosis mayor para compensar la tolerancia.';
+
+  @override
+  String statsToleranceNoData(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notInDataset': 'Sin datos: esta sustancia no está en el conjunto de datos, así que no se puede estimar. Eso no significa que no haya tolerancia.',
+      'noTimes': 'Sin datos: el conjunto de datos no da tiempos de recuperación para esta sustancia, así que no se puede estimar. Eso no significa que no haya tolerancia.',
+      'other': 'Sin datos. Eso no significa que no haya tolerancia.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statsToleranceBuildUp(String text) {
+    return 'Cuándo se desarrolla la tolerancia, según el conjunto de datos: $text';
+  }
+
+  @override
+  String statsToleranceNow(String percent) {
+    return 'Ahora: $percent sin recuperar (estimación)';
+  }
+
+  @override
+  String get statsToleranceNowNone =>
+      'Ahora: sin tolerancia estimada por las dosis registradas. Esto no hace segura ninguna dosis.';
+
+  @override
+  String get statsToleranceAxis => 'Sin recuperar (estimación)';
+
+  @override
+  String get statsToleranceLegendDirect => 'Dosis de esta misma sustancia';
+
+  @override
+  String get statsToleranceLegendCross =>
+      'Con tolerancia cruzada de sus clases';
+
+  @override
+  String get statsToleranceLegendClass =>
+      'Dosis de todas las sustancias de la clase';
+
+  @override
+  String get statsToleranceLegendUncertain =>
+      'Sombreado: tiempo de recuperación incierto, supón que no hay tolerancia';
+
+  @override
+  String get statsToleranceLegendNow => 'Línea vertical: ahora';
+
+  @override
+  String statsToleranceChartSummary(String from, String to) {
+    return 'Gráfico de líneas de la parte estimada sin recuperar, del $from al $to.';
+  }
+
+  @override
+  String get statsToleranceWindowsHeading => 'Ventanas de recuperación';
+
+  @override
+  String statsToleranceWindow(String kind, String start, String end) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'recovering': 'Recuperándose',
+      'recoveringHalfUnknown': 'Recuperándose, punto medio desconocido',
+      'partlyRecovered': 'Parcialmente recuperada',
+      'recoveryTimeUncertain':
+          'Tiempo de recuperación incierto: supón que no hay tolerancia',
+      'other': '$kind',
+    });
+    return '$_temp0: del $start al $end';
+  }
+
+  @override
+  String get statsToleranceNoWindows =>
+      'Ninguna ventana de recuperación por las dosis registradas.';
+
+  @override
+  String get statsToleranceCrossNote =>
+      'La tolerancia cruzada cuenta las dosis de otras sustancias de la misma clase como si fueran de esta. Suele ser una sobreestimación y nunca protege: cambiar de sustancia puede ser mortal.';
+
+  @override
+  String statsToleranceUncounted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString dosis de sustancias de esta clase no tienen tiempos de recuperación y no se cuentan.',
+      one: '1 dosis de una sustancia de esta clase no tiene tiempos de recuperación y no se cuenta.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsToleranceClassesHeading => 'Clases de tolerancia cruzada';
+
+  @override
+  String get statsToleranceNoClasses =>
+      'El conjunto de datos no indica ninguna clase de tolerancia cruzada para esta sustancia.';
+
+  @override
   String get guidesTab => 'Guías';
 
   @override

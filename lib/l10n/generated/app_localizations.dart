@@ -130,6 +130,408 @@ abstract class AppLocalizations {
   /// **'Stats'**
   String get statsTab;
 
+  /// Screen reader label of the progress indicator while the stats are read.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the stats'**
+  String get statsLoading;
+
+  /// Shown instead of the stats when the journal or the dataset cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The journal could not be read, so no stats or tolerance are shown.'**
+  String get statsReadError;
+
+  /// Warning above the stats when some journal rows were skipped or changed while reading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 journal entry could not be read as stored: what it held may be missing or changed here.} other{{count} journal entries could not be read as stored: what they held may be missing or changed here.}}'**
+  String statsReadProblems(int count);
+
+  /// Note when some counted doses were logged in an unknown time zone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 dose has a time zone this device does not know: it is placed on its UTC date.} other{{count} doses have a time zone this device does not know: they are placed on their UTC date.}}'**
+  String statsUnresolvedZones(int count);
+
+  /// Note when the device's time zone could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The device\'s time zone could not be read, so today is taken in UTC.'**
+  String get statsDeviceZoneFallback;
+
+  /// Label of the consumer filter (the user or one companion).
+  ///
+  /// In en, this message translates to:
+  /// **'Whose doses'**
+  String get statsConsumerLabel;
+
+  /// The user, in the consumer filter.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get statsConsumerYou;
+
+  /// Label of the period picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get statsPeriodLabel;
+
+  /// A period of the stats: the last 30 days, the last 26 weeks, the last 12 months or one calendar year.
+  ///
+  /// In en, this message translates to:
+  /// **'{period, select, last30Days{30 days} last26Weeks{26 weeks} last12Months{12 months} calendarYear{Year} other{{period}}}'**
+  String statsPeriod(String period);
+
+  /// The calendar year shown. year is the year number, written without grouping.
+  ///
+  /// In en, this message translates to:
+  /// **'Year {year}'**
+  String statsYear(String year);
+
+  /// Tooltip of the button that shows the previous calendar year.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get statsPreviousYear;
+
+  /// Tooltip of the button that shows the next calendar year.
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get statsNextYear;
+
+  /// Shown when the period holds no dose for the chosen consumer.
+  ///
+  /// In en, this message translates to:
+  /// **'No doses logged in this period.'**
+  String get statsEmpty;
+
+  /// Note under the period picker (ADR 0022, harm reduction framing).
+  ///
+  /// In en, this message translates to:
+  /// **'These figures describe what was logged. They are not a limit, a target or a safe amount.'**
+  String get statsDescriptiveNote;
+
+  /// How many doses (ingestions) of a substance are in a period or a bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 dose} other{{count} doses}}'**
+  String statsDoseCount(int count);
+
+  /// On how many distinct dates and in how many experiences the doses of a substance fall.
+  ///
+  /// In en, this message translates to:
+  /// **'on {days, plural, =1{1 day} other{{days} days}}, in {experiences, plural, =1{1 experience} other{{experiences} experiences}}'**
+  String statsDayAndExperienceCount(int days, int experiences);
+
+  /// Heading of the totals of a substance, one per unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Total doses'**
+  String get statsTotalsHeading;
+
+  /// A total in one unit, for example "150 mg".
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} {unit}'**
+  String statsTotalAmount(String amount, String unit);
+
+  /// A total in a custom unit, never converted, for example "3 × Pill (custom unit)".
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} × {unitName} (custom unit)'**
+  String statsTotalCustomAmount(String amount, String unitName);
+
+  /// A unit whose doses are all unknown: there is no total.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown amount in {unit}'**
+  String statsTotalNoKnownDose(String unit);
+
+  /// Name used for a custom unit that no longer exists or could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'a custom unit that could not be found'**
+  String get statsCustomUnitMissing;
+
+  /// Next to a total: doses whose amount is unknown are counted, never added as zero.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{plus 1 dose of unknown amount, not added} other{plus {count} doses of unknown amount, not added}}'**
+  String statsUnknownDoses(int count);
+
+  /// Next to a total that adds at least one estimated dose.
+  ///
+  /// In en, this message translates to:
+  /// **'includes estimated doses'**
+  String get statsIncludesEstimate;
+
+  /// Title of the bar chart of a substance.
+  ///
+  /// In en, this message translates to:
+  /// **'{bucket, select, day{Doses per day} week{Doses per week} month{Doses per month} other{Doses}}'**
+  String statsChartTitle(String bucket);
+
+  /// Screen reader summary of a bar chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar chart, {bars} bars from {from} to {to}. Most doses in one bar: {max}.'**
+  String statsChartSummary(String bars, String from, String to, String max);
+
+  /// Note under a chart whose last bar holds today (ADR 0022).
+  ///
+  /// In en, this message translates to:
+  /// **'The outlined bar is still in progress, so it is not comparable with the full ones.'**
+  String get statsPartialBarNote;
+
+  /// Button that replaces a chart with a table of its values.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a table'**
+  String get statsShowTable;
+
+  /// Button that shows the chart again instead of the table.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a chart'**
+  String get statsShowChart;
+
+  /// Column header of the table of a chart: which day, week or month.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get statsTableBar;
+
+  /// Column header of the table of a chart: how many doses.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses'**
+  String get statsTableDoses;
+
+  /// Column header of the table of a chart: the totals of the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get statsTableTotals;
+
+  /// A bar label for the bar that holds today.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (in progress)'**
+  String statsInProgress(String label);
+
+  /// Label of a weekly bar, by its first day.
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {date}'**
+  String statsWeekOf(String date);
+
+  /// Button on a substance card that opens its history and estimated tolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'History and tolerance'**
+  String get statsOpenSubstance;
+
+  /// Name shown for a substance reference that is neither in the dataset nor a custom substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown substance'**
+  String get statsUnknownSubstance;
+
+  /// Heading of the list of every dose of a substance.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get statsHistoryHeading;
+
+  /// Note above the history of a substance (ADR 0022).
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first. The time since the previous dose is a record, not a redose timer.'**
+  String get statsHistoryNote;
+
+  /// Shown when the history of a substance is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No doses of this substance logged for this person.'**
+  String get statsHistoryEmpty;
+
+  /// A dose whose amount was not logged.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown dose'**
+  String get statsDoseUnknown;
+
+  /// A dose logged as an estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'{dose} (estimate)'**
+  String statsDoseEstimate(String dose);
+
+  /// Time from the previous dose's start to this one's.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} after the previous dose'**
+  String statsSincePrevious(String duration);
+
+  /// Shown on the oldest dose of a history, which has no previous one.
+  ///
+  /// In en, this message translates to:
+  /// **'First logged dose'**
+  String get statsFirstDose;
+
+  /// A duration of a day or more.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} d {hours} h'**
+  String statsDurationDays(String days, String hours);
+
+  /// A duration of an hour or more and less than a day.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String statsDurationHours(String hours, String minutes);
+
+  /// A duration of less than an hour.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String statsDurationMinutes(String minutes);
+
+  /// Heading of the estimated tolerance of a substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated tolerance'**
+  String get statsToleranceHeading;
+
+  /// Title of the screen of a cross-tolerance class.
+  ///
+  /// In en, this message translates to:
+  /// **'Cross-tolerance class: {name}'**
+  String statsToleranceClassTitle(String name);
+
+  /// Explanation above every tolerance chart (ADR 0020).
+  ///
+  /// In en, this message translates to:
+  /// **'An estimate of recovery from whatever tolerance each dose built, using the shortest recovery times of the dataset. It ignores the dose and the tolerance that builds with repeated use. It is not a measurement.'**
+  String get statsToleranceIntro;
+
+  /// Warning next to every tolerance chart (ADR 0020).
+  ///
+  /// In en, this message translates to:
+  /// **'Your tolerance may be lower than shown, especially to opioids and depressants. Never take a higher dose to make up for tolerance.'**
+  String get statsToleranceLowerWarning;
+
+  /// Shown instead of a tolerance chart when there is no estimate (ADR 0020).
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, notInDataset{No data: this substance is not in the dataset, so no estimate can be made. That does not mean there is no tolerance.} noTimes{No data: the dataset gives no recovery times for this substance, so no estimate can be made. That does not mean there is no tolerance.} other{No data. That does not mean there is no tolerance.}}'**
+  String statsToleranceNoData(String reason);
+
+  /// The dataset's wording of when tolerance develops, shown as is (in English).
+  ///
+  /// In en, this message translates to:
+  /// **'When tolerance develops, according to the dataset: {text}'**
+  String statsToleranceBuildUp(String text);
+
+  /// The estimated share not yet recovered at the current time.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {percent} not yet recovered (estimate)'**
+  String statsToleranceNow(String percent);
+
+  /// Shown when the estimate is zero now; never "safe" or "no tolerance" (ADR 0020).
+  ///
+  /// In en, this message translates to:
+  /// **'Now: no estimated tolerance from the logged doses. This does not make any dose safe.'**
+  String get statsToleranceNowNone;
+
+  /// Title of the vertical axis of a tolerance chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet recovered (estimate)'**
+  String get statsToleranceAxis;
+
+  /// Legend of the solid line of a substance's tolerance chart.
+  ///
+  /// In en, this message translates to:
+  /// **'This substance\'s own doses'**
+  String get statsToleranceLegendDirect;
+
+  /// Legend of the dashed line, which also counts other members of the substance's cross-tolerance classes.
+  ///
+  /// In en, this message translates to:
+  /// **'With cross-tolerance from its classes'**
+  String get statsToleranceLegendCross;
+
+  /// Legend of the line of a cross-tolerance class chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses of every substance in the class'**
+  String get statsToleranceLegendClass;
+
+  /// Legend of the shaded bands of a tolerance chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Shaded: recovery time uncertain, assume no tolerance'**
+  String get statsToleranceLegendUncertain;
+
+  /// Legend of the vertical line marking the current time.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical line: now'**
+  String get statsToleranceLegendNow;
+
+  /// Screen reader summary of a tolerance chart; the windows are listed after it.
+  ///
+  /// In en, this message translates to:
+  /// **'Line chart of the estimated share not yet recovered, from {from} to {to}.'**
+  String statsToleranceChartSummary(String from, String to);
+
+  /// Heading of the list of recovery windows under a tolerance chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery windows'**
+  String get statsToleranceWindowsHeading;
+
+  /// One recovery window (ADR 0020). The uncertain window is a reason to wait, never remaining tolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, recovering{Recovering} recoveringHalfUnknown{Recovering, halfway point unknown} partlyRecovered{Partly recovered} recoveryTimeUncertain{Recovery time uncertain: assume no tolerance} other{{kind}}}: {start} to {end}'**
+  String statsToleranceWindow(String kind, String start, String end);
+
+  /// Shown when no logged dose opens a recovery window.
+  ///
+  /// In en, this message translates to:
+  /// **'No recovery window from the logged doses.'**
+  String get statsToleranceNoWindows;
+
+  /// Explanation of cross-tolerance next to the charts (ADR 0020).
+  ///
+  /// In en, this message translates to:
+  /// **'Cross-tolerance counts doses of other substances in the same class as if they were this one. That is often an overestimate and never protection: switching substances can be fatal.'**
+  String get statsToleranceCrossNote;
+
+  /// Doses of class members the dataset has no times for (ADR 0020).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 dose of a substance in this class has no recovery times and is not counted.} other{{count} doses of substances in this class have no recovery times and are not counted.}}'**
+  String statsToleranceUncounted(int count);
+
+  /// Heading of the list of the substance's cross-tolerance classes, each opening its own chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cross-tolerance classes'**
+  String get statsToleranceClassesHeading;
+
+  /// Shown when the substance has no cross-tolerance class.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset lists no cross-tolerance class for this substance.'**
+  String get statsToleranceNoClasses;
+
   /// Name of the Guides tab and title of its screen.
   ///
   /// In en, this message translates to:
