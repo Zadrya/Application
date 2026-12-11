@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
+import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
@@ -61,7 +62,12 @@ class ChoiceRoute extends GoRouteData with $ChoiceRoute {
 @TypedStatefulShellRoute<AppShellRoute>(
   branches: [
     TypedStatefulShellBranch<JournalBranch>(
-      routes: [TypedGoRoute<JournalRoute>(path: '/journal')],
+      routes: [
+        TypedGoRoute<JournalRoute>(
+          path: '/journal',
+          routes: [TypedGoRoute<LogIngestionRoute>(path: 'log')],
+        ),
+      ],
     ),
     TypedStatefulShellBranch<SubstancesBranch>(
       routes: [
@@ -136,7 +142,18 @@ class JournalRoute extends GoRouteData with $JournalRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return const JournalScreen();
+    return JournalScreen(onLog: () => const LogIngestionRoute().go(context));
+  }
+}
+
+/// The form that logs an ingestion (UC-02), above the Journal tab.
+class LogIngestionRoute extends GoRouteData with $LogIngestionRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const LogIngestionScreen();
   }
 }
 

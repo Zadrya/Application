@@ -1,0 +1,800 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/theme/figure_styles.dart';
+import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/experience_grouping.dart';
+import 'package:zadrya/features/journal/domain/logging_inputs.dart';
+import 'package:zadrya/features/journal/domain/logging_rules.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/journal/domain/models/experience.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
+import 'package:zadrya/features/journal/presentation/log_dose_section.dart';
+import 'package:zadrya/features/journal/presentation/log_labels.dart';
+import 'package:zadrya/features/journal/presentation/substance_picker.dart';
+import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/substances/domain/dose/dose_classification.dart';
+import 'package:zadrya/features/substances/domain/interactions/interaction_index.dart';
+import 'package:zadrya/features/substances/domain/interactions/logging_check.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+/// How long the snackbar offers to undo a log (UC-03: a 5 s undo).
+const undoDuration = Duration(seconds: 5);
+
+/// The form that logs an ingestion (UC-02,
+/// docs/adr/0027-logging-an-ingestion.md).
+class LogIngestionScreen extends ConsumerStatefulWidget {
+  /// Creates the form.
+  const new({super.key});
+
+  @override
+  ConsumerState<LogIngestionScreen> createState() => _LogIngestionState();
+}
+
+/// The experience choice: automatic, a new one, or a stored one by id.
+const _automatic = '';
+const _forceNew = 'new';
+
+class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
+  LogSubstance? _substance;
+  IngestionRoute? _route;
+  final _dose = TextEditingController();
+  final _deviation = TextEditingController();
+  final _consumer = TextEditingController();
+  final _notes = TextEditingController();
+  bool _unknownDose = false;
+  bool _estimate = false;
+  String? _unit;
+  CustomUnit? _customUnit;
+  late DateTime _start;
+  DateTime? _end;
+  bool _planned = false;
+  String _experienceChoice = _automatic;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _start = ref.read(clockProvider).now().toLocal();
+    for (final controller in [_dose, _deviation]) {
+      controller.addListener(() => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final controller in [_dose, _deviation, _consumer, _notes]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  List<IngestionRoute> _routesOf(LogSubstance substance) {
+    final roas = substance.catalog?.roas ?? const <Roa>[];
+    return roas.isEmpty
+        ? [for (final route in AdministrationRoute.values) DatasetRoute(route)]
+        : [for (final roa in roas) DatasetRoute(roa.route)];
+  }
+
+  Dose? _rangesOf(LogSubstance? substance, IngestionRoute? route) {
+    if (substance?.catalog == null || route is! DatasetRoute) return null;
+    for (final roa in substance!.catalog!.roas) {
+      if (roa.route == route.route) return roa.dose;
+    }
+    return null;
+  }
+
+  Future<void> _pickSubstance(
+    SubstanceDataset dataset,
+    List<CustomSubstance> custom,
+    List<Ingestion> ingestions,
+  ) async {
+    final recent = <LogSubstance>[];
+    for (final ingestion in ingestions.reversed) {
+      if (recent.length == 5) break;
+      final ref = ingestion.substanceRef;
+      if (recent.any((s) => s.ref == ref)) continue;
+      final catalog = dataset.substances.where((s) => s.name == ref);
+      final own = custom.where((s) => s.id == ref);
+      if (catalog.isNotEmpty) recent.add(LogSubstance.catalog(catalog.first));
+      if (own.isNotEmpty) recent.add(LogSubstance.custom(own.first));
+    }
+    final picked = await Navigator.of(context).push<LogSubstance>(
+      MaterialPageRoute(
+        builder: (_) => SubstancePickerScreen(
+          catalog: dataset.substances,
+          custom: custom,
+          recent: recent,
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _substance = picked;
+      _route = _routesOf(picked).first;
+      _unit = null;
+      _customUnit = null;
+    });
+  }
+
+  Future<DateTime?> _pickDateTime(DateTime initial) async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (date == null || !mounted) return null;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null) return null;
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  }
+
+  String _experienceLabel(
+    MaterialLocalizations material,
+    AppLocalizations l10n,
+    Experience experience,
+  ) {
+    if (experience.title.trim().isNotEmpty) return experience.title;
+    final at = experience.sortAt.toLocal();
+    return l10n.logExperienceUntitled(
+      material.formatMediumDate(at),
+      material.formatTimeOfDay(TimeOfDay.fromDateTime(at)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final material = MaterialLocalizations.of(context);
+    final theme = Theme.of(context);
+    final datasetRead = ref.watch(activeDatasetProvider);
+    final dataset = datasetRead.value;
+    final custom = ref.watch(customSubstancesProvider).value?.items ?? const [];
+    final units = ref.watch(customUnitsProvider).value?.items ?? const [];
+    final ingestions =
+        ref.watch(allIngestionsProvider).value?.items ?? const <Ingestion>[];
+    final experiences =
+        ref.watch(experiencesProvider).value?.items ?? const <Experience>[];
+    final window =
+        ref.watch(groupingWindowSettingProvider).value?.value ??
+        defaultGroupingWindow;
+    final zone = ref.watch(currentDeviceZoneProvider).value;
+    final now = ref.watch(clockProvider).now();
+
+    final substance = _substance;
+    final route = _route;
+    final ranges = _rangesOf(substance, route);
+    final baseUnit = customUnitBaseUnit(
+      customSubstanceUnits: substance?.custom?.units,
+      routeDoseUnits: ranges?.units,
+    );
+    final choices = unitChoices(baseUnit);
+    final unit = choices.contains(_unit) ? _unit! : choices.first;
+    final offeredUnits = [
+      if (substance != null && baseUnit != null)
+        for (final u in units)
+          if (u.substanceRef == substance.ref && !u.archived) u,
+    ];
+    final customUnit = offeredUnits.contains(_customUnit) ? _customUnit : null;
+    final dose = _DoseState.of(
+      l10n: l10n,
+      doseText: _dose.text,
+      deviationText: _deviation.text,
+      unknown: _unknownDose,
+      estimate: _estimate,
+      customUnit: customUnit,
+    );
+    final doseUnits = customUnit == null ? unit : baseUnit!;
+    final classification = dose.showsClass
+        ? classifyDose(
+            ranges: ranges,
+            amount: dose.amount,
+            units: doseUnits,
+            deviation: dose.deviation,
+          )
+        : null;
+
+    final startUtc = _start.toUtc();
+    final endUtc = _end?.toUtc();
+    final future = startUtc.isAfter(now) || (endUtc?.isAfter(now) ?? false);
+    final running = future && !startUtc.isAfter(now);
+    final planned = _planned || future;
+    final endBeforeStart = endUtc != null && endUtc.isBefore(startUtc);
+
+    final override = switch (_experienceChoice) {
+      _automatic => null,
+      _forceNew => const ForceNewExperience(),
+      final id => ChooseExperience(id),
+    };
+    final assignment = endBeforeStart
+        ? null
+        : assignExperience(
+            startAt: _whole(startUtc),
+            endAt: endUtc == null ? null : _whole(endUtc),
+            existing: ingestions,
+            window: window,
+            override: override,
+          );
+    final recentExperiences = [...experiences]
+      ..sort((a, b) => b.sortAt.compareTo(a.sortAt));
+    final pickable = recentExperiences.take(5).toList();
+    if (_experienceChoice != _automatic &&
+        _experienceChoice != _forceNew &&
+        !pickable.any((e) => e.id == _experienceChoice)) {
+      pickable.addAll(experiences.where((e) => e.id == _experienceChoice));
+    }
+
+    String timeText(DateTime at) =>
+        '${material.formatMediumDate(at)} '
+        '${material.formatTimeOfDay(TimeOfDay.fromDateTime(at))}';
+
+    final canSave =
+        dataset != null &&
+        zone != null &&
+        substance != null &&
+        route != null &&
+        dose.isComplete &&
+        !endBeforeStart &&
+        !_saving;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Semantics(header: true, child: Text(l10n.logIngestionTitle)),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _Section(title: l10n.logSubstanceLabel),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              minTileHeight: 48,
+              title: Text(substance?.name ?? l10n.logSubstanceChoose),
+              trailing: const Icon(Icons.chevron_right),
+              enabled: dataset != null,
+              onTap: dataset == null
+                  ? null
+                  : () => _pickSubstance(dataset, custom, ingestions),
+            ),
+            if (datasetRead.hasError)
+              _Notice(text: l10n.logDatasetUnavailable, isError: true),
+            if (substance != null && route != null) ...[
+              DropdownButtonFormField<IngestionRoute>(
+                // A new substance resets the field to its first route.
+                key: ValueKey(('route', substance.ref)),
+                initialValue: route,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l10n.logRouteLabel),
+                items: [
+                  for (final option in _routesOf(substance))
+                    DropdownMenuItem(
+                      value: option,
+                      child: Text(routeLabel(l10n, option)),
+                    ),
+                ],
+                onChanged: (value) => setState(() {
+                  _route = value;
+                  _unit = null;
+                }),
+              ),
+              _Section(title: l10n.logDoseLabel),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.logUnknownDose),
+                value: _unknownDose,
+                onChanged: (value) => setState(() => _unknownDose = value),
+              ),
+              if (!_unknownDose) ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _dose,
+                        style: FigureStyles.of(context).dose,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: l10n.logDoseLabel,
+                          errorText: dose.doseError,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DropdownButtonFormField<Object>(
+                        // A new substance or route resets the unit.
+                        key: ValueKey(('unit', substance.ref, route.name)),
+                        initialValue: customUnit ?? unit,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: l10n.logUnitLabel,
+                        ),
+                        items: [
+                          for (final choice in choices)
+                            DropdownMenuItem(
+                              value: choice,
+                              child: Text(choice),
+                            ),
+                          for (final option in offeredUnits)
+                            DropdownMenuItem(
+                              value: option,
+                              child: Text(option.name),
+                            ),
+                        ],
+                        onChanged: (value) => setState(() {
+                          if (value is CustomUnit) {
+                            _customUnit = value;
+                          } else {
+                            _customUnit = null;
+                            _unit = value as String?;
+                          }
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.logEstimate),
+                  value: _estimate,
+                  onChanged: (value) => setState(() => _estimate = value),
+                ),
+                if (_estimate)
+                  TextField(
+                    controller: _deviation,
+                    style: FigureStyles.of(context).dose,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: l10n.logDeviationLabel,
+                      errorText: dose.deviationError,
+                    ),
+                  ),
+                if (customUnit != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    dose.amount == null
+                        ? l10n.logCustomUnitUnknown(customUnit.name)
+                        : l10n.logCustomUnitEquals(
+                            formatDose(l10n, dose.amount!),
+                            baseUnit!,
+                          ),
+                    style: FigureStyles.of(context).time,
+                  ),
+                ],
+              ],
+              const SizedBox(height: 8),
+              if (classification != null)
+                DoseClassView(
+                  classification: classification,
+                  units: doseUnits,
+                  datasetUnits: ranges?.units,
+                ),
+              const SizedBox(height: 8),
+              DoseRangesView(ranges: ranges),
+            ],
+            _Section(title: l10n.logTimeTitle),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              minTileHeight: 48,
+              title: Text(l10n.logStartLabel),
+              subtitle: Text(
+                timeText(_start),
+                style: FigureStyles.of(context).time,
+              ),
+              trailing: const Icon(Icons.edit_calendar_outlined),
+              onTap: () async {
+                final picked = await _pickDateTime(_start);
+                if (picked != null) setState(() => _start = picked);
+              },
+            ),
+            if (_end == null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.logAddEnd),
+                  onPressed: () => setState(() => _end = _start),
+                ),
+              )
+            else ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: 48,
+                title: Text(l10n.logEndLabel),
+                subtitle: Text(
+                  timeText(_end!),
+                  style: FigureStyles.of(context).time,
+                ),
+                trailing: const Icon(Icons.edit_calendar_outlined),
+                onTap: () async {
+                  final picked = await _pickDateTime(_end!);
+                  if (picked != null) setState(() => _end = picked);
+                },
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    icon: const Icon(Icons.close),
+                    label: Text(l10n.logRemoveEnd),
+                    onPressed: () => setState(() => _end = null),
+                  ),
+                  if (running)
+                    TextButton.icon(
+                      icon: const Icon(Icons.stop_circle_outlined),
+                      label: Text(l10n.logEndNow),
+                      onPressed: () => setState(() => _end = now.toLocal()),
+                    ),
+                ],
+              ),
+            ],
+            if (endBeforeStart)
+              _Notice(text: l10n.logEndBeforeStart, isError: true),
+            if (running) _Notice(text: l10n.logRunningRange),
+            if (future && !running) _Notice(text: l10n.logFutureOnlyPlanned),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.logPlanned),
+              value: planned,
+              onChanged: future
+                  ? null
+                  : (value) => setState(() => _planned = value),
+            ),
+            if (zone?.isFallback ?? false) _Notice(text: l10n.logZoneFallback),
+            _Section(title: l10n.logExperienceTitle),
+            if (assignment != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(switch (assignment) {
+                  ExistingExperience(:final experienceId) =>
+                    l10n.logJoinsExperience(
+                      [
+                            for (final e in experiences)
+                              if (e.id == experienceId)
+                                _experienceLabel(material, l10n, e),
+                          ].firstOrNull ??
+                          l10n.logExperienceUnnamed,
+                    ),
+                  NewExperience() => l10n.logNewExperience,
+                }, style: theme.textTheme.bodyLarge),
+              ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _experienceChoice,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: l10n.logExperienceChoose),
+              items: [
+                DropdownMenuItem(
+                  value: _automatic,
+                  child: Text(l10n.logExperienceAutomatic),
+                ),
+                DropdownMenuItem(
+                  value: _forceNew,
+                  child: Text(l10n.logExperienceForceNew),
+                ),
+                for (final experience in pickable)
+                  DropdownMenuItem(
+                    value: experience.id,
+                    child: Text(
+                      _experienceLabel(material, l10n, experience),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) =>
+                  setState(() => _experienceChoice = value ?? _automatic),
+            ),
+            _Section(title: l10n.logDetailsTitle),
+            TextField(
+              controller: _consumer,
+              decoration: InputDecoration(
+                labelText: l10n.logConsumerLabel,
+                helperText: l10n.logConsumerHelper,
+                helperMaxLines: 3,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _notes,
+              minLines: 2,
+              maxLines: 6,
+              decoration: InputDecoration(labelText: l10n.logNotesLabel),
+            ),
+            if (_error case final error?) _Notice(text: error, isError: true),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: canSave
+                  ? () => _save(
+                      dataset: dataset,
+                      custom: custom,
+                      ingestions: ingestions,
+                      zoneId: zone.id,
+                      dose: dose,
+                      doseUnits: customUnit == null ? unit : baseUnit!,
+                      customUnit: customUnit,
+                      planned: planned,
+                      override: override,
+                    )
+                  : null,
+              child: Text(l10n.logSave),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _save({
+    required SubstanceDataset dataset,
+    required List<CustomSubstance> custom,
+    required List<Ingestion> ingestions,
+    required String zoneId,
+    required _DoseState dose,
+    required String doseUnits,
+    required CustomUnit? customUnit,
+    required bool planned,
+    required GroupingOverride? override,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final substance = _substance!;
+    final names = {for (final s in custom) s.id: s.name};
+    String nameOf(String ref) => names[ref] ?? ref;
+    final startAt = _whole(_start.toUtc());
+    final companions = ref.read(companionNamesProvider).value ?? const [];
+    final check = LoggingCheck.run(
+      index: InteractionIndex(dataset, customNames: names),
+      substanceRef: substance.ref,
+      at: startAt,
+      ingestions: ingestions,
+      consumerName: normalizeConsumerName(_consumer.text, companions),
+    );
+    if (check.entries.isNotEmpty) {
+      final proceed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) =>
+              InteractionWarningScreen(check: check, nameOf: nameOf),
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final repository = ref.read(ingestionRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      final logged = await repository.log(
+        IngestionDraft(
+          substanceRef: substance.ref,
+          route: _route!,
+          units: doseUnits,
+          startAt: startAt,
+          endAt: _end == null ? null : _whole(_end!.toUtc()),
+          zoneId: zoneId,
+          dose: dose.typed,
+          isEstimate: dose.typed != null && _estimate,
+          estimateDeviation: dose.typed == null ? null : dose.typedDeviation,
+          consumerName: _consumer.text,
+          notes: _notes.text,
+          isPlanned: planned,
+          customUnitId: customUnit?.id,
+        ),
+        override: override,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.logSaved),
+          duration: undoDuration,
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.logUndo,
+            // A failed undo leaves the ingestion logged, where the journal
+            // shows it; there is nothing else to roll back.
+            onPressed: () => repository
+                .delete(
+                  logged.ingestion.id,
+                  deleteEmptiedExperience: logged.createdExperience,
+                )
+                .ignore(),
+          ),
+        ),
+      );
+      navigator.pop(logged);
+    } on JournalException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = switch (error) {
+          FutureIngestionNotPlanned() => l10n.logFutureOnlyPlanned,
+          CustomUnitInUse() => l10n.logCustomUnitInUse,
+          _ => l10n.logSaveFailed,
+        };
+      });
+    }
+  }
+}
+
+/// [at] truncated to whole milliseconds, the precision of the database.
+DateTime _whole(DateTime at) =>
+    DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch, isUtc: true);
+
+/// The dose fields as typed, read and resolved.
+final class _DoseState {
+  const new({
+    required this.typed,
+    required this.typedDeviation,
+    required this.amount,
+    required this.deviation,
+    required this.showsClass,
+    required this.isComplete,
+    this.doseError,
+    this.deviationError,
+  });
+
+  factory of({
+    required AppLocalizations l10n,
+    required String doseText,
+    required String deviationText,
+    required bool unknown,
+    required bool estimate,
+    required CustomUnit? customUnit,
+  }) {
+    final separator = l10n.logDecimalSeparator;
+    if (unknown) {
+      return const _DoseState(
+        typed: null,
+        typedDeviation: null,
+        amount: null,
+        deviation: null,
+        showsClass: true,
+        isComplete: true,
+      );
+    }
+    final input = parseDoseInput(doseText, decimalSeparator: separator);
+    final deviationInput = estimate
+        ? parseDoseInput(deviationText, decimalSeparator: separator)
+        : const DoseInputEmpty();
+    final deviationError = deviationInput is DoseInputInvalid
+        ? l10n.logDoseInvalid(separator)
+        : null;
+    final typedDeviation = deviationInput is DoseInputValue
+        ? deviationInput.value
+        : null;
+    switch (input) {
+      case DoseInputEmpty():
+        return _DoseState(
+          typed: null,
+          typedDeviation: null,
+          amount: null,
+          deviation: null,
+          showsClass: false,
+          isComplete: false,
+          deviationError: deviationError,
+        );
+      case DoseInputInvalid():
+        return _DoseState(
+          typed: null,
+          typedDeviation: null,
+          amount: null,
+          deviation: null,
+          showsClass: false,
+          isComplete: false,
+          doseError: l10n.logDoseInvalid(separator),
+          deviationError: deviationError,
+        );
+      case DoseInputValue(:final value):
+        final resolved = customUnit == null
+            ? CustomUnitDose(amount: value, deviation: typedDeviation)
+            : resolveCustomUnitDose(
+                count: value,
+                unit: customUnit,
+                countIsEstimate: estimate,
+                countDeviation: typedDeviation,
+              );
+        return _DoseState(
+          typed: value,
+          typedDeviation: typedDeviation,
+          amount: resolved.amount,
+          deviation: resolved.deviation,
+          showsClass: true,
+          isComplete: deviationError == null,
+          deviationError: deviationError,
+        );
+    }
+  }
+
+  /// The dose as typed (a count of custom units), null when unknown.
+  final double? typed;
+
+  /// The deviation as typed, in the typed unit.
+  final double? typedDeviation;
+
+  /// The dose to classify, in the base unit for a custom unit.
+  final double? amount;
+
+  /// Its deviation, in the same unit.
+  final double? deviation;
+
+  /// Whether a class or its absence is shown.
+  final bool showsClass;
+
+  /// Whether the dose can be saved.
+  final bool isComplete;
+
+  /// The error of the dose field.
+  final String? doseError;
+
+  /// The error of the deviation field.
+  final String? deviationError;
+}
+
+class _Section extends StatelessWidget {
+  const new({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 4),
+    child: Semantics(
+      header: true,
+      child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
+}
+
+class _Notice extends StatelessWidget {
+  const new({required this.text, this.isError = false});
+
+  final String text;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = isError
+        ? theme.colorScheme.error
+        : theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Semantics(
+        liveRegion: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              isError ? Icons.error_outline : Icons.info_outline,
+              color: color,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                style: theme.textTheme.bodyMedium!.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

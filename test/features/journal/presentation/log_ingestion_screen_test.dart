@@ -1,0 +1,385 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/app.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
+import 'package:zadrya/features/journal/data/ingestion_repository.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
+import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+
+import '../../../pump_app.dart';
+import '../../onboarding/fake_initialization_ports.dart';
+import '../data/journal_test_support.dart';
+import 'log_test_support.dart';
+
+/// Opens the logging form from the Journal tab's "+" button.
+Future<void> openForm(WidgetTester tester, AppDatabase db) async {
+  await pumpApp(tester, dataset: logDataset, overrides: logOverrides(db));
+  await tester.tap(find.byTooltip('Log ingestion'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> pickSubstance(WidgetTester tester, String query) async {
+  await tester.tap(find.text('Choose a substance'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), query);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(ListTile).last);
+  await tester.pumpAndSettle();
+}
+
+/// A widget test that closes the app at the end, so that the database's
+/// stream queries close inside the test (drift closes them on a timer).
+void logTest(String name, Future<void> Function(WidgetTester) body) =>
+    testWidgets(name, (tester) async {
+      await body(tester);
+      await closeApp(tester);
+    });
+
+Finder field(String label) => find.widgetWithText(TextField, label);
+
+Future<void> scrollTo(WidgetTester tester, Finder finder) => tester
+    .scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+
+Future<void> tapSave(WidgetTester tester) async {
+  final save = find.widgetWithText(FilledButton, 'Save');
+  await scrollTo(tester, save);
+  await tester.tap(save);
+  await tester.pumpAndSettle();
+}
+
+/// Logs [substance] directly through the repository, [ago] before
+/// [logNow].
+Future<void> seed(
+  WidgetTester tester,
+  AppDatabase db,
+  String substance, {
+  Duration ago = const Duration(hours: 1),
+}) => tester.runAsync(
+  () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
+    IngestionDraft(
+      substanceRef: substance,
+      route: const DatasetRoute(AdministrationRoute.oral),
+      units: 'mg',
+      dose: 10,
+      startAt: logNow.subtract(ago),
+      zoneId: 'Europe/Madrid',
+    ),
+  ),
+);
+
+Future<List<IngestionRow>> stored(WidgetTester tester, AppDatabase db) async =>
+    (await tester.runAsync(() => db.select(db.ingestions).get()))!;
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() => db = openTestDatabase());
+  tearDown(() => db.close());
+
+  logTest('the Journal tab opens the form', (tester) async {
+    await openForm(tester, db);
+
+    expect(find.byType(LogIngestionScreen), findsOneWidget);
+    expect(find.text('Choose a substance'), findsOneWidget);
+  });
+
+  logTest('shows the class and the ranges while typing the dose', (
+    tester,
+  ) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'molly');
+
+    expect(find.text('MDMA'), findsOneWidget);
+    expect(find.text('from 75 mg'), findsOneWidget);
+    await tester.enterText(field('Dose'), '120');
+    await tester.pumpAndSettle();
+    expect(find.text('Dose class: Common'), findsOneWidget);
+
+    await tester.enterText(field('Dose'), '1,5');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a number, using . for decimals.'), findsOneWidget);
+    expect(find.textContaining('Dose class'), findsNothing);
+  });
+
+  logTest('a missing boundary gives a range of classes', (tester) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.tap(find.text('Oral'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insufflated').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(field('Dose'), '30');
+    await tester.pumpAndSettle();
+    expect(find.text('Dose class: Threshold to Light'), findsOneWidget);
+    expect(find.text('no data'), findsNWidgets(3));
+  });
+
+  logTest('another substance resets the route', (tester) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.tap(find.text('Oral'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insufflated').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('MDMA'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Phenelzine');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ListTile).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Oral'), findsOneWidget);
+    expect(find.text('Insufflated'), findsNothing);
+  });
+
+  logTest('says so when the substance data cannot be loaded', (tester) async {
+    // pumpApp always serves a dataset, so this test builds its own scope.
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          initializationPortsProvider.overrideWithValue(
+            FakeInitializationPorts(FakeDevice.onboarded()),
+          ),
+          activeDatasetProvider.overrideWith(
+            (ref) async => throw const FormatException('damaged'),
+          ),
+          ...logOverrides(db),
+        ],
+        child: const ZadryaApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Log ingestion'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('could not be loaded'), findsOneWidget);
+    final choose = find.widgetWithText(ListTile, 'Choose a substance');
+    expect(tester.widget<ListTile>(choose).enabled, isFalse);
+  });
+
+  logTest('a route without doses is never shown as safe', (tester) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'Ketamine');
+
+    await tester.enterText(field('Dose'), '30');
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'No dose data for this route, so the dose has no class. This does '
+        'not mean it is safe.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('No dose data for this route.'), findsOneWidget);
+  });
+
+  logTest('an unknown dose has no class and can be saved', (tester) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.tap(find.text('Unknown dose'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unknown dose: no class.'), findsOneWidget);
+    await tapSave(tester);
+    final rows = await stored(tester, db);
+    expect(rows.single.dose, isNull);
+  });
+
+  logTest('saves the ingestion, then undo removes it and its new '
+      'experience', (tester) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.enterText(field('Dose'), '120');
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text('Starts a new experience'));
+    expect(find.text('Starts a new experience'), findsOneWidget);
+
+    await tapSave(tester);
+    expect(find.byType(LogIngestionScreen), findsNothing);
+    expect(find.text('Ingestion logged'), findsOneWidget);
+    final row = (await stored(tester, db)).single;
+    expect(row.substanceRef, 'MDMA');
+    expect(row.route, 'oral');
+    expect(row.dose, 120);
+    expect(row.units, 'mg');
+    expect(row.startAt, logNow.millisecondsSinceEpoch);
+    expect(row.tz, 'Europe/Madrid');
+    expect(row.isPlanned, isFalse);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(await stored(tester, db), isEmpty);
+    expect(await tester.runAsync(() => countRows(db, 'experience')), 0);
+  });
+
+  logTest('the undo offer ends after 5 seconds', (tester) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.enterText(field('Dose'), '120');
+    await tapSave(tester);
+
+    expect(find.text('Undo'), findsOneWidget);
+    await tester.pump(undoDuration);
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsNothing);
+    expect(await stored(tester, db), hasLength(1));
+  });
+
+  logTest('joins the ongoing experience, or a new one when forced', (
+    tester,
+  ) async {
+    await seed(tester, db, 'Caffeine');
+    await openForm(tester, db);
+    await pickSubstance(tester, 'Ketamine');
+    await tester.enterText(field('Dose'), '30');
+    await tester.pumpAndSettle();
+
+    final joins = find.textContaining('Joins Experience of');
+    await scrollTo(tester, joins);
+    expect(joins, findsOneWidget);
+    await tester.tap(find.text('Automatic'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New experience').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Starts a new experience'), findsOneWidget);
+
+    await tapSave(tester);
+    // Ketamine has no interaction data: the warning says so.
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    final rows = await stored(tester, db);
+    expect(rows, hasLength(2));
+    expect(rows[0].experienceId, isNot(rows[1].experienceId));
+  });
+
+  group('interaction warning', () {
+    logTest('a dangerous combination needs explicit confirmation', (
+      tester,
+    ) async {
+      await seed(tester, db, 'Phenelzine');
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '100');
+      await tapSave(tester);
+
+      expect(find.byType(InteractionWarningScreen), findsOneWidget);
+      expect(find.text('Dangerous'), findsOneWidget);
+      expect(
+        find.text(
+          'MDMA lists MAOIs as dangerous, and Phenelzine is one of them.',
+        ),
+        findsOneWidget,
+      );
+      final logAnyway = find.widgetWithText(FilledButton, 'Log anyway');
+      expect(tester.widget<FilledButton>(logAnyway).onPressed, isNull);
+
+      await tester.tap(find.text('I understand this combination is dangerous'));
+      await tester.pumpAndSettle();
+      await tester.tap(logAnyway);
+      await tester.pumpAndSettle();
+      expect(await stored(tester, db), hasLength(2));
+    });
+
+    logTest('going back saves nothing', (tester) async {
+      await seed(tester, db, 'Caffeine');
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '100');
+      await tapSave(tester);
+
+      expect(find.text('Uncertain'), findsOneWidget);
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LogIngestionScreen), findsOneWidget);
+      expect(await stored(tester, db), hasLength(1));
+    });
+
+    logTest('no interaction data is shown as unknown, not safe', (
+      tester,
+    ) async {
+      await seed(tester, db, 'Ketamine');
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '100');
+      await tapSave(tester);
+
+      expect(find.text('Unknown: no interaction data'), findsOneWidget);
+      expect(
+        find.text(
+          'The data has gaps: this does not mean the combination is safe.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('No interaction data for Ketamine.'), findsOneWidget);
+      expect(find.text('Its effects may still be active.'), findsNothing);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(await stored(tester, db), hasLength(2));
+    });
+
+    logTest('an empty window shows no warning', (tester) async {
+      await seed(tester, db, 'Phenelzine', ago: const Duration(days: 3));
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '100');
+      await tapSave(tester);
+
+      expect(find.byType(InteractionWarningScreen), findsNothing);
+      expect(await stored(tester, db), hasLength(2));
+    });
+  });
+
+  logTest('a custom unit is converted for the class and stored as a '
+      'count', (tester) async {
+    final unit = (await tester.runAsync(
+      () => CustomSubstanceRepository(db, clock: FixedClock(logNow)).createUnit(
+        substanceRef: 'MDMA',
+        name: 'blue pill',
+        unit: 'pill',
+        dosePerUnit: 100,
+      ),
+    ))!;
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.tap(find.text('mg').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('blue pill').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Dose'), '2');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Equals 200 mg'), findsOneWidget);
+    expect(find.text('Dose class: Heavy'), findsOneWidget);
+    await tapSave(tester);
+    final row = (await stored(tester, db)).single;
+    expect(row.dose, 2);
+    expect(row.units, 'mg');
+    expect(row.customUnitId, unit.id);
+  });
+
+  logTest('a running time range can be ended now', (tester) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.enterText(field('Dose'), '100');
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text('Add an end time'));
+    await tester.tap(find.text('Add an end time'));
+    await tester.pumpAndSettle();
+
+    // The end is the start, which is now: not the future.
+    expect(find.text('End now'), findsNothing);
+    final planned = find.widgetWithText(SwitchListTile, 'Planned');
+    await scrollTo(tester, planned);
+    expect(tester.widget<SwitchListTile>(planned).onChanged, isNotNull);
+  });
+}
