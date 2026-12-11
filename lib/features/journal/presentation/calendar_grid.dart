@@ -177,76 +177,92 @@ class CalendarDayCell extends StatelessWidget {
       ),
       onTapHint: l10n.calendarOpenDayHint,
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Material(
-          color: level?.fill ?? scheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: isToday
-                ? BorderSide(color: scheme.primary, width: 2)
-                : BorderSide.none,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onOpen,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('${day.date.day}', style: numberStyle),
-                    const SizedBox(height: 2),
-                    if (intensity && day.intensity > 0)
-                      Text(
-                        '${day.intensity}',
-                        style: FigureStyles.tabular(theme.textTheme.labelMedium)
-                            .copyWith(color: textColor),
-                      )
-                    else if (!intensity)
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 2,
-                        runSpacing: 2,
-                        children: [
-                          for (final s in dots.shown)
-                            _Dot(
-                              color: colors[s] == null
-                                  ? scheme.secondary
-                                  : Color(colors[s]!),
-                              ring: scheme.outline,
-                            ),
-                          if (dots.more > 0)
-                            Text(
-                              l10n.calendarMoreDots(dots.more),
-                              style: FigureStyles.tabular(
-                                theme.textTheme.labelSmall,
-                              ).copyWith(color: textColor),
-                            ),
-                        ],
-                      ),
-                    if (hasContinuation || day.hasUnresolvedZone)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (hasContinuation)
-                            Icon(
-                              Icons.subdirectory_arrow_right,
-                              size: 14,
-                              color: textColor,
-                            ),
-                          if (day.hasUnresolvedZone)
-                            Icon(
-                              Icons.help_outline,
-                              size: 14,
-                              color: textColor,
-                            ),
-                        ],
-                      ),
-                  ],
+      // The whole cell is the tap target (at least 48 dp wide on a 360 dp
+      // phone); the 2 dp inset is drawn inside it.
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onOpen,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: level?.fill,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  // On a fill the ring takes the fill's text color, which
+                  // the contrast test checks against it.
+                  side: isToday
+                      ? BorderSide(
+                          color: level?.text ?? scheme.primary,
+                          width: 2,
+                        )
+                      : BorderSide.none,
+                ),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 4,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${day.date.day}', style: numberStyle),
+                      const SizedBox(height: 2),
+                      if (intensity && day.intensity > 0)
+                        Text(
+                          '${day.intensity}',
+                          style: FigureStyles.tabular(
+                            theme.textTheme.labelMedium,
+                          ).copyWith(color: textColor),
+                        )
+                      else if (!intensity)
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 2,
+                          runSpacing: 2,
+                          children: [
+                            for (final s in dots.shown)
+                              _Dot(
+                                color: colors[s] == null
+                                    ? scheme.secondary
+                                    : Color(colors[s]!),
+                                ring: scheme.outline,
+                              ),
+                            if (dots.more > 0)
+                              Text(
+                                l10n.calendarMoreDots(dots.more),
+                                style: FigureStyles.tabular(
+                                  theme.textTheme.labelSmall,
+                                ).copyWith(color: textColor),
+                              ),
+                          ],
+                        ),
+                      if (hasContinuation || day.hasUnresolvedZone)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (hasContinuation)
+                              Icon(
+                                Icons.subdirectory_arrow_right,
+                                size: 14,
+                                color: textColor,
+                              ),
+                            if (day.hasUnresolvedZone)
+                              Icon(
+                                Icons.help_outline,
+                                size: 14,
+                                color: textColor,
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

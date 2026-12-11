@@ -410,7 +410,8 @@ void main() {
           '(${brightness.name})', (tester) async {
         final handle = tester.ensureSemantics();
         tester.view
-          ..physicalSize = const Size(400, 1400)
+          // A 360 dp phone: each of the seven cells is a 48 dp target.
+          ..physicalSize = const Size(360, 1400)
           ..devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         final db = calendarDatabase();
