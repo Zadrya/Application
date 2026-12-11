@@ -196,10 +196,10 @@ abstract class AppLocalizations {
   /// **'Sources and licenses'**
   String get guideSourcesTitle;
 
-  /// Attribution note above the sources of a guide.
+  /// Attribution note above the sources of a guide. The English guides are adapted from English sources; a translation says it is adapted and translated.
   ///
   /// In en, this message translates to:
-  /// **'Adapted and translated by Zadrya contributors from the sources below, under their licenses.'**
+  /// **'Adapted by Zadrya contributors from the sources below, under their licenses.'**
   String get guideSourcesNote;
 
   /// Who made a source of a guide and its license, with the address of the license text, as the license asks.
