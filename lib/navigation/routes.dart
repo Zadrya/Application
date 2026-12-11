@@ -11,6 +11,8 @@ import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
+import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
+import 'package:zadrya/features/settings/presentation/new_custom_unit_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/features/substances/presentation/interaction_checker_screen.dart';
@@ -93,7 +95,17 @@ class ChoiceRoute extends GoRouteData with $ChoiceRoute {
       ],
     ),
     TypedStatefulShellBranch<SettingsBranch>(
-      routes: [TypedGoRoute<SettingsRoute>(path: '/settings')],
+      routes: [
+        TypedGoRoute<SettingsRoute>(
+          path: '/settings',
+          routes: [
+            TypedGoRoute<CustomUnitsRoute>(
+              path: 'custom-units',
+              routes: [TypedGoRoute<NewCustomUnitRoute>(path: 'new')],
+            ),
+          ],
+        ),
+      ],
     ),
   ],
 )
@@ -260,5 +272,27 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const SettingsScreen();
+  }
+}
+
+/// The custom units, under Settings (docs/adr/0029-settings-screen.md).
+class CustomUnitsRoute extends GoRouteData with $CustomUnitsRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const CustomUnitsScreen();
+  }
+}
+
+/// The form for a new custom unit.
+class NewCustomUnitRoute extends GoRouteData with $NewCustomUnitRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const NewCustomUnitScreen();
   }
 }

@@ -28,20 +28,20 @@ ADR 0026 stores preferences in the encrypted `setting` table through `SettingsRe
 
 ### Read failures fail closed and visibly
 
-- When a key's stream fails (`SettingsStorageException`, or the database is not open), its row shows the default in use, says that the setting could not be read, and is disabled: no write can replace a stored value the app could not see. The rest of the screen keeps working.
-- When a stored value is invalid (`SettingSource.invalid`), the row shows the default in use and says that the stored value could not be read; the control stays enabled, and only the user's own choice writes a new value (as ADR 0026 allows). Nothing is ever written to "repair" a value on its own.
+- When a key's stream fails (`SettingsStorageException`, or the database is not open), its row shows the value in use (the last one read, else the default, which is also what the app applies), says that the setting could not be read, and is disabled (also while it loads): no write can replace a stored value the app could not see. The rest of the screen keeps working.
+- When a stored value is invalid (`SettingSource.invalid`), the row shows the default in use and says that the stored value could not be understood; the control stays enabled, and only the user's own choice writes a new value (as ADR 0026 allows), including choosing the default itself. Nothing is ever written to "repair" a value on its own.
 - A failed write shows a message and leaves the previous value in place.
 
 ### Custom units
 
-- A "Custom units" screen lists every unit by substance, active units first, then archived ones under an "Archived" heading, each labelled as archived in text (not only by color). Each unit shows its name, the unit, and the dose of one unit (with "estimate" when flagged) or "dose unknown".
-- Units are created and archived, and archived units can be restored. The screen does not edit or delete units: `CustomUnitInUse` makes a unit that ingestions count in unchangeable in meaning, so the screen's single path is "archive it and create a new one", which never changes the meaning of a past dose. Deletion is left out so that no unit an ingestion might need disappears.
+- A "Custom units" screen lists every unit by substance, active units first, then archived ones under an "Archived" heading, each labelled as archived in text (not only by color). Each unit shows its name, the unit, and the dose of one unit with every decimal it has (never rounded for display), "The dose is an estimate" when flagged, or "dose unknown". Rows that could not be read are counted in a visible note, and a unit whose custom substance is missing is listed under "Unknown custom substance".
+- Units are created and archived, and archived units can be restored. Archiving keeps every value, so ingestions counted in the unit keep their dose; an archived unit only leaves the logging screen's list (ADR 0026). The screen does not edit or delete units: `CustomUnitInUse` makes a unit that ingestions count in unchangeable in meaning, so the screen's single path is "archive it and create a new one", which never changes the meaning of a past dose. Deletion is left out so that no unit an ingestion might need disappears.
 - The form asks for the substance, the unit's name ("blue pill"), the unit ("pill"), the dose of one unit and the estimate flag (`lib/features/settings/domain/custom_unit_input.dart`):
   - an empty dose is "unknown" (null), never zero;
   - zero is refused, because every dose counted in that unit would then read as nothing;
   - only the language's decimal separator is accepted (`0.5` in English, `0,5` in Spanish); the other separator is refused rather than guessed, since `1.500` is fifteen hundred in Spanish;
   - names are trimmed and white space collapsed; blank is refused.
-- The substance picker lists the user's custom substances and the substances already in the journal (ingestions and existing units). The searchable dataset catalog is not on `main` yet (it lands with the substances slice); adding it to the picker is a follow-up once it is. A unit for a substance never logged is created from the logging screen meanwhile. The form shows the substance's units next to the dose when known: a custom substance's units, otherwise the units of its latest ingestion.
+- The substance picker lists the user's custom substances whose name contains the search, then the dataset catalog through ADR 0025's search, so a unit can be made for any substance. The form shows the units next to the dose when there is only one: a custom substance's units, or the unit every dose range of a dataset substance uses; when the routes differ (mg orally, µg on another route), it says "in the substance's units" instead of guessing one.
 
 ### Export, import, wipe and licenses
 
@@ -56,5 +56,4 @@ ADR 0026 stores preferences in the encrypted `setting` table through `SettingsRe
 ## Consequences
 
 - Two keys join the four of ADR 0026; export (UC-11) and wipe (UC-14) must include and delete them like the others.
-- Until the catalog provider is on `main`, a unit for a dataset substance that was never logged can only be created from the logging screen.
 - The licenses page is Flutter's until Phase 7.
