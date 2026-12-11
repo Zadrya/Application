@@ -251,6 +251,7 @@ void main() {
   for (final (name, opener) in <(String, ExternalLinkOpener)>[
     ('returns false', (_) async => false),
     ('throws', (_) async => throw Exception('no browser')),
+    ('throws an Error', (_) async => throw StateError('no browser')),
   ]) {
     testWidgets('says so when the browser opener $name', (tester) async {
       await pumpApp(
