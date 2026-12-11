@@ -43,7 +43,7 @@ Each route's durations are drawn with the curve model (docs/adr/0017-curve-model
 
 ### Manual checker (UC-06)
 
-The user picks two or more substances from the catalog search, or types a name that is not in it; a typed name is checked as a custom substance (docs/adr/0019-interaction-engine.md, Resolution), so "molly" next to MDMA is merged and the screen says so. The same catalog substance or the same typed name (folded) cannot be picked twice. The screen shows the highest level, a matrix (a grid of every pair, scrolled sideways when wide, each cell with an icon and a label as well as a color), and one card per pair with each reason, its `missingData` and the level's explanation; "no known interaction" and "no data" are always worded as not safe.
+The user picks two or more substances from the catalog search, or types a name that is not in it; a typed name is checked as a custom substance (docs/adr/0019-interaction-engine.md, Resolution), so "molly" next to MDMA is merged and the screen says so. The same catalog substance or the same typed name (folded) cannot be picked twice. The screen shows the highest level, a matrix (a grid of every pair, each cell with an icon and a label as well as a color; when the grid does not fit the width, with many picks, long names or large text, a list with one row per pair instead, so that no pair is ever hidden past the edge of the screen), and one card per pair with each reason, its `missingData` and the level's explanation; "no known interaction" and "no data" are always worded as not safe.
 
 ## Consequences
 
