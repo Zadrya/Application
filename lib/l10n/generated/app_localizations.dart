@@ -652,11 +652,11 @@ abstract class AppLocalizations {
   /// **'That substance no longer exists. Choose another one.'**
   String get settingsUnitSubstanceGone;
 
-  /// Error when the dose of a unit has a separator followed by exactly three digits that could group thousands.
+  /// Error when the dose of a unit has a separator followed by exactly three digits after a whole part other than 0, which could group thousands in any language.
   ///
   /// In en, this message translates to:
-  /// **'This could be a thousands separator. Write a whole number without it, or a decimal such as {example}.'**
-  String settingsUnitDoseAmbiguous(String example);
+  /// **'This could be a thousands separator, so it is not guessed. Write it so it can only mean one thing, such as {decimal} or {whole}.'**
+  String settingsUnitDoseAmbiguous(String decimal, String whole);
 
   /// Error when the dose of a unit has more digits than can be stored exactly.
   ///

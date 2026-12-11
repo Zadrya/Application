@@ -7,8 +7,9 @@ enum DosePerUnitError {
   /// Not digits with at most one decimal separator between them.
   notANumber,
 
-  /// The language's grouping separator followed by exactly three digits,
-  /// such as `1.500` in Spanish: it could mean fifteen hundred.
+  /// A separator followed by exactly three digits after a whole part other
+  /// than 0, such as `1.500` or `1,500` in either language: it could mean
+  /// fifteen hundred.
   ambiguous,
 
   /// More than [maxSignificantDigits] significant digits: storing it would
@@ -94,9 +95,12 @@ const maxSignificantDigits = 15;
 /// - empty is unknown;
 /// - otherwise digits with at most one separator, `.` or `,`, with digits
 ///   on both sides: a decimal keypad follows the device region, not the
-///   app's language, so either is read as the decimal separator, except the
-///   other one followed by exactly three digits (`1.500` in Spanish), which
-///   could group thousands and is refused rather than guessed;
+///   app's language, so either is read as the decimal separator, except
+///   when it is followed by exactly three digits and the whole part is not
+///   0 (`1.500`, `1,500`): whatever the language, that could group
+///   thousands, and reading it as 1.5 would understate a dose a thousand
+///   times, so it is refused rather than guessed ([decimalSeparator] does
+///   not change this rule);
 /// - zero is refused because it would understate every dose counted in the
 ///   unit, more than [maxSignificantDigits] significant digits because
 ///   storing them would round them, and a value outside [minDosePerUnit] to
@@ -122,8 +126,8 @@ DosePerUnitInput parseDosePerUnit(
   final separator = match.group(2);
   final fraction = match.group(3) ?? '';
   if (separator != null &&
-      separator != decimalSeparator &&
-      fraction.length == 3) {
+      fraction.length == 3 &&
+      whole.replaceFirst(RegExp('^0+'), '').isNotEmpty) {
     return const InvalidDosePerUnit(DosePerUnitError.ambiguous);
   }
   final significant = '$whole${fraction.replaceFirst(RegExp(r'0+$'), '')}'

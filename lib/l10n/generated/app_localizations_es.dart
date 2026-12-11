@@ -396,8 +396,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esa sustancia ya no existe. Elige otra.';
 
   @override
-  String settingsUnitDoseAmbiguous(String example) {
-    return 'Esto podría ser un separador de miles. Escribe un número entero sin él, o un decimal como $example.';
+  String settingsUnitDoseAmbiguous(String decimal, String whole) {
+    return 'Esto podría ser un separador de miles, así que no se adivina. Escríbelo de forma que solo pueda significar una cosa, como $decimal o $whole.';
   }
 
   @override

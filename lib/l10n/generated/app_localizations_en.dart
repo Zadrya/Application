@@ -396,8 +396,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'That substance no longer exists. Choose another one.';
 
   @override
-  String settingsUnitDoseAmbiguous(String example) {
-    return 'This could be a thousands separator. Write a whole number without it, or a decimal such as $example.';
+  String settingsUnitDoseAmbiguous(String decimal, String whole) {
+    return 'This could be a thousands separator, so it is not guessed. Write it so it can only mean one thing, such as $decimal or $whole.';
   }
 
   @override

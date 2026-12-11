@@ -493,12 +493,17 @@
   "@settingsUnitSubstanceGone": {
     "description": "Message when the chosen custom substance was deleted before saving."
   },
-  "settingsUnitDoseAmbiguous": "This could be a thousands separator. Write a whole number without it, or a decimal such as {example}.",
+  "settingsUnitDoseAmbiguous": "This could be a thousands separator, so it is not guessed. Write it so it can only mean one thing, such as {decimal} or {whole}.",
   "@settingsUnitDoseAmbiguous": {
-    "description": "Error when the dose of a unit has a separator followed by exactly three digits that could group thousands.",
+    "description": "Error when the dose of a unit has a separator followed by exactly three digits after a whole part other than 0, which could group thousands in any language.",
     "placeholders": {
-      "example": {
-        "type": "String"
+      "decimal": {
+        "type": "String",
+        "example": "1.5"
+      },
+      "whole": {
+        "type": "String",
+        "example": "1500"
       }
     }
   },
