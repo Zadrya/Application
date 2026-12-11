@@ -10,7 +10,9 @@ void main() {
   final fixture = readFixture('matrix.json');
   final index = InteractionIndex(
     bundled,
-    customNames: const {customBlend: 'My blend'},
+    customNames: (fixture['customNames']! as Map<String, Object?>).map(
+      (ref, name) => MapEntry(ref, name! as String),
+    ),
   );
 
   group('InteractionMatrix.of', () {
@@ -28,11 +30,15 @@ void main() {
           return;
         }
         final matrix = InteractionMatrix.of(index, substances);
-        expect(matrix.substances, substances);
+        expect(matrix.substances, expected['kept'] ?? substances);
+        expect(matrix.merged, expected['merged']);
         expect([
           for (final p in matrix.pairs) [p.first, p.second, p.level.name],
         ], expected['pairs']);
-        expect(matrix.highest, levelOf(expected['highest']));
+        expect(
+          matrix.highest,
+          expected['highest'] == null ? isNull : levelOf(expected['highest']),
+        );
         for (final pair in matrix.pairs) {
           expect(matrix.pairOf(pair.first, pair.second), same(pair));
           expect(matrix.pairOf(pair.second, pair.first), same(pair));

@@ -1,23 +1,39 @@
 {
-  "$comment": "Reference cases of InteractionMatrix.of (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md), on the bundled dataset (assets/dataset/substances.json). 'substances' are the refs picked, in order; the custom id 019ad2a0-0000-7000-8000-0000000000c2 is a custom substance named 'My blend'. 'expect' is {error: argument} or every pair in order (each picked substance with each later one) with its level, and 'highest', the highest level of all pairs. The levels of the pairs are those of pairs.json or worked from the raw dataset the same way: MDMA lists Caffeine as uncertain and Caffeine lists MDMA and Substituted amphetamines as uncertain; Ayahuasca lists no interaction at all (no data); Psilocybin mushrooms and Caffeine list neither each other nor a group of the other.",
+  "$comment": "Reference cases of InteractionMatrix.of (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md), on the bundled dataset (assets/dataset/substances.json). 'substances' are the refs picked, in order; 'customNames' maps custom ids to the names the user gave them. 'expect' is {error: argument} or the substances kept, 'merged' (each pick that stands for the same dataset substance as an earlier one, mapped to that one), every pair of the kept substances in order (each with each later one) with its level, and 'highest', the highest level of all pairs (null when none is left). The levels of the pairs are those of pairs.json or worked from the raw dataset the same way: MDMA lists Caffeine as uncertain and Caffeine lists MDMA and Substituted amphetamines as uncertain; Ayahuasca lists no interaction at all (no data); Psilocybin mushrooms and Caffeine list neither each other nor a group of the other.",
+  "customNames": {
+    "019ad2a0-0000-7000-8000-0000000000c2": "My blend",
+    "019ad2a0-0000-7000-8000-0000000000c6": "molly"
+  },
   "cases": [
     {
       "name": "every pair of three substances, with the highest",
       "substances": ["MDMA", "Ayahuasca", "Caffeine"],
-      "expect": {"pairs": [["MDMA", "Ayahuasca", "dangerous"], ["MDMA", "Caffeine", "uncertain"], ["Ayahuasca", "Caffeine", "noData"]], "highest": "dangerous"},
+      "expect": {"merged": {}, "pairs": [["MDMA", "Ayahuasca", "dangerous"], ["MDMA", "Caffeine", "uncertain"], ["Ayahuasca", "Caffeine", "noData"]], "highest": "dangerous"},
       "source": "docs/SPEC.md, UC-06: pick 2 or more substances and see the risk matrix with its explanation"
     },
     {
       "name": "a custom substance shows no data in every pair",
       "substances": ["Psilocybin mushrooms", "Caffeine", "019ad2a0-0000-7000-8000-0000000000c2"],
-      "expect": {"pairs": [["Psilocybin mushrooms", "Caffeine", "noneKnown"], ["Psilocybin mushrooms", "019ad2a0-0000-7000-8000-0000000000c2", "noData"], ["Caffeine", "019ad2a0-0000-7000-8000-0000000000c2", "noData"]], "highest": "noData"},
+      "expect": {"merged": {}, "pairs": [["Psilocybin mushrooms", "Caffeine", "noneKnown"], ["Psilocybin mushrooms", "019ad2a0-0000-7000-8000-0000000000c2", "noData"], ["Caffeine", "019ad2a0-0000-7000-8000-0000000000c2", "noData"]], "highest": "noData"},
       "source": "docs/adr/0019-interaction-engine.md: missing data is surfaced and ranks above no known interaction"
     },
     {
       "name": "two substances are one pair",
       "substances": ["LSD", "Cannabis"],
-      "expect": {"pairs": [["LSD", "Cannabis", "uncertain"]], "highest": "uncertain"},
+      "expect": {"merged": {}, "pairs": [["LSD", "Cannabis", "uncertain"]], "highest": "uncertain"},
       "source": "docs/SPEC.md, UC-06: pick 2 or more substances"
+    },
+    {
+      "name": "a custom substance named like an alias of a picked substance is merged into it",
+      "substances": ["MDMA", "019ad2a0-0000-7000-8000-0000000000c6", "Caffeine"],
+      "expect": {"kept": ["MDMA", "Caffeine"], "merged": {"019ad2a0-0000-7000-8000-0000000000c6": "MDMA"}, "pairs": [["MDMA", "Caffeine", "uncertain"]], "highest": "uncertain"},
+      "source": "docs/adr/0019-interaction-engine.md: picks that stand for the same dataset substance are merged into the first, never paired (Molly is an alias of MDMA)"
+    },
+    {
+      "name": "merging can leave a single substance and no pair",
+      "substances": ["019ad2a0-0000-7000-8000-0000000000c6", "MDMA"],
+      "expect": {"kept": ["019ad2a0-0000-7000-8000-0000000000c6"], "merged": {"MDMA": "019ad2a0-0000-7000-8000-0000000000c6"}, "pairs": [], "highest": null},
+      "source": "docs/adr/0019-interaction-engine.md: picks that stand for the same dataset substance are merged into the first; a redose is not a combination"
     },
     {
       "name": "one substance is not a matrix",

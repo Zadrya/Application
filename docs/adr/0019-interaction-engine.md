@@ -28,7 +28,7 @@ The engine is pure Dart in `lib/features/substances/domain/interactions/`, with 
   - it starts after the logging time and before the longest that the logged substance's effects and after effects can last by any of its routes, computed the same way from the logging time (a backdated entry; the route is not chosen yet when the warning shows, UC-02).
 
   Only when a route has no duration at all (a custom route, a route without durations, a substance outside the dataset) does the 24 h rule apply alone. Reaching 24 h after the logging time also checks a backdated entry against what followed it. The result has one entry per other substance in the window, with its pair, its ingestions (latest first) and whether one is still active by its curve, ordered by level, then the most recent ingestion. Entries with `noneKnown` and `noData` are kept so the screen can show them. `requiresConfirmation` is true when any entry is dangerous.
-- **Matrix (UC-06).** `InteractionMatrix.of` takes two or more different substances and gives every pair, in the order picked, and the highest level; `pairOf` finds a pair in either order.
+- **Matrix (UC-06).** `InteractionMatrix.of` takes two or more different substances and gives every pair, in the order picked, and the highest level; `pairOf` finds a pair in either order. Picks that stand for the same dataset substance (a custom "molly" next to MDMA) are merged into the first of them rather than paired or refused, and `merged` lists them so the screen can say so; when merging leaves one substance, there is no pair and no highest level.
 
 ## Consequences
 
