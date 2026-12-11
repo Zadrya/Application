@@ -891,8 +891,8 @@ fi
 # --- gradle-retry.sh ---------------------------------------------------------
 #
 # A stub build prints, on each attempt, the next line of $PLAN: "ok" passes,
-# anything else is the error Gradle printed (the attempt then fails with
-# status 7). The attempts are counted in $STATE.
+# anything else is printed as is (with \n for new lines) and fails with
+# status 7. The attempts are counted in $STATE.
 
 gradle_retry="$tool_dir/gradle-retry.sh"
 dir="$(fresh gradle)"
@@ -903,7 +903,7 @@ echo "$n" >"$STATE"
 line="$(sed -n "${n}p" "$PLAN")"
 [[ -z "$line" ]] && line="$(tail -n 1 "$PLAN")"
 [[ "$line" == ok ]] && { echo "BUILD SUCCESSFUL"; exit 0; }
-printf '%b\n' "FAILURE: Build failed with an exception.\n$line\nBUILD FAILED in 8s"
+printf '%b\n' "$line"
 exit 7
 STUB
 chmod +x "$dir/build"
@@ -912,6 +912,19 @@ unavailable="> Could not get resource 'https://dl.google.com/dl/android/maven2/x
 reset="> Could not resolve io.flutter:arm64_v8a_debug:1.0.0-abc.\n   > Connection reset"
 missing="> Could not resolve all files for configuration ':app:debugRuntimeClasspath'.\n   > Could not find com.example:gone:1.0.\n     Searched in the following locations: https://repo.maven.apache.org/maven2/com/example/gone/1.0/gone-1.0.pom"
 compile="e: file:///android/app/src/main/kotlin/MainActivity.kt:3:1 Unresolved reference 'Foo'.\n> Task :app:compileDebugKotlin FAILED"
+# gradle_failure <cause>: how Gradle reports a failed build
+gradle_failure() { printf '%s' "FAILURE: Build failed with an exception.\n* What went wrong:\n$1\nBUILD FAILED in 8s"; }
+too_many="$(gradle_failure "$too_many")"
+unavailable="$(gradle_failure "$unavailable")"
+reset="$(gradle_failure "$reset")"
+missing="$(gradle_failure "$missing")"
+compile="$(gradle_failure "$compile")"
+# What flutter prints when Gradle failed inside `flutter build` or `flutter test`
+flutter_failed="> Could not GET 'https://repo.maven.apache.org/maven2/x.pom'.\n   > Received status code 429 from server: Too Many Requests\nGradle task assembleDebug failed with exit code 1"
+# A download Gradle recovered from, then a build that passed and a failing
+# test (the GitHub reporter and the expanded one)
+recovered_then_test="> Could not GET 'https://repo.maven.apache.org/maven2/x.pom'.\n   > Received status code 429 from server: Too Many Requests\n✓ Built build/app/outputs/flutter-apk/app-debug.apk\n::group::❌ the app starts and shows the journal (failed)\n::endgroup::"
+recovered_then_expanded="Could not HEAD 'https://repo.maven.apache.org/maven2/x.pom'. Received status code 503 from server\nBUILD FAILED in 1s\n00:31 +0 -1: the app starts [E]"
 # gradle_retry_run <plan lines...>: run the stub through the script
 gradle_retry_run() {
   printf '%s\n' "$@" >"$dir/plan"
@@ -940,6 +953,14 @@ expect "gradle-retry: a missing dependency fails at once" 7 "$dir" gradle_retry_
 gradle_attempts 1
 expect "gradle-retry: a compile error fails at once" 7 "$dir" gradle_retry_run "$compile" ok
 because "Unresolved reference 'Foo'"
+gradle_attempts 1
+expect "gradle-retry: flutter's own report of a failed Gradle task is retried" 0 "$dir" gradle_retry_run "$flutter_failed" ok
+gradle_attempts 2
+expect "gradle-retry: a recovered 429 then a failing test is not retried" 7 "$dir" gradle_retry_run "$recovered_then_test" ok
+gradle_attempts 1
+expect "gradle-retry: any test runner output stops a retry" 7 "$dir" gradle_retry_run "$recovered_then_expanded" ok
+gradle_attempts 1
+expect "gradle-retry: a 429 without a failed build is not retried" 7 "$dir" gradle_retry_run "> Could not GET 'https://x/y.pom'.\n   > Received status code 429 from server" ok
 gradle_attempts 1
 delays="" expect "gradle-retry: no delays means a single attempt" 7 "$dir" gradle_retry_run "$too_many" ok
 gradle_attempts 1
