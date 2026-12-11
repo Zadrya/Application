@@ -632,7 +632,7 @@ void main() {
       expect(read.items.single.zoneId, 'UTC');
       expect(read.problems, [
         SkippedRow(JournalTable.ingestion, blank, SkipReason.blankSubstance),
-        ZoneReadAsUtc(utc, '+01:00'),
+        ZoneReadAsUtc(utc),
       ]);
     });
 

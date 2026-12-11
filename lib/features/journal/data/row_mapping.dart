@@ -102,7 +102,7 @@ MappedRow<Ingestion> ingestionFromRow(IngestionRow row) {
   final problems = <ReadProblem>[];
   var zone = row.tz;
   if (!looksLikeIanaZone(zone)) {
-    problems.add(ZoneReadAsUtc(row.id, zone));
+    problems.add(ZoneReadAsUtc(row.id));
     zone = 'UTC';
   }
   var deviation = row.estimateDeviation;
