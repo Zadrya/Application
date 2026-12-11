@@ -1,6 +1,6 @@
 # Test fixtures
 
-Inputs the tests read from files, one directory per area.
+Inputs the tests read from files, one directory per area. `docs/domain-rules.md` traces each domain rule to its source, its code and the cases that pin it.
 
 - `dataset/`: the vendored schema fixtures of Zadrya/Data (`schema/`: valid and invalid manifests and substance files, and `invalid-cases.json`) and the signature vectors (see its README).
 - `onboarding/`: `initialization_cases.json`, the UC-01 first launch and its recovery (ADR 0013, ADR 0015).
