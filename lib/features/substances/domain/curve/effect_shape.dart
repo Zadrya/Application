@@ -61,6 +61,7 @@ final class ShapeSet {
     required this.shortest,
     required this.longest,
     required this.isApproximate,
+    required this.knownPhases,
     this.total,
     this.afterglow,
   });
@@ -72,6 +73,7 @@ final class ShapeSet {
   /// else, approximately, from the total and the onset (zero when unknown).
   /// Null when neither is possible, or when the onset (at its middle or its
   /// maximum) lasts as long as the total (at its minimum or its maximum).
+  /// [knownPhases] adds up the maxima of whichever of the four are known.
   static ShapeSet? of(PhaseDurations durations, double doseWeight) {
     final onset = _Range.of(durations.onset);
     final comeup = _Range.of(durations.comeup);
@@ -79,6 +81,12 @@ final class ShapeSet {
     final offset = _Range.of(durations.offset);
     final total = _Range.of(durations.total);
     final afterglow = _Range.of(durations.afterglow)?.max;
+    final knownPhases = [
+      onset,
+      comeup,
+      peak,
+      offset,
+    ].nonNulls.fold<double>(0, (sum, range) => sum + range.max);
     if (onset != null && comeup != null && peak != null && offset != null) {
       EffectShape at(double fast, double slow) => EffectShape(
         onset: onset.at(fast),
@@ -91,6 +99,7 @@ final class ShapeSet {
         shortest: at(0, 0),
         longest: at(1, 1),
         isApproximate: false,
+        knownPhases: knownPhases,
         total: total?.max,
         afterglow: afterglow,
       );
@@ -118,6 +127,7 @@ final class ShapeSet {
       shortest: at(0, 0),
       longest: at(1, 1),
       isApproximate: true,
+      knownPhases: knownPhases,
       total: total.max,
       afterglow: afterglow,
     );
@@ -134,6 +144,11 @@ final class ShapeSet {
 
   /// Whether the shape comes from the total rather than the four phases.
   final bool isApproximate;
+
+  /// The sum of the maxima of the known onset, come-up, peak and offset, in
+  /// minutes (zero when none is known): the effects last at least this long
+  /// even when an approximate shape, drawn from the total, ends earlier.
+  final double knownPhases;
 
   /// The longest total in minutes, if known.
   final double? total;
