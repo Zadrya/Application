@@ -239,7 +239,7 @@ CurveValue? _value(SubstanceTimeline? timeline, DateTime at) {
     units: timeline.units,
     undrawnUntil: _latestOrNull([
       for (final span in undrawnSpans(timeline))
-        if (at.isAfter(span.from) && !at.isAfter(span.to)) span.to,
+        if (!at.isBefore(span.from) && !at.isAfter(span.to)) span.to,
     ]),
   );
 }
