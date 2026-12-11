@@ -173,6 +173,50 @@ void main() {
     });
   });
 
+  group('database errors keep only their type', () {
+    final typed = isA<SettingsStorageException>()
+        .having((e) => e.errorType, 'errorType', 'SqliteException')
+        .having(
+          (e) => '$e',
+          'text',
+          'SettingsStorageException(SqliteException)',
+        );
+
+    setUp(() => db.customStatement('DROP TABLE setting'));
+
+    test('on read', () async {
+      await expectLater(
+        repository.read(SettingKey.journalView),
+        throwsA(typed),
+      );
+      await expectLater(repository.groupingWindow(), throwsA(typed));
+    });
+
+    test('on write', () async {
+      await expectLater(
+        repository.write(SettingKey.hideSubstanceNames, true),
+        throwsA(typed),
+      );
+    });
+
+    test('on watch', () async {
+      await expectLater(
+        repository.watch(SettingKey.timelineTimeMode),
+        emitsError(typed),
+      );
+    });
+
+    test('an invalid value is still an ArgumentError', () {
+      expect(
+        () => repository.write(
+          SettingKey.groupingWindow,
+          const Duration(hours: 73),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   test('reads are equal by value', () {
     const a = SettingRead(true, SettingSource.stored);
     expect(a, const SettingRead(true, SettingSource.stored));

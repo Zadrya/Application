@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -169,6 +170,19 @@ final class SettingRead<T extends Object> {
   String toString() => 'SettingRead($value, ${source.name})';
 }
 
+/// The database failed while reading or writing a setting. Only the type of
+/// the underlying error is kept: its message could quote a value.
+final class SettingsStorageException implements Exception {
+  /// Creates the exception.
+  const new(this.errorType);
+
+  /// The type of the underlying error, such as `SqliteException`.
+  final String errorType;
+
+  @override
+  String toString() => 'SettingsStorageException($errorType)';
+}
+
 /// Reads and writes preferences in the `setting` table of the encrypted
 /// database (docs/adr/0026-journal-data-layer.md, "Settings").
 final class SettingsRepository {
@@ -178,29 +192,56 @@ final class SettingsRepository {
   final AppDatabase _database;
 
   /// The value of [key] now.
-  Future<SettingRead<T>> read<T extends Object>(SettingKey<T> key) async =>
-      _readRow(key, await _query(key).getSingleOrNull());
+  Future<SettingRead<T>> read<T extends Object>(SettingKey<T> key) =>
+      _guard(() async => _readRow(key, await _query(key).getSingleOrNull()));
 
-  /// The value of [key], and every change to it.
+  /// The value of [key], and every change to it. A database error is a
+  /// [SettingsStorageException] on the stream.
   Stream<SettingRead<T>> watch<T extends Object>(SettingKey<T> key) =>
-      _query(key).watchSingleOrNull().map((row) => _readRow(key, row));
+      _query(key)
+          .watchSingleOrNull()
+          .map((row) => _readRow(key, row))
+          .transform(_typedErrors());
 
   /// Stores [value] under [key]. Throws an [ArgumentError], and stores
-  /// nothing, when [value] is not valid for [key].
+  /// nothing, when [value] is not valid for [key], and a
+  /// [SettingsStorageException] when the database fails.
   Future<void> write<T extends Object>(SettingKey<T> key, T value) {
     final text = key.encode(value);
-    return _database.write(
-      () => _database
-          .into(_database.settings)
-          .insertOnConflictUpdate(
-            SettingsCompanion.insert(key: key.name, value: text),
-          ),
+    return _guard(
+      () => _database.write(
+        () => _database
+            .into(_database.settings)
+            .insertOnConflictUpdate(
+              SettingsCompanion.insert(key: key.name, value: text),
+            ),
+      ),
     );
   }
 
   /// The grouping window to use for a new ingestion.
   Future<Duration> groupingWindow() async =>
       (await read(SettingKey.groupingWindow)).value;
+
+  /// Runs [action], turning any exception into a [SettingsStorageException]
+  /// that keeps only its type, as the journal's writes do.
+  static Future<R> _guard<R>(Future<R> Function() action) async {
+    try {
+      return await action();
+    } on Exception catch (error) {
+      throw SettingsStorageException('${error.runtimeType}');
+    }
+  }
+
+  static StreamTransformer<R, R> _typedErrors<R>() =>
+      StreamTransformer.fromHandlers(
+        handleError: (error, stackTrace, sink) => sink.addError(
+          error is Exception
+              ? SettingsStorageException('${error.runtimeType}')
+              : error,
+          stackTrace,
+        ),
+      );
 
   SimpleSelectStatement<$SettingsTable, SettingRow> _query(
     SettingKey<Object> key,
