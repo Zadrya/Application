@@ -98,6 +98,7 @@
   "settingsUnitBaseUnit": "Unidad base: {units}. La dosis de una unidad se cuenta en {units}.",
   "settingsUnitMixedUnits": "Esta sustancia usa unidades de dosis distintas según la vía, así que una dosis por unidad significaría cantidades distintas. No se puede crear una unidad personalizada para ella.",
   "settingsUnitNoDoseUnits": "Esta sustancia no tiene datos de dosis, así que no hay una unidad base en la que contar una unidad personalizada.",
+  "settingsUnitMissingSubstance": "Falta su sustancia personalizada, así que esta unidad no se puede archivar ni restaurar hasta que vuelva.",
   "mainNavigationLabel": "Secciones principales",
   "placeholderMessage": "Esta sección llegará en una versión posterior.",
   "welcomeTitle": "Te damos la bienvenida a Zadrya",

@@ -141,7 +141,7 @@ final class SubstanceNames {
   /// The name to show for [ref].
   String name(String ref) {
     if (_custom[ref] case final substance?) return substance.name;
-    if (_uuid.hasMatch(ref)) return l10n.settingsUnknownSubstance;
+    if (isMissingCustom(ref)) return l10n.settingsUnknownSubstance;
     return ref;
   }
 
@@ -158,6 +158,10 @@ final class SubstanceNames {
       null => null,
     };
   }
+
+  /// Whether [ref] names a custom substance that is not stored.
+  bool isMissingCustom(String ref) =>
+      !_custom.containsKey(ref) && _uuid.hasMatch(ref);
 }
 
 /// The base unit of a dataset substance: the one unit every dose range of
@@ -225,6 +229,7 @@ class _UnitTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final units = names.units(unit.substanceRef);
+    final missing = names.isMissingCustom(unit.substanceRef);
     final dose = switch (unit.dosePerUnit) {
       null => l10n.settingsUnitDoseUnknown(unit.unit),
       final value when units != null => l10n.settingsUnitDose(
@@ -249,17 +254,22 @@ class _UnitTile extends ConsumerWidget {
             Text(names.name(unit.substanceRef)),
             Text(l10n.settingsUnitArchivedState),
           ],
+          if (missing) Text(l10n.settingsUnitMissingSubstance),
         ],
       ),
-      trailing: IconButton(
-        tooltip: unit.archived
-            ? l10n.settingsUnitRestore(unit.name)
-            : l10n.settingsUnitArchive(unit.name),
-        icon: Icon(
-          unit.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
-        ),
-        onPressed: () => _toggle(context, ref),
-      ),
+      trailing: missing
+          ? null
+          : IconButton(
+              tooltip: unit.archived
+                  ? l10n.settingsUnitRestore(unit.name)
+                  : l10n.settingsUnitArchive(unit.name),
+              icon: Icon(
+                unit.archived
+                    ? Icons.unarchive_outlined
+                    : Icons.archive_outlined,
+              ),
+              onPressed: () => _toggle(context, ref),
+            ),
     );
   }
 

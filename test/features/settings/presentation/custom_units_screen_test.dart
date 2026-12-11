@@ -258,6 +258,12 @@ void main() {
     );
     expect(find.text('Unknown custom substance'), findsOneWidget);
     expect(find.text('orphan'), findsOneWidget);
+    // Archiving it would fail: its substance is not stored.
+    expect(find.byTooltip('Archive orphan'), findsNothing);
+    expect(
+      find.textContaining('Its custom substance is missing'),
+      findsOneWidget,
+    );
   });
 
   appTest('a failed archive is reported and changes nothing', (tester) async {
