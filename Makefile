@@ -33,7 +33,7 @@ DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check check-fast ci lint pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
-	integration-test integration-test-ios test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
+	integration-test integration-test-android integration-test-ios test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -142,6 +142,9 @@ backup: permissions ## Check that the merged manifests turn Auto Backup off and 
 
 integration-test: ## Run the integration tests on a device or emulator (DEVICE=id)
 	$(FLUTTER) test integration_test $(if $(DEVICE),-d $(DEVICE))
+
+integration-test-android: ## Run the integration tests on an Android emulator or device (DEVICE=id), retrying once only when the Dart Development Service fails to start (CI)
+	FLUTTER="$(FLUTTER)" DEVICE="$(DEVICE)" tool/android-integration-test.sh
 
 integration-test-ios: ## Run the integration tests on an iOS simulator with a watchdog (macOS with Xcode, CI)
 	FLUTTER="$(FLUTTER)" tool/ios-integration-test.sh

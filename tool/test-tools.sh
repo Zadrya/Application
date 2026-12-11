@@ -951,6 +951,118 @@ if compgen -G "$dir/gradle-retry.*" >/dev/null; then
   failures=$((failures + 1))
 fi
 
+# --- android-integration-test.sh ---------------------------------------------
+#
+# A stubbed flutter prints, on each attempt, the output of the next word of
+# $PLAN (the last one repeats) in the GitHub reporter's format CI gets, and
+# fails with status 1 unless it passed. The attempts are counted in $STATE and
+# the arguments recorded in $ARGS.
+
+android_test="$tool_dir/android-integration-test.sh"
+dir="$(fresh android)"
+cat >"$dir/flutter" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >"$ARGS"
+n=$(($(cat "$STATE" 2>/dev/null || echo 0) + 1))
+echo "$n" >"$STATE"
+read -ra plan <"$PLAN"
+outcome="${plan[n - 1]:-${plan[${#plan[@]} - 1]}}"
+file=/work/integration_test/app_test.dart
+echo "Installing build/app/outputs/flutter-apk/app-debug.apk...          616ms"
+dds_load() {
+  echo "::group::❌ loading $file (failed)"
+  echo "Failed to load \"$file\": Failed to start Dart Development Service"
+  echo "::endgroup::"
+}
+case "$outcome" in
+  pass)
+    echo "✅ the app starts and shows the journal"
+    echo "🎉 1 test passed." ;;
+  dds)
+    dds_load
+    echo "::error::0 tests passed, 1 failed." ;;
+  test)
+    echo "::group::❌ the app starts and shows the journal (failed)"
+    echo "Expected: exactly one matching candidate"
+    echo "::endgroup::"
+    echo "::error::0 tests passed, 1 failed." ;;
+  dds-and-test)
+    dds_load
+    echo "::group::❌ another file: a test (failed)"
+    echo "::endgroup::"
+    echo "::error::0 tests passed, 2 failed." ;;
+  compile)
+    echo "::group::❌ loading $file (failed)"
+    echo "Failed to load \"$file\": integration_test/app_test.dart:3:8: Error: Not found: 'x.dart'"
+    echo "::endgroup::" ;;
+  dds-expanded)
+    echo "00:20 +0 -1: loading $file [E]"
+    echo "  Failed to load \"$file\": Failed to start Dart Development Service"
+    echo "00:20 +0 -1: Some tests failed." ;;
+  test-expanded)
+    echo "00:20 +0 -1: loading $file [E]"
+    echo "  Failed to load \"$file\": Failed to start Dart Development Service"
+    echo "00:31 +0 -2: the app starts [E]"
+    echo "00:31 +0 -2: Some tests failed." ;;
+esac
+[[ "$outcome" == pass ]] || exit 1
+STUB
+chmod +x "$dir/flutter"
+# android_run <plan>: run the script with the stub; a case can prefix device
+android_run() {
+  echo "$1" >"$dir/plan"
+  rm -f "$dir/state" "$dir/args"
+  PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" FLUTTER="$dir/flutter" \
+    DEVICE="${device:-}" DDS_RETRY_DELAY=0 GRADLE_RETRY_DELAYS="" RUNNER_TEMP="$dir" "$android_test"
+}
+android_attempts() { # <expected>
+  if [[ "$(cat "$dir/state")" != "$1" ]]; then
+    echo "FAIL:   ... but it ran $(cat "$dir/state") attempt(s), expected $1"
+    failures=$((failures + 1))
+  fi
+}
+
+expect "android: a passing run passes once" 0 "$dir" android_run pass
+because "integration tests passed"
+android_attempts 1
+if [[ "$(cat "$dir/args")" != "test integration_test" ]]; then
+  echo "FAIL:   ... but flutter got '$(cat "$dir/args")'"
+  failures=$((failures + 1))
+fi
+device=emulator-5554 expect "android: DEVICE selects the device" 0 "$dir" android_run pass
+if [[ "$(cat "$dir/args")" != "test integration_test -d emulator-5554" ]]; then
+  echo "FAIL:   ... but flutter got '$(cat "$dir/args")'"
+  failures=$((failures + 1))
+fi
+expect "android: a Dart Development Service failure is retried once" 0 "$dir" android_run "dds pass"
+because "retrying once"
+android_attempts 2
+expect "android: the same failure twice fails" 1 "$dir" android_run dds
+because "could not start the Dart Development Service twice"
+android_attempts 2
+expect "android: the expanded reporter's form is recognised" 0 "$dir" android_run "dds-expanded pass"
+android_attempts 2
+expect "android: a failing test fails without a retry" 1 "$dir" android_run "test pass"
+because "no retry"
+android_attempts 1
+expect "android: a service failure next to a failing test fails without a retry" 1 "$dir" android_run "dds-and-test pass"
+because "no retry"
+android_attempts 1
+expect "android: the same with the expanded reporter" 1 "$dir" android_run "test-expanded pass"
+android_attempts 1
+expect "android: a file that does not compile fails without a retry" 1 "$dir" android_run "compile pass"
+because "no retry"
+android_attempts 1
+expect "android: a retry that fails a test fails" 1 "$dir" android_run "dds test"
+because "no retry"
+android_attempts 2
+DDS_RETRY_DELAY=x expect "android: a non-integer retry delay is refused" 2 "$dir" "$android_test"
+because "DDS_RETRY_DELAY must be a non-negative integer"
+if compgen -G "$dir/android-integration.*" >/dev/null; then
+  echo "FAIL: android: the log file was left behind"
+  failures=$((failures + 1))
+fi
+
 # --- check-generated-sources.sh ------------------------------------------------
 
 generated_sources="$tool_dir/check-generated-sources.sh"
