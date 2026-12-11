@@ -100,6 +100,13 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
           path: '/journal',
           hasOverriddenOnExit: false,
           factory: $JournalRoute._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: 'log',
+              hasOverriddenOnExit: false,
+              factory: $LogIngestionRoute._fromState,
+            ),
+          ],
         ),
       ],
     ),
@@ -170,6 +177,27 @@ mixin $JournalRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/journal');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $LogIngestionRoute on GoRouteData {
+  static LogIngestionRoute _fromState(GoRouterState state) =>
+      const LogIngestionRoute();
+
+  @override
+  String get location => GoRouteData.$location('/journal/log');
 
   @override
   void go(BuildContext context) => context.go(location);
