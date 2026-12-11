@@ -20,3 +20,15 @@ The intensity curve model (`lib/features/substances/domain/curve/`) is code, not
 ## Dataset schemas: `assets/dataset/schema/`
 
 Copied untouched from `Zadrya/Data` (`schema/`, version 1.0.0), GPL-3.0-or-later like this repository. See [`assets/dataset/README.md`](assets/dataset/README.md).
+
+## Guides: `assets/guides/`
+
+| | |
+| --- | --- |
+| Files here | [`assets/guides/guides_en.json`](assets/guides/guides_en.json) and its Spanish translation [`assets/guides/guides_es.json`](assets/guides/guides_es.json) |
+| Sources | PsychonautWiki Journal v11.11 by Isaak Hanimann ([repository](https://github.com/isaakhanimann/psychonautwiki-journal-android), commit `73f013752cea2f05558c1ed091cdccd3dfcde62b`): `ui/tabs/safer/SaferUseScreen.kt`, `ReagentTestingScreen.kt`, `VolumetricDosingScreen.kt`, `SaferHallucinogensScreen.kt` and `data/substances/AdministrationRoute.kt`, GPL-3.0-or-later. PsychonautWiki articles [Responsible drug use](https://psychonautwiki.org/wiki/Responsible_drug_use), [Substance overdose](https://psychonautwiki.org/wiki/Substance_overdose) and [Recovery position](https://psychonautwiki.org/wiki/Recovery_position), read on 2026-12-11, CC BY-SA 4.0 |
+| Changes | Shortened, reorganized into six guides, some sections left out, and translated into Spanish by Zadrya contributors; the full list is in [`docs/adr/0028-guides.md`](docs/adr/0028-guides.md) |
+| License | GPL-3.0-or-later as a whole (CC BY-SA 4.0 material adapted under GPLv3, which Creative Commons lists as compatible), keeping the CC BY-SA 4.0 attribution |
+| Copyright | Isaak Hanimann, PsychonautWiki contributors, Zadrya contributors |
+
+Each guide lists its own sources and their licenses, and the app shows them at the end of the guide.

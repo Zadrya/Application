@@ -48,6 +48,9 @@ flutter:
     - assets/dataset/substances.json
     - assets/dataset/schema/substances.schema.json
     - assets/dataset/schema/manifest.schema.json
+    # The guides, one file per language (docs/adr/0028-guides.md).
+    - assets/guides/guides_en.json
+    - assets/guides/guides_es.json
   fonts:
     - family: Inter
       fonts:
