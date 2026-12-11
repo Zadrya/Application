@@ -258,6 +258,9 @@ void main() {
         }
         final result = build();
         expect(result.step, expected['step']);
+        if (expected.containsKey('gap')) {
+          expect(result.smallestGap?.inMinutes, expected['gap']);
+        }
         String two(int n) => n.toString().padLeft(2, '0');
         expect([
           for (final tick in result.ticks)
@@ -267,6 +270,7 @@ void main() {
               [
                 tick.at.toIso8601String().replaceFirst('.000', ''),
                 '${two(tick.local.hour)}:${two(tick.local.minute)}',
+                if (tick.repeated) 'repeated',
               ],
         ], expected['ticks']);
         for (final tick in result.ticks) {
