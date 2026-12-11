@@ -29,7 +29,7 @@ They are pure functions in `lib/features/journal/domain/`: assignment and sort t
   - µg, mg and g (the mass units of the dataset) are one group, summed after conversion and shown in the unit of the group's first ingestion with a known dose; as in ADR 0016, µg may be written with the micro sign (U+00B5) or the Greek mu (U+03BC), and each converted dose and the sum are rounded to 15 significant digits, so 0.1 g + 50 mg is exactly 0.15 g;
   - any other unit is its own group, matched exactly, and so is each custom unit (by `customUnitId`), since the conversion of a custom unit lives in another table: its total counts custom units and its unit is the custom unit's base unit, so a custom unit in mg never adds to plain mg;
   - unknown doses are counted (`unknownDoses`) and never added; a group with only unknown doses has a null total;
-  - a total that includes at least one estimate is flagged (`includesEstimate`); estimate deviations are not summed yet, the way the screen shows the uncertainty of a total is decided in Phase 4;
+  - a total that includes at least one estimate is flagged (`includesEstimate`); an unknown dose marked as an estimate adds nothing, so it is counted with the unknown doses and never flags the total; estimate deviations are not summed yet, the way the screen shows the uncertainty of a total is decided in Phase 4;
   - consumers and substances compare exactly as stored: the data layer normalizes a companion's name when it is entered, so "Alex" and "alex " are never two people by accident.
 
   The conversion and the rounding are those of ADR 0016: `convertDose`, `roundDose` and `MassUnit` in `lib/features/substances/domain/dose/mass_unit.dart`, so a total and a dose classification never disagree about a unit.
