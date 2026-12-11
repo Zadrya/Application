@@ -12,9 +12,10 @@ import 'package:zadrya/navigation/app_shell.dart';
 import '../../../../goldens.dart';
 import '../../../../pump_app.dart';
 
-/// The guide list and a guide (drug checking: headings, paragraphs, a
-/// bullet list, links and sources), each in English and Spanish, dark and
-/// light, at 100 % and 200 % text, on the bundled guides.
+/// The guide list and two guides (drug checking: headings, paragraphs, a
+/// bullet list, links and sources; emergency: numbered steps too), each in
+/// English and Spanish, dark and light, at 100 % and 200 % text, on the
+/// bundled guides.
 ///
 /// Each surface is tall enough for the whole screen: the test checks that
 /// nothing is left to scroll, so the image shows every block.
@@ -22,7 +23,8 @@ void main() {
   const screens = [
     // name, location, height at 100 %, height at 200 %
     ('guides', '/guides', 1100.0, 2800.0),
-    ('guide_drug_checking', '/guides/drug-checking', 2200.0, 6700.0),
+    ('guide_drug_checking', '/guides/drug-checking', 2250.0, 6700.0),
+    ('guide_emergency', '/guides/emergency', 3500.0, 11100.0),
   ];
 
   for (final (screen, location, height100, height200) in screens) {
