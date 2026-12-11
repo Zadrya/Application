@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+@Tags(['golden'])
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+import 'package:zadrya/navigation/app_shell.dart';
+
+import '../../../../goldens.dart';
+import '../../../../pump_app.dart';
+
+/// The three substance screens, each in English and Spanish, dark and
+/// light, at 100 % and 200 % text (docs/SPEC.md, Quality: substance pages
+/// in both languages, both themes and both text sizes), on the small
+/// dataset of `screen_dataset.dart`.
+///
+/// Each surface is tall enough for the whole screen: the test checks that
+/// nothing is left to scroll, so the image shows every section.
+void main() {
+  const screens = [
+    // name, location, height at 100 %, height at 200 %
+    ('catalog', '/substances', 800.0, 1050.0),
+    ('substance_mdma', '/substances/substance/MDMA', 2250.0, 4700.0),
+    ('checker', '/substances/checker?substance=MDMA', 1500.0, 3300.0),
+  ];
+
+  for (final (screen, location, height100, height200) in screens) {
+    for (final brightness in Brightness.values) {
+      for (final locale in AppLocalizations.supportedLocales) {
+        for (final scale in [1.0, 2.0]) {
+          final name =
+              '${screen}_${brightness.name}_${locale.languageCode}_'
+              '${scale == 1 ? '100' : '200'}';
+          testWidgets(name, (tester) async {
+            setGoldenSurface(
+              tester,
+              height: scale == 1 ? height100 : height200,
+            );
+            await pumpApp(
+              tester,
+              locale: locale,
+              brightness: brightness,
+              textScale: scale,
+            );
+            final router = GoRouter.of(
+              tester.element(find.byType(NavigationBar)),
+            );
+            if (screen == 'checker') {
+              // Two more substances, so the matrix has a dangerous pair, an
+              // uncertain pair and a pair without data.
+              router.go(location);
+              await tester.pumpAndSettle();
+              for (final query in ['Caffeine', 'Ayahuasca']) {
+                await tester.enterText(find.byType(TextField), query);
+                await tester.pumpAndSettle();
+                await tester.tap(find.widgetWithText(ListTile, query));
+                await tester.pumpAndSettle();
+              }
+            } else {
+              router.go(location);
+              await tester.pumpAndSettle();
+            }
+
+            expect(tester.takeException(), isNull);
+            for (final position
+                in tester
+                    .stateList<ScrollableState>(find.byType(Scrollable))
+                    .map((s) => s.position)
+                    .where((p) => p.axis == Axis.vertical)) {
+              expect(
+                position.maxScrollExtent,
+                0,
+                reason: 'the surface shows the whole screen',
+              );
+            }
+            // The shell, not the app: the debug banner sits above it.
+            await expectLater(
+              find.byType(AppShell),
+              matchesGoldenFile('$name.png'),
+            );
+          });
+        }
+      }
+    }
+  }
+}
