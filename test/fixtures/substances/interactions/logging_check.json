@@ -1,10 +1,12 @@
 {
-  "$comment": "Reference cases of checkLogging (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). 'dataset' is a synthetic dataset: 'Logged' is the substance being logged and lists Long as dangerous, Short as unsafe and NoDurations as uncertain; Quiet lists only an other target and nobody lists it. Each substance gives its oral route as in substances.json, or null for no route. Every ingestion gives 'substance', 'at' and optionally 'end' in minutes relative to the logging time (2026-12-02T12:00:00Z; negative is before it), and optionally 'route' (oral unless given), 'consumer' and 'planned'; a substance outside the dataset is a custom id (019ad2a0-0000-7000-8000-0000000000c2 or ...c3). 'options' may set 'consumer' (who is logging, null for me), 'allConsumers' and 'windowHours' (24 unless given). 'expect' lists the entries in order (highest level first, then the most recent ingestion first), each with the 'substance', its 'level', the indexes of its 'ingestions' in the window (latest first) and 'stillActive' (at least one is inside its interaction window by its curve), plus 'requiresConfirmation'. Worked by hand: Long's longest shape lasts 20 + 20 + 120 + 120 = 280 minutes, its longest total 300, so its effects end 300 minutes after the last moment taken and its afterglow 300 + 1200 = 1500 minutes (25 h) after it (docs/adr/0017-curve-model.md, When effects end); Short's effects end 40 minutes after it and it has no afterglow; NoDurations has a route without durations and Quiet has no route, so only the 24 h rule applies to them.",
+  "$comment": "Reference cases of LoggingCheck.run (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). 'dataset' is a synthetic dataset: 'Logged' is the substance being logged (unless a case names another in 'logged') and lists Long and Partial as dangerous, Short and OnsetLong as unsafe and NoDurations as uncertain; Quiet lists only an other target and nobody lists it. Each substance gives its oral route as in substances.json, or null for no route. Every ingestion gives 'substance', 'at' and optionally 'end' in minutes relative to the logging time (2026-12-02T12:00:00Z; negative is before it), and optionally 'route' (oral unless given), 'consumer' and 'planned'; a substance outside the dataset is a custom id (019ad2a0-0000-7000-8000-0000000000c2 or ...c3). 'options' may set 'consumer' (who is logging, null for me), 'allConsumers' and 'windowHours' (24 unless given). 'expect' lists the entries in order (highest level first, then the most recent ingestion first), each with the 'substance', its 'level', the indexes of its 'ingestions' in the window (latest first) and 'stillActive' (at least one is inside its interaction window by its curve), plus 'requiresConfirmation'. Worked by hand: Long's longest shape lasts 20 + 20 + 120 + 120 = 280 minutes, its longest total 300, so its effects end 300 minutes after the last moment taken and its afterglow 300 + 1200 = 1500 minutes (25 h) after it (docs/adr/0017-curve-model.md, When effects end); Short's effects end 40 minutes after it and it has no afterglow; NoDurations has a route without durations and Quiet has no route, so only the 24 h rule applies to them. Partial is shaped like Ibogaine's oral route (onset, peak and afterglow, no come-up, offset or total), which gives no curve: its longest active time is 180 + 2160 + 4320 = 6660 minutes. OnsetLong's onset (300) lasts longer than its total (100 to 200), which gives no curve either: max(300, 200) + 1200 = 1500 minutes. A backdated log reaches forward by the logged substance's own longest active time over its routes: Long's 1500 minutes, Logged's none.",
   "dataset": {
-    "Logged": {"dangerous": ["substance:Long"], "unsafe": ["substance:Short"], "uncertain": ["substance:NoDurations"], "oral": null},
+    "Logged": {"dangerous": ["substance:Long", "substance:Partial"], "unsafe": ["substance:OnsetLong", "substance:Short"], "uncertain": ["substance:NoDurations"], "oral": null},
     "Long": {"dangerous": ["substance:Logged"], "oral": {"onset": {"min": 10, "max": 20}, "comeup": {"min": 10, "max": 20}, "peak": {"min": 60, "max": 120}, "offset": {"min": 60, "max": 120}, "total": {"min": 180, "max": 300}, "afterglow": {"min": 600, "max": 1200}}},
     "Short": {"unsafe": ["substance:Logged"], "oral": {"onset": {"min": 5, "max": 5}, "comeup": {"min": 5, "max": 5}, "peak": {"min": 10, "max": 10}, "offset": {"min": 10, "max": 10}, "total": {"min": 30, "max": 40}}},
     "NoDurations": {"uncertain": ["substance:Logged"], "oral": {}},
+    "Partial": {"dangerous": ["substance:Logged"], "oral": {"onset": {"min": 30, "max": 180}, "peak": {"min": 1080, "max": 2160}, "afterglow": {"min": 1440, "max": 4320}}},
+    "OnsetLong": {"unsafe": ["substance:Logged"], "oral": {"onset": {"min": 300, "max": 300}, "total": {"min": 100, "max": 200}, "afterglow": {"min": 1200, "max": 1200}}},
     "Quiet": {"uncertain": ["other:Grapefruit"]}
   },
   "cases": [
@@ -19,6 +21,37 @@
       "ingestions": [{"substance": "Long", "at": -1530}],
       "expect": {"entries": [], "requiresConfirmation": false},
       "source": "docs/SPEC.md, Confirmed defaults: interaction check window = active effects or the last 24 h; Long's afterglow ended 30 minutes before"
+    },
+    {
+      "name": "an afterglow ending exactly at the logging time is over",
+      "ingestions": [{"substance": "Long", "at": -1500}],
+      "expect": {"entries": [], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md: the interaction window ends at afterglowEndAt, exclusive"
+    },
+    {
+      "name": "an afterglow is measured from the end of a time range",
+      "ingestions": [{"substance": "Long", "at": -1700, "end": -1490}],
+      "expect": {"entries": [{"substance": "Long", "level": "dangerous", "ingestions": [0], "stillActive": true}], "requiresConfirmation": true},
+      "source": "docs/adr/0017-curve-model.md, When effects end: measured from the end of a time range; the afterglow ends 10 minutes after the logging time, while from the start it would have ended 200 minutes before"
+    },
+    {
+      "name": "a route with only some phases still keeps a long afterglow in the window",
+      "ingestions": [{"substance": "Partial", "at": -1800}],
+      "expect": {"entries": [{"substance": "Partial", "level": "dangerous", "ingestions": [0], "stillActive": true}], "requiresConfirmation": true},
+      "source": "docs/adr/0019-interaction-engine.md: without a curve, the active end is the larger of the summed known phases and the total, plus the afterglow; Ibogaine taken 30 h ago is still active"
+    },
+    {
+      "name": "an onset as long as the total still gives an active end",
+      "ingestions": [{"substance": "OnsetLong", "at": -1490}, {"substance": "OnsetLong", "at": -1510}],
+      "expect": {"entries": [{"substance": "OnsetLong", "level": "unsafe", "ingestions": [0], "stillActive": true}], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md: without a curve, the active end is the larger of the summed known phases and the total, plus the afterglow (1500 minutes)"
+    },
+    {
+      "name": "a backdated log reaches forward by the logged substance's own active time",
+      "logged": "Long",
+      "ingestions": [{"substance": "Logged", "at": 1470}, {"substance": "Logged", "at": 1510}],
+      "expect": {"entries": [{"substance": "Logged", "level": "dangerous", "ingestions": [0], "stillActive": false}], "requiresConfirmation": true},
+      "source": "docs/adr/0019-interaction-engine.md: an ingestion that starts after the logging time and before the longest end of the logged substance's effects and after effects is in the window"
     },
     {
       "name": "an ingestion within 24 h counts after its effects end",
@@ -57,14 +90,15 @@
       "source": "docs/adr/0019-interaction-engine.md: the 24 h rule counts from the last moment taken, so the window errs long"
     },
     {
-      "name": "planned ingestions, the logged substance itself and other consumers are left out",
+      "name": "planned ingestions, the logged substance itself (under any spelling) and other consumers are left out",
       "ingestions": [
         {"substance": "Long", "at": -10, "planned": true},
         {"substance": "Logged", "at": -10},
+        {"substance": " logged", "at": -10},
         {"substance": "Long", "at": -10, "consumer": "Alex"}
       ],
       "expect": {"entries": [], "requiresConfirmation": false},
-      "source": "docs/adr/0017-curve-model.md: the interaction window reads the real ingestions only; Zadrya/Data docs/adr/0005-relations.md: a redose is not a combination; docs/adr/0019-interaction-engine.md: the same consumer by default"
+      "source": "docs/adr/0017-curve-model.md: the interaction window reads the real ingestions only; Zadrya/Data docs/adr/0005-relations.md: a redose is not a combination, and docs/adr/0019-interaction-engine.md resolves a name to the catalog substance ignoring case and spaces; docs/adr/0019-interaction-engine.md: the same consumer by default"
     },
     {
       "name": "a companion's check reads the companion's ingestions",

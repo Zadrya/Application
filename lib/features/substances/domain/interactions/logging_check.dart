@@ -2,8 +2,7 @@
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
-import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
-import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
+import 'package:zadrya/features/substances/domain/interactions/active_window.dart';
 import 'package:zadrya/features/substances/domain/interactions/interaction_index.dart';
 
 /// The default reach of the interaction window around the logging time
@@ -42,11 +41,16 @@ final class LoggingCheck {
   ///
   /// Only real ingestions of other substances by the same consumer
   /// ([consumerName], null for the user; every consumer when [allConsumers])
-  /// count. One is in the window when it was taken (from its start to its
-  /// end, for a time range) within [window] before or after [at], bounds
-  /// included, or when [at] falls after its start and before the end of its
-  /// interaction window by the curve model (`afterglowEndAt`). Without
-  /// duration data for its route, only the first rule applies.
+  /// count. One is in the window when:
+  /// - it was taken (from its start to its end, for a time range) within
+  ///   [window] before or after [at], bounds included;
+  /// - [at] falls after its start and before the end of its effects and
+  ///   after effects ([activeEndOf]); or
+  /// - it starts after [at] and before the longest the logged substance's
+  ///   effects and after effects can last, by any of its routes (a backdated
+  ///   entry).
+  ///
+  /// Without duration data, only the first rule applies.
   factory run({
     required InteractionIndex index,
     required String substanceRef,
@@ -56,9 +60,19 @@ final class LoggingCheck {
     bool allConsumers = false,
     Duration window = defaultInteractionWindow,
   }) {
+    final logged = index.substance(substanceRef);
+    double? loggedMinutes;
+    for (final roa in logged?.roas ?? const <Never>[]) {
+      final minutes = longestActiveMinutes(roa.duration);
+      if (minutes != null && minutes > (loggedMinutes ?? -1)) {
+        loggedMinutes = minutes;
+      }
+    }
+    final loggedEnd = loggedMinutes == null
+        ? null
+        : at.add(Duration(milliseconds: (loggedMinutes * 60000).ceil()));
     final inWindow = <String, List<Ingestion>>{};
     final active = <String>{};
-    final logged = index.substance(substanceRef);
     for (final ingestion in ingestions) {
       final other = index.substance(ingestion.substanceRef);
       if (ingestion.isPlanned ||
@@ -71,10 +85,12 @@ final class LoggingCheck {
       final last = ingestion.endAt ?? start;
       final recent =
           !start.isAfter(at.add(window)) && !last.isBefore(at.subtract(window));
-      final activeEnd = _activeEnd(index, ingestion);
+      final activeEnd = activeEndOf(ingestion, other?.roas ?? const []);
       final isActive =
           !start.isAfter(at) && activeEnd != null && at.isBefore(activeEnd);
-      if (recent || isActive) {
+      final follows =
+          start.isAfter(at) && loggedEnd != null && start.isBefore(loggedEnd);
+      if (recent || isActive || follows) {
         inWindow.putIfAbsent(ingestion.substanceRef, () => []).add(ingestion);
         if (isActive) active.add(ingestion.substanceRef);
       }
@@ -98,15 +114,6 @@ final class LoggingCheck {
   /// Whether the warning screen requires explicit confirmation (dangerous).
   bool get requiresConfirmation =>
       entries.any((e) => e.interaction.level.requiresConfirmation);
-
-  static DateTime? _activeEnd(InteractionIndex index, Ingestion ingestion) {
-    final route = ingestion.route;
-    if (route is! DatasetRoute) return null;
-    final roas = index.substance(ingestion.substanceRef)?.roas ?? const [];
-    final roa = roas.where((r) => r.route == route.route).firstOrNull;
-    final timeline = SubstanceTimeline.build(ingestions: [ingestion], roa: roa);
-    return timeline is IntensityCurve ? timeline.afterglowEndAt : null;
-  }
 
   static int _latestFirst(Ingestion a, Ingestion b) {
     final byTime = (b.endAt ?? b.startAt).compareTo(a.endAt ?? a.startAt);
