@@ -544,6 +544,344 @@
   "@logBack": {
     "description": "Button that returns to the form without saving."
   },
+  "timelineModeClock": "Clock",
+  "@timelineModeClock": {
+    "description": "Segment of the timeline's time mode switch: labels show the wall-clock time."
+  },
+  "timelineModeRelative": "Relative",
+  "@timelineModeRelative": {
+    "description": "Segment of the timeline's time mode switch: labels show the time since the first ingestion."
+  },
+  "timelineNow": "Now",
+  "@timelineNow": {
+    "description": "Label of the line that marks the current time on the timeline."
+  },
+  "timelineEmpty": "Nothing to show on the timeline yet.",
+  "@timelineEmpty": {
+    "description": "Shown instead of the timeline when there is no ingestion and no note."
+  },
+  "timelineDragHint": "Drag along the timeline to read the curves at a moment.",
+  "@timelineDragHint": {
+    "description": "Shown above the timeline before the user drags it."
+  },
+  "timelineAdjustHint": "Use the adjust actions to move the reading in 15-minute steps.",
+  "@timelineAdjustHint": {
+    "description": "Screen reader hint of the timeline: the increase and decrease actions move the reading."
+  },
+  "timelineReadoutAt": "Reading at {time}",
+  "@timelineReadoutAt": {
+    "description": "Heading of the drag readout; time is a clock time or a time since the first ingestion.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSeriesName": "{number}. {substance}, {route}",
+  "@timelineSeriesName": {
+    "description": "A curve's name: its number on the timeline, the substance and the route.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "substance": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineReadingValue": "{percent} of peak (shading {low} to {high})",
+  "@timelineReadingValue": {
+    "description": "The curve at the dragged moment, as a percentage of its peak, with the edges of the uncertainty shading.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "timelinePercent": "{value} %",
+  "@timelinePercent": {
+    "description": "A percentage.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineDoseAmount": "{amount} {units}",
+  "@timelineDoseAmount": {
+    "description": "A dose and its unit.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEquivalentDose": "Equivalent dose: {dose}",
+  "@timelineEquivalentDose": {
+    "description": "The dose that, taken at once, would be at this point of its curve now.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEquivalentDoseUnknown": "Equivalent dose: unknown",
+  "@timelineEquivalentDoseUnknown": {
+    "description": "When a dose is unknown or its unit does not convert."
+  },
+  "timelineWithPlanned": "With the planned redose: {value}",
+  "@timelineWithPlanned": {
+    "description": "The reading of the curve that includes the planned ingestions.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineNotTakenYet": "Planned only: nothing taken yet.",
+  "@timelineNotTakenYet": {
+    "description": "Readout of a curve whose ingestions are all planned."
+  },
+  "timelineBeyondCurve": "Some effects are not drawn here and can last until {time}.",
+  "@timelineBeyondCurve": {
+    "description": "Readout when an ingestion's drawn curve has ended but its effects can still last.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineNoCurve": "{reason, select, noRouteData{No duration data for this substance and route.} noDurationData{The dataset has no durations for this route.} other{The durations for this route are incomplete.}} Only the ingestion times are marked; this does not mean the effects are short or over.",
+  "@timelineNoCurve": {
+    "description": "Why a substance has no curve on the timeline.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineApproximate": "Approximate curve (dotted): drawn from the total duration only.",
+  "@timelineApproximate": {
+    "description": "Legend of a curve drawn from the total duration."
+  },
+  "timelinePlannedLegend": "Planned redose: dashed curve and hollow marker.",
+  "@timelinePlannedLegend": {
+    "description": "Legend of a curve with planned ingestions."
+  },
+  "timelineShadingLegend": "The shaded band spans the shortest to the longest durations. Markers on the baseline show each ingestion; a bar shows a time range.",
+  "@timelineShadingLegend": {
+    "description": "General legend of the timeline."
+  },
+  "timelineNote": "Note, {time}: {text}",
+  "@timelineNote": {
+    "description": "A timed note on the timeline.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSummarySpan": "Timeline from {start} to {end}.",
+  "@timelineSummarySpan": {
+    "description": "Start of the screen reader summary of the timeline.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineTimeSpan": "{from} to {to}",
+  "@timelineTimeSpan": {
+    "description": "A span of time, such as the peak of a curve.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSummaryCurve": "{name}: peak {peak}; effects can last until {end}.",
+  "@timelineSummaryCurve": {
+    "description": "Screen reader summary of one curve.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "peak": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSummaryApproximate": "The curve of {name} is approximate.",
+  "@timelineSummaryApproximate": {
+    "description": "Screen reader summary: the curve is drawn from the total duration only.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSummaryPlanned": "{name}: planned for {time}.",
+  "@timelineSummaryPlanned": {
+    "description": "Screen reader summary of a planned ingestion.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSummaryMissing": "{name}: no curve; ingestions at {times}.",
+  "@timelineSummaryMissing": {
+    "description": "Screen reader summary of a substance without a curve.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSummaryNow": "Now: {time}.",
+  "@timelineSummaryNow": {
+    "description": "Screen reader summary: where now is on the timeline.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSummaryNowOutside": "Now is outside this timeline.",
+  "@timelineSummaryNowOutside": {
+    "description": "Screen reader summary when now is not on the timeline."
+  },
+  "timelineDateTime": "{date}, {time}",
+  "@timelineDateTime": {
+    "description": "A clock time with its date, when the timeline spans several days.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineAfterStart": "+{duration}",
+  "@timelineAfterStart": {
+    "description": "Relative time after the first ingestion.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineBeforeStart": "−{duration}",
+  "@timelineBeforeStart": {
+    "description": "Relative time before the first ingestion (a minus sign).",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineHours": "{hours} h",
+  "@timelineHours": {
+    "description": "A whole number of hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineMinutes": "{minutes} min",
+  "@timelineMinutes": {
+    "description": "A number of minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineHoursMinutes": "{hours} h {minutes} min",
+  "@timelineHoursMinutes": {
+    "description": "Hours and minutes.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timelinePercentBelowOne": "<1 %",
+  "@timelinePercentBelowOne": {
+    "description": "A percentage above zero that rounds to zero."
+  },
+  "timelineUtcOffset": "UTC{offset}",
+  "@timelineUtcOffset": {
+    "description": "A zone's offset from UTC, such as UTC+2 or UTC-3:30.",
+    "placeholders": {
+      "offset": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineTimeWithOffset": "{time} ({offset})",
+  "@timelineTimeWithOffset": {
+    "description": "A clock time in the hour a daylight saving change repeats, with its UTC offset.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "offset": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineUndrawnLegend": "Dotted line on the baseline: effects can last until its end, past the drawn curve.",
+  "@timelineUndrawnLegend": {
+    "description": "Legend of the marks for effects that can last past a drawn curve."
+  },
+  "timelineSummaryUndrawn": "{name}: effects can last past the drawn curve, until {end}.",
+  "@timelineSummaryUndrawn": {
+    "description": "Screen reader summary of effects that can last after a curve is no longer drawn.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
   "substancesTab": "Substances",
   "@substancesTab": {
     "description": "Name of the Substances tab and title of its screen."
