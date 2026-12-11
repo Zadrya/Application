@@ -244,6 +244,102 @@
       },
       "expect": { "error": "guide \"a\", source 1: \"license\" is blank" },
       "source": "docs/adr/0028-guides.md: every guide names its sources and their licenses"
+    },
+    {
+      "name": "a link without a host",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https:///x" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"https:///x\" is not an https address" },
+      "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
+    },
+    {
+      "name": "a link whose host is a dot",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://." }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"https://.\" is not an https address" },
+      "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
+    },
+    {
+      "name": "a link whose host starts with a hyphen",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://-example.org/" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"https://-example.org/\" is not an https address" },
+      "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
+    },
+    {
+      "name": "a link whose host has no dot",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://localhost/" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"https://localhost/\" is not an https address" },
+      "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
+    },
+    {
+      "name": "a link with a space in the address",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://example.org/a b" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"https://example.org/a b\" is not an https address" },
+      "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
+    },
+    {
+      "name": "a source with an invalid host",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://exa_mple.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", source 1: \"https://exa_mple.org/s\" is not an https address" },
+      "source": "docs/adr/0028-guides.md: links are https addresses with a valid host name, no user information and the default port"
+    },
+    {
+      "name": "a title with a leading space",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": " T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\": \"title\" has leading or trailing spaces" },
+      "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
+    },
+    {
+      "name": "a paragraph with a trailing newline",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P.\n" }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"paragraph\" has leading or trailing spaces" },
+      "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
+    },
+    {
+      "name": "a paragraph with a control character",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P.\u0007 Q." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"paragraph\" has a control character" },
+      "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
+    },
+    {
+      "name": "a bullet with a right-to-left override",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "bullets": ["One.", "Two \u202e.owT"]}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"bullets\" item 2 has a bidirectional control character" },
+      "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
+    },
+    {
+      "name": "a step with an isolate character",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "steps": ["\u2066One.\u2069 x"]}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"steps\" item 1 has a bidirectional control character" },
+      "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
+    },
+    {
+      "name": "a bullet with a leading space",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "bullets": [" One."]}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"bullets\" item 1 has leading or trailing spaces" },
+      "source": "docs/adr/0028-guides.md: text never starts or ends with spaces and has no control or bidirectional control characters, which could hide or reorder what the reader sees"
+    },
+    {
+      "name": "a source under a license outside the allowed set",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "MIT" }]}]},
+      "expect": { "error": "guide \"a\", source 1: \"license\" \"MIT\" is not an allowed license" },
+      "source": "docs/adr/0028-guides.md: a source is under GPL-3.0-or-later or CC-BY-SA-4.0, the licenses of the adapted sources; the reader links each to its text"
+    },
+    {
+      "name": "a link that is not an object",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": "https://example.org/" }], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1: \"link\" is not a JSON object" },
+      "source": "docs/adr/0028-guides.md: a link has a label and an address"
+    },
+    {
+      "name": "a link with an unknown key",
+      "input": { "language": "en", "guides": [{ "id": "a", "title": "T", "summary": "S.", "blocks": [{ "link": { "label": "L", "url": "https://example.org/", "title": "x" }}], "sources": [{ "name": "S", "url": "https://example.org/s", "license": "CC-BY-SA-4.0" }]}]},
+      "expect": { "error": "guide \"a\", block 1, the link has an unknown key \"title\"" },
+      "source": "docs/adr/0028-guides.md: unknown keys are refused, so a typo never hides content"
+    },
+    {
+      "name": "a catalog without the guides key",
+      "input": { "language": "en" },
+      "expect": { "error": "\"guides\" is missing or not an array" },
+      "source": "docs/adr/0028-guides.md: a catalog is a language and its guides"
     }
   ],
   "structure": [

@@ -132,6 +132,11 @@ void main() {
       );
       expect(a, b);
       expect(a.hashCode, b.hashCode);
+      expect(
+        a.licenseUrl,
+        Uri.parse('https://creativecommons.org/licenses/by-sa/4.0/'),
+      );
+      expect(guideLicenses.keys, ['GPL-3.0-or-later', 'CC-BY-SA-4.0']);
     });
   });
 
