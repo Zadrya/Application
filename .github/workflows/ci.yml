@@ -19,6 +19,18 @@ concurrency:
 # per OS and architecture: a cache entry is about 2 GB, and one per job would
 # push the repository past the 10 GB cache limit. Jobs download the engine
 # artifacts the shared entry lacks.
+#
+# The Android jobs share one Gradle cache (dependencies and wrapper). Its key
+# hashes everything that decides what Gradle downloads: the Gradle files, and
+# also pubspec.lock (plugins bring their own Android dependencies, such as
+# Tink) and the Flutter version (the engine artifacts io.flutter:*:1.0.0-<engine
+# hash>). setup-java's own cache keyed only the Gradle files and was never
+# saved again after an exact hit, so it went stale and every new dependency
+# came from Maven Central, which answered 429 on 2026-12-11. The cache is
+# saved only by android-build on a push to main, after a passing build, when
+# the key is new: pull requests restore the newest entry from main and never
+# write one, so they cannot poison it and do not fill the 10 GB quota.
+# integration-android only restores (its debug build needs a subset).
 env:
   FLUTTER: flutter
   DART: dart
@@ -86,7 +98,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
+      - name: Restore the Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: >-
+            gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle*',
+            'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties',
+            'pubspec.lock', '.fvmrc', 'tool/flutter-sdk.lock') }}
+          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
       - name: Cache the Flutter SDK
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -102,6 +125,17 @@ jobs:
         run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
       - name: Build the debug APK and check its permissions, orientation and backup exclusion
         run: make permissions orientation backup
+      - name: Stop the Gradle daemon before saving its cache
+        if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true'
+        run: android/gradlew -p android --stop
+      - name: Save the Gradle cache (main only)
+        if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
   ios-build:
     name: ios-build
@@ -145,7 +179,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
+      - name: Restore the Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: >-
+            gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle*',
+            'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties',
+            'pubspec.lock', '.fvmrc', 'tool/flutter-sdk.lock') }}
+          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
       - name: Cache the Flutter SDK
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
