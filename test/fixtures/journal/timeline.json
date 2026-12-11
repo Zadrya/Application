@@ -218,6 +218,8 @@
       "expect": { "from": 180, "to": 180, "height": 1.6666666666666667 },
       "source": "Worked: at 180 the first curve is (240 - 180) / 90 = 2/3 and the second at its peak; before, the sum rises, after, it falls"
     },
+    {"name": "a third of the dose on the way down, 76.2218 mg: one plateau to 180", "ingestions": [{"at": 0, "dose": 76.2218}, {"at": 120, "dose": 25.40726666666667}], "expect": {"from": 60, "to": 180}, "source": "Worked: the first curve falls by h/90 a minute from 150 while the light second dose rises by (h/3)/30 = h/90 a minute from 150 to 180, so the sum stays at h from 60 to 180; with 76.2218 mg the sums differ from h in the last bits, which a 15-digit rounding split (docs/adr/0031-timeline-painter.md, Summary: a relative tolerance of 1e-12)"},
+    {"name": "a third of the dose on the way down, 78.0439 mg: one plateau to 180", "ingestions": [{"at": 0, "dose": 78.0439}, {"at": 120, "dose": 26.014633333333332}], "expect": {"from": 60, "to": 180}, "source": "Worked: the first curve falls by h/90 a minute from 150 while the light second dose rises by (h/3)/30 = h/90 a minute from 150 to 180, so the sum stays at h from 60 to 180; with 78.0439 mg the sums differ from h in the last bits, which a 15-digit rounding split (docs/adr/0031-timeline-painter.md, Summary: a relative tolerance of 1e-12)"},
     {
       "name": "an approximate curve: a point",
       "roas": { "A": "totalOnly" },

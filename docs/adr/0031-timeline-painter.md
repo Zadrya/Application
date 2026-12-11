@@ -55,6 +55,7 @@ The top of the plot is the highest upper shading edge of every curve, planned on
 
 ### Accessibility
 
+- A curve's peak time is its first plateau: every point within 1e-12 of the peak, relative to it, so that a sum one binary rounding away from the peak is not cut off (a third of the dose taken on the way down keeps the sum flat until the second dose peaks).
 - The plot is one semantics node: its label summarizes the timeline (span, each series with its peak time, when its effects can last until, planned ingestions, the reason for a missing curve, now, and the timed notes), and its value is the current reading. Screen reader users move the reading with the increase and decrease actions, in 15-minute steps, instead of dragging; at the end of a drag the reading is announced.
 
 ## Consequences
