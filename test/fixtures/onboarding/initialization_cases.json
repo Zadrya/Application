@@ -86,7 +86,7 @@
     },
     {
       "name": "an unfinished database that cannot be deleted can be retried, and gets no key",
-      "source": "docs/adr/0015-onboarding-recovery.md: a discard, part way | marker, part of the database, or marker only | discards the rest, or fresh install; docs/adr/0013-first-launch.md: `StorageFailed` | file system or unexpected errors",
+      "source": "docs/adr/0015-onboarding-recovery.md: the database is discarded and the start continues as a fresh install (a new key, the marker, a new database); docs/adr/0013-first-launch.md: `StorageFailed` | file system or unexpected errors",
       "given": { "key": false, "database": true, "onboardingDone": false, "onboardingPending": true, "fail": { "discardUnfinishedDatabase": "storageFailed" } },
       "expect": {
         "steps": ["key"],
