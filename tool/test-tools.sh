@@ -888,6 +888,69 @@ else
   echo "ok: ios: the watchdog leaves no process behind ($(wc -l <"$dir/pids" | tr -d ' ') stub processes ended)"
 fi
 
+# --- gradle-retry.sh ---------------------------------------------------------
+#
+# A stub build prints, on each attempt, the next line of $PLAN: "ok" passes,
+# anything else is the error Gradle printed (the attempt then fails with
+# status 7). The attempts are counted in $STATE.
+
+gradle_retry="$tool_dir/gradle-retry.sh"
+dir="$(fresh gradle)"
+cat >"$dir/build" <<'STUB'
+#!/usr/bin/env bash
+n=$(($(cat "$STATE" 2>/dev/null || echo 0) + 1))
+echo "$n" >"$STATE"
+line="$(sed -n "${n}p" "$PLAN")"
+[[ -z "$line" ]] && line="$(tail -n 1 "$PLAN")"
+[[ "$line" == ok ]] && { echo "BUILD SUCCESSFUL"; exit 0; }
+printf '%b\n' "FAILURE: Build failed with an exception.\n$line\nBUILD FAILED in 8s"
+exit 7
+STUB
+chmod +x "$dir/build"
+too_many="> Could not GET 'https://repo.maven.apache.org/maven2/com/google/crypto/tink/tink-android/1.23.0/tink-android-1.23.0.pom'.\n   > Received status code 429 from server: Too Many Requests"
+unavailable="> Could not get resource 'https://dl.google.com/dl/android/maven2/x.pom'.\n   > Received status code 503 from server: Service Unavailable"
+reset="> Could not resolve io.flutter:arm64_v8a_debug:1.0.0-abc.\n   > Connection reset"
+missing="> Could not resolve all files for configuration ':app:debugRuntimeClasspath'.\n   > Could not find com.example:gone:1.0.\n     Searched in the following locations: https://repo.maven.apache.org/maven2/com/example/gone/1.0/gone-1.0.pom"
+compile="e: file:///android/app/src/main/kotlin/MainActivity.kt:3:1 Unresolved reference 'Foo'.\n> Task :app:compileDebugKotlin FAILED"
+# gradle_retry_run <plan lines...>: run the stub through the script
+gradle_retry_run() {
+  printf '%s\n' "$@" >"$dir/plan"
+  rm -f "$dir/state"
+  PLAN="$dir/plan" STATE="$dir/state" GRADLE_RETRY_DELAYS="${delays-0 0}" RUNNER_TEMP="$dir" \
+    "$gradle_retry" "$dir/build"
+}
+gradle_attempts() { # <expected>
+  if [[ "$(cat "$dir/state")" != "$1" ]]; then
+    echo "FAIL:   ... but it ran $(cat "$dir/state") attempt(s), expected $1"
+    failures=$((failures + 1))
+  fi
+}
+
+expect "gradle-retry: a passing build passes once" 0 "$dir" gradle_retry_run ok
+gradle_attempts 1
+expect "gradle-retry: a 429 from Maven Central is retried" 0 "$dir" gradle_retry_run "$too_many" ok
+because "A Maven repository refused or dropped a download (attempt 1, status 7)"
+gradle_attempts 2
+expect "gradle-retry: a 503 and a reset connection are retried" 0 "$dir" gradle_retry_run "$unavailable" "$reset" ok
+gradle_attempts 3
+expect "gradle-retry: a download that keeps failing stops after the last delay with the build's status" 7 "$dir" gradle_retry_run "$too_many"
+because "could not download its dependencies in 3 attempts"
+gradle_attempts 3
+expect "gradle-retry: a missing dependency fails at once" 7 "$dir" gradle_retry_run "$missing" ok
+gradle_attempts 1
+expect "gradle-retry: a compile error fails at once" 7 "$dir" gradle_retry_run "$compile" ok
+because "Unresolved reference 'Foo'"
+gradle_attempts 1
+delays="" expect "gradle-retry: no delays means a single attempt" 7 "$dir" gradle_retry_run "$too_many" ok
+gradle_attempts 1
+delays="1 x" expect "gradle-retry: a non-integer delay is refused" 2 "$dir" gradle_retry_run ok
+because "GRADLE_RETRY_DELAYS must be non-negative integers"
+expect "gradle-retry: a missing command is refused" 2 "$dir" "$gradle_retry"
+if compgen -G "$dir/gradle-retry.*" >/dev/null; then
+  echo "FAIL: gradle-retry: the log file was left behind"
+  failures=$((failures + 1))
+fi
+
 # --- check-generated-sources.sh ------------------------------------------------
 
 generated_sources="$tool_dir/check-generated-sources.sh"

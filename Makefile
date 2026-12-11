@@ -124,7 +124,7 @@ coverage: test-flutter ## Gate the coverage of the domain and data layers
 	tool/check-coverage.sh coverage/lcov.info $(DOMAIN_COVERAGE_MIN) $(COVERAGE_MIN)
 
 permissions: build-android-debug ## Check the merged manifests and Info.plist against tool/permissions.allowed
-	cd android && ./gradlew --quiet :app:processReleaseMainManifest
+	cd android && ../tool/gradle-retry.sh ./gradlew --quiet :app:processReleaseMainManifest
 	tool/check-permissions.sh \
 		$(MERGED_MANIFESTS)/debug/processDebugMainManifest/AndroidManifest.xml \
 		$(MERGED_MANIFESTS)/release/processReleaseMainManifest/AndroidManifest.xml \
@@ -149,8 +149,8 @@ integration-test-ios: ## Run the integration tests on an iOS simulator with a wa
 test-ios-native: ## Run the XCTest suite in ios/RunnerTests on an iOS simulator, after build-ios-simulator (macOS with Xcode, CI)
 	tool/ios-native-test.sh
 
-build-android-debug: ## Build the Android debug APK
-	$(FLUTTER) build apk --debug
+build-android-debug: ## Build the Android debug APK (retrying only when a Maven repository refuses a download: tool/gradle-retry.sh)
+	tool/gradle-retry.sh $(FLUTTER) build apk --debug
 
 build-ios-simulator: ## Build the iOS app for the simulator, unsigned (macOS with Xcode)
 	$(FLUTTER) build ios --simulator --no-codesign
