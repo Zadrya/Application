@@ -173,25 +173,31 @@ final class CalendarMonthGridFamily extends $Family
 }
 
 /// Today's date in the device's zone, as midnight UTC of that date (the
-/// form of `CalendarDay.date`). Until the zone is read, or when the time
-/// zone database does not know it, the system's local time gives the date,
-/// so the calendar never waits on the platform channel.
+/// form of `CalendarDay.date`). Until the zone is read, when the channel
+/// could only give its UTC fallback (`DeviceZone.isFallback`), or when the
+/// time zone database does not know the zone, the system's local time gives
+/// the date: the fallback is not the device's zone, and the calendar never
+/// waits on the platform channel.
 
 @ProviderFor(calendarToday)
 final calendarTodayProvider = CalendarTodayProvider._();
 
 /// Today's date in the device's zone, as midnight UTC of that date (the
-/// form of `CalendarDay.date`). Until the zone is read, or when the time
-/// zone database does not know it, the system's local time gives the date,
-/// so the calendar never waits on the platform channel.
+/// form of `CalendarDay.date`). Until the zone is read, when the channel
+/// could only give its UTC fallback (`DeviceZone.isFallback`), or when the
+/// time zone database does not know the zone, the system's local time gives
+/// the date: the fallback is not the device's zone, and the calendar never
+/// waits on the platform channel.
 
 final class CalendarTodayProvider
     extends $FunctionalProvider<DateTime, DateTime, DateTime>
     with $Provider<DateTime> {
   /// Today's date in the device's zone, as midnight UTC of that date (the
-  /// form of `CalendarDay.date`). Until the zone is read, or when the time
-  /// zone database does not know it, the system's local time gives the date,
-  /// so the calendar never waits on the platform channel.
+  /// form of `CalendarDay.date`). Until the zone is read, when the channel
+  /// could only give its UTC fallback (`DeviceZone.isFallback`), or when the
+  /// time zone database does not know the zone, the system's local time gives
+  /// the date: the fallback is not the device's zone, and the calendar never
+  /// waits on the platform channel.
   CalendarTodayProvider._()
     : super(
         from: null,
@@ -225,7 +231,7 @@ final class CalendarTodayProvider
   }
 }
 
-String _$calendarTodayHash() => r'b8207f700dd647cdf707a84b1b4e13496dfff430';
+String _$calendarTodayHash() => r'edcd0efdaa18fe5e542c891d73c69b108b4a9a99';
 
 /// The experiences by id, for the day sheet's titles.
 
