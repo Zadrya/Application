@@ -273,6 +273,36 @@ void main() {
       expect(logged.ingestion.customUnitId, unit.id);
     });
 
+    test('a custom unit of another substance is refused', () async {
+      final units = CustomSubstanceRepository(db, clock: clock);
+      final tab = await units.createUnit(
+        substanceRef: 'LSD',
+        name: 'tab',
+        unit: 'tab',
+      );
+      final pill = await units.createUnit(
+        substanceRef: 'MDMA',
+        name: 'pill',
+        unit: 'pill',
+      );
+      await expectLater(
+        repository.log(draft(customUnitId: tab.id)),
+        throwsA(
+          isA<CustomUnitOfAnotherSubstance>().having(
+            (e) => e.unitId,
+            'unitId',
+            tab.id,
+          ),
+        ),
+      );
+      await expectLater(
+        repository.log(draft(substanceRef: 'LSD', customUnitId: pill.id)),
+        throwsA(isA<CustomUnitOfAnotherSubstance>()),
+      );
+      expect(await countRows(db, 'ingestion'), 0);
+      expect(await countRows(db, 'experience'), 0);
+    });
+
     test('stores the substance color with the ingestion', () async {
       await repository.log(draft(), colorArgb: 0xFF00AA00);
       expect(await repository.watchSubstanceColors().first, {
@@ -371,6 +401,36 @@ void main() {
         repository.edit(logged.ingestion),
         throwsA(isA<RecordNotFound>()),
       );
+    });
+
+    test('a custom unit of another substance is refused', () async {
+      final units = CustomSubstanceRepository(db, clock: clock);
+      final pill = await units.createUnit(
+        substanceRef: 'MDMA',
+        name: 'pill',
+        unit: 'pill',
+      );
+      final logged = await repository.log(draft(customUnitId: pill.id));
+      final source = logged.ingestion;
+      Ingestion asSubstance(String substanceRef) => Ingestion(
+        id: source.id,
+        experienceId: source.experienceId,
+        substanceRef: substanceRef,
+        route: source.route,
+        units: source.units,
+        startAt: source.startAt,
+        zoneId: source.zoneId,
+        dose: source.dose,
+        customUnitId: pill.id,
+      );
+      await expectLater(
+        repository.edit(asSubstance('LSD')),
+        throwsA(isA<CustomUnitOfAnotherSubstance>()),
+      );
+      expect(await stored(), [source]);
+      final change =
+          await repository.edit(asSubstance('MDMA')) as IngestionChangeApplied;
+      expect(change.ingestion!.customUnitId, pill.id);
     });
 
     test('a row now stored in another experience is refused', () async {

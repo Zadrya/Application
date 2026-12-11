@@ -141,13 +141,31 @@ final class CustomSubstanceRepository {
   });
 
   /// Stores the new values of [unit], archiving included. Throws
-  /// [RecordNotFound] when it, or its custom substance, is not stored.
+  /// [RecordNotFound] when it, or its custom substance, is not stored, and
+  /// [CustomUnitInUse] when an ingestion counts in it and its substance,
+  /// unit, dose per unit or estimate flag would change: the screen archives
+  /// it and creates a new unit instead. Its name may change.
   Future<void> updateUnit(CustomUnit unit) => journalWrite(_database, () async {
+    final stored = await (_database.select(
+      _database.customUnits,
+    )..where((t) => t.id.equals(unit.id))).getSingleOrNull();
+    if (stored == null) throw RecordNotFound(JournalTable.customUnit, unit.id);
+    final changesMeaning =
+        stored.substanceRef != unit.substanceRef ||
+        stored.unit != unit.unit ||
+        stored.dosePerUnit != unit.dosePerUnit ||
+        stored.isEstimate != unit.isEstimate;
+    if (changesMeaning &&
+        await _exists(
+          _database.ingestions,
+          _database.ingestions.customUnitId.equals(unit.id),
+        )) {
+      throw CustomUnitInUse(unit.id);
+    }
     await requireSubstance(_database, unit.substanceRef);
-    final changed = await (_database.update(
+    await (_database.update(
       _database.customUnits,
     )..where((t) => t.id.equals(unit.id))).write(customUnitToRow(unit));
-    if (changed == 0) throw RecordNotFound(JournalTable.customUnit, unit.id);
   });
 
   /// Deletes the custom unit [id]. Throws [CustomUnitInUse] when an

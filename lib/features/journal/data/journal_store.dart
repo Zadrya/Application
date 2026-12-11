@@ -70,13 +70,23 @@ Future<void> requireSubstance(AppDatabase database, String substanceRef) async {
   }
 }
 
-/// Throws [RecordNotFound] when the custom unit [id] is given and not stored.
-Future<void> requireCustomUnit(AppDatabase database, String? id) async {
+/// Throws [RecordNotFound] when the custom unit [id] is given and not
+/// stored, and [CustomUnitOfAnotherSubstance] when it is a unit of another
+/// substance than [substanceRef].
+Future<void> requireCustomUnit(
+  AppDatabase database,
+  String? id, {
+  required String substanceRef,
+}) async {
   if (id == null) return;
+  final unitSubstance = database.customUnits.substanceRef;
   final row =
       await (database.selectOnly(database.customUnits)
-            ..addColumns([database.customUnits.id])
+            ..addColumns([unitSubstance])
             ..where(database.customUnits.id.equals(id)))
           .getSingleOrNull();
   if (row == null) throw RecordNotFound(JournalTable.customUnit, id);
+  if (row.read(unitSubstance) != substanceRef) {
+    throw CustomUnitOfAnotherSubstance(id);
+  }
 }

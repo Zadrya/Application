@@ -230,7 +230,8 @@ final class IngestionRepository {
   ///
   /// Throws [FutureIngestionNotPlanned] for a future time that is not
   /// planned, [RecordNotFound] for a chosen experience, custom substance or
-  /// custom unit that is not stored, and an [ArgumentError] for a value the
+  /// custom unit that is not stored, [CustomUnitOfAnotherSubstance] for a
+  /// custom unit of another substance, and an [ArgumentError] for a value the
   /// [Ingestion] constructor refuses.
   Future<LoggedIngestion> log(
     IngestionDraft draft, {
@@ -248,7 +249,11 @@ final class IngestionRepository {
       throw const FutureIngestionNotPlanned();
     }
     await requireSubstance(_database, provisional.substanceRef);
-    await requireCustomUnit(_database, provisional.customUnitId);
+    await requireCustomUnit(
+      _database,
+      provisional.customUnitId,
+      substanceRef: provisional.substanceRef,
+    );
     final window = await _groupingWindow();
     final assignment = assignExperience(
       startAt: provisional.startAt,
@@ -315,7 +320,11 @@ final class IngestionRepository {
       throw const FutureIngestionNotPlanned();
     }
     await requireSubstance(_database, edited.substanceRef);
-    await requireCustomUnit(_database, edited.customUnitId);
+    await requireCustomUnit(
+      _database,
+      edited.customUnitId,
+      substanceRef: edited.substanceRef,
+    );
     final current = edited.experienceId;
     final reassignment = reassignExperience(
       edited: edited,

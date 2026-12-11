@@ -199,6 +199,93 @@ void main() {
       expect(await countRows(db, 'custom_unit'), 1);
     });
 
+    group('in use', () {
+      late CustomUnit pill;
+
+      CustomUnit changed({
+        String? substanceRef,
+        String? name,
+        String? unit,
+        double? dosePerUnit,
+        bool? isEstimate,
+        bool? archived,
+      }) => CustomUnit(
+        id: pill.id,
+        substanceRef: substanceRef ?? pill.substanceRef,
+        name: name ?? pill.name,
+        unit: unit ?? pill.unit,
+        dosePerUnit: dosePerUnit ?? pill.dosePerUnit,
+        isEstimate: isEstimate ?? pill.isEstimate,
+        archived: archived ?? pill.archived,
+        createdAt: pill.createdAt,
+      );
+
+      setUp(() async {
+        pill = await repository.createUnit(
+          substanceRef: 'MDMA',
+          name: 'blue pill',
+          unit: 'pill',
+          dosePerUnit: 120,
+        );
+        await useInIngestion(unitId: pill.id);
+      });
+
+      final meaningChanges =
+          <
+            String,
+            CustomUnit Function(
+              CustomUnit Function({
+                String? substanceRef,
+                String? name,
+                String? unit,
+                double? dosePerUnit,
+                bool? isEstimate,
+                bool? archived,
+              }),
+            )
+          >{
+            'its substance': (c) => c(substanceRef: 'LSD'),
+            'its unit': (c) => c(unit: 'tablet'),
+            'its dose per unit': (c) => c(dosePerUnit: 100),
+            'its estimate flag': (c) => c(isEstimate: true),
+          };
+      for (final MapEntry(key: what, value: change) in meaningChanges.entries) {
+        test('keeps $what: archive and create a new one instead', () async {
+          await expectLater(
+            repository.updateUnit(change(changed)),
+            throwsA(isA<CustomUnitInUse>().having((e) => e.id, 'id', pill.id)),
+          );
+          expect((await repository.watchUnits().first).items, [pill]);
+        });
+      }
+
+      test('may be renamed and archived', () async {
+        final renamed = changed(name: 'old blue pill', archived: true);
+        await repository.updateUnit(renamed);
+        expect((await repository.watchUnits().first).items, [renamed]);
+      });
+    });
+
+    test('an unused one may change its dose', () async {
+      final pill = await repository.createUnit(
+        substanceRef: 'MDMA',
+        name: 'pill',
+        unit: 'pill',
+        dosePerUnit: 120,
+      );
+      final corrected = CustomUnit(
+        id: pill.id,
+        substanceRef: 'LSD',
+        name: 'tab',
+        unit: 'tab',
+        dosePerUnit: 100,
+        isEstimate: true,
+        createdAt: pill.createdAt,
+      );
+      await repository.updateUnit(corrected);
+      expect((await repository.watchUnits().first).items, [corrected]);
+    });
+
     test('one that is not stored is refused', () async {
       await expectLater(
         repository.deleteUnit(ids.next()),
