@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/guides/presentation/guide_screen.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
@@ -78,7 +79,12 @@ class ChoiceRoute extends GoRouteData with $ChoiceRoute {
       routes: [TypedGoRoute<StatsRoute>(path: '/stats')],
     ),
     TypedStatefulShellBranch<GuidesBranch>(
-      routes: [TypedGoRoute<GuidesRoute>(path: '/guides')],
+      routes: [
+        TypedGoRoute<GuidesRoute>(
+          path: '/guides',
+          routes: [TypedGoRoute<GuideRoute>(path: ':guideId')],
+        ),
+      ],
     ),
     TypedStatefulShellBranch<SettingsBranch>(
       routes: [TypedGoRoute<SettingsRoute>(path: '/settings')],
@@ -211,7 +217,21 @@ class GuidesRoute extends GoRouteData with $GuidesRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return const GuidesScreen();
+    return GuidesScreen(onOpen: (id) => GuideRoute(guideId: id).go(context));
+  }
+}
+
+/// One guide, above the list in the Guides tab (docs/adr/0028-guides.md).
+class GuideRoute extends GoRouteData with $GuideRoute {
+  /// Creates the route of the guide [guideId].
+  const new({required this.guideId});
+
+  /// The id of the guide.
+  final String guideId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return GuideScreen(guideId: guideId);
   }
 }
 

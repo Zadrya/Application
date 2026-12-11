@@ -30,6 +30,58 @@
   "@guidesTab": {
     "description": "Name of the Guides tab and title of its screen."
   },
+  "guidesLoading": "Loading the guides",
+  "@guidesLoading": {
+    "description": "Screen reader label of the progress indicator while the guides are read."
+  },
+  "guidesLoadError": "The guides could not be loaded.",
+  "@guidesLoadError": {
+    "description": "Shown instead of the guides when their file cannot be read."
+  },
+  "guideNotFound": "This guide does not exist.",
+  "@guideNotFound": {
+    "description": "Shown when a link names a guide that does not exist."
+  },
+  "guideOpenHint": "Opens the guide",
+  "@guideOpenHint": {
+    "description": "Screen reader hint of a guide in the list."
+  },
+  "guideLinksNote": "The app never opens links. Copy an address to open it in your browser.",
+  "@guideLinksNote": {
+    "description": "Note at the end of a guide, above its sources, about how links work."
+  },
+  "guideCopyAddress": "Copy the address of {label}",
+  "@guideCopyAddress": {
+    "description": "Tooltip and screen reader label of the button that copies a link's address.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "PsychonautWiki: Recovery position"
+      }
+    }
+  },
+  "guideAddressCopied": "Address copied",
+  "@guideAddressCopied": {
+    "description": "Message shown after a link's address is copied."
+  },
+  "guideSourcesTitle": "Sources and licenses",
+  "@guideSourcesTitle": {
+    "description": "Heading of the list of sources at the end of a guide."
+  },
+  "guideSourcesNote": "Adapted and translated by Zadrya contributors from the sources below, under their licenses.",
+  "@guideSourcesNote": {
+    "description": "Attribution note above the sources of a guide."
+  },
+  "guideSourceLicense": "License: {license}",
+  "@guideSourceLicense": {
+    "description": "The license of one source of a guide.",
+    "placeholders": {
+      "license": {
+        "type": "String",
+        "example": "CC-BY-SA-4.0"
+      }
+    }
+  },
   "settingsTab": "Settings",
   "@settingsTab": {
     "description": "Name of the Settings tab and title of its screen."
