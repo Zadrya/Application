@@ -105,17 +105,20 @@ DateTime drawnEnd(IntensityCurve curve) =>
     _after(curve.origin, curve.highest.xs.isEmpty ? 0 : curve.highest.xs.last);
 
 /// When [curve] first reaches its highest point, from the start to the end
-/// of that first plateau (the same instant when the peak is a point).
+/// of that first plateau (the same instant when the peak is a point). A
+/// point is on the plateau when it is within [peakTolerance] of the peak,
+/// relative to it, so that sums one binary rounding apart are not split.
 ({DateTime from, DateTime to, double height}) curvePeak(IntensityCurve curve) {
   final ys = curve.curve.ys;
   final xs = curve.curve.xs;
-  final top = _rounded(curve.peak);
+  final top = curve.peak;
+  bool atTop(double y) => (y - top).abs() <= peakTolerance * top;
   var first = 0;
-  while (first < ys.length - 1 && _rounded(ys[first]) != top) {
+  while (first < ys.length - 1 && !atTop(ys[first])) {
     first++;
   }
   var last = first;
-  while (last + 1 < ys.length && _rounded(ys[last + 1]) == top) {
+  while (last + 1 < ys.length && atTop(ys[last + 1])) {
     last++;
   }
   return (
@@ -124,6 +127,11 @@ DateTime drawnEnd(IntensityCurve curve) =>
     height: curve.peak,
   );
 }
+
+/// How close to the peak, relative to it, a point of the curve counts as
+/// the peak: far above the rounding of a sum of a few curves, far below any
+/// difference a dose makes.
+const peakTolerance = 1e-12;
 
 /// One curve read at one instant, as percentages of its peak.
 @immutable
@@ -215,11 +223,6 @@ CurveValue? _value(SubstanceTimeline? timeline, DateTime at) {
 /// Minutes from [from] to [to].
 double minutesBetween(DateTime from, DateTime to) =>
     to.difference(from).inMicroseconds / Duration.microsecondsPerMinute;
-
-/// [value] to 15 significant digits, so that sums of binary fractions
-/// compare equal.
-double _rounded(double value) =>
-    value == 0 ? 0 : double.parse(value.toStringAsPrecision(15));
 
 DateTime _after(DateTime start, double minutes) => start.add(
   Duration(milliseconds: (minutes * Duration.millisecondsPerMinute).round()),
