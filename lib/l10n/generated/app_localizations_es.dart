@@ -269,13 +269,31 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String doseRangeBetween(String from, String to, String unit) {
-    return '$from–$to $unit';
+  String doseClassSpan(String lowest, String highest) {
+    String _temp0 = intl.Intl.selectLogic(lowest, {
+      'threshold': 'umbral',
+      'light': 'ligera',
+      'common': 'común',
+      'strong': 'fuerte',
+      'other': '$lowest',
+    });
+    String _temp1 = intl.Intl.selectLogic(highest, {
+      'light': 'ligera',
+      'common': 'común',
+      'strong': 'fuerte',
+      'heavy': 'muy fuerte',
+      'other': '$highest',
+    });
+    return 'De $_temp0 a $_temp1';
   }
 
   @override
-  String doseRangeFrom(String from, String unit) {
-    return 'desde $from $unit';
+  String get dosesInvalid =>
+      'Los rangos de dosis del conjunto de datos para esta vía son incoherentes, así que no se muestran.';
+
+  @override
+  String doseRangeBetween(String from, String to, String unit) {
+    return '$from–$to $unit';
   }
 
   @override
@@ -287,9 +305,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String doseRangeOrMore(String from, String unit) {
     return '$from $unit o más';
   }
-
-  @override
-  String get doseRangeUnknown => 'Sin datos';
 
   @override
   String get durationHeading => 'Duración';

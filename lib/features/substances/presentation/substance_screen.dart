@@ -7,6 +7,8 @@ import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/substances/application/external_link.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
+import 'package:zadrya/features/substances/domain/dose/dose_classification.dart';
+import 'package:zadrya/features/substances/domain/dose/dose_table.dart';
 import 'package:zadrya/features/substances/domain/interactions/interaction_index.dart';
 import 'package:zadrya/features/substances/domain/interactions/substance_interactions.dart';
 import 'package:zadrya/features/substances/presentation/duration_section.dart';
@@ -317,55 +319,50 @@ class _DoseSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dose = roa.dose;
-    final bounds = dose == null
-        ? const <num?>[]
-        : [
-            dose.thresholdMin,
-            dose.lightMin,
-            dose.commonMin,
-            dose.strongMin,
-            dose.heavyMin,
-          ];
+    final table = doseTable(roa.dose);
     final number = NumberFormat.decimalPattern(
       Localizations.localeOf(context).toLanguageTag(),
     );
     final figures = FigureStyles.of(context);
-    const classes = ['threshold', 'light', 'common', 'strong', 'heavy'];
+    final unit = roa.dose?.units ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeading(l10n.dosesHeading),
-        if (dose == null || bounds.every((b) => b == null))
-          NoteText(l10n.dosesNoData)
-        else
-          for (final (i, name) in classes.indexed)
-            MergeSemantics(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: Text(l10n.doseClassName(name))),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Text(
-                        _range(
-                          l10n,
-                          number,
-                          dose.units,
-                          bounds[i],
-                          i + 1 < bounds.length ? bounds[i + 1] : null,
-                          isLast: i + 1 == bounds.length,
-                        ),
-                        textAlign: TextAlign.end,
-                        style: figures.dose,
-                      ),
+        switch (table.unavailable) {
+          UnclassifiedReason.invalidDoseRanges => NoteText(l10n.dosesInvalid),
+          null => const SizedBox.shrink(),
+          _ => NoteText(l10n.dosesNoData),
+        },
+        for (final row in table.rows)
+          MergeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      row.lowest == row.highest
+                          ? l10n.doseClassName(row.lowest.name)
+                          : l10n.doseClassSpan(
+                              row.lowest.name,
+                              row.highest.name,
+                            ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      _range(l10n, number, unit, row),
+                      textAlign: TextAlign.end,
+                      style: figures.dose,
+                    ),
+                  ),
+                ],
               ),
             ),
+          ),
       ],
     );
   }
@@ -374,26 +371,18 @@ class _DoseSection extends StatelessWidget {
     AppLocalizations l10n,
     NumberFormat number,
     String unit,
-    num? from,
-    num? to, {
-    required bool isLast,
-  }) {
-    if (isLast) {
-      return from == null
-          ? l10n.doseRangeUnknown
-          : l10n.doseRangeOrMore(number.format(from), unit);
-    }
-    return switch ((from, to)) {
-      (final f?, final t?) => l10n.doseRangeBetween(
-        number.format(f),
-        number.format(t),
-        unit,
-      ),
-      (final f?, null) => l10n.doseRangeFrom(number.format(f), unit),
-      (null, final t?) => l10n.doseRangeUpTo(number.format(t), unit),
-      (null, null) => l10n.doseRangeUnknown,
-    };
-  }
+    DoseRow row,
+  ) => switch ((row.from, row.to)) {
+    (final from?, final to?) => l10n.doseRangeBetween(
+      number.format(from),
+      number.format(to),
+      unit,
+    ),
+    (final from?, null) => l10n.doseRangeOrMore(number.format(from), unit),
+    (null, final to?) => l10n.doseRangeUpTo(number.format(to), unit),
+    // doseTable never makes a row open at both ends.
+    (null, null) => throw StateError('a dose row without ends'),
+  };
 }
 
 /// One interaction entry of the page.

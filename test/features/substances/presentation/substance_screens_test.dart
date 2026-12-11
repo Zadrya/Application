@@ -209,12 +209,16 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, 'Insufflated'));
       await tester.pumpAndSettle();
 
-      // thresholdMin 10 and commonMin 30.5 only: each class shows what is
-      // known, never a guessed boundary (ADR 0016).
-      expect(find.text('from 10 mg'), findsOneWidget);
-      expect(find.text('up to 30.5 mg'), findsOneWidget);
-      expect(find.text('from 30.5 mg'), findsOneWidget);
-      expect(find.text('No data'), findsNWidgets(2));
+      // thresholdMin 10 and commonMin 30.5 only: the classes a missing
+      // boundary cannot separate share a row, and the open top reaches heavy
+      // rather than stopping at common (ADR 0016, doseTable).
+      expect(find.text('Threshold to light'), findsOneWidget);
+      expect(find.text('10–30.5 mg'), findsOneWidget);
+      expect(find.text('Common to heavy'), findsOneWidget);
+      expect(find.text('30.5 mg or more'), findsOneWidget);
+      for (final name in ['Threshold', 'Light', 'Common', 'Strong', 'Heavy']) {
+        expect(find.text(name), findsNothing);
+      }
       expect(
         find.textContaining('no durations for this route'),
         findsOneWidget,
