@@ -32,7 +32,7 @@ They are pure functions in `lib/features/journal/domain/`: assignment and sort t
   - a total that includes at least one estimate is flagged (`includesEstimate`); estimate deviations are not summed yet, the way the screen shows the uncertainty of a total is decided in Phase 4;
   - consumers and substances compare exactly as stored: the data layer normalizes a companion's name when it is entered, so "Alex" and "alex " are never two people by accident.
 
-  The mass conversion is a private helper of this file. The dose classification slice adds a shared mass unit conversion under `lib/features/substances/domain/`; once both are merged, this helper should be replaced by it.
+  The conversion and the rounding are those of ADR 0016: `convertDose`, `roundDose` and `MassUnit` in `lib/features/substances/domain/dose/mass_unit.dart`, so a total and a dose classification never disagree about a unit.
 
 ## Consequences
 
