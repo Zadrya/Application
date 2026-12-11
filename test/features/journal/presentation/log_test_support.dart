@@ -139,9 +139,13 @@ final class MadridZone implements DeviceTimeZone {
 
 /// The overrides that give the logging form [database], a clock at
 /// [logNow] and a device in Madrid; [logDataset] goes to `pumpApp`.
-List<Override> logOverrides(AppDatabase database, {DateTime? now}) => [
+List<Override> logOverrides(
+  AppDatabase database, {
+  DateTime? now,
+  FixedClock? clock,
+}) => [
   appDatabaseProvider.overrideWithValue(database),
-  clockProvider.overrideWithValue(FixedClock(now ?? logNow)),
+  clockProvider.overrideWithValue(clock ?? FixedClock(now ?? logNow)),
   deviceTimeZoneProvider.overrideWithValue(MadridZone()),
 ];
 
