@@ -975,6 +975,18 @@ abstract class AppLocalizations {
   /// **'{name}: effects can last past the drawn curve, until {end}.'**
   String timelineSummaryUndrawn(String name, String end);
 
+  /// Legend of the marks for a planned dose's effects that can last past its drawn curve.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed line on the baseline: if the planned dose is taken, its effects can last until the line\'s end.'**
+  String get timelineUndrawnPlannedLegend;
+
+  /// Screen reader summary of a planned dose's effects that can last after its curve is no longer drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: if the planned dose is taken, its effects can last past the drawn curve, until {end}.'**
+  String timelineSummaryUndrawnPlanned(String name, String end);
+
   /// Name of the Substances tab and title of its screen.
   ///
   /// In en, this message translates to:

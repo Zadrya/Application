@@ -141,11 +141,17 @@ class TimelineMarker {
 }
 
 /// Where an ingestion's effects can last past its drawn curve: a dotted
-/// segment on the baseline up to a bracket at its end.
+/// segment on the baseline up to a bracket at its end, dashed instead for a
+/// planned ingestion.
 @immutable
 class UndrawnMark {
   /// Creates the mark.
-  const new({required this.fromX, required this.toX, required this.color});
+  const new({
+    required this.fromX,
+    required this.toX,
+    required this.color,
+    this.planned = false,
+  });
 
   /// Where the drawn shape ends.
   final double fromX;
@@ -155,6 +161,9 @@ class UndrawnMark {
 
   /// The series color.
   final Color color;
+
+  /// Whether the ingestion is planned, not taken.
+  final bool planned;
 }
 
 /// One series' curve paths, in pixels.
@@ -305,7 +314,12 @@ class TimelineScene {
       if (planned ?? actual case final IntensityCurve curve) {
         for (final span in undrawnSpans(curve)) {
           undrawn.add(
-            UndrawnMark(fromX: x(span.from), toX: x(span.to), color: color),
+            UndrawnMark(
+              fromX: x(span.from),
+              toX: x(span.to),
+              color: color,
+              planned: span.planned,
+            ),
           );
         }
       }

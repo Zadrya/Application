@@ -223,10 +223,15 @@ void main() {
   group('undrawnSpans', () {
     for (final entry in casesOf('undrawn')) {
       test(testName(entry), () {
-        final curve = seriesOf(entry).single.actual! as IntensityCurve;
+        final series = seriesOf(entry).single;
+        final curve = (series.withPlanned ?? series.actual)! as IntensityCurve;
         expect([
           for (final span in undrawnSpans(curve))
-            [minutesOf(span.from), minutesOf(span.to)],
+            [
+              minutesOf(span.from),
+              minutesOf(span.to),
+              if (span.planned) 'planned',
+            ],
         ], entry['expect']);
       });
     }

@@ -591,6 +591,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get timelineUndrawnPlannedLegend =>
+      'Dashed line on the baseline: if the planned dose is taken, its effects can last until the line\'s end.';
+
+  @override
+  String timelineSummaryUndrawnPlanned(String name, String end) {
+    return '$name: if the planned dose is taken, its effects can last past the drawn curve, until $end.';
+  }
+
+  @override
   String get substancesTab => 'Substances';
 
   @override

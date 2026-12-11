@@ -882,6 +882,22 @@
       }
     }
   },
+  "timelineUndrawnPlannedLegend": "Dashed line on the baseline: if the planned dose is taken, its effects can last until the line's end.",
+  "@timelineUndrawnPlannedLegend": {
+    "description": "Legend of the marks for a planned dose's effects that can last past its drawn curve."
+  },
+  "timelineSummaryUndrawnPlanned": "{name}: if the planned dose is taken, its effects can last past the drawn curve, until {end}.",
+  "@timelineSummaryUndrawnPlanned": {
+    "description": "Screen reader summary of a planned dose's effects that can last after its curve is no longer drawn.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
   "substancesTab": "Substances",
   "@substancesTab": {
     "description": "Name of the Substances tab and title of its screen."

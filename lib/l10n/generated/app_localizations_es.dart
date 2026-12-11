@@ -595,6 +595,15 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get timelineUndrawnPlannedLegend =>
+      'Línea discontinua sobre la base: si se toma la dosis prevista, sus efectos pueden durar hasta el final de la línea.';
+
+  @override
+  String timelineSummaryUndrawnPlanned(String name, String end) {
+    return '$name: si se toma la dosis prevista, sus efectos pueden durar más allá de la curva dibujada, hasta $end.';
+  }
+
+  @override
   String get substancesTab => 'Sustancias';
 
   @override
