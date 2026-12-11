@@ -251,6 +251,71 @@ void main() {
     }
   });
 
+  for (final (name, scheme) in [
+    ('dark', AppTheme.darkScheme),
+    ('light', AppTheme.lightScheme),
+  ]) {
+    test(
+      '$name: the timeline strokes reach 3:1 on every surface and the '
+      'numbers on their badges 4.5:1 (docs/adr/0031-timeline-painter.md)',
+      () {
+        // TimelineStyle.of: the series colors, the baseline and cursor
+        // (outline) and the note markers (onSurfaceVariant).
+        expectPairs([
+          for (final MapEntry(key: surface, value: background) in surfaces(
+            scheme,
+          ).entries)
+            for (final (role, color) in [
+              ('primary', scheme.primary),
+              ('secondary', scheme.secondary),
+              ('onSurface', scheme.onSurface),
+              ('outline', scheme.outline),
+              ('onSurfaceVariant', scheme.onSurfaceVariant),
+            ])
+              (
+                name: 'timeline $role on $surface',
+                foreground: color,
+                background: background,
+              ),
+        ], graphicsMinimum);
+        expectPairs([
+          (
+            name: 'badge onPrimary on primary',
+            foreground: scheme.onPrimary,
+            background: scheme.primary,
+          ),
+          (
+            name: 'badge onSecondary on secondary',
+            foreground: scheme.onSecondary,
+            background: scheme.secondary,
+          ),
+          (
+            name: 'badge surface on onSurface',
+            foreground: scheme.surface,
+            background: scheme.onSurface,
+          ),
+        ], textMinimum);
+        // The now line has its own token, drawn and used for its label: text
+        // contrast on every surface, and never one of the series colors.
+        final now = name == 'dark'
+            ? NightPalette.nowDark
+            : NightPalette.nowLight;
+        expectPairs([
+          for (final MapEntry(key: surface, value: background) in surfaces(
+            scheme,
+          ).entries)
+            (name: 'now on $surface', foreground: now, background: background),
+        ], textMinimum);
+        expect([
+          scheme.primary,
+          scheme.secondary,
+          scheme.onSurface,
+          scheme.outline,
+        ], isNot(contains(now)));
+      },
+    );
+  }
+
   test('the gold accent reaches 3:1 on every dark surface', () {
     expectPairs([
       for (final MapEntry(key: name, value: background) in surfaces(
