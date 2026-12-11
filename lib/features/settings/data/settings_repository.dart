@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/features/settings/domain/grouping_window_choices.dart'
+    as window_rules;
 
 /// How a time on the timeline is shown (docs/SPEC.md, "Timeline").
 enum TimelineTimeMode {
@@ -69,7 +71,7 @@ final class SettingKey<T extends Object> {
   );
 
   /// The largest grouping window.
-  static const maxGroupingWindow = Duration(hours: 72);
+  static const Duration maxGroupingWindow = window_rules.maxGroupingWindow;
 
   /// The `setting.key`.
   final String name;
@@ -105,14 +107,11 @@ final class SettingKey<T extends Object> {
   static Duration? _decodeWindow(Object? json) {
     if (json is! int) return null;
     final window = Duration(minutes: json);
-    if (window.isNegative || window > maxGroupingWindow) return null;
-    return window;
+    return window_rules.isValidGroupingWindow(window) ? window : null;
   }
 
   static Object? _encodeWindow(Duration value) =>
-      value.inMicroseconds % Duration.microsecondsPerMinute == 0
-      ? value.inMinutes
-      : null;
+      window_rules.isValidGroupingWindow(value) ? value.inMinutes : null;
 
   static bool? _decodeBool(Object? json) => json is bool ? json : null;
 
