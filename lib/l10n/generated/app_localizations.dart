@@ -1080,7 +1080,7 @@ abstract class AppLocalizations {
   /// The dose of one custom unit when the substance's units are not known.
   ///
   /// In en, this message translates to:
-  /// **'1 {unit} = {dose}, in the substance\'s units'**
+  /// **'1 {unit} = {dose} (this substance has no single base unit)'**
   String settingsUnitDoseNoUnits(String unit, String dose);
 
   /// A custom unit whose dose is unknown.
@@ -1194,7 +1194,7 @@ abstract class AppLocalizations {
   /// Hint under the dose field, with the substance's units.
   ///
   /// In en, this message translates to:
-  /// **'In {units}. Leave it empty if unknown.'**
+  /// **'Per unit, in {units}. Leave it empty if unknown.'**
   String settingsUnitDoseHelper(String units);
 
   /// Hint under the dose field when the substance's units are not known.
@@ -1286,6 +1286,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a dose from {min} to {max}.'**
   String settingsUnitDoseOutOfRange(String min, String max);
+
+  /// Shown under the chosen substance of a new unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Base unit: {units}. The dose of one unit is counted in {units}.'**
+  String settingsUnitBaseUnit(String units);
+
+  /// Shown when the chosen substance has no single base unit because its routes use different units.
+  ///
+  /// In en, this message translates to:
+  /// **'This substance uses different dose units on different routes, so one dose per unit would mean different amounts. A custom unit cannot be made for it.'**
+  String get settingsUnitMixedUnits;
+
+  /// Shown when the chosen substance has no dose data at all.
+  ///
+  /// In en, this message translates to:
+  /// **'This substance has no dose data, so there is no base unit to count a custom unit in.'**
+  String get settingsUnitNoDoseUnits;
 
   /// Screen reader label of the bottom navigation bar that holds the five tabs.
   ///

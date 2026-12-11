@@ -15,7 +15,7 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 @immutable
 final class SubstanceChoice {
   /// Creates the choice.
-  const new({required this.ref, required this.name, this.units});
+  const new({required this.ref, required this.name, required this.baseUnit});
 
   /// The `substance_ref`: a canonical dataset name or a custom substance id.
   final String ref;
@@ -23,8 +23,14 @@ final class SubstanceChoice {
   /// The name shown.
   final String name;
 
-  /// The units a dose of it is counted in, when there is only one.
-  final String? units;
+  /// The unit a dose of it is counted in, or why there is none.
+  final BaseUnit baseUnit;
+
+  /// The base unit, when there is one.
+  String? get units => switch (baseUnit) {
+    SingleBaseUnit(:final units) => units,
+    _ => null,
+  };
 }
 
 /// The form for a new custom unit: its substance, name, unit, the dose of
@@ -102,6 +108,7 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
     final unit = cleanUnitLabel(_unit.text);
     final dose = _doseInput;
     if (substance == null ||
+        substance.units == null ||
         name == null ||
         unit == null ||
         dose is InvalidDosePerUnit) {
@@ -156,6 +163,18 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
                     SettingsStatusLine(
                       text: l10n.settingsUnitSubstanceRequired,
                     ),
+                  if (substance != null)
+                    switch (substance.baseUnit) {
+                      SingleBaseUnit(:final units) => Text(
+                        l10n.settingsUnitBaseUnit(units),
+                      ),
+                      MixedBaseUnits() => SettingsStatusLine(
+                        text: l10n.settingsUnitMixedUnits,
+                      ),
+                      NoBaseUnit() => SettingsStatusLine(
+                        text: l10n.settingsUnitNoDoseUnits,
+                      ),
+                    },
                 ],
               ),
               trailing: const Icon(Icons.chevron_right),
@@ -256,7 +275,11 @@ class _PickerState extends ConsumerState<SubstancePickerScreen> {
           in ref.watch(customSubstancesProvider).value?.items ??
               const <CustomSubstance>[])
         if (s.name.toLowerCase().contains(folded))
-          SubstanceChoice(ref: s.id, name: s.name, units: s.units),
+          SubstanceChoice(
+            ref: s.id,
+            name: s.name,
+            baseUnit: SingleBaseUnit(s.units),
+          ),
     ];
     final dataset = switch (catalog.value) {
       final catalog? => [
@@ -264,7 +287,7 @@ class _PickerState extends ConsumerState<SubstancePickerScreen> {
           SubstanceChoice(
             ref: match.substance.name,
             name: match.substance.name,
-            units: singleDoseUnits(match.substance),
+            baseUnit: baseUnitOf(match.substance),
           ),
       ],
       null => const <SubstanceChoice>[],
