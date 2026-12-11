@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -27,12 +28,38 @@ String substanceName(
           )
         : substanceRef);
 
-/// The locale's first day of the week, as `DateTime.monday` to
-/// `DateTime.sunday`.
+/// The first day of the week of the device's locale (its language and
+/// region), as `DateTime.monday` to `DateTime.sunday`: Monday in en-GB,
+/// Sunday in en-US and es-MX, even though the app shows only English or
+/// Spanish (docs/adr/0032-calendar-screen.md, Week start).
 int firstWeekdayOf(BuildContext context) {
-  final index = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-  return index == 0 ? DateTime.sunday : index;
+  // Rebuild when the app's locale follows a change of the device's.
+  final appLocale = Localizations.localeOf(context);
+  final locales = View.of(context).platformDispatcher.locales;
+  return firstWeekdayForLocale(
+    locales.isEmpty ? appLocale.toLanguageTag() : locales.first.toLanguageTag(),
+  );
 }
+
+/// The first day of the week of the locale [tag] ("en-GB", "es_MX") from
+/// the CLDR data in intl (`DateSymbols.FIRSTDAYOFWEEK`, 0 for Monday), or
+/// of its language when intl has no entry for the region; Monday, the ISO
+/// week start, when it knows neither.
+int firstWeekdayForLocale(String tag) {
+  final verified = Intl.verifiedLocale(
+    tag.replaceAll('-', '_'),
+    _firstDays.containsKey,
+    onFailure: (_) => null,
+  );
+  final firstDay = verified == null ? 0 : _firstDays[verified]!;
+  return firstDay + 1;
+}
+
+/// Each intl locale's first day of the week, read once.
+final Map<String, int> _firstDays = {
+  for (final MapEntry(:key, :value) in dateTimeSymbolMap().entries)
+    key: value.FIRSTDAYOFWEEK,
+};
 
 /// The formatter of a calendar day's full date ("Friday, December 11,
 /// 2026").

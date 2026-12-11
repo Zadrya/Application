@@ -98,13 +98,16 @@ void main() {
       expect(find.text('Nothing logged this month.'), findsOneWidget);
     });
 
+    // The device's locale decides, not the app's language: en-GB starts on
+    // Monday and es-MX on Sunday although the app shows English or Spanish.
     for (final (locale, first, weekday) in [
       (const Locale('en', 'US'), DateTime.utc(2026, 11, 29), DateTime.sunday),
       (const Locale('es'), DateTime.utc(2026, 11, 30), DateTime.monday),
+      (const Locale('en', 'GB'), DateTime.utc(2026, 11, 30), DateTime.monday),
+      (const Locale('es', 'MX'), DateTime.utc(2026, 11, 29), DateTime.sunday),
     ]) {
-      testWidgets('the week starts by locale (${locale.toLanguageTag()})', (
-        tester,
-      ) async {
+      testWidgets('the week starts by device locale '
+          '(${locale.toLanguageTag()})', (tester) async {
         final db = calendarDatabase();
         await pumpCalendar(tester, db, locale: locale);
         final cell = tester.widget<CalendarDayCell>(
