@@ -493,6 +493,15 @@
   "@settingsUnitSubstanceGone": {
     "description": "Message when the chosen custom substance was deleted before saving."
   },
+  "settingsUnitDoseAmbiguous": "This could be a thousands separator. Write a whole number without it, or a decimal such as {example}.",
+  "@settingsUnitDoseAmbiguous": {
+    "description": "Error when the dose of a unit has a separator followed by exactly three digits that could group thousands.",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
   "settingsUnitDoseTooPrecise": "Use at most 15 significant digits, so the dose is stored exactly as written.",
   "@settingsUnitDoseTooPrecise": {
     "description": "Error when the dose of a unit has more digits than can be stored exactly."
