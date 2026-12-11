@@ -26,8 +26,21 @@ class GuideScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
     final catalog = ref.watch(guideCatalogProvider(language));
+    final title = catalog.value?.guide(guideId)?.title;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        // The body repeats the title in full as its heading, so screen
+        // readers announce it once, there.
+        title: title == null
+            ? null
+            : ExcludeSemantics(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+      ),
       body: SafeArea(
         child: switch (catalog) {
           AsyncData(:final value) => switch (value.guide(guideId)) {
@@ -101,6 +114,24 @@ class _GuideBody extends StatelessWidget {
               ),
             },
           ),
+        const SizedBox(height: 4),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: Icon(Icons.info_outline, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                l10n.guideLinksNote,
+                style: theme.textTheme.bodyMedium!.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 12),
         const Divider(),
         const SizedBox(height: 12),
@@ -116,13 +147,6 @@ class _GuideBody extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           l10n.guideSourcesNote,
-          style: theme.textTheme.bodyMedium!.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.guideLinksNote,
           style: theme.textTheme.bodyMedium!.copyWith(
             color: scheme.onSurfaceVariant,
           ),
