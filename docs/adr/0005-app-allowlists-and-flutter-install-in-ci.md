@@ -67,7 +67,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | listen | 1.0.1 | BSD-3-Clause | 2013 The Flutter Authors |
 | matcher | 0.12.20 | BSD-3-Clause | 2014, the Dart project authors |
 | material_color_utilities | 0.13.0 | Apache-2.0 | 2021 Google LLC (in the appendix) |
-| material_ui | 1.11.1 | BSD-3-Clause | 2013 The Flutter Authors |
+| material_ui | 1.12.0 | BSD-3-Clause | 2013 The Flutter Authors |
 | mime | 2.1.0 | BSD-3-Clause | 2015, the Dart project authors |
 | native_toolchain_c | 0.19.6 | BSD-3-Clause | 2023, the Dart project authors |
 | objective_c | 9.6.4 | BSD-3-Clause | 2024, the Dart project authors |
