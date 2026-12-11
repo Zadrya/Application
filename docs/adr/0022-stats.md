@@ -35,7 +35,7 @@ The last bar of the first three periods, and the current month of the current ye
   - any other unit is a total of its own, as written, never converted ("mg THC", "mL");
   - a dose in a custom unit is a total of its own, keyed by unit and custom unit, even when the unit is a mass: resolving custom units is the application layer's job (ADR 0016);
   - an unknown dose is counted (`unknownCount`) next to the total of its unit, never summed as zero; a total with no known dose has no amount;
-  - a total that includes an estimate is flagged. Deviations are not combined: that would assume the estimates are independent.
+  - a total that includes an estimate is flagged. Deviations are not combined: that would assume the estimates are independent. An estimate whose dose is unknown does not flag the total: the flag says that a summed dose is an estimate, and that dose is not summed but counted as unknown.
 - **Order.** Totals: the mass total first, then by unit, and within one unit the total with no custom unit first, then by custom unit. Substances: by frequency, highest first, then by name; only substances with an ingestion in the period are listed.
 
 ### History
