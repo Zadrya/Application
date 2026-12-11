@@ -1,0 +1,62 @@
+{
+  "$comment": "Reference cases of doseHistory (lib/features/stats/domain/dose_history.dart; docs/adr/0022-stats.md). Each case asks for one 'substance' and one 'consumer' (null is me) over 'ingestions', written as in substance_stats.json ('localDate' is not used here). 'expect' is the history in order, as [id, minutes since the previous ingestion's start, or null for the first]. Worked example: 2026-10-24T18:00Z is 20:00 CEST and 2026-10-25T19:00Z is 20:00 CET in Europe/Madrid, the same wall-clock time a day apart, but 25 hours (1500 minutes) apart, since the clocks went back at 01:00 UTC on 2026-10-25.",
+  "cases": [
+    {
+      "name": "time between doses runs start to start, across a DST change",
+      "substance": "MDMA",
+      "consumer": null,
+      "ingestions": [
+        { "id": 3, "substance": "MDMA", "dose": 40, "startAt": "2026-10-25T21:00:00Z", "localDate": "2026-10-25" },
+        { "id": 1, "substance": "MDMA", "dose": 100, "startAt": "2026-10-24T18:00:00Z", "localDate": "2026-10-24" },
+        { "id": 2, "substance": "MDMA", "dose": 100, "startAt": "2026-10-25T19:00:00Z", "localDate": "2026-10-25" }
+      ],
+      "expect": [[1, null], [2, 1500], [3, 120]],
+      "source": "docs/SPEC.md, Stats: per-substance history with time between doses; docs/adr/0022-stats.md: oldest first, time between instants"
+    },
+    {
+      "name": "planned ingestions, other consumers and other substances are left out",
+      "substance": "MDMA",
+      "consumer": null,
+      "ingestions": [
+        { "id": 1, "substance": "MDMA", "dose": 100, "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "MDMA", "dose": 50, "planned": true, "startAt": "2026-11-20T22:00:00Z", "localDate": "2026-11-20" },
+        { "id": 3, "substance": "MDMA", "dose": 80, "consumer": "Alex", "startAt": "2026-11-20T21:00:00Z", "localDate": "2026-11-20" },
+        { "id": 4, "substance": "LSD", "dose": 100, "units": "µg", "startAt": "2026-11-20T21:30:00Z", "localDate": "2026-11-20" },
+        { "id": 5, "substance": "MDMA", "dose": null, "startAt": "2026-11-21T20:00:00Z", "localDate": "2026-11-21" }
+      ],
+      "expect": [[1, null], [5, 1440]],
+      "source": "docs/SPEC.md, Stats: consumer filter; docs/adr/0022-stats.md: real ingestions only, an unknown dose included"
+    },
+    {
+      "name": "a companion's history",
+      "substance": "MDMA",
+      "consumer": "Alex",
+      "ingestions": [
+        { "id": 1, "substance": "MDMA", "dose": 100, "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "MDMA", "dose": 80, "consumer": "Alex", "startAt": "2026-11-20T21:00:00Z", "localDate": "2026-11-20" },
+        { "id": 3, "substance": "MDMA", "dose": 40, "consumer": "Alex", "startAt": "2026-11-20T23:15:00Z", "localDate": "2026-11-21" }
+      ],
+      "expect": [[2, null], [3, 135]],
+      "source": "docs/adr/0022-stats.md: one consumer at a time, compared exactly"
+    },
+    {
+      "name": "equal starts are ordered by identifier, zero time apart",
+      "substance": "MDMA",
+      "consumer": null,
+      "ingestions": [
+        { "id": 2, "substance": "MDMA", "dose": 50, "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 1, "substance": "MDMA", "dose": 50, "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" }
+      ],
+      "expect": [[1, null], [2, 0]],
+      "source": "docs/adr/0022-stats.md: by start, then identifier"
+    },
+    {
+      "name": "no ingestion gives an empty history",
+      "substance": "MDMA",
+      "consumer": null,
+      "ingestions": [],
+      "expect": [],
+      "source": "docs/adr/0022-stats.md: the history lists the substance's ingestions only"
+    }
+  ]
+}
