@@ -203,6 +203,69 @@ void main() {
       _expectCatalog(tester, platform);
     }, variant: android);
 
+    testWidgets('on the root of another tab goes to Journal first', (
+      tester,
+    ) async {
+      final platform = await _pumpAndroidApp(tester);
+      await selectTab(tester, 'Substances');
+
+      expect(
+        platform.frameworkHandlesBack,
+        isTrue,
+        reason: 'Android must forward Back to the app, not close it',
+      );
+
+      await _pressBack(tester);
+
+      expect(selectedIndex(tester), 0);
+      expect(find.byType(JournalScreen), findsOneWidget);
+      expect(platform.pops, 0, reason: 'the app did not close');
+      expect(platform.frameworkHandlesBack, isFalse);
+
+      await _pressBack(tester);
+
+      expect(platform.pops, 1, reason: 'Back on Journal leaves the app');
+    }, variant: android);
+
+    testWidgets('on the root of another tab by predictive back gesture', (
+      tester,
+    ) async {
+      final platform = await _pumpAndroidApp(tester);
+      await selectTab(tester, 'Settings');
+
+      await _swipeBack(tester);
+
+      expect(selectedIndex(tester), 0);
+      expect(find.byType(JournalScreen), findsOneWidget);
+      expect(platform.pops, 0, reason: 'the app did not close');
+    }, variant: android);
+
+    testWidgets('keeps the stack of the tab it leaves for Journal', (
+      tester,
+    ) async {
+      final platform = await _pumpAndroidApp(tester);
+      await _openSubstance(tester);
+
+      await _pressBack(tester);
+      _expectCatalog(tester, platform);
+      await _pressBack(tester);
+
+      expect(selectedIndex(tester), 0);
+      expect(platform.pops, 0);
+
+      await _openSubstance(tester);
+      await selectTab(tester, 'Stats');
+      await _pressBack(tester);
+
+      expect(selectedIndex(tester), 0);
+      await selectTab(tester, 'Substances');
+      expect(
+        find.byType(SubstanceScreen),
+        findsOneWidget,
+        reason: 'Back from Stats did not clear the Substances tab',
+      );
+    }, variant: android);
+
     testWidgets('on the Journal root leaves the app', (tester) async {
       final platform = await _pumpAndroidApp(tester);
 
