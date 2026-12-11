@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/new_custom_unit_screen.dart';
 
 import '../../journal/data/journal_test_support.dart';
+import '../../substances/presentation/screen_dataset.dart';
 import '../settings_test_support.dart';
 
 final now = DateTime.utc(2026, 12, 1, 12);
@@ -81,7 +83,11 @@ void main() {
     await openUnits(tester, db);
     await openForm(tester);
     await pickSubstance(tester, 'MDMA');
-    expect(find.text('In mg. Leave it empty if unknown.'), findsOneWidget);
+    expect(
+      find.text('Per unit, in mg. Leave it empty if unknown.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Base unit: mg.'), findsOneWidget);
     await tester.enterText(field('Name'), '  blue   pill ');
     await tester.enterText(field('Unit'), 'pill');
     await tester.enterText(field('Dose of one unit'), '80.5');
@@ -161,7 +167,10 @@ void main() {
     await openUnits(tester, db);
     await openForm(tester);
     await pickSubstance(tester, 'Mystery');
-    expect(find.text('In drops. Leave it empty if unknown.'), findsOneWidget);
+    expect(
+      find.text('Per unit, in drops. Leave it empty if unknown.'),
+      findsOneWidget,
+    );
     await tester.enterText(field('Name'), 'dropper');
     await tester.enterText(field('Unit'), 'dropper');
     await tester.enterText(field('Dose of one unit'), '20');
@@ -318,4 +327,74 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Enter a dose from 0.000001 to 1000000.'), findsOneWidget);
   });
+
+  appTest('refuses a substance whose routes use different units', (
+    tester,
+  ) async {
+    await openUnitsWith(tester, db, mixedDataset());
+    await openForm(tester);
+    await pickSubstance(tester, 'Mixed');
+    expect(find.textContaining('different dose units'), findsOneWidget);
+    await tester.enterText(field('Name'), 'pill');
+    await tester.enterText(field('Unit'), 'pill');
+    await tester.enterText(field('Dose of one unit'), '1');
+    await save(tester);
+    expect(await storedUnits(tester, db), isEmpty);
+  });
+
+  appTest('refuses a substance without dose data', (tester) async {
+    await openUnits(tester, db);
+    await openForm(tester);
+    await pickSubstance(tester, 'Ketamine');
+    expect(find.textContaining('has no dose data'), findsOneWidget);
+    await tester.enterText(field('Name'), 'bump');
+    await tester.enterText(field('Unit'), 'bump');
+    await save(tester);
+    expect(await storedUnits(tester, db), isEmpty);
+  });
+}
+
+/// [screenDataset] plus a substance whose oral doses are in mg and whose
+/// sublingual doses are in µg.
+SubstanceDataset mixedDataset() => SubstanceDataset(
+  schemaVersion: screenDataset.schemaVersion,
+  datasetVersion: screenDataset.datasetVersion,
+  attribution: screenDataset.attribution,
+  categories: screenDataset.categories,
+  interactionGroups: screenDataset.interactionGroups,
+  crossToleranceGroups: screenDataset.crossToleranceGroups,
+  substances: [
+    ...screenDataset.substances,
+    const Substance(
+      name: 'Mixed',
+      aliases: [],
+      url: 'https://psychonautwiki.org/wiki/Mixed',
+      categories: [],
+      classes: SubstanceClasses(psychoactive: [], chemical: []),
+      roas: [
+        Roa(
+          route: AdministrationRoute.oral,
+          dose: Dose(units: 'mg', commonMin: 1),
+        ),
+        Roa(
+          route: AdministrationRoute.sublingual,
+          dose: Dose(units: 'µg', commonMin: 100),
+        ),
+      ],
+      crossTolerances: [],
+      interactions: Interactions(dangerous: [], unsafe: [], uncertain: []),
+      toxicities: [],
+    ),
+  ],
+);
+
+Future<void> openUnitsWith(
+  WidgetTester tester,
+  AppDatabase db,
+  SubstanceDataset dataset,
+) async {
+  await pumpAppWithDatabase(tester, db: db, dataset: dataset);
+  GoRouter.of(tester.element(find.byType(NavigationBar)))
+      .go('/settings/custom-units');
+  await tester.pumpAndSettle();
 }

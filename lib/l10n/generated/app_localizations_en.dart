@@ -279,7 +279,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsUnitDoseNoUnits(String unit, String dose) {
-    return '1 $unit = $dose, in the substance\'s units';
+    return '1 $unit = $dose (this substance has no single base unit)';
   }
 
   @override
@@ -349,7 +349,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsUnitDoseHelper(String units) {
-    return 'In $units. Leave it empty if unknown.';
+    return 'Per unit, in $units. Leave it empty if unknown.';
   }
 
   @override
@@ -408,6 +408,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsUnitDoseOutOfRange(String min, String max) {
     return 'Enter a dose from $min to $max.';
   }
+
+  @override
+  String settingsUnitBaseUnit(String units) {
+    return 'Base unit: $units. The dose of one unit is counted in $units.';
+  }
+
+  @override
+  String get settingsUnitMixedUnits =>
+      'This substance uses different dose units on different routes, so one dose per unit would mean different amounts. A custom unit cannot be made for it.';
+
+  @override
+  String get settingsUnitNoDoseUnits =>
+      'This substance has no dose data, so there is no base unit to count a custom unit in.';
 
   @override
   String get mainNavigationLabel => 'Main sections';

@@ -322,7 +322,7 @@
       }
     }
   },
-  "settingsUnitDoseNoUnits": "1 {unit} = {dose}, in the substance's units",
+  "settingsUnitDoseNoUnits": "1 {unit} = {dose} (this substance has no single base unit)",
   "@settingsUnitDoseNoUnits": {
     "description": "The dose of one custom unit when the substance's units are not known.",
     "placeholders": {
@@ -431,7 +431,7 @@
   "@settingsUnitDoseLabel": {
     "description": "Label of the dose field of a new custom unit."
   },
-  "settingsUnitDoseHelper": "In {units}. Leave it empty if unknown.",
+  "settingsUnitDoseHelper": "Per unit, in {units}. Leave it empty if unknown.",
   "@settingsUnitDoseHelper": {
     "description": "Hint under the dose field, with the substance's units.",
     "placeholders": {
@@ -517,6 +517,23 @@
         "type": "String"
       }
     }
+  },
+  "settingsUnitBaseUnit": "Base unit: {units}. The dose of one unit is counted in {units}.",
+  "@settingsUnitBaseUnit": {
+    "description": "Shown under the chosen substance of a new unit.",
+    "placeholders": {
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitMixedUnits": "This substance uses different dose units on different routes, so one dose per unit would mean different amounts. A custom unit cannot be made for it.",
+  "@settingsUnitMixedUnits": {
+    "description": "Shown when the chosen substance has no single base unit because its routes use different units."
+  },
+  "settingsUnitNoDoseUnits": "This substance has no dose data, so there is no base unit to count a custom unit in.",
+  "@settingsUnitNoDoseUnits": {
+    "description": "Shown when the chosen substance has no dose data at all."
   },
   "mainNavigationLabel": "Main sections",
   "@mainNavigationLabel": {

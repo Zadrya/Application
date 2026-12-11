@@ -279,7 +279,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String settingsUnitDoseNoUnits(String unit, String dose) {
-    return '1 $unit = $dose, en las unidades de la sustancia';
+    return '1 $unit = $dose (esta sustancia no tiene una unidad base única)';
   }
 
   @override
@@ -349,7 +349,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String settingsUnitDoseHelper(String units) {
-    return 'En $units. Déjalo vacío si no la sabes.';
+    return 'Por unidad, en $units. Déjalo vacío si no la sabes.';
   }
 
   @override
@@ -408,6 +408,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String settingsUnitDoseOutOfRange(String min, String max) {
     return 'Escribe una dosis de $min a $max.';
   }
+
+  @override
+  String settingsUnitBaseUnit(String units) {
+    return 'Unidad base: $units. La dosis de una unidad se cuenta en $units.';
+  }
+
+  @override
+  String get settingsUnitMixedUnits =>
+      'Esta sustancia usa unidades de dosis distintas según la vía, así que una dosis por unidad significaría cantidades distintas. No se puede crear una unidad personalizada para ella.';
+
+  @override
+  String get settingsUnitNoDoseUnits =>
+      'Esta sustancia no tiene datos de dosis, así que no hay una unidad base en la que contar una unidad personalizada.';
 
   @override
   String get mainNavigationLabel => 'Secciones principales';

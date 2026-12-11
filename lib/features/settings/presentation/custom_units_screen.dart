@@ -151,20 +151,54 @@ final class SubstanceNames {
   String? units(String ref) {
     if (_custom[ref] case final substance?) return substance.units;
     return switch (catalog?.substance(ref)) {
-      final substance? => singleDoseUnits(substance),
+      final substance? => switch (baseUnitOf(substance)) {
+        SingleBaseUnit(:final units) => units,
+        _ => null,
+      },
       null => null,
     };
   }
 }
 
-/// The unit every dose range of [substance] uses, or null when it has none
-/// or several (mg orally and µg on another route).
-String? singleDoseUnits(Substance substance) {
+/// The base unit of a dataset substance: the one unit every dose range of
+/// it uses (docs/adr/0029-settings-screen.md, "Base unit").
+sealed class BaseUnit {
+  const new();
+}
+
+/// Every dose range uses [units].
+final class SingleBaseUnit extends BaseUnit {
+  /// Creates the result.
+  const new(this.units);
+
+  /// The base unit.
+  final String units;
+}
+
+/// The routes use different units: a dose per unit would mean different
+/// amounts on different routes.
+final class MixedBaseUnits extends BaseUnit {
+  /// Creates the result.
+  const new();
+}
+
+/// No dose range at all: nothing to count a unit in.
+final class NoBaseUnit extends BaseUnit {
+  /// Creates the result.
+  const new();
+}
+
+/// The base unit of [substance].
+BaseUnit baseUnitOf(Substance substance) {
   final units = {
     for (final roa in substance.roas)
       if (roa.dose case final dose?) dose.units,
   };
-  return units.length == 1 ? units.single : null;
+  return switch (units.length) {
+    0 => const NoBaseUnit(),
+    1 => SingleBaseUnit(units.single),
+    _ => const MixedBaseUnits(),
+  };
 }
 
 /// The decimal separator of the reading language: `,` or `.`.

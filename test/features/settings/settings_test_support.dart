@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meta/meta.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 
 import '../../pump_app.dart';
@@ -17,12 +18,14 @@ Future<void> pumpAppWithDatabase(
   Locale locale = const Locale('en', 'US'),
   Brightness brightness = Brightness.dark,
   double textScale = 1,
+  SubstanceDataset? dataset,
 }) async {
   await pumpApp(
     tester,
     locale: locale,
     brightness: brightness,
     textScale: textScale,
+    dataset: dataset,
     overrides: [appDatabaseProvider.overrideWithValue(db)],
   );
 }
