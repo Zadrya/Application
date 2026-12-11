@@ -1,0 +1,70 @@
+# 28. Guides
+
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-11)
+- Date: 2026-12-11
+
+## Context
+
+The spec lists the Guides tab ("MVP functional scope"): "translated harm reduction content (researching a substance, drug checking and reagents, volumetric dosing, routes of administration, set and setting, emergency signs and when to seek help)". It also asks for complete English and Spanish with no strings in code ("Non-functional requirements", i18n) and an app that works offline ("Principles", 7). It does not say where the text comes from, how it is stored, how links behave or how it is credited.
+
+PsychonautWiki Journal v11.11, the app's functional reference, has a "Safer use" tab with matching topics, written by Isaak Hanimann under GPL-3.0-or-later and partly taken from PsychonautWiki articles (CC BY-SA 4.0). The Settings slice builds the licenses and attributions screen later (Phase 7).
+
+## Decision
+
+### Content source
+
+The guides adapt existing, attributed harm reduction text instead of writing new medical claims:
+
+- PsychonautWiki Journal v11.11 (Isaak Hanimann, GPL-3.0-or-later), commit `73f013752cea2f05558c1ed091cdccd3dfcde62b`, the commit already credited in `NOTICE` and `DATA_LICENSES.md`: `ui/tabs/safer/SaferUseScreen.kt`, `ReagentTestingScreen.kt`, `VolumetricDosingScreen.kt`, `SaferHallucinogensScreen.kt` and `data/substances/AdministrationRoute.kt`.
+- PsychonautWiki (CC BY-SA 4.0, per its [Copyrights](https://psychonautwiki.org/wiki/Copyrights) page), read on 2026-12-11: [Responsible drug use](https://psychonautwiki.org/wiki/Responsible_drug_use), [Substance overdose](https://psychonautwiki.org/wiki/Substance_overdose) and [Recovery position](https://psychonautwiki.org/wiki/Recovery_position).
+
+Each spec topic is one guide, in the spec's order:
+
+| Guide | Adapted from |
+| --- | --- |
+| Researching a substance | Journal "Safer use" 1, 3, 5, 7, 8, 9; PsychonautWiki, Responsible drug use (Dosage, Effects, Addiction) |
+| Drug checking and reagents | Journal "Safer use" 2 and "Reagent testing"; PsychonautWiki, Responsible drug use (Reagent testing kits) |
+| Volumetric dosing | Journal "Volumetric liquid dosing" |
+| Routes of administration | Journal `AdministrationRoute` texts and "Safer use" 6 |
+| Set and setting | Journal "Safer use" 4 and "Safer hallucinogens" |
+| Emergency signs and when to seek help | PsychonautWiki, Substance overdose and Recovery position; Journal "Safer use" 10 |
+
+### Adaptation
+
+The text is shortened and reorganized, and nothing is added that the sources do not say. What was left out, and why:
+
+- The "Aborting trips" section of "Safer hallucinogens", which presents benzodiazepines and antipsychotics as an "eject button": it suggests taking another substance without dosing guidance, the opposite of the conservative direction.
+- The treatments of "Substance overdose" that give a medicine and a dose (repeated naloxone up to 10 mg, a benzodiazepine for a stimulant overdose). The emergency guide keeps only the signs, calling emergency services, telling them what was taken and when, the recovery position, and that opioid overdoses are treated with naloxone.
+- The list of drug checking services by country and the reagent kit sellers of the Journal: the list dates from 2023 and cannot be kept current here, and a stale address or a store link is worse than none. The guide points to free and anonymous services in general.
+- "All substances should dissolve in alcohol" (Journal, volumetric dosing): a general claim the source does not support. The guide keeps "many substances do not dissolve in water" and tells the reader to research the solvent.
+- Anecdotal or historical detail (yopo rituals, snuff, cannabis transfer rates and breath holding), the transdermal route (medical patches only), the recovery position video and the Journal's "report a missing service" contact.
+
+Signs in the emergency list are not narrowed ("confusion, delirium or psychosis", not "severe confusion"): when in doubt, the guide errs towards calling for help.
+
+The Spanish text is a translation of the English adaptation, in neutral Spanish. Link labels say "(en inglés)" when the page is in English.
+
+### Licensing
+
+The guide files hold GPL-3.0-or-later text from the Journal and CC BY-SA 4.0 text from PsychonautWiki. Creative Commons lists GPLv3 as a compatible license for adaptations of CC BY-SA 4.0 material, so the files are distributed under GPL-3.0-or-later as a whole, and keep the CC BY-SA 4.0 attribution and the notice of changes. `REUSE.toml` annotates them as `GPL-3.0-or-later AND CC-BY-SA-4.0` with both copyright holders, `DATA_LICENSES.md` records the sources and changes, and `NOTICE` names the Journal files.
+
+Every guide lists its sources with their licenses, and the reader shows them at the end with the note that the guide is adapted and translated from them. The parser refuses a guide without sources.
+
+### Storage and format
+
+The guides are assets, one JSON file per language (`assets/guides/guides_en.json`, `guides_es.json`), not ARB messages: they are long structured text, and ARB would need hundreds of keys with no structure. They ship with the app, are read from the bundle and are never downloaded, so they work offline.
+
+A catalog is `{"language", "guides"}`; a guide is `{"id", "title", "summary", "blocks", "sources"}`; a block is an object with one key, its kind: `heading`, `paragraph`, `bullets` (a list whose order does not matter), `steps` (numbered, to follow in order) or `link` (`{"label", "url"}`); a source is `{"name", "url", "license"}`. The pure Dart parser (`lib/features/guides/domain/guide_catalog.dart`) fails closed: strict JSON, no unknown key or kind, no blank text or empty list, unique ids made of lowercase words joined by hyphens, at least one block and one source per guide, and every address `https` with a host, no user information and the default port. A malformed file is an error screen, never a partial catalog.
+
+`guideStructureMismatches` (`lib/features/guides/domain/guide_structure.dart`) compares two languages: the same ids in the same order and, per guide, the same block kinds, item counts, link addresses and sources; only the text differs. A test runs it on the bundled files, so a guide or a step missing in one language fails CI.
+
+The app language picks the file; a language without guides falls back to English.
+
+### Links
+
+`url_launcher` is not on `main`, and the only network connection the app makes is the dataset download. Links are shown as labeled, selectable addresses with a "copy" button: the user opens them in a browser by an explicit action, and the app makes no connection. If a later slice adds an external opener, the link widget can offer it next to the copy button.
+
+## Consequences
+
+- Changing a guide means changing both files; CI fails when their structure differs. Changing a fact means citing a source for it in this ADR or a new one.
+- The content follows PsychonautWiki as read on 2026-12-11; a later review can refresh it from the same pages.
+- The emergency guide gives no phone number, because numbers depend on the country; the welcome notice already tells the user to call the local emergency number.
