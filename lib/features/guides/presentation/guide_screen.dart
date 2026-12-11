@@ -5,13 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/guides/application/guide_providers.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
+import 'package:zadrya/features/substances/application/external_link.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// One guide in the app language: its title, its blocks in order, then its
 /// sources and licenses (docs/adr/0028-guides.md).
 ///
-/// Links are never opened by the app: each one shows its address, which the
-/// user can select or copy, and opens in a browser by their own action.
+/// Each link shows its address, which the user can select or copy, or open in
+/// the external browser after a confirmation that names it; nothing opens
+/// without that action.
 class GuideScreen extends ConsumerWidget {
   /// Creates the screen of the guide [guideId].
   const new({required this.guideId, super.key});
@@ -183,8 +185,9 @@ class _ItemList extends StatelessWidget {
 }
 
 /// A labeled address outside the app, shown in full and selectable, with a
-/// button that copies it. Nothing opens it from the app.
-class GuideAddress extends StatelessWidget {
+/// button that copies it and one that opens it in the external browser after
+/// a confirmation (docs/adr/0028-guides.md, Links).
+class GuideAddress extends ConsumerWidget {
   /// Creates the address [url] with its [label] and an optional [detail].
   const new({required this.label, required this.url, this.detail, super.key});
 
@@ -197,8 +200,46 @@ class GuideAddress extends StatelessWidget {
   /// The address.
   final Uri url;
 
+  /// Asks before leaving for the browser, then opens [url] there; says so
+  /// when the browser cannot be opened.
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.articleDialogTitle),
+        content: SingleChildScrollView(
+          child: Text(l10n.guideOpenDialogBody('$url')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.articleDialogCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.articleDialogOpen),
+          ),
+        ],
+      ),
+    );
+    if (open != true || !context.mounted) return;
+    final opener = ref.read(externalLinkOpenerProvider);
+    var opened = false;
+    try {
+      opened = await opener(url);
+    } on Exception {
+      opened = false;
+    }
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.articleOpenFailed)));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -207,59 +248,71 @@ class GuideAddress extends StatelessWidget {
       margin: EdgeInsets.zero,
       color: scheme.surfaceContainer,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: ExcludeSemantics(
-                child: Icon(Icons.link, color: scheme.onSurfaceVariant),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: theme.textTheme.titleSmall!.copyWith(
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    if (detail case final detail?)
-                      Text(
-                        detail,
-                        style: theme.textTheme.bodySmall!.copyWith(
-                          color: scheme.onSurfaceVariant,
+              padding: const EdgeInsets.only(right: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(Icons.link, color: scheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: theme.textTheme.titleSmall!.copyWith(
+                            color: scheme.onSurface,
+                          ),
                         ),
-                      ),
-                    const SizedBox(height: 2),
-                    SelectableText(
-                      address,
-                      style: theme.textTheme.bodyMedium!.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                        if (detail case final detail?)
+                          Text(
+                            detail,
+                            style: theme.textTheme.bodySmall!.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        const SizedBox(height: 2),
+                        SelectableText(
+                          address,
+                          style: theme.textTheme.bodyMedium!.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.copy),
-              tooltip: l10n.guideCopyAddress(label),
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: address));
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(content: Text(l10n.guideAddressCopied)),
-                  );
-              },
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.open_in_new),
+                  tooltip: l10n.guideOpenAddress(label),
+                  onPressed: () => _open(context, ref),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.copy),
+                  tooltip: l10n.guideCopyAddress(label),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: address));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(content: Text(l10n.guideAddressCopied)),
+                      );
+                  },
+                ),
+              ],
             ),
           ],
         ),

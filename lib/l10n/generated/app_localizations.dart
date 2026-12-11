@@ -163,7 +163,7 @@ abstract class AppLocalizations {
   /// Note at the end of a guide, above its sources, about how links work.
   ///
   /// In en, this message translates to:
-  /// **'The app never opens links. Copy an address to open it in your browser.'**
+  /// **'Links open in your browser only when you choose to, after a confirmation. You can also copy an address.'**
   String get guideLinksNote;
 
   /// Tooltip and screen reader label of the button that copies a link's address.
@@ -171,6 +171,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy the address of {label}'**
   String guideCopyAddress(String label);
+
+  /// Tooltip and screen reader label of the button that opens a link of a guide in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {label} in your browser'**
+  String guideOpenAddress(String label);
+
+  /// Body of the notice shown before a link of a guide opens in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'This leaves Zadrya and opens {url} in your browser. Zadrya sends nothing; your browser connects to that site.'**
+  String guideOpenDialogBody(String url);
 
   /// Message shown after a link's address is copied.
   ///

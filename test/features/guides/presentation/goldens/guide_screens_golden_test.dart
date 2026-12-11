@@ -22,7 +22,7 @@ void main() {
   const screens = [
     // name, location, height at 100 %, height at 200 %
     ('guides', '/guides', 1100.0, 2800.0),
-    ('guide_drug_checking', '/guides/drug-checking', 2050.0, 6450.0),
+    ('guide_drug_checking', '/guides/drug-checking', 2200.0, 6700.0),
   ];
 
   for (final (screen, location, height100, height200) in screens) {

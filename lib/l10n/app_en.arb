@@ -46,7 +46,7 @@
   "@guideOpenHint": {
     "description": "Screen reader hint of a guide in the list."
   },
-  "guideLinksNote": "The app never opens links. Copy an address to open it in your browser.",
+  "guideLinksNote": "Links open in your browser only when you choose to, after a confirmation. You can also copy an address.",
   "@guideLinksNote": {
     "description": "Note at the end of a guide, above its sources, about how links work."
   },
@@ -57,6 +57,26 @@
       "label": {
         "type": "String",
         "example": "PsychonautWiki: Recovery position"
+      }
+    }
+  },
+  "guideOpenAddress": "Open {label} in your browser",
+  "@guideOpenAddress": {
+    "description": "Tooltip and screen reader label of the button that opens a link of a guide in the browser.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "PsychonautWiki: Recovery position"
+      }
+    }
+  },
+  "guideOpenDialogBody": "This leaves Zadrya and opens {url} in your browser. Zadrya sends nothing; your browser connects to that site.",
+  "@guideOpenDialogBody": {
+    "description": "Body of the notice shown before a link of a guide opens in the browser.",
+    "placeholders": {
+      "url": {
+        "type": "String",
+        "example": "https://psychonautwiki.org/wiki/Recovery_position"
       }
     }
   },
