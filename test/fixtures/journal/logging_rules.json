@@ -1,14 +1,14 @@
 {
-  "$comment": "Reference cases of the logging rules (lib/features/journal/domain/logging_rules.dart; docs/adr/0024-journal-data-layer.md). 'future': an ingestion with 'startAt', 'endAt' (null for a single instant) and 'isPlanned', checked at 'now'; 'expect' is true when it is refused as a future time that is not planned, or 'invalid' with 'field' when the arguments are refused. 'consumer': 'input' is the name typed (null for me) and 'known' the companion names already stored; 'expect' is the name stored (null for me). Instants are ISO 8601 strings; one without 'Z' is local time.",
+  "$comment": "Reference cases of the logging rules (lib/features/journal/domain/logging_rules.dart; docs/adr/0026-journal-data-layer.md). 'future': an ingestion with 'startAt', 'endAt' (null for a single instant) and 'isPlanned', checked at 'now'; 'expect' is true when it is refused as a future time that is not planned, or 'invalid' with 'field' when the arguments are refused. 'consumer': 'input' is the name typed (null for me) and 'known' the companion names already stored; 'expect' is the name stored (null for me). Instants are ISO 8601 strings; one without 'Z' is local time.",
   "future": {
     "now": "2026-12-01T12:00:00.000Z",
     "cases": [
       { "name": "an ingestion in the past", "startAt": "2026-12-01T11:00:00.000Z", "endAt": null, "isPlanned": false, "expect": false, "source": "docs/SPEC.md, UC-02: future time (allowed only as planned)" },
-      { "name": "an ingestion exactly now", "startAt": "2026-12-01T12:00:00.000Z", "endAt": null, "isPlanned": false, "expect": false, "source": "docs/adr/0024-journal-data-layer.md: exactly now is not the future" },
+      { "name": "an ingestion exactly now", "startAt": "2026-12-01T12:00:00.000Z", "endAt": null, "isPlanned": false, "expect": false, "source": "docs/adr/0026-journal-data-layer.md: exactly now is not the future" },
       { "name": "an ingestion one millisecond ahead", "startAt": "2026-12-01T12:00:00.001Z", "endAt": null, "isPlanned": false, "expect": true, "source": "docs/SPEC.md, UC-02: future time (allowed only as planned)" },
       { "name": "a planned ingestion in the future", "startAt": "2026-12-01T14:00:00.000Z", "endAt": null, "isPlanned": true, "expect": false, "source": "docs/SPEC.md, UC-04: Plan adds an ingestion with a dashed stroke" },
-      { "name": "a time range that ends after now", "startAt": "2026-12-01T11:00:00.000Z", "endAt": "2026-12-01T12:00:00.001Z", "isPlanned": false, "expect": true, "source": "docs/adr/0024-journal-data-layer.md: its start, or the end of its time range, is after now" },
-      { "name": "a time range that ends now", "startAt": "2026-12-01T11:00:00.000Z", "endAt": "2026-12-01T12:00:00.000Z", "isPlanned": false, "expect": false, "source": "docs/adr/0024-journal-data-layer.md: exactly now is not the future" },
+      { "name": "a time range that ends after now", "startAt": "2026-12-01T11:00:00.000Z", "endAt": "2026-12-01T12:00:00.001Z", "isPlanned": false, "expect": true, "source": "docs/adr/0026-journal-data-layer.md: its start, or the end of its time range, is after now" },
+      { "name": "a time range that ends now", "startAt": "2026-12-01T11:00:00.000Z", "endAt": "2026-12-01T12:00:00.000Z", "isPlanned": false, "expect": false, "source": "docs/adr/0026-journal-data-layer.md: exactly now is not the future" },
       { "name": "a planned time range that ends after now", "startAt": "2026-12-01T11:00:00.000Z", "endAt": "2026-12-01T13:00:00.000Z", "isPlanned": true, "expect": false, "source": "docs/SPEC.md, UC-02: future time (allowed only as planned)" },
       { "name": "a current time in local time", "now": "2026-12-01T12:00:00.000", "startAt": "2026-12-01T11:00:00.000Z", "endAt": null, "isPlanned": false, "expect": "invalid", "field": "now", "source": "docs/SPEC.md, Local data model: instants in UTC (milliseconds)" }
     ]
@@ -18,10 +18,10 @@
       { "name": "me", "input": null, "known": ["Alex"], "expect": null, "source": "docs/SPEC.md, Local data model: consumer_name (null = me)" },
       { "name": "a blank name is me", "input": "  ", "known": [], "expect": null, "source": "docs/adr/0014-domain-layout-and-purity.md: a blank companion name becomes null (me)" },
       { "name": "a new name, trimmed", "input": " Alex ", "known": [], "expect": "Alex", "source": "docs/adr/0018-experience-grouping.md: the data layer normalizes a companion's name when it is entered" },
-      { "name": "inner white space collapsed", "input": "Alex \t Smith", "known": [], "expect": "Alex Smith", "source": "docs/adr/0024-journal-data-layer.md: every run of white space becomes one space" },
+      { "name": "inner white space collapsed", "input": "Alex \t Smith", "known": [], "expect": "Alex Smith", "source": "docs/adr/0026-journal-data-layer.md: every run of white space becomes one space" },
       { "name": "another case joins the stored spelling", "input": "alex ", "known": ["Alex", "Sam"], "expect": "Alex", "source": "docs/adr/0018-experience-grouping.md: \"Alex\" and \"alex \" are never two people by accident" },
-      { "name": "a stored spelling with extra spaces is kept", "input": "alex", "known": [" Alex"], "expect": " Alex", "source": "docs/adr/0024-journal-data-layer.md: a name equal ignoring case and white space takes the stored spelling" },
-      { "name": "several stored spellings: the smallest", "input": "ALEX", "known": ["alex", "Alex"], "expect": "Alex", "source": "docs/adr/0024-journal-data-layer.md: the smallest one when several match" },
+      { "name": "a stored spelling with extra spaces is kept", "input": "alex", "known": [" Alex"], "expect": " Alex", "source": "docs/adr/0026-journal-data-layer.md: a name equal ignoring case and white space takes the stored spelling" },
+      { "name": "several stored spellings: the smallest", "input": "ALEX", "known": ["alex", "Alex"], "expect": "Alex", "source": "docs/adr/0026-journal-data-layer.md: the smallest one when several match" },
       { "name": "a different name stays apart", "input": "Alexa", "known": ["Alex"], "expect": "Alexa", "source": "docs/adr/0018-experience-grouping.md: consumers compare exactly as stored" }
     ]
   }

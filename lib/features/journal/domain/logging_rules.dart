@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /// Rules the logging use case applies before it stores an ingestion
-/// (docs/adr/0024-journal-data-layer.md).
+/// (docs/adr/0026-journal-data-layer.md).
 library;
 
 import 'package:zadrya/features/journal/domain/models/checks.dart';

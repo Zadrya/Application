@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The source of the current time (docs/adr/0024-journal-data-layer.md).
+/// The source of the current time (docs/adr/0026-journal-data-layer.md).
 ///
 /// [now] is UTC and whole milliseconds, the precision of the database and of
 /// the domain's instant checks, so a value read from it can be stored as is.

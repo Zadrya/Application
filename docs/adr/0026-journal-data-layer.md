@@ -1,4 +1,4 @@
-# 24. Journal data layer, settings storage and the device zone
+# 26. Journal data layer, settings storage and the device zone
 
 - Status: accepted (decided on 2026-12-11 by delegation from the owner)
 - Date: 2026-12-11

@@ -9,7 +9,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // The device's IANA zone, stored with each new ingestion
-        // (docs/adr/0024-journal-data-layer.md). Without this handler Dart
+        // (docs/adr/0026-journal-data-layer.md). Without this handler Dart
         // falls back to UTC and says so.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, TIME_ZONE_CHANNEL)
             .setMethodCallHandler { call, result ->

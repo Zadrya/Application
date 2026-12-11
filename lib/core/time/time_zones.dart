@@ -29,7 +29,7 @@ final class DeviceZone {
 
   /// Whether [id] is `UTC` only because the device's zone could not be read;
   /// the logging screen tells the user and lets them pick the zone
-  /// (docs/adr/0024-journal-data-layer.md).
+  /// (docs/adr/0026-journal-data-layer.md).
   final bool isFallback;
 
   @override
