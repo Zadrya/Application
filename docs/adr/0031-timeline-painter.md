@@ -30,7 +30,7 @@ The top of the plot is the highest upper shading edge of every curve, planned on
 
 ### Axis
 
-- Ticks use the smallest of 15 and 30 minutes, 1, 2, 3, 4, 6 and 12 hours, and 1, 2, 3 and 7 days that fits the space the labels need (measured at the current text size, so 200 % text gets fewer ticks, never overlapping labels).
+- Ticks use the smallest of 15 and 30 minutes, 1, 2, 3, 4, 6 and 12 hours, and 1, 2, 3 and 7 days whose labels fit between the ticks (measured at the current text size, so 200 % text gets fewer ticks, never overlapping labels). The domain function generates the ticks of a given step, or picks the smallest step under a tick count; the widget tries each step in turn against its measured labels.
 - Relative time counts from the first ingestion, with ticks on whole steps from it (negative before it, when the window reaches back to now or a note).
 - Clock time uses the zone given (the experience's zone, chosen by the caller), with ticks on whole steps of the wall clock from local midnight, and on local midnights for steps of a day or more (labelled with the date). A wall time that does not exist in a daylight saving gap gets no tick, and one that happens twice gets one tick each time, so the ticks are where the clock was.
 

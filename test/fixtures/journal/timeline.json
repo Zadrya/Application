@@ -355,6 +355,26 @@
       "source": "docs/adr/0031-timeline-painter.md (Axis): a limit below one counts as one; 2 hours is the smallest step with a single tick in one hour"
     },
     {
+      "name": "a given step, whatever the count",
+      "window": ["2026-12-01T20:00:00Z", "2026-12-02T02:20:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "clock",
+      "zone": "Europe/Madrid",
+      "step": 180,
+      "expect": { "step": 180, "ticks": [["2026-12-01T20:00:00Z", "21:00"], ["2026-12-01T23:00:00Z", "00:00"], ["2026-12-02T02:00:00Z", "03:00"]] },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): the widget tries each step against the room its labels need; the window start falls on 21:00"
+    },
+    {
+      "name": "a step that is not offered",
+      "window": ["2026-12-01T20:00:00Z", "2026-12-01T21:00:00Z"],
+      "origin": "2026-12-01T20:00:00Z",
+      "mode": "relative",
+      "zone": "Europe/Madrid",
+      "step": 45,
+      "expect": { "error": "step" },
+      "source": "docs/adr/0031-timeline-painter.md (Axis): only the steps listed"
+    },
+    {
       "name": "clock: on the local hour",
       "window": ["2026-12-01T20:10:00Z", "2026-12-01T23:50:00Z"],
       "origin": "2026-12-01T20:10:00Z",
