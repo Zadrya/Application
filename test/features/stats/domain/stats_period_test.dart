@@ -6,24 +6,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/stats/domain/stats_period.dart';
 
+import 'stats_fixture.dart';
+
 /// The reference cases (test/fixtures/README.md).
 final Map<String, Object?> fixture = jsonDecode(
   File('test/fixtures/stats/periods.json').readAsStringSync(),
 ) as Map<String, Object?>;
-
-DateTime date(Object? value) => DateTime.parse('${value! as String}T00:00:00Z');
-
-/// The period a fixture case describes.
-StatsPeriod periodFrom(Map<String, Object?> json) => switch (json['kind']) {
-  'last30Days' => StatsPeriod.last30Days(today: date(json['today'])),
-  'last26Weeks' => StatsPeriod.last26Weeks(
-    today: date(json['today']),
-    firstWeekday: json['firstWeekday']! as int,
-  ),
-  'last12Months' => StatsPeriod.last12Months(today: date(json['today'])),
-  'calendarYear' => StatsPeriod.calendarYear(json['year']! as int),
-  final kind => throw FormatException('unknown period kind $kind'),
-};
 
 void main() {
   group('StatsPeriod', () {
