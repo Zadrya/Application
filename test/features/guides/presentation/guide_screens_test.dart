@@ -353,17 +353,49 @@ void main() {
     });
 
     for (final locale in AppLocalizations.supportedLocales) {
-      testWidgets('$location fits text at 200 % in ${locale.languageCode}', (
-        tester,
-      ) async {
+      testWidgets('$location fits text at 200 % in ${locale.languageCode}, '
+          'down to its last item', (tester) async {
         await pumpApp(tester, locale: locale, textScale: 2);
         await goTo(tester, location);
-        final scrollable = find.byType(Scrollable).last;
-        for (var i = 0; i < 60; i++) {
-          await tester.drag(scrollable, const Offset(0, -400));
-          await tester.pump();
-        }
+        final (screen, last) = location == '/guides'
+            ? (
+                find.byType(GuidesScreen),
+                find.text(
+                  locale.languageCode == 'es'
+                      ? 'Señales de emergencia y cuándo pedir ayuda'
+                      : 'Emergency signs and when to seek help',
+                ),
+              )
+            : (
+                find.byType(GuideScreen),
+                find.text(
+                  'https://github.com/isaakhanimann/'
+                  'psychonautwiki-journal-android/blob/'
+                  '73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/'
+                  'com/isaakhanimann/journal/ui/tabs/safer/SaferUseScreen.kt',
+                ),
+              );
+        // The screen's own list, not the Scrollable inside a SelectableText.
+        final list = find
+            .descendant(of: screen, matching: find.byType(Scrollable))
+            .first;
+        expect(
+          tester.widget<Scrollable>(list).axisDirection,
+          AxisDirection.down,
+        );
+        await tester.scrollUntilVisible(
+          last,
+          300,
+          scrollable: list,
+          maxScrolls: 200,
+        );
         await tester.pumpAndSettle();
+
+        expect(last, findsOneWidget);
+        final viewport = tester.getRect(list);
+        final rect = tester.getRect(last);
+        expect(rect.top, greaterThanOrEqualTo(viewport.top));
+        expect(rect.bottom, lessThanOrEqualTo(viewport.bottom));
         expect(tester.takeException(), isNull);
       });
     }
