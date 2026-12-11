@@ -942,6 +942,22 @@
   "@calendarReadError": {
     "description": "Shown instead of the month when the journal cannot be read."
   },
+  "calendarReadErrorDay": "Your journal could not be read, so this day is not shown. It may not be empty.",
+  "@calendarReadErrorDay": {
+    "description": "Day sheet when the journal cannot be read."
+  },
+  "calendarTimeZonesMissing": "The time zone data could not be loaded, so the calendar cannot place your doses on days. Restart the app to try again.",
+  "@calendarTimeZonesMissing": {
+    "description": "Shown instead of the month when the time zone database is missing."
+  },
+  "calendarTitlesUnavailable": "Some experiences could not be read, so their titles may be missing.",
+  "@calendarTitlesUnavailable": {
+    "description": "Day sheet notice when experiences cannot be read."
+  },
+  "calendarTitleUnavailable": "Experience (title unavailable)",
+  "@calendarTitleUnavailable": {
+    "description": "Name of an experience whose title cannot be read."
+  },
   "calendarRetry": "Try again",
   "@calendarRetry": {
     "description": "Button that reads the journal again after a failure."
@@ -974,7 +990,7 @@
   "@calendarDurationsUnavailable": {
     "description": "Notice above the month when the substance dataset cannot be read."
   },
-  "calendarNamesUnavailable": "The names of your custom substances could not be read.",
+  "calendarNamesUnavailable": "Some names of your custom substances could not be read.",
   "@calendarNamesUnavailable": {
     "description": "Notice above the month when the custom substances cannot be read."
   },
@@ -1182,9 +1198,15 @@
       }
     }
   },
-  "calendarUnknownCustomSubstance": "Custom substance (name unavailable)",
+  "calendarUnknownCustomSubstance": "Custom substance …{suffix} (name unavailable)",
   "@calendarUnknownCustomSubstance": {
-    "description": "Name of a custom substance whose name cannot be read."
+    "description": "Name of a custom substance whose name cannot be read, with the last characters of its identifier so that two can be told apart.",
+    "placeholders": {
+      "suffix": {
+        "type": "String",
+        "example": "3f9a"
+      }
+    }
   },
   "calendarFilterTitle": "Filter the calendar",
   "@calendarFilterTitle": {

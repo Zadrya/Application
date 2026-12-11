@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
@@ -53,7 +54,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   void _openFilter(CalendarSource source) {
     final l10n = AppLocalizations.of(context);
-    final customNames = ref.read(calendarCustomNamesProvider).value ?? {};
+    final customNames =
+        ref.read(calendarCustomNamesProvider).value?.byId ?? const {};
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -226,7 +228,10 @@ class _MonthPage extends ConsumerWidget {
       ),
     );
     if (source.hasError || grid.hasError) {
-      return _ReadFailure(onRetry: () => ref.invalidate(allIngestionsProvider));
+      return _ReadFailure(
+        timeZonesMissing: !tz.timeZoneDatabase.isInitialized,
+        onRetry: () => retryCalendarReads(ref),
+      );
     }
     final data = source.value;
     final monthData = grid.value;
@@ -237,7 +242,9 @@ class _MonthPage extends ConsumerWidget {
     }
     final customNames = ref.watch(calendarCustomNamesProvider);
     final colors = ref.watch(substanceColorsProvider).value ?? const {};
-    final names = customNames.value ?? const <String, String>{};
+    final names = customNames.value?.byId ?? const <String, String>{};
+    final namesIncomplete =
+        customNames.hasError || customNames.value?.isComplete == false;
     String name(String s) => substanceName(l10n, names, s);
     final skipped = data.problems.whereType<SkippedRow>().length;
     final readAsUtc = data.problems.whereType<ZoneReadAsUtc>().length;
@@ -254,7 +261,7 @@ class _MonthPage extends ConsumerWidget {
           _Notice(l10n.calendarUnknownZones),
         if (data.durationsUnavailable)
           _Notice(l10n.calendarDurationsUnavailable),
-        if (customNames.hasError) _Notice(l10n.calendarNamesUnavailable),
+        if (namesIncomplete) _Notice(l10n.calendarNamesUnavailable),
         if (isFiltered)
           _Notice(
             l10n.calendarFilterActive,
@@ -296,8 +303,10 @@ class _MonthPage extends ConsumerWidget {
 }
 
 class _ReadFailure extends StatelessWidget {
-  const new({required this.onRetry});
+  const new({required this.timeZonesMissing, required this.onRetry});
 
+  /// Whether the time zone database is missing, which no retry fixes.
+  final bool timeZonesMissing;
   final VoidCallback onRetry;
 
   @override
@@ -310,19 +319,23 @@ class _ReadFailure extends StatelessWidget {
         Icon(Icons.error_outline, color: theme.colorScheme.error),
         const SizedBox(height: 8),
         Text(
-          l10n.calendarReadError,
+          timeZonesMissing
+              ? l10n.calendarTimeZonesMissing
+              : l10n.calendarReadError,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyLarge!.copyWith(
             color: theme.colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: 16),
-        Center(
-          child: FilledButton(
-            onPressed: onRetry,
-            child: Text(l10n.calendarRetry),
+        if (!timeZonesMissing) ...[
+          const SizedBox(height: 16),
+          Center(
+            child: FilledButton(
+              onPressed: onRetry,
+              child: Text(l10n.calendarRetry),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

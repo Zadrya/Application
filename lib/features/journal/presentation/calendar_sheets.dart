@@ -28,9 +28,14 @@ class CalendarDaySheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final source = ref.watch(calendarSourceProvider).value;
-    final experiences = ref.watch(calendarExperiencesProvider).value ?? {};
-    final customNames = ref.watch(calendarCustomNamesProvider).value ?? {};
+    final sourceState = ref.watch(calendarSourceProvider);
+    final experiencesState = ref.watch(calendarExperiencesProvider);
+    final experiences = experiencesState.value?.byId ?? const {};
+    final titlesIncomplete =
+        experiencesState.hasError ||
+        experiencesState.value?.isComplete == false;
+    final customNames =
+        ref.watch(calendarCustomNamesProvider).value?.byId ?? const {};
     final colors = ref.watch(substanceColorsProvider).value ?? {};
     final isFiltered = filter != CalendarFilter();
     final note = theme.textTheme.bodyMedium!.copyWith(
@@ -54,30 +59,71 @@ class CalendarDaySheet extends ConsumerWidget {
           Text(l10n.calendarDayZoneUnknown, style: note),
           const SizedBox(height: 8),
         ],
-        if (day.experiences.isEmpty || source == null)
-          Text(
-            isFiltered
-                ? l10n.calendarSheetNothingFiltered
-                : l10n.calendarSheetNothing,
-            style: theme.textTheme.bodyLarge!.copyWith(color: scheme.onSurface),
-          ),
-        if (source != null)
-          for (final entry in day.experiences)
-            _ExperienceCard(
-              day: day.date,
-              title: experiences[entry.experienceId]?.title.trim() ?? '',
-              isContinuation: entry.isContinuation,
-              isFiltered: isFiltered,
-              ingestions: [
-                for (final i in source.ingestions)
-                  if (i.experienceId == entry.experienceId &&
-                      !i.isPlanned &&
-                      filter.shows(i))
-                    i,
-              ],
-              name: (ref) => substanceName(l10n, customNames, ref),
-              colors: colors,
+        ...switch (sourceState) {
+          // A failed read is never "nothing logged".
+          _ when sourceState.hasError => [
+            Text(
+              l10n.calendarReadErrorDay,
+              style: theme.textTheme.bodyLarge!.copyWith(
+                color: scheme.onSurface,
+              ),
             ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton(
+                onPressed: () => retryCalendarReads(ref),
+                child: Text(l10n.calendarRetry),
+              ),
+            ),
+          ],
+          AsyncValue(value: final source?) => [
+            if (titlesIncomplete) ...[
+              Text(l10n.calendarTitlesUnavailable, style: note),
+              const SizedBox(height: 8),
+            ],
+            if (day.experiences.isEmpty)
+              Text(
+                isFiltered
+                    ? l10n.calendarSheetNothingFiltered
+                    : l10n.calendarSheetNothing,
+                style: theme.textTheme.bodyLarge!.copyWith(
+                  color: scheme.onSurface,
+                ),
+              ),
+            for (final entry in day.experiences)
+              _ExperienceCard(
+                day: day.date,
+                title: switch (experiences[entry.experienceId]) {
+                  final e? when e.title.trim().isNotEmpty => e.title.trim(),
+                  _? => l10n.calendarUntitledExperience,
+                  null => l10n.calendarTitleUnavailable,
+                },
+                isContinuation: entry.isContinuation,
+                isFiltered: isFiltered,
+                ingestions: [
+                  for (final i in source.ingestions)
+                    if (i.experienceId == entry.experienceId &&
+                        !i.isPlanned &&
+                        filter.shows(i))
+                      i,
+                ],
+                zoneUnreadable: source.zoneUnreadable,
+                name: (ref) => substanceName(l10n, customNames, ref),
+                colors: colors,
+              ),
+          ],
+          _ => [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: CircularProgressIndicator(
+                  semanticsLabel: l10n.calendarLoading,
+                ),
+              ),
+            ),
+          ],
+        },
       ],
     );
   }
@@ -90,6 +136,7 @@ class _ExperienceCard extends StatelessWidget {
     required this.isContinuation,
     required this.isFiltered,
     required this.ingestions,
+    required this.zoneUnreadable,
     required this.name,
     required this.colors,
   });
@@ -99,6 +146,7 @@ class _ExperienceCard extends StatelessWidget {
   final bool isContinuation;
   final bool isFiltered;
   final List<Ingestion> ingestions;
+  final Set<String> zoneUnreadable;
   final String Function(String) name;
   final Map<String, int> colors;
 
@@ -191,6 +239,9 @@ class _ExperienceCard extends StatelessWidget {
                               ingestion,
                               ingestion.startAt,
                               day,
+                              zoneUnreadable: zoneUnreadable.contains(
+                                ingestion.id,
+                              ),
                             ),
                             style: FigureStyles.tabular(secondary),
                           ),

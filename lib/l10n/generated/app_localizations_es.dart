@@ -639,6 +639,21 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo leer tu diario, así que este mes no se muestra. Puede que no esté vacío.';
 
   @override
+  String get calendarReadErrorDay =>
+      'No se pudo leer tu diario, así que este día no se muestra. Puede que no esté vacío.';
+
+  @override
+  String get calendarTimeZonesMissing =>
+      'No se pudieron cargar los datos de zonas horarias, así que el calendario no puede situar tus dosis en los días. Reinicia la app para volver a intentarlo.';
+
+  @override
+  String get calendarTitlesUnavailable =>
+      'No se pudieron leer algunas experiencias, así que pueden faltar sus títulos.';
+
+  @override
+  String get calendarTitleUnavailable => 'Experiencia (título no disponible)';
+
+  @override
   String get calendarRetry => 'Reintentar';
 
   @override
@@ -682,7 +697,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calendarNamesUnavailable =>
-      'No se pudieron leer los nombres de tus sustancias personalizadas.';
+      'No se pudieron leer algunos nombres de tus sustancias personalizadas.';
 
   @override
   String get calendarFilterActive =>
@@ -822,8 +837,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get calendarUnknownCustomSubstance =>
-      'Sustancia personalizada (nombre no disponible)';
+  String calendarUnknownCustomSubstance(String suffix) {
+    return 'Sustancia personalizada …$suffix (nombre no disponible)';
+  }
 
   @override
   String get calendarFilterTitle => 'Filtrar el calendario';

@@ -243,13 +243,13 @@ final calendarExperiencesProvider = CalendarExperiencesProvider._();
 final class CalendarExperiencesProvider
     extends
         $FunctionalProvider<
-          AsyncValue<Map<String, Experience>>,
-          Map<String, Experience>,
-          FutureOr<Map<String, Experience>>
+          AsyncValue<CalendarLookup<Experience>>,
+          CalendarLookup<Experience>,
+          FutureOr<CalendarLookup<Experience>>
         >
     with
-        $FutureModifier<Map<String, Experience>>,
-        $FutureProvider<Map<String, Experience>> {
+        $FutureModifier<CalendarLookup<Experience>>,
+        $FutureProvider<CalendarLookup<Experience>> {
   /// The experiences by id, for the day sheet's titles.
   CalendarExperiencesProvider._()
     : super(
@@ -267,40 +267,40 @@ final class CalendarExperiencesProvider
 
   @$internal
   @override
-  $FutureProviderElement<Map<String, Experience>> $createElement(
+  $FutureProviderElement<CalendarLookup<Experience>> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<Map<String, Experience>> create(Ref ref) {
+  FutureOr<CalendarLookup<Experience>> create(Ref ref) {
     return calendarExperiences(ref);
   }
 }
 
 String _$calendarExperiencesHash() =>
-    r'3f4a2fa57a3a219700daa347b142d3a03317fb14';
+    r'aecb406611dc8b3038eb69bd701230c7ef715007';
 
-/// The names of the custom substances by id. When they cannot be read, the
-/// screen names them as unknown and says so.
+/// The names of the custom substances by id. A name that cannot be read is
+/// named as unavailable, and the screen says so.
 
 @ProviderFor(calendarCustomNames)
 final calendarCustomNamesProvider = CalendarCustomNamesProvider._();
 
-/// The names of the custom substances by id. When they cannot be read, the
-/// screen names them as unknown and says so.
+/// The names of the custom substances by id. A name that cannot be read is
+/// named as unavailable, and the screen says so.
 
 final class CalendarCustomNamesProvider
     extends
         $FunctionalProvider<
-          AsyncValue<Map<String, String>>,
-          Map<String, String>,
-          FutureOr<Map<String, String>>
+          AsyncValue<CalendarLookup<String>>,
+          CalendarLookup<String>,
+          FutureOr<CalendarLookup<String>>
         >
     with
-        $FutureModifier<Map<String, String>>,
-        $FutureProvider<Map<String, String>> {
-  /// The names of the custom substances by id. When they cannot be read, the
-  /// screen names them as unknown and says so.
+        $FutureModifier<CalendarLookup<String>>,
+        $FutureProvider<CalendarLookup<String>> {
+  /// The names of the custom substances by id. A name that cannot be read is
+  /// named as unavailable, and the screen says so.
   CalendarCustomNamesProvider._()
     : super(
         from: null,
@@ -317,15 +317,15 @@ final class CalendarCustomNamesProvider
 
   @$internal
   @override
-  $FutureProviderElement<Map<String, String>> $createElement(
+  $FutureProviderElement<CalendarLookup<String>> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<Map<String, String>> create(Ref ref) {
+  FutureOr<CalendarLookup<String>> create(Ref ref) {
     return calendarCustomNames(ref);
   }
 }
 
 String _$calendarCustomNamesHash() =>
-    r'd2af93f585f5f2acd014fa765cbaf8af05f351d4';
+    r'cdb7a65c35ad6467940cd3ab9ce0fccded2759b1';

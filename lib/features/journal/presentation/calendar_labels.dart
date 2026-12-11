@@ -13,7 +13,8 @@ final _uuidShape = RegExp(
 
 /// The name shown for [substanceRef]: a custom substance's name from
 /// [customNames], a dataset substance's own name, or, for a custom
-/// substance whose name cannot be read, a phrase that says so.
+/// substance whose name cannot be read, a phrase that says so with the
+/// last characters of its id, so that two of them can be told apart.
 String substanceName(
   AppLocalizations l10n,
   Map<String, String> customNames,
@@ -21,7 +22,9 @@ String substanceName(
 ) =>
     customNames[substanceRef] ??
     (_uuidShape.hasMatch(substanceRef)
-        ? l10n.calendarUnknownCustomSubstance
+        ? l10n.calendarUnknownCustomSubstance(
+            substanceRef.substring(substanceRef.length - 4),
+          )
         : substanceRef);
 
 /// The locale's first day of the week, as `DateTime.monday` to
@@ -42,16 +45,20 @@ String fullDate(BuildContext context, DateTime date) =>
 
 /// The local time of [instant] in the zone [ingestion] was logged in, with
 /// the date when it is not [day], and the zone: the times the user saw when
-/// logging (docs/adr/0021-calendar-aggregation.md, Consequences).
+/// logging (docs/adr/0021-calendar-aggregation.md, Consequences). A zone
+/// that is not known, or that could not be read ([zoneUnreadable], read as
+/// `UTC` by the data layer), gives the UTC time marked as such, never as a
+/// fact about the zone.
 String loggedTime(
   BuildContext context,
   Ingestion ingestion,
   DateTime instant,
-  DateTime day,
-) {
+  DateTime day, {
+  bool zoneUnreadable = false,
+}) {
   final l10n = AppLocalizations.of(context);
   final material = MaterialLocalizations.of(context);
-  final location = tz.timeZoneDatabase.isInitialized
+  final location = !zoneUnreadable && tz.timeZoneDatabase.isInitialized
       ? tz.timeZoneDatabase.locations[ingestion.zoneId]
       : null;
   final local = location == null

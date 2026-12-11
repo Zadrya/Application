@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -136,17 +137,35 @@ DateTime calendarToday(Ref ref) {
   return DateTime.utc(local.year, local.month, local.day);
 }
 
-/// The experiences by id, for the day sheet's titles.
-@riverpod
-Future<Map<String, Experience>> calendarExperiences(Ref ref) async {
-  final read = await ref.watch(experiencesProvider.future);
-  return {for (final e in read.items) e.id: e};
+/// Reads the journal again for the calendar after a failure: the stream,
+/// the gathered source and every month computed from it.
+void retryCalendarReads(WidgetRef ref) {
+  ref
+    ..invalidate(allIngestionsProvider)
+    ..invalidate(calendarSourceProvider)
+    ..invalidate(calendarMonthGridProvider);
 }
 
-/// The names of the custom substances by id. When they cannot be read, the
-/// screen names them as unknown and says so.
+/// Values by id, and whether every row could be read.
+typedef CalendarLookup<T> = ({Map<String, T> byId, bool isComplete});
+
+/// The experiences by id, for the day sheet's titles.
 @riverpod
-Future<Map<String, String>> calendarCustomNames(Ref ref) async {
+Future<CalendarLookup<Experience>> calendarExperiences(Ref ref) async {
+  final read = await ref.watch(experiencesProvider.future);
+  return (
+    byId: {for (final e in read.items) e.id: e},
+    isComplete: read.isComplete,
+  );
+}
+
+/// The names of the custom substances by id. A name that cannot be read is
+/// named as unavailable, and the screen says so.
+@riverpod
+Future<CalendarLookup<String>> calendarCustomNames(Ref ref) async {
   final read = await ref.watch(customSubstancesProvider.future);
-  return {for (final s in read.items) s.id: s.name};
+  return (
+    byId: {for (final s in read.items) s.id: s.name},
+    isComplete: read.isComplete,
+  );
 }
