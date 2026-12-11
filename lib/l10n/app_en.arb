@@ -493,6 +493,22 @@
   "@settingsUnitSubstanceGone": {
     "description": "Message when the chosen custom substance was deleted before saving."
   },
+  "settingsUnitDoseTooPrecise": "Use at most 15 significant digits, so the dose is stored exactly as written.",
+  "@settingsUnitDoseTooPrecise": {
+    "description": "Error when the dose of a unit has more digits than can be stored exactly."
+  },
+  "settingsUnitDoseOutOfRange": "Enter a dose from {min} to {max}.",
+  "@settingsUnitDoseOutOfRange": {
+    "description": "Error when the dose of a unit is outside the accepted range.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "mainNavigationLabel": "Main sections",
   "@mainNavigationLabel": {
     "description": "Screen reader label of the bottom navigation bar that holds the five tabs."

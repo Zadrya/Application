@@ -4,9 +4,15 @@ import 'package:meta/meta.dart';
 
 /// Why a typed dose per unit is refused (docs/adr/0029-settings-screen.md).
 enum DosePerUnitError {
-  /// Not digits with at most one decimal separator of the language, or too
-  /// large to store.
+  /// Not digits with at most one decimal separator between them.
   notANumber,
+
+  /// More than [maxSignificantDigits] significant digits: storing it would
+  /// round it.
+  tooPrecise,
+
+  /// Outside [minDosePerUnit] to [maxDosePerUnit].
+  outOfRange,
 
   /// Zero: every dose counted in the unit would read as nothing. An unknown
   /// dose is left empty instead.
@@ -66,12 +72,29 @@ final class InvalidDosePerUnit extends DosePerUnitInput {
   int get hashCode => Object.hash(InvalidDosePerUnit, error);
 }
 
+/// The smallest dose of one unit accepted, in the base unit
+/// (docs/adr/0029-settings-screen.md).
+const minDosePerUnit = 0.000001;
+
+/// The largest dose of one unit accepted, in the base unit.
+const maxDosePerUnit = 1000000.0;
+
+/// The most significant digits a typed dose may have. Any decimal with at
+/// most 15 significant digits reads back from the nearest double as the
+/// same text, so a dose is never rounded when it is stored.
+const maxSignificantDigits = 15;
+
 /// Reads [text], typed in a language whose decimal separator is
-/// [decimalSeparator] (`.` or `,`): empty is unknown, otherwise digits with
-/// at most one [decimalSeparator] between them. The other separator is
-/// refused rather than guessed, since it groups thousands in that language
-/// (`1.500` in Spanish), and zero is refused because it would understate
-/// every dose counted in the unit (docs/adr/0029-settings-screen.md).
+/// [decimalSeparator] (`.` or `,`) (docs/adr/0029-settings-screen.md):
+///
+/// - empty is unknown;
+/// - otherwise digits with at most one [decimalSeparator] between them; the
+///   other separator is refused rather than guessed, since it groups
+///   thousands in that language (`1.500` in Spanish);
+/// - zero is refused because it would understate every dose counted in the
+///   unit, more than [maxSignificantDigits] significant digits because
+///   storing them would round them, and a value outside [minDosePerUnit] to
+///   [maxDosePerUnit].
 DosePerUnitInput parseDosePerUnit(
   String text, {
   required String decimalSeparator,
@@ -85,18 +108,39 @@ DosePerUnitInput parseDosePerUnit(
   }
   final trimmed = text.trim();
   if (trimmed.isEmpty) return const UnknownDosePerUnit();
-  final pattern = RegExp(
-    '^[0-9]+(${RegExp.escape(decimalSeparator)}[0-9]+)?\$',
-  );
-  if (!pattern.hasMatch(trimmed)) {
+  final match = RegExp(
+    '^([0-9]+)(?:${RegExp.escape(decimalSeparator)}([0-9]+))?\$',
+  ).firstMatch(trimmed);
+  if (match == null) {
     return const InvalidDosePerUnit(DosePerUnitError.notANumber);
   }
-  final value = double.parse(trimmed.replaceFirst(decimalSeparator, '.'));
-  if (!value.isFinite) {
-    return const InvalidDosePerUnit(DosePerUnitError.notANumber);
+  final whole = match.group(1)!;
+  final fraction = match.group(2) ?? '';
+  final significant = '$whole${fraction.replaceFirst(RegExp(r'0+$'), '')}'
+      .replaceFirst(RegExp('^0+'), '');
+  if (significant.isEmpty) {
+    return const InvalidDosePerUnit(DosePerUnitError.zero);
   }
-  if (value == 0) return const InvalidDosePerUnit(DosePerUnitError.zero);
+  if (significant.length > maxSignificantDigits) {
+    return const InvalidDosePerUnit(DosePerUnitError.tooPrecise);
+  }
+  final value = double.parse(fraction.isEmpty ? whole : '$whole.$fraction');
+  if (value < minDosePerUnit || value > maxDosePerUnit) {
+    return const InvalidDosePerUnit(DosePerUnitError.outOfRange);
+  }
   return KnownDosePerUnit(value);
+}
+
+/// [value] as the shortest text that reads back as the same double, with
+/// [decimalSeparator]: `150.2`, never `150.199999999999989`, and never
+/// rounded to look exact. A whole number has no decimal part, no digit is
+/// grouped (a grouping separator could read as a decimal one), and a value
+/// outside the accepted range, from an import, keeps its exponent rather
+/// than becoming 0 or overflowing.
+String formatDosePerUnit(double value, {required String decimalSeparator}) {
+  var text = value.toString();
+  if (text.endsWith('.0')) text = text.substring(0, text.length - 2);
+  return text.replaceFirst('.', decimalSeparator);
 }
 
 /// [text] trimmed, with every run of white space made one space; null when

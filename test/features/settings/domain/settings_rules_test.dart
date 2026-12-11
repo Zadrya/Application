@@ -65,6 +65,8 @@ void main() {
             );
           case final num value:
             expect(result, KnownDosePerUnit(value.toDouble()));
+          default:
+            fail('unknown expectation ${entry['expect']}');
         }
       });
     }
@@ -75,6 +77,20 @@ void main() {
         throwsArgumentError,
       );
     });
+  });
+
+  group('formatDosePerUnit reference cases', () {
+    for (final entry in casesOf('format')) {
+      test('${entry['name']} (${entry['source']})', () {
+        expect(
+          formatDosePerUnit(
+            (entry['value']! as num).toDouble(),
+            decimalSeparator: entry['separator']! as String,
+          ),
+          entry['expect'],
+        );
+      });
+    }
   });
 
   group('cleanUnitLabel reference cases', () {

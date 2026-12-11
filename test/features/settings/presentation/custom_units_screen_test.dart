@@ -271,4 +271,51 @@ void main() {
     );
     expect((await storedUnits(tester, db)).single.archived, isFalse);
   });
+
+  appTest('shows a stored dose as typed, never with binary noise', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await repository(db).createUnit(
+        substanceRef: 'MDMA',
+        name: 'blue pill',
+        unit: 'pill',
+        dosePerUnit: 150.2,
+      );
+      await repository(db).createUnit(
+        substanceRef: 'MDMA',
+        name: 'tab',
+        unit: 'tab',
+        dosePerUnit: 8.03,
+      );
+    });
+    await openUnits(tester, db);
+    expect(find.text('1 pill = 150.2 mg'), findsOneWidget);
+    expect(find.text('1 tab = 8.03 mg'), findsOneWidget);
+  });
+
+  appTest('types 150.2 and stores exactly 150.2', (tester) async {
+    await openUnits(tester, db);
+    await openForm(tester);
+    await pickSubstance(tester, 'MDMA');
+    await tester.enterText(field('Name'), 'pill');
+    await tester.enterText(field('Unit'), 'pill');
+    await tester.enterText(field('Dose of one unit'), '150.2');
+    await save(tester);
+    expect((await storedUnits(tester, db)).single.dosePerUnit, 150.2);
+    expect(find.text('1 pill = 150.2 mg'), findsOneWidget);
+  });
+
+  appTest('refuses more digits than can be stored, and odd sizes', (
+    tester,
+  ) async {
+    await openUnits(tester, db);
+    await openForm(tester);
+    await tester.enterText(field('Dose of one unit'), '1.234567890123456');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('15 significant digits'), findsOneWidget);
+    await tester.enterText(field('Dose of one unit'), '2000000');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a dose from 0.000001 to 1000000.'), findsOneWidget);
+  });
 }

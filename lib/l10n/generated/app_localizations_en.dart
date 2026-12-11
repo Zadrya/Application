@@ -396,6 +396,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'That substance no longer exists. Choose another one.';
 
   @override
+  String get settingsUnitDoseTooPrecise =>
+      'Use at most 15 significant digits, so the dose is stored exactly as written.';
+
+  @override
+  String settingsUnitDoseOutOfRange(String min, String max) {
+    return 'Enter a dose from $min to $max.';
+  }
+
+  @override
   String get mainNavigationLabel => 'Main sections';
 
   @override

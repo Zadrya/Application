@@ -9,6 +9,7 @@ import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/settings/domain/custom_unit_input.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -166,12 +167,19 @@ String? singleDoseUnits(Substance substance) {
   return units.length == 1 ? units.single : null;
 }
 
-/// [value] in the reading language, with every decimal it has: a dose is
-/// never rounded for display.
+/// The decimal separator of the reading language: `,` or `.`.
+String decimalSeparatorOf(BuildContext context) =>
+    NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag())
+            .symbols
+            .DECIMAL_SEP ==
+        ','
+    ? ','
+    : '.';
+
+/// [value] as its shortest exact text, in the reading language
+/// ([formatDosePerUnit]).
 String formatDose(BuildContext context, double value) =>
-    (NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toLanguageTag(),
-    )..maximumFractionDigits = 15).format(value);
+    formatDosePerUnit(value, decimalSeparator: decimalSeparatorOf(context));
 
 class _UnitTile extends ConsumerWidget {
   const new({required this.unit, required this.names});
