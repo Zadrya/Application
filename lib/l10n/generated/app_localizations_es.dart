@@ -434,6 +434,12 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get textShowAll => 'Mostrar todo';
+
+  @override
+  String get textShowLess => 'Mostrar menos';
+
+  @override
   String get interactionOtherTarget => 'No es una sustancia del catálogo';
 
   @override

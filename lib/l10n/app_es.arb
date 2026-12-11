@@ -83,6 +83,8 @@
   "interactionsCount": "{count, plural, =1{1 entrada} other{{count} entradas}}",
   "interactionGroupTarget": "Grupo: {group}",
   "interactionGroupMembers": "{count, plural, =0{Ningún miembro en el catálogo} =1{1 sustancia: {members}} other{{count} sustancias: {members}}}",
+  "textShowAll": "Mostrar todo",
+  "textShowLess": "Mostrar menos",
   "interactionOtherTarget": "No es una sustancia del catálogo",
   "interactionListedBy": "Indicada en la página de {substance}",
   "interactionListedByGroup": "{substance} indica el grupo {group}, que incluye {name}",

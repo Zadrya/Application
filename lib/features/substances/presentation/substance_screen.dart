@@ -442,9 +442,7 @@ class _InteractionTile extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(title),
-      subtitle: subtitle == null
-          ? null
-          : Text(subtitle, maxLines: 4, overflow: TextOverflow.ellipsis),
+      subtitle: subtitle == null ? null : ExpandableText(subtitle),
       trailing: canOpen ? const Icon(Icons.chevron_right) : null,
       onTap: canOpen ? () => onOpenSubstance!(opens) : null,
     );

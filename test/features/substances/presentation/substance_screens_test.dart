@@ -10,6 +10,7 @@ import 'package:zadrya/features/substances/presentation/substance_screen.dart';
 import 'package:zadrya/features/substances/presentation/substances_screen.dart';
 
 import '../../../pump_app.dart';
+import 'screen_dataset.dart';
 
 /// Opens the Substances tab.
 Future<void> openTab(WidgetTester tester, {String label = 'Substances'}) async {
@@ -261,6 +262,35 @@ void main() {
       expect(find.textContaining('not known to be safe'), findsOneWidget);
       expect(find.textContaining('safe.'), findsWidgets);
       expect(find.text('Safe'), findsNothing);
+    });
+
+    testWidgets('cuts a long member list of a group, and expands it', (
+      tester,
+    ) async {
+      final members = [for (var i = 1; i <= 80; i++) 'Member substance $i'];
+      tester.view
+        ..physicalSize = const Size(800, 4000)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester, dataset: screenDatasetWith(maoiMembers: members));
+      await goTo(tester, '/substances/substance/MDMA');
+
+      final list = find.textContaining('80 substances: Member substance 1,');
+      expect(tester.widget<Text>(list).maxLines, 4);
+      await tester.tap(find.text('Show all'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(list).maxLines, isNull);
+      expect(find.text('Show less'), findsOneWidget);
+      await tester.tap(find.text('Show less'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(list).maxLines, 4);
+    });
+
+    testWidgets('a short member list has nothing to expand', (tester) async {
+      await pumpTall(tester);
+      await goTo(tester, '/substances/substance/MDMA');
+      expect(find.text('1 substance: Ayahuasca'), findsOneWidget);
+      expect(find.text('Show all'), findsNothing);
     });
 
     testWidgets('opens another substance from an interaction', (tester) async {
