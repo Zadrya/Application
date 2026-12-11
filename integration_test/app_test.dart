@@ -137,6 +137,9 @@ void main() {
       // The form is a lazy list: on a phone the Save button is built only
       // once it is scrolled into view.
       final save = find.widgetWithText(FilledButton, l10n.logSave);
+      // Close the keyboard first, so it cannot cover the snackbar later.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         save,
         200,
@@ -152,9 +155,12 @@ void main() {
       await tester.pump();
 
       // Undo deletes it through the real database and says so. The snackbar
-      // lasts 5 s of real time, so its action is tapped as soon as it shows,
+      // lasts 5 s of real time, so its action is tapped as soon as it can be
+      // hit (it slides in, and the closed route may still be leaving),
       // without settling first (pumpAndSettle can outlast the snackbar).
-      final undo = find.widgetWithText(SnackBarAction, l10n.logUndo);
+      final undo = find
+          .widgetWithText(SnackBarAction, l10n.logUndo)
+          .hitTestable();
       final end = DateTime.now().add(const Duration(seconds: 60));
       while (undo.evaluate().isEmpty) {
         if (DateTime.now().isAfter(end)) {
