@@ -420,6 +420,53 @@ void main() {
       );
     });
 
+    for (final (width, grid) in [(800.0, true), (400.0, false)]) {
+      testWidgets('shows three picks as a ${grid ? 'grid' : 'list of pairs'} '
+          'when $width wide, with every pair labelled', (tester) async {
+        tester.view
+          ..physicalSize = Size(width, 4000)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final handle = tester.ensureSemantics();
+        try {
+          await pumpApp(tester);
+          await goTo(tester, '/substances/checker?substance=MDMA');
+          await add(tester, 'Caffeine', pick: 'Caffeine');
+          await add(tester, 'Ayahuasca', pick: 'Ayahuasca');
+
+          expect(find.byType(Table), grid ? findsOneWidget : findsNothing);
+          // Every pair stays on screen: nothing scrolls sideways.
+          final sideways = find.byWidgetPredicate(
+            (w) =>
+                w is SingleChildScrollView &&
+                w.scrollDirection == Axis.horizontal,
+          );
+          if (grid) {
+            final position = tester
+                .state<ScrollableState>(
+                  find.descendant(
+                    of: sideways,
+                    matching: find.byType(Scrollable),
+                  ),
+                )
+                .position;
+            expect(position.maxScrollExtent, 0);
+          } else {
+            expect(sideways, findsNothing);
+          }
+          for (final label in [
+            'MDMA and Caffeine: Uncertain',
+            'MDMA and Ayahuasca: Dangerous',
+            'Caffeine and Ayahuasca: No data',
+          ]) {
+            expect(find.bySemanticsLabel(label), findsWidgets, reason: label);
+          }
+        } finally {
+          handle.dispose();
+        }
+      });
+    }
+
     testWidgets('shows missing data for every pair that has it', (
       tester,
     ) async {

@@ -271,17 +271,104 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
   }
 }
 
-/// The grid of every pair, scrolled sideways when it is wider than the
-/// screen. Each cell has an icon and a label besides its color.
-class _Matrix extends StatelessWidget {
+/// The grid of every pair, or, when the grid is wider than the screen (many
+/// picks, long names or large text), a list with one row per pair, so that
+/// no pair is ever hidden past the edge. Each cell or row has an icon and a
+/// label besides its color.
+class _Matrix extends StatefulWidget {
   const new({required this.matrix, required this.label});
 
   final InteractionMatrix matrix;
   final String Function(String ref) label;
 
   @override
+  State<_Matrix> createState() => _MatrixState();
+}
+
+class _MatrixState extends State<_Matrix> {
+  final _scroll = ScrollController();
+
+  /// Whether the grid fits the width; null until it has been laid out for
+  /// [_measured].
+  bool? _fits;
+
+  /// What the grid was last measured for: the picks, the width, the text
+  /// scale and the locale.
+  Object? _measured;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final measuring = (
+          widget.matrix.substances.map(widget.label).join('\u0000'),
+          constraints.maxWidth,
+          MediaQuery.textScalerOf(context),
+          Localizations.localeOf(context),
+        );
+        if (measuring != _measured) {
+          _measured = measuring;
+          _fits = null;
+          // The grid is laid out once, then kept only if nothing scrolls.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || !_scroll.hasClients) return;
+            final fits = _scroll.position.maxScrollExtent <= 0;
+            if (fits != _fits) setState(() => _fits = fits);
+          });
+        }
+        return _fits == false ? _list(context) : _grid(context);
+      },
+    );
+  }
+
+  Widget _list(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final label = widget.label;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final pair in widget.matrix.pairs)
+          Semantics(
+            container: true,
+            label: l10n.checkerMatrixCell(
+              label(pair.first),
+              label(pair.second),
+              l10n.interactionLevel(pair.level.name),
+            ),
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    l10n.checkerPairTitle(
+                      label(pair.first),
+                      label(pair.second),
+                    ),
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  LevelBadge(pair.level),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _grid(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final matrix = widget.matrix;
+    final label = widget.label;
     final refs = matrix.substances;
     final text = Theme.of(context).textTheme;
     Widget name(String ref) => Padding(
@@ -289,6 +376,7 @@ class _Matrix extends StatelessWidget {
       child: ExcludeSemantics(child: Text(label(ref), style: text.labelLarge)),
     );
     return SingleChildScrollView(
+      controller: _scroll,
       scrollDirection: Axis.horizontal,
       child: Table(
         defaultColumnWidth: const IntrinsicColumnWidth(),
