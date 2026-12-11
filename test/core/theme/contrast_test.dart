@@ -212,6 +212,55 @@ void main() {
           ),
         ], graphicsMinimum);
       });
+
+      // docs/adr/0032-calendar-screen.md: the calendar's cells are drawn on
+      // the page surface; intensity fills carry their count as text.
+      test('the calendar cells reach AA', () {
+        expectPairs([
+          (
+            name: 'intensity 1: onSecondaryContainer',
+            foreground: scheme.onSecondaryContainer,
+            background: scheme.secondaryContainer,
+          ),
+          (
+            name: 'intensity 2: onPrimaryContainer',
+            foreground: scheme.onPrimaryContainer,
+            background: scheme.primaryContainer,
+          ),
+          (
+            name: 'intensity 3 or more: onPrimary',
+            foreground: scheme.onPrimary,
+            background: scheme.primary,
+          ),
+          (
+            name: 'day of another month: onSurfaceVariant on surface',
+            foreground: scheme.onSurfaceVariant,
+            background: scheme.surface,
+          ),
+        ], textMinimum);
+        expectPairs([
+          (
+            name: 'dot ring: outline on surface',
+            foreground: scheme.outline,
+            background: scheme.surface,
+          ),
+          (
+            name: 'default dot: secondary on surface',
+            foreground: scheme.secondary,
+            background: scheme.surface,
+          ),
+          (
+            name: 'today ring: primary on surface',
+            foreground: scheme.primary,
+            background: scheme.surface,
+          ),
+          (
+            name: 'dot ring in the day sheet: outline on surfaceContainerHigh',
+            foreground: scheme.outline,
+            background: scheme.surfaceContainerHigh,
+          ),
+        ], graphicsMinimum);
+      });
     });
   }
 
