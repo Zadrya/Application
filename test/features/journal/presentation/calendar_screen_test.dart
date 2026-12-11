@@ -82,6 +82,40 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('effects across the 25 h fall-back night show on both days', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final db = calendarDatabase();
+      final e = await addExperience(db, 1);
+      // 22:30 CEST on October 24 in Madrid: MDMA (oral) lasts up to 6 h,
+      // until 03:30 CET on the 25th, after clocks went back at 03:00 CEST.
+      await addIngestion(db, e, 'MDMA', '2026-10-24T20:30:00Z');
+      await pumpCalendar(tester, db);
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byTooltip('Previous month'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('October 2026'), findsOneWidget);
+      expect(
+        cellLabel(tester, 24),
+        'Saturday, October 24, 2026: MDMA. 1 ingestion started this day',
+      );
+      expect(
+        cellLabel(tester, 25),
+        'Sunday, October 25, 2026: MDMA. no ingestion started this day. '
+        'continues an experience from an earlier day',
+      );
+      expect(cellLabel(tester, 26), contains('nothing logged'));
+      await tester.tap(find.byWidgetPredicate(isDay(25)));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Sat, Oct 24, 10:30 PM (Europe/Madrid)'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
     testWidgets('swipes between months and comes back with Today', (
       tester,
     ) async {
