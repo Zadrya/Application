@@ -89,23 +89,25 @@
         { "id": 1, "substance": "Cannabis", "dose": 10, "units": "mg", "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
         { "id": 2, "substance": "Cannabis", "dose": 2, "units": "pill", "customUnit": 1, "startAt": "2026-11-20T21:00:00Z", "localDate": "2026-11-20" },
         { "id": 3, "substance": "Cannabis", "dose": 1, "units": "pill", "customUnit": 1, "startAt": "2026-11-20T22:00:00Z", "localDate": "2026-11-20" },
-        { "id": 4, "substance": "Cannabis", "dose": 5, "units": "mg", "customUnit": 2, "startAt": "2026-11-20T23:00:00Z", "localDate": "2026-11-21" }
+        { "id": 4, "substance": "Cannabis", "dose": 5, "units": "mg", "customUnit": 2, "startAt": "2026-11-20T23:00:00Z", "localDate": "2026-11-21" },
+        { "id": 5, "substance": "Cannabis", "dose": 1, "units": "pill", "startAt": "2026-11-21T20:00:00Z", "localDate": "2026-11-21" }
       ],
       "expect": [
         {
-          "substance": "Cannabis", "ingestions": 4, "days": 2, "experiences": 1,
+          "substance": "Cannabis", "ingestions": 5, "days": 2, "experiences": 1,
           "totals": [
             { "units": "mg", "mass": true, "amount": 10, "known": 1 },
             { "units": "mg", "customUnit": 2, "amount": 5, "known": 1 },
+            { "units": "pill", "amount": 1, "known": 1 },
             { "units": "pill", "customUnit": 1, "amount": 3, "known": 2 }
           ],
           "buckets": [
             { "index": 17, "ingestions": 3, "totals": [{ "units": "mg", "mass": true, "amount": 10, "known": 1 }, { "units": "pill", "customUnit": 1, "amount": 3, "known": 2 }] },
-            { "index": 18, "ingestions": 1, "totals": [{ "units": "mg", "customUnit": 2, "amount": 5, "known": 1 }] }
+            { "index": 18, "ingestions": 2, "totals": [{ "units": "mg", "customUnit": 2, "amount": 5, "known": 1 }, { "units": "pill", "amount": 1, "known": 1 }] }
           ]
         }
       ],
-      "source": "docs/adr/0016-dose-classification-and-units.md: custom units are resolved by the application layer, never by the domain; docs/adr/0022-stats.md: a custom unit is its own total, by units then custom unit"
+      "source": "docs/adr/0016-dose-classification-and-units.md: custom units are resolved by the application layer, never by the domain; docs/adr/0022-stats.md: a custom unit is its own total, ordered by units, then with no custom unit first, then by custom unit"
     },
     {
       "name": "unknown doses are counted, not summed",
