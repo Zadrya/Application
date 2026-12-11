@@ -23,7 +23,8 @@ final class CalendarFilter {
   /// The consumers to show, with null for the user.
   final Set<String?>? consumers;
 
-  bool _shows(Ingestion ingestion) =>
+  /// Whether [ingestion] passes the filter (planned or not).
+  bool shows(Ingestion ingestion) =>
       (substances?.contains(ingestion.substanceRef) ?? true) &&
       (consumers?.contains(ingestion.consumerName) ?? true);
 
@@ -227,7 +228,7 @@ CalendarMonth calendarMonth({
   final experiences = <DateTime, Set<String>>{};
   final intensity = <DateTime, int>{};
   final flagged = <DateTime>{};
-  for (final ingestion in happened.where(filter?._shows ?? (_) => true)) {
+  for (final ingestion in happened.where(filter?.shows ?? (_) => true)) {
     final isUnresolved = zoneOf(ingestion.zoneId) == null;
     if (isUnresolved) unresolved.add(ingestion.zoneId);
     final start = dateOf(ingestion.startAt, ingestion);

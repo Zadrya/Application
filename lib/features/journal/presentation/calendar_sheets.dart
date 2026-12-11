@@ -10,10 +10,6 @@ import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
-bool _shows(CalendarFilter filter, Ingestion ingestion) =>
-    (filter.substances?.contains(ingestion.substanceRef) ?? true) &&
-    (filter.consumers?.contains(ingestion.consumerName) ?? true);
-
 /// The detail of one day, in a bottom sheet: each experience active that
 /// day, whether it started earlier, and its ingestions with their local time
 /// in the zone they were logged in (UC-07).
@@ -76,7 +72,7 @@ class CalendarDaySheet extends ConsumerWidget {
                 for (final i in source.ingestions)
                   if (i.experienceId == entry.experienceId &&
                       !i.isPlanned &&
-                      _shows(filter, i))
+                      filter.shows(i))
                     i,
               ],
               name: (ref) => substanceName(l10n, customNames, ref),
