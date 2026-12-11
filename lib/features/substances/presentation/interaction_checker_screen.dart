@@ -14,11 +14,13 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 /// explanation of every pair (docs/adr/0019-interaction-engine.md, Matrix;
 /// docs/adr/0025-catalog-search-and-substance-screens.md).
 class InteractionCheckerScreen extends StatefulWidget {
-  /// Creates the checker, with [initialSubstances] (canonical names)
-  /// already picked.
+  /// Creates the checker, with [initialSubstances] already picked.
   const new({this.initialSubstances = const [], super.key});
 
-  /// Catalog substances picked when the screen opens.
+  /// Names picked when the screen opens, such as the `substance` query
+  /// parameter of the route. A name the catalog has is picked as that
+  /// substance; any other name is picked as a name outside the catalog, so
+  /// an address can never make an unknown name look like a catalog entry.
   final List<String> initialSubstances;
 
   @override
@@ -41,11 +43,33 @@ const _suggestions = 5;
 
 class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
   final _query = TextEditingController();
-  late final List<_Pick> _picks = [
-    for (final name in widget.initialSubstances.toSet())
-      _Pick(ref: name, label: name, isCustom: false),
-  ];
+  final List<_Pick> _picks = [];
   var _customCount = 0;
+
+  /// Whether [InteractionCheckerScreen.initialSubstances] were picked; they
+  /// wait for the catalog to know which are catalog substances.
+  var _initialPicked = false;
+
+  void _pickInitial(SubstanceCatalog catalog) {
+    if (_initialPicked) return;
+    _initialPicked = true;
+    final custom = <String>{};
+    for (final name in widget.initialSubstances) {
+      if (catalog.substance(name) case final substance?) {
+        if (_picks.every((p) => p.ref != substance.name)) {
+          _picks.add(
+            _Pick(ref: substance.name, label: substance.name, isCustom: false),
+          );
+        }
+      } else if (foldForSearch(name).isNotEmpty &&
+          custom.add(foldForSearch(name))) {
+        _customCount++;
+        _picks.add(
+          _Pick(ref: 'custom-$_customCount', label: name, isCustom: true),
+        );
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -78,15 +102,20 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
       ),
       body: SafeArea(
         child: CatalogLoader(
-          builder: (context, catalog) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              NoteText(l10n.checkerIntro),
-              const SizedBox(height: 12),
-              ..._picker(context, catalog),
-              ..._result(context, catalog),
-            ],
-          ),
+          builder: (context, catalog) {
+            // Picking here, not in setState: it runs once, before the first
+            // list that shows the picks is built.
+            _pickInitial(catalog);
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              children: [
+                NoteText(l10n.checkerIntro),
+                const SizedBox(height: 12),
+                ..._picker(context, catalog),
+                ..._result(context, catalog),
+              ],
+            );
+          },
         ),
       ),
     );
