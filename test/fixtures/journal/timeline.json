@@ -257,6 +257,14 @@
       "source": "docs/adr/0017-curve-model.md (When effects end): ended at 320"
     },
     {
+      "name": "at the end of the drawn shape: flagged",
+      "roas": { "A": "approximate" },
+      "ingestions": [{ "at": 0, "dose": 100 }],
+      "at": 360,
+      "expect": { "actual": { "percent": 0, "highestPercent": 0, "beyondDrawnCurve": true }, "planned": null },
+      "source": "docs/adr/0031-timeline-painter.md (Reading): the drawn shape ends at its longest total (360) and that minute already reads zero, so it is flagged like the rest of the span up to effectsEndAt (960)"
+    },
+    {
       "name": "after the drawn curve but before the latest end: flagged",
       "roas": { "A": "approximate" },
       "ingestions": [{ "at": 0, "dose": 100 }],
