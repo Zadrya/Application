@@ -106,6 +106,11 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               hasOverriddenOnExit: false,
               factory: $LogIngestionRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'calendar',
+              hasOverriddenOnExit: false,
+              factory: $CalendarRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -224,6 +229,26 @@ mixin $LogIngestionRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/journal/log');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $CalendarRoute on GoRouteData {
+  static CalendarRoute _fromState(GoRouterState state) => const CalendarRoute();
+
+  @override
+  String get location => GoRouteData.$location('/journal/calendar');
 
   @override
   void go(BuildContext context) => context.go(location);

@@ -987,6 +987,330 @@ abstract class AppLocalizations {
   /// **'{name}: if the planned dose is taken, its effects can last past the drawn curve, until {end}.'**
   String timelineSummaryUndrawnPlanned(String name, String end);
 
+  /// Title of the calendar screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calendarTitle;
+
+  /// Tooltip of the Journal button that opens the calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the calendar'**
+  String get calendarOpen;
+
+  /// Tooltip of the button that shows the current month.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to today'**
+  String get calendarGoToToday;
+
+  /// Tooltip of the button that switches the calendar to intensity mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Show how many ingestions started each day'**
+  String get calendarShowIntensity;
+
+  /// Tooltip of the button that switches the calendar back to a dot per substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the substances of each day'**
+  String get calendarShowSubstances;
+
+  /// Tooltip of the button that opens the calendar filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get calendarFilter;
+
+  /// Tooltip of the filter button while a filter is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter (on)'**
+  String get calendarFilterOn;
+
+  /// Tooltip of the button that shows the previous month.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get calendarPreviousMonth;
+
+  /// Tooltip of the button that shows the next month.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get calendarNextMonth;
+
+  /// Screen reader label of the progress indicator while the calendar is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the calendar'**
+  String get calendarLoading;
+
+  /// Shown instead of the month when the journal cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal could not be read, so this month is not shown. It may not be empty.'**
+  String get calendarReadError;
+
+  /// Button that reads the journal again after a failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get calendarRetry;
+
+  /// Notice above the month when some stored ingestions could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry could not be read and is not shown.} other{{count} entries could not be read and are not shown.}}'**
+  String calendarSkippedRows(int count);
+
+  /// Notice above the month when some ingestions have a stored time zone that is not a time zone name.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry has an unreadable time zone and is placed by its UTC date.} other{{count} entries have an unreadable time zone and are placed by their UTC date.}}'**
+  String calendarZonesReadAsUtc(int count);
+
+  /// Notice above the month when an ingestion's time zone is unknown to the time zone database.
+  ///
+  /// In en, this message translates to:
+  /// **'Some days use a time zone this device does not know. They are placed by their UTC date and marked with a question mark, so they may be off by a day.'**
+  String get calendarUnknownZones;
+
+  /// Notice above the month when the substance dataset cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The substance data could not be read, so each dose shows only on the day it was taken, not on the days its effects reach.'**
+  String get calendarDurationsUnavailable;
+
+  /// Notice above the month when the custom substances cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The names of your custom substances could not be read.'**
+  String get calendarNamesUnavailable;
+
+  /// Notice above the month while a filter is on.
+  ///
+  /// In en, this message translates to:
+  /// **'A filter is on: only some ingestions are shown.'**
+  String get calendarFilterActive;
+
+  /// Button that turns the calendar filter off.
+  ///
+  /// In en, this message translates to:
+  /// **'Show everything'**
+  String get calendarClearFilter;
+
+  /// Below the grid of a month without ingestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged this month.'**
+  String get calendarEmptyMonth;
+
+  /// Below the grid of a month where the filter hides every ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing this month matches the filter.'**
+  String get calendarEmptyMonthFiltered;
+
+  /// Below the grid of an empty month when some entries could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing readable is logged this month. Some entries could not be read (see above).'**
+  String get calendarEmptyMonthWithProblems;
+
+  /// Legend of the calendar with a dot per substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Each dot is a substance, and \"+N\" counts the rest. Open a day to see what was taken.'**
+  String get calendarLegendDots;
+
+  /// Legend of the calendar in intensity mode.
+  ///
+  /// In en, this message translates to:
+  /// **'The number in each day is how many ingestions started that day.'**
+  String get calendarLegendIntensity;
+
+  /// Legend of the mark of a day that continues an experience.
+  ///
+  /// In en, this message translates to:
+  /// **'Continues an experience from an earlier day'**
+  String get calendarLegendContinuation;
+
+  /// Legend of the mark of a day placed by its UTC date.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone unknown: the day may be off'**
+  String get calendarLegendUnknownZone;
+
+  /// How many more substances a day has than its dots show.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count}'**
+  String calendarMoreDots(int count);
+
+  /// Screen reader date of today's cell.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, today'**
+  String calendarDateToday(String date);
+
+  /// Screen reader label of a day without ingestions.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: nothing logged'**
+  String calendarDayEmpty(String date);
+
+  /// Screen reader label of a day: its date and its substances.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: {substances}'**
+  String calendarDayContent(String date, String substances);
+
+  /// Screen reader part of a day's label: how many ingestions started that day.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no ingestion started this day} =1{1 ingestion started this day} other{{count} ingestions started this day}}'**
+  String calendarStarted(int count);
+
+  /// Screen reader part of a day's label when an experience started on an earlier day.
+  ///
+  /// In en, this message translates to:
+  /// **'continues an experience from an earlier day'**
+  String get calendarContinuation;
+
+  /// Part of a day's label and its sheet when an ingestion's zone is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in a time zone this device does not know: the day may be off'**
+  String get calendarDayZoneUnknown;
+
+  /// Screen reader hint of a day cell.
+  ///
+  /// In en, this message translates to:
+  /// **'show the day'**
+  String get calendarOpenDayHint;
+
+  /// Day sheet of a day without ingestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged this day.'**
+  String get calendarSheetNothing;
+
+  /// Day sheet of a day where the filter hides every ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing this day matches the filter.'**
+  String get calendarSheetNothingFiltered;
+
+  /// Name of an experience without a title in the day sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled experience'**
+  String get calendarUntitledExperience;
+
+  /// Day sheet: the experience started before this day.
+  ///
+  /// In en, this message translates to:
+  /// **'Started on an earlier day'**
+  String get calendarContinues;
+
+  /// Day sheet: the experience started before this day, and a filter is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Started on an earlier day. The filter may hide some of its substances.'**
+  String get calendarContinuesFiltered;
+
+  /// A dose and its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{dose} {units}'**
+  String calendarDose(String dose, String units);
+
+  /// An estimated dose.
+  ///
+  /// In en, this message translates to:
+  /// **'about {dose}'**
+  String calendarEstimatedDose(String dose);
+
+  /// A dose that was not entered, with its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown dose ({units})'**
+  String calendarUnknownDose(String units);
+
+  /// Day sheet: the companion who took the ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken by {name}'**
+  String calendarTakenBy(String name);
+
+  /// A date and a time, for an ingestion on another day than the one shown.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {time}'**
+  String calendarDateAndTime(String date, String time);
+
+  /// A time in the time zone it was logged in.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} ({zone})'**
+  String calendarTimeInZone(String time, String zone);
+
+  /// A time shown in UTC because its time zone is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} UTC (time zone unknown)'**
+  String calendarTimeZoneUnknown(String time);
+
+  /// Name of a custom substance whose name cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom substance (name unavailable)'**
+  String get calendarUnknownCustomSubstance;
+
+  /// Title of the calendar filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter the calendar'**
+  String get calendarFilterTitle;
+
+  /// Explanation in the calendar filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'With nothing selected in a group, everything in it is shown.'**
+  String get calendarFilterHint;
+
+  /// Heading of the substance filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Substances'**
+  String get calendarFilterSubstances;
+
+  /// Heading of the consumer filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Who took them'**
+  String get calendarFilterConsumers;
+
+  /// Consumer filter chip of the user.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get calendarFilterMe;
+
+  /// Filter sheet when the journal has no substances.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet.'**
+  String get calendarFilterNothing;
+
+  /// Button that closes the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get calendarFilterDone;
+
   /// Name of the Substances tab and title of its screen.
   ///
   /// In en, this message translates to:

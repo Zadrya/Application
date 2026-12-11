@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/features/journal/application/calendar_providers.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+final _uuidShape = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+);
+
+/// The name shown for [substanceRef]: a custom substance's name from
+/// [customNames], a dataset substance's own name, or, for a custom
+/// substance whose name cannot be read, a phrase that says so.
+String substanceName(
+  AppLocalizations l10n,
+  Map<String, String> customNames,
+  String substanceRef,
+) =>
+    customNames[substanceRef] ??
+    (_uuidShape.hasMatch(substanceRef)
+        ? l10n.calendarUnknownCustomSubstance
+        : substanceRef);
+
+/// The locale's first day of the week, as `DateTime.monday` to
+/// `DateTime.sunday`.
+int firstWeekdayOf(BuildContext context) {
+  final index = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+  return index == 0 ? DateTime.sunday : index;
+}
+
+/// The full date of a calendar day ("Friday, December 11, 2026").
+String fullDate(BuildContext context, DateTime date) =>
+    DateFormat.yMMMMEEEEd(Localizations.localeOf(context).toLanguageTag())
+        .format(date);
+
+/// The local time of [instant] in the zone [ingestion] was logged in, with
+/// the date when it is not [day], and the zone: the times the user saw when
+/// logging (docs/adr/0021-calendar-aggregation.md, Consequences).
+String loggedTime(
+  BuildContext context,
+  Ingestion ingestion,
+  DateTime instant,
+  DateTime day,
+) {
+  final l10n = AppLocalizations.of(context);
+  final material = MaterialLocalizations.of(context);
+  final location = tz.timeZoneDatabase.isInitialized
+      ? tz.timeZoneDatabase.locations[ingestion.zoneId]
+      : null;
+  final local = location == null
+      ? instant
+      : tz.TZDateTime.from(instant, location);
+  final time = material.formatTimeOfDay(
+    TimeOfDay(hour: local.hour, minute: local.minute),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+  final date = DateTime.utc(local.year, local.month, local.day);
+  final when = date == day
+      ? time
+      : l10n.calendarDateAndTime(
+          DateFormat.MMMEd(Localizations.localeOf(context).toLanguageTag())
+              .format(date),
+          time,
+        );
+  return location == null
+      ? l10n.calendarTimeZoneUnknown(when)
+      : l10n.calendarTimeInZone(when, ingestion.zoneId);
+}
+
+/// What a screen reader says for a day cell: the date, the substances or
+/// that nothing was logged, how many ingestions started, and the marks the
+/// cell draws, so no color or icon is the only cue.
+String dayLabel(
+  BuildContext context,
+  CalendarDay day, {
+  required List<String> names,
+  required bool isToday,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final date = fullDate(context, day.date);
+  final dateText = isToday ? l10n.calendarDateToday(date) : date;
+  if (day.experiences.isEmpty) return l10n.calendarDayEmpty(dateText);
+  return [
+    l10n.calendarDayContent(dateText, names.join(', ')),
+    l10n.calendarStarted(day.intensity),
+    if (day.experiences.any((e) => e.isContinuation)) l10n.calendarContinuation,
+    if (day.hasUnresolvedZone) l10n.calendarDayZoneUnknown,
+  ].join('. ');
+}

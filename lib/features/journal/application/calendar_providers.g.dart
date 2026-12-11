@@ -173,23 +173,25 @@ final class CalendarMonthGridFamily extends $Family
 }
 
 /// Today's date in the device's zone, as midnight UTC of that date (the
-/// form of `CalendarDay.date`). A zone the time zone database does not know
-/// falls back to the system's local time.
+/// form of `CalendarDay.date`). Until the zone is read, or when the time
+/// zone database does not know it, the system's local time gives the date,
+/// so the calendar never waits on the platform channel.
 
 @ProviderFor(calendarToday)
 final calendarTodayProvider = CalendarTodayProvider._();
 
 /// Today's date in the device's zone, as midnight UTC of that date (the
-/// form of `CalendarDay.date`). A zone the time zone database does not know
-/// falls back to the system's local time.
+/// form of `CalendarDay.date`). Until the zone is read, or when the time
+/// zone database does not know it, the system's local time gives the date,
+/// so the calendar never waits on the platform channel.
 
 final class CalendarTodayProvider
-    extends
-        $FunctionalProvider<AsyncValue<DateTime>, DateTime, FutureOr<DateTime>>
-    with $FutureModifier<DateTime>, $FutureProvider<DateTime> {
+    extends $FunctionalProvider<DateTime, DateTime, DateTime>
+    with $Provider<DateTime> {
   /// Today's date in the device's zone, as midnight UTC of that date (the
-  /// form of `CalendarDay.date`). A zone the time zone database does not know
-  /// falls back to the system's local time.
+  /// form of `CalendarDay.date`). Until the zone is read, or when the time
+  /// zone database does not know it, the system's local time gives the date,
+  /// so the calendar never waits on the platform channel.
   CalendarTodayProvider._()
     : super(
         from: null,
@@ -206,16 +208,24 @@ final class CalendarTodayProvider
 
   @$internal
   @override
-  $FutureProviderElement<DateTime> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $ProviderElement<DateTime> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
-  FutureOr<DateTime> create(Ref ref) {
+  DateTime create(Ref ref) {
     return calendarToday(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DateTime value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DateTime>(value),
+    );
   }
 }
 
-String _$calendarTodayHash() => r'bd88dfb35be986bbfae94cf978d916a29e9d16f2';
+String _$calendarTodayHash() => r'b8207f700dd647cdf707a84b1b4e13496dfff430';
 
 /// The experiences by id, for the day sheet's titles.
 

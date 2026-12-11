@@ -189,18 +189,17 @@ void main() {
         [],
         now: DateTime.utc(2026, 12, 11, 23, 30),
       );
-      expect(
-        await first(container, calendarTodayProvider.future),
-        DateTime.utc(2026, 12, 12),
-      );
+      await first(container, currentDeviceZoneProvider.future);
+      expect(container.read(calendarTodayProvider), DateTime.utc(2026, 12, 12));
     });
 
     test('in a zone the database does not know is the local date', () async {
       final at = DateTime.utc(2026, 12, 11, 23, 30);
       final container = containerWith([], now: at, zone: 'Mars/Olympus');
       final local = at.toLocal();
+      await first(container, currentDeviceZoneProvider.future);
       expect(
-        await first(container, calendarTodayProvider.future),
+        container.read(calendarTodayProvider),
         DateTime.utc(local.year, local.month, local.day),
       );
     });

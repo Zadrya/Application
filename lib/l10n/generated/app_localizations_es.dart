@@ -604,6 +604,250 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get calendarTitle => 'Calendario';
+
+  @override
+  String get calendarOpen => 'Abrir el calendario';
+
+  @override
+  String get calendarGoToToday => 'Ir a hoy';
+
+  @override
+  String get calendarShowIntensity =>
+      'Mostrar cuántas tomas empezaron cada día';
+
+  @override
+  String get calendarShowSubstances => 'Mostrar las sustancias de cada día';
+
+  @override
+  String get calendarFilter => 'Filtrar';
+
+  @override
+  String get calendarFilterOn => 'Filtrar (activado)';
+
+  @override
+  String get calendarPreviousMonth => 'Mes anterior';
+
+  @override
+  String get calendarNextMonth => 'Mes siguiente';
+
+  @override
+  String get calendarLoading => 'Cargando el calendario';
+
+  @override
+  String get calendarReadError =>
+      'No se pudo leer tu diario, así que este mes no se muestra. Puede que no esté vacío.';
+
+  @override
+  String get calendarRetry => 'Reintentar';
+
+  @override
+  String calendarSkippedRows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudieron leer $countString registros y no se muestran.',
+      one: 'No se pudo leer 1 registro y no se muestra.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String calendarZonesReadAsUtc(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString registros tienen una zona horaria ilegible y se colocan por su fecha UTC.',
+      one: '1 registro tiene una zona horaria ilegible y se coloca por su fecha UTC.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calendarUnknownZones =>
+      'Algunos días usan una zona horaria que este dispositivo no conoce. Se colocan por su fecha UTC y se marcan con un signo de interrogación, así que pueden estar desplazados un día.';
+
+  @override
+  String get calendarDurationsUnavailable =>
+      'No se pudieron leer los datos de las sustancias, así que cada dosis aparece solo el día en que se tomó, no en los días a los que llegan sus efectos.';
+
+  @override
+  String get calendarNamesUnavailable =>
+      'No se pudieron leer los nombres de tus sustancias personalizadas.';
+
+  @override
+  String get calendarFilterActive =>
+      'Hay un filtro activo: solo se muestran algunas tomas.';
+
+  @override
+  String get calendarClearFilter => 'Mostrar todo';
+
+  @override
+  String get calendarEmptyMonth => 'No hay nada registrado este mes.';
+
+  @override
+  String get calendarEmptyMonthFiltered =>
+      'Nada de este mes coincide con el filtro.';
+
+  @override
+  String get calendarEmptyMonthWithProblems =>
+      'No hay nada legible registrado este mes. Algunos registros no se pudieron leer (ver arriba).';
+
+  @override
+  String get calendarLegendDots =>
+      'Cada punto es una sustancia, y «+N» cuenta el resto. Abre un día para ver qué se tomó.';
+
+  @override
+  String get calendarLegendIntensity =>
+      'El número de cada día es cuántas tomas empezaron ese día.';
+
+  @override
+  String get calendarLegendContinuation =>
+      'Continúa una experiencia de un día anterior';
+
+  @override
+  String get calendarLegendUnknownZone =>
+      'Zona horaria desconocida: el día puede no ser exacto';
+
+  @override
+  String calendarMoreDots(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '+$countString';
+  }
+
+  @override
+  String calendarDateToday(String date) {
+    return '$date, hoy';
+  }
+
+  @override
+  String calendarDayEmpty(String date) {
+    return '$date: nada registrado';
+  }
+
+  @override
+  String calendarDayContent(String date, String substances) {
+    return '$date: $substances';
+  }
+
+  @override
+  String calendarStarted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString tomas empezaron este día',
+      one: '1 toma empezó este día',
+      zero: 'ninguna toma empezó este día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calendarContinuation =>
+      'continúa una experiencia de un día anterior';
+
+  @override
+  String get calendarDayZoneUnknown =>
+      'Registrado en una zona horaria que este dispositivo no conoce: el día puede no ser exacto';
+
+  @override
+  String get calendarOpenDayHint => 'mostrar el día';
+
+  @override
+  String get calendarSheetNothing => 'No hay nada registrado este día.';
+
+  @override
+  String get calendarSheetNothingFiltered =>
+      'Nada de este día coincide con el filtro.';
+
+  @override
+  String get calendarUntitledExperience => 'Experiencia sin título';
+
+  @override
+  String get calendarContinues => 'Empezó un día anterior';
+
+  @override
+  String get calendarContinuesFiltered =>
+      'Empezó un día anterior. El filtro puede ocultar algunas de sus sustancias.';
+
+  @override
+  String calendarDose(String dose, String units) {
+    return '$dose $units';
+  }
+
+  @override
+  String calendarEstimatedDose(String dose) {
+    return 'unos $dose';
+  }
+
+  @override
+  String calendarUnknownDose(String units) {
+    return 'Dosis desconocida ($units)';
+  }
+
+  @override
+  String calendarTakenBy(String name) {
+    return 'Tomada por $name';
+  }
+
+  @override
+  String calendarDateAndTime(String date, String time) {
+    return '$date, $time';
+  }
+
+  @override
+  String calendarTimeInZone(String time, String zone) {
+    return '$time ($zone)';
+  }
+
+  @override
+  String calendarTimeZoneUnknown(String time) {
+    return '$time UTC (zona horaria desconocida)';
+  }
+
+  @override
+  String get calendarUnknownCustomSubstance =>
+      'Sustancia personalizada (nombre no disponible)';
+
+  @override
+  String get calendarFilterTitle => 'Filtrar el calendario';
+
+  @override
+  String get calendarFilterHint =>
+      'Si no seleccionas nada en un grupo, se muestra todo.';
+
+  @override
+  String get calendarFilterSubstances => 'Sustancias';
+
+  @override
+  String get calendarFilterConsumers => 'Quién las tomó';
+
+  @override
+  String get calendarFilterMe => 'Yo';
+
+  @override
+  String get calendarFilterNothing => 'Aún no hay nada registrado.';
+
+  @override
+  String get calendarFilterDone => 'Listo';
+
+  @override
   String get substancesTab => 'Sustancias';
 
   @override
