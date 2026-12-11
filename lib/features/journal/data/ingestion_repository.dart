@@ -1,0 +1,503 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:drift/drift.dart';
+import 'package:meta/meta.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/database/uuid_v7.dart';
+import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/features/journal/data/journal_exception.dart';
+import 'package:zadrya/features/journal/data/journal_read.dart';
+import 'package:zadrya/features/journal/data/journal_store.dart';
+import 'package:zadrya/features/journal/data/row_mapping.dart';
+import 'package:zadrya/features/journal/domain/experience_grouping.dart';
+import 'package:zadrya/features/journal/domain/logging_rules.dart';
+import 'package:zadrya/features/journal/domain/models/checks.dart';
+import 'package:zadrya/features/journal/domain/models/experience.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+
+/// A new ingestion as the logging screen fills it in (UC-02): every field
+/// of [Ingestion] but the identifiers, which the repository assigns.
+@immutable
+final class IngestionDraft {
+  /// Creates the draft. The values are checked when it is logged, by the
+  /// [Ingestion] constructor.
+  const new({
+    required this.substanceRef,
+    required this.route,
+    required this.units,
+    required this.startAt,
+    required this.zoneId,
+    this.dose,
+    this.isEstimate = false,
+    this.estimateDeviation,
+    this.endAt,
+    this.stomach,
+    this.consumerName,
+    this.notes = '',
+    this.isPlanned = false,
+    this.customUnitId,
+  });
+
+  /// See [Ingestion.substanceRef].
+  final String substanceRef;
+
+  /// See [Ingestion.route].
+  final IngestionRoute route;
+
+  /// See [Ingestion.units].
+  final String units;
+
+  /// See [Ingestion.startAt].
+  final DateTime startAt;
+
+  /// See [Ingestion.zoneId].
+  final String zoneId;
+
+  /// See [Ingestion.dose].
+  final double? dose;
+
+  /// See [Ingestion.isEstimate].
+  final bool isEstimate;
+
+  /// See [Ingestion.estimateDeviation].
+  final double? estimateDeviation;
+
+  /// See [Ingestion.endAt].
+  final DateTime? endAt;
+
+  /// See [Ingestion.stomach].
+  final String? stomach;
+
+  /// The companion's name as typed; it is normalized when logged.
+  final String? consumerName;
+
+  /// See [Ingestion.notes].
+  final String notes;
+
+  /// See [Ingestion.isPlanned].
+  final bool isPlanned;
+
+  /// See [Ingestion.customUnitId].
+  final String? customUnitId;
+
+  Ingestion _build(String id, String experienceId, String? consumer) =>
+      Ingestion(
+        id: id,
+        experienceId: experienceId,
+        substanceRef: substanceRef,
+        route: route,
+        units: units,
+        startAt: startAt,
+        zoneId: zoneId,
+        dose: dose,
+        isEstimate: isEstimate,
+        estimateDeviation: estimateDeviation,
+        endAt: endAt,
+        stomach: stomach,
+        consumerName: consumer,
+        notes: notes,
+        isPlanned: isPlanned,
+        customUnitId: customUnitId,
+      );
+}
+
+/// An ingestion that was logged.
+@immutable
+final class LoggedIngestion {
+  /// Creates the result.
+  const new(this.ingestion, {required this.createdExperience});
+
+  /// The ingestion as stored, with its identifiers.
+  final Ingestion ingestion;
+
+  /// Whether logging it created its experience.
+  final bool createdExperience;
+}
+
+/// The result of an edit or a delete.
+@immutable
+sealed class IngestionChange {
+  const new();
+}
+
+/// The change was written.
+final class IngestionChangeApplied extends IngestionChange {
+  /// Creates the result.
+  const new({this.ingestion, this.deletedExperienceId});
+
+  /// The ingestion as stored after an edit; null after a delete.
+  final Ingestion? ingestion;
+
+  /// The experience the change emptied and deleted, after the user
+  /// confirmed it; null when none was.
+  final String? deletedExperienceId;
+}
+
+/// Nothing was written: the change would leave the experience
+/// [experienceId] without any ingestion. The screen asks the user (UC-03)
+/// and calls again with `deleteEmptiedExperience: true` to delete it.
+final class NeedsEmptiedExperienceConfirmation extends IngestionChange {
+  /// Creates the result.
+  const new(this.experienceId);
+
+  /// The experience that would be left empty.
+  final String experienceId;
+}
+
+/// Reads and writes ingestions and substance colors, and keeps experiences
+/// and their sort time in step (ADR 0018, docs/adr/0026-journal-data-layer.md).
+final class IngestionRepository {
+  /// Creates the repository. [groupingWindow] gives the user's window
+  /// (12 h by default); [ids] generates identifiers.
+  new({
+    required this._database,
+    required this._clock,
+    Future<Duration> Function()? groupingWindow,
+    UuidV7? ids,
+  }) : _groupingWindow = groupingWindow ?? _defaultWindow,
+       _ids = ids ?? UuidV7();
+
+  final AppDatabase _database;
+  final Clock _clock;
+  final Future<Duration> Function() _groupingWindow;
+  final UuidV7 _ids;
+
+  static Future<Duration> _defaultWindow() async => defaultGroupingWindow;
+
+  $IngestionsTable get _table => _database.ingestions;
+
+  Stream<JournalRead<Ingestion>> _watch(
+    Expression<bool> Function($IngestionsTable t)? filter,
+  ) {
+    final query = _database.select(_table);
+    if (filter != null) query.where(filter);
+    query.orderBy([
+      (t) => OrderingTerm.asc(t.startAt),
+      (t) => OrderingTerm.asc(t.id),
+    ]);
+    return journalStream(
+      query.watch().map((rows) => gather(rows.map(ingestionFromRow))),
+    );
+  }
+
+  /// Every ingestion, oldest first.
+  Stream<JournalRead<Ingestion>> watchAll() => _watch(null);
+
+  /// The ingestions of the experience [experienceId], oldest first.
+  Stream<JournalRead<Ingestion>> watchForExperience(String experienceId) =>
+      _watch((t) => t.experienceId.equals(experienceId));
+
+  /// The ingestions whose interval touches `[from, to)`, oldest first.
+  Stream<JournalRead<Ingestion>> watchBetween(DateTime from, DateTime to) =>
+      _watch(
+        (t) =>
+            t.startAt.isSmallerThanValue(to.millisecondsSinceEpoch) &
+            coalesce([t.endAt, t.startAt])
+                .isBiggerOrEqualValue(from.millisecondsSinceEpoch),
+      );
+
+  /// The companions' names as stored, sorted.
+  Stream<List<String>> watchCompanionNames() {
+    final name = _table.consumerName;
+    final query = _database.selectOnly(_table, distinct: true)
+      ..addColumns([name])
+      ..where(name.isNotNull())
+      ..orderBy([OrderingTerm.asc(name)]);
+    return journalStream(
+      query.watch().map((rows) => [for (final row in rows) row.read(name)!]),
+    );
+  }
+
+  /// The stable color of each substance, by substance reference.
+  Stream<Map<String, int>> watchSubstanceColors() => journalStream(
+    _database
+        .select(_database.substanceColors)
+        .watch()
+        .map(
+          (rows) => {for (final row in rows) row.substanceRef: row.colorArgb},
+        ),
+  );
+
+  /// Sets the color of [substanceRef] to [colorArgb] (0xAARRGGBB).
+  Future<void> setSubstanceColor(String substanceRef, int colorArgb) =>
+      journalWrite(_database, () => _setColor(substanceRef, colorArgb));
+
+  /// Logs [draft] (UC-02): assigns it to an experience with
+  /// `assignExperience` (the [override] wins), creates the experience when
+  /// it is new, stores [colorArgb] as its substance's color when given, and
+  /// sets the experience's sort time. All in one transaction.
+  ///
+  /// Throws [FutureIngestionNotPlanned] for a future time that is not
+  /// planned, [RecordNotFound] for a chosen experience, custom substance or
+  /// custom unit that is not stored, and an [ArgumentError] for a value the
+  /// [Ingestion] constructor refuses.
+  Future<LoggedIngestion> log(
+    IngestionDraft draft, {
+    GroupingOverride? override,
+    int? colorArgb,
+  }) => journalWrite(_database, () async {
+    final now = _clock.now();
+    final newExperienceId = _ids.next();
+    final consumer = normalizeConsumerName(
+      draft.consumerName,
+      await _companionNames(),
+    );
+    final provisional = draft._build(_ids.next(), newExperienceId, consumer);
+    if (isUnplannedFuture(provisional, now)) {
+      throw const FutureIngestionNotPlanned();
+    }
+    await requireSubstance(_database, provisional.substanceRef);
+    await requireCustomUnit(_database, provisional.customUnitId);
+    final window = await _groupingWindow();
+    final assignment = assignExperience(
+      startAt: provisional.startAt,
+      endAt: provisional.endAt,
+      existing: await _near(provisional, window),
+      window: window,
+      override: override,
+    );
+    final String experienceId;
+    switch (assignment) {
+      case ExistingExperience(experienceId: final id):
+        await requireExperience(_database, id);
+        experienceId = id;
+      case NewExperience():
+        experienceId = newExperienceId;
+        await _database
+            .into(_database.experiences)
+            .insert(
+              experienceToRow(
+                Experience(
+                  id: experienceId,
+                  createdAt: now,
+                  sortAt: provisional.startAt,
+                ),
+              ),
+            );
+    }
+    final ingestion = draft._build(provisional.id, experienceId, consumer);
+    await _database.into(_table).insert(ingestionToRow(ingestion));
+    if (colorArgb != null) await _setColor(ingestion.substanceRef, colorArgb);
+    await _refreshSortAt(experienceId);
+    return LoggedIngestion(
+      ingestion,
+      createdExperience: assignment is NewExperience,
+    );
+  });
+
+  /// Stores [edited], the new values of a stored ingestion read from the
+  /// experience it names (UC-03, UC-04). It stays in that experience unless
+  /// the [override] moves it (`reassignExperience`); sort times follow.
+  ///
+  /// When the move would leave the old experience without any ingestion,
+  /// nothing is written and the result is
+  /// [NeedsEmptiedExperienceConfirmation], unless [deleteEmptiedExperience]
+  /// is true: then that experience is deleted with its ratings and notes in
+  /// the same transaction.
+  ///
+  /// Throws [RecordNotFound] when the ingestion, a chosen experience, a
+  /// custom substance or a custom unit is not stored, [IngestionMoved] when
+  /// the stored row is in another experience, and
+  /// [FutureIngestionNotPlanned] for a future time that is not planned
+  /// (turning a planned ingestion into a real one included).
+  Future<IngestionChange> edit(
+    Ingestion edited, {
+    GroupingOverride? override,
+    bool deleteEmptiedExperience = false,
+    int? colorArgb,
+  }) => journalWrite(_database, () async {
+    final stored = await _row(edited.id);
+    if (stored.experienceId != edited.experienceId) {
+      throw IngestionMoved(edited.id);
+    }
+    if (isUnplannedFuture(edited, _clock.now())) {
+      throw const FutureIngestionNotPlanned();
+    }
+    await requireSubstance(_database, edited.substanceRef);
+    await requireCustomUnit(_database, edited.customUnitId);
+    final current = edited.experienceId;
+    final reassignment = reassignExperience(
+      edited: edited,
+      existing: await _readable(current),
+      override: override,
+    );
+    final String target;
+    switch (reassignment.assignment) {
+      case ExistingExperience(experienceId: final id):
+        if (id != current) await requireExperience(_database, id);
+        target = id;
+      case NewExperience():
+        target = _ids.next();
+    }
+    // Stored rows count, readable or not, so a row the mapper skips still
+    // keeps its experience.
+    final emptied =
+        target != current && await _othersIn(current, edited.id) == 0;
+    if (emptied && !deleteEmptiedExperience) {
+      return NeedsEmptiedExperienceConfirmation(current);
+    }
+    if (reassignment.assignment is NewExperience) {
+      await _database
+          .into(_database.experiences)
+          .insert(
+            experienceToRow(
+              Experience(
+                id: target,
+                createdAt: _clock.now(),
+                sortAt: edited.startAt,
+              ),
+            ),
+          );
+    }
+    final consumer = normalizeConsumerName(
+      edited.consumerName,
+      await _companionNames(),
+    );
+    final updated = _copy(edited, experienceId: target, consumer: consumer);
+    await _database.update(_table).replace(ingestionToRow(updated));
+    if (colorArgb != null) await _setColor(updated.substanceRef, colorArgb);
+    await _refreshSortAt(target);
+    if (emptied) {
+      await _deleteExperience(current);
+    } else if (target != current) {
+      await _refreshSortAt(current);
+    }
+    return IngestionChangeApplied(
+      ingestion: updated,
+      deletedExperienceId: emptied ? current : null,
+    );
+  });
+
+  /// Deletes the ingestion [id] and sets its experience's sort time again.
+  ///
+  /// When it is the last ingestion of its experience, nothing is deleted
+  /// and the result is [NeedsEmptiedExperienceConfirmation], unless
+  /// [deleteEmptiedExperience] is true: then the experience is deleted with
+  /// it, ratings and notes included (UC-03). Throws [RecordNotFound] when
+  /// the ingestion is not stored.
+  Future<IngestionChange> delete(
+    String id, {
+    bool deleteEmptiedExperience = false,
+  }) => journalWrite(_database, () async {
+    final stored = await _row(id);
+    final experienceId = stored.experienceId;
+    final emptied = await _othersIn(experienceId, id) == 0;
+    if (emptied && !deleteEmptiedExperience) {
+      return NeedsEmptiedExperienceConfirmation(experienceId);
+    }
+    await (_database.delete(_table)..where((t) => t.id.equals(id))).go();
+    if (emptied) {
+      await _deleteExperience(experienceId);
+    } else {
+      await _refreshSortAt(experienceId);
+    }
+    return IngestionChangeApplied(
+      deletedExperienceId: emptied ? experienceId : null,
+    );
+  });
+
+  Future<IngestionRow> _row(String id) async {
+    final row = await (_database.select(
+      _table,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) throw RecordNotFound(JournalTable.ingestion, id);
+    return row;
+  }
+
+  Future<List<String>> _companionNames() async {
+    final name = _table.consumerName;
+    final rows =
+        await (_database.selectOnly(_table, distinct: true)
+              ..addColumns([name])
+              ..where(name.isNotNull()))
+            .get();
+    return [for (final row in rows) row.read(name)!];
+  }
+
+  /// The readable ingestions that may be within [window] of [ingestion]; the
+  /// domain decides which are.
+  Future<List<Ingestion>> _near(Ingestion ingestion, Duration window) async {
+    final lower = ingestion.startAt.subtract(window).millisecondsSinceEpoch;
+    final upper = (ingestion.endAt ?? ingestion.startAt)
+        .add(window)
+        .millisecondsSinceEpoch;
+    final rows =
+        await (_database.select(_table)..where(
+              (t) =>
+                  t.startAt.isSmallerOrEqualValue(upper) &
+                  coalesce([t.endAt, t.startAt]).isBiggerOrEqualValue(lower),
+            ))
+            .get();
+    return [for (final row in rows) ?ingestionFromRow(row).value];
+  }
+
+  Future<List<Ingestion>> _readable(String experienceId) async {
+    final rows = await (_database.select(
+      _table,
+    )..where((t) => t.experienceId.equals(experienceId))).get();
+    return [for (final row in rows) ?ingestionFromRow(row).value];
+  }
+
+  Future<int> _othersIn(String experienceId, String ingestionId) {
+    final count = _table.id.count();
+    final query = _database.selectOnly(_table)
+      ..addColumns([count])
+      ..where(
+        _table.experienceId.equals(experienceId) &
+            _table.id.equals(ingestionId).not(),
+      );
+    return query.map((row) => row.read(count)!).getSingle();
+  }
+
+  /// Sets `sort_at` of [experienceId] from its readable ingestions; leaves it
+  /// as it was when none is readable (docs/adr/0026-journal-data-layer.md).
+  Future<void> _refreshSortAt(String experienceId) async {
+    final sortAt = experienceSortAt(await _readable(experienceId));
+    if (sortAt == null) return;
+    await (_database.update(
+      _database.experiences,
+    )..where((t) => t.id.equals(experienceId))).write(
+      ExperiencesCompanion(sortAt: Value(sortAt.millisecondsSinceEpoch)),
+    );
+  }
+
+  Future<void> _deleteExperience(String experienceId) => (_database.delete(
+    _database.experiences,
+  )..where((t) => t.id.equals(experienceId))).go();
+
+  Future<void> _setColor(String substanceRef, int colorArgb) {
+    checkColor(colorArgb, 'colorArgb');
+    return _database
+        .into(_database.substanceColors)
+        .insertOnConflictUpdate(
+          SubstanceColorsCompanion.insert(
+            substanceRef: substanceRef,
+            colorArgb: colorArgb,
+          ),
+        );
+  }
+}
+
+Ingestion _copy(
+  Ingestion source, {
+  required String experienceId,
+  required String? consumer,
+}) => Ingestion(
+  id: source.id,
+  experienceId: experienceId,
+  substanceRef: source.substanceRef,
+  route: source.route,
+  units: source.units,
+  startAt: source.startAt,
+  zoneId: source.zoneId,
+  dose: source.dose,
+  isEstimate: source.isEstimate,
+  estimateDeviation: source.estimateDeviation,
+  endAt: source.endAt,
+  stomach: source.stomach,
+  consumerName: consumer,
+  notes: source.notes,
+  isPlanned: source.isPlanned,
+  customUnitId: source.customUnitId,
+);
