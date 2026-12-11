@@ -202,6 +202,32 @@ void main() {
       expect(copy.experiences.clear, throwsUnsupportedError);
       expect(day, isNot(month.days.first));
       expect('$day', contains('MDMA'));
+
+      // Sets of different sizes differ both ways, whatever they share.
+      expect(
+        CalendarFilter(substances: const {'MDMA'}),
+        isNot(CalendarFilter(substances: const {'MDMA', 'LSD'})),
+      );
+      expect(
+        CalendarFilter(substances: const {'MDMA', 'LSD'}),
+        isNot(CalendarFilter(substances: const {'MDMA'})),
+      );
+      CalendarDay like({List<String>? substances, bool? hasUnresolvedZone}) =>
+          CalendarDay(
+            date: day.date,
+            isInMonth: day.isInMonth,
+            substances: substances ?? day.substances,
+            experiences: day.experiences,
+            intensity: day.intensity,
+            hasUnresolvedZone: hasUnresolvedZone ?? day.hasUnresolvedZone,
+          );
+      expect(like(hasUnresolvedZone: !day.hasUnresolvedZone), isNot(day));
+      // Lists compare in order, and the hash depends on the substances.
+      expect(
+        like(substances: const ['LSD', 'MDMA']),
+        isNot(like(substances: const ['MDMA', 'LSD'])),
+      );
+      expect(like(substances: const ['LSD']).hashCode, isNot(day.hashCode));
       expect(
         CalendarDay(
           date: day.date,
