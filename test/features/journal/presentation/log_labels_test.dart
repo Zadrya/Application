@@ -23,5 +23,15 @@ void main() {
     test('uses the locale decimal separator', () {
       expect(formatDose(es, 0.25), '0,25');
     });
+
+    test('writes very small and very large values in plain digits', () {
+      expect(formatDose(en, 0.000001), '0.000001');
+      expect(formatDose(en, 1e-7), '0.0000001');
+      expect(formatDose(en, 1.5e-12), '0.0000000000015');
+      expect(formatDose(es, 2.5e-7), '0,00000025');
+      expect(formatDose(en, 1e21), '1000000000000000000000');
+      expect(formatDose(en, 1.25e22), '12500000000000000000000');
+      expect(formatDose(en, 123456789012345e10), '1234567890123450000000000');
+    });
   });
 }

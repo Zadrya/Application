@@ -286,6 +286,24 @@ abstract class AppLocalizations {
   /// **'Enter a number, using {separator} for decimals.'**
   String logDoseInvalid(String separator);
 
+  /// Error under a dose field holding a number such as 1,500 that could mean one and a half or fifteen hundred.
+  ///
+  /// In en, this message translates to:
+  /// **'This could group thousands: type the number without grouping, using {separator} for decimals.'**
+  String logDoseAmbiguous(String separator);
+
+  /// Error under a dose field with more significant digits than can be stored exactly.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most {digits} significant digits.'**
+  String logDoseTooPrecise(int digits);
+
+  /// Error under a dose field whose number is zero, too small or too large. Use Unknown dose when the dose is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from {min} to {max}.'**
+  String logDoseOutOfRange(String min, String max);
+
   /// Under the dose when it is counted in a custom unit: the dose in the substance's unit.
   ///
   /// In en, this message translates to:

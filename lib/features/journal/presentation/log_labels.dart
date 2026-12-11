@@ -60,10 +60,36 @@ IconData interactionLevelIcon(InteractionLevel level) => switch (level) {
   InteractionLevel.noneKnown => Icons.info_outline,
 };
 
-/// [value] as the form shows it: at most 15 significant digits, no
-/// trailing zeros, with the locale's decimal separator.
+/// [value] as the form shows it: the shortest text that reads back as the
+/// value rounded to 15 significant digits, in plain digits (never an
+/// exponent such as 1e-7, which reads as a dose of 1 at a glance), without
+/// a zero fraction, with the locale's decimal separator and no grouping
+/// (a grouping separator could read as a decimal one).
 String formatDose(AppLocalizations l10n, num value) {
-  var text = roundDose(value.toDouble()).toString();
+  var text = _plainDigits(roundDose(value.toDouble()).toString());
   if (text.endsWith('.0')) text = text.substring(0, text.length - 2);
   return text.replaceAll('.', l10n.logDecimalSeparator);
+}
+
+/// [shortest], a double's `toString`, with its exponent (if any) written
+/// out: `1.5e-7` is `0.00000015`, `1e+21` is `1000000000000000000000`.
+String _plainDigits(String shortest) {
+  final e = shortest.indexOf('e');
+  if (e < 0) return shortest;
+  final negative = shortest.startsWith('-');
+  final mantissa = shortest.substring(negative ? 1 : 0, e);
+  final exponent = int.parse(shortest.substring(e + 1));
+  final point = mantissa.indexOf('.');
+  final digits = mantissa.replaceFirst('.', '');
+  // Where the decimal point falls, counted in digits from the left.
+  final at = (point < 0 ? mantissa.length : point) + exponent;
+  final String plain;
+  if (at <= 0) {
+    plain = '0.${'0' * -at}$digits';
+  } else if (at >= digits.length) {
+    plain = digits + '0' * (at - digits.length);
+  } else {
+    plain = '${digits.substring(0, at)}.${digits.substring(at)}';
+  }
+  return negative ? '-$plain' : plain;
 }

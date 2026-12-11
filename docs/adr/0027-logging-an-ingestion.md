@@ -17,7 +17,12 @@ UC-02 logs an ingestion: "+" opens a form with the substance (catalog, recents, 
 
 ### Dose field
 
-`parseDoseInput` (`lib/features/journal/domain/logging_inputs.dart`) reads the dose: white space around it is ignored; the rest must be ASCII digits with at most one decimal separator, and only the locale's separator ("." in English, "," in Spanish). No sign, exponent, grouping separator or the other separator: "1,000" in English and "1.000" in Spanish are refused rather than read as 1, which would understate the dose a thousand times. An empty field is no dose yet, never zero; "Unknown dose" is a separate switch that stores a null dose. The form refuses to save an invalid or empty dose unless "Unknown dose" is on.
+`parseDoseInput` (`lib/features/journal/domain/logging_inputs.dart`) reads the dose (and the deviation of an estimate) with the custom units rule of the Settings slice (ADR 0029), so both screens read a number alike until one shared parser replaces both:
+
+- White space around the number is ignored; the rest must be ASCII digits with at most one separator, "." or ",", with digits on both sides. No sign, exponent, space or second separator ("1,000.5" is refused).
+- A decimal keypad follows the device region, not the app's language, so either separator is read as the decimal one ("1,5" is 1.5 in English), except the language's grouping separator followed by exactly three digits: "1,500" in English and "1.500" in Spanish could mean one and a half or fifteen hundred, and are refused as ambiguous with their own message rather than guessed. The language's own separator before three digits ("1.500" in English) is a decimal.
+- At most 15 significant digits (any such decimal reads back from the nearest double as the same text, so storing never rounds it) and a value from 0.000001 to 1000000; zero is refused, because "Unknown dose" says that. Within that range a typed dose never shows with an exponent; `formatDose` writes any other value, from older data or a custom unit's product, in plain digits.
+- An empty field is no dose yet, never zero; "Unknown dose" is a separate switch that stores a null dose. The form refuses to save an invalid or empty dose unless "Unknown dose" is on, and each refusal says why in words (not a number, ambiguous, too precise, out of range).
 
 ### Units
 

@@ -104,10 +104,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dose class: Common'), findsOneWidget);
 
-    await tester.enterText(field('Dose'), '1,5');
+    await tester.enterText(field('Dose'), '1.2.3');
     await tester.pumpAndSettle();
     expect(find.text('Enter a number, using . for decimals.'), findsOneWidget);
     expect(find.textContaining('Dose class'), findsNothing);
+
+    await tester.enterText(field('Dose'), '1,500');
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'This could group thousands: type the number without grouping, '
+        'using . for decimals.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Dose class'), findsNothing);
+
+    await tester.enterText(field('Dose'), '0');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter a number from 0.000001 to 1000000.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(field('Dose'), '1234567.12345678901');
+    await tester.pumpAndSettle();
+    expect(find.text('Use at most 15 significant digits.'), findsOneWidget);
+
+    // A comma that cannot group thousands is a decimal separator.
+    await tester.enterText(field('Dose'), '120,5');
+    await tester.pumpAndSettle();
+    expect(find.text('Dose class: Common'), findsOneWidget);
   });
 
   logTest('a missing boundary gives a range of classes', (tester) async {

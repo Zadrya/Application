@@ -10,6 +10,24 @@ import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
 
+/// Why a typed dose is refused (docs/adr/0027-logging-an-ingestion.md).
+enum DoseInputError {
+  /// Not digits with at most one decimal separator between digits.
+  notANumber,
+
+  /// The language's grouping separator followed by exactly three digits,
+  /// such as `1,500` in English or `1.500` in Spanish: it could mean one
+  /// and a half or fifteen hundred.
+  ambiguous,
+
+  /// More than [maxDoseSignificantDigits] significant digits: storing it
+  /// would round it.
+  tooPrecise,
+
+  /// Outside [minTypedDose] to [maxTypedDose], zero included.
+  outOfRange,
+}
+
 /// What the dose field holds.
 @immutable
 sealed class DoseInput {
@@ -31,16 +49,23 @@ final class DoseInputEmpty extends DoseInput {
 /// Text that is not a dose the form can read.
 final class DoseInputInvalid extends DoseInput {
   /// Creates the result.
-  const new();
+  const new(this.error);
+
+  /// Why.
+  final DoseInputError error;
 
   @override
-  bool operator ==(Object other) => other is DoseInputInvalid;
+  bool operator ==(Object other) =>
+      other is DoseInputInvalid && other.error == error;
 
   @override
-  int get hashCode => (DoseInputInvalid).hashCode;
+  int get hashCode => Object.hash(DoseInputInvalid, error);
+
+  @override
+  String toString() => 'DoseInputInvalid(${error.name})';
 }
 
-/// A dose, not negative and finite.
+/// A dose from [minTypedDose] to [maxTypedDose].
 final class DoseInputValue extends DoseInput {
   /// Creates the result.
   const new(this.value);
@@ -54,38 +79,66 @@ final class DoseInputValue extends DoseInput {
 
   @override
   int get hashCode => value.hashCode;
+
+  @override
+  String toString() => 'DoseInputValue($value)';
 }
 
-/// Reads [text] as a dose written with the locale's [decimalSeparator].
+/// The smallest dose (or deviation) the form accepts, in any unit.
+const minTypedDose = 0.000001;
+
+/// The largest dose (or deviation) the form accepts, in any unit.
+const maxTypedDose = 1000000.0;
+
+/// The most significant digits a typed dose may have. Any decimal with at
+/// most 15 significant digits reads back from the nearest double as the
+/// same text, so a dose is never rounded when it is stored.
+const maxDoseSignificantDigits = 15;
+
+/// Reads [text] as a dose typed in a language whose decimal separator is
+/// [decimalSeparator] (`.` or `,`), the rule of the custom units of the
+/// Settings slice (ADR 0029):
 ///
-/// White space around it is ignored. The rest must be ASCII digits with at
-/// most one [decimalSeparator] and at least one digit: no sign, exponent,
-/// grouping separator or the other separator, so "1,000" is never read as 1
-/// in English nor "1.000" as 1 in Spanish (an understated dose).
+/// - empty (or white space) is no dose yet, never zero;
+/// - otherwise ASCII digits with at most one separator, `.` or `,`, with
+///   digits on both sides: a decimal keypad follows the device region, not
+///   the app's language, so either is read as the decimal separator, except
+///   the other one followed by exactly three digits (`1,500` in English,
+///   `1.500` in Spanish), which could group thousands and is refused rather
+///   than guessed;
+/// - more than [maxDoseSignificantDigits] significant digits are refused
+///   because storing them would round them, and so is a value outside
+///   [minTypedDose] to [maxTypedDose] (zero included: an unknown dose is
+///   switched on instead).
 DoseInput parseDoseInput(String text, {required String decimalSeparator}) {
+  if (decimalSeparator != '.' && decimalSeparator != ',') {
+    throw ArgumentError.value(
+      decimalSeparator,
+      'decimalSeparator',
+      'not a point or a comma',
+    );
+  }
   final trimmed = text.trim();
   if (trimmed.isEmpty) return const DoseInputEmpty();
-  var digits = 0;
-  var separators = 0;
-  final normalized = StringBuffer();
-  for (final unit in trimmed.codeUnits) {
-    final char = String.fromCharCode(unit);
-    if (unit >= 0x30 && unit <= 0x39) {
-      digits++;
-      normalized.write(char);
-    } else if (char == decimalSeparator) {
-      separators++;
-      normalized.write('.');
-    } else {
-      return const DoseInputInvalid();
-    }
+  final match = RegExp(r'^([0-9]+)(?:([.,])([0-9]+))?$').firstMatch(trimmed);
+  if (match == null) return const DoseInputInvalid(DoseInputError.notANumber);
+  final whole = match.group(1)!;
+  final separator = match.group(2);
+  final fraction = match.group(3) ?? '';
+  if (separator != null &&
+      separator != decimalSeparator &&
+      fraction.length == 3) {
+    return const DoseInputInvalid(DoseInputError.ambiguous);
   }
-  if (digits == 0 || separators > 1) return const DoseInputInvalid();
-  var number = normalized.toString();
-  if (number.startsWith('.')) number = '0$number';
-  if (number.endsWith('.')) number = number.substring(0, number.length - 1);
-  final value = double.parse(number);
-  if (!value.isFinite) return const DoseInputInvalid();
+  final significant = '$whole${fraction.replaceFirst(RegExp(r'0+$'), '')}'
+      .replaceFirst(RegExp('^0+'), '');
+  if (significant.length > maxDoseSignificantDigits) {
+    return const DoseInputInvalid(DoseInputError.tooPrecise);
+  }
+  final value = double.parse(fraction.isEmpty ? whole : '$whole.$fraction');
+  if (value < minTypedDose || value > maxTypedDose) {
+    return const DoseInputInvalid(DoseInputError.outOfRange);
+  }
   return DoseInputValue(value);
 }
 

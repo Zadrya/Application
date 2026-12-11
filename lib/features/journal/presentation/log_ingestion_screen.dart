@@ -679,7 +679,7 @@ final class _DoseState {
         ? parseDoseInput(deviationText, decimalSeparator: separator)
         : const DoseInputEmpty();
     final deviationError = deviationInput is DoseInputInvalid
-        ? l10n.logDoseInvalid(separator)
+        ? _inputError(l10n, deviationInput.error)
         : null;
     final typedDeviation = deviationInput is DoseInputValue
         ? deviationInput.value
@@ -695,7 +695,7 @@ final class _DoseState {
           isComplete: false,
           deviationError: deviationError,
         );
-      case DoseInputInvalid():
+      case DoseInputInvalid(:final error):
         return _DoseState(
           typed: null,
           typedDeviation: null,
@@ -703,7 +703,7 @@ final class _DoseState {
           deviation: null,
           showsClass: false,
           isComplete: false,
-          doseError: l10n.logDoseInvalid(separator),
+          doseError: _inputError(l10n, error),
           deviationError: deviationError,
         );
       case DoseInputValue(:final value):
@@ -725,6 +725,22 @@ final class _DoseState {
           deviationError: deviationError,
         );
     }
+  }
+
+  /// Why a typed number is refused, in words.
+  static String _inputError(AppLocalizations l10n, DoseInputError error) {
+    final separator = l10n.logDecimalSeparator;
+    return switch (error) {
+      DoseInputError.notANumber => l10n.logDoseInvalid(separator),
+      DoseInputError.ambiguous => l10n.logDoseAmbiguous(separator),
+      DoseInputError.tooPrecise => l10n.logDoseTooPrecise(
+        maxDoseSignificantDigits,
+      ),
+      DoseInputError.outOfRange => l10n.logDoseOutOfRange(
+        formatDose(l10n, minTypedDose),
+        formatDose(l10n, maxTypedDose),
+      ),
+    };
   }
 
   /// The dose as typed (a count of custom units), null when unknown.

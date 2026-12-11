@@ -135,6 +135,36 @@
       }
     }
   },
+  "logDoseAmbiguous": "This could group thousands: type the number without grouping, using {separator} for decimals.",
+  "@logDoseAmbiguous": {
+    "description": "Error under a dose field holding a number such as 1,500 that could mean one and a half or fifteen hundred.",
+    "placeholders": {
+      "separator": {
+        "type": "String"
+      }
+    }
+  },
+  "logDoseTooPrecise": "Use at most {digits} significant digits.",
+  "@logDoseTooPrecise": {
+    "description": "Error under a dose field with more significant digits than can be stored exactly.",
+    "placeholders": {
+      "digits": {
+        "type": "int"
+      }
+    }
+  },
+  "logDoseOutOfRange": "Enter a number from {min} to {max}.",
+  "@logDoseOutOfRange": {
+    "description": "Error under a dose field whose number is zero, too small or too large. Use Unknown dose when the dose is not known.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "logCustomUnitEquals": "Equals {amount} {unit}",
   "@logCustomUnitEquals": {
     "description": "Under the dose when it is counted in a custom unit: the dose in the substance's unit.",
