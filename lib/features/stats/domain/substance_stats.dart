@@ -189,7 +189,8 @@ SubstanceStats _statsOf(String substance, List<_Placed> placed, int bars) {
   MassUnit? smallest;
   for (final (:ingestion, date: _, index: _) in placed) {
     final mass = _massUnitOf(ingestion);
-    if (mass != null && mass.micrograms < (smallest?.micrograms ?? 1 << 62)) {
+    if (mass == null) continue;
+    if (smallest == null || mass.micrograms < smallest.micrograms) {
       smallest = mass;
     }
   }
