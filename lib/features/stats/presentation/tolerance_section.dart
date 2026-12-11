@@ -205,10 +205,15 @@ class _ToleranceChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               interval: 0.5,
-              reservedSize: scaler.scale(44),
+              reservedSize: scaler.scale(56),
               getTitlesWidget: (value, meta) => SideTitleWidget(
                 meta: meta,
-                child: Text(percent.format(value), style: axisStyle),
+                child: Text(
+                  percent.format(value),
+                  style: axisStyle,
+                  maxLines: 1,
+                  softWrap: false,
+                ),
               ),
             ),
           ),
@@ -256,7 +261,8 @@ class _ToleranceChart extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l10n.statsToleranceAxis, style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
+        // Room for the top axis label, centered on the chart's top edge.
+        SizedBox(height: scaler.scale(16)),
         Semantics(
           label: l10n.statsToleranceChartSummary(
             day(range.from),
