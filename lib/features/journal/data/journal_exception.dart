@@ -47,8 +47,10 @@ final class FutureIngestionNotPlanned extends JournalException {
   String toString() => 'FutureIngestionNotPlanned()';
 }
 
-/// The custom unit [id] is used by ingestions, so it cannot be deleted; the
-/// screen archives it instead (ADR 0010).
+/// The custom unit [id] is used by ingestions, so it cannot be deleted, nor
+/// can its substance, unit, dose per unit or estimate flag change: the doses
+/// already counted in it would change meaning. The screen archives it and
+/// creates a new unit instead (ADR 0010, docs/adr/0026-journal-data-layer.md).
 final class CustomUnitInUse extends JournalException {
   /// Creates the exception.
   const new(this.id);
@@ -58,6 +60,19 @@ final class CustomUnitInUse extends JournalException {
 
   @override
   String toString() => 'CustomUnitInUse($id)';
+}
+
+/// The custom unit [unitId] belongs to another substance than the
+/// ingestion counted in it; a dose in it would mean something else.
+final class CustomUnitOfAnotherSubstance extends JournalException {
+  /// Creates the exception.
+  const new(this.unitId);
+
+  /// The unit.
+  final String unitId;
+
+  @override
+  String toString() => 'CustomUnitOfAnotherSubstance($unitId)';
 }
 
 /// The custom substance [id] is used by ingestions or custom units, so it
