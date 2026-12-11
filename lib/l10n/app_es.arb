@@ -78,7 +78,7 @@
   "crossToleranceIntro": "La tolerancia a esta sustancia también genera tolerancia a:",
   "crossToleranceNoData": "El conjunto de datos no indica tolerancia cruzada para esta sustancia. Eso no significa que no la haya.",
   "interactionsHeading": "Interacciones",
-  "interactionsNoData": "El conjunto de datos no indica interacciones para esta sustancia. Eso no significa que ninguna combinación sea segura.",
+  "interactionsNoData": "La página de esta sustancia no indica interacciones propias. Eso no significa que ninguna combinación sea segura.",
   "interactionsGapNote": "Las combinaciones que no aparecen aquí no se sabe que sean seguras: el conjunto de datos tiene lagunas.",
   "interactionsCount": "{count, plural, =1{1 entrada} other{{count} entradas}}",
   "interactionGroupTarget": "Grupo: {group}",

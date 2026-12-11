@@ -389,7 +389,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interactionsNoData =>
-      'The dataset lists no interactions for this substance. This does not mean any combination is safe.';
+      'This substance\'s own page lists no interactions. This does not mean any combination is safe.';
 
   @override
   String get interactionsGapNote =>
