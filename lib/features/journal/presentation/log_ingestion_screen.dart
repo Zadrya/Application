@@ -163,13 +163,23 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     final dataset = datasetRead.value;
     final custom = ref.watch(customSubstancesProvider).value?.items ?? const [];
     final units = ref.watch(customUnitsProvider).value?.items ?? const [];
-    final ingestions =
-        ref.watch(allIngestionsProvider).value?.items ?? const <Ingestion>[];
+    // The interaction check reads the whole journal and the companions'
+    // names: until both are read, or when either fails, nothing is saved.
+    final ingestionsRead = ref.watch(allIngestionsProvider);
+    final companionsRead = ref.watch(companionNamesProvider);
+    final journalFailed = ingestionsRead.hasError || companionsRead.hasError;
+    final journalRead = !journalFailed ? ingestionsRead.value : null;
+    final companions = !journalFailed ? companionsRead.value : null;
+    final ingestions = journalRead?.items ?? const <Ingestion>[];
+    final skippedRows = journalRead == null
+        ? 0
+        : journalRead.problems.whereType<SkippedRow>().length;
     final experiences =
         ref.watch(experiencesProvider).value?.items ?? const <Experience>[];
-    final window =
-        ref.watch(groupingWindowSettingProvider).value?.value ??
-        defaultGroupingWindow;
+    // The preview never guesses the window: hidden until it is read, and
+    // said so when it cannot be.
+    final windowRead = ref.watch(groupingWindowSettingProvider);
+    final windowSetting = windowRead.hasError ? null : windowRead.value;
     final zone = ref.watch(currentDeviceZoneProvider).value;
     final now = ref.watch(clockProvider).now();
 
@@ -223,13 +233,13 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
       _forceNew => const ForceNewExperience(),
       final id => ChooseExperience(id),
     };
-    final assignment = endBeforeStart
+    final assignment = endBeforeStart || windowSetting == null
         ? null
         : assignExperience(
             startAt: _whole(startUtc),
             endAt: endUtc == null ? null : _whole(endUtc),
             existing: ingestions,
-            window: window,
+            window: windowSetting.value,
             override: override,
           );
     final recentExperiences = [...experiences]
@@ -247,6 +257,8 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
 
     final canSave =
         dataset != null &&
+        journalRead != null &&
+        companions != null &&
         zone != null &&
         substance != null &&
         route != null &&
@@ -479,6 +491,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                   NewExperience() => l10n.logNewExperience,
                 }, style: theme.textTheme.bodyLarge),
               ),
+            if (windowRead.hasError)
+              _Notice(text: l10n.logGroupingUnavailable, isError: true)
+            else if (windowSetting?.source == SettingSource.invalid)
+              _Notice(text: l10n.logGroupingDefault),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _experienceChoice,
@@ -521,6 +537,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
               maxLines: 6,
               decoration: InputDecoration(labelText: l10n.logNotesLabel),
             ),
+            if (journalFailed)
+              _Notice(text: l10n.logJournalUnavailable, isError: true),
+            if (skippedRows > 0)
+              _Notice(text: l10n.logJournalSkippedRows(skippedRows)),
             if (_error case final error?) _Notice(text: error, isError: true),
             const SizedBox(height: 16),
             FilledButton(
@@ -529,6 +549,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                       dataset: dataset,
                       custom: custom,
                       ingestions: ingestions,
+                      companions: companions,
                       zoneId: zone.id,
                       dose: dose,
                       doseUnits: customUnit == null ? unit : baseUnit!,
@@ -549,6 +570,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     required SubstanceDataset dataset,
     required List<CustomSubstance> custom,
     required List<Ingestion> ingestions,
+    required List<String> companions,
     required String zoneId,
     required _DoseState dose,
     required String doseUnits,
@@ -561,7 +583,6 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     final names = {for (final s in custom) s.id: s.name};
     String nameOf(String ref) => names[ref] ?? ref;
     final startAt = _whole(_start.toUtc());
-    final companions = ref.read(companionNamesProvider).value ?? const [];
     final check = LoggingCheck.run(
       index: InteractionIndex(dataset, customNames: names),
       substanceRef: substance.ref,

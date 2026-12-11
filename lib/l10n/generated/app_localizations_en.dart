@@ -245,6 +245,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your time zone could not be read, so this time is stored in UTC.';
 
   @override
+  String get logJournalUnavailable =>
+      'Your journal could not be read, so interactions cannot be checked. Nothing can be saved until it can be read.';
+
+  @override
+  String logJournalSkippedRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count journal entries could not be read, so they are not checked for interactions.',
+      one: '1 journal entry could not be read, so it is not checked for interactions.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get logGroupingUnavailable =>
+      'The grouping setting could not be read, so the experience this joins cannot be shown.';
+
+  @override
+  String get logGroupingDefault =>
+      'The stored grouping window could not be read, so the default of 12 hours is used.';
+
+  @override
   String get logExperienceTitle => 'Experience';
 
   @override
