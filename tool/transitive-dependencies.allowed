@@ -63,6 +63,7 @@ convert                       # build: code generation; app: from drift
 crypto                        # app: from uuid
 cupertino_ui
 dart_style                    # build: code generation
+equatable                     # app: from fl_chart (value equality, no networking)
 fake_async
 _fe_analyzer_shared           # build: code generation
 ffi                           # app: from flutter_secure_storage (FFI of its platform packages)
