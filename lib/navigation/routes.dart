@@ -15,6 +15,8 @@ import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/new_custom_unit_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
+import 'package:zadrya/features/stats/presentation/stats_substance_screen.dart';
+import 'package:zadrya/features/stats/presentation/tolerance_class_screen.dart';
 import 'package:zadrya/features/substances/presentation/interaction_checker_screen.dart';
 import 'package:zadrya/features/substances/presentation/substance_screen.dart';
 import 'package:zadrya/features/substances/presentation/substances_screen.dart';
@@ -84,7 +86,15 @@ class ChoiceRoute extends GoRouteData with $ChoiceRoute {
       ],
     ),
     TypedStatefulShellBranch<StatsBranch>(
-      routes: [TypedGoRoute<StatsRoute>(path: '/stats')],
+      routes: [
+        TypedGoRoute<StatsRoute>(
+          path: '/stats',
+          routes: [
+            TypedGoRoute<StatsSubstanceRoute>(path: 'substance/:substanceRef'),
+            TypedGoRoute<ToleranceClassRoute>(path: 'class/:groupId'),
+          ],
+        ),
+      ],
     ),
     TypedStatefulShellBranch<GuidesBranch>(
       routes: [
@@ -235,7 +245,59 @@ class StatsRoute extends GoRouteData with $StatsRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return const StatsScreen();
+    return StatsScreen(
+      onOpenSubstance: (substanceRef, consumer) => unawaited(
+        StatsSubstanceRoute(
+          substanceRef: substanceRef,
+          consumer: consumer,
+        ).push<void>(context),
+      ),
+    );
+  }
+}
+
+/// The history and estimated tolerance of one substance for one consumer
+/// (UC-08); [consumer] is null for the user.
+class StatsSubstanceRoute extends GoRouteData with $StatsSubstanceRoute {
+  /// Creates the route.
+  const new({required this.substanceRef, this.consumer});
+
+  /// A canonical name or a custom substance id.
+  final String substanceRef;
+
+  /// The companion, or null for the user.
+  final String? consumer;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return StatsSubstanceScreen(
+      substanceRef: substanceRef,
+      consumer: consumer,
+      onOpenClass: (groupId, consumer) => unawaited(
+        ToleranceClassRoute(
+          groupId: groupId,
+          consumer: consumer,
+        ).push<void>(context),
+      ),
+    );
+  }
+}
+
+/// The estimated tolerance of one cross-tolerance class for one consumer
+/// (UC-08); [consumer] is null for the user.
+class ToleranceClassRoute extends GoRouteData with $ToleranceClassRoute {
+  /// Creates the route.
+  const new({required this.groupId, this.consumer});
+
+  /// The group's id in the dataset.
+  final String groupId;
+
+  /// The companion, or null for the user.
+  final String? consumer;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return ToleranceClassScreen(groupId: groupId, consumer: consumer);
   }
 }
 

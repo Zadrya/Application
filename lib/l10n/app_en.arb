@@ -552,6 +552,444 @@
   "@statsTab": {
     "description": "Name of the Stats tab and title of its screen."
   },
+  "statsLoading": "Loading the stats",
+  "@statsLoading": {
+    "description": "Screen reader label of the progress indicator while the stats are read."
+  },
+  "statsReadError": "The journal could not be read, so no stats or tolerance are shown.",
+  "@statsReadError": {
+    "description": "Shown instead of the stats when the journal or the dataset cannot be read."
+  },
+  "statsReadProblems": "{count, plural, =1{1 journal entry could not be read as stored: what it held may be missing or changed here.} other{{count} journal entries could not be read as stored: what they held may be missing or changed here.}}",
+  "@statsReadProblems": {
+    "description": "Warning above the stats when some journal rows were skipped or changed while reading.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsUnresolvedZones": "{count, plural, =1{1 dose has a time zone this device does not know: it is placed on its UTC date.} other{{count} doses have a time zone this device does not know: they are placed on their UTC date.}}",
+  "@statsUnresolvedZones": {
+    "description": "Note when some counted doses were logged in an unknown time zone.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsDeviceZoneFallback": "The device's time zone could not be read, so today is taken in UTC.",
+  "@statsDeviceZoneFallback": {
+    "description": "Note when the device's time zone could not be read."
+  },
+  "statsConsumerLabel": "Whose doses",
+  "@statsConsumerLabel": {
+    "description": "Label of the consumer filter (the user or one companion)."
+  },
+  "statsConsumerYou": "You",
+  "@statsConsumerYou": {
+    "description": "The user, in the consumer filter."
+  },
+  "statsPeriodLabel": "Period",
+  "@statsPeriodLabel": {
+    "description": "Label of the period picker."
+  },
+  "statsPeriod": "{period, select, last30Days{30 days} last26Weeks{26 weeks} last12Months{12 months} calendarYear{Year} other{{period}}}",
+  "@statsPeriod": {
+    "description": "A period of the stats: the last 30 days, the last 26 weeks, the last 12 months or one calendar year.",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "statsYear": "Year {year}",
+  "@statsYear": {
+    "description": "The calendar year shown. year is the year number, written without grouping.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "statsPreviousYear": "Previous year",
+  "@statsPreviousYear": {
+    "description": "Tooltip of the button that shows the previous calendar year."
+  },
+  "statsNextYear": "Next year",
+  "@statsNextYear": {
+    "description": "Tooltip of the button that shows the next calendar year."
+  },
+  "statsEmpty": "No doses logged in this period.",
+  "@statsEmpty": {
+    "description": "Shown when the period holds no dose for the chosen consumer."
+  },
+  "statsDescriptiveNote": "These figures describe what was logged. They are not a limit, a target or a safe amount.",
+  "@statsDescriptiveNote": {
+    "description": "Note under the period picker (ADR 0022, harm reduction framing)."
+  },
+  "statsDoseCount": "{count, plural, =1{1 dose} other{{count} doses}}",
+  "@statsDoseCount": {
+    "description": "How many doses (ingestions) of a substance are in a period or a bar.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsDayAndExperienceCount": "on {days, plural, =1{1 day} other{{days} days}}, in {experiences, plural, =1{1 experience} other{{experiences} experiences}}",
+  "@statsDayAndExperienceCount": {
+    "description": "On how many distinct dates and in how many experiences the doses of a substance fall.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "experiences": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTotalsHeading": "Total doses",
+  "@statsTotalsHeading": {
+    "description": "Heading of the totals of a substance, one per unit."
+  },
+  "statsTotalAmount": "{amount} {unit}",
+  "@statsTotalAmount": {
+    "description": "A total in one unit, for example \"150 mg\".",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "statsTotalCustomAmount": "{amount} × {unitName} (custom unit)",
+  "@statsTotalCustomAmount": {
+    "description": "A total in a custom unit, never converted, for example \"3 × Pill (custom unit)\".",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unitName": {
+        "type": "String"
+      }
+    }
+  },
+  "statsTotalNoKnownDose": "Unknown amount in {unit}",
+  "@statsTotalNoKnownDose": {
+    "description": "A unit whose doses are all unknown: there is no total.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "statsCustomUnitMissing": "a custom unit that could not be found",
+  "@statsCustomUnitMissing": {
+    "description": "Name used for a custom unit that no longer exists or could not be read."
+  },
+  "statsUnknownDoses": "{count, plural, =1{plus 1 dose of unknown amount, not added} other{plus {count} doses of unknown amount, not added}}",
+  "@statsUnknownDoses": {
+    "description": "Next to a total: doses whose amount is unknown are counted, never added as zero.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsIncludesEstimate": "includes estimated doses",
+  "@statsIncludesEstimate": {
+    "description": "Next to a total that adds at least one estimated dose."
+  },
+  "statsChartTitle": "{bucket, select, day{Doses per day} week{Doses per week} month{Doses per month} other{Doses}}",
+  "@statsChartTitle": {
+    "description": "Title of the bar chart of a substance.",
+    "placeholders": {
+      "bucket": {
+        "type": "String"
+      }
+    }
+  },
+  "statsChartSummary": "Bar chart, {bars} bars from {from} to {to}. Most doses in one bar: {max}.",
+  "@statsChartSummary": {
+    "description": "Screen reader summary of a bar chart.",
+    "placeholders": {
+      "bars": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "statsPartialBarNote": "The outlined bar is still in progress, so it is not comparable with the full ones.",
+  "@statsPartialBarNote": {
+    "description": "Note under a chart whose last bar holds today (ADR 0022)."
+  },
+  "statsShowTable": "Show as a table",
+  "@statsShowTable": {
+    "description": "Button that replaces a chart with a table of its values."
+  },
+  "statsShowChart": "Show as a chart",
+  "@statsShowChart": {
+    "description": "Button that shows the chart again instead of the table."
+  },
+  "statsTableBar": "Bar",
+  "@statsTableBar": {
+    "description": "Column header of the table of a chart: which day, week or month."
+  },
+  "statsTableDoses": "Doses",
+  "@statsTableDoses": {
+    "description": "Column header of the table of a chart: how many doses."
+  },
+  "statsTableTotals": "Total",
+  "@statsTableTotals": {
+    "description": "Column header of the table of a chart: the totals of the bar."
+  },
+  "statsInProgress": "{label} (in progress)",
+  "@statsInProgress": {
+    "description": "A bar label for the bar that holds today.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "statsWeekOf": "Week of {date}",
+  "@statsWeekOf": {
+    "description": "Label of a weekly bar, by its first day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "statsOpenSubstance": "History and tolerance",
+  "@statsOpenSubstance": {
+    "description": "Button on a substance card that opens its history and estimated tolerance."
+  },
+  "statsUnknownSubstance": "Unknown substance",
+  "@statsUnknownSubstance": {
+    "description": "Name shown for a substance reference that is neither in the dataset nor a custom substance."
+  },
+  "statsHistoryHeading": "History",
+  "@statsHistoryHeading": {
+    "description": "Heading of the list of every dose of a substance."
+  },
+  "statsHistoryNote": "Newest first. The time since the previous dose is a record, not a redose timer.",
+  "@statsHistoryNote": {
+    "description": "Note above the history of a substance (ADR 0022)."
+  },
+  "statsHistoryEmpty": "No doses of this substance logged for this person.",
+  "@statsHistoryEmpty": {
+    "description": "Shown when the history of a substance is empty."
+  },
+  "statsDoseUnknown": "Unknown dose",
+  "@statsDoseUnknown": {
+    "description": "A dose whose amount was not logged."
+  },
+  "statsDoseEstimate": "{dose} (estimate)",
+  "@statsDoseEstimate": {
+    "description": "A dose logged as an estimate.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      }
+    }
+  },
+  "statsSincePrevious": "{duration} after the previous dose",
+  "@statsSincePrevious": {
+    "description": "Time from the previous dose's start to this one's.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "statsFirstDose": "First logged dose",
+  "@statsFirstDose": {
+    "description": "Shown on the oldest dose of a history, which has no previous one."
+  },
+  "statsDurationDays": "{days} d {hours} h",
+  "@statsDurationDays": {
+    "description": "A duration of a day or more.",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "statsDurationHours": "{hours} h {minutes} min",
+  "@statsDurationHours": {
+    "description": "A duration of an hour or more and less than a day.",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "statsDurationMinutes": "{minutes} min",
+  "@statsDurationMinutes": {
+    "description": "A duration of less than an hour.",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceHeading": "Estimated tolerance",
+  "@statsToleranceHeading": {
+    "description": "Heading of the estimated tolerance of a substance."
+  },
+  "statsToleranceClassTitle": "Cross-tolerance class: {name}",
+  "@statsToleranceClassTitle": {
+    "description": "Title of the screen of a cross-tolerance class.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceIntro": "An estimate of recovery from whatever tolerance each dose built, using the shortest recovery times of the dataset. It ignores the dose and the tolerance that builds with repeated use. It is not a measurement.",
+  "@statsToleranceIntro": {
+    "description": "Explanation above every tolerance chart (ADR 0020)."
+  },
+  "statsToleranceLowerWarning": "Your tolerance may be lower than shown, especially to opioids and depressants. Never take a higher dose to make up for tolerance.",
+  "@statsToleranceLowerWarning": {
+    "description": "Warning next to every tolerance chart (ADR 0020)."
+  },
+  "statsToleranceNoData": "{reason, select, notInDataset{No data: this substance is not in the dataset, so no estimate can be made. That does not mean there is no tolerance.} noTimes{No data: the dataset gives no recovery times for this substance, so no estimate can be made. That does not mean there is no tolerance.} other{No data. That does not mean there is no tolerance.}}",
+  "@statsToleranceNoData": {
+    "description": "Shown instead of a tolerance chart when there is no estimate (ADR 0020).",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceBuildUp": "When tolerance develops, according to the dataset: {text}",
+  "@statsToleranceBuildUp": {
+    "description": "The dataset's wording of when tolerance develops, shown as is (in English).",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceNow": "Now: {percent} not yet recovered (estimate)",
+  "@statsToleranceNow": {
+    "description": "The estimated share not yet recovered at the current time.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceNowNone": "Now: no estimated tolerance from the logged doses. This does not make any dose safe.",
+  "@statsToleranceNowNone": {
+    "description": "Shown when the estimate is zero now; never \"safe\" or \"no tolerance\" (ADR 0020)."
+  },
+  "statsToleranceAxis": "Not yet recovered (estimate)",
+  "@statsToleranceAxis": {
+    "description": "Title of the vertical axis of a tolerance chart."
+  },
+  "statsToleranceLegendDirect": "This substance's own doses",
+  "@statsToleranceLegendDirect": {
+    "description": "Legend of the solid line of a substance's tolerance chart."
+  },
+  "statsToleranceLegendCross": "With cross-tolerance from its classes",
+  "@statsToleranceLegendCross": {
+    "description": "Legend of the dashed line, which also counts other members of the substance's cross-tolerance classes."
+  },
+  "statsToleranceLegendClass": "Doses of every substance in the class",
+  "@statsToleranceLegendClass": {
+    "description": "Legend of the line of a cross-tolerance class chart."
+  },
+  "statsToleranceLegendUncertain": "Shaded: recovery time uncertain, assume no tolerance",
+  "@statsToleranceLegendUncertain": {
+    "description": "Legend of the shaded bands of a tolerance chart."
+  },
+  "statsToleranceLegendNow": "Vertical line: now",
+  "@statsToleranceLegendNow": {
+    "description": "Legend of the vertical line marking the current time."
+  },
+  "statsToleranceChartSummary": "Line chart of the estimated share not yet recovered, from {from} to {to}.",
+  "@statsToleranceChartSummary": {
+    "description": "Screen reader summary of a tolerance chart; the windows are listed after it.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceWindowsHeading": "Recovery windows",
+  "@statsToleranceWindowsHeading": {
+    "description": "Heading of the list of recovery windows under a tolerance chart."
+  },
+  "statsToleranceWindow": "{kind, select, recovering{Recovering} recoveringHalfUnknown{Recovering, halfway point unknown} partlyRecovered{Partly recovered} recoveryTimeUncertain{Recovery time uncertain: assume no tolerance} other{{kind}}}: {start} to {end}",
+  "@statsToleranceWindow": {
+    "description": "One recovery window (ADR 0020). The uncertain window is a reason to wait, never remaining tolerance.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "statsToleranceNoWindows": "No recovery window from the logged doses.",
+  "@statsToleranceNoWindows": {
+    "description": "Shown when no logged dose opens a recovery window."
+  },
+  "statsToleranceCrossNote": "Cross-tolerance counts doses of other substances in the same class as if they were this one. That is often an overestimate and never protection: switching substances can be fatal.",
+  "@statsToleranceCrossNote": {
+    "description": "Explanation of cross-tolerance next to the charts (ADR 0020)."
+  },
+  "statsToleranceUncounted": "{count, plural, =1{1 dose of a substance in this class has no recovery times and is not counted.} other{{count} doses of substances in this class have no recovery times and are not counted.}}",
+  "@statsToleranceUncounted": {
+    "description": "Doses of class members the dataset has no times for (ADR 0020).",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsToleranceClassesHeading": "Cross-tolerance classes",
+  "@statsToleranceClassesHeading": {
+    "description": "Heading of the list of the substance's cross-tolerance classes, each opening its own chart."
+  },
+  "statsToleranceNoClasses": "The dataset lists no cross-tolerance class for this substance.",
+  "@statsToleranceNoClasses": {
+    "description": "Shown when the substance has no cross-tolerance class."
+  },
   "guidesTab": "Guides",
   "@guidesTab": {
     "description": "Name of the Guides tab and title of its screen."

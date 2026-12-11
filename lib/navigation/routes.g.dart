@@ -137,6 +137,18 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
           path: '/stats',
           hasOverriddenOnExit: false,
           factory: $StatsRoute._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: 'substance/:substanceRef',
+              hasOverriddenOnExit: false,
+              factory: $StatsSubstanceRoute._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'class/:groupId',
+              hasOverriddenOnExit: false,
+              factory: $ToleranceClassRoute._fromState,
+            ),
+          ],
         ),
       ],
     ),
@@ -306,6 +318,64 @@ mixin $StatsRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/stats');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $StatsSubstanceRoute on GoRouteData {
+  static StatsSubstanceRoute _fromState(GoRouterState state) =>
+      StatsSubstanceRoute(
+        substanceRef: state.pathParameters['substanceRef']!,
+        consumer: state.uri.queryParameters['consumer'],
+      );
+
+  StatsSubstanceRoute get _self => this as StatsSubstanceRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/stats/substance/${Uri.encodeComponent(_self.substanceRef)}',
+    queryParams: {if (_self.consumer != null) 'consumer': _self.consumer},
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $ToleranceClassRoute on GoRouteData {
+  static ToleranceClassRoute _fromState(GoRouterState state) =>
+      ToleranceClassRoute(
+        groupId: state.pathParameters['groupId']!,
+        consumer: state.uri.queryParameters['consumer'],
+      );
+
+  ToleranceClassRoute get _self => this as ToleranceClassRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/stats/class/${Uri.encodeComponent(_self.groupId)}',
+    queryParams: {if (_self.consumer != null) 'consumer': _self.consumer},
+  );
 
   @override
   void go(BuildContext context) => context.go(location);

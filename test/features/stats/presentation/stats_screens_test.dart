@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/stats/presentation/stats_screen.dart';
+
+import '../../../pump_app.dart';
+import '../stats_test_data.dart';
+
+Future<void> openStats(
+  WidgetTester tester, {
+  String location = '/stats',
+  List<Ingestion>? ingestions,
+  List<ReadProblem> problems = const [],
+  Object? failure,
+  DeviceZone zone = const DeviceZone('Europe/Madrid'),
+  double textScale = 1,
+}) async {
+  tester.view
+    ..physicalSize = const Size(400, 2400)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await pumpApp(
+    tester,
+    dataset: statsDataset,
+    textScale: textScale,
+    overrides: statsOverrides(
+      ingestions: ingestions,
+      problems: problems,
+      failure: failure,
+      zone: zone,
+    ),
+  );
+  GoRouter.of(tester.element(find.byType(NavigationBar))).go(location);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(initializeTimeZoneDatabase);
+
+  group('overview', () {
+    testWidgets('lists each substance with its count and totals', (
+      tester,
+    ) async {
+      await openStats(tester);
+      expect(find.text('MDMA'), findsOneWidget);
+      expect(find.text('3 doses'), findsOneWidget);
+      expect(find.text('on 3 days, in 2 experiences'), findsOneWidget);
+      expect(find.text('270 mg, includes estimated doses'), findsOneWidget);
+      expect(find.text('Herb'), findsOneWidget);
+      expect(find.text('3 g'), findsOneWidget);
+      expect(find.text('2 × Spoon (custom unit)'), findsOneWidget);
+      expect(find.text('150 mL'), findsOneWidget);
+      // Never "safe": the framing note is always there.
+      expect(
+        find.textContaining('not a limit, a target or a safe amount'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('still in progress'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('shows unknown doses next to the total, never as zero', (
+      tester,
+    ) async {
+      await openStats(tester);
+      await tester.tap(find.text('12 months'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          '370 mg, includes estimated doses, '
+          'plus 1 dose of unknown amount, not added',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the calendar year steps between years with doses', (
+      tester,
+    ) async {
+      await openStats(tester);
+      await tester.tap(find.text('Year'));
+      await tester.pumpAndSettle();
+      expect(find.text('Year 2026'), findsOneWidget);
+      final previous = find.widgetWithIcon(IconButton, Icons.chevron_left);
+      expect(tester.widget<IconButton>(previous).onPressed, isNull);
+    });
+
+    testWidgets('the chart has a summary and a table instead on demand', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await openStats(tester);
+      expect(
+        find.bySemanticsLabel(RegExp('^Bar chart, 30 bars from Nov 12 to')),
+        findsWidgets,
+      );
+      await tester.tap(find.text('Show as a table').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(Table), findsOneWidget);
+      expect(find.text('Dec 11 (in progress)'), findsWidgets);
+      expect(find.text('Show as a chart'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('the consumer filter shows one companion only', (tester) async {
+      await openStats(tester);
+      await tester.tap(find.byType(DropdownMenu<String?>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Alex').last);
+      await tester.pumpAndSettle();
+      expect(find.text('1 dose'), findsOneWidget);
+      expect(find.text('Herb'), findsNothing);
+    });
+
+    testWidgets('an empty journal says so', (tester) async {
+      await openStats(tester, ingestions: const []);
+      expect(find.text('No doses logged in this period.'), findsOneWidget);
+    });
+
+    testWidgets('a failed read shows an error and no stats', (tester) async {
+      await openStats(tester, failure: StateError('read failed'));
+      expect(
+        find.text(
+          'The journal could not be read, so no stats or tolerance are shown.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('MDMA'), findsNothing);
+    });
+
+    testWidgets('rows that could not be read are reported', (tester) async {
+      await openStats(tester, problems: [ZoneReadAsUtc(statsId(1))]);
+      expect(
+        find.textContaining('1 journal entry could not be read'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a device zone that cannot be read is reported', (
+      tester,
+    ) async {
+      await openStats(tester, zone: DeviceZone.utcFallback);
+      expect(find.textContaining('today is taken in UTC'), findsOneWidget);
+    });
+
+    testWidgets('opens the history and tolerance of a substance', (
+      tester,
+    ) async {
+      await openStats(tester);
+      await tester.tap(find.text('History and tolerance').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Estimated tolerance'), findsOneWidget);
+      expect(find.byType(StatsScreen), findsNothing);
+    });
+  });
+
+  group('substance', () {
+    testWidgets('lists the history newest first with the time between', (
+      tester,
+    ) async {
+      await openStats(tester, location: '/stats/substance/MDMA');
+      expect(find.text('2 h 30 min after the previous dose'), findsOneWidget);
+      expect(find.text('First logged dose'), findsOneWidget);
+      expect(find.text('120 mg (estimate), Oral'), findsOneWidget);
+      expect(find.text('Unknown dose, Oral'), findsOneWidget);
+      expect(find.text('0.1 g, Oral'), findsOneWidget);
+    });
+
+    testWidgets('shows the estimate with every caveat', (tester) async {
+      await openStats(tester, location: '/stats/substance/MDMA');
+      expect(find.textContaining('may be lower than shown'), findsOneWidget);
+      expect(find.textContaining('not a measurement'), findsOneWidget);
+      expect(
+        find.textContaining('with prolonged and repeated use'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('never protection'), findsOneWidget);
+      expect(
+        find.text('Now: 99% not yet recovered (estimate)'),
+        findsOneWidget,
+      );
+      expect(find.text('With cross-tolerance from its classes'), findsWidgets);
+      expect(
+        find.textContaining('Recovery time uncertain: assume no tolerance'),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('no recovery times is "no data", never zero', (tester) async {
+      await openStats(tester, location: '/stats/substance/Ketamine');
+      expect(
+        find.textContaining('That does not mean there is no tolerance.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Now:'), findsNothing);
+      expect(
+        find.text(
+          'The dataset lists no cross-tolerance class for this substance.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a custom substance is not in the dataset', (tester) async {
+      await openStats(tester, location: '/stats/substance/${customHerb.id}');
+      expect(find.text('Herb'), findsOneWidget);
+      expect(find.textContaining('not in the dataset'), findsOneWidget);
+      expect(find.text('2 × Spoon (custom unit), Oral'), findsOneWidget);
+    });
+
+    testWidgets('a companion sees only their own doses', (tester) async {
+      await openStats(tester, location: '/stats/substance/MDMA?consumer=Alex');
+      expect(find.text('Whose doses: Alex'), findsOneWidget);
+      expect(find.text('First logged dose'), findsOneWidget);
+      expect(find.text('80 mg, Oral'), findsOneWidget);
+    });
+
+    testWidgets('opens a cross-tolerance class', (tester) async {
+      await openStats(tester, location: '/stats/substance/MDMA');
+      await tester.scrollUntilVisible(find.text('Serotonergic'), 200);
+      await tester.tap(find.text('Serotonergic'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cross-tolerance class: Serotonergic'), findsOneWidget);
+      expect(
+        find.text('Doses of every substance in the class'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('an unknown class is "no data"', (tester) async {
+    await openStats(tester, location: '/stats/class/nope');
+    expect(find.textContaining('No data'), findsOneWidget);
+  });
+
+  testWidgets('no overflow at 200 % text', (tester) async {
+    await openStats(tester, textScale: 2);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Show as a table').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}
