@@ -49,6 +49,7 @@ void main() {
             ingestionFrom(defaults, raw! as Map<String, Object?>),
         ];
         final hours = entry['activeHours'] as int?;
+        final fixedEnd = entry['activeUntil'] as String?;
         final filter = entry['filter'] as Map<String, Object?>?;
         final substances = filter?['substances'] as List<Object?>?;
         final consumers = filter?['consumers'] as List<Object?>?;
@@ -61,9 +62,13 @@ void main() {
             substances: substances?.cast<String>().toSet(),
             consumers: consumers?.cast<String?>().toSet(),
           ),
-          activeUntil: hours == null
-              ? endOrStart
-              : (ingestion) => ingestion.startAt.add(Duration(hours: hours)),
+          activeUntil: switch ((hours, fixedEnd)) {
+            (final int hours, _) => (ingestion) => ingestion.startAt.add(
+              Duration(hours: hours),
+            ),
+            (_, final String end) => (_) => DateTime.parse(end),
+            _ => endOrStart,
+          },
         );
         if (entry['expect'] == 'invalid') {
           expect(build, throwsArgumentError);
