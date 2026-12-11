@@ -974,15 +974,28 @@ fi
 
 # --- android-integration-test.sh ---------------------------------------------
 #
-# A stubbed flutter prints, on each attempt, the output of the next word of
-# $PLAN (the last one repeats) in the GitHub reporter's format CI gets, and
-# fails with status 1 unless it passed. The attempts are counted in $STATE and
-# the arguments recorded in $ARGS.
+# A stubbed flutter builds (failing when BUILD_FAILS is set, after a 429 so
+# that the Gradle retry sees a download failure) and records each build in
+# $BUILDS. Each test run prints the output of the next word of $PLAN (the
+# last one repeats) in the GitHub reporter's format CI gets, and fails with
+# status 1 unless it passed. Test runs are counted in $STATE, and the
+# arguments of the last one recorded in $ARGS.
 
 android_test="$tool_dir/android-integration-test.sh"
 dir="$(fresh android)"
 cat >"$dir/flutter" <<'STUB'
 #!/usr/bin/env bash
+if [[ "$1" == build ]]; then
+  echo "$*" >>"$BUILDS"
+  if [[ -n "${BUILD_FAILS:-}" ]]; then
+    echo "> Could not GET 'https://repo.maven.apache.org/maven2/x.pom'."
+    echo "   > Received status code 429 from server: Too Many Requests"
+    echo "Gradle task assembleDebug failed with exit code 1"
+    exit 1
+  fi
+  echo "✓ Built build/app/outputs/flutter-apk/app-debug.apk"
+  exit 0
+fi
 echo "$*" >"$ARGS"
 n=$(($(cat "$STATE" 2>/dev/null || echo 0) + 1))
 echo "$n" >"$STATE"
@@ -1001,6 +1014,13 @@ case "$outcome" in
     echo "🎉 1 test passed." ;;
   dds)
     dds_load
+    echo "::error::0 tests passed, 1 failed." ;;
+  recovered-test)
+    # A download Gradle retried by itself, then a failing test
+    echo "> Could not GET 'https://repo.maven.apache.org/maven2/x.pom'."
+    echo "   > Received status code 429 from server: Too Many Requests"
+    echo "::group::❌ the app starts and shows the journal (failed)"
+    echo "::endgroup::"
     echo "::error::0 tests passed, 1 failed." ;;
   test)
     echo "::group::❌ the app starts and shows the journal (failed)"
@@ -1032,8 +1052,8 @@ chmod +x "$dir/flutter"
 # android_run <plan>: run the script with the stub; a case can prefix device
 android_run() {
   echo "$1" >"$dir/plan"
-  rm -f "$dir/state" "$dir/args"
-  PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" FLUTTER="$dir/flutter" \
+  rm -f "$dir/state" "$dir/args" "$dir/builds"
+  PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" BUILDS="$dir/builds" FLUTTER="$dir/flutter" \
     DEVICE="${device:-}" DDS_RETRY_DELAY=0 GRADLE_RETRY_DELAYS="" RUNNER_TEMP="$dir" "$android_test"
 }
 android_attempts() { # <expected>
@@ -1045,6 +1065,19 @@ android_attempts() { # <expected>
 
 expect "android: a passing run passes once" 0 "$dir" android_run pass
 because "integration tests passed"
+android_attempts 1
+if [[ "$(cat "$dir/builds")" != "build apk --debug" ]]; then
+  echo "FAIL:   ... but the builds were '$(cat "$dir/builds")', expected one debug APK build"
+  failures=$((failures + 1))
+fi
+BUILD_FAILS=1 expect "android: a failed build runs no test" 1 "$dir" android_run pass
+because "the debug build failed: no test ran"
+if [[ -e "$dir/state" ]]; then
+  echo "FAIL:   ... but the tests ran"
+  failures=$((failures + 1))
+fi
+expect "android: a recovered 429 then a failing test fails without a retry" 1 "$dir" android_run "recovered-test pass"
+because "no retry"
 android_attempts 1
 if [[ "$(cat "$dir/args")" != "test integration_test" ]]; then
   echo "FAIL:   ... but flutter got '$(cat "$dir/args")'"
