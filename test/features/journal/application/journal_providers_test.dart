@@ -157,15 +157,24 @@ void main() {
     );
   });
 
-  test('companion names are folded as logging folds them', () {
-    // normalizeConsumerName: blank names left out, white space trimmed,
-    // case variants of one name shown once in the spelling it picks.
-    expect(foldCompanionNames(['alex ', ' Bo', '  ', 'ALEX', 'bo', 'Cy  Do']), [
-      'ALEX',
-      'Bo',
-      'Cy Do',
-    ]);
-    expect(foldCompanionNames(['Alex'], also: ['ALEX']), ['ALEX']);
+  test('companion names are passed through exactly as stored', () async {
+    // Logging matches stored rows by exact name (the interaction check), so
+    // the shared list must not fold, trim or drop any spelling.
+    String id(int n) =>
+        '019ad2a0-0000-7000-8000-${n.toString().padLeft(12, '0')}';
+    await insertRawExperience(db, id(100));
+    for (final (index, name) in ['Alex', 'alex ', 'ALEX', '  '].indexed) {
+      await insertRawIngestion(
+        db,
+        id: id(index),
+        experienceId: id(100),
+        consumerName: name,
+      );
+    }
+    expect(
+      await first(container, companionNamesProvider.future),
+      unorderedEquals(['Alex', 'alex ', 'ALEX', '  ']),
+    );
   });
 
   test('the database is unavailable before the launch is ready', () {

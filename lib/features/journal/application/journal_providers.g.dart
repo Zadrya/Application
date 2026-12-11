@@ -744,16 +744,12 @@ final class SubstanceColorsProvider
 
 String _$substanceColorsHash() => r'7aabfe4a3d16f077d07ac4478a0fe77cfa30773a';
 
-/// The companions' names for the consumer picker, folded as logging folds
-/// them (`normalizeConsumerName`): no blank name, and one entry for the
-/// spellings that differ only in case or white space.
+/// The companions' names as stored, for the consumer picker.
 
 @ProviderFor(companionNames)
 final companionNamesProvider = CompanionNamesProvider._();
 
-/// The companions' names for the consumer picker, folded as logging folds
-/// them (`normalizeConsumerName`): no blank name, and one entry for the
-/// spellings that differ only in case or white space.
+/// The companions' names as stored, for the consumer picker.
 
 final class CompanionNamesProvider
     extends
@@ -763,9 +759,7 @@ final class CompanionNamesProvider
           Stream<List<String>>
         >
     with $FutureModifier<List<String>>, $StreamProvider<List<String>> {
-  /// The companions' names for the consumer picker, folded as logging folds
-  /// them (`normalizeConsumerName`): no blank name, and one entry for the
-  /// spellings that differ only in case or white space.
+  /// The companions' names as stored, for the consumer picker.
   CompanionNamesProvider._()
     : super(
         from: null,
@@ -792,4 +786,4 @@ final class CompanionNamesProvider
   }
 }
 
-String _$companionNamesHash() => r'2284f865cbf6cacedff51db865f25d5bfce90271';
+String _$companionNamesHash() => r'7b2928e6eefbaa5ea292947bcc91c73ea1c65877';

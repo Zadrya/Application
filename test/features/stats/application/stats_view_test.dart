@@ -254,6 +254,14 @@ void main() {
   });
 
   group('companions (folded as logging folds them)', () {
+    test('blank names are left out and variants are shown once', () {
+      expect(
+        foldCompanionNames(['alex ', ' Bo', '  ', 'ALEX', 'bo', 'Cy  Do']),
+        ['ALEX', 'Bo', 'Cy Do'],
+      );
+      expect(foldCompanionNames(['Alex'], also: ['ALEX']), ['ALEX']);
+    });
+
     test('the filter counts every spelling of one companion', () {
       final sources = sourcesOf(
         [
