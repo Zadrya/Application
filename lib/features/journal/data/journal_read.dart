@@ -76,22 +76,17 @@ final class SkippedRow extends ReadProblem {
 }
 
 /// The ingestion's zone is not an IANA identifier; it was read as `UTC`.
+/// The stored text is not carried: it could be anything an import wrote.
 final class ZoneReadAsUtc extends ReadProblem {
   /// Creates the problem.
-  const new(String rowId, this.storedZone)
-    : super(JournalTable.ingestion, rowId);
-
-  /// The zone as stored, so the screen can show what was replaced.
-  final String storedZone;
+  const new(String rowId) : super(JournalTable.ingestion, rowId);
 
   @override
   bool operator ==(Object other) =>
-      other is ZoneReadAsUtc &&
-      other.rowId == rowId &&
-      other.storedZone == storedZone;
+      other is ZoneReadAsUtc && other.rowId == rowId;
 
   @override
-  int get hashCode => Object.hash(ZoneReadAsUtc, rowId, storedZone);
+  int get hashCode => Object.hash(ZoneReadAsUtc, rowId);
 
   @override
   String toString() => 'ZoneReadAsUtc($rowId)';

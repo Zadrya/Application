@@ -207,13 +207,11 @@ void main() {
       ingestion,
     );
 
-    test('a zone read as UTC keeps the stored zone in the problem', () {
+    test('a zone read as UTC names the row, not the stored text', () {
       final base = (fixture['ingestion']! as Json)['base']! as Json;
-      final mapped = ingestionFromRow(ingestionRow({...base, 'tz': '+01:00'}));
-      expect(
-        mapped.problems.single,
-        ZoneReadAsUtc(base['id']! as String, '+01:00'),
-      );
+      final mapped = ingestionFromRow(ingestionRow({...base, 'tz': 'Ana!'}));
+      expect(mapped.problems.single, ZoneReadAsUtc(base['id']! as String));
+      expect('${mapped.problems.single}', isNot(contains('Ana')));
     });
   });
 
@@ -317,13 +315,10 @@ void main() {
         const DeviationDropped('a').hashCode,
       );
       expect(
-        const ZoneReadAsUtc('a', 'x').hashCode,
-        const ZoneReadAsUtc('a', 'x').hashCode,
+        const ZoneReadAsUtc('a').hashCode,
+        const ZoneReadAsUtc('a').hashCode,
       );
-      expect(
-        const ZoneReadAsUtc('a', 'x'),
-        isNot(const ZoneReadAsUtc('a', 'y')),
-      );
+      expect(const ZoneReadAsUtc('a'), isNot(const ZoneReadAsUtc('b')));
       expect(
         const SkippedRow(
           JournalTable.ingestion,
@@ -332,7 +327,7 @@ void main() {
         ).toString(),
         'SkippedRow(ingestion, a, blankRoute)',
       );
-      expect(const ZoneReadAsUtc('a', 'secret').toString(), 'ZoneReadAsUtc(a)');
+      expect(const ZoneReadAsUtc('a').toString(), 'ZoneReadAsUtc(a)');
       expect(const DeviationDropped('a').toString(), 'DeviationDropped(a)');
     });
   });
