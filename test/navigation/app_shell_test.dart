@@ -10,6 +10,7 @@ import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/features/substances/presentation/substances_screen.dart';
+import 'package:zadrya/navigation/app_shell.dart';
 import 'package:zadrya/navigation/router.dart';
 
 import '../features/onboarding/fake_initialization_ports.dart';
@@ -74,6 +75,11 @@ void main() {
       expect(destination(label), findsOneWidget);
     }
     expect(selectedIndex(tester), 0);
+    expect(
+      AppShell.journalBranchIndex,
+      selectedIndex(tester),
+      reason: 'the start branch is the one AppShell sends Back to',
+    );
     expect(location(tester), '/journal');
     expect(find.widgetWithText(AppBar, 'Journal'), findsOneWidget);
   });

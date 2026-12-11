@@ -23,14 +23,19 @@ class AppShell extends StatelessWidget {
   /// The branches and their state, from the StatefulShellRoute.
   final StatefulNavigationShell navigationShell;
 
+  /// The index of the Journal branch, the start destination: the position of
+  /// `JournalBranch` in the branches of `AppShellRoute` in `routes.dart`, and
+  /// of its destination below. Change them together.
+  static const journalBranchIndex = 0;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final onJournal = navigationShell.currentIndex == 0;
+    final onJournal = navigationShell.currentIndex == journalBranchIndex;
     return PopScope(
       canPop: onJournal,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) navigationShell.goBranch(0);
+        if (!didPop) navigationShell.goBranch(journalBranchIndex);
       },
       child: Scaffold(
         body: navigationShell,
