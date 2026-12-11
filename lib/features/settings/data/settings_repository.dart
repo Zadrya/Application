@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:meta/meta.dart';
+import 'package:zadrya/core/database/app_database.dart';
+
+/// How a time on the timeline is shown (docs/SPEC.md, "Timeline").
+enum TimelineTimeMode {
+  /// The clock time, such as 22:15.
+  clock,
+
+  /// The time since the first ingestion, such as +1 h 30.
+  relative,
+}
+
+/// The view the Journal tab opens on (docs/SPEC.md, "Journal").
+enum JournalView {
+  /// The list of experiences.
+  list,
+
+  /// The monthly calendar.
+  calendar,
+}
+
+/// A preference stored in `setting` under [name], with its default and its
+/// JSON form (docs/adr/0026-journal-data-layer.md, "Settings").
+@immutable
+// Not an enum: each key has its own value type.
+// ignore: use_enums
+final class SettingKey<T extends Object> {
+  const new _(this.name, this.defaultValue, this._decode, this._encode);
+
+  /// The window that groups a new ingestion into an experience, in whole
+  /// minutes from 0 to 72 h; 12 h by default (docs/SPEC.md, "Confirmed
+  /// defaults"). A change only affects new ingestions (ADR 0018).
+  static const groupingWindow = SettingKey<Duration>._(
+    'journal.groupingWindowMinutes',
+    Duration(hours: 12),
+    _decodeWindow,
+    _encodeWindow,
+  );
+
+  /// Whether widgets, Live Activities and notifications hide substance
+  /// names; off by default ("Substance names visible by default").
+  static const hideSubstanceNames = SettingKey<bool>._(
+    'privacy.hideSubstanceNames',
+    false,
+    _decodeBool,
+    _identity,
+  );
+
+  /// How the timeline shows times; the clock by default.
+  static const timelineTimeMode = SettingKey<TimelineTimeMode>._(
+    'timeline.timeMode',
+    TimelineTimeMode.clock,
+    _decodeTimeMode,
+    _encodeName,
+  );
+
+  /// The view the Journal tab opens on; the list by default.
+  static const journalView = SettingKey<JournalView>._(
+    'journal.view',
+    JournalView.list,
+    _decodeView,
+    _encodeName,
+  );
+
+  /// The largest grouping window.
+  static const maxGroupingWindow = Duration(hours: 72);
+
+  /// The `setting.key`.
+  final String name;
+
+  /// The value when none, or an invalid one, is stored.
+  final T defaultValue;
+
+  final T? Function(Object? json) _decode;
+  final Object? Function(T value) _encode;
+
+  /// [stored], the JSON text of `setting.value`, as a value; null when it
+  /// is not valid JSON of the expected shape.
+  T? decode(String stored) {
+    final Object? json;
+    try {
+      json = jsonDecode(stored);
+    } on FormatException {
+      return null;
+    }
+    return _decode(json);
+  }
+
+  /// [value] as JSON text. Throws an [ArgumentError] when [value] could not
+  /// be read back.
+  String encode(T value) {
+    final text = jsonEncode(_encode(value));
+    if (decode(text) != value) {
+      throw ArgumentError.value(value, name, 'not a valid value');
+    }
+    return text;
+  }
+
+  static Duration? _decodeWindow(Object? json) {
+    if (json is! int) return null;
+    final window = Duration(minutes: json);
+    if (window.isNegative || window > maxGroupingWindow) return null;
+    return window;
+  }
+
+  static Object? _encodeWindow(Duration value) =>
+      value.inMicroseconds % Duration.microsecondsPerMinute == 0
+      ? value.inMinutes
+      : null;
+
+  static bool? _decodeBool(Object? json) => json is bool ? json : null;
+
+  static Object? _identity(Object value) => value;
+
+  static Object? _encodeName(Enum value) => value.name;
+
+  static TimelineTimeMode? _decodeTimeMode(Object? json) =>
+      _byName(TimelineTimeMode.values, json);
+
+  static JournalView? _decodeView(Object? json) =>
+      _byName(JournalView.values, json);
+
+  static E? _byName<E extends Enum>(List<E> values, Object? json) {
+    for (final value in values) {
+      if (value.name == json) return value;
+    }
+    return null;
+  }
+}
+
+/// Where a setting's value came from.
+enum SettingSource {
+  /// A valid stored value.
+  stored,
+
+  /// Nothing stored: the default.
+  absent,
+
+  /// A stored value that could not be read: the default, until the next
+  /// write replaces it.
+  invalid,
+}
+
+/// A setting's value and where it came from.
+@immutable
+final class SettingRead<T extends Object> {
+  /// Creates the result.
+  const new(this.value, this.source);
+
+  /// The value in use.
+  final T value;
+
+  /// Where it came from.
+  final SettingSource source;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SettingRead<T> && other.value == value && other.source == source;
+
+  @override
+  int get hashCode => Object.hash(value, source);
+
+  @override
+  String toString() => 'SettingRead($value, ${source.name})';
+}
+
+/// Reads and writes preferences in the `setting` table of the encrypted
+/// database (docs/adr/0026-journal-data-layer.md, "Settings").
+final class SettingsRepository {
+  /// Creates the repository.
+  const new(this._database);
+
+  final AppDatabase _database;
+
+  /// The value of [key] now.
+  Future<SettingRead<T>> read<T extends Object>(SettingKey<T> key) async =>
+      _readRow(key, await _query(key).getSingleOrNull());
+
+  /// The value of [key], and every change to it.
+  Stream<SettingRead<T>> watch<T extends Object>(SettingKey<T> key) =>
+      _query(key).watchSingleOrNull().map((row) => _readRow(key, row));
+
+  /// Stores [value] under [key]. Throws an [ArgumentError], and stores
+  /// nothing, when [value] is not valid for [key].
+  Future<void> write<T extends Object>(SettingKey<T> key, T value) {
+    final text = key.encode(value);
+    return _database.write(
+      () => _database
+          .into(_database.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(key: key.name, value: text),
+          ),
+    );
+  }
+
+  /// The grouping window to use for a new ingestion.
+  Future<Duration> groupingWindow() async =>
+      (await read(SettingKey.groupingWindow)).value;
+
+  SimpleSelectStatement<$SettingsTable, SettingRow> _query(
+    SettingKey<Object> key,
+  ) =>
+      _database.select(_database.settings)
+        ..where((s) => s.key.equals(key.name));
+
+  SettingRead<T> _readRow<T extends Object>(
+    SettingKey<T> key,
+    SettingRow? row,
+  ) {
+    if (row == null) return SettingRead(key.defaultValue, SettingSource.absent);
+    final value = key.decode(row.value);
+    return value == null
+        ? SettingRead(key.defaultValue, SettingSource.invalid)
+        : SettingRead(value, SettingSource.stored);
+  }
+}
