@@ -202,11 +202,11 @@ abstract class AppLocalizations {
   /// **'Adapted and translated by Zadrya contributors from the sources below, under their licenses.'**
   String get guideSourcesNote;
 
-  /// The license of one source of a guide.
+  /// Who made a source of a guide and its license, with the address of the license text, as the license asks.
   ///
   /// In en, this message translates to:
-  /// **'License: {license}'**
-  String guideSourceLicense(String license);
+  /// **'By {creator}. License: {license} ({licenseUrl})'**
+  String guideSourceCredit(String creator, String license, String licenseUrl);
 
   /// Name of the Settings tab and title of its screen.
   ///

@@ -133,7 +133,11 @@ class _GuideBody extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: GuideAddress(
               label: source.name,
-              detail: l10n.guideSourceLicense(source.license),
+              detail: l10n.guideSourceCredit(
+                source.creator,
+                source.license,
+                '${source.licenseUrl}',
+              ),
               url: source.url,
             ),
           ),
@@ -272,7 +276,7 @@ class GuideAddress extends ConsumerWidget {
                           ),
                         ),
                         if (detail case final detail?)
-                          Text(
+                          SelectableText(
                             detail,
                             style: theme.textTheme.bodySmall!.copyWith(
                               color: scheme.onSurfaceVariant,

@@ -97,7 +97,7 @@ void main() {
 
     test('refuses a blank item and a guide that is not an object', () {
       const source =
-          '{"name": "S", "url": "https://example.org/s", '
+          '{"name": "S", "creator": "C", "url": "https://example.org/s", '
           '"license": "CC-BY-SA-4.0"}';
       expect(
         () => parseGuideCatalog(
@@ -122,11 +122,13 @@ void main() {
     test('sources compare by name, address and license', () {
       final a = GuideSource(
         name: 'S',
+        creator: 'C',
         url: Uri.parse('https://example.org/s'),
         license: 'CC-BY-SA-4.0',
       );
       final b = GuideSource(
         name: 'S',
+        creator: 'C',
         url: Uri.parse('https://example.org/s'),
         license: 'CC-BY-SA-4.0',
       );

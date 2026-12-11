@@ -85,8 +85,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Adaptada y traducida por los colaboradores de Zadrya a partir de las fuentes siguientes, bajo sus licencias.';
 
   @override
-  String guideSourceLicense(String license) {
-    return 'Licencia: $license';
+  String guideSourceCredit(String creator, String license, String licenseUrl) {
+    return 'De $creator. Licencia: $license ($licenseUrl)';
   }
 
   @override

@@ -17,7 +17,7 @@
   "guideAddressCopied": "Dirección copiada",
   "guideSourcesTitle": "Fuentes y licencias",
   "guideSourcesNote": "Adaptada y traducida por los colaboradores de Zadrya a partir de las fuentes siguientes, bajo sus licencias.",
-  "guideSourceLicense": "Licencia: {license}",
+  "guideSourceCredit": "De {creator}. Licencia: {license} ({licenseUrl})",
   "settingsTab": "Ajustes",
   "mainNavigationLabel": "Secciones principales",
   "placeholderMessage": "Esta sección llegará en una versión posterior.",

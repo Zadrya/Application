@@ -36,6 +36,7 @@ String catalogText(String language) => jsonEncode({
       'sources': [
         {
           'name': 'S',
+          'creator': 'C',
           'url': 'https://example.org/s',
           'license': 'CC-BY-SA-4.0',
         },
