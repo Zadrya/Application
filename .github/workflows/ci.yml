@@ -217,7 +217,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: make integration-test
+          script: make integration-test-android
 
   integration-ios:
     name: integration-ios
