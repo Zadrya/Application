@@ -162,11 +162,20 @@ class SettingChoiceTile<T extends Object> extends ConsumerWidget {
         label: label,
       ),
     );
-    if (chosen == null) return;
-    if (chosen == read.value && read.source == SettingSource.stored) return;
-    if (!context.mounted) return;
+    if (chosen == null || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final failure = AppLocalizations.of(context).settingsSaveFailed;
+    // The setting may have failed, or changed, while the dialog was open:
+    // write only over a value read successfully just now.
+    final latest = ref.read(provider);
+    final current = latest.value;
+    if (latest.hasError || current == null) {
+      messenger.showSnackBar(SnackBar(content: Text(failure)));
+      return;
+    }
+    if (chosen == current.value && current.source == SettingSource.stored) {
+      return;
+    }
     try {
       await ref.read(settingsRepositoryProvider).write(settingKey, chosen);
     } on Object {

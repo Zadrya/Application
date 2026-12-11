@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:drift/drift.dart' show TableUpdate;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -235,6 +236,53 @@ void main() {
       NightPalette.night,
     );
     expect(find.text('Same as the device'), findsNWidgets(2));
+  });
+
+  appTest('a read failure while the dialog is open writes nothing', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => storeSetting(db, 'appearance.themeMode', '"dark"'),
+    );
+    await openSettings(tester, db);
+    await tester.tap(tile('Theme'));
+    await tester.pumpAndSettle();
+    final create = (await tester.runAsync(
+      () async =>
+          (await db
+                  .customSelect(
+                    "SELECT sql FROM sqlite_master WHERE name = 'setting'",
+                  )
+                  .getSingle())
+              .read<String>('sql'),
+    ))!;
+    await tester.runAsync(() async {
+      await db.customStatement('DROP TABLE setting');
+      db.notifyUpdates({TableUpdate.onTable(db.settings)});
+    });
+    // The stream reports the failure...
+    await tester.pumpAndSettle();
+    // ...then the table is back, without telling the stream: a write would
+    // now succeed, so only the re-check before it can stop it.
+    await tester.runAsync(() => db.customStatement(create));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Light'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('The setting could not be saved. Nothing was changed.'),
+      findsOneWidget,
+    );
+    expect(await storedSetting(tester, db, 'appearance.themeMode'), isNull);
+    expect(
+      Theme.of(tester.element(find.byType(SettingsScreen))).colorScheme.surface,
+      NightPalette.night,
+    );
   });
 
   appTest('opens the licenses', (tester) async {
