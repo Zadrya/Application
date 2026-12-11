@@ -21,13 +21,13 @@ UC-02 logs an ingestion: "+" opens a form with the substance (catalog, recents, 
 
 ### Units
 
-`unitChoices` offers the base unit of the substance on the chosen route first (the dataset's dose units for that route, or a custom substance's units), then the mass units it does not already stand for (µg, mg, g; µg written with the Greek mu is not offered twice). Without a base unit (a route without doses), the mass units. A unit other than the dataset's is allowed and converts only between masses (ADR 0016): mg against "mg THC" shows "these units do not convert", not a class.
+`unitChoices` offers the unit of the chosen route first (the dataset's dose units for that route, or a custom substance's units), then the mass units it does not already stand for (µg, mg, g; µg written with the Greek mu is not offered twice). Without one (a route without doses), the mass units. Custom units follow their own base unit (below), which may not exist even when the route has a unit. A unit other than the dataset's is allowed and converts only between masses (ADR 0016): mg against "mg THC" shows "these units do not convert", not a class.
 
 ### Custom units
 
 - **Meaning in schema v1.** An ingestion in a custom unit stores the count of units as `dose`, the base unit as `units` and the unit's id as `custom_unit_id`, as PsychonautWiki Journal v11.11 does (its `Ingestion.dose` counts custom units and `units` is the unit's original unit). This is what ADR 0018 already assumes for totals ("its total counts custom units and its unit is the custom unit's base unit").
-- **Base unit** (`customUnitBaseUnit`): a custom substance's own units, or else the dataset's dose units for the chosen route. When neither exists, the form offers no custom unit instead of guessing one.
-- **Conversion** (`resolveCustomUnitDose`): the count times the dose per unit, rounded to 15 significant digits like every dose (ADR 0016); an estimated count's deviation is multiplied the same way; the dose is an estimate when the count or the unit is; an unknown count or dose per unit is an unknown dose, never zero. The result is what the form classifies and shows ("= 200 mg"); the stored row keeps the count (above).
+- **Base unit** (`customUnitBaseUnit`): a custom substance's own units, or else the one dose unit that every route of the catalog substance with doses uses, compared as written. When there is none, or the routes use different units ("mg" on one route and "mg THC" or "g" on another), a dose per unit would mean different amounts on different routes: the form offers no custom unit for that substance, and a unit of such a substance met in older data is never converted. This matches the custom-unit screen of Settings (ADR 0029), which refuses to create such a unit and shows each unit's dose with its base unit ("per unit: 100 mg").
+- **Conversion** (`resolveCustomUnitDose`): the count times the dose per unit, rounded to 15 significant digits like every dose (ADR 0016); an estimated count's deviation is multiplied the same way; the dose is an estimate when the count or the unit is; an unknown count or dose per unit (an empty dose per unit; Settings refuses zero) is an unknown dose, never zero: the form shows the dose as unknown and classifies nothing. The result is what the form classifies and shows ("= 200 mg"); the stored row keeps the count (above).
 - **Offered units**: only the non-archived units of the ingestion's own substance (the repository refuses another substance's unit, ADR 0026). The form does not create or edit units (Settings does); a `CustomUnitInUse` refusal is worded as "archive it and create a new one".
 
 ### Dose class while typing
@@ -60,6 +60,7 @@ A text filter over the catalog names and aliases, ignoring case, with the custom
 
 ## Consequences
 
-- A custom unit of a catalog substance means a dose in the route's units: a unit created for oral MDMA in mg is offered on every route whose dataset units are mg, and on a route in other units its dose classifies against those units. Settings must show the base unit when a unit is created.
+- A custom unit of a catalog substance means a dose in the substance's one dose unit, on every route; a substance whose routes use different units gets no custom unit at all, which is a known limit until the dataset names one unit per substance.
+- Doses are shown from the shortest round-trip representation of the value rounded to 15 significant digits (`formatDose`), so 150.2 reads as 150.2, never 150.199999999999989.
 - The warning appears at save time; the user can fill in the whole form before learning of a dangerous combination. More warnings are the lesser harm, and the form keeps every value when the user goes back.
 - Left for later slices: stomach fullness, substance color, a zone picker and creating custom units from the form.

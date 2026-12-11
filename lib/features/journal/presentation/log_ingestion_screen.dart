@@ -178,9 +178,14 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     final ranges = _rangesOf(substance, route);
     final baseUnit = customUnitBaseUnit(
       customSubstanceUnits: substance?.custom?.units,
-      routeDoseUnits: ranges?.units,
+      catalogDoseUnits: [
+        for (final roa in substance?.catalog?.roas ?? const <Roa>[])
+          ?roa.dose?.units,
+      ],
     );
-    final choices = unitChoices(baseUnit);
+    // Plain units follow the chosen route; custom units count in the
+    // substance-wide base unit.
+    final choices = unitChoices(substance?.custom?.units ?? ranges?.units);
     final unit = choices.contains(_unit) ? _unit! : choices.first;
     final offeredUnits = [
       if (substance != null && baseUnit != null)
