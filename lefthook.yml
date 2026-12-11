@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Install once per clone with `make setup`.
 
+# `make check-fast` is `make check` with only the Flutter tests the changes
+# affect (tool/test-affected.sh); `make ci` and CI run the full suite.
 pre-commit:
   commands:
     check:
-      run: make check
+      run: make check-fast
 
 commit-msg:
   commands:
