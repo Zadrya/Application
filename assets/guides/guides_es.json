@@ -30,7 +30,7 @@
       ],
       "sources": [
         { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer/SaferUseScreen.kt", "license": "GPL-3.0-or-later" },
-        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+        { "name": "PsychonautWiki: Consumo responsable (en inglés)", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
       ]
     },
     {
@@ -52,8 +52,8 @@
         { "link": { "label": "DanceSafe: Instrucciones de los kits (en inglés)", "url": "https://dancesafe.org/testing-kit-instructions/" } }
       ],
       "sources": [
-        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt and ReagentTestingScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/tree/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer", "license": "GPL-3.0-or-later" },
-        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt y ReagentTestingScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/tree/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Consumo responsable (en inglés)", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
       ]
     },
     {
@@ -108,8 +108,8 @@
         { "link": { "label": "PsychonautWiki: Guía de inyección más segura (en inglés)", "url": "https://psychonautwiki.org/wiki/Safer_injection_guide" } }
       ],
       "sources": [
-        { "name": "PsychonautWiki Journal v11.11, AdministrationRoute.kt and SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/data/substances/AdministrationRoute.kt", "license": "GPL-3.0-or-later" },
-        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+        { "name": "PsychonautWiki Journal v11.11, AdministrationRoute.kt y SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/data/substances/AdministrationRoute.kt", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Consumo responsable (en inglés)", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
       ]
     },
     {
@@ -146,8 +146,8 @@
         { "link": { "label": "PsychonautWiki: Consumo responsable (en inglés)", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use" } }
       ],
       "sources": [
-        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt and SaferHallucinogensScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/tree/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer", "license": "GPL-3.0-or-later" },
-        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt y SaferHallucinogensScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/tree/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Consumo responsable (en inglés)", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
       ]
     },
     {
@@ -192,8 +192,8 @@
         { "link": { "label": "PsychonautWiki: Sobredosis (en inglés)", "url": "https://psychonautwiki.org/wiki/Substance_overdose" } }
       ],
       "sources": [
-        { "name": "PsychonautWiki: Substance overdose", "url": "https://psychonautwiki.org/wiki/Substance_overdose", "license": "CC-BY-SA-4.0" },
-        { "name": "PsychonautWiki: Recovery position", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" },
+        { "name": "PsychonautWiki: Sobredosis (en inglés)", "url": "https://psychonautwiki.org/wiki/Substance_overdose", "license": "CC-BY-SA-4.0" },
+        { "name": "PsychonautWiki: Posición lateral de seguridad (en inglés)", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" },
         { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer/SaferUseScreen.kt", "license": "GPL-3.0-or-later" }
       ]
     }
