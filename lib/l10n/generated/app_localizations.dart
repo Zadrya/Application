@@ -424,35 +424,35 @@ abstract class AppLocalizations {
   /// **'{doseClass, select, threshold{Threshold} light{Light} common{Common} strong{Strong} heavy{Heavy} other{{doseClass}}}'**
   String doseClassName(String doseClass);
 
+  /// A row of the dose table that spans several classes, because a missing boundary cannot separate them (ADR 0016), for example "Threshold to light" or "Strong to heavy". lowest and highest are dose class keys.
+  ///
+  /// In en, this message translates to:
+  /// **'{lowest, select, threshold{Threshold} light{Light} common{Common} strong{Strong} other{{lowest}}} to {highest, select, light{light} common{common} strong{strong} heavy{heavy} other{{highest}}}'**
+  String doseClassSpan(String lowest, String highest);
+
+  /// Shown instead of the dose table when the boundaries decrease, which the dataset validation should have refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset\'s dose ranges for this route are inconsistent, so they are not shown.'**
+  String get dosesInvalid;
+
   /// A dose range; from and to are formatted numbers, unit is the dataset unit such as mg.
   ///
   /// In en, this message translates to:
   /// **'{from}–{to} {unit}'**
   String doseRangeBetween(String from, String to, String unit);
 
-  /// A dose range whose upper end is unknown.
-  ///
-  /// In en, this message translates to:
-  /// **'from {from} {unit}'**
-  String doseRangeFrom(String from, String unit);
-
-  /// A dose range whose lower end is unknown.
+  /// The first dose range when the threshold boundary is unknown: it has no known lower end.
   ///
   /// In en, this message translates to:
   /// **'up to {to} {unit}'**
   String doseRangeUpTo(String to, String unit);
 
-  /// The heavy dose range, which has no upper end.
+  /// The last dose range, which has no upper end: the heavy class, or every class from the highest known boundary up when the heavy boundary is unknown.
   ///
   /// In en, this message translates to:
   /// **'{from} {unit} or more'**
   String doseRangeOrMore(String from, String unit);
-
-  /// A dose class whose boundaries the dataset does not give.
-  ///
-  /// In en, this message translates to:
-  /// **'No data'**
-  String get doseRangeUnknown;
 
   /// Heading of the durations of the chosen route.
   ///

@@ -258,6 +258,22 @@
       }
     }
   },
+  "doseClassSpan": "{lowest, select, threshold{Threshold} light{Light} common{Common} strong{Strong} other{{lowest}}} to {highest, select, light{light} common{common} strong{strong} heavy{heavy} other{{highest}}}",
+  "@doseClassSpan": {
+    "description": "A row of the dose table that spans several classes, because a missing boundary cannot separate them (ADR 0016), for example \"Threshold to light\" or \"Strong to heavy\". lowest and highest are dose class keys.",
+    "placeholders": {
+      "lowest": {
+        "type": "String"
+      },
+      "highest": {
+        "type": "String"
+      }
+    }
+  },
+  "dosesInvalid": "The dataset's dose ranges for this route are inconsistent, so they are not shown.",
+  "@dosesInvalid": {
+    "description": "Shown instead of the dose table when the boundaries decrease, which the dataset validation should have refused."
+  },
   "doseRangeBetween": "{from}–{to} {unit}",
   "@doseRangeBetween": {
     "description": "A dose range; from and to are formatted numbers, unit is the dataset unit such as mg.",
@@ -273,21 +289,9 @@
       }
     }
   },
-  "doseRangeFrom": "from {from} {unit}",
-  "@doseRangeFrom": {
-    "description": "A dose range whose upper end is unknown.",
-    "placeholders": {
-      "from": {
-        "type": "String"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "doseRangeUpTo": "up to {to} {unit}",
   "@doseRangeUpTo": {
-    "description": "A dose range whose lower end is unknown.",
+    "description": "The first dose range when the threshold boundary is unknown: it has no known lower end.",
     "placeholders": {
       "to": {
         "type": "String"
@@ -299,7 +303,7 @@
   },
   "doseRangeOrMore": "{from} {unit} or more",
   "@doseRangeOrMore": {
-    "description": "The heavy dose range, which has no upper end.",
+    "description": "The last dose range, which has no upper end: the heavy class, or every class from the highest known boundary up when the heavy boundary is unknown.",
     "placeholders": {
       "from": {
         "type": "String"
@@ -308,10 +312,6 @@
         "type": "String"
       }
     }
-  },
-  "doseRangeUnknown": "No data",
-  "@doseRangeUnknown": {
-    "description": "A dose class whose boundaries the dataset does not give."
   },
   "durationHeading": "Duration",
   "@durationHeading": {

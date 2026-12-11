@@ -28,6 +28,8 @@ The page lists, per severity, the entries of the substance's own lists as the da
 
 ### Durations drawn
 
+**Dose table.** Each route's doses are listed by `doseTable`, built on `classifyDose` so that the page and the logging screen never disagree (docs/adr/0016-dose-classification-and-units.md). A row runs from one known boundary to the next higher one and is labelled with every class a dose inside it classifies as. A missing boundary merges the classes it cannot separate (Apomorphine, oral: "Threshold to light: 2–5 mg") instead of showing overlapping or guessed ranges. Equal boundaries leave the lower class empty, so it gets no row (2,5-DMA, oral: no "10–10 mg" threshold row; a dose of 10 mg is light). The open top row reaches heavy even when the heavy boundary is unknown (25I-NBOMe, insufflated: "Strong to heavy: 700 µg or more"), since a dose above the strong boundary may be heavy; showing it as strong only would understate the risk. When the threshold boundary is unknown, the first row has no lower end ("up to 15 mg"). Boundaries that decrease give no table and a note, like `classifyDose` gives no class.
+
 Each route's durations are drawn with the curve model (docs/adr/0017-curve-model.md) for one ingestion with an unknown dose: onset and come-up at their middle, peak and offset at the middle of their ranges (a common dose), height one, with the shading between the shortest and longest durations and a dashed stroke when the curve is approximate (from the total only). When the model gives no curve, the page says why with the model's reason, as the Timeline requires, and still lists the phases the dataset gives. No dose is drawn as a height: the page shows timing only.
 
 ### Active dataset in the screens
