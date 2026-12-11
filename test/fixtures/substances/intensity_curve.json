@@ -237,6 +237,28 @@
       "source": "docs/adr/0017-curve-model.md: with no onset the triangle starts at the ingestion; total 180 for an unclassified dose, top at 90"
     },
     {
+      "name": "a total that outlasts the four phases ends the effects",
+      "roa": {
+        "route": "oral",
+        "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+        "duration": {
+          "onset": { "min": 20, "max": 40 },
+          "comeup": { "min": 20, "max": 40 },
+          "peak": { "min": 60, "max": 120 },
+          "offset": { "min": 60, "max": 120 },
+          "total": { "min": 180, "max": 400 },
+          "afterglow": { "min": 60, "max": 120 }
+        }
+      },
+      "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
+      "expect": {
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 400, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 520,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 400, "afterglowEnd": 520, "planned": false }],
+        "readings": [{ "at": 100, "height": 1, "lowest": 1, "highest": 1, "percent": 100, "equivalentDose": 100 }]
+      },
+      "source": "docs/adr/0017-curve-model.md: effectsEndAt is the latest end of the offset or of the longest total, whichever is later. Worked: the base durations with a longest total of 400; the longest shape ends at 320 (known phases 40 + 40 + 120 + 120 = 320 too), so the effects end with the total, at 400, and the afterglow at 400 + 120 = 520; the offset still starts at 200"
+    },
+    {
       "name": "known phases that outlast the total end the effects",
       "roa": {
         "route": "oral",
