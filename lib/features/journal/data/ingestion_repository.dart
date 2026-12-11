@@ -284,7 +284,7 @@ final class IngestionRepository {
     final ingestion = draft._build(provisional.id, experienceId, consumer);
     await _database.into(_table).insert(ingestionToRow(ingestion));
     if (colorArgb != null) await _setColor(ingestion.substanceRef, colorArgb);
-    await _refreshSortAt(experienceId);
+    await refreshSortAt(_database, experienceId);
     return LoggedIngestion(
       ingestion,
       createdExperience: assignment is NewExperience,
@@ -328,7 +328,7 @@ final class IngestionRepository {
     final current = edited.experienceId;
     final reassignment = reassignExperience(
       edited: edited,
-      existing: await _readable(current),
+      existing: await readableIngestions(_database, current),
       override: override,
     );
     final String target;
@@ -366,11 +366,11 @@ final class IngestionRepository {
     final updated = _copy(edited, experienceId: target, consumer: consumer);
     await _database.update(_table).replace(ingestionToRow(updated));
     if (colorArgb != null) await _setColor(updated.substanceRef, colorArgb);
-    await _refreshSortAt(target);
+    await refreshSortAt(_database, target);
     if (emptied) {
       await _deleteExperience(current);
     } else if (target != current) {
-      await _refreshSortAt(current);
+      await refreshSortAt(_database, current);
     }
     return IngestionChangeApplied(
       ingestion: updated,
@@ -399,7 +399,7 @@ final class IngestionRepository {
     if (emptied) {
       await _deleteExperience(experienceId);
     } else {
-      await _refreshSortAt(experienceId);
+      await refreshSortAt(_database, experienceId);
     }
     return IngestionChangeApplied(
       deletedExperienceId: emptied ? experienceId : null,
@@ -441,13 +441,6 @@ final class IngestionRepository {
     return [for (final row in rows) ?ingestionFromRow(row).value];
   }
 
-  Future<List<Ingestion>> _readable(String experienceId) async {
-    final rows = await (_database.select(
-      _table,
-    )..where((t) => t.experienceId.equals(experienceId))).get();
-    return [for (final row in rows) ?ingestionFromRow(row).value];
-  }
-
   Future<int> _othersIn(String experienceId, String ingestionId) {
     final count = _table.id.count();
     final query = _database.selectOnly(_table)
@@ -457,18 +450,6 @@ final class IngestionRepository {
             _table.id.equals(ingestionId).not(),
       );
     return query.map((row) => row.read(count)!).getSingle();
-  }
-
-  /// Sets `sort_at` of [experienceId] from its readable ingestions; leaves it
-  /// as it was when none is readable (docs/adr/0026-journal-data-layer.md).
-  Future<void> _refreshSortAt(String experienceId) async {
-    final sortAt = experienceSortAt(await _readable(experienceId));
-    if (sortAt == null) return;
-    await (_database.update(
-      _database.experiences,
-    )..where((t) => t.id.equals(experienceId))).write(
-      ExperiencesCompanion(sortAt: Value(sortAt.millisecondsSinceEpoch)),
-    );
   }
 
   Future<void> _deleteExperience(String experienceId) => (_database.delete(

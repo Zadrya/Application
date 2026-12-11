@@ -7,10 +7,14 @@ library;
 
 import 'dart:async';
 
+import 'package:drift/drift.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/uuid_v7.dart';
 import 'package:zadrya/features/journal/data/journal_exception.dart';
 import 'package:zadrya/features/journal/data/journal_read.dart';
+import 'package:zadrya/features/journal/data/row_mapping.dart';
+import 'package:zadrya/features/journal/domain/experience_grouping.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 
 /// Runs [action] in one transaction of [database]: it lands completely or
 /// not at all. A [JournalException] passes through; any other exception
@@ -89,4 +93,29 @@ Future<void> requireCustomUnit(
   if (row.read(unitSubstance) != substanceRef) {
     throw CustomUnitOfAnotherSubstance(id);
   }
+}
+
+/// The ingestions of the experience [experienceId] that can be read.
+Future<List<Ingestion>> readableIngestions(
+  AppDatabase database,
+  String experienceId,
+) async {
+  final rows = await (database.select(
+    database.ingestions,
+  )..where((t) => t.experienceId.equals(experienceId))).get();
+  return [for (final row in rows) ?ingestionFromRow(row).value];
+}
+
+/// Sets `sort_at` of [experienceId] from its readable ingestions; leaves it
+/// as it was when none is readable (docs/adr/0026-journal-data-layer.md).
+Future<void> refreshSortAt(AppDatabase database, String experienceId) async {
+  final sortAt = experienceSortAt(
+    await readableIngestions(database, experienceId),
+  );
+  if (sortAt == null) return;
+  await (database.update(
+    database.experiences,
+  )..where((t) => t.id.equals(experienceId))).write(
+    ExperiencesCompanion(sortAt: Value(sortAt.millisecondsSinceEpoch)),
+  );
 }
