@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/theme/figure_styles.dart';
+import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/features/stats/application/stats_providers.dart';
 import 'package:zadrya/features/stats/domain/stats_period.dart';
 import 'package:zadrya/features/stats/domain/substance_stats.dart';
@@ -13,8 +14,10 @@ import 'package:zadrya/features/substances/presentation/substance_widgets.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Builds [builder] once every stats source is read; shows progress while
-/// they load, and a read error, never a part of the stats, when one fails.
-class StatsLoader extends ConsumerWidget {
+/// they load, and a read error, never a part of the stats, when one fails,
+/// also after data was shown. When the app resumes it reads the clock and
+/// the device zone again.
+class StatsLoader extends ConsumerStatefulWidget {
   /// Creates the loader.
   const new({required this.builder, super.key});
 
@@ -22,20 +25,51 @@ class StatsLoader extends ConsumerWidget {
   final Widget Function(BuildContext context, StatsSources sources) builder;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StatsLoader> createState() => _StatsLoaderState();
+}
+
+class _StatsLoaderState extends ConsumerState<StatsLoader> {
+  AppLifecycleListener? _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref
+        ..invalidate(statsClockProvider)
+        ..invalidate(currentDeviceZoneProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return switch (ref.watch(statsSourcesProvider)) {
-      AsyncData(:final value) => builder(context, value),
-      AsyncError() => MessageBody(
-        icon: Icons.error_outline,
-        text: l10n.statsReadError,
-      ),
-      _ => Center(
-        child: CircularProgressIndicator(semanticsLabel: l10n.statsLoading),
-      ),
-    };
+    final sources = ref.watch(statsSourcesProvider);
+    if (sources.hasError) {
+      return MessageBody(icon: Icons.error_outline, text: l10n.statsReadError);
+    }
+    if (sources.value case final value?) return widget.builder(context, value);
+    return Center(
+      child: CircularProgressIndicator(semanticsLabel: l10n.statsLoading),
+    );
   }
 }
+
+/// The notice every stats screen shows when the device zone could not be
+/// read or is not known, so dates and times are taken in UTC.
+List<Widget> zoneNotices(BuildContext context, StatsSources sources) => [
+  if (!sources.deviceZoneResolved())
+    StatsNotice(
+      AppLocalizations.of(context).statsDeviceZoneFallback,
+      icon: Icons.public_off,
+    ),
+];
 
 /// The locale's tag, for number and date formats.
 String localeTag(BuildContext context) =>
@@ -111,8 +145,14 @@ String durationText(BuildContext context, Duration duration) {
   return l10n.statsDurationMinutes(number.format(minutes));
 }
 
-/// [instant] as a date and time in [zoneId] (UTC when it is not known).
-String dateTimeText(BuildContext context, DateTime instant, String zoneId) {
+/// [instant] as a date and time in [zoneId], marked "(UTC)" when the zone
+/// is not known or [markUtc] is set (the device zone could not be read).
+String dateTimeText(
+  BuildContext context,
+  DateTime instant,
+  String zoneId, {
+  bool markUtc = false,
+}) {
   final zone = tz.timeZoneDatabase.isInitialized
       ? tz.timeZoneDatabase.locations[zoneId]
       : null;
@@ -126,7 +166,10 @@ String dateTimeText(BuildContext context, DateTime instant, String zoneId) {
     local.hour,
     local.minute,
   );
-  return DateFormat.yMMMd(localeTag(context)).add_Hm().format(naive);
+  final text = DateFormat.yMMMd(localeTag(context)).add_Hm().format(naive);
+  return zone == null || markUtc
+      ? AppLocalizations.of(context).statsTimeUtc(text)
+      : text;
 }
 
 /// The label of bar [index] of [period].
@@ -181,104 +224,77 @@ class StatsNotice extends StatelessWidget {
   }
 }
 
-/// The frequency bars of one substance over a period, with a screen reader
-/// summary and a table of every bar (doses and totals) instead of the chart
-/// on demand. The bar holding today is outlined, not filled, and says so in
-/// text (docs/adr/0022-stats.md, "Periods").
-class FrequencyChart extends StatefulWidget {
-  /// Creates the chart.
+/// The marker under a bar with doses of unknown amount.
+const unknownMarker = '?';
+
+/// The marker under a bar that includes estimated doses.
+const estimateMarker = '≈';
+
+/// The charts of one substance over a period: the frequency bars, then one
+/// total-dose chart per total unit (never two units on one axis), each with
+/// a screen reader summary; a toggle shows a table of every bar (doses and
+/// totals) instead. The bar holding today is outlined, not filled, and
+/// named "(in progress)" (docs/adr/0022-stats.md, "Periods";
+/// docs/adr/0033-stats-and-tolerance-screens.md).
+class SubstanceCharts extends StatefulWidget {
+  /// Creates the charts.
   const new({
     required this.sources,
-    required this.period,
+    required this.overview,
     required this.stats,
-    required this.partialBar,
     super.key,
   });
 
   /// The sources, to name custom units.
   final StatsSources sources;
 
-  /// The period and its bars.
-  final StatsPeriod period;
+  /// The period, its shown bars and the bar in progress.
+  final StatsOverview overview;
 
   /// The substance's stats.
   final SubstanceStats stats;
 
-  /// The bar still in progress, or null.
-  final int? partialBar;
-
   @override
-  State<FrequencyChart> createState() => _FrequencyChartState();
+  State<SubstanceCharts> createState() => _SubstanceChartsState();
 }
 
-class _FrequencyChartState extends State<FrequencyChart> {
+class _SubstanceChartsState extends State<SubstanceCharts> {
   var _asTable = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final bars = widget.stats.buckets;
-    final last = bars.length - 1;
-    var highest = 0;
-    for (final bar in bars) {
-      if (bar.ingestionCount > highest) highest = bar.ingestionCount;
-    }
-    final number = NumberFormat.decimalPattern(localeTag(context));
+    final overview = widget.overview;
     String label(int index) {
-      final text = barLabel(context, widget.period, index);
-      return index == widget.partialBar ? l10n.statsInProgress(text) : text;
+      final text = barLabel(context, overview.period, index);
+      return index == overview.partialBar ? l10n.statsInProgress(text) : text;
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.statsChartTitle(widget.period.bucketSize.name),
-            style: theme.textTheme.titleSmall,
-          ),
-        ),
-        const SizedBox(height: 8),
         if (_asTable)
-          _BarTable(sources: widget.sources, stats: widget.stats, label: label)
+          _BarTable(
+            sources: widget.sources,
+            stats: widget.stats,
+            barCount: overview.barCount,
+            label: label,
+          )
         else ...[
-          Semantics(
-            label: l10n.statsChartSummary(
-              number.format(bars.length),
-              label(0),
-              label(last),
-              number.format(highest),
-            ),
-            image: true,
-            child: ExcludeSemantics(
-              child: SizedBox(height: 140, child: _bars(context, highest)),
-            ),
-          ),
-          ExcludeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(label(0), style: FigureStyles.of(context).time),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      label(last),
-                      textAlign: TextAlign.end,
-                      style: FigureStyles.of(context).time,
-                    ),
-                  ),
-                ],
+          _FrequencyBars(overview: overview, stats: widget.stats, label: label),
+          for (final total in widget.stats.totals)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: _TotalBars(
+                sources: widget.sources,
+                overview: overview,
+                stats: widget.stats,
+                total: total,
+                label: label,
               ),
             ),
-          ),
         ],
-        if (widget.partialBar != null)
+        if (overview.partialBar != null)
           StatsNotice(l10n.statsPartialBarNote, icon: Icons.timelapse),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -291,82 +307,336 @@ class _FrequencyChartState extends State<FrequencyChart> {
       ],
     );
   }
+}
 
-  Widget _bars(BuildContext context, int highest) {
+/// Whether [a] and [b] are totals of the same unit.
+bool sameTotalUnit(DoseTotal a, DoseTotal b) =>
+    a.isMass == b.isMass &&
+    a.units == b.units &&
+    a.customUnitId == b.customUnitId;
+
+/// The name of [total]'s unit: its unit, or its custom unit's name.
+String totalUnitName(
+  BuildContext context,
+  StatsSources sources,
+  DoseTotal total,
+) {
+  final customId = total.customUnitId;
+  if (customId == null) return total.units;
+  return sources.customUnit(customId)?.name ??
+      AppLocalizations.of(context).statsCustomUnitMissing;
+}
+
+class _FrequencyBars extends StatelessWidget {
+  const new({required this.overview, required this.stats, required this.label});
+
+  final StatsOverview overview;
+  final SubstanceStats stats;
+  final String Function(int index) label;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final number = NumberFormat.decimalPattern(localeTag(context));
+    final values = [
+      for (final bar in stats.buckets.take(overview.barCount))
+        bar.ingestionCount.toDouble(),
+    ];
+    final highest = values.fold<double>(0, (a, v) => v > a ? v : a);
+    return _ChartBlock(
+      title: l10n.statsChartTitle(overview.period.bucketSize.name),
+      summary: l10n.statsChartSummary(
+        number.format(values.length),
+        label(0),
+        label(values.length - 1),
+        number.format(highest),
+      ),
+      first: label(0),
+      last: label(values.length - 1),
+      chart: StatsBarChart(
+        values: values,
+        partialBar: overview.partialBar,
+        axisLabel: (value) => number.format(value.round()),
+      ),
+    );
+  }
+}
+
+class _TotalBars extends StatelessWidget {
+  const new({
+    required this.sources,
+    required this.overview,
+    required this.stats,
+    required this.total,
+    required this.label,
+  });
+
+  final StatsSources sources;
+  final StatsOverview overview;
+  final SubstanceStats stats;
+  final DoseTotal total;
+  final String Function(int index) label;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final number = NumberFormat.decimalPattern(localeTag(context));
+    final unit = totalUnitName(context, sources, total);
+    final bars = [
+      for (final bar in stats.buckets.take(overview.barCount))
+        bar.totals.where((t) => sameTotalUnit(t, total)).firstOrNull,
+    ];
+    final values = [for (final t in bars) t?.amount ?? 0.0];
+    final highest = values.fold<double>(0, (a, v) => v > a ? v : a);
+    final unknownBars = bars.where((t) => (t?.unknownCount ?? 0) > 0).length;
+    final estimateBars = bars.where((t) => t?.includesEstimate ?? false).length;
+    final summary = [
+      l10n.statsTotalChartSummary(
+        unit,
+        number.format(values.length),
+        label(0),
+        label(values.length - 1),
+        formatAmount(context, highest),
+      ),
+      if (unknownBars > 0) l10n.statsChartUnknownBars(unknownBars),
+      if (estimateBars > 0) l10n.statsChartEstimateBars(estimateBars),
+    ].join(' ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ChartBlock(
+          title: l10n.statsTotalChartTitle(
+            overview.period.bucketSize.name,
+            unit,
+          ),
+          summary: summary,
+          first: label(0),
+          last: label(values.length - 1),
+          chart: StatsBarChart(
+            values: values,
+            partialBar: overview.partialBar,
+            axisLabel: (value) => formatAmount(context, value),
+            markers: [
+              for (final t in bars)
+                [
+                  if ((t?.unknownCount ?? 0) > 0) unknownMarker,
+                  if (t?.includesEstimate ?? false) estimateMarker,
+                ],
+            ],
+          ),
+        ),
+        if (unknownBars > 0) StatsNotice(l10n.statsMarkerUnknown),
+        if (estimateBars > 0) StatsNotice(l10n.statsMarkerEstimate),
+      ],
+    );
+  }
+}
+
+/// A chart with its heading, its summary for screen readers (the painted
+/// chart is hidden from them) and the labels of its first and last bars.
+class _ChartBlock extends StatelessWidget {
+  const new({
+    required this.title,
+    required this.summary,
+    required this.first,
+    required this.last,
+    required this.chart,
+  });
+
+  final String title;
+  final String summary;
+  final String first;
+  final String last;
+  final Widget chart;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final figures = FigureStyles.of(context).time;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(title, style: theme.textTheme.titleSmall),
+        ),
+        const SizedBox(height: 12),
+        Semantics(
+          label: summary,
+          image: true,
+          child: ExcludeSemantics(child: chart),
+        ),
+        ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: Text(first, style: figures)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(last, textAlign: TextAlign.end, style: figures),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Bars of [values] from 0, the [partialBar] (in progress) outlined and
+/// dashed instead of filled, and visible even at 0. [markers] are drawn
+/// under each bar, top to bottom.
+class StatsBarChart extends StatelessWidget {
+  /// Creates the chart.
+  const new({
+    required this.values,
+    required this.partialBar,
+    required this.axisLabel,
+    this.markers,
+    super.key,
+  });
+
+  /// One value per bar.
+  final List<double> values;
+
+  /// The bar in progress, or null.
+  final int? partialBar;
+
+  /// The text of an axis value.
+  final String Function(double value) axisLabel;
+
+  /// The markers under each bar, or null for none.
+  final List<List<String>>? markers;
+
+  /// The share of the axis an in-progress bar with a value of 0 is drawn
+  /// to, so its outline stays visible.
+  static const emptyPartialHeight = 0.03;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final figures = FigureStyles.of(context).time
         .copyWith(color: colors.onSurfaceVariant);
     final scaler = MediaQuery.textScalerOf(context);
-    final number = NumberFormat.decimalPattern(localeTag(context));
-    final top = highest < 1 ? 1.0 : highest.toDouble();
-    final width = widget.stats.buckets.length > 13 ? 6.0 : 14.0;
-    return BarChart(
-      BarChartData(
-        maxY: top,
-        minY: 0,
-        alignment: BarChartAlignment.spaceBetween,
-        barTouchData: const BarTouchData(enabled: false),
-        gridData: FlGridData(
-          drawVerticalLine: false,
-          horizontalInterval: top,
-          getDrawingHorizontalLine: (_) =>
-              FlLine(color: colors.outlineVariant, strokeWidth: 1),
-        ),
-        borderData: FlBorderData(
-          show: true,
-          border: Border(bottom: BorderSide(color: colors.outline)),
-        ),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(),
-          rightTitles: const AxisTitles(),
-          bottomTitles: const AxisTitles(),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              interval: top,
-              reservedSize: scaler.scale(32),
-              getTitlesWidget: (value, meta) => SideTitleWidget(
-                meta: meta,
-                child: Text(number.format(value.round()), style: figures),
+    final highest = values.fold<double>(0, (a, v) => v > a ? v : a);
+    final top = highest <= 0 ? 1.0 : highest;
+    final width = values.length > 13 ? 6.0 : 14.0;
+    final markers = this.markers;
+    final markerRows = markers == null
+        ? 0
+        : markers.fold(0, (a, m) => m.length > a ? m.length : a);
+    final markerStyle = figures.copyWith(color: colors.onSurface);
+    return SizedBox(
+      height: 140 + markerRows * 14,
+      child: BarChart(
+        BarChartData(
+          maxY: top,
+          minY: 0,
+          alignment: BarChartAlignment.spaceBetween,
+          barTouchData: const BarTouchData(enabled: false),
+          gridData: FlGridData(
+            drawVerticalLine: false,
+            horizontalInterval: top,
+            getDrawingHorizontalLine: (_) =>
+                FlLine(color: colors.outlineVariant, strokeWidth: 1),
+          ),
+          borderData: FlBorderData(
+            show: true,
+            border: Border(bottom: BorderSide(color: colors.outline)),
+          ),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(),
+            rightTitles: const AxisTitles(),
+            bottomTitles: markerRows == 0
+                ? const AxisTitles()
+                : AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: markerRows * 14.0,
+                      getTitlesWidget: (value, meta) => SideTitleWidget(
+                        meta: meta,
+                        space: 0,
+                        child: MediaQuery.withNoTextScaling(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final marker in markers![value.toInt()])
+                                Text(
+                                  marker,
+                                  style: markerStyle.copyWith(
+                                    fontSize: 12,
+                                    height: 14 / 12,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                interval: top,
+                reservedSize: scaler.scale(44),
+                getTitlesWidget: (value, meta) => SideTitleWidget(
+                  meta: meta,
+                  child: Text(
+                    axisLabel(value),
+                    style: figures,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.fade,
+                  ),
+                ),
               ),
             ),
           ),
+          barGroups: [
+            for (final (index, value) in values.indexed)
+              BarChartGroupData(
+                x: index,
+                barRods: [
+                  if (index == partialBar)
+                    BarChartRodData(
+                      toY: value > 0 ? value : top * emptyPartialHeight,
+                      width: width,
+                      color: colors.surface,
+                      borderSide: BorderSide(color: colors.primary, width: 2),
+                      borderDashArray: const [3, 2],
+                      borderRadius: BorderRadius.zero,
+                    )
+                  else
+                    BarChartRodData(
+                      toY: value,
+                      width: width,
+                      color: colors.primary,
+                      borderRadius: BorderRadius.zero,
+                    ),
+                ],
+              ),
+          ],
         ),
-        barGroups: [
-          for (final (index, bar) in widget.stats.buckets.indexed)
-            BarChartGroupData(
-              x: index,
-              barRods: [
-                if (index == widget.partialBar)
-                  BarChartRodData(
-                    toY: bar.ingestionCount.toDouble(),
-                    width: width,
-                    color: colors.surface,
-                    borderSide: BorderSide(color: colors.primary, width: 2),
-                    borderDashArray: const [3, 2],
-                    borderRadius: BorderRadius.zero,
-                  )
-                else
-                  BarChartRodData(
-                    toY: bar.ingestionCount.toDouble(),
-                    width: width,
-                    color: colors.primary,
-                    borderRadius: BorderRadius.zero,
-                  ),
-              ],
-            ),
-        ],
+        duration: Duration.zero,
       ),
-      duration: Duration.zero,
     );
   }
 }
 
 class _BarTable extends StatelessWidget {
-  const new({required this.sources, required this.stats, required this.label});
+  const new({
+    required this.sources,
+    required this.stats,
+    required this.barCount,
+    required this.label,
+  });
 
   final StatsSources sources;
   final SubstanceStats stats;
+  final int barCount;
   final String Function(int index) label;
 
   @override
@@ -401,7 +671,7 @@ class _BarTable extends StatelessWidget {
             cell(l10n.statsTableTotals, style: header),
           ],
         ),
-        for (final (index, bar) in stats.buckets.indexed)
+        for (final (index, bar) in stats.buckets.take(barCount).indexed)
           TableRow(
             children: [
               cell(label(index), style: figures),

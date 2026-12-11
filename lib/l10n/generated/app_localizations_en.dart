@@ -81,7 +81,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statsDeviceZoneFallback =>
-      'The device\'s time zone could not be read, so today is taken in UTC.';
+      'The device\'s time zone could not be read or is not known, so dates and times are taken in UTC.';
 
   @override
   String get statsConsumerLabel => 'Whose doses';
@@ -323,18 +323,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String statsToleranceBuildUp(String text) {
-    return 'When tolerance develops, according to the dataset: $text';
-  }
-
-  @override
   String statsToleranceNow(String percent) {
-    return 'Now: $percent not yet recovered (estimate)';
+    return 'Now, from its own doses: $percent not yet recovered (estimate)';
   }
 
   @override
   String get statsToleranceNowNone =>
-      'Now: no estimated tolerance from the logged doses. This does not make any dose safe.';
+      'Now, from its own doses: no estimated tolerance. This does not make any dose safe.';
 
   @override
   String get statsToleranceAxis => 'Not yet recovered (estimate)';
@@ -407,6 +402,125 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get statsToleranceNoClasses =>
       'The dataset lists no cross-tolerance class for this substance.';
+
+  @override
+  String statsConsumerNamed(String name) {
+    return 'Whose doses: $name';
+  }
+
+  @override
+  String statsTimeUtc(String time) {
+    return '$time (UTC)';
+  }
+
+  @override
+  String statsUnresolvedZoneTimes(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString doses have a time zone this device does not know: their times are shown in UTC.',
+      one: '1 dose has a time zone this device does not know: its time is shown in UTC.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsTotalChartTitle(String bucket, String unit) {
+    String _temp0 = intl.Intl.selectLogic(bucket, {
+      'day': 'Total in $unit per day',
+      'week': 'Total in $unit per week',
+      'month': 'Total in $unit per month',
+      'other': 'Total in $unit',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statsTotalChartSummary(
+    String unit,
+    String bars,
+    String from,
+    String to,
+    String max,
+  ) {
+    return 'Bar chart of the total in $unit, $bars bars from $from to $to. Highest bar: $max $unit.';
+  }
+
+  @override
+  String statsChartUnknownBars(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString bars also have doses of unknown amount, not added.',
+      one: '1 bar also has doses of unknown amount, not added.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsChartEstimateBars(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString bars include estimated doses.',
+      one: '1 bar includes estimated doses.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsMarkerUnknown =>
+      '? under a bar: it also has doses of unknown amount, not added.';
+
+  @override
+  String get statsMarkerEstimate =>
+      '≈ under a bar: it includes estimated doses.';
+
+  @override
+  String statsToleranceNowClass(String percent) {
+    return 'Now: $percent not yet recovered (estimate)';
+  }
+
+  @override
+  String get statsToleranceNowNoneClass =>
+      'Now: no estimated tolerance from the doses in this class. This does not make any dose safe.';
+
+  @override
+  String statsToleranceNowCross(String percent) {
+    return 'With cross-tolerance from its classes: $percent not yet recovered (estimate)';
+  }
+
+  @override
+  String get statsToleranceNowCrossNone =>
+      'With cross-tolerance from its classes: no estimated tolerance. This does not make any dose safe.';
+
+  @override
+  String statsToleranceBuildUpOf(String name, String text) {
+    return 'When tolerance to $name develops, according to the dataset: $text';
+  }
+
+  @override
+  String statsToleranceClassNoData(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notInDataset': 'No data: this cross-tolerance class is not in the dataset, so no estimate can be made. That does not mean there is no tolerance.',
+      'noTimes': 'No data: the dataset gives no recovery times for any substance in this class, so no estimate can be made. That does not mean there is no tolerance.',
+      'other': 'No data. That does not mean there is no tolerance.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get guidesTab => 'Guides';

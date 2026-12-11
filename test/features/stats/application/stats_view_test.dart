@@ -19,17 +19,21 @@ import '../stats_test_data.dart';
 StatsSources sourcesOf(
   List<Ingestion> ingestions, {
   List<ReadProblem> problems = const [],
+  List<String> companions = const ['Alex'],
   String zone = 'Europe/Madrid',
+  bool zoneIsFallback = false,
   DateTime? now,
 }) => StatsSources(
-  ingestions: JournalRead(ingestions, problems),
-  customSubstances: JournalRead([customHerb]),
-  customUnits: JournalRead([spoon]),
-  companions: const ['Alex'],
-  catalog: SubstanceCatalog(statsDataset),
+  journal: StatsJournal(
+    ingestions: JournalRead(ingestions, problems),
+    customSubstances: JournalRead([customHerb]),
+    customUnits: JournalRead([spoon]),
+    companions: companions,
+    catalog: SubstanceCatalog(statsDataset),
+  ),
   now: now ?? statsNow,
   deviceZoneId: zone,
-  deviceZoneIsFallback: false,
+  deviceZoneIsFallback: zoneIsFallback,
 );
 
 void main() {
@@ -115,15 +119,49 @@ void main() {
       expect(herb.totals.last.amount, 2);
     });
 
-    test('a past calendar year has no bar in progress', () {
+    test('a past calendar year shows all its months, none in progress', () {
       final overview = statsOverview(
-        sourcesOf(statsIngestions),
+        sourcesOf([
+          ...statsIngestions,
+          statsIngestion(60, 'MDMA', DateTime.utc(2025, 5, 1, 20), dose: 90),
+        ]),
         kind: StatsPeriodKind.calendarYear,
         firstWeekday: DateTime.monday,
         year: 2025,
       );
+      expect(overview.year, 2025);
+      expect(overview.years, [2026, 2025]);
       expect(overview.partialBar, isNull);
-      expect(overview.substances, isEmpty);
+      expect(overview.barCount, 12);
+      expect(overview.substances.single.ingestionCount, 1);
+    });
+
+    test('a year without doses falls back to the newest year', () {
+      final overview = statsOverview(
+        sourcesOf(statsIngestions),
+        kind: StatsPeriodKind.calendarYear,
+        firstWeekday: DateTime.monday,
+        year: 2020,
+      );
+      expect(overview.year, 2026);
+    });
+
+    test('the current calendar year ends at the current month', () {
+      // 15 March 2026: January, February and March (in progress) only.
+      final overview = statsOverview(
+        sourcesOf(statsIngestions, now: DateTime.utc(2026, 3, 15, 12)),
+        kind: StatsPeriodKind.calendarYear,
+        firstWeekday: DateTime.monday,
+      );
+      expect(overview.partialBar, 2);
+      expect(overview.barCount, 3);
+      // The other periods always show every bar.
+      final days = statsOverview(
+        sourcesOf(statsIngestions, now: DateTime.utc(2026, 3, 15, 12)),
+        kind: StatsPeriodKind.last30Days,
+        firstWeekday: DateTime.monday,
+      );
+      expect(days.barCount, 30);
     });
 
     test('weeks start on the locale weekday given', () {
@@ -215,6 +253,184 @@ void main() {
     });
   });
 
+  group('companions (folded as logging folds them)', () {
+    test('the filter counts every spelling of one companion', () {
+      final sources = sourcesOf(
+        [
+          statsIngestion(
+            70,
+            'MDMA',
+            DateTime.utc(2026, 12, 1, 20),
+            consumer: 'Alex',
+          ),
+          statsIngestion(
+            71,
+            'MDMA',
+            DateTime.utc(2026, 12, 2, 20),
+            consumer: 'alex ',
+          ),
+          statsIngestion(
+            72,
+            'MDMA',
+            DateTime.utc(2026, 12, 3, 20),
+            consumer: 'ALEX',
+            experience: 2,
+          ),
+        ],
+        companions: const ['Alex', 'alex ', 'ALEX'],
+      );
+      expect(sources.companions, ['ALEX']);
+      final overview = statsOverview(
+        sources,
+        kind: StatsPeriodKind.last30Days,
+        firstWeekday: DateTime.monday,
+        consumer: 'ALEX',
+      );
+      expect(overview.substances.single.ingestionCount, 3);
+      expect(
+        historyNewestFirst(sources, 'MDMA', consumer: 'ALEX'),
+        hasLength(3),
+      );
+    });
+  });
+
+  group('device zone', () {
+    test('a zone the database does not know is not resolved', () {
+      final sources = sourcesOf(const [], zone: 'Mars/Olympus');
+      expect(sources.deviceZoneResolved(), isFalse);
+      expect(sources.today(), DateTime.utc(2026, 12, 11));
+      expect(sourcesOf(const []).deviceZoneResolved(), isTrue);
+      expect(
+        sourcesOf(
+          const [],
+          zone: 'UTC',
+          zoneIsFallback: true,
+        ).deviceZoneResolved(),
+        isFalse,
+      );
+    });
+  });
+
+  group('toleranceView (ADR 0033)', () {
+    ToleranceView viewOf(
+      List<Ingestion> ingestions,
+      String target, {
+      bool isClass = false,
+      DateTime? now,
+    }) {
+      final sources = sourcesOf(ingestions, now: now);
+      final estimate = isClass
+          ? estimateGroupTolerance(sources.tolerance, target, sources.items)
+          : estimateSubstanceTolerance(
+              sources.tolerance,
+              target,
+              sources.items,
+            );
+      return toleranceView(
+        estimate,
+        now: sources.now,
+        isClass: isClass,
+        substance: isClass ? null : target,
+      );
+    }
+
+    test('the headline counts own doses only; cross is apart', () {
+      // Only a class member was taken: no own tolerance, some cross.
+      final view = viewOf([
+        statsIngestion(
+          80,
+          'Ayahuasca',
+          DateTime.utc(2026, 12, 8, 20),
+          units: 'mL',
+        ),
+      ], 'MDMA');
+      expect(view.ownNow, 0);
+      expect(view.hasCross, isTrue);
+      expect(view.crossNow, greaterThan(0));
+      expect(view.ownWindows, isEmpty);
+      expect(view.crossWindows, isNotEmpty);
+      for (final (_, value) in view.ownPoints) {
+        expect(value, 0);
+      }
+    });
+
+    test('lists the build-up wording of every counted substance', () {
+      final both = [
+        statsIngestion(81, 'MDMA', DateTime.utc(2026, 12, 1, 20), dose: 80),
+        statsIngestion(
+          82,
+          'Ayahuasca',
+          DateTime.utc(2026, 12, 8, 20),
+          units: 'mL',
+        ),
+      ];
+      expect(viewOf(both, 'MDMA').buildUps, [
+        (substance: 'MDMA', text: 'with prolonged and repeated use'),
+        (substance: 'Ayahuasca', text: 'almost immediately after ingestion'),
+      ]);
+      expect(viewOf(both, 'serotonergic', isClass: true).buildUps, [
+        (substance: 'Ayahuasca', text: 'almost immediately after ingestion'),
+        (substance: 'MDMA', text: 'with prolonged and repeated use'),
+      ]);
+      // Without a cross line, the substance's own wording only.
+      expect(viewOf([both.first], 'MDMA').buildUps, [
+        (substance: 'MDMA', text: 'with prolonged and repeated use'),
+      ]);
+    });
+
+    test('own-dose uncertainty is shaded even under a cross window', () {
+      // MDMA's own uncertain span (60 to 90 days after 1 December) lies
+      // under Ayahuasca's recovering window of a later dose.
+      final view = viewOf(
+        [
+          statsIngestion(83, 'MDMA', DateTime.utc(2026, 12, 1, 20), dose: 80),
+          statsIngestion(
+            84,
+            'Ayahuasca',
+            DateTime.utc(2027, 2, 5, 20),
+            units: 'mL',
+          ),
+        ],
+        'MDMA',
+        now: DateTime.utc(2027, 2, 6, 12),
+      );
+      final ownUncertain = view.ownWindows.firstWhere(
+        (w) => w.kind == ToleranceWindowKind.recoveryTimeUncertain,
+      );
+      expect(
+        view.uncertain.any(
+          (s) =>
+              !s.start.isAfter(ownUncertain.start) &&
+              !s.end.isBefore(ownUncertain.end),
+        ),
+        isTrue,
+      );
+    });
+
+    test('doses recovered before the range do not add work', () {
+      final old = [
+        for (var i = 0; i < 3000; i++)
+          statsIngestion(
+            100 + i,
+            'MDMA',
+            DateTime.utc(2020).add(Duration(hours: 7 * i)),
+            dose: 50,
+          ),
+      ];
+      final view = viewOf(old, 'MDMA');
+      expect(view.ownNow, 0);
+      expect(view.ownWindows, isEmpty);
+      // Only the evenly spaced samples and the range ends.
+      expect(view.ownPoints.length, lessThanOrEqualTo(241));
+    });
+
+    test('no data has no chart', () {
+      final view = viewOf(statsIngestions, 'Ketamine');
+      expect(view.estimate, isA<NoToleranceData>());
+      expect(view.range, isNull);
+    });
+  });
+
   group('tolerance chart (ADR 0033)', () {
     final sources = sourcesOf(statsIngestions);
     final timeline = estimateSubstanceTolerance(
@@ -295,7 +511,7 @@ void main() {
     );
     addTearDown(subscription.close);
     final sources = await subscription.read();
-    expect(sources.ingestions.items, hasLength(statsIngestions.length));
+    expect(sources.journal.ingestions.items, hasLength(statsIngestions.length));
     expect(sources.companions, ['Alex']);
     expect(sources.now, statsNow);
     expect(sources.deviceZoneId, 'Europe/Madrid');
@@ -328,7 +544,7 @@ void main() {
     );
     addTearDown(subscription.close);
     final sources = await subscription.read();
-    expect(sources.ingestions.items.single.substanceRef, 'MDMA');
+    expect(sources.journal.ingestions.items.single.substanceRef, 'MDMA');
     expect(sources.companions, ['Alex']);
     final overview = statsOverview(
       sources,

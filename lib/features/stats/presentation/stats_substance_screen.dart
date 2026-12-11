@@ -7,7 +7,6 @@ import 'package:zadrya/features/stats/application/stats_providers.dart';
 import 'package:zadrya/features/stats/domain/dose_history.dart';
 import 'package:zadrya/features/stats/presentation/stats_widgets.dart';
 import 'package:zadrya/features/stats/presentation/tolerance_section.dart';
-import 'package:zadrya/features/substances/domain/tolerance/tolerance_model.dart';
 import 'package:zadrya/features/substances/presentation/substance_widgets.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
@@ -63,28 +62,40 @@ class StatsSubstanceScreen extends StatelessWidget {
               substanceRef,
               consumer: consumer,
             );
-            final estimate = estimateSubstanceTolerance(
-              sources.tolerance,
-              substanceRef,
-              sources.ingestions.items,
-              consumer: consumer,
-            );
+            final unresolved = history
+                .where((e) => !_zoneKnown(e.ingestion.zoneId))
+                .length;
             final classes = crossToleranceClassesOf(sources, substanceRef);
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-                if (consumer != null)
-                  StatsNotice('${l10n.statsConsumerLabel}: $consumer'),
+                if (consumer case final name?)
+                  StatsNotice(l10n.statsConsumerNamed(name)),
                 if (sources.problemCount > 0)
                   StatsNotice(
                     l10n.statsReadProblems(sources.problemCount),
                     icon: Icons.warning_amber,
                   ),
+                ...zoneNotices(context, sources),
+                if (unresolved > 0)
+                  StatsNotice(
+                    l10n.statsUnresolvedZoneTimes(unresolved),
+                    icon: Icons.public_off,
+                  ),
                 SectionHeading(l10n.statsToleranceHeading),
-                ToleranceSection(
-                  sources: sources,
-                  estimate: estimate,
-                  isClass: false,
+                Consumer(
+                  builder: (context, ref, _) {
+                    final view = ref.watch(
+                      statsToleranceViewProvider(
+                        target: substanceRef,
+                        isClass: false,
+                        consumer: consumer,
+                      ),
+                    );
+                    return view == null
+                        ? const SizedBox.shrink()
+                        : ToleranceSection(sources: sources, view: view);
+                  },
                 ),
                 SectionHeading(l10n.statsToleranceClassesHeading),
                 if (classes.isEmpty) NoteText(l10n.statsToleranceNoClasses),
@@ -174,3 +185,5 @@ class _HistoryTile extends StatelessWidget {
     );
   }
 }
+
+bool _zoneKnown(String zoneId) => locateZone(zoneId) != null;

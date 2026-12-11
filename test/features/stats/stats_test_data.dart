@@ -93,7 +93,8 @@ Substance _withTolerance(Substance s, Tolerance tolerance) => Substance(
   saferUse: s.saferUse,
 );
 
-Ingestion _ingestion(
+/// An ingestion of the test journal, oral, by default in Madrid.
+Ingestion statsIngestion(
   int id,
   String substance,
   DateTime startAt, {
@@ -125,9 +126,15 @@ Ingestion _ingestion(
 /// unit, Ketamine (no recovery times), a companion's dose and a planned
 /// one, which never count.
 final List<Ingestion> statsIngestions = [
-  _ingestion(1, 'MDMA', DateTime.utc(2026, 6, 15, 20), dose: 0.1, units: 'g'),
-  _ingestion(2, 'MDMA', DateTime.utc(2026, 10, 1, 21), experience: 2),
-  _ingestion(
+  statsIngestion(
+    1,
+    'MDMA',
+    DateTime.utc(2026, 6, 15, 20),
+    dose: 0.1,
+    units: 'g',
+  ),
+  statsIngestion(2, 'MDMA', DateTime.utc(2026, 10, 1, 21), experience: 2),
+  statsIngestion(
     3,
     'MDMA',
     DateTime.utc(2026, 11, 20, 22),
@@ -135,7 +142,7 @@ final List<Ingestion> statsIngestions = [
     dose: 120,
     isEstimate: true,
   ),
-  _ingestion(
+  statsIngestion(
     4,
     'Ayahuasca',
     DateTime.utc(2026, 11, 28, 19),
@@ -143,21 +150,21 @@ final List<Ingestion> statsIngestions = [
     dose: 150,
     units: 'mL',
   ),
-  _ingestion(
+  statsIngestion(
     5,
     'MDMA',
     DateTime.utc(2026, 12, 10, 22),
     experience: 5,
     dose: 100,
   ),
-  _ingestion(
+  statsIngestion(
     6,
     'MDMA',
     DateTime.utc(2026, 12, 11, 0, 30),
     experience: 5,
     dose: 50,
   ),
-  _ingestion(
+  statsIngestion(
     7,
     customHerb.id,
     DateTime.utc(2026, 12, 2, 18),
@@ -165,7 +172,7 @@ final List<Ingestion> statsIngestions = [
     dose: 3,
     units: 'g',
   ),
-  _ingestion(
+  statsIngestion(
     8,
     customHerb.id,
     DateTime.utc(2026, 12, 3, 18),
@@ -174,14 +181,14 @@ final List<Ingestion> statsIngestions = [
     units: 'g',
     customUnitId: spoon.id,
   ),
-  _ingestion(
+  statsIngestion(
     9,
     'Ketamine',
     DateTime.utc(2026, 12, 6, 23),
     experience: 8,
     dose: 40,
   ),
-  _ingestion(
+  statsIngestion(
     10,
     'MDMA',
     DateTime.utc(2026, 12, 5, 22),
@@ -189,7 +196,7 @@ final List<Ingestion> statsIngestions = [
     dose: 80,
     consumer: 'Alex',
   ),
-  _ingestion(
+  statsIngestion(
     11,
     'MDMA',
     DateTime.utc(2026, 12, 12, 22),
@@ -218,18 +225,35 @@ List<Override> statsOverrides({
   List<Ingestion>? ingestions,
   List<ReadProblem> problems = const [],
   Object? failure,
+  Stream<JournalRead<Ingestion>>? ingestionStream,
+  Object? customUnitsFailure,
+  Object? companionsFailure,
+  List<String> companions = const ['Alex'],
+  Clock? clock,
   DeviceZone zone = const DeviceZone('Europe/Madrid'),
 }) => [
   allIngestionsProvider.overrideWith(
-    (ref) => failure != null
-        ? Stream.error(failure)
-        : Stream.value(JournalRead(ingestions ?? statsIngestions, problems)),
+    (ref) =>
+        ingestionStream ??
+        (failure != null
+            ? Stream.error(failure)
+            : Stream.value(
+                JournalRead(ingestions ?? statsIngestions, problems),
+              )),
   ),
   customSubstancesProvider.overrideWith(
     (ref) => Stream.value(JournalRead([customHerb])),
   ),
-  customUnitsProvider.overrideWith((ref) => Stream.value(JournalRead([spoon]))),
-  companionNamesProvider.overrideWith((ref) => Stream.value(const ['Alex'])),
-  clockProvider.overrideWithValue(FixedClock(statsNow)),
+  customUnitsProvider.overrideWith(
+    (ref) => customUnitsFailure != null
+        ? Stream.error(customUnitsFailure)
+        : Stream.value(JournalRead([spoon])),
+  ),
+  companionNamesProvider.overrideWith(
+    (ref) => companionsFailure != null
+        ? Stream.error(companionsFailure)
+        : Stream.value(companions),
+  ),
+  clockProvider.overrideWithValue(clock ?? FixedClock(statsNow)),
   deviceTimeZoneProvider.overrideWithValue(FixedDeviceTimeZone(zone)),
 ];

@@ -81,7 +81,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get statsDeviceZoneFallback =>
-      'No se ha podido leer la zona horaria del dispositivo, así que el día de hoy se toma en UTC.';
+      'No se ha podido leer la zona horaria del dispositivo o no se conoce, así que las fechas y horas se toman en UTC.';
 
   @override
   String get statsConsumerLabel => 'De quién son las dosis';
@@ -324,18 +324,13 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String statsToleranceBuildUp(String text) {
-    return 'Cuándo se desarrolla la tolerancia, según el conjunto de datos: $text';
-  }
-
-  @override
   String statsToleranceNow(String percent) {
-    return 'Ahora: $percent sin recuperar (estimación)';
+    return 'Ahora, por sus propias dosis: $percent sin recuperar (estimación)';
   }
 
   @override
   String get statsToleranceNowNone =>
-      'Ahora: sin tolerancia estimada por las dosis registradas. Esto no hace segura ninguna dosis.';
+      'Ahora, por sus propias dosis: sin tolerancia estimada. Esto no hace segura ninguna dosis.';
 
   @override
   String get statsToleranceAxis => 'Sin recuperar (estimación)';
@@ -409,6 +404,126 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get statsToleranceNoClasses =>
       'El conjunto de datos no indica ninguna clase de tolerancia cruzada para esta sustancia.';
+
+  @override
+  String statsConsumerNamed(String name) {
+    return 'De quién son las dosis: $name';
+  }
+
+  @override
+  String statsTimeUtc(String time) {
+    return '$time (UTC)';
+  }
+
+  @override
+  String statsUnresolvedZoneTimes(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString dosis tienen una zona horaria que este dispositivo no conoce: sus horas se muestran en UTC.',
+      one: '1 dosis tiene una zona horaria que este dispositivo no conoce: su hora se muestra en UTC.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsTotalChartTitle(String bucket, String unit) {
+    String _temp0 = intl.Intl.selectLogic(bucket, {
+      'day': 'Total en $unit por día',
+      'week': 'Total en $unit por semana',
+      'month': 'Total en $unit por mes',
+      'other': 'Total en $unit',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statsTotalChartSummary(
+    String unit,
+    String bars,
+    String from,
+    String to,
+    String max,
+  ) {
+    return 'Gráfico de barras del total en $unit, $bars barras del $from al $to. Barra más alta: $max $unit.';
+  }
+
+  @override
+  String statsChartUnknownBars(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString barras tienen además dosis de cantidad desconocida, no sumadas.',
+      one: '1 barra tiene además dosis de cantidad desconocida, no sumadas.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsChartEstimateBars(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString barras incluyen dosis estimadas.',
+      one: '1 barra incluye dosis estimadas.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsMarkerUnknown =>
+      '? bajo una barra: tiene además dosis de cantidad desconocida, no sumadas.';
+
+  @override
+  String get statsMarkerEstimate =>
+      '≈ bajo una barra: incluye dosis estimadas.';
+
+  @override
+  String statsToleranceNowClass(String percent) {
+    return 'Ahora: $percent sin recuperar (estimación)';
+  }
+
+  @override
+  String get statsToleranceNowNoneClass =>
+      'Ahora: sin tolerancia estimada por las dosis de esta clase. Esto no hace segura ninguna dosis.';
+
+  @override
+  String statsToleranceNowCross(String percent) {
+    return 'Con tolerancia cruzada de sus clases: $percent sin recuperar (estimación)';
+  }
+
+  @override
+  String get statsToleranceNowCrossNone =>
+      'Con tolerancia cruzada de sus clases: sin tolerancia estimada. Esto no hace segura ninguna dosis.';
+
+  @override
+  String statsToleranceBuildUpOf(String name, String text) {
+    return 'Cuándo se desarrolla la tolerancia a $name, según el conjunto de datos: $text';
+  }
+
+  @override
+  String statsToleranceClassNoData(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notInDataset': 'Sin datos: esta clase de tolerancia cruzada no está en el conjunto de datos, así que no se puede estimar. Eso no significa que no haya tolerancia.',
+      'noTimes': 'Sin datos: el conjunto de datos no da tiempos de recuperación para ninguna sustancia de esta clase, así que no se puede estimar. Eso no significa que no haya tolerancia.',
+      'other': 'Sin datos. Eso no significa que no haya tolerancia.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get guidesTab => 'Guías';
