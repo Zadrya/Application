@@ -71,5 +71,79 @@
       { "name": "a creation time in local time", "change": { "createdAt": "2026-11-30T23:15:00.000" }, "expect": "invalid", "field": "createdAt", "source": "docs/SPEC.md, Local data model: instants in UTC (milliseconds)" },
       { "name": "a sort time finer than a millisecond", "change": { "sortAt": "2026-11-30T22:15:00.000001Z" }, "expect": "invalid", "field": "sortAt", "source": "docs/SPEC.md, Local data model: instants in UTC (milliseconds)" }
     ]
+  },
+  "shulginRating": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-0000000000a1",
+      "experienceId": "019ad2a0-0000-7000-8000-0000000000e1",
+      "at": "2026-11-30T23:00:00.000Z",
+      "option": "two_plus"
+    },
+    "cases": [
+      { "name": "a rating at a time", "change": {}, "expect": "valid", "source": "docs/SPEC.md, Experiences: Shulgin ratings (scale − to ++++) with time" },
+      { "name": "the lowest rating", "change": { "option": "minus" }, "expect": "valid", "source": "schema v1: CHECK (option IN ('minus', 'plus_minus', 'plus', 'two_plus', 'three_plus', 'four_plus'))" },
+      { "name": "the highest rating", "change": { "option": "four_plus" }, "expect": "valid", "source": "schema v1: CHECK (option IN ('minus', 'plus_minus', 'plus', 'two_plus', 'three_plus', 'four_plus'))" },
+      { "name": "an identifier that is not a UUIDv7", "change": { "id": "019AD2A0-0000-7000-8000-0000000000A1" }, "expect": "invalid", "field": "id", "source": "docs/adr/0014-domain-layout-and-purity.md: a canonical lowercase UUIDv7" },
+      { "name": "an experience identifier that is not a UUIDv7", "change": { "experienceId": "1" }, "expect": "invalid", "field": "experienceId", "source": "docs/SPEC.md, Local data model: UUIDv7 identifiers as text" },
+      { "name": "a time in local time", "change": { "at": "2026-11-30T23:00:00.000" }, "expect": "invalid", "field": "at", "source": "docs/SPEC.md, Local data model: instants in UTC (milliseconds)" }
+    ]
+  },
+  "timedNote": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-0000000000b1",
+      "experienceId": "019ad2a0-0000-7000-8000-0000000000e1",
+      "at": "2026-11-30T23:00:00.000Z",
+      "text": "Drank water",
+      "colorArgb": 4294198070,
+      "showInTimeline": true
+    },
+    "cases": [
+      { "name": "a note shown on the timeline", "change": {}, "expect": "valid", "source": "docs/SPEC.md, Experiences: timed notes with color, shown as markers on the timeline" },
+      { "name": "a hidden note without text", "change": { "text": "", "showInTimeline": false }, "expect": "valid", "source": "schema v1: timed_note.text NOT NULL, show_in_timeline" },
+      { "name": "the largest color", "change": { "colorArgb": 4294967295 }, "expect": "valid", "source": "schema v1: CHECK (color_argb BETWEEN 0 AND 4294967295)" },
+      { "name": "a color above 32 bits", "change": { "colorArgb": 4294967296 }, "expect": "invalid", "field": "colorArgb", "source": "schema v1: CHECK (color_argb BETWEEN 0 AND 4294967295)" },
+      { "name": "a negative color", "change": { "colorArgb": -1 }, "expect": "invalid", "field": "colorArgb", "source": "schema v1: CHECK (color_argb BETWEEN 0 AND 4294967295)" },
+      { "name": "an identifier that is not a UUIDv7", "change": { "id": "" }, "expect": "invalid", "field": "id", "source": "docs/SPEC.md, Local data model: UUIDv7 identifiers as text" },
+      { "name": "an experience identifier that is not a UUIDv7", "change": { "experienceId": "" }, "expect": "invalid", "field": "experienceId", "source": "docs/SPEC.md, Local data model: UUIDv7 identifiers as text" },
+      { "name": "a time finer than a millisecond", "change": { "at": "2026-11-30T23:00:00.000001Z" }, "expect": "invalid", "field": "at", "source": "docs/SPEC.md, Local data model: instants in UTC (milliseconds)" }
+    ]
+  },
+  "customSubstance": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-0000000000d1",
+      "name": "Kava",
+      "units": "g",
+      "description": ""
+    },
+    "cases": [
+      { "name": "a substance with a name and units", "change": {}, "expect": "valid", "source": "docs/SPEC.md, Substances: custom substances (name, units, description)" },
+      { "name": "a substance with a description", "change": { "description": "Bought at the market" }, "expect": "valid", "source": "docs/SPEC.md, Substances: custom substances (name, units, description)" },
+      { "name": "an empty name", "change": { "name": " " }, "expect": "invalid", "field": "name", "source": "docs/adr/0024-journal-data-layer.md: a custom substance needs a name and units" },
+      { "name": "empty units", "change": { "units": "" }, "expect": "invalid", "field": "units", "source": "docs/adr/0024-journal-data-layer.md: a custom substance needs a name and units" },
+      { "name": "an identifier that is not a UUIDv7", "change": { "id": "Kava" }, "expect": "invalid", "field": "id", "source": "docs/SPEC.md, Local data model: UUIDv7 identifiers as text" }
+    ]
+  },
+  "customUnit": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-0000000000c1",
+      "substanceRef": "MDMA",
+      "name": "blue pill",
+      "unit": "pill",
+      "dosePerUnit": 120,
+      "isEstimate": true,
+      "archived": false,
+      "createdAt": "2026-11-30T22:00:00.000Z"
+    },
+    "cases": [
+      { "name": "an estimated dose per unit", "change": {}, "expect": "valid", "source": "docs/SPEC.md, Substances: custom units per substance" },
+      { "name": "an unknown dose per unit", "change": { "dosePerUnit": null, "isEstimate": false }, "expect": "valid", "source": "schema v1: custom_unit.dose_per_unit REAL (nullable)" },
+      { "name": "an archived unit", "change": { "archived": true }, "expect": "valid", "source": "docs/adr/0010-encrypted-database-and-schema-v1.md: the spec archives units rather than deleting them" },
+      { "name": "a negative dose per unit", "change": { "dosePerUnit": -1 }, "expect": "invalid", "field": "dosePerUnit", "source": "docs/adr/0014-domain-layout-and-purity.md: a non-negative, finite dose" },
+      { "name": "an empty substance", "change": { "substanceRef": "" }, "expect": "invalid", "field": "substanceRef", "source": "docs/SPEC.md, Local data model: custom_unit.substance_ref" },
+      { "name": "an empty name", "change": { "name": "" }, "expect": "invalid", "field": "name", "source": "docs/adr/0024-journal-data-layer.md: a custom unit needs a name and a unit" },
+      { "name": "an empty unit", "change": { "unit": " " }, "expect": "invalid", "field": "unit", "source": "docs/adr/0024-journal-data-layer.md: a custom unit needs a name and a unit" },
+      { "name": "an identifier that is not a UUIDv7", "change": { "id": "" }, "expect": "invalid", "field": "id", "source": "docs/SPEC.md, Local data model: UUIDv7 identifiers as text" },
+      { "name": "a creation time in local time", "change": { "createdAt": "2026-11-30T22:00:00.000" }, "expect": "invalid", "field": "createdAt", "source": "docs/SPEC.md, Local data model: instants in UTC (milliseconds)" }
+    ]
   }
 }

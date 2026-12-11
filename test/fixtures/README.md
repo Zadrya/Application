@@ -5,7 +5,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
 - `dataset/`: the vendored schema fixtures of Zadrya/Data (`schema/`: valid and invalid manifests and substance files, and `invalid-cases.json`) and the signature vectors (see its README).
 - `onboarding/`: `initialization_cases.json`, the UC-01 first launch and its recovery (ADR 0013, ADR 0015).
 - `journal/`:
-  - `value_types.json`: the `Ingestion` and `Experience` value types;
+  - `value_types.json`: the `Ingestion`, `Experience`, `ShulginRating`, `TimedNote`, `CustomSubstance` and `CustomUnit` value types;
   - `experience_grouping.json`: automatic assignment to an experience, reassignment after an edit, sort time and dose totals per experience (ADR 0018);
   - `calendar.json`: the month grid, time zones, midnight crossings and DST changes (ADR 0021).
 - `substances/`:

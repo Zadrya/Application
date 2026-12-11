@@ -5,9 +5,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
+import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 
 /// The reference cases (test/fixtures/README.md).
 final Map<String, Object?> fixture = jsonDecode(
@@ -44,6 +48,40 @@ Experience experienceFrom(Map<String, Object?> json) => Experience(
   isFavorite: json['isFavorite']! as bool,
   createdAt: instant(json['createdAt'])!,
   sortAt: instant(json['sortAt'])!,
+);
+
+ShulginRating ratingFrom(Map<String, Object?> json) => ShulginRating(
+  id: json['id']! as String,
+  experienceId: json['experienceId']! as String,
+  at: instant(json['at'])!,
+  option: ShulginOption.parse(json['option']! as String)!,
+);
+
+TimedNote noteFrom(Map<String, Object?> json) => TimedNote(
+  id: json['id']! as String,
+  experienceId: json['experienceId']! as String,
+  at: instant(json['at'])!,
+  text: json['text']! as String,
+  colorArgb: json['colorArgb']! as int,
+  showInTimeline: json['showInTimeline']! as bool,
+);
+
+CustomSubstance substanceFrom(Map<String, Object?> json) => CustomSubstance(
+  id: json['id']! as String,
+  name: json['name']! as String,
+  units: json['units']! as String,
+  description: json['description']! as String,
+);
+
+CustomUnit unitFrom(Map<String, Object?> json) => CustomUnit(
+  id: json['id']! as String,
+  substanceRef: json['substanceRef']! as String,
+  name: json['name']! as String,
+  unit: json['unit']! as String,
+  dosePerUnit: (json['dosePerUnit'] as num?)?.toDouble(),
+  isEstimate: json['isEstimate']! as bool,
+  archived: json['archived']! as bool,
+  createdAt: instant(json['createdAt'])!,
 );
 
 /// Runs the cases of one value type of the fixture.
@@ -96,6 +134,40 @@ const experienceChanges = <String, Object?>{
   'isFavorite': true,
   'createdAt': '2026-11-30T22:15:00.001Z',
   'sortAt': '2026-11-30T22:15:00.001Z',
+};
+
+const ratingChanges = <String, Object?>{
+  'id': '019ad2a0-0000-7000-8000-0000000000a2',
+  'experienceId': '019ad2a0-0000-7000-8000-0000000000e2',
+  'at': '2026-11-30T23:00:00.001Z',
+  'option': 'three_plus',
+};
+
+const noteChanges = <String, Object?>{
+  'id': '019ad2a0-0000-7000-8000-0000000000b2',
+  'experienceId': '019ad2a0-0000-7000-8000-0000000000e2',
+  'at': '2026-11-30T23:00:00.001Z',
+  'text': 'Ate',
+  'colorArgb': 0,
+  'showInTimeline': false,
+};
+
+const substanceChanges = <String, Object?>{
+  'id': '019ad2a0-0000-7000-8000-0000000000d2',
+  'name': 'Kratom',
+  'units': 'mg',
+  'description': 'Green',
+};
+
+const unitChanges = <String, Object?>{
+  'id': '019ad2a0-0000-7000-8000-0000000000c2',
+  'substanceRef': 'LSD',
+  'name': 'tab',
+  'unit': 'tab',
+  'dosePerUnit': 100,
+  'isEstimate': false,
+  'archived': true,
+  'createdAt': '2026-11-30T22:00:00.001Z',
 };
 
 /// Equal values have equal hashes, and changing any one field makes the
@@ -236,6 +308,93 @@ void main() {
           (fixture['experience']! as Map<String, Object?>)['base']!
               as Map<String, Object?>;
       expect(experience, experienceFrom(base));
+    });
+  });
+
+  for (final (type, changes, build)
+      in <
+        (String, Map<String, Object?>, Object Function(Map<String, Object?>))
+      >[
+        ('shulginRating', ratingChanges, ratingFrom),
+        ('timedNote', noteChanges, noteFrom),
+        ('customSubstance', substanceChanges, substanceFrom),
+        ('customUnit', unitChanges, unitFrom),
+      ]) {
+    group('$type reference cases', () => referenceCases(type, build));
+    group(type, () => valueEquality(type, changes, build));
+  }
+
+  group('ShulginOption', () {
+    test('stores every option under its schema v1 name, in scale order', () {
+      expect(ShulginOption.values.map((o) => o.storedName), [
+        'minus',
+        'plus_minus',
+        'plus',
+        'two_plus',
+        'three_plus',
+        'four_plus',
+      ]);
+      for (final option in ShulginOption.values) {
+        expect(ShulginOption.parse(option.storedName), option);
+      }
+    });
+
+    test('parses nothing else', () {
+      for (final name in ['', 'Plus', 'five_plus', ' plus']) {
+        expect(ShulginOption.parse(name), isNull);
+      }
+    });
+  });
+
+  group('defaults', () {
+    test('a timed note is shown on the timeline', () {
+      final note = TimedNote(
+        id: '019ad2a0-0000-7000-8000-0000000000b1',
+        experienceId: '019ad2a0-0000-7000-8000-0000000000e1',
+        at: DateTime.utc(2026),
+        text: '',
+        colorArgb: 0,
+      );
+      expect(note.showInTimeline, isTrue);
+    });
+
+    test('a custom substance has no description', () {
+      final substance = CustomSubstance(
+        id: '019ad2a0-0000-7000-8000-0000000000d1',
+        name: 'Kava',
+        units: 'g',
+      );
+      expect(substance.description, '');
+    });
+
+    test('a custom unit has an unknown dose, not estimated nor archived', () {
+      final unit = CustomUnit(
+        id: '019ad2a0-0000-7000-8000-0000000000c1',
+        substanceRef: 'MDMA',
+        name: 'pill',
+        unit: 'pill',
+        createdAt: DateTime.utc(2026),
+      );
+      expect(
+        (unit.dosePerUnit, unit.isEstimate, unit.archived),
+        (null, false, false),
+      );
+    });
+
+    test('a custom unit refuses a dose per unit that is not finite', () {
+      expect(
+        () => CustomUnit(
+          id: '019ad2a0-0000-7000-8000-0000000000c1',
+          substanceRef: 'MDMA',
+          name: 'pill',
+          unit: 'pill',
+          createdAt: DateTime.utc(2026),
+          dosePerUnit: double.infinity,
+        ),
+        throwsA(
+          isA<ArgumentError>().having((e) => e.name, 'name', 'dosePerUnit'),
+        ),
+      );
     });
   });
 }
