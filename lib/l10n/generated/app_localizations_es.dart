@@ -676,12 +676,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String settingsUnitArchivedDone(String name) {
-    return '$name archivada.';
+    return 'Unidad $name archivada.';
   }
 
   @override
   String settingsUnitRestoredDone(String name) {
-    return '$name restaurada.';
+    return 'Unidad $name restaurada.';
   }
 
   @override

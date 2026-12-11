@@ -358,6 +358,17 @@ void main() {
     await save(tester);
     expect(await storedUnits(tester, db), isEmpty);
   });
+
+  appTest('says in Spanish which unit was archived', (tester) async {
+    await tester.runAsync(
+      () => repository(db)
+          .createUnit(substanceRef: 'MDMA', name: 'pastilla', unit: 'pastilla'),
+    );
+    await openUnits(tester, db, locale: const Locale('es', 'ES'));
+    await tester.tap(find.byTooltip('Archivar pastilla'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unidad pastilla archivada.'), findsOneWidget);
+  });
 }
 
 /// [screenDataset] plus a substance whose oral doses are in mg and whose

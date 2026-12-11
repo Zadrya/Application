@@ -28,7 +28,7 @@ ADR 0026 stores preferences in the encrypted `setting` table through `SettingsRe
 
 ### Read failures fail closed and visibly
 
-- When a key's stream fails (`SettingsStorageException`, or the database is not open), its row shows the value in use (the last one read, else the default, which is also what the app applies), says that the setting could not be read, and is disabled (also while it loads): no write can replace a stored value the app could not see. The rest of the screen keeps working.
+- When a key's stream fails (`SettingsStorageException`, or the database is not open), its row shows the value in use and says that the setting could not be read: the last value read when one was (a failure after a good read keeps it, in the row and in the app), else the default. The row is disabled while it loads and while it fails, and the dialog's choice is checked against the setting again just before it is written, so no write can replace a stored value the app could not see. The rest of the screen keeps working.
 - When a stored value is invalid (`SettingSource.invalid`), the row shows the default in use and says that the stored value could not be understood; the control stays enabled, and only the user's own choice writes a new value (as ADR 0026 allows), including choosing the default itself. Nothing is ever written to "repair" a value on its own.
 - A failed write shows a message and leaves the previous value in place.
 
@@ -39,9 +39,14 @@ ADR 0026 stores preferences in the encrypted `setting` table through `SettingsRe
 - The form asks for the substance, the unit's name ("blue pill"), the unit ("pill"), the dose of one unit and the estimate flag (`lib/features/settings/domain/custom_unit_input.dart`):
   - an empty dose is "unknown" (null), never zero;
   - zero is refused, because every dose counted in that unit would then read as nothing;
-  - only the language's decimal separator is accepted (`0.5` in English, `0,5` in Spanish); the other separator is refused rather than guessed, since `1.500` is fifteen hundred in Spanish;
+  - digits with at most one separator, `.` or `,`, with digits on both sides. A decimal keypad follows the device region, not the app's language (on iOS a Spanish-region keypad shows only `,` in an English app), so either separator is read as decimal, except where it could be a thousands separator: the language's grouping separator followed by exactly three digits (`1.500` in Spanish, `1,500` in English) is refused with "this could be a thousands separator" rather than guessed. Two separators (`1.000,5`) are refused too. The text keyboard was not chosen: it would show letters on a numeric field;
+  - at most 15 significant digits (leading zeros and trailing decimal zeros do not count): any such decimal reads back from the nearest double as the same text, so what is stored is what was typed, never silently rounded;
+  - a value from 0.000001 to 1000000 in the base unit. The bounds are far beyond any dose of one pill, drop or tab in µg, mg, g or mL, and keep a positive value from ever reading as 0 or overflowing;
   - names are trimmed and white space collapsed; blank is refused.
-- The substance picker lists the user's custom substances whose name contains the search, then the dataset catalog through ADR 0025's search, so a unit can be made for any substance. The form shows the units next to the dose when there is only one: a custom substance's units, or the unit every dose range of a dataset substance uses; when the routes differ (mg orally, µg on another route), it says "in the substance's units" instead of guessing one.
+- Doses are shown as the shortest text that reads back as the stored double (`150.2`, `8,03` in Spanish), with the language's decimal separator and no grouping separator, never rounded and never padded with binary noise. A value outside the accepted range (from an import) keeps its exponent (`1e-20`) rather than showing 0.
+- **Base unit.** A dose per unit is counted in the substance's base unit (ADR 0027: a custom substance's units, or the dataset's dose units of the route logged). The form and the list show it next to the dose ("1 pill = 100 mg"). A unit is refused for a catalog substance whose dose ranges use different units on different routes (mg orally, µg on another route) or that has no dose range at all, with an explanation in words: its dose per unit would mean a different amount on another route, or nothing the logging screen can offer.
+- The substance picker lists the user's custom substances whose name contains the search, then the dataset catalog through ADR 0025's search. A unit stored before this rule, or imported, whose substance has no single base unit is listed with its dose and "no single base unit" instead of a guessed one.
+- A unit whose custom substance is missing (an import, a failed read) is listed under "Unknown custom substance" without the archive action, and says in words that it cannot be changed until its substance is back: the data layer refuses to write a unit whose custom substance is not stored, so offering the action would only fail.
 
 ### Export, import, wipe and licenses
 
