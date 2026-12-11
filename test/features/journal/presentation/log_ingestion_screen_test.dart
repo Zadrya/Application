@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
@@ -8,12 +9,13 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
-import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
-import 'package:zadrya/features/journal/data/ingestion_repository.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/settings/application/settings_providers.dart';
 
 import '../../../pump_app.dart';
 import '../../onboarding/fake_initialization_ports.dart';
@@ -21,8 +23,16 @@ import '../data/journal_test_support.dart';
 import 'log_test_support.dart';
 
 /// Opens the logging form from the Journal tab's "+" button.
-Future<void> openForm(WidgetTester tester, AppDatabase db) async {
-  await pumpApp(tester, dataset: logDataset, overrides: logOverrides(db));
+Future<void> openForm(
+  WidgetTester tester,
+  AppDatabase db, {
+  List<Override> overrides = const [],
+}) async {
+  await pumpApp(
+    tester,
+    dataset: logDataset,
+    overrides: [...overrides, ...logOverrides(db)],
+  );
   await tester.tap(find.byTooltip('Log ingestion'));
   await tester.pumpAndSettle();
 }
@@ -63,6 +73,7 @@ Future<void> seed(
   AppDatabase db,
   String substance, {
   Duration ago = const Duration(hours: 1),
+  String? consumer,
 }) => tester.runAsync(
   () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
     IngestionDraft(
@@ -72,6 +83,7 @@ Future<void> seed(
       dose: 10,
       startAt: logNow.subtract(ago),
       zoneId: 'Europe/Madrid',
+      consumerName: consumer,
     ),
   ),
 );
@@ -354,6 +366,20 @@ void main() {
       expect(await stored(tester, db), hasLength(2));
     });
 
+    logTest("a companion's combinations are checked whatever the case of "
+        'the name', (tester) async {
+      await seed(tester, db, 'Phenelzine', consumer: 'Alex');
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '100');
+      await scrollTo(tester, field('Taken by'));
+      await tester.enterText(field('Taken by'), 'alex ');
+      await tapSave(tester);
+
+      expect(find.byType(InteractionWarningScreen), findsOneWidget);
+      expect(find.text('Dangerous'), findsOneWidget);
+    });
+
     logTest('an empty window shows no warning', (tester) async {
       await seed(tester, db, 'Phenelzine', ago: const Duration(days: 3));
       await openForm(tester, db);
@@ -363,6 +389,115 @@ void main() {
 
       expect(find.byType(InteractionWarningScreen), findsNothing);
       expect(await stored(tester, db), hasLength(2));
+    });
+  });
+
+  group('fails closed', () {
+    Future<void> fillMdma(WidgetTester tester) async {
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '100');
+      await tester.pumpAndSettle();
+    }
+
+    FilledButton saveButton(WidgetTester tester) =>
+        tester.widget(find.widgetWithText(FilledButton, 'Save'));
+
+    logTest('a journal that cannot be read allows no save', (tester) async {
+      await openForm(
+        tester,
+        db,
+        overrides: [
+          allIngestionsProvider.overrideWith(
+            (ref) => Stream.error(const FormatException('damaged')),
+          ),
+        ],
+      );
+      await fillMdma(tester);
+
+      final notice = find.text(
+        'Your journal could not be read, so interactions cannot be checked. '
+        'Nothing can be saved until it can be read.',
+      );
+      await scrollTo(tester, notice);
+      expect(notice, findsOneWidget);
+      await scrollTo(tester, find.widgetWithText(FilledButton, 'Save'));
+      expect(saveButton(tester).onPressed, isNull);
+    });
+
+    logTest("companions' names that cannot be read allow no save", (
+      tester,
+    ) async {
+      await openForm(
+        tester,
+        db,
+        overrides: [
+          companionNamesProvider.overrideWith(
+            (ref) => Stream.error(const FormatException('damaged')),
+          ),
+        ],
+      );
+      await fillMdma(tester);
+
+      await scrollTo(tester, find.widgetWithText(FilledButton, 'Save'));
+      expect(find.textContaining('Your journal could not be read'), findsOne);
+      expect(saveButton(tester).onPressed, isNull);
+    });
+
+    logTest('rows that could not be read are named as not checked', (
+      tester,
+    ) async {
+      await openForm(
+        tester,
+        db,
+        overrides: [
+          allIngestionsProvider.overrideWith(
+            (ref) => Stream.value(
+              JournalRead<Ingestion>(const [], const [
+                SkippedRow(
+                  JournalTable.ingestion,
+                  'not-a-uuid',
+                  SkipReason.invalidIdentifier,
+                ),
+                ZoneReadAsUtc('019ad2a0-0000-7000-8000-000000000001'),
+              ]),
+            ),
+          ),
+        ],
+      );
+      await fillMdma(tester);
+
+      final notice = find.text(
+        '1 journal entry could not be read, so it is not checked for '
+        'interactions.',
+      );
+      await scrollTo(tester, notice);
+      expect(notice, findsOneWidget);
+      await scrollTo(tester, find.widgetWithText(FilledButton, 'Save'));
+      expect(saveButton(tester).onPressed, isNotNull);
+    });
+
+    logTest('a grouping window that cannot be read hides the preview', (
+      tester,
+    ) async {
+      await openForm(
+        tester,
+        db,
+        overrides: [
+          groupingWindowSettingProvider.overrideWith(
+            (ref) => Stream.error(const FormatException('damaged')),
+          ),
+        ],
+      );
+      await fillMdma(tester);
+
+      final notice = find.text(
+        'The grouping setting could not be read, so the experience this '
+        'joins cannot be shown.',
+      );
+      await scrollTo(tester, notice);
+      expect(notice, findsOneWidget);
+      expect(find.text('Starts a new experience'), findsNothing);
+      expect(find.textContaining('Joins'), findsNothing);
     });
   });
 

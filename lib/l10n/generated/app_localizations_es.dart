@@ -246,6 +246,30 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo leer tu zona horaria, así que esta hora se guarda en UTC.';
 
   @override
+  String get logJournalUnavailable =>
+      'No se pudo leer tu diario, así que no se pueden comprobar las interacciones. No se puede guardar nada hasta que se pueda leer.';
+
+  @override
+  String logJournalSkippedRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'No se pudieron leer $count entradas del diario, así que no se comprueban en las interacciones.',
+      one: 'No se pudo leer 1 entrada del diario, así que no se comprueba en las interacciones.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get logGroupingUnavailable =>
+      'No se pudo leer el ajuste de agrupación, así que no se puede mostrar a qué experiencia se une.';
+
+  @override
+  String get logGroupingDefault =>
+      'No se pudo leer la ventana de agrupación guardada, así que se usa la de 12 horas por defecto.';
+
+  @override
   String get logExperienceTitle => 'Experiencia';
 
   @override
@@ -358,7 +382,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get logStillActive => 'Sus efectos pueden seguir activos.';
 
   @override
-  String get logWithinWindow => 'Tomada en las últimas 24 horas.';
+  String get logWithinWindow => 'Tomada en un margen de 24 horas.';
 
   @override
   String get logConfirmDangerous =>

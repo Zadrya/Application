@@ -47,12 +47,13 @@ The form shows the route's dataset ranges (each boundary, or "no data") and the 
 
 ### Experience
 
-The form shows where the ingestion goes before saving: `assignExperience` over the stored ingestions with the user's grouping window (`journal.groupingWindowMinutes`). The user can keep it automatic, force a new experience, or choose one of the recent experiences. The repository decides again at save time with the same rule, so the preview and the result agree unless the journal changed in between.
+The form shows where the ingestion goes before saving: `assignExperience` over the stored ingestions with the user's grouping window (`journal.groupingWindowMinutes`). The user can keep it automatic, force a new experience, or choose one of the recent experiences. The repository decides again at save time with the same rule, so the preview and the result agree unless the journal changed in between. The preview never guesses the window: it is hidden until the setting is read, and when the setting cannot be read the form says so instead of showing a preview with the 12 h default. A stored window that is invalid is read as the default by the repository too, so the preview stays and the form says the default is used.
 
 ### Interaction warning
 
 - **When.** On "Save", before anything is written, so that the time, the consumer and the custom names are known (the window depends on the time, ADR 0019). The spec's order (warnings right after the substance) is kept in spirit: nothing is saved before the user has seen them.
 - **What.** `LoggingCheck.run` over every stored ingestion, at the start time, for the same consumer, with the 24 h default window. When it has at least one entry, a warning screen lists each other substance with its level as a word and an icon, the reasons (naming the group behind a group match), whether it is still active or only within 24 h, and the substances without interaction data. `noneKnown` reads "No known interaction. The data has gaps: this does not mean the combination is safe"; `noData` reads "Unknown: no interaction data". When the window is empty nothing is shown, since there is no combination.
+- **Fail closed.** The check needs the whole journal and the companions' names (a consumer typed "alex " is the stored "Alex", `normalizeConsumerName`, and only then are Alex's ingestions checked). "Save" stays disabled until both are read; when either cannot be read the form says so and nothing can be saved. Rows skipped while reading (`SkippedRow`) cannot be checked: the form says how many, in words, before saving.
 - **Dangerous.** The "Log anyway" button stays disabled until the user ticks "I understand this combination is dangerous" (ADR 0019, `requiresConfirmation`). Other levels need only "Continue". "Back" returns to the form without saving.
 
 ### Saving and undo

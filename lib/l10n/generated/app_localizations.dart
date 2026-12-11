@@ -484,6 +484,30 @@ abstract class AppLocalizations {
   /// **'Your time zone could not be read, so this time is stored in UTC.'**
   String get logZoneFallback;
 
+  /// Error on the logging form when the journal or the companions' names cannot be read: saving is disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal could not be read, so interactions cannot be checked. Nothing can be saved until it can be read.'**
+  String get logJournalUnavailable;
+
+  /// Notice on the logging form when stored ingestions were skipped while reading: the interaction check cannot include them.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 journal entry could not be read, so it is not checked for interactions.} other{{count} journal entries could not be read, so they are not checked for interactions.}}'**
+  String logJournalSkippedRows(int count);
+
+  /// Notice on the logging form when the grouping window setting cannot be read: the experience preview is hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The grouping setting could not be read, so the experience this joins cannot be shown.'**
+  String get logGroupingUnavailable;
+
+  /// Notice on the logging form when the stored grouping window is invalid and the default is used.
+  ///
+  /// In en, this message translates to:
+  /// **'The stored grouping window could not be read, so the default of 12 hours is used.'**
+  String get logGroupingDefault;
+
   /// Heading of the experience part of the form.
   ///
   /// In en, this message translates to:

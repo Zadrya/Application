@@ -327,6 +327,27 @@
   "@logZoneFallback": {
     "description": "Shown when the device's time zone could not be read."
   },
+  "logJournalUnavailable": "Your journal could not be read, so interactions cannot be checked. Nothing can be saved until it can be read.",
+  "@logJournalUnavailable": {
+    "description": "Error on the logging form when the journal or the companions' names cannot be read: saving is disabled."
+  },
+  "logJournalSkippedRows": "{count, plural, =1{1 journal entry could not be read, so it is not checked for interactions.} other{{count} journal entries could not be read, so they are not checked for interactions.}}",
+  "@logJournalSkippedRows": {
+    "description": "Notice on the logging form when stored ingestions were skipped while reading: the interaction check cannot include them.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logGroupingUnavailable": "The grouping setting could not be read, so the experience this joins cannot be shown.",
+  "@logGroupingUnavailable": {
+    "description": "Notice on the logging form when the grouping window setting cannot be read: the experience preview is hidden."
+  },
+  "logGroupingDefault": "The stored grouping window could not be read, so the default of 12 hours is used.",
+  "@logGroupingDefault": {
+    "description": "Notice on the logging form when the stored grouping window is invalid and the default is used."
+  },
   "logExperienceTitle": "Experience",
   "@logExperienceTitle": {
     "description": "Heading of the experience part of the form."
