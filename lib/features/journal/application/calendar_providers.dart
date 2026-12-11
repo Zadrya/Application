@@ -27,6 +27,9 @@ final class CalendarSource {
     required List<ReadProblem> problems,
     required this.durationsUnavailable,
   }) : ingestions = List.unmodifiable(ingestions),
+       zoneUnreadable = Set.unmodifiable({
+         for (final p in problems.whereType<ZoneReadAsUtc>()) p.rowId,
+       }),
        _activeUntil = Map.unmodifiable(activeUntil),
        problems = List.unmodifiable(problems),
        substances = List.unmodifiable(
@@ -43,6 +46,11 @@ final class CalendarSource {
 
   /// The rows the journal skipped or changed while reading them.
   final List<ReadProblem> problems;
+
+  /// The ingestions whose stored zone could not be read: the data layer
+  /// read it as `UTC`, so their days are flagged and their times are not
+  /// shown as UTC facts.
+  final Set<String> zoneUnreadable;
 
   /// Whether the dataset could not be read, so every ingestion is active
   /// only until its end or start.
@@ -104,6 +112,7 @@ Future<CalendarMonth> calendarMonthGrid(
     ingestions: source.ingestions,
     activeUntil: source.activeUntil,
     filter: filter,
+    zoneUnreadable: source.zoneUnreadable,
   );
 }
 

@@ -185,6 +185,28 @@ void main() {
   // 12:00 UTC every one of them is on December 11, so a local fallback
   // gives that date on any host, while Kiritimati (UTC+14) is already on
   // the 12th and Pago Pago (UTC-11) at 10:00 UTC still on the 10th.
+  test('an ingestion whose zone could not be read flags its day', () async {
+    await insertRawExperience(db, uuid('e1'));
+    await insertRawIngestion(
+      db,
+      id: uuid('i1'),
+      experienceId: uuid('e1'),
+      startAt: ms('2026-12-03T12:00:00Z'),
+      tz: 'not a zone',
+    );
+    final container = containerWith([
+      activeDatasetProvider.overrideWith((ref) async => screenDataset),
+    ]);
+    final source = await first(container, calendarSourceProvider.future);
+    expect(source.zoneUnreadable, {uuid('i1')});
+    final month = await first(container, december().future);
+    final day = month.days.firstWhere(
+      (d) => d.date == DateTime.utc(2026, 12, 3),
+    );
+    expect(day.hasUnresolvedZone, isTrue);
+    expect(month.unresolvedZones, isEmpty);
+  });
+
   group('today', () {
     Future<DateTime> today(String instant, DeviceZone zone) async {
       final container = containerWith(
