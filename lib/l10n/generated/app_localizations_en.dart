@@ -432,6 +432,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get textShowAll => 'Show all';
+
+  @override
+  String get textShowLess => 'Show less';
+
+  @override
   String get interactionOtherTarget => 'Not a substance of the catalog';
 
   @override

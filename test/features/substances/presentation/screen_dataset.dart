@@ -10,7 +10,12 @@ import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 /// an approximate curve and no interaction data (Ayahuasca), a substance
 /// without routes (Ketamine), and a dangerous group, a dangerous name and an
 /// uncertain name.
-final SubstanceDataset screenDataset = SubstanceDataset(
+final SubstanceDataset screenDataset = screenDatasetWith();
+
+/// [screenDataset], with [maoiMembers] as the members of the MAOIs group.
+SubstanceDataset screenDatasetWith({
+  List<String> maoiMembers = const ['Ayahuasca'],
+}) => SubstanceDataset(
   schemaVersion: SemanticVersion.parse('1.0.0'),
   datasetVersion: SemanticVersion.parse('1.2.0'),
   attribution: const [
@@ -21,8 +26,8 @@ final SubstanceDataset screenDataset = SubstanceDataset(
     ),
   ],
   categories: const [],
-  interactionGroups: const [
-    SubstanceGroup(id: 'maois', name: 'MAOIs', members: ['Ayahuasca']),
+  interactionGroups: [
+    SubstanceGroup(id: 'maois', name: 'MAOIs', members: maoiMembers),
   ],
   crossToleranceGroups: const [
     SubstanceGroup(

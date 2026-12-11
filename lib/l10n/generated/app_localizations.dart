@@ -598,6 +598,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No member in the catalog} =1{1 substance: {members}} other{{count} substances: {members}}}'**
   String interactionGroupMembers(int count, String members);
 
+  /// Button under a text cut to a few lines, such as the members of an interaction group: shows all of it.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get textShowAll;
+
+  /// Button under a text shown in full: cuts it to a few lines again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get textShowLess;
+
   /// Subtitle of an interaction with something outside the catalog, such as a medication.
   ///
   /// In en, this message translates to:

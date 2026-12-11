@@ -457,6 +457,14 @@
       }
     }
   },
+  "textShowAll": "Show all",
+  "@textShowAll": {
+    "description": "Button under a text cut to a few lines, such as the members of an interaction group: shows all of it."
+  },
+  "textShowLess": "Show less",
+  "@textShowLess": {
+    "description": "Button under a text shown in full: cuts it to a few lines again."
+  },
   "interactionOtherTarget": "Not a substance of the catalog",
   "@interactionOtherTarget": {
     "description": "Subtitle of an interaction with something outside the catalog, such as a medication."

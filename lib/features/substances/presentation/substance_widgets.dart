@@ -200,3 +200,62 @@ class LevelBadge extends StatelessWidget {
     );
   }
 }
+
+/// [text] cut to [maxLines], with a button to show all of it, and to cut it
+/// again, when it does not fit (a long list of group members, for
+/// example). The button appears only when the text is cut.
+class ExpandableText extends StatefulWidget {
+  /// Creates the text.
+  const new(this.text, {this.maxLines = 4, this.style, super.key});
+
+  /// The text.
+  final String text;
+
+  /// The lines shown while it is cut.
+  final int maxLines;
+
+  /// The style; the ambient text style when null.
+  final TextStyle? style;
+
+  @override
+  State<ExpandableText> createState() => _ExpandableTextState();
+}
+
+class _ExpandableTextState extends State<ExpandableText> {
+  var _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final style = DefaultTextStyle.of(context).style.merge(widget.style);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: widget.text, style: style),
+          maxLines: widget.maxLines,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final cut = painter.didExceedMaxLines;
+        painter.dispose();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.text,
+              style: widget.style,
+              maxLines: _expanded ? null : widget.maxLines,
+              overflow: _expanded ? null : TextOverflow.ellipsis,
+            ),
+            if (cut)
+              TextButton(
+                onPressed: () => setState(() => _expanded = !_expanded),
+                child: Text(_expanded ? l10n.textShowLess : l10n.textShowAll),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
