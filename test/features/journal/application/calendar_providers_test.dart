@@ -271,11 +271,26 @@ void main() {
       container,
       calendarExperiencesProvider.future,
     );
-    expect(experiences.keys, [uuid('e1')]);
+    expect(experiences.byId.keys, [uuid('e1')]);
+    expect(experiences.isComplete, isTrue);
     final custom = await container
         .read(customSubstanceRepositoryProvider)
         .createSubstance(name: 'House blend', units: 'mg');
     final names = await first(container, calendarCustomNamesProvider.future);
-    expect(names, {custom.id: 'House blend'});
+    expect(names.byId, {custom.id: 'House blend'});
+    expect(names.isComplete, isTrue);
+  });
+
+  test('experiences that cannot be read make the lookup incomplete', () async {
+    await seed();
+    // An instant out of range: the mapper skips the row (ADR 0026).
+    await insertRawExperience(db, uuid('e2'), createdAt: 9000000000000000000);
+    final container = containerWith([]);
+    final experiences = await first(
+      container,
+      calendarExperiencesProvider.future,
+    );
+    expect(experiences.isComplete, isFalse);
+    expect(experiences.byId.keys, [uuid('e1')]);
   });
 }

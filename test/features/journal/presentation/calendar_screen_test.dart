@@ -10,6 +10,10 @@ import 'package:zadrya/features/journal/presentation/calendar_sheets.dart';
 
 import 'calendar_test_support.dart';
 
+/// Matches the cell of [day] (1 to 31) of the shown month.
+bool Function(Widget) isDay(int day) =>
+    (w) => w is CalendarDayCell && w.day.isInMonth && w.day.date.day == day;
+
 /// The semantics label of the cell of [day] (1 to 31) of the shown month.
 String cellLabel(WidgetTester tester, int day) {
   final cell = find.byWidgetPredicate(
@@ -191,6 +195,84 @@ void main() {
       expect(find.text('Untitled experience'), findsOneWidget);
       expect(find.text('about 30 mg'), findsOneWidget);
       expect(find.text('9:00 AM (Europe/Madrid)'), findsOneWidget);
+    });
+
+    testWidgets('a zone the journal could not read is never shown as UTC '
+        'fact', (tester) async {
+      final handle = tester.ensureSemantics();
+      final db = calendarDatabase();
+      final e = await addExperience(db, 1);
+      await addIngestion(
+        db,
+        e,
+        'Kava',
+        '2026-12-03T12:00:00Z',
+        zone: 'not a zone',
+      );
+      await pumpCalendar(tester, db);
+      expect(
+        find.text(
+          '1 entry has an unreadable time zone and is placed by its UTC '
+          'date.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        cellLabel(tester, 3),
+        contains('Logged in a time zone this device does not know'),
+      );
+      await tester.tap(find.byWidgetPredicate(isDay(3)));
+      await tester.pumpAndSettle();
+      expect(find.text('12:00 PM UTC (time zone unknown)'), findsOneWidget);
+      expect(find.textContaining('(UTC)'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('an experience whose row cannot be read has no made-up '
+        'title, and says so', (tester) async {
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await db.customStatement(
+        // An instant out of range: the mapper skips the row (ADR 0026).
+        'UPDATE experience SET created_at = 9000000000000000000 '
+        "WHERE id = '${testId('e', 2)}'",
+      );
+      await pumpCalendar(tester, db);
+      await tester.tap(find.byWidgetPredicate(isDay(5)));
+      await tester.pumpAndSettle();
+      expect(find.text('Experience (title unavailable)'), findsOneWidget);
+      expect(
+        find.text(
+          'Some experiences could not be read, so their titles may be '
+          'missing.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('custom substances whose names cannot be read are told '
+        'apart', (tester) async {
+      final db = calendarDatabase();
+      final e = await addExperience(db, 1);
+      await addIngestion(db, e, testId('c', 1), '2026-12-03T12:00:00Z');
+      await addIngestion(db, e, testId('c', 2), '2026-12-03T13:00:00Z');
+      await pumpCalendar(tester, db);
+      await tester.tap(find.byTooltip('Filter'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(
+          FilterChip,
+          'Custom substance …0001 (name unavailable)',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(
+          FilterChip,
+          'Custom substance …0002 (name unavailable)',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a day in an unknown zone says it may be off', (tester) async {

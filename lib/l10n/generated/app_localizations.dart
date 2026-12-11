@@ -1053,6 +1053,30 @@ abstract class AppLocalizations {
   /// **'Your journal could not be read, so this month is not shown. It may not be empty.'**
   String get calendarReadError;
 
+  /// Day sheet when the journal cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal could not be read, so this day is not shown. It may not be empty.'**
+  String get calendarReadErrorDay;
+
+  /// Shown instead of the month when the time zone database is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'The time zone data could not be loaded, so the calendar cannot place your doses on days. Restart the app to try again.'**
+  String get calendarTimeZonesMissing;
+
+  /// Day sheet notice when experiences cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Some experiences could not be read, so their titles may be missing.'**
+  String get calendarTitlesUnavailable;
+
+  /// Name of an experience whose title cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience (title unavailable)'**
+  String get calendarTitleUnavailable;
+
   /// Button that reads the journal again after a failure.
   ///
   /// In en, this message translates to:
@@ -1086,7 +1110,7 @@ abstract class AppLocalizations {
   /// Notice above the month when the custom substances cannot be read.
   ///
   /// In en, this message translates to:
-  /// **'The names of your custom substances could not be read.'**
+  /// **'Some names of your custom substances could not be read.'**
   String get calendarNamesUnavailable;
 
   /// Notice above the month while a filter is on.
@@ -1263,11 +1287,11 @@ abstract class AppLocalizations {
   /// **'{time} UTC (time zone unknown)'**
   String calendarTimeZoneUnknown(String time);
 
-  /// Name of a custom substance whose name cannot be read.
+  /// Name of a custom substance whose name cannot be read, with the last characters of its identifier so that two can be told apart.
   ///
   /// In en, this message translates to:
-  /// **'Custom substance (name unavailable)'**
-  String get calendarUnknownCustomSubstance;
+  /// **'Custom substance …{suffix} (name unavailable)'**
+  String calendarUnknownCustomSubstance(String suffix);
 
   /// Title of the calendar filter sheet.
   ///
