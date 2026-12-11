@@ -89,6 +89,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | stack_trace | 1.12.2 | BSD-3-Clause | 2014, the Dart project authors |
 | stream_transform | 2.1.2 | BSD-3-Clause | 2017, the Dart project authors |
 | test_api | 0.7.14 | BSD-3-Clause | 2018, the Dart project authors |
+| timezone | 0.11.2 | BSD-2-Clause | 2014, timezone project authors |
 | vector_math | 2.4.3 | BSD-3-Clause | 2013 The Flutter Authors |
 | vm_service | 15.4.0 | BSD-3-Clause | 2015, the Dart project authors |
 | web | 1.1.2 | BSD-3-Clause | 2023, the Dart project authors |
