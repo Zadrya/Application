@@ -13,6 +13,8 @@ import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
+import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/journal/presentation/substance_picker.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
@@ -108,6 +110,34 @@ void main() {
 
       expect(find.byType(WelcomeScreen), findsNothing);
       expect(await keyStore.read(), key, reason: 'the key is never replaced');
+    });
+
+    // UC-02 on the device: the bundled dataset, the encrypted database and
+    // the real time zone channel.
+    testWidgets('logs an ingestion from the Journal tab', (tester) async {
+      await launchApp(tester);
+      await pumpUntilFound(tester, find.byType(JournalScreen));
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(JournalScreen)),
+      );
+
+      await tapVisible(tester, find.byTooltip(l10n.logIngestionTitle));
+      await pumpUntilFound(tester, find.byType(LogIngestionScreen));
+      await tapVisible(tester, find.text(l10n.logSubstanceChoose));
+      await pumpUntilFound(tester, find.byType(SubstancePickerScreen));
+      await tester.enterText(find.byType(TextField), 'Caffeine');
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.widgetWithText(ListTile, 'Caffeine').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, l10n.logDoseLabel),
+        '100',
+      );
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.widgetWithText(FilledButton, l10n.logSave));
+      await pumpUntilFound(tester, find.text(l10n.logSaved));
+
+      expect(find.byType(LogIngestionScreen), findsNothing);
     });
   });
 
