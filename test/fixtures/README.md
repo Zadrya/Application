@@ -7,7 +7,8 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
 - `journal/`:
   - `value_types.json`: the `Ingestion`, `Experience`, `ShulginRating`, `TimedNote`, `CustomSubstance` and `CustomUnit` value types;
   - `experience_grouping.json`: automatic assignment to an experience, reassignment after an edit, sort time and dose totals per experience (ADR 0018);
-  - `calendar.json`: the month grid, time zones, midnight crossings and DST changes (ADR 0021).
+  - `calendar.json`: the month grid, time zones, midnight crossings and DST changes (ADR 0021);
+  - `logging_rules.json`: a future time only as planned, and the normalization of a companion's name (ADR 0024).
 - `substances/`:
   - `dose_classification.json` and `mass_units.json`: dose classes and mass unit conversion (ADR 0016);
   - `intensity_curve.json`: the curve model, its readings, the redose time and the end of effects (ADR 0017);
