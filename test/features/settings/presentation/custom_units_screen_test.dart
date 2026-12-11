@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
+import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
+import 'package:zadrya/features/settings/presentation/new_custom_unit_screen.dart';
+
+import '../../journal/data/journal_test_support.dart';
+import '../settings_test_support.dart';
+
+final now = DateTime.utc(2026, 12, 1, 12);
+
+CustomSubstanceRepository repository(AppDatabase db) =>
+    CustomSubstanceRepository(db, clock: FixedClock(now));
+
+Future<void> openUnits(
+  WidgetTester tester,
+  AppDatabase db, {
+  Locale locale = const Locale('en', 'US'),
+}) async {
+  await pumpAppWithDatabase(tester, db: db, locale: locale);
+  GoRouter.of(tester.element(find.byType(NavigationBar)))
+      .go('/settings/custom-units');
+  await tester.pumpAndSettle();
+}
+
+Future<List<CustomUnitRow>> storedUnits(WidgetTester tester, AppDatabase db) =>
+    tester
+        .runAsync(() => db.select(db.customUnits).get())
+        .then((rows) => rows!);
+
+Future<void> openForm(WidgetTester tester) async {
+  await tester.tap(find.byType(FloatingActionButton));
+  await tester.pumpAndSettle();
+  expect(find.byType(NewCustomUnitScreen), findsOneWidget);
+}
+
+Future<void> pickSubstance(WidgetTester tester, String query) async {
+  await tester.tap(find.widgetWithText(ListTile, 'Substance'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), query);
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.descendant(
+      of: find.byType(SubstancePickerScreen),
+      matching: find.widgetWithText(ListTile, query),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Finder field(String label) => find.widgetWithText(TextField, label);
+
+Future<void> save(WidgetTester tester) async {
+  final button = find.widgetWithText(FilledButton, 'Save unit');
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() => db = openTestDatabase());
+  tearDown(() => db.close());
+
+  appTest('says when there is no unit, and that units are not edited', (
+    tester,
+  ) async {
+    await openUnits(tester, db);
+    expect(find.textContaining('No custom units yet'), findsOneWidget);
+    expect(find.textContaining('Units cannot be edited'), findsOneWidget);
+  });
+
+  appTest('adds a unit of a dataset substance, in its units', (tester) async {
+    await openUnits(tester, db);
+    await openForm(tester);
+    await pickSubstance(tester, 'MDMA');
+    expect(find.text('In mg. Leave it empty if unknown.'), findsOneWidget);
+    await tester.enterText(field('Name'), '  blue   pill ');
+    await tester.enterText(field('Unit'), 'pill');
+    await tester.enterText(field('Dose of one unit'), '80.5');
+    await tester.tap(find.text('The dose is an estimate'));
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    final rows = await storedUnits(tester, db);
+    expect(rows, hasLength(1));
+    expect(rows.single.substanceRef, 'MDMA');
+    expect(rows.single.name, 'blue pill');
+    expect(rows.single.dosePerUnit, 80.5);
+    expect(rows.single.isEstimate, isTrue);
+    expect(find.byType(CustomUnitsScreen), findsOneWidget);
+    expect(find.text('1 pill = 80.5 mg'), findsOneWidget);
+    expect(find.text('The dose is an estimate.'), findsOneWidget);
+  });
+
+  appTest('an empty dose is unknown, never zero', (tester) async {
+    await openUnits(tester, db);
+    await openForm(tester);
+    await pickSubstance(tester, 'MDMA');
+    await tester.enterText(field('Name'), 'tab');
+    await tester.enterText(field('Unit'), 'tab');
+    await save(tester);
+
+    expect((await storedUnits(tester, db)).single.dosePerUnit, isNull);
+    expect(find.text('1 tab: dose unknown'), findsOneWidget);
+  });
+
+  appTest('refuses a blank name, a zero dose and no substance', (tester) async {
+    await openUnits(tester, db);
+    await openForm(tester);
+    await tester.enterText(field('Dose of one unit'), '0');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('A dose of zero'), findsOneWidget);
+    await save(tester);
+
+    expect(find.text('Choose a substance.'), findsOneWidget);
+    expect(find.text('Required.'), findsNWidgets(2));
+    expect(await storedUnits(tester, db), isEmpty);
+  });
+
+  appTest('reads a decimal comma in Spanish and refuses a point', (
+    tester,
+  ) async {
+    await openUnits(tester, db, locale: const Locale('es', 'ES'));
+    await openForm(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Sustancia'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'MDMA');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'MDMA').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Nombre'), 'gota');
+    await tester.enterText(field('Unidad'), 'gota');
+    await tester.enterText(field('Dosis de una unidad'), '1.500');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('como 2,5'), findsOneWidget);
+
+    await tester.enterText(field('Dosis de una unidad'), '0,5');
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FilledButton, 'Guardar unidad');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect((await storedUnits(tester, db)).single.dosePerUnit, 0.5);
+    expect(find.text('1 gota = 0,5 mg'), findsOneWidget);
+  });
+
+  appTest('picks a custom substance and shows its units', (tester) async {
+    await tester.runAsync(
+      () => repository(db).createSubstance(name: 'Mystery', units: 'drops'),
+    );
+    await openUnits(tester, db);
+    await openForm(tester);
+    await pickSubstance(tester, 'Mystery');
+    expect(find.text('In drops. Leave it empty if unknown.'), findsOneWidget);
+    await tester.enterText(field('Name'), 'dropper');
+    await tester.enterText(field('Unit'), 'dropper');
+    await tester.enterText(field('Dose of one unit'), '20');
+    await save(tester);
+
+    expect(find.text('Mystery'), findsOneWidget);
+    expect(find.text('1 dropper = 20 drops'), findsOneWidget);
+  });
+
+  appTest('archives a unit in use and restores it', (tester) async {
+    final unit = (await tester.runAsync(
+      () => repository(db).createUnit(
+        substanceRef: 'MDMA',
+        name: 'blue pill',
+        unit: 'pill',
+        dosePerUnit: 100,
+      ),
+    ))!;
+    await tester.runAsync(() async {
+      await insertRawExperience(db, '019ad2a0-0000-7000-8000-0000000000e1');
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-000000000001',
+        experienceId: '019ad2a0-0000-7000-8000-0000000000e1',
+        substanceRef: 'MDMA',
+      );
+      await db.customStatement(
+        "UPDATE ingestion SET custom_unit_id = '${unit.id}'",
+      );
+    });
+    await openUnits(tester, db);
+    expect(find.text('1 pill = 100 mg'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Archive blue pill'));
+    await tester.pumpAndSettle();
+    expect(find.text('blue pill archived.'), findsOneWidget);
+    expect(find.text('Archived'), findsOneWidget);
+    expect(
+      find.text('Archived: not offered for new ingestions.'),
+      findsOneWidget,
+    );
+    final stored = (await storedUnits(tester, db)).single;
+    expect(stored.archived, isTrue);
+    expect(stored.dosePerUnit, 100);
+
+    await tester.tap(find.byTooltip('Restore blue pill'));
+    await tester.pumpAndSettle();
+    expect((await storedUnits(tester, db)).single.archived, isFalse);
+    expect(find.text('Archived'), findsNothing);
+  });
+
+  appTest('reports units it could not read, and unknown substances', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await db
+          .into(db.customUnits)
+          .insert(
+            CustomUnitsCompanion.insert(
+              // Uppercase: not canonical, so the read skips it (ADR 0026).
+              id: '019AD2A0-0000-7000-8000-0000000000EE',
+              substanceRef: 'MDMA',
+              name: 'x',
+              unit: 'x',
+              createdAt: 0,
+            ),
+          );
+      // A unit whose custom substance is gone, as an import could leave it.
+      await db
+          .into(db.customUnits)
+          .insert(
+            CustomUnitsCompanion.insert(
+              id: '019ad2a0-0000-7000-8000-0000000000a1',
+              substanceRef: '019ad2a0-0000-7000-8000-0000000000bb',
+              name: 'orphan',
+              unit: 'cap',
+              createdAt: 0,
+            ),
+          );
+    });
+    await openUnits(tester, db);
+    expect(
+      find.text('1 unit could not be read and is not shown.'),
+      findsOneWidget,
+    );
+    expect(find.text('Unknown custom substance'), findsOneWidget);
+    expect(find.text('orphan'), findsOneWidget);
+  });
+
+  appTest('a failed archive is reported and changes nothing', (tester) async {
+    await tester.runAsync(
+      () => repository(db)
+          .createUnit(substanceRef: 'MDMA', name: 'blue pill', unit: 'pill'),
+    );
+    await openUnits(tester, db);
+    await tester.runAsync(
+      () => db.customStatement(
+        'CREATE TRIGGER refuse BEFORE UPDATE ON custom_unit '
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      ),
+    );
+    await tester.tap(find.byTooltip('Archive blue pill'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('The unit could not be changed. Nothing was saved.'),
+      findsOneWidget,
+    );
+    expect((await storedUnits(tester, db)).single.archived, isFalse);
+  });
+}

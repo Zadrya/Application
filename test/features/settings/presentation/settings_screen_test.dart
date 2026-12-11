@@ -7,6 +7,7 @@ import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/theme/night_palette.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
+import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 
 import '../../journal/data/journal_test_support.dart';
@@ -236,6 +237,15 @@ void main() {
     await tester.tap(tile('Licenses'));
     await tester.pumpAndSettle();
     expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  appTest('opens the custom units', (tester) async {
+    await openSettings(tester, db);
+
+    await scrollTo(tester, tile('Custom units'));
+    await tester.tap(tile('Custom units'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CustomUnitsScreen), findsOneWidget);
   });
 
   test('the theme and language keys are the ones the app reads', () {
