@@ -36,7 +36,7 @@ List<Ingestion> ingestionsOf(Map<String, Object?> entry) => [
         substanceRef: json['substance'] as String? ?? 'A',
         route: IngestionRoute.parse(json['route'] as String? ?? 'oral'),
         dose: (json['dose'] as num?)?.toDouble(),
-        units: 'mg',
+        units: json['units'] as String? ?? 'mg',
         startAt: at(json['at']! as num),
         endAt: json['end'] == null ? null : at(json['end']! as num),
         zoneId: 'Europe/Madrid',
@@ -49,10 +49,9 @@ List<TimelineSeries> seriesOf(Map<String, Object?> entry) {
   final names = (entry['roas'] as Map<String, Object?>?) ?? const {};
   return buildTimelineSeries(ingestionsOf(entry), (substance, route) {
     final name = names.containsKey(substance) ? names[substance] : 'base';
-    if (name == null || route != const DatasetRoute(AdministrationRoute.oral)) {
-      return null;
-    }
-    return Roa.fromJson(routes[name as String]);
+    if (name == null) return null;
+    final roa = Roa.fromJson(routes[name as String]);
+    return route == DatasetRoute(roa.route) ? roa : null;
   });
 }
 
@@ -186,6 +185,9 @@ void main() {
         'equivalentDose': value.equivalentDose,
         'units': value.units,
         'beyondDrawnCurve': value.beyondDrawnCurve,
+        'undrawnUntil': value.undrawnUntil == null
+            ? null
+            : minutesOf(value.undrawnUntil!),
       };
       for (final MapEntry(:key, value: want) in fields.entries) {
         final got = actual[key];
@@ -214,6 +216,18 @@ void main() {
         expect(reading.missing, isNull);
         expectValue(reading.actual, expected['actual'], tolerance);
         expectValue(reading.planned, expected['planned'], tolerance);
+      });
+    }
+  });
+
+  group('undrawnSpans', () {
+    for (final entry in casesOf('undrawn')) {
+      test(testName(entry), () {
+        final curve = seriesOf(entry).single.actual! as IntensityCurve;
+        expect([
+          for (final span in undrawnSpans(curve))
+            [minutesOf(span.from), minutesOf(span.to)],
+        ], entry['expect']);
       });
     }
   });
