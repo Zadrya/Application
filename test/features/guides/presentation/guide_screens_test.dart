@@ -117,12 +117,28 @@ void main() {
     await goTo(tester, '/guides/emergency');
 
     expect(
-      tester.getSemantics(find.text('Emergency signs and when to seek help')),
+      tester.getSemantics(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.text('Emergency signs and when to seek help'),
+        ),
+      ),
       isSemantics(isHeader: true),
     );
     expect(
       tester.getSemantics(find.text('What to do')),
       isSemantics(isHeader: true),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Emergency signs and when to seek help'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.textContaining('Links open in your browser')).dy,
+      lessThan(tester.getTopLeft(find.text('Sources and licenses')).dy),
     );
     expect(find.text('1.'), findsNWidgets(2));
     expect(find.text('8.'), findsOneWidget);
