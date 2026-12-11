@@ -135,12 +135,23 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tapVisible(tester, find.widgetWithText(FilledButton, l10n.logSave));
-      await pumpUntilFound(tester, find.text(l10n.logSaved));
-      expect(find.byType(LogIngestionScreen), findsNothing);
 
-      // Undo deletes it through the real database and says so.
-      await tapVisible(tester, find.text(l10n.logUndo));
+      // Undo deletes it through the real database and says so. The snackbar
+      // lasts 5 s of real time, so its action is tapped as soon as it shows,
+      // without settling first (pumpAndSettle can outlast the snackbar).
+      final undo = find.widgetWithText(SnackBarAction, l10n.logUndo);
+      final end = DateTime.now().add(const Duration(seconds: 60));
+      while (undo.evaluate().isEmpty) {
+        if (DateTime.now().isAfter(end)) {
+          throw TestFailure('timed out waiting for $undo');
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(l10n.logSaved), findsOneWidget);
+      await tester.tap(undo);
+      await tester.pump();
       await pumpUntilFound(tester, find.text(l10n.logUndone));
+      expect(find.byType(LogIngestionScreen), findsNothing);
     });
   });
 
