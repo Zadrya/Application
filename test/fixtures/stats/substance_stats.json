@@ -1,0 +1,252 @@
+{
+  "$comment": "Reference cases of substanceStats (lib/features/stats/domain/substance_stats.dart; docs/adr/0022-stats.md). Each case has a 'period' (as in periods.json), an optional 'filter' ('consumer', null is me, and 'substance', null is all) and 'ingestions': 'id' (a number that becomes the last part of the UUIDv7), 'experience' (the same, default 1), 'substance', 'dose' (null when unknown), 'units' (default mg), 'estimate' and 'deviation', 'startAt' (UTC), 'zoneId' (default Europe/Madrid), 'planned', 'consumer' (null is me), 'customUnit' (a number, the custom unit's UUIDv7) and 'localDate', the civil date the injected local-date function returns for it, worked out by hand from 'startAt' and 'zoneId' (Europe/Madrid is UTC+1 in winter and UTC+2 in summer, until 2026-10-25 at 01:00 UTC). 'expect' lists the substances in order, each with 'ingestions' (how many), 'days' (distinct local dates), 'experiences' (distinct experiences), 'totals' and 'buckets': only the bars that are not empty, by 'index', each with its 'ingestions' and 'totals'; every other bar has no ingestion and no total. A total has 'units', 'customUnit' (default null), 'mass' (default false), 'amount' (the sum of the known doses, null when none is known), 'known' and 'unknown' (default 0), how many ingestions have a known and an unknown dose, and 'estimate' (default false), whether a summed dose is an estimate. Worked examples: in the last 30 days to 2026-12-02 bar 0 is 2026-11-03, so 2026-11-20 is bar 17; in the 26 Monday weeks to 2026-12-02 bar 0 is 2026-06-08 and the week of 2026-10-19 is bar 19 (133 days later).",
+  "cases": [
+    {
+      "name": "frequency counts every ingestion, a redose included",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "ingestions": [
+        { "id": 1, "experience": 1, "substance": "MDMA", "dose": 80, "startAt": "2026-11-20T21:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "experience": 1, "substance": "MDMA", "dose": 40, "startAt": "2026-11-20T23:30:00Z", "localDate": "2026-11-21" },
+        { "id": 3, "experience": 2, "substance": "MDMA", "dose": 100, "startAt": "2026-11-28T21:00:00Z", "localDate": "2026-11-28" },
+        { "id": 4, "experience": 3, "substance": "MDMA", "dose": 90, "startAt": "2026-11-02T21:00:00Z", "localDate": "2026-11-02" }
+      ],
+      "expect": [
+        {
+          "substance": "MDMA", "ingestions": 3, "days": 3, "experiences": 2,
+          "totals": [{ "units": "mg", "mass": true, "amount": 220, "known": 3 }],
+          "buckets": [
+            { "index": 17, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 80, "known": 1 }] },
+            { "index": 18, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 40, "known": 1 }] },
+            { "index": 25, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 1 }] }
+          ]
+        }
+      ],
+      "source": "docs/SPEC.md, Stats: frequency and total doses per substance; docs/adr/0022-stats.md: every ingestion counts, a redose too; the redose at 00:30 local time is on the next date; 2026-11-02 is before the period"
+    },
+    {
+      "name": "mass units add up in the smallest one used",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "ingestions": [
+        { "id": 1, "substance": "LSD", "dose": 100, "units": "µg", "startAt": "2026-11-10T20:00:00Z", "localDate": "2026-11-10" },
+        { "id": 2, "substance": "LSD", "dose": 0.15, "units": "mg", "startAt": "2026-11-11T20:00:00Z", "localDate": "2026-11-11" },
+        { "id": 3, "substance": "LSD", "dose": 50, "units": "μg", "startAt": "2026-11-12T20:00:00Z", "localDate": "2026-11-12" },
+        { "id": 4, "substance": "Ketamine", "dose": 1, "units": "g", "startAt": "2026-11-15T20:00:00Z", "localDate": "2026-11-15" },
+        { "id": 5, "substance": "Ketamine", "dose": 250, "units": "mg", "startAt": "2026-11-15T21:00:00Z", "localDate": "2026-11-15" },
+        { "id": 6, "substance": "Amphetamine", "dose": 0.1, "units": "g", "startAt": "2026-11-15T20:00:00Z", "localDate": "2026-11-15" },
+        { "id": 7, "substance": "Amphetamine", "dose": 0.2, "units": "g", "startAt": "2026-11-15T21:00:00Z", "localDate": "2026-11-15" }
+      ],
+      "expect": [
+        {
+          "substance": "LSD", "ingestions": 3, "days": 3, "experiences": 1,
+          "totals": [{ "units": "µg", "mass": true, "amount": 300, "known": 3 }],
+          "buckets": [
+            { "index": 7, "ingestions": 1, "totals": [{ "units": "µg", "mass": true, "amount": 100, "known": 1 }] },
+            { "index": 8, "ingestions": 1, "totals": [{ "units": "µg", "mass": true, "amount": 150, "known": 1 }] },
+            { "index": 9, "ingestions": 1, "totals": [{ "units": "µg", "mass": true, "amount": 50, "known": 1 }] }
+          ]
+        },
+        {
+          "substance": "Amphetamine", "ingestions": 2, "days": 1, "experiences": 1,
+          "totals": [{ "units": "g", "mass": true, "amount": 0.3, "known": 2 }],
+          "buckets": [{ "index": 12, "ingestions": 2, "totals": [{ "units": "g", "mass": true, "amount": 0.3, "known": 2 }] }]
+        },
+        {
+          "substance": "Ketamine", "ingestions": 2, "days": 1, "experiences": 1,
+          "totals": [{ "units": "mg", "mass": true, "amount": 1250, "known": 2 }],
+          "buckets": [{ "index": 12, "ingestions": 2, "totals": [{ "units": "mg", "mass": true, "amount": 1250, "known": 2 }] }]
+        }
+      ],
+      "source": "docs/adr/0016-dose-classification-and-units.md: only mass units convert, results rounded to 15 significant digits (0.1 + 0.2 g is 0.3 g, not 0.30000000000000004); docs/adr/0022-stats.md: the total is in the smallest mass unit used (0.15 mg is 150 µg, both spellings of µg are one unit, written with the micro sign), substances by frequency then name"
+    },
+    {
+      "name": "other units are kept apart and never converted",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "ingestions": [
+        { "id": 1, "substance": "GHB", "dose": 2, "units": "mL", "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "GHB", "dose": 1.5, "units": "mL", "startAt": "2026-11-20T21:00:00Z", "localDate": "2026-11-20" },
+        { "id": 3, "substance": "GHB", "dose": 1, "units": "g", "startAt": "2026-11-20T22:00:00Z", "localDate": "2026-11-20" },
+        { "id": 4, "substance": "Cannabis", "dose": 20, "units": "mg", "startAt": "2026-11-21T20:00:00Z", "localDate": "2026-11-21" },
+        { "id": 5, "substance": "Cannabis", "dose": 10, "units": "mg THC", "startAt": "2026-11-21T21:00:00Z", "localDate": "2026-11-21" }
+      ],
+      "expect": [
+        {
+          "substance": "GHB", "ingestions": 3, "days": 1, "experiences": 1,
+          "totals": [{ "units": "g", "mass": true, "amount": 1, "known": 1 }, { "units": "mL", "amount": 3.5, "known": 2 }],
+          "buckets": [{ "index": 17, "ingestions": 3, "totals": [{ "units": "g", "mass": true, "amount": 1, "known": 1 }, { "units": "mL", "amount": 3.5, "known": 2 }] }]
+        },
+        {
+          "substance": "Cannabis", "ingestions": 2, "days": 1, "experiences": 1,
+          "totals": [{ "units": "mg", "mass": true, "amount": 20, "known": 1 }, { "units": "mg THC", "amount": 10, "known": 1 }],
+          "buckets": [{ "index": 18, "ingestions": 2, "totals": [{ "units": "mg", "mass": true, "amount": 20, "known": 1 }, { "units": "mg THC", "amount": 10, "known": 1 }] }]
+        }
+      ],
+      "source": "docs/SPEC.md, UC-02 edge cases: no implicit conversion, only between mass units; docs/adr/0022-stats.md: one total per unit, the mass total first"
+    },
+    {
+      "name": "a custom unit is kept apart from the same unit written plainly",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "ingestions": [
+        { "id": 1, "substance": "Cannabis", "dose": 10, "units": "mg", "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "Cannabis", "dose": 2, "units": "pill", "customUnit": 1, "startAt": "2026-11-20T21:00:00Z", "localDate": "2026-11-20" },
+        { "id": 3, "substance": "Cannabis", "dose": 1, "units": "pill", "customUnit": 1, "startAt": "2026-11-20T22:00:00Z", "localDate": "2026-11-20" },
+        { "id": 4, "substance": "Cannabis", "dose": 5, "units": "mg", "customUnit": 2, "startAt": "2026-11-20T23:00:00Z", "localDate": "2026-11-21" }
+      ],
+      "expect": [
+        {
+          "substance": "Cannabis", "ingestions": 4, "days": 2, "experiences": 1,
+          "totals": [
+            { "units": "mg", "mass": true, "amount": 10, "known": 1 },
+            { "units": "mg", "customUnit": 2, "amount": 5, "known": 1 },
+            { "units": "pill", "customUnit": 1, "amount": 3, "known": 2 }
+          ],
+          "buckets": [
+            { "index": 17, "ingestions": 3, "totals": [{ "units": "mg", "mass": true, "amount": 10, "known": 1 }, { "units": "pill", "customUnit": 1, "amount": 3, "known": 2 }] },
+            { "index": 18, "ingestions": 1, "totals": [{ "units": "mg", "customUnit": 2, "amount": 5, "known": 1 }] }
+          ]
+        }
+      ],
+      "source": "docs/adr/0016-dose-classification-and-units.md: custom units are resolved by the application layer, never by the domain; docs/adr/0022-stats.md: a custom unit is its own total, by units then custom unit"
+    },
+    {
+      "name": "unknown doses are counted, not summed",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "ingestions": [
+        { "id": 1, "substance": "MDMA", "dose": 100, "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "MDMA", "dose": null, "units": "g", "startAt": "2026-11-20T22:00:00Z", "localDate": "2026-11-20" },
+        { "id": 3, "substance": "Alcohol", "dose": null, "units": "mL", "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" }
+      ],
+      "expect": [
+        {
+          "substance": "MDMA", "ingestions": 2, "days": 1, "experiences": 1,
+          "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 1, "unknown": 1 }],
+          "buckets": [{ "index": 17, "ingestions": 2, "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 1, "unknown": 1 }] }]
+        },
+        {
+          "substance": "Alcohol", "ingestions": 1, "days": 1, "experiences": 1,
+          "totals": [{ "units": "mL", "amount": null, "known": 0, "unknown": 1 }],
+          "buckets": [{ "index": 17, "ingestions": 1, "totals": [{ "units": "mL", "amount": null, "known": 0, "unknown": 1 }] }]
+        }
+      ],
+      "source": "docs/SPEC.md, Logging an ingestion: dose or \"unknown\"; docs/adr/0022-stats.md: an unknown dose is counted next to the total of its unit, never read as zero"
+    },
+    {
+      "name": "estimates are flagged and their deviations are not added",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "ingestions": [
+        { "id": 1, "substance": "Cocaine", "dose": 50, "estimate": true, "deviation": 10, "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "Cocaine", "dose": 30, "startAt": "2026-11-21T20:00:00Z", "localDate": "2026-11-21" }
+      ],
+      "expect": [
+        {
+          "substance": "Cocaine", "ingestions": 2, "days": 2, "experiences": 1,
+          "totals": [{ "units": "mg", "mass": true, "amount": 80, "known": 2, "estimate": true }],
+          "buckets": [
+            { "index": 17, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 50, "known": 1, "estimate": true }] },
+            { "index": 18, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 30, "known": 1 }] }
+          ]
+        }
+      ],
+      "source": "docs/SPEC.md, Logging an ingestion: \"estimate\" flag with optional deviation; docs/adr/0022-stats.md: a total with an estimate is flagged"
+    },
+    {
+      "name": "planned ingestions are left out and the default consumer is me",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "ingestions": [
+        { "id": 1, "substance": "MDMA", "dose": 100, "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "MDMA", "dose": 50, "planned": true, "startAt": "2026-11-20T22:00:00Z", "localDate": "2026-11-20" },
+        { "id": 3, "substance": "MDMA", "dose": 70, "consumer": "Alex", "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" }
+      ],
+      "expect": [
+        {
+          "substance": "MDMA", "ingestions": 1, "days": 1, "experiences": 1,
+          "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 1 }],
+          "buckets": [{ "index": 17, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 1 }] }]
+        }
+      ],
+      "source": "docs/SPEC.md, Stats: consumer filter; docs/adr/0022-stats.md: planned ingestions never count, the consumer is me unless one companion is chosen"
+    },
+    {
+      "name": "a companion's ingestions only, by exact name",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "filter": { "consumer": "Alex" },
+      "ingestions": [
+        { "id": 1, "substance": "MDMA", "dose": 70, "consumer": "Alex", "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "MDMA", "dose": 30, "consumer": "alex", "startAt": "2026-11-20T21:00:00Z", "localDate": "2026-11-20" },
+        { "id": 3, "substance": "MDMA", "dose": 100, "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" }
+      ],
+      "expect": [
+        {
+          "substance": "MDMA", "ingestions": 1, "days": 1, "experiences": 1,
+          "totals": [{ "units": "mg", "mass": true, "amount": 70, "known": 1 }],
+          "buckets": [{ "index": 17, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 70, "known": 1 }] }]
+        }
+      ],
+      "source": "docs/adr/0020-tolerance-model.md: names are compared exactly, the data layer normalizes them when entered; docs/adr/0022-stats.md: the same rule"
+    },
+    {
+      "name": "the substance filter keeps one substance",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "filter": { "substance": "LSD" },
+      "ingestions": [
+        { "id": 1, "substance": "LSD", "dose": 100, "units": "µg", "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "MDMA", "dose": 100, "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" }
+      ],
+      "expect": [
+        {
+          "substance": "LSD", "ingestions": 1, "days": 1, "experiences": 1,
+          "totals": [{ "units": "µg", "mass": true, "amount": 100, "known": 1 }],
+          "buckets": [{ "index": 17, "ingestions": 1, "totals": [{ "units": "µg", "mass": true, "amount": 100, "known": 1 }] }]
+        }
+      ],
+      "source": "docs/SPEC.md, UC-08: choose a period and a substance"
+    },
+    {
+      "name": "the week of an ingestion in a DST week is the week of its local date",
+      "period": { "kind": "last26Weeks", "today": "2026-12-02", "firstWeekday": 1 },
+      "ingestions": [
+        { "id": 1, "substance": "MDMA", "dose": 100, "startAt": "2026-10-24T22:30:00Z", "localDate": "2026-10-25" },
+        { "id": 2, "substance": "MDMA", "dose": 100, "startAt": "2026-10-25T23:30:00Z", "localDate": "2026-10-26" }
+      ],
+      "expect": [
+        {
+          "substance": "MDMA", "ingestions": 2, "days": 2, "experiences": 1,
+          "totals": [{ "units": "mg", "mass": true, "amount": 200, "known": 2 }],
+          "buckets": [
+            { "index": 19, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 1 }] },
+            { "index": 20, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 1 }] }
+          ]
+        }
+      ],
+      "source": "docs/adr/0021-calendar-aggregation.md: a date is in the zone of logging; worked example: 2026-10-24T22:30Z is 00:30 CEST on Sunday 2026-10-25 (week of 2026-10-19, bar 19) and 2026-10-25T23:30Z is 00:30 CET on Monday 2026-10-26 (bar 20), although its UTC date is the Sunday"
+    },
+    {
+      "name": "a calendar year starts and ends on local dates",
+      "period": { "kind": "calendarYear", "year": 2026 },
+      "ingestions": [
+        { "id": 1, "substance": "Ketamine", "dose": 50, "startAt": "2025-12-31T23:30:00Z", "localDate": "2026-01-01" },
+        { "id": 2, "substance": "Ketamine", "dose": 50, "startAt": "2026-12-31T22:30:00Z", "localDate": "2026-12-31" },
+        { "id": 3, "substance": "Ketamine", "dose": 50, "startAt": "2026-12-31T23:30:00Z", "localDate": "2027-01-01" }
+      ],
+      "expect": [
+        {
+          "substance": "Ketamine", "ingestions": 2, "days": 2, "experiences": 1,
+          "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 2 }],
+          "buckets": [
+            { "index": 0, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 50, "known": 1 }] },
+            { "index": 11, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 50, "known": 1 }] }
+          ]
+        }
+      ],
+      "source": "docs/adr/0021-calendar-aggregation.md: a date is in the zone of logging; worked example: 2025-12-31T23:30Z is 00:30 CET on 2026-01-01 (January, bar 0), 2026-12-31T22:30Z is 23:30 on 2026-12-31 (December, bar 11) and 2026-12-31T23:30Z is already 2027"
+    },
+    {
+      "name": "nothing in the period gives no substance",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "ingestions": [
+        { "id": 1, "substance": "MDMA", "dose": 100, "startAt": "2026-10-20T20:00:00Z", "localDate": "2026-10-20" }
+      ],
+      "expect": [],
+      "source": "docs/adr/0022-stats.md: only substances with an ingestion in the period are listed"
+    }
+  ]
+}
