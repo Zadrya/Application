@@ -7,8 +7,6 @@ library;
 
 import 'package:meta/meta.dart';
 import 'package:timezone/timezone.dart' as tz;
-import 'package:zadrya/features/journal/application/journal_providers.dart'
-    show cleanConsumerNames, foldCompanionNames;
 import 'package:zadrya/features/journal/data/journal_read.dart';
 import 'package:zadrya/features/journal/domain/logging_rules.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
@@ -66,6 +64,27 @@ tz.Location? locateZone(String zoneId) {
     resolved: zone != null,
   );
 }
+
+/// The companions' names as logging folds them, for the stats only: blank
+/// names left out, white space trimmed and collapsed, and names that differ
+/// only in case shown once, with the spelling `normalizeConsumerName` picks
+/// for them; sorted. [also] are more stored names (the consumers of
+/// ingestions) to fold with. The shared `companionNamesProvider` stays as
+/// stored, because logging matches stored rows by exact name.
+List<String> foldCompanionNames(
+  Iterable<String> stored, {
+  Iterable<String> also = const [],
+}) {
+  final known = cleanConsumerNames([...stored, ...also]);
+  return ({for (final name in stored) ?normalizeConsumerName(name, known)}
+      .toList()
+    ..sort());
+}
+
+/// [names] with white space trimmed and collapsed, blank ones left out.
+List<String> cleanConsumerNames(Iterable<String> names) => [
+  for (final name in names) ?normalizeConsumerName(name, const []),
+];
 
 /// The journal and the dataset the stats screens read, loaded together so
 /// that the screens show either all of it or a read error, never a part.
