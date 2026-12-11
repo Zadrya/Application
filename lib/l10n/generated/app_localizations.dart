@@ -1269,6 +1269,18 @@ abstract class AppLocalizations {
   /// **'That substance no longer exists. Choose another one.'**
   String get settingsUnitSubstanceGone;
 
+  /// Error when the dose of a unit has more digits than can be stored exactly.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 15 significant digits, so the dose is stored exactly as written.'**
+  String get settingsUnitDoseTooPrecise;
+
+  /// Error when the dose of a unit is outside the accepted range.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a dose from {min} to {max}.'**
+  String settingsUnitDoseOutOfRange(String min, String max);
+
   /// Screen reader label of the bottom navigation bar that holds the five tabs.
   ///
   /// In en, this message translates to:

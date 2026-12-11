@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the settings rules (lib/features/settings/domain/grouping_window_choices.dart, lib/features/settings/domain/custom_unit_input.dart; docs/adr/0029-settings-screen.md). 'validWindow': 'minutes' is a grouping window, 'expect' whether it may be stored. 'windowOptions': 'current' is the window in use, in minutes; 'expect' is the list of choices offered, in minutes. 'dosePerUnit': 'text' is what the user typed and 'separator' the decimal separator of the language; 'expect' is the number read, 'unknown' when left empty, or 'invalid' with 'error'. 'label': 'text' is a unit name or unit typed; 'expect' is the text stored, null when it is refused as blank.",
+  "$comment": "Reference cases of the settings rules (lib/features/settings/domain/grouping_window_choices.dart, lib/features/settings/domain/custom_unit_input.dart; docs/adr/0029-settings-screen.md). 'validWindow': 'minutes' is a grouping window, 'expect' whether it may be stored. 'windowOptions': 'current' is the window in use, in minutes; 'expect' is the list of choices offered, in minutes. 'dosePerUnit': 'text' is what the user typed and 'separator' the decimal separator of the language; 'expect' is the number read, 'unknown' when left empty, or 'invalid' with 'error'. 'format': 'value' is a stored dose per unit and 'separator' the decimal separator of the language; 'expect' is the text shown. 'label': 'text' is a unit name or unit typed; 'expect' is the text stored, null when it is refused as blank.",
   "validWindow": {
     "cases": [
       { "name": "the default of 12 h", "minutes": 720, "expect": true, "source": "docs/SPEC.md, Confirmed defaults: Window for grouping ingestions into one experience: 12 h" },
@@ -36,7 +36,16 @@
       { "name": "a word", "text": "ten", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0029-settings-screen.md: digits and one decimal separator only" },
       { "name": "a separator without digits after it", "text": "5.", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0029-settings-screen.md: digits and one decimal separator only" },
       { "name": "a separator without digits before it", "text": ".5", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0029-settings-screen.md: digits and one decimal separator only" },
-      { "name": "a number of 401 digits, too large to store", "text": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0010-encrypted-database-and-schema-v1.md: dose_per_unit is a finite real" }
+      { "name": "a number of 401 digits", "text": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "separator": ".", "expect": "invalid", "error": "tooPrecise", "source": "docs/adr/0029-settings-screen.md: at most 15 significant digits, so a typed dose is never rounded" },
+      { "name": "a decimal that has no exact binary form", "text": "150.2", "separator": ".", "expect": 150.2, "source": "docs/adr/0029-settings-screen.md: the number typed is stored as the nearest double, whose shortest form is the same text" },
+      { "name": "another decimal that has no exact binary form", "text": "8,03", "separator": ",", "expect": 8.03, "source": "docs/adr/0029-settings-screen.md: the number typed is stored as the nearest double" },
+      { "name": "15 significant digits", "text": "1.23456789012345", "separator": ".", "expect": 1.23456789012345, "source": "docs/adr/0029-settings-screen.md: at most 15 significant digits" },
+      { "name": "16 significant digits", "text": "1.234567890123456", "separator": ".", "expect": "invalid", "source": "docs/adr/0029-settings-screen.md: more than 15 significant digits would be rounded when stored", "error": "tooPrecise" },
+      { "name": "leading and trailing zeros are not significant", "text": "0.000123456789012340", "separator": ".", "expect": 0.00012345678901234, "source": "docs/adr/0029-settings-screen.md: zeros before the first digit and after the last decimal digit do not count" },
+      { "name": "the smallest dose per unit", "text": "0.000001", "separator": ".", "expect": 1e-06, "source": "docs/adr/0029-settings-screen.md: from 0.000001 to 1000000 in the base unit" },
+      { "name": "below the smallest dose per unit", "text": "0.0000009", "separator": ".", "expect": "invalid", "source": "docs/adr/0029-settings-screen.md: below 0.000001 a dose is not a sane amount of one unit", "error": "outOfRange" },
+      { "name": "the largest dose per unit", "text": "1000000", "separator": ".", "expect": 1000000, "source": "docs/adr/0029-settings-screen.md: from 0.000001 to 1000000 in the base unit" },
+      { "name": "above the largest dose per unit", "text": "1000000,5", "separator": ",", "expect": "invalid", "source": "docs/adr/0029-settings-screen.md: above 1000000 a dose is not a sane amount of one unit", "error": "outOfRange" }
     ]
   },
   "label": {
@@ -44,6 +53,19 @@
       { "name": "a plain name", "text": "blue pill", "expect": "blue pill", "source": "docs/SPEC.md, Substances: custom units per substance" },
       { "name": "trimmed and white space collapsed", "text": "  blue \t pill ", "expect": "blue pill", "source": "docs/adr/0029-settings-screen.md: names are trimmed and white space collapsed, as companions' names are" },
       { "name": "blank is refused", "text": " \n ", "expect": null, "source": "docs/adr/0026-journal-data-layer.md: a custom unit needs a name and a unit" }
+    ]
+  },
+  "format": {
+    "cases": [
+      { "name": "a decimal without an exact binary form", "value": 150.2, "separator": ".", "expect": "150.2", "source": "docs/adr/0029-settings-screen.md: the shortest text that reads back as the stored number, never a rounding artifact" },
+      { "name": "the same in Spanish", "value": 150.2, "separator": ",", "expect": "150,2", "source": "docs/adr/0029-settings-screen.md: the language's decimal separator" },
+      { "name": "hundredths", "value": 8.03, "separator": ",", "expect": "8,03", "source": "docs/adr/0029-settings-screen.md: the shortest text that reads back as the stored number" },
+      { "name": "a whole number has no decimals", "value": 100.0, "separator": ".", "expect": "100", "source": "docs/adr/0029-settings-screen.md: a whole number is shown without a decimal part" },
+      { "name": "the smallest dose per unit", "value": 1e-06, "separator": ".", "expect": "0.000001", "source": "docs/adr/0029-settings-screen.md: no digit of the stored number is lost" },
+      { "name": "the largest dose per unit", "value": 1000000.0, "separator": ",", "expect": "1000000", "source": "docs/adr/0029-settings-screen.md: no grouping separator, which could read as a decimal one" },
+      { "name": "an imported tiny value keeps its exponent", "value": 1e-20, "separator": ",", "expect": "1e-20", "source": "docs/adr/0029-settings-screen.md: a value outside the range, from an import, is shown exactly, never as 0" },
+      { "name": "an imported huge value keeps its exponent", "value": 1e+21, "separator": ".", "expect": "1e+21", "source": "docs/adr/0029-settings-screen.md: a value outside the range is shown exactly, never overflowed" },
+      { "name": "a sum with binary noise is shown as stored", "value": 0.30000000000000004, "separator": ".", "expect": "0.30000000000000004", "source": "docs/adr/0029-settings-screen.md: the stored number is shown as it is, never rounded to look exact" }
     ]
   }
 }

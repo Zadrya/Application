@@ -2,7 +2,6 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
@@ -56,12 +55,7 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
     super.dispose();
   }
 
-  String get _separator {
-    final symbol = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toLanguageTag(),
-    ).symbols.DECIMAL_SEP;
-    return symbol == ',' ? ',' : '.';
-  }
+  String get _separator => decimalSeparatorOf(context);
 
   DosePerUnitInput get _doseInput =>
       parseDosePerUnit(_dose.text, decimalSeparator: _separator);
@@ -78,6 +72,13 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
         l10n.settingsUnitDoseNotANumber('2${_separator}5'),
       InvalidDosePerUnit(error: DosePerUnitError.zero) =>
         l10n.settingsUnitDoseZero,
+      InvalidDosePerUnit(error: DosePerUnitError.tooPrecise) =>
+        l10n.settingsUnitDoseTooPrecise,
+      InvalidDosePerUnit(error: DosePerUnitError.outOfRange) =>
+        l10n.settingsUnitDoseOutOfRange(
+          formatDose(context, minDosePerUnit),
+          formatDose(context, maxDosePerUnit),
+        ),
       _ => null,
     };
   }

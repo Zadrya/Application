@@ -770,6 +770,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esa sustancia ya no existe. Elige otra.';
 
   @override
+  String get settingsUnitDoseTooPrecise =>
+      'Usa como mucho 15 cifras significativas, para que la dosis se guarde tal como la escribes.';
+
+  @override
+  String settingsUnitDoseOutOfRange(String min, String max) {
+    return 'Escribe una dosis de $min a $max.';
+  }
+
+  @override
   String get mainNavigationLabel => 'Secciones principales';
 
   @override
