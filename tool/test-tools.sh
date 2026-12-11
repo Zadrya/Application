@@ -1257,6 +1257,147 @@ printf 'not json\n' >"$dir/l10n/app_es.arb"
 expect "l10n: an ARB file that is not JSON is an error" 1 "$dir" "${l10n[@]}"
 because "cannot read"
 
+# --- affected-tests.py and test-affected.sh -------------------------------------
+
+affected_py="$tool_dir/affected-tests.py"
+test_affected="$tool_dir/test-affected.sh"
+
+# A package `app` with a small import graph: b imports a, a_test imports b
+# (so a reaches it transitively), c_test imports c by a relative path, d_test
+# reaches a through a helper, io_test imports io, whose conditional import
+# names real.dart, q_test imports q, which has a hand-written part, and
+# read_test reads ios/Runner/X.swift and names docs/x.md only in a comment.
+affected_fixture() {
+  local dir
+  dir="$(fresh "$1")"
+  mkdir -p "$dir/lib/l10n" "$dir/test/helpers" "$dir/test/goldens" "$dir/test/fixtures" \
+    "$dir/integration_test" "$dir/ios/Runner" "$dir/docs" "$dir/assets"
+  printf 'name: app\n' >"$dir/pubspec.yaml"
+  printf 'class A {}\n' >"$dir/lib/a.dart"
+  printf "import 'package:app/a.dart'\n    show A;\n" >"$dir/lib/b.dart"
+  printf 'class C {}\n' >"$dir/lib/c.dart"
+  printf "import 'stub.dart'\n    if (dart.library.io) 'real.dart';\n" >"$dir/lib/io.dart"
+  printf '// stub\n' >"$dir/lib/stub.dart"
+  printf '// real\n' >"$dir/lib/real.dart"
+  printf "part 'q_part.dart';\npart 'q.g.dart';\n" >"$dir/lib/q.dart"
+  printf "part of 'q.dart';\n" >"$dir/lib/q_part.dart"
+  printf "part of 'q.dart';\n" >"$dir/lib/q.g.dart"
+  printf "export 'package:app/a.dart';\n" >"$dir/lib/unused.dart"
+  printf '{}\n' >"$dir/lib/l10n/app_en.arb"
+  printf "import 'package:app/b.dart';\n" >"$dir/test/a_test.dart"
+  printf "import '../lib/c.dart';\n" >"$dir/test/c_test.dart"
+  printf "import 'package:app/a.dart';\n" >"$dir/test/helpers/fake.dart"
+  printf "import 'helpers/fake.dart';\n" >"$dir/test/d_test.dart"
+  printf "import \"package:app/io.dart\";\n" >"$dir/test/io_test.dart"
+  printf "import 'package:app/q.dart';\n" >"$dir/test/q_test.dart"
+  printf "// docs/x.md\nfinal f = File('ios/Runner/X.swift');\n" >"$dir/test/read_test.dart"
+  printf "import 'package:app/a.dart';\n" >"$dir/test/pump_app.dart"
+  printf '// goldens\n' >"$dir/test/goldens/g_test.dart"
+  printf "import 'package:app/c.dart';\n" >"$dir/integration_test/app_test.dart"
+  echo "$dir"
+}
+
+# selects <name> <expected output> <changed path...>: the selection printed
+# for those changes, compared with the expected lines
+selects() {
+  local name="$1" expected="$2" status=0
+  shift 2
+  printf '%s\0' "$@" | (cd "$dir" && python3 -I "$affected_py") >"$work/out" 2>"$work/err" || status=$?
+  if [[ "$status" -eq 0 && "$(cat "$work/out")" == "$expected" ]]; then
+    echo "ok: $name"
+  else
+    echo "FAIL: $name (status $status), expected:"
+    printf '%s\n' "$expected" | sed 's/^/    /'
+    echo "  got:"
+    sed 's/^/    /' "$work/out" "$work/err"
+    failures=$((failures + 1))
+  fi
+}
+
+dir="$(affected_fixture affected)"
+selects "affected: a library runs the tests that import it, directly, transitively or through a helper" \
+  "$(printf 'test/a_test.dart\ntest/d_test.dart')" lib/a.dart
+selects "affected: a relative import counts" "test/c_test.dart" lib/c.dart
+selects "affected: both files of a conditional import count" "test/io_test.dart" lib/real.dart
+selects "affected: a hand-written part runs the tests of its library" "test/q_test.dart" lib/q_part.dart
+selects "affected: a test helper runs the tests that import it" "test/d_test.dart" test/helpers/fake.dart
+selects "affected: a test runs itself" "test/c_test.dart" test/c_test.dart
+selects "affected: a deleted test runs nothing" "" test/gone_test.dart
+selects "affected: a library no test reaches runs nothing" "" lib/unused.dart
+selects "affected: an integration test runs no unit test" "" integration_test/app_test.dart
+selects "affected: docs, Markdown, workflows and scripts run nothing" "" \
+  docs/x.md README.md .github/workflows/ci.yml scripts/x.sh tool/x.sh lefthook.yml
+selects "affected: a native file a test reads runs that test" "test/read_test.dart" ios/Runner/X.swift
+selects "affected: a native file no test reads runs nothing" "" ios/Runner/Other.swift
+selects "affected: a golden image runs the tests next to it" "test/goldens/g_test.dart" test/goldens/g.png
+selects "affected: several changes run the union" \
+  "$(printf 'test/c_test.dart\ntest/io_test.dart')" lib/c.dart docs/x.md lib/stub.dart
+for global in pubspec.yaml pubspec.lock analysis_options.yaml dart_test.yaml Makefile .fvmrc \
+  lib/l10n/app_en.arb lib/q.g.dart test/pump_app.dart test/flutter_test_config.dart \
+  test/fixtures/cases.json assets/data.json drift_schemas/app_database/v1.json; do
+  selects "affected: $global runs every test" "all" "$global"
+done
+selects "affected: a global input wins over docs and libraries" "all" docs/x.md lib/c.dart pubspec.yaml
+selects "affected: a file it does not understand runs every test" "all" somewhere/else.txt
+selects "affected: a non-Dart file in lib runs every test" "all" lib/data.json
+selects "affected: no change runs nothing" ""
+printf "final f = File('ios/Runner/Shared.swift');\n" >"$dir/test/helpers/reader.dart"
+selects "affected: a file a shared helper reads runs every test" "all" ios/Runner/Shared.swift
+rm "$dir/pubspec.yaml"
+selects "affected: no package name runs every test" "all" lib/c.dart
+
+# The wrapper, on a git repository with a fake flutter that records its
+# arguments and exits with FLUTTER_STATUS.
+dir="$(affected_fixture affected-wrapper)"
+# The stub and its log live outside the repository, which they would change.
+stub="$(fresh affected-stub)"
+cat >"$stub/flutter" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >>"$CALLS"
+exit "${FLUTTER_STATUS:-0}"
+STUB
+chmod +x "$stub/flutter"
+run_affected() {
+  rm -f "$stub/calls"
+  CALLS="$stub/calls" FLUTTER="$stub/flutter" "$test_affected" --exclude-tags golden
+}
+called() { # <expected flutter arguments, empty for no call>
+  local got=""
+  [[ -f "$stub/calls" ]] && got="$(cat "$stub/calls")"
+  if [[ "$got" != "$1" ]]; then
+    echo "FAIL:   ... but flutter was called with '${got}', expected '$1'"
+    failures=$((failures + 1))
+  fi
+}
+git -C "$dir" init -q
+expect "test-affected: a repository with no commit runs every test" 0 "$dir" run_affected
+called "test --exclude-tags golden"
+git -C "$dir" add .
+git -C "$dir" -c user.name=t -c user.email=t@example.com commit -q -m init
+expect "test-affected: no change runs nothing" 0 "$dir" run_affected
+because "no Flutter test is affected"
+called ""
+echo "more" >>"$dir/docs/x.md"
+expect "test-affected: a docs change runs nothing" 0 "$dir" run_affected
+called ""
+echo "// staged" >>"$dir/lib/c.dart"
+git -C "$dir" add lib/c.dart
+echo "// unstaged" >>"$dir/lib/stub.dart"
+expect "test-affected: staged and unstaged changes run their tests, after the options" 0 "$dir" run_affected
+because "running 2 affected test file(s)"
+called "test --exclude-tags golden test/c_test.dart test/io_test.dart"
+git -C "$dir" mv lib/a.dart lib/a2.dart
+expect "test-affected: a rename counts its old path" 0 "$dir" run_affected
+called "test --exclude-tags golden test/a_test.dart test/c_test.dart test/d_test.dart test/io_test.dart"
+FLUTTER_STATUS=1 expect "test-affected: a failing test fails" 1 "$dir" run_affected
+FLUTTER_STATUS=79 expect "test-affected: tests all excluded by a tag pass" 0 "$dir" run_affected
+because "the options exclude every affected test"
+echo "# more" >>"$dir/pubspec.yaml"
+expect "test-affected: a global change runs every test" 0 "$dir" run_affected
+because "running every test"
+called "test --exclude-tags golden"
+FLUTTER_STATUS=79 expect "test-affected: no test at all is still an error in the full run" 79 "$dir" run_affected
+
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
   exit 1
