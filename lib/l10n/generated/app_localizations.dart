@@ -285,6 +285,543 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Begin with an empty journal.'**
   String get startFreshDescription;
+
+  /// Shown with a progress indicator while the catalog loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the substance catalog…'**
+  String get substancesLoading;
+
+  /// Error shown when the catalog cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The substance catalog could not be loaded. Restart Zadrya; if it happens again, update the app.'**
+  String get substancesLoadFailed;
+
+  /// Label of the catalog search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search substances'**
+  String get substancesSearchLabel;
+
+  /// Hint inside the empty catalog search field. MDMA and molly are examples, keep them.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or alias, such as MDMA or molly'**
+  String get substancesSearchHint;
+
+  /// Tooltip and screen reader label of the button that empties the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search'**
+  String get substancesClearSearch;
+
+  /// Screen reader label of the row of class filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by class'**
+  String get substancesClassFilterLabel;
+
+  /// Filter that shows every class.
+  ///
+  /// In en, this message translates to:
+  /// **'All classes'**
+  String get substancesAllClasses;
+
+  /// How many substances the list shows, announced to screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No substances} =1{1 substance} other{{count} substances}}'**
+  String substancesResultCount(int count);
+
+  /// Shown when the search finds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No substance matches your search. Check the spelling, or try another name or a different class.'**
+  String get substancesNoResults;
+
+  /// Subtitle of a search result found through one of its other names.
+  ///
+  /// In en, this message translates to:
+  /// **'Also known as {alias}'**
+  String substancesAliasMatch(String alias);
+
+  /// Button that opens the manual interaction checker.
+  ///
+  /// In en, this message translates to:
+  /// **'Check interactions'**
+  String get substancesOpenChecker;
+
+  /// A psychoactive class of the dataset, by its English name in the dataset; an unknown class is shown as the dataset writes it.
+  ///
+  /// In en, this message translates to:
+  /// **'{name, select, Psychedelic{Psychedelic} Stimulants{Stimulant} Depressant{Depressant} Entactogen{Entactogen} Opioids{Opioid} Dissociatives{Dissociative} Nootropic{Nootropic} Cannabinoid{Cannabinoid} Deliriant{Deliriant} Hallucinogens{Hallucinogen} Eugeroics{Eugeroic} Antipsychotic{Antipsychotic} Oneirogen{Oneirogen} Antidepressants{Antidepressant} Hypnotic{Hypnotic} other{{name}}}'**
+  String psychoactiveClassName(String name);
+
+  /// Shown when a substance page is opened for a name the dataset does not have.
+  ///
+  /// In en, this message translates to:
+  /// **'This substance is not in the current catalog.'**
+  String get substanceNotFound;
+
+  /// The other names of the substance, as a list.
+  ///
+  /// In en, this message translates to:
+  /// **'Also known as: {aliases}'**
+  String substanceAliases(String aliases);
+
+  /// The psychoactive and chemical classes of the substance, as a list.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes: {classes}'**
+  String substanceClasses(String classes);
+
+  /// Heading of the summary section of a substance page.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get substanceSummaryHeading;
+
+  /// Shown when a substance has no summary.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset has no summary for this substance.'**
+  String get substanceNoSummary;
+
+  /// Heading above the route choice on a substance page.
+  ///
+  /// In en, this message translates to:
+  /// **'Route of administration'**
+  String get substanceRouteHeading;
+
+  /// Shown when a substance has no route.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset lists no route of administration for this substance, so there are no doses or durations to show.'**
+  String get substanceNoRoutes;
+
+  /// A route of administration, by its dataset name.
+  ///
+  /// In en, this message translates to:
+  /// **'{route, select, oral{Oral} sublingual{Sublingual} buccal{Buccal} insufflated{Insufflated} rectal{Rectal} transdermal{Transdermal} subcutaneous{Subcutaneous} intramuscular{Intramuscular} intravenous{Intravenous} smoked{Smoked} inhaled{Inhaled} other{{route}}}'**
+  String routeName(String route);
+
+  /// Heading of the dose ranges of the chosen route.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses'**
+  String get dosesHeading;
+
+  /// Shown when the chosen route has no dose ranges.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset has no doses for this route.'**
+  String get dosesNoData;
+
+  /// A dose class (ADR 0016).
+  ///
+  /// In en, this message translates to:
+  /// **'{doseClass, select, threshold{Threshold} light{Light} common{Common} strong{Strong} heavy{Heavy} other{{doseClass}}}'**
+  String doseClassName(String doseClass);
+
+  /// A dose range; from and to are formatted numbers, unit is the dataset unit such as mg.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}–{to} {unit}'**
+  String doseRangeBetween(String from, String to, String unit);
+
+  /// A dose range whose upper end is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'from {from} {unit}'**
+  String doseRangeFrom(String from, String unit);
+
+  /// A dose range whose lower end is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'up to {to} {unit}'**
+  String doseRangeUpTo(String to, String unit);
+
+  /// The heavy dose range, which has no upper end.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} {unit} or more'**
+  String doseRangeOrMore(String from, String unit);
+
+  /// A dose class whose boundaries the dataset does not give.
+  ///
+  /// In en, this message translates to:
+  /// **'No data'**
+  String get doseRangeUnknown;
+
+  /// Heading of the durations of the chosen route.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get durationHeading;
+
+  /// Shown instead of the curve when the route has no durations.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset has no durations for this route, so no curve is drawn.'**
+  String get durationNoData;
+
+  /// Shown instead of the curve when the durations do not shape one.
+  ///
+  /// In en, this message translates to:
+  /// **'No curve is drawn: the durations for this route are incomplete. A curve needs the onset, come-up, peak and offset, or the total duration.'**
+  String get durationIncomplete;
+
+  /// Note under a curve drawn from the total duration only.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate curve: a phase is missing, so it is drawn from the total duration only (dashed).'**
+  String get durationApproximate;
+
+  /// Note under the duration curve.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected effects of a common dose over time. The shaded band spans the shortest to the longest durations.'**
+  String get durationCurveNote;
+
+  /// Screen reader label of the duration curve.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect curve: effects last up to {duration}.'**
+  String durationCurveSemantics(String duration);
+
+  /// A phase of the effects.
+  ///
+  /// In en, this message translates to:
+  /// **'{phase, select, onset{Onset} comeup{Come-up} peak{Peak} offset{Offset} total{Total} afterglow{After effects} other{{phase}}}'**
+  String durationPhase(String phase);
+
+  /// A duration in minutes; value is a formatted number or range.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} min'**
+  String durationMinutes(String value);
+
+  /// A duration in hours; value is a formatted number or range.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} h'**
+  String durationHours(String value);
+
+  /// A range of two formatted numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}–{to}'**
+  String numberRange(String from, String to);
+
+  /// Heading of the tolerance section.
+  ///
+  /// In en, this message translates to:
+  /// **'Tolerance'**
+  String get toleranceHeading;
+
+  /// When full tolerance is reached, followed by the dataset text.
+  ///
+  /// In en, this message translates to:
+  /// **'Full tolerance'**
+  String get toleranceFull;
+
+  /// When tolerance is back to half, followed by the dataset text.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to half'**
+  String get toleranceHalf;
+
+  /// When tolerance is gone, followed by the dataset text.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to baseline'**
+  String get toleranceZero;
+
+  /// Shown when a substance has no tolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset has no tolerance data for this substance. This does not mean it builds no tolerance.'**
+  String get toleranceNoData;
+
+  /// Heading of the cross-tolerance section.
+  ///
+  /// In en, this message translates to:
+  /// **'Cross-tolerance'**
+  String get crossToleranceHeading;
+
+  /// Introduces the cross-tolerance groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Tolerance to this substance also builds tolerance to:'**
+  String get crossToleranceIntro;
+
+  /// Shown when a substance lists no cross-tolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset lists no cross-tolerance for this substance. This does not mean there is none.'**
+  String get crossToleranceNoData;
+
+  /// Heading of the interactions section.
+  ///
+  /// In en, this message translates to:
+  /// **'Interactions'**
+  String get interactionsHeading;
+
+  /// Shown when the substance lists no interaction at all.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset lists no interactions for this substance. This does not mean any combination is safe.'**
+  String get interactionsNoData;
+
+  /// Note under the interactions of a substance page.
+  ///
+  /// In en, this message translates to:
+  /// **'Combinations not listed here are not known to be safe: the dataset has gaps.'**
+  String get interactionsGapNote;
+
+  /// How many entries a severity has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry} other{{count} entries}}'**
+  String interactionsCount(int count);
+
+  /// An interaction with a group of substances, by its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Group: {group}'**
+  String interactionGroupTarget(String group);
+
+  /// The members of an interaction group.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No member in the catalog} =1{1 substance: {members}} other{{count} substances: {members}}}'**
+  String interactionGroupMembers(int count, String members);
+
+  /// Subtitle of an interaction with something outside the catalog, such as a medication.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a substance of the catalog'**
+  String get interactionOtherTarget;
+
+  /// Subtitle of an entry that another substance lists by name.
+  ///
+  /// In en, this message translates to:
+  /// **'Listed on the page of {substance}'**
+  String interactionListedBy(String substance);
+
+  /// Subtitle of an entry that another substance lists through a group the page substance belongs to.
+  ///
+  /// In en, this message translates to:
+  /// **'{substance} lists the group {group}, which includes {name}'**
+  String interactionListedByGroup(String substance, String group, String name);
+
+  /// Heading of the safer use tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Safer use'**
+  String get saferUseHeading;
+
+  /// Shown when a substance has no safer use tips.
+  ///
+  /// In en, this message translates to:
+  /// **'The dataset has no safer use tips for this substance.'**
+  String get saferUseNoData;
+
+  /// Button that opens the PsychonautWiki article. PsychonautWiki is a name and is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the article on PsychonautWiki'**
+  String get articleButton;
+
+  /// Title of the notice shown before leaving for the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in your browser?'**
+  String get articleDialogTitle;
+
+  /// Body of the notice shown before leaving for the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'This leaves Zadrya and opens {url} in your browser. Zadrya sends nothing; your browser connects to PsychonautWiki.'**
+  String articleDialogBody(String url);
+
+  /// Button that closes the notice without opening the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get articleDialogCancel;
+
+  /// Button that opens the article in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open browser'**
+  String get articleDialogOpen;
+
+  /// Shown when the browser cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser could not be opened.'**
+  String get articleOpenFailed;
+
+  /// Heading of the attribution of a substance page.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources and license'**
+  String get attributionHeading;
+
+  /// How the page content was made, for the license.
+  ///
+  /// In en, this message translates to:
+  /// **'Adapted from PsychonautWiki: extracted, normalized and reviewed for the Zadrya dataset, version {version}. Article: {url}'**
+  String attributionBody(String version, String url);
+
+  /// One source of the dataset with its license and address.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {license}: {url}'**
+  String attributionSource(String name, String license, String url);
+
+  /// Button that opens the checker with this substance already picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Check interactions with other substances'**
+  String get substanceCheckWithOthers;
+
+  /// An interaction severity or level (ADR 0019). Never word noData or noneKnown as safe.
+  ///
+  /// In en, this message translates to:
+  /// **'{level, select, dangerous{Dangerous} unsafe{Unsafe} uncertain{Uncertain} noData{No data} noneKnown{No known interaction} other{{level}}}'**
+  String interactionLevel(String level);
+
+  /// What an interaction level means (ADR 0019).
+  ///
+  /// In en, this message translates to:
+  /// **'{level, select, dangerous{The dataset lists this combination as dangerous.} unsafe{The dataset lists this combination as unsafe.} uncertain{The dataset says the effects of this combination are uncertain.} noData{Nothing is known: the dataset has no interaction data for at least one of them. This does not mean the combination is safe.} noneKnown{Neither lists the other. The dataset has gaps, so this does not mean the combination is safe.} other{{level}}}'**
+  String interactionLevelExplanation(String level);
+
+  /// Title of the manual interaction checker.
+  ///
+  /// In en, this message translates to:
+  /// **'Interaction checker'**
+  String get checkerTitle;
+
+  /// Introduction of the checker.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick two or more substances. You can also type a name that is not in the catalog.'**
+  String get checkerIntro;
+
+  /// Label of the field that adds a substance to the checker.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a substance'**
+  String get checkerAddLabel;
+
+  /// Option that adds the typed text as a custom name.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name} as a name outside the catalog'**
+  String checkerAddCustom(String name);
+
+  /// Marks a picked name that is not in the catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'outside the catalog'**
+  String get checkerCustomTag;
+
+  /// Tooltip and screen reader label of the button that removes a picked substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String checkerRemove(String name);
+
+  /// Heading of the picked substances.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked'**
+  String get checkerPicked;
+
+  /// Shown while fewer than two substances are picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least two substances to see the risk matrix.'**
+  String get checkerNeedMore;
+
+  /// Marks a search result that is already picked.
+  ///
+  /// In en, this message translates to:
+  /// **'already picked'**
+  String get checkerAlreadyPicked;
+
+  /// The highest level of all pairs.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest: {level}'**
+  String checkerHighest(String level);
+
+  /// Heading of the grid of pairs.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk matrix'**
+  String get checkerMatrixHeading;
+
+  /// Screen reader label of one cell of the matrix.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}: {level}'**
+  String checkerMatrixCell(String first, String second, String level);
+
+  /// Heading of the explanation of each pair.
+  ///
+  /// In en, this message translates to:
+  /// **'Each pair'**
+  String get checkerPairsHeading;
+
+  /// Title of the card of one pair.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String checkerPairTitle(String first, String second);
+
+  /// One reason of a pair: a substance lists the other by name.
+  ///
+  /// In en, this message translates to:
+  /// **'{listedBy} lists {target}: {severity}.'**
+  String checkerReasonSubstance(
+    String listedBy,
+    String target,
+    String severity,
+  );
+
+  /// One reason of a pair: a substance lists a group the other belongs to.
+  ///
+  /// In en, this message translates to:
+  /// **'{listedBy} lists the group {group}: {severity}. {member} belongs to it.'**
+  String checkerReasonGroup(
+    String listedBy,
+    String group,
+    String severity,
+    String member,
+  );
+
+  /// One substance of a pair without interaction data (ADR 0019).
+  ///
+  /// In en, this message translates to:
+  /// **'No interaction data for {name}: the dataset lists none, or does not know it. Its silence does not mean safe.'**
+  String checkerMissingData(String name);
+
+  /// A pick merged into another (ADR 0019).
+  ///
+  /// In en, this message translates to:
+  /// **'{merged} is the same substance as {kept}, so it is not paired with it.'**
+  String checkerMerged(String merged, String kept);
+
+  /// Shown when merging leaves one substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Only one substance is left after merging, so there is no pair to check.'**
+  String get checkerSingleLeft;
 }
 
 class _AppLocalizationsDelegate
