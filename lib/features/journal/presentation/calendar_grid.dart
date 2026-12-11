@@ -86,6 +86,7 @@ class CalendarGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = month.days;
+    final format = fullDateFormat(context);
     return Column(
       children: [
         for (var week = 0; week < days.length ~/ 7; week++)
@@ -97,6 +98,7 @@ class CalendarGrid extends StatelessWidget {
                   Expanded(
                     child: CalendarDayCell(
                       day: day,
+                      date: format.format(day.date),
                       isToday: day.date == today,
                       intensity: intensity,
                       names: names,
@@ -118,6 +120,7 @@ class CalendarDayCell extends StatelessWidget {
   /// Creates the cell.
   const new({
     required this.day,
+    required this.date,
     required this.isToday,
     required this.intensity,
     required this.names,
@@ -128,6 +131,9 @@ class CalendarDayCell extends StatelessWidget {
 
   /// The day.
   final CalendarDay day;
+
+  /// The day's full date, for its label.
+  final String date;
 
   /// Whether it is today.
   final bool isToday;
@@ -163,8 +169,9 @@ class CalendarDayCell extends StatelessWidget {
     return Semantics(
       button: true,
       label: dayLabel(
-        context,
+        l10n,
         day,
+        date: date,
         names: [for (final s in day.substances) names(s)],
         isToday: isToday,
       ),
