@@ -5,13 +5,18 @@ import 'package:zadrya/core/widgets/placeholder_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The root screen of the Journal tab: a placeholder until the journal list
-/// lands, with the "+" button that logs an ingestion (UC-02).
+/// lands, with the "+" button that logs an ingestion (UC-02) and a button
+/// that opens the calendar (UC-07).
 class JournalScreen extends StatelessWidget {
-  /// Creates the screen; [onLog] opens the logging form.
-  const new({required this.onLog, super.key});
+  /// Creates the screen; [onLog] opens the logging form and
+  /// [onOpenCalendar] the calendar.
+  const new({required this.onLog, required this.onOpenCalendar, super.key});
 
   /// Opens the form that logs an ingestion.
   final VoidCallback onLog;
+
+  /// Opens the calendar.
+  final VoidCallback onOpenCalendar;
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +28,13 @@ class JournalScreen extends StatelessWidget {
         onPressed: onLog,
         child: const Icon(Icons.add),
       ),
+      actions: [
+        IconButton(
+          tooltip: l10n.calendarOpen,
+          icon: const Icon(Icons.calendar_month_outlined),
+          onPressed: onOpenCalendar,
+        ),
+      ],
     );
   }
 }
