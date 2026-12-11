@@ -27,7 +27,9 @@ import UIKit
       )
       channel.setMethodCallHandler { call, result in
         if call.method == "currentZoneId" {
-          result(TimeZone.current.identifier)
+          // `TimeZone.current` is cached for the life of the process;
+          // `autoupdatingCurrent` follows a zone change after travel.
+          result(TimeZone.autoupdatingCurrent.identifier)
         } else {
           result(FlutterMethodNotImplemented)
         }
