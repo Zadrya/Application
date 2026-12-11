@@ -1063,6 +1063,50 @@ if compgen -G "$dir/android-integration.*" >/dev/null; then
   failures=$((failures + 1))
 fi
 
+# --- ios-needed.sh -----------------------------------------------------------
+
+ios_needed="$tool_dir/ios-needed.sh"
+dir="$(fresh ios-needed)"
+# needs <expected answer> <name> <path...>: the answer for these changed paths
+needs() {
+  local expected="$1" name="$2"
+  shift 2
+  printf '%s\n' "$@" >"$dir/paths"
+  expect "ios-needed: $name" 0 "$dir" sh -c '"$1" - <paths' sh "$ios_needed"
+  because "ios=$expected"
+}
+needs false "documentation only skips the job" README.md docs/adr/0001-x.md tool/README.md
+needs false "Android, unit tests and agent files skip it" android/app/build.gradle.kts test/app_test.dart .claude/agents/ci.md
+needs false "repository metadata skips it" .github/dependabot.yml .github/CODEOWNERS .yamllint.yml LICENSES/MIT.txt
+needs true "a Dart change needs it" docs/x.md lib/app.dart
+needs true "a native iOS change needs it" ios/Runner/AppDelegate.swift
+needs true "the integration test needs it" integration_test/app_test.dart
+needs true "Markdown that may be bundled needs it" assets/dataset/README.md
+needs true "the workflow needs it" .github/workflows/ci.yml
+needs true "a script needs it" tool/ios-integration-test.sh
+needs true "pubspec.lock needs it" pubspec.lock
+needs true "an unknown path needs it" some-new-file
+needs true "no changed path at all runs the job" ""
+
+dir="$(fresh ios-needed-git)"
+git -C "$dir" init -q
+git -C "$dir" -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
+mkdir -p "$dir/lib" "$dir/docs"
+echo "x" >"$dir/lib/a.dart"
+git -C "$dir" add -A
+git -C "$dir" -c user.name=t -c user.email=t@t commit -q -m one
+git -C "$dir" mv lib/a.dart docs/a.md
+git -C "$dir" -c user.name=t -c user.email=t@t commit -q -m move
+expect "ios-needed: moving a file out of lib/ needs the job" 0 "$dir" "$ios_needed" HEAD^
+because "ios=true"
+echo "more" >>"$dir/docs/a.md"
+git -C "$dir" -c user.name=t -c user.email=t@t commit -q -am docs
+expect "ios-needed: a later docs-only commit skips it" 0 "$dir" "$ios_needed" HEAD^
+because "ios=false"
+expect "ios-needed: a base git does not know runs the job" 0 "$dir" "$ios_needed" no-such-ref
+because "ios=true"
+expect "ios-needed: no argument is refused" 2 "$dir" "$ios_needed"
+
 # --- check-generated-sources.sh ------------------------------------------------
 
 generated_sources="$tool_dir/check-generated-sources.sh"

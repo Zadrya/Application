@@ -137,6 +137,25 @@ jobs:
             ~/.gradle/wrapper
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
+  # Whether a pull request needs the macOS job (tool/ios-needed.sh).
+  changes:
+    name: changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.ios.outputs.ios }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The pull request's merge commit and its first parent, the head of
+          # the base branch: their difference is exactly the pull request.
+          fetch-depth: 2
+      - name: Decide whether the changes need the macOS job
+        id: ios
+        run: make --no-print-directory ios-needed BASE=HEAD^1 >>"$GITHUB_OUTPUT"
+
   # One macOS job instead of two: macOS runners are scarce, and a job that no
   # runner takes is cancelled after 15 to 18 minutes in the queue (CLAUDE.md,
   # docs/adr/0024). The integration test runs after the simulator build,
@@ -144,6 +163,12 @@ jobs:
   # switches the generated files to release.
   ios:
     name: ios
+    needs: changes
+    # Pull requests skip it only when the changes job answered "false" (only
+    # paths that cannot reach the iOS app changed). On a push to main the
+    # changes job is skipped, and when it fails its output is empty: both run
+    # this job.
+    if: ${{ !cancelled() && needs.changes.outputs.ios != 'false' }}
     runs-on: macos-26
     # Setup and caches (seen 2 minutes, allow 3), the simulator build (seen
     # 3.6, allow 4), the Swift tests (seen 14.1, allow 15), the integration

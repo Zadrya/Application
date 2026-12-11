@@ -33,7 +33,7 @@ DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check check-fast ci lint pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
-	integration-test integration-test-android integration-test-ios test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
+	integration-test integration-test-android integration-test-ios ios-needed test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -148,6 +148,9 @@ integration-test-android: ## Run the integration tests on an Android emulator or
 
 integration-test-ios: ## Run the integration tests on an iOS simulator with a watchdog (macOS with Xcode, CI)
 	FLUTTER="$(FLUTTER)" tool/ios-integration-test.sh
+
+ios-needed: ## Print ios=true or ios=false: whether the changes from BASE to HEAD need CI's macOS job (tool/ios-needed.sh, ADR 0024)
+	@tool/ios-needed.sh $(BASE)
 
 test-ios-native: ## Run the XCTest suite in ios/RunnerTests on an iOS simulator, after build-ios-simulator (macOS with Xcode, CI)
 	tool/ios-native-test.sh
