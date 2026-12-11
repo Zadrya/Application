@@ -568,10 +568,10 @@ abstract class AppLocalizations {
   /// **'Interactions'**
   String get interactionsHeading;
 
-  /// Shown when the substance lists no interaction at all.
+  /// Shown when the substance's own entry in the dataset lists no interaction. Entries from other substances that name it may still be listed below, so the note speaks only of its own page (ADR 0019).
   ///
   /// In en, this message translates to:
-  /// **'The dataset lists no interactions for this substance. This does not mean any combination is safe.'**
+  /// **'This substance\'s own page lists no interactions. This does not mean any combination is safe.'**
   String get interactionsNoData;
 
   /// Note under the interactions of a substance page.

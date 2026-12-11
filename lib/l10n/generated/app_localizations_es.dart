@@ -391,7 +391,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get interactionsNoData =>
-      'El conjunto de datos no indica interacciones para esta sustancia. Eso no significa que ninguna combinación sea segura.';
+      'La página de esta sustancia no indica interacciones propias. Eso no significa que ninguna combinación sea segura.';
 
   @override
   String get interactionsGapNote =>

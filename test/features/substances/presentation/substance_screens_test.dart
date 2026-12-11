@@ -244,8 +244,13 @@ void main() {
       await goTo(tester, '/substances/substance/Ayahuasca');
 
       await scrollTo(tester, find.text('Interactions'));
+      // Ayahuasca lists nothing itself, yet MDMA lists a group it belongs
+      // to: the note speaks of its own page only, and the entry still shows.
       expect(
-        find.textContaining('The dataset lists no interactions'),
+        find.text(
+          "This substance's own page lists no interactions. This does not "
+          'mean any combination is safe.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Dangerous'), findsOneWidget);
