@@ -248,3 +248,97 @@ final class JournalViewSettingProvider
 
 String _$journalViewSettingHash() =>
     r'2631a84036bb9936a6922eed1bd87c3e7e1bce10';
+
+/// The app's theme (docs/adr/0029-settings-screen.md).
+
+@ProviderFor(themePreferenceSetting)
+final themePreferenceSettingProvider = ThemePreferenceSettingProvider._();
+
+/// The app's theme (docs/adr/0029-settings-screen.md).
+
+final class ThemePreferenceSettingProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<SettingRead<ThemePreference>>,
+          SettingRead<ThemePreference>,
+          Stream<SettingRead<ThemePreference>>
+        >
+    with
+        $FutureModifier<SettingRead<ThemePreference>>,
+        $StreamProvider<SettingRead<ThemePreference>> {
+  /// The app's theme (docs/adr/0029-settings-screen.md).
+  ThemePreferenceSettingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'themePreferenceSettingProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$themePreferenceSettingHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<SettingRead<ThemePreference>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<SettingRead<ThemePreference>> create(Ref ref) {
+    return themePreferenceSetting(ref);
+  }
+}
+
+String _$themePreferenceSettingHash() =>
+    r'c3c9b48726670dd8b304a0eb510ae7fe20c9b722';
+
+/// The app's language (docs/adr/0029-settings-screen.md).
+
+@ProviderFor(languagePreferenceSetting)
+final languagePreferenceSettingProvider = LanguagePreferenceSettingProvider._();
+
+/// The app's language (docs/adr/0029-settings-screen.md).
+
+final class LanguagePreferenceSettingProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<SettingRead<LanguagePreference>>,
+          SettingRead<LanguagePreference>,
+          Stream<SettingRead<LanguagePreference>>
+        >
+    with
+        $FutureModifier<SettingRead<LanguagePreference>>,
+        $StreamProvider<SettingRead<LanguagePreference>> {
+  /// The app's language (docs/adr/0029-settings-screen.md).
+  LanguagePreferenceSettingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'languagePreferenceSettingProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$languagePreferenceSettingHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<SettingRead<LanguagePreference>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<SettingRead<LanguagePreference>> create(Ref ref) {
+    return languagePreferenceSetting(ref);
+  }
+}
+
+String _$languagePreferenceSettingHash() =>
+    r'9296f49be27147f3f66ab66a30c625a724df591e';

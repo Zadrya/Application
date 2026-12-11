@@ -66,6 +66,49 @@ void main() {
     });
   });
 
+  group('theme and language (ADR 0029)', () {
+    test('default to the system and use the documented keys', () async {
+      expect(
+        await repository.read(SettingKey.themePreference),
+        const SettingRead(ThemePreference.system, SettingSource.absent),
+      );
+      expect(
+        await repository.read(SettingKey.languagePreference),
+        const SettingRead(LanguagePreference.system, SettingSource.absent),
+      );
+      expect(SettingKey.themePreference.name, 'appearance.themeMode');
+      expect(SettingKey.languagePreference.name, 'appearance.language');
+    });
+
+    test('store their names and read them back', () async {
+      await repository.write(SettingKey.themePreference, ThemePreference.dark);
+      await repository.write(
+        SettingKey.languagePreference,
+        LanguagePreference.es,
+      );
+      expect(await stored('appearance.themeMode'), '"dark"');
+      expect(await stored('appearance.language'), '"es"');
+      expect(
+        await repository.read(SettingKey.languagePreference),
+        const SettingRead(LanguagePreference.es, SettingSource.stored),
+      );
+    });
+
+    test('an unknown stored value reads as the system default', () async {
+      await store('appearance.themeMode', '"sepia"');
+      await store('appearance.language', '"fr"');
+      expect(
+        await repository.read(SettingKey.themePreference),
+        const SettingRead(ThemePreference.system, SettingSource.invalid),
+      );
+      expect(
+        await repository.read(SettingKey.languagePreference),
+        const SettingRead(LanguagePreference.system, SettingSource.invalid),
+      );
+      expect(await stored('appearance.language'), '"fr"');
+    });
+  });
+
   group('writes', () {
     test('store JSON and read back', () async {
       await repository.write(

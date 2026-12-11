@@ -7,10 +7,13 @@ import 'package:zadrya/features/settings/data/settings_repository.dart';
 export 'package:zadrya/features/settings/data/settings_repository.dart'
     show
         JournalView,
+        LanguagePreference,
         SettingKey,
         SettingRead,
         SettingSource,
         SettingsRepository,
+        SettingsStorageException,
+        ThemePreference,
         TimelineTimeMode;
 
 part 'settings_providers.g.dart';
@@ -39,3 +42,13 @@ Stream<SettingRead<TimelineTimeMode>> timelineTimeModeSetting(Ref ref) =>
 @riverpod
 Stream<SettingRead<JournalView>> journalViewSetting(Ref ref) =>
     ref.watch(settingsRepositoryProvider).watch(SettingKey.journalView);
+
+/// The app's theme (docs/adr/0029-settings-screen.md).
+@riverpod
+Stream<SettingRead<ThemePreference>> themePreferenceSetting(Ref ref) =>
+    ref.watch(settingsRepositoryProvider).watch(SettingKey.themePreference);
+
+/// The app's language (docs/adr/0029-settings-screen.md).
+@riverpod
+Stream<SettingRead<LanguagePreference>> languagePreferenceSetting(Ref ref) =>
+    ref.watch(settingsRepositoryProvider).watch(SettingKey.languagePreference);
