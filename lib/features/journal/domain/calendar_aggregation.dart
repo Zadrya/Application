@@ -80,8 +80,9 @@ final class CalendarDay {
   /// How many ingestions started on the day.
   final int intensity;
 
-  /// Whether an ingestion on the day was logged in a zone the time zone
-  /// database does not know, so it was placed by its UTC date.
+  /// Whether an ingestion on the day, or the first ingestion of an
+  /// experience on the day, was logged in a zone the time zone database does
+  /// not know, so it was placed by its UTC date.
   final bool hasUnresolvedZone;
 }
 
@@ -94,8 +95,9 @@ final class CalendarMonth {
   /// Whole weeks covering the month.
   final List<CalendarDay> days;
 
-  /// The zone identifiers of shown ingestions that the time zone database
-  /// does not know; their ingestions are placed by their UTC date.
+  /// The zone identifiers the time zone database does not know, of shown
+  /// ingestions and of the first ingestion of each shown experience; their
+  /// ingestions are placed by their UTC date.
   final Set<String> unresolvedZones;
 }
 
@@ -150,13 +152,14 @@ CalendarMonth calendarMonth({
   }
 
   // The first ingestion by instant starts the experience, on its own date.
-  final experienceStart = <String, DateTime>{};
+  final firstOf = <String, Ingestion>{};
   for (final ingestion in happened) {
-    experienceStart.putIfAbsent(
-      ingestion.experienceId,
-      () => dateOf(ingestion.startAt, ingestion),
-    );
+    firstOf.putIfAbsent(ingestion.experienceId, () => ingestion);
   }
+  final experienceStart = {
+    for (final MapEntry(:key, :value) in firstOf.entries)
+      key: dateOf(value.startAt, value),
+  };
   final substances = <DateTime, Set<String>>{};
   final experiences = <DateTime, Set<String>>{};
   final intensity = <DateTime, int>{};
@@ -177,6 +180,17 @@ CalendarMonth calendarMonth({
       (substances[day] ??= {}).add(ingestion.substanceRef);
       (experiences[day] ??= {}).add(ingestion.experienceId);
       if (isUnresolved) flagged.add(day);
+    }
+  }
+  // A continuation decided through an unknown zone is reported too, even
+  // when the filter hides the first ingestion.
+  for (final MapEntry(key: day, value: ids) in experiences.entries) {
+    for (final id in ids) {
+      final zoneId = firstOf[id]!.zoneId;
+      if (zoneOf(zoneId) == null) {
+        unresolved.add(zoneId);
+        flagged.add(day);
+      }
     }
   }
   return CalendarMonth(
