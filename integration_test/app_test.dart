@@ -136,8 +136,11 @@ void main() {
       await tester.pumpAndSettle();
       await tapVisible(tester, find.widgetWithText(FilledButton, l10n.logSave));
       await pumpUntilFound(tester, find.text(l10n.logSaved));
-
       expect(find.byType(LogIngestionScreen), findsNothing);
+
+      // Undo deletes it through the real database and says so.
+      await tapVisible(tester, find.text(l10n.logUndo));
+      await pumpUntilFound(tester, find.text(l10n.logUndone));
     });
   });
 

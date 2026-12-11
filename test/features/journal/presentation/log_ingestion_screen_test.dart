@@ -27,11 +27,15 @@ Future<void> openForm(
   WidgetTester tester,
   AppDatabase db, {
   List<Override> overrides = const [],
+  FixedClock? clock,
 }) async {
   await pumpApp(
     tester,
     dataset: logDataset,
-    overrides: [...overrides, ...logOverrides(db)],
+    overrides: [
+      ...overrides,
+      ...logOverrides(db, clock: clock),
+    ],
   );
   await tester.tap(find.byTooltip('Log ingestion'));
   await tester.pumpAndSettle();
@@ -660,6 +664,10 @@ void main() {
     await tester.tap(find.text('mg THC').first);
     await tester.pumpAndSettle();
 
+    // The menu is open: the field's unit and the mass units are listed.
+    expect(find.text('mg THC'), findsNWidgets(2));
+    expect(find.text('µg'), findsOneWidget);
+    expect(find.text('g'), findsOneWidget);
     expect(find.text('joint'), findsNothing);
   });
 
@@ -688,19 +696,114 @@ void main() {
     expect(find.text('Unknown dose: no class.'), findsOneWidget);
   });
 
-  logTest('a running time range can be ended now', (tester) async {
-    await openForm(tester, db);
-    await pickSubstance(tester, 'MDMA');
-    await tester.enterText(field('Dose'), '100');
-    await tester.pumpAndSettle();
-    await scrollTo(tester, find.text('Add an end time'));
-    await tester.tap(find.text('Add an end time'));
-    await tester.pumpAndSettle();
+  group('time', () {
+    SwitchListTile plannedSwitch(WidgetTester tester) =>
+        tester.widget(find.widgetWithText(SwitchListTile, 'Planned'));
 
-    // The end is the start, which is now: not the future.
-    expect(find.text('End now'), findsNothing);
-    final planned = find.widgetWithText(SwitchListTile, 'Planned');
-    await scrollTo(tester, planned);
-    expect(tester.widget<SwitchListTile>(planned).onChanged, isNotNull);
+    /// Opens the form with [clock], picks MDMA and types a dose.
+    Future<void> openAt(WidgetTester tester, FixedClock clock) async {
+      await openForm(tester, db, clock: clock);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '100');
+      await tester.pumpAndSettle();
+    }
+
+    /// Adds an end time one day after the start, through the pickers.
+    Future<void> endNextDay(WidgetTester tester) async {
+      await scrollTo(tester, find.text('Add an end time'));
+      await tester.tap(find.text('Add an end time'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'End'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('12'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    logTest('a start in the future can only be logged as planned', (
+      tester,
+    ) async {
+      final start = logNow.add(const Duration(hours: 2));
+      // The form starts at the clock's time; the clock then goes back.
+      final clock = FixedClock(start);
+      await openForm(tester, db, clock: clock);
+      clock.set(logNow);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '100');
+      await tester.pumpAndSettle();
+
+      final notice = find.text(
+        'This time is in the future, so it can only be logged as planned.',
+      );
+      await scrollTo(tester, notice);
+      expect(notice, findsOneWidget);
+      expect(plannedSwitch(tester).value, isTrue);
+      expect(plannedSwitch(tester).onChanged, isNull);
+
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect(row.startAt, start.millisecondsSinceEpoch);
+      expect(row.isPlanned, isTrue);
+    });
+
+    logTest('a running time range is logged as planned', (tester) async {
+      await openAt(tester, FixedClock(logNow));
+      await endNextDay(tester);
+
+      expect(find.text('End now'), findsOneWidget);
+      final notice = find.text(
+        'This time range has not ended yet. End it now, or it is logged as '
+        'planned.',
+      );
+      await scrollTo(tester, notice);
+      expect(notice, findsOneWidget);
+      expect(plannedSwitch(tester).value, isTrue);
+      expect(plannedSwitch(tester).onChanged, isNull);
+
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect(row.startAt, logNow.millisecondsSinceEpoch);
+      expect(
+        row.endAt,
+        logNow.add(const Duration(days: 1)).millisecondsSinceEpoch,
+      );
+      expect(row.isPlanned, isTrue);
+    });
+
+    logTest('"End now" ends a running range, which is then not planned', (
+      tester,
+    ) async {
+      final clock = FixedClock(logNow);
+      await openAt(tester, clock);
+      await endNextDay(tester);
+
+      clock.set(logNow.add(const Duration(minutes: 30)));
+      // Any rebuild reads the clock again.
+      await tester.scrollUntilVisible(
+        field('Dose'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(field('Dose'), '120');
+      await tester.pumpAndSettle();
+      await scrollTo(tester, find.text('End now'));
+      await tester.tap(find.text('End now'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('End now'), findsNothing);
+      await scrollTo(tester, find.widgetWithText(SwitchListTile, 'Planned'));
+      expect(plannedSwitch(tester).value, isFalse);
+      expect(plannedSwitch(tester).onChanged, isNotNull);
+
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect(
+        row.endAt,
+        logNow.add(const Duration(minutes: 30)).millisecondsSinceEpoch,
+      );
+      expect(row.isPlanned, isFalse);
+    });
   });
 }
