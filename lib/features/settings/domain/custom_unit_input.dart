@@ -7,6 +7,10 @@ enum DosePerUnitError {
   /// Not digits with at most one decimal separator between them.
   notANumber,
 
+  /// The language's grouping separator followed by exactly three digits,
+  /// such as `1.500` in Spanish: it could mean fifteen hundred.
+  ambiguous,
+
   /// More than [maxSignificantDigits] significant digits: storing it would
   /// round it.
   tooPrecise,
@@ -88,9 +92,11 @@ const maxSignificantDigits = 15;
 /// [decimalSeparator] (`.` or `,`) (docs/adr/0029-settings-screen.md):
 ///
 /// - empty is unknown;
-/// - otherwise digits with at most one [decimalSeparator] between them; the
-///   other separator is refused rather than guessed, since it groups
-///   thousands in that language (`1.500` in Spanish);
+/// - otherwise digits with at most one separator, `.` or `,`, with digits
+///   on both sides: a decimal keypad follows the device region, not the
+///   app's language, so either is read as the decimal separator, except the
+///   other one followed by exactly three digits (`1.500` in Spanish), which
+///   could group thousands and is refused rather than guessed;
 /// - zero is refused because it would understate every dose counted in the
 ///   unit, more than [maxSignificantDigits] significant digits because
 ///   storing them would round them, and a value outside [minDosePerUnit] to
@@ -108,14 +114,18 @@ DosePerUnitInput parseDosePerUnit(
   }
   final trimmed = text.trim();
   if (trimmed.isEmpty) return const UnknownDosePerUnit();
-  final match = RegExp(
-    '^([0-9]+)(?:${RegExp.escape(decimalSeparator)}([0-9]+))?\$',
-  ).firstMatch(trimmed);
+  final match = RegExp(r'^([0-9]+)(?:([.,])([0-9]+))?$').firstMatch(trimmed);
   if (match == null) {
     return const InvalidDosePerUnit(DosePerUnitError.notANumber);
   }
   final whole = match.group(1)!;
-  final fraction = match.group(2) ?? '';
+  final separator = match.group(2);
+  final fraction = match.group(3) ?? '';
+  if (separator != null &&
+      separator != decimalSeparator &&
+      fraction.length == 3) {
+    return const InvalidDosePerUnit(DosePerUnitError.ambiguous);
+  }
   final significant = '$whole${fraction.replaceFirst(RegExp(r'0+$'), '')}'
       .replaceFirst(RegExp('^0+'), '');
   if (significant.isEmpty) {

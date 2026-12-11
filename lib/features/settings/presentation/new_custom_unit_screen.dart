@@ -70,6 +70,8 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
     return switch (_doseInput) {
       InvalidDosePerUnit(error: DosePerUnitError.notANumber) =>
         l10n.settingsUnitDoseNotANumber('2${_separator}5'),
+      InvalidDosePerUnit(error: DosePerUnitError.ambiguous) =>
+        l10n.settingsUnitDoseAmbiguous('2${_separator}5'),
       InvalidDosePerUnit(error: DosePerUnitError.zero) =>
         l10n.settingsUnitDoseZero,
       InvalidDosePerUnit(error: DosePerUnitError.tooPrecise) =>

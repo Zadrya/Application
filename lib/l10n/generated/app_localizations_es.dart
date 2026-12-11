@@ -770,6 +770,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esa sustancia ya no existe. Elige otra.';
 
   @override
+  String settingsUnitDoseAmbiguous(String example) {
+    return 'Esto podría ser un separador de miles. Escribe un número entero sin él, o un decimal como $example.';
+  }
+
+  @override
   String get settingsUnitDoseTooPrecise =>
       'Usa como mucho 15 cifras significativas, para que la dosis se guarde tal como la escribes.';
 

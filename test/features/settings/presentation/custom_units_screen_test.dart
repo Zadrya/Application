@@ -140,7 +140,7 @@ void main() {
     await tester.enterText(field('Unidad'), 'gota');
     await tester.enterText(field('Dosis de una unidad'), '1.500');
     await tester.pumpAndSettle();
-    expect(find.textContaining('como 2,5'), findsOneWidget);
+    expect(find.textContaining('separador de miles'), findsOneWidget);
 
     await tester.enterText(field('Dosis de una unidad'), '0,5');
     await tester.pumpAndSettle();
