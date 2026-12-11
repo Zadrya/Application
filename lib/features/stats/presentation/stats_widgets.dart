@@ -515,6 +515,10 @@ class StatsBarChart extends StatelessWidget {
   /// to, so its outline stays visible.
   static const emptyPartialHeight = 0.03;
 
+  /// The largest text scale of the markers under the bars: they grow with
+  /// the text up to this, so they stay under their own bar.
+  static const maxMarkerScale = 1.5;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -528,9 +532,33 @@ class StatsBarChart extends StatelessWidget {
     final markerRows = markers == null
         ? 0
         : markers.fold(0, (a, m) => m.length > a ? m.length : a);
-    final markerStyle = figures.copyWith(color: colors.onSurface);
+    final markerScaler = scaler.clamp(maxScaleFactor: maxMarkerScale);
+    final markerRow = markerScaler.scale(14);
+    final markerStyle = figures.copyWith(
+      color: colors.onSurface,
+      fontSize: 12,
+      height: 14 / 12,
+    );
+    // The axis keeps room for its widest label, so none is cut at large
+    // text sizes or with long totals.
+    double labelWidth(double value) {
+      final painter = TextPainter(
+        text: TextSpan(text: axisLabel(value), style: figures),
+        textScaler: scaler,
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final axisWidth = [
+      labelWidth(0),
+      labelWidth(top),
+    ].fold<double>(0, (a, w) => w > a ? w : a);
     return SizedBox(
-      height: 140 + markerRows * 14,
+      height: 140 + markerRows * markerRow,
       child: BarChart(
         BarChartData(
           maxY: top,
@@ -555,24 +583,20 @@ class StatsBarChart extends StatelessWidget {
                 : AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: markerRows * 14.0,
+                      reservedSize: markerRows * markerRow,
                       getTitlesWidget: (value, meta) => SideTitleWidget(
                         meta: meta,
                         space: 0,
-                        child: MediaQuery.withNoTextScaling(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final marker in markers![value.toInt()])
-                                Text(
-                                  marker,
-                                  style: markerStyle.copyWith(
-                                    fontSize: 12,
-                                    height: 14 / 12,
-                                  ),
-                                ),
-                            ],
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final marker in markers![value.toInt()])
+                              Text(
+                                marker,
+                                style: markerStyle,
+                                textScaler: markerScaler,
+                              ),
+                          ],
                         ),
                       ),
                     ),
@@ -581,7 +605,8 @@ class StatsBarChart extends StatelessWidget {
               sideTitles: SideTitles(
                 showTitles: true,
                 interval: top,
-                reservedSize: scaler.scale(44),
+                // The label, the gap SideTitleWidget leaves and a margin.
+                reservedSize: axisWidth + 12,
                 getTitlesWidget: (value, meta) => SideTitleWidget(
                   meta: meta,
                   child: Text(

@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -355,6 +356,37 @@ void main() {
       );
       expect(find.text('?'), findsOneWidget);
       expect(find.textContaining('? under a bar'), findsOneWidget);
+    });
+
+    testWidgets('a large total keeps its axis label whole at 200 % text', (
+      tester,
+    ) async {
+      await openStats(
+        tester,
+        textScale: 2,
+        ingestions: [
+          statsIngestion(95, 'MDMA', DateTime.utc(2026, 12, 9, 20)),
+          statsIngestion(
+            96,
+            'MDMA',
+            DateTime.utc(2026, 12, 9, 21),
+            dose: 123456.25,
+          ),
+        ],
+      );
+      final label = find.text('123,456.25');
+      expect(label, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(label);
+      expect(
+        paragraph.size.width,
+        greaterThanOrEqualTo(
+          paragraph.getMaxIntrinsicWidth(double.infinity) - 0.5,
+        ),
+      );
+      // The marker grows with the text, capped at 1.5.
+      final marker = tester.widget<Text>(find.text('?'));
+      expect(marker.textScaler!.scale(10), 15);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the current year ends at the current month', (tester) async {
