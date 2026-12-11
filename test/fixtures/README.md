@@ -9,6 +9,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `experience_grouping.json`: automatic assignment to an experience, reassignment after an edit, sort time and dose totals per experience (ADR 0018);
   - `calendar.json`: the month grid, time zones, midnight crossings and DST changes (ADR 0021).
 - `substances/`:
+  - `catalog_search.json`: the catalog search and its class filter (ADR 0025);
   - `dose_classification.json` and `mass_units.json`: dose classes and mass unit conversion (ADR 0016);
   - `intensity_curve.json`: the curve model, its readings, the redose time and the end of effects (ADR 0017);
   - `tolerance/tolerance_cases.json`: tolerance and cross-tolerance (ADR 0020);
