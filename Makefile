@@ -32,7 +32,7 @@ DRIFT_TEST_HELPERS := test/core/database/migrations/app_database/generated
 DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check ci lint pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter coverage \
+.PHONY: help setup check check-fast ci lint pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
 	integration-test integration-test-ios test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -42,7 +42,9 @@ help: ## List the targets
 setup: ## Install the git hooks in this clone
 	lefthook install
 
-check: lint licenses test ## Fast checks, run before every commit
+check: lint licenses test ## Lint, licenses and every test (the full Flutter suite)
+
+check-fast: lint licenses test-scripts test-affected license-pins font-pins ## `check` with only the Flutter tests the uncommitted changes affect: the pre-commit hook
 
 ci: check coverage goldens permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the builds
 
@@ -102,6 +104,9 @@ test-scripts: pub-get ## Test the git hooks and the check scripts (needs the pub
 
 test-flutter: pub-get ## Run the unit and widget tests, with coverage (and the golden tests on Linux x64)
 	$(FLUTTER) test --coverage $(if $(GOLDEN_HOST),,--exclude-tags golden)
+
+test-affected: pub-get ## Run only the unit and widget tests affected by the changes against HEAD (all when unsure, none for docs; tool/affected-tests.py)
+	FLUTTER="$(FLUTTER)" tool/test-affected.sh $(if $(GOLDEN_HOST),,--exclude-tags golden)
 
 goldens: ## Run the golden tests on Linux x64 (in Docker elsewhere)
 	FLUTTER="$(FLUTTER)" tool/goldens.sh
