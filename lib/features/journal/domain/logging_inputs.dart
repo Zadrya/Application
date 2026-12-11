@@ -15,9 +15,9 @@ enum DoseInputError {
   /// Not digits with at most one decimal separator between digits.
   notANumber,
 
-  /// The language's grouping separator followed by exactly three digits,
-  /// such as `1,500` in English or `1.500` in Spanish: it could mean one
-  /// and a half or fifteen hundred.
+  /// A separator followed by exactly three digits after a whole part that
+  /// is not zero, such as `1.500` or `1,500` in either language: it could
+  /// mean one and a half or fifteen hundred.
   ambiguous,
 
   /// More than [maxDoseSignificantDigits] significant digits: storing it
@@ -102,10 +102,11 @@ const maxDoseSignificantDigits = 15;
 /// - empty (or white space) is no dose yet, never zero;
 /// - otherwise ASCII digits with at most one separator, `.` or `,`, with
 ///   digits on both sides: a decimal keypad follows the device region, not
-///   the app's language, so either is read as the decimal separator, except
-///   the other one followed by exactly three digits (`1,500` in English,
-///   `1.500` in Spanish), which could group thousands and is refused rather
-///   than guessed;
+///   the app's language, so either is read as the decimal separator;
+/// - a separator followed by exactly three digits could group thousands in
+///   either language (`1.000` is one thousand to a European habit, one to
+///   an English one), so it is refused rather than guessed, whatever the
+///   language, unless the whole part is zero (`0.125` groups nothing);
 /// - more than [maxDoseSignificantDigits] significant digits are refused
 ///   because storing them would round them, and so is a value outside
 ///   [minTypedDose] to [maxTypedDose] (zero included: an unknown dose is
@@ -126,8 +127,8 @@ DoseInput parseDoseInput(String text, {required String decimalSeparator}) {
   final separator = match.group(2);
   final fraction = match.group(3) ?? '';
   if (separator != null &&
-      separator != decimalSeparator &&
-      fraction.length == 3) {
+      fraction.length == 3 &&
+      !RegExp(r'^0+$').hasMatch(whole)) {
     return const DoseInputInvalid(DoseInputError.ambiguous);
   }
   final significant = '$whole${fraction.replaceFirst(RegExp(r'0+$'), '')}'

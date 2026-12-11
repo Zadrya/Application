@@ -129,12 +129,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'This could group thousands: type the number without grouping, '
-        'using . for decimals.',
+        'This could mean thousands. Write it so it reads only one way, for '
+        'example 1.5 or 1500.',
       ),
       findsOneWidget,
     );
     expect(find.textContaining('Dose class'), findsNothing);
+
+    // The language's own separator too: 1.000 is a thousand to a European
+    // habit.
+    await tester.enterText(field('Dose'), '1.000');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('This could mean thousands.'), findsOneWidget);
 
     await tester.enterText(field('Dose'), '0');
     await tester.pumpAndSettle();

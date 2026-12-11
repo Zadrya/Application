@@ -123,7 +123,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String logDoseAmbiguous(String separator) {
-    return 'This could group thousands: type the number without grouping, using $separator for decimals.';
+    return 'This could mean thousands. Write it so it reads only one way, for example 1${separator}5 or 1500.';
   }
 
   @override

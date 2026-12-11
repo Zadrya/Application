@@ -135,9 +135,9 @@
       }
     }
   },
-  "logDoseAmbiguous": "This could group thousands: type the number without grouping, using {separator} for decimals.",
+  "logDoseAmbiguous": "This could mean thousands. Write it so it reads only one way, for example 1{separator}5 or 1500.",
   "@logDoseAmbiguous": {
-    "description": "Error under a dose field holding a number such as 1,500 that could mean one and a half or fifteen hundred.",
+    "description": "Error under a dose field holding a number such as 1.500 or 1,500 that could mean one and a half or fifteen hundred. The examples are one and a half (with the language's decimal separator) and fifteen hundred.",
     "placeholders": {
       "separator": {
         "type": "String"
