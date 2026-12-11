@@ -93,13 +93,23 @@ void main() {
       ],
   };
 
-  CalendarMonthGridProvider december([CalendarFilter? filter]) =>
-      calendarMonthGridProvider(
-        year: 2026,
-        month: 12,
-        firstWeekday: DateTime.monday,
-        filter: filter ?? CalendarFilter(),
-      );
+  /// December 2026 once the source is loaded: the grid is synchronous over
+  /// it.
+  Future<CalendarMonth> december(
+    ProviderContainer container, [
+    CalendarFilter? filter,
+  ]) async {
+    await first(container, calendarSourceProvider.future);
+    final provider = calendarMonthGridProvider(
+      year: 2026,
+      month: 12,
+      firstWeekday: DateTime.monday,
+      filter: filter ?? CalendarFilter(),
+    );
+    final subscription = container.listen(provider, (_, _) {});
+    addTearDown(subscription.close);
+    return subscription.read();
+  }
 
   test('a dose whose effects pass midnight shows on the next day as a '
       'continuation (docs/adr/0021-calendar-aggregation.md)', () async {
@@ -111,7 +121,7 @@ void main() {
     expect(source.durationsUnavailable, isFalse);
     expect(source.substances, ['Caffeine', 'MDMA']);
     expect(source.companions, ['Alex']);
-    final month = await first(container, december().future);
+    final month = await december(container);
     expect(daysWithData(month), {
       '2026-12-05': ['Caffeine', 'MDMA', false],
       '2026-12-06': ['MDMA', true],
@@ -123,9 +133,9 @@ void main() {
     final container = containerWith([
       activeDatasetProvider.overrideWith((ref) async => screenDataset),
     ]);
-    final month = await first(
+    final month = await december(
       container,
-      december(CalendarFilter(consumers: const {'Alex'})).future,
+      CalendarFilter(consumers: const {'Alex'}),
     );
     expect(daysWithData(month), {
       '2026-12-05': ['Caffeine', false],
@@ -142,7 +152,7 @@ void main() {
     ]);
     final source = await first(container, calendarSourceProvider.future);
     expect(source.durationsUnavailable, isTrue);
-    final month = await first(container, december().future);
+    final month = await december(container);
     expect(daysWithData(month), {
       '2026-12-05': ['Caffeine', 'MDMA', false],
     });
@@ -156,10 +166,7 @@ void main() {
         (ref) => Stream.error(StateError('unreadable')),
       ),
     ]);
-    await expectLater(
-      first(container, december().future),
-      throwsA(isA<StateError>()),
-    );
+    await expectLater(december(container), throwsA(isA<StateError>()));
   });
 
   test('rows the journal skips are reported with the month', () async {
@@ -199,7 +206,7 @@ void main() {
     ]);
     final source = await first(container, calendarSourceProvider.future);
     expect(source.zoneUnreadable, {uuid('i1')});
-    final month = await first(container, december().future);
+    final month = await december(container);
     final day = month.days.firstWhere(
       (d) => d.date == DateTime.utc(2026, 12, 3),
     );

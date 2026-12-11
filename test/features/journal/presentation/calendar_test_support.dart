@@ -68,6 +68,38 @@ Future<void> addIngestion(
       ),
     );
 
+/// [count] ingestions of four substances, one every 4 h backwards from
+/// [calendarNow], in experiences of 3 ingestions: about a year of heavy use
+/// for 2000.
+Future<void> seedMany(AppDatabase db, int count) async {
+  const substances = ['Caffeine', 'MDMA', 'Ketamine', 'Kava'];
+  await db.batch((batch) {
+    for (var i = 0; i < count; i++) {
+      final experience = testId('e', 1000 + i ~/ 3);
+      if (i % 3 == 0) {
+        batch.insert(
+          db.experiences,
+          ExperiencesCompanion.insert(id: experience, createdAt: 0, sortAt: 0),
+        );
+      }
+      batch.insert(
+        db.ingestions,
+        IngestionsCompanion.insert(
+          id: testId('b', i),
+          experienceId: experience,
+          substanceRef: substances[i % substances.length],
+          route: 'oral',
+          units: 'mg',
+          startAt: calendarNow
+              .subtract(Duration(hours: 4 * (i + 1)))
+              .millisecondsSinceEpoch,
+          tz: 'Europe/Madrid',
+        ),
+      );
+    }
+  });
+}
+
 /// December 2026 as the goldens show it:
 /// - December 2: one dose of caffeine;
 /// - December 5 at 22:30 in Madrid: MDMA, whose effects last past midnight,

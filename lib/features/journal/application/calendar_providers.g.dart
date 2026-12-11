@@ -56,27 +56,34 @@ final class CalendarSourceProvider
   }
 }
 
-String _$calendarSourceHash() => r'6993c43223d656cfe6def84f52bbbfdbd2c5c572';
+String _$calendarSourceHash() => r'5729bb6266989e81622dabae7696960e6f9bd064';
 
 /// The grid of one month, computed once per month, week start and filter,
-/// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz).
+/// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
+/// is synchronous over a loaded [calendarSource] (the screen watches it
+/// only then), so a new page never shows a loading frame; the screen keeps
+/// the neighbouring months built, which computes them before a swipe.
+/// Throws when the source is not loaded.
 
 @ProviderFor(calendarMonthGrid)
 final calendarMonthGridProvider = CalendarMonthGridFamily._();
 
 /// The grid of one month, computed once per month, week start and filter,
-/// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz).
+/// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
+/// is synchronous over a loaded [calendarSource] (the screen watches it
+/// only then), so a new page never shows a loading frame; the screen keeps
+/// the neighbouring months built, which computes them before a swipe.
+/// Throws when the source is not loaded.
 
 final class CalendarMonthGridProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<CalendarMonth>,
-          CalendarMonth,
-          FutureOr<CalendarMonth>
-        >
-    with $FutureModifier<CalendarMonth>, $FutureProvider<CalendarMonth> {
+    extends $FunctionalProvider<CalendarMonth, CalendarMonth, CalendarMonth>
+    with $Provider<CalendarMonth> {
   /// The grid of one month, computed once per month, week start and filter,
-  /// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz).
+  /// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
+  /// is synchronous over a loaded [calendarSource] (the screen watches it
+  /// only then), so a new page never shows a loading frame; the screen keeps
+  /// the neighbouring months built, which computes them before a swipe.
+  /// Throws when the source is not loaded.
   CalendarMonthGridProvider._({
     required CalendarMonthGridFamily super.from,
     required ({int year, int month, int firstWeekday, CalendarFilter filter})
@@ -101,12 +108,11 @@ final class CalendarMonthGridProvider
 
   @$internal
   @override
-  $FutureProviderElement<CalendarMonth> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
+  $ProviderElement<CalendarMonth> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
-  FutureOr<CalendarMonth> create(Ref ref) {
+  CalendarMonth create(Ref ref) {
     final argument =
         this.argument
             as ({int year, int month, int firstWeekday, CalendarFilter filter});
@@ -116,6 +122,14 @@ final class CalendarMonthGridProvider
       month: argument.month,
       firstWeekday: argument.firstWeekday,
       filter: argument.filter,
+    );
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CalendarMonth value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CalendarMonth>(value),
     );
   }
 
@@ -130,15 +144,19 @@ final class CalendarMonthGridProvider
   }
 }
 
-String _$calendarMonthGridHash() => r'f5cff032117c9abca703d7f57c2e2ced32856d9e';
+String _$calendarMonthGridHash() => r'927b940c0dc386ed2a977f2d9fbc243bf71070bc';
 
 /// The grid of one month, computed once per month, week start and filter,
-/// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz).
+/// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
+/// is synchronous over a loaded [calendarSource] (the screen watches it
+/// only then), so a new page never shows a loading frame; the screen keeps
+/// the neighbouring months built, which computes them before a swipe.
+/// Throws when the source is not loaded.
 
 final class CalendarMonthGridFamily extends $Family
     with
         $FunctionalFamilyOverride<
-          FutureOr<CalendarMonth>,
+          CalendarMonth,
           ({int year, int month, int firstWeekday, CalendarFilter filter})
         > {
   CalendarMonthGridFamily._()
@@ -151,7 +169,11 @@ final class CalendarMonthGridFamily extends $Family
       );
 
   /// The grid of one month, computed once per month, week start and filter,
-  /// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz).
+  /// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
+  /// is synchronous over a loaded [calendarSource] (the screen watches it
+  /// only then), so a new page never shows a loading frame; the screen keeps
+  /// the neighbouring months built, which computes them before a swipe.
+  /// Throws when the source is not loaded.
 
   CalendarMonthGridProvider call({
     required int year,

@@ -123,6 +123,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _pages,
+                // Keeps the months on each side built, so a swipe finds them
+                // computed (120 Hz).
+                allowImplicitScrolling: true,
                 onPageChanged: (index) => setState(() => _index = index),
                 itemBuilder: (context, index) => _MonthPage(
                   year: index ~/ 12,
@@ -219,26 +222,30 @@ class _MonthPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final firstWeekday = firstWeekdayOf(context);
     final source = ref.watch(calendarSourceProvider);
-    final grid = ref.watch(
-      calendarMonthGridProvider(
-        year: year,
-        month: month,
-        firstWeekday: firstWeekday,
-        filter: filter,
-      ),
+    Widget failure() => _ReadFailure(
+      timeZonesMissing: !tz.timeZoneDatabase.isInitialized,
+      onRetry: () => retryCalendarReads(ref),
     );
-    if (source.hasError || grid.hasError) {
-      return _ReadFailure(
-        timeZonesMissing: !tz.timeZoneDatabase.isInitialized,
-        onRetry: () => retryCalendarReads(ref),
-      );
-    }
+    if (source.hasError) return failure();
     final data = source.value;
-    final monthData = grid.value;
-    if (data == null || monthData == null) {
+    if (data == null) {
       return Center(
         child: CircularProgressIndicator(semanticsLabel: l10n.calendarLoading),
       );
+    }
+    final CalendarMonth monthData;
+    try {
+      monthData = ref.watch(
+        calendarMonthGridProvider(
+          year: year,
+          month: month,
+          firstWeekday: firstWeekday,
+          filter: filter,
+        ),
+      );
+    } on Object {
+      // The time zone database missing, for example.
+      return failure();
     }
     final customNames = ref.watch(calendarCustomNamesProvider);
     final colors = ref.watch(substanceColorsProvider).value ?? const {};

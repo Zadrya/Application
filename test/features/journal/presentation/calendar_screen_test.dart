@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
@@ -130,6 +131,33 @@ void main() {
     await tester.tap(find.byTooltip('Open the calendar'));
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
+  });
+
+  group('120 Hz', () {
+    testWidgets('with 2000 ingestions a month change shows no loading frame '
+        'and recomputes no month already built', (tester) async {
+      final db = calendarDatabase();
+      await seedMany(db, 2000);
+      calendarMonthComputations = 0;
+      await pumpCalendar(tester, db);
+      expect(find.text('December 2026'), findsOneWidget);
+      // December and the months on each side, computed before any swipe.
+      expect(calendarMonthComputations, 3);
+      final sources = calendarSourceComputations;
+      final months = calendarMonthComputations;
+
+      await tester.tap(find.byTooltip('Previous month'));
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('November 2026'), findsOneWidget);
+      // November was already built beside December; only October, the new
+      // neighbour, is computed, and the journal is not gathered again.
+      expect(calendarSourceComputations, sources);
+      expect(calendarMonthComputations - months, lessThanOrEqualTo(1));
+    });
   });
 
   group('intensity', () {
