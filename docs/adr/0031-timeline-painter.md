@@ -38,7 +38,7 @@ The top of the plot is the highest upper shading edge of every curve, planned on
 
 - The drag readout shows, for each series, the percentage of peak with its shading range as percentages of the same peak, and the equivalent dose (or "unknown" when a dose is unknown or does not convert, ADR 0017).
 - Before the first planned ingestion the readout shows only the real curve; from it on it also shows the curve with the plan, as a separate line.
-- After a curve's drawn end but not after its `effectsEndAt`, the reading is 0 % but flagged (`beyondDrawnCurve`), and the readout says effects can last until that time. A drawn zero must never read as "the effects are over" while the conservative end has not passed.
+- Each ingestion is checked on its own: after the end of its drawn (longest) shape and not after its own `effectsEndAt`, the reading is flagged with that end (`undrawnUntil`, the latest when several ingestions are in that span), and the readout says effects can last until then, instead of an equivalent dose of zero. Checking the whole curve's drawn end is not enough: a second dose keeps the curve drawn far past the first one's shape, and the gap between them would read 0 % unflagged. A drawn zero must never read as "the effects are over" while a conservative end has not passed. The curve with the plan is checked the same way.
 - A series without a curve shows the reason instead of a reading, with a note that no curve does not mean short or finished effects (missing data is never "safe", ADR 0019, 0020).
 
 ### Drawing

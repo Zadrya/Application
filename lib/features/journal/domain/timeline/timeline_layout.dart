@@ -104,6 +104,22 @@ double timelineTop(List<TimelineSeries> series) => [
 DateTime drawnEnd(IntensityCurve curve) =>
     _after(curve.origin, curve.highest.xs.isEmpty ? 0 : curve.highest.xs.last);
 
+/// The spans where an ingestion of [curve] can still have effects although
+/// its curve is not drawn: from the end of its drawn (longest) shape to its
+/// [IngestionEffect.effectsEndAt], for each ingestion whose effects end
+/// later (docs/adr/0017-curve-model.md, Amendment 2026-12-11), in the order
+/// of the ingestions.
+List<({DateTime from, DateTime to})> undrawnSpans(IntensityCurve curve) => [
+  for (final effect in curve.effects)
+    if (_effectDrawnEnd(effect).isBefore(effect.effectsEndAt))
+      (from: _effectDrawnEnd(effect), to: effect.effectsEndAt),
+];
+
+DateTime _effectDrawnEnd(IngestionEffect effect) => _after(
+  effect.ingestion.startAt,
+  effect.longest.xs.isEmpty ? 0 : effect.longest.xs.last,
+);
+
 /// When [curve] first reaches its highest point, from the start to the end
 /// of that first plateau (the same instant when the peak is a point). A
 /// point is on the plateau when it is within [peakTolerance] of the peak,
@@ -143,7 +159,7 @@ final class CurveValue {
     required this.highestPercent,
     required this.equivalentDose,
     required this.units,
-    required this.beyondDrawnCurve,
+    required this.undrawnUntil,
   });
 
   /// The expected curve, in percent of its peak.
@@ -162,10 +178,16 @@ final class CurveValue {
   /// The unit of [equivalentDose].
   final String units;
 
-  /// Whether the instant is after the drawn curve but not after
-  /// [IntensityCurve.effectsEndAt]: the curve shows zero there, yet effects
-  /// can still last (docs/adr/0017-curve-model.md, Amendment 2026-12-11).
-  final bool beyondDrawnCurve;
+  /// The latest end of the effects that can still last at this instant
+  /// although their ingestion's curve is no longer drawn: the instant is
+  /// after that ingestion's drawn (longest) shape and not after its
+  /// [IngestionEffect.effectsEndAt] (docs/adr/0017-curve-model.md,
+  /// Amendment 2026-12-11). Null when no ingestion is in that span. The
+  /// curve can read zero there, yet effects can still last.
+  final DateTime? undrawnUntil;
+
+  /// Whether [undrawnUntil] is set.
+  bool get beyondDrawnCurve => undrawnUntil != null;
 }
 
 /// A series read at one instant, for the drag gesture.
@@ -215,8 +237,10 @@ CurveValue? _value(SubstanceTimeline? timeline, DateTime at) {
     highestPercent: percent(reading.highest),
     equivalentDose: reading.equivalentDose,
     units: timeline.units,
-    beyondDrawnCurve:
-        at.isAfter(drawnEnd(timeline)) && !at.isAfter(timeline.effectsEndAt),
+    undrawnUntil: _latestOrNull([
+      for (final span in undrawnSpans(timeline))
+        if (at.isAfter(span.from) && !at.isAfter(span.to)) span.to,
+    ]),
   );
 }
 
@@ -227,6 +251,9 @@ double minutesBetween(DateTime from, DateTime to) =>
 DateTime _after(DateTime start, double minutes) => start.add(
   Duration(milliseconds: (minutes * Duration.millisecondsPerMinute).round()),
 );
+
+DateTime? _latestOrNull(List<DateTime> instants) =>
+    instants.isEmpty ? null : instants.reduce(_later);
 
 DateTime _earlier(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
 

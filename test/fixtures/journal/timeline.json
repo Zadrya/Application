@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the timeline layout (lib/features/journal/domain/timeline/; docs/adr/0031-timeline-painter.md), built on the curve model (docs/adr/0017-curve-model.md). 'routes' holds the dataset entries. 'base' is the base route of test/fixtures/substances/intensity_curve.json, worked by hand there: a common dose (100 mg) rises from 30 to 60 minutes, stays at 1 until 150 and falls to zero at 240; its longest shape rises from 40 to 80, stays until 200 and falls to zero at 320, the latest effects end; its common reference is 100 mg. 'approximate' is the route of the ADR 0017 amendment: onset 30 to 60, peak 600 to 900, total 240 to 360 minutes and no come-up or offset, so the drawn curve ends at 360 but the effects end at 60 + 900 = 960. 'totalOnly' is 'base' without its come-up: an approximate triangle that, for a common dose, rises from 30 (the middle of the onset) to its peak at 30 + (240 - 30) / 2 = 135. Ingestions give 'at' and optionally 'end' in minutes after the origin (2026-12-01T20:00:00Z, 21:00 in Europe/Madrid), 'dose' in mg (null for unknown), 'planned', and 'substance' ('A' unless given) and 'route' ('oral' unless given). 'roas' maps a substance to 'base', 'approximate' or null (no dataset entry); a substance it does not name uses 'base', and the entry applies to the oral route only (any other route has none). Instants in 'expect' are minutes after the origin, except in 'ticks', which are UTC ISO strings with the local wall time in the zone ('HH:mm'). Real numbers match to within 1e-9 unless 'tolerance' is given.",
+  "$comment": "Reference cases of the timeline layout (lib/features/journal/domain/timeline/; docs/adr/0031-timeline-painter.md), built on the curve model (docs/adr/0017-curve-model.md). 'routes' holds the dataset entries. 'base' is the base route of test/fixtures/substances/intensity_curve.json, worked by hand there: a common dose (100 mg) rises from 30 to 60 minutes, stays at 1 until 150 and falls to zero at 240; its longest shape rises from 40 to 80, stays until 200 and falls to zero at 320, the latest effects end; its common reference is 100 mg. 'approximate' is the route of the ADR 0017 amendment: onset 30 to 60, peak 600 to 900, total 240 to 360 minutes and no come-up or offset, so the drawn curve ends at 360 but the effects end at 60 + 900 = 960. 'totalOnly' is 'base' without its come-up: an approximate triangle that, for a common dose, rises from 30 (the middle of the onset) to its peak at 30 + (240 - 30) / 2 = 135. Ingestions give 'at' and optionally 'end' in minutes after the origin (2026-12-01T20:00:00Z, 21:00 in Europe/Madrid), 'dose' in mg (null for unknown), 'planned', and 'substance' ('A' unless given) and 'route' ('oral' unless given). 'roas' maps a substance to a name in 'routes' or null (no dataset entry); a substance it does not name uses 'base', and the entry applies to its own route only (any other route has none). 'longTotal' is 'base' with a total of 180 to 400: all four phases, drawn to 320, but effects end at 400. 'kratom' and 'oxycodone' are the bundled routes of the ADR 0017 amendment, without doses (an ingestion gives 'units' when not mg). 'undrawnUntil' is the latest effects end of the ingestions whose drawn shape has ended at that instant (null when none). Instants in 'expect' are minutes after the origin, except in 'ticks', which are UTC ISO strings with the local wall time in the zone ('HH:mm'). Real numbers match to within 1e-9 unless 'tolerance' is given.",
   "routes": {
     "base": {
       "route": "oral",
@@ -15,6 +15,19 @@
       "route": "oral",
       "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
       "duration": { "onset": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "offset": { "min": 60, "max": 120 }, "total": { "min": 180, "max": 300 } }
+    },
+    "longTotal": {
+      "route": "oral",
+      "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+      "duration": { "onset": { "min": 20, "max": 40 }, "comeup": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "offset": { "min": 60, "max": 120 }, "total": { "min": 180, "max": 400 } }
+    },
+    "kratom": {
+      "route": "oral",
+      "duration": { "onset": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "offset": { "min": 180, "max": 360 }, "total": { "min": 120, "max": 240 } }
+    },
+    "oxycodone": {
+      "route": "intravenous",
+      "duration": { "onset": { "min": 0, "max": 1 }, "peak": { "min": 180, "max": 300 }, "total": { "min": 180, "max": 300 } }
     }
   },
   "series": [
@@ -296,6 +309,14 @@
       "expect": { "actual": { "percent": 100, "equivalentDose": null }, "planned": null },
       "source": "docs/adr/0017-curve-model.md (Reading): null when a dose is unknown"
     },
+    {"name": "two doses far apart: the gap is flagged", "roas": {"A": "approximate"}, "ingestions": [{"at": 0, "dose": 100}, {"at": 700, "dose": 100}], "at": 500, "expect": {"actual": {"percent": 0, "highestPercent": 0, "equivalentDose": 0, "beyondDrawnCurve": true, "undrawnUntil": 960}, "planned": null}, "source": "docs/adr/0031-timeline-painter.md (Reading): each ingestion is flagged from the end of its own drawn shape (360) to its own effects end (960), although the second one keeps the curve's drawn end at 1060"},
+    {"name": "two doses far apart: inside the second curve, the first still flagged", "roas": {"A": "approximate"}, "ingestions": [{"at": 0, "dose": 100}, {"at": 700, "dose": 100}], "at": 800, "tolerance": 1e-09, "expect": {"actual": {"percent": 43.13725490196078, "equivalentDose": 43.13725490196078, "beyondDrawnCurve": true, "undrawnUntil": 960}, "planned": null}, "source": "Worked: the second dose's expected shape rises from 45 to 45 + (300 - 45) / 2 = 172.5 minutes after it, so 100 minutes in it is at 55 / 127.5; the first ingestion's effects can last until 960"},
+    {"name": "all four phases, a longer total: flagged after the drawn shape", "roas": {"A": "longTotal"}, "ingestions": [{"at": 0, "dose": 100}], "at": 350, "expect": {"actual": {"percent": 0, "beyondDrawnCurve": true, "undrawnUntil": 400}, "planned": null}, "source": "docs/adr/0017-curve-model.md (When effects end): the longest shape ends at 320, the longest total at 400"},
+    {"name": "all four phases, a longer total: not after the total", "roas": {"A": "longTotal"}, "ingestions": [{"at": 0, "dose": 100}], "at": 401, "expect": {"actual": {"percent": 0, "beyondDrawnCurve": false, "undrawnUntil": null}, "planned": null}, "source": "docs/adr/0031-timeline-painter.md (Reading): only until effectsEndAt"},
+    {"name": "bundled Kratom: flagged after the drawn triangle", "roas": {"A": "kratom"}, "ingestions": [{"at": 0, "dose": 5, "units": "g"}], "at": 300, "expect": {"actual": {"percent": 0, "equivalentDose": 0, "units": "g", "beyondDrawnCurve": true, "undrawnUntil": 520}, "planned": null}, "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-11): drawn to 40 + (240 - 40) = 240, effects until 40 + 120 + 360 = 520"},
+    {"name": "bundled Oxycodone, intravenous: flagged for the last minute", "roas": {"A": "oxycodone"}, "ingestions": [{"at": 0, "dose": 5, "route": "intravenous"}], "at": 300.5, "expect": {"actual": {"percent": 0, "beyondDrawnCurve": true, "undrawnUntil": 301}, "planned": null}, "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-11): drawn to 300, effects until 1 + 300 = 301"},
+    {"name": "bundled Oxycodone, intravenous: not after its end", "roas": {"A": "oxycodone"}, "ingestions": [{"at": 0, "dose": 5, "route": "intravenous"}], "at": 301.5, "expect": {"actual": {"percent": 0, "beyondDrawnCurve": false}, "planned": null}, "source": "docs/adr/0031-timeline-painter.md (Reading): only until effectsEndAt"},
+    {"name": "a planned redose past its drawn shape: the planned reading is flagged", "roas": {"A": "approximate"}, "ingestions": [{"at": 0, "dose": 100}, {"at": 700, "dose": 100, "planned": true}], "at": 1100, "expect": {"actual": {"percent": 0, "beyondDrawnCurve": false, "undrawnUntil": null}, "planned": {"percent": 0, "beyondDrawnCurve": true, "undrawnUntil": 1660}}, "source": "docs/adr/0031-timeline-painter.md (Reading): the curve with the plan is flagged like the real one; the planned dose is drawn to 1060 and its effects last until 700 + 960"},
     {
       "name": "missing data: the reason instead of a reading",
       "roas": { "A": null },
@@ -304,6 +325,14 @@
       "expect": { "missing": "noRouteData" },
       "source": "docs/SPEC.md, Timeline: if duration data is missing, the user is told why"
     }
+  ],
+  "undrawn": [
+    {"name": "all four phases: nothing undrawn", "ingestions": [{"at": 0, "dose": 100}], "expect": [], "source": "docs/adr/0017-curve-model.md (When effects end): the longest shape ends at 320, after the longest total (300)"},
+    {"name": "a time range: nothing undrawn", "ingestions": [{"at": 0, "end": 60, "dose": 100}], "expect": [], "source": "docs/adr/0017-curve-model.md (Infusion): the spread shape ends at 380, its effects end"},
+    {"name": "an approximate shape: from its drawn end to its effects end", "roas": {"A": "approximate"}, "ingestions": [{"at": 0, "dose": 100}], "expect": [[360, 960]], "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-11)"},
+    {"name": "two doses far apart: one span each", "roas": {"A": "approximate"}, "ingestions": [{"at": 0, "dose": 100}, {"at": 700, "dose": 100}], "expect": [[360, 960], [1060, 1660]], "source": "docs/adr/0031-timeline-painter.md (Drawing): each ingestion's undrawn effects are marked on the plot"},
+    {"name": "all four phases, a longer total", "roas": {"A": "longTotal"}, "ingestions": [{"at": 0, "dose": 100}], "expect": [[320, 400]], "source": "docs/adr/0017-curve-model.md (When effects end): the longest total outlasts the longest shape"},
+    {"name": "bundled Kratom", "roas": {"A": "kratom"}, "ingestions": [{"at": 0, "dose": 5, "units": "g"}], "expect": [[240, 520]], "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-11)"}
   ],
   "ticks": [
     {
