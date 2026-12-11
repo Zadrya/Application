@@ -1,0 +1,266 @@
+{
+  "$comment": "Reference cases of CatalogSearch (lib/features/substances/domain/catalog/catalog_search.dart; docs/adr/0025-catalog-search-and-substance-screens.md), on the small 'catalog' below. Each substance is {name, aliases, psychoactive}. A case gives a 'query' and an optional psychoactive 'class', and 'expect', the result in order: each item is a name, or [name, alias] when the best match was that alias. How a query matches a text: both are folded (lowercase, accents and the Greek letters of the dataset to Latin, every character that is not a letter or a digit dropped); a text is also split into words, and each word start gives a 'suffix' (the folded text from that word on). Tiers, best first: 0 exact (the folded text is the query), 1 prefix of the text, 2 prefix of a later suffix, 3 anywhere inside, 4 typo: the edit distance (insertions, deletions, substitutions and swaps of two neighbours, each one edit) from the query to the closest prefix of the text or of a suffix, at most 1 for queries of 4 to 7 characters, 2 from 8, none under 4. A substance takes its best match over its name and aliases (lower tier, then lower distance, then its name before an alias, then the alias listed first); results are ordered by tier, distance, name before alias, then the folded name and the name. An empty query (after folding) gives every substance of the class, ordered by folded name. 'bundled' cases run on assets/dataset/substances.json and give only the first results ('first').",
+  "catalog": [
+    {"name": "Tramadol", "aliases": [], "psychoactive": ["Opioids"]},
+    {"name": "MDMA", "aliases": ["Molly", "Ecstasy", "X", "Éxtasis"], "psychoactive": ["Entactogen", "Stimulants"]},
+    {"name": "MDA", "aliases": ["Sass"], "psychoactive": ["Entactogen", "Psychedelic"]},
+    {"name": "Ketamine", "aliases": ["K", "Special K"], "psychoactive": ["Dissociatives"]},
+    {"name": "Psilocybin mushrooms", "aliases": ["Magic mushrooms", "Shrooms"], "psychoactive": ["Psychedelic"]},
+    {"name": "2C-B", "aliases": ["Nexus"], "psychoactive": ["Psychedelic"]},
+    {"name": "ΑMT", "aliases": ["alpha-Methyltryptamine"], "psychoactive": ["Psychedelic", "Stimulants"]},
+    {"name": "Ayahuasca", "aliases": ["Yagé", "Cipó"], "psychoactive": ["Psychedelic"]},
+    {"name": "Caffeine", "aliases": [], "psychoactive": ["Stimulants"]},
+    {"name": "Cannabis", "aliases": ["Weed"], "psychoactive": ["Cannabinoid"]},
+    {"name": "Methamphetamine", "aliases": ["Meth", "Crystal"], "psychoactive": ["Stimulants"]},
+    {"name": "Mescaline", "aliases": [], "psychoactive": ["Psychedelic"]},
+    {"name": "Kratom", "aliases": ["Mitragyna speciosa"], "psychoactive": ["Stimulants", "Opioids"]},
+    {"name": "LSD", "aliases": ["Lucy", "Ácido"], "psychoactive": ["Psychedelic"]},
+    {"name": "Salvia divinorum", "aliases": ["Salvia"], "psychoactive": []}
+  ],
+  "classes": {
+    "expect": ["Cannabinoid", "Dissociatives", "Entactogen", "Opioids", "Psychedelic", "Stimulants"],
+    "source": "docs/SPEC.md, Substances: a class filter; docs/adr/0025-catalog-search-and-substance-screens.md: the filter offers the psychoactive classes the catalog uses, sorted"
+  },
+  "cases": [
+    {
+      "name": "an empty query lists the whole catalog by folded name",
+      "query": "",
+      "expect": ["2C-B", "ΑMT", "Ayahuasca", "Caffeine", "Cannabis", "Ketamine", "Kratom", "LSD", "MDA", "MDMA", "Mescaline", "Methamphetamine", "Psilocybin mushrooms", "Salvia divinorum", "Tramadol"],
+      "source": "docs/SPEC.md, Substances: full PsychonautWiki catalog always visible"
+    },
+    {
+      "name": "a query of spaces and punctuation is an empty query",
+      "query": " - ",
+      "expect": ["2C-B", "ΑMT", "Ayahuasca", "Caffeine", "Cannabis", "Ketamine", "Kratom", "LSD", "MDA", "MDMA", "Mescaline", "Methamphetamine", "Psilocybin mushrooms", "Salvia divinorum", "Tramadol"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: a query that folds to nothing shows the whole catalog"
+    },
+    {
+      "name": "an exact name comes first, and a near name follows as a typo",
+      "query": "MDMA",
+      "expect": ["MDMA", "MDA"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: exact before typo; 'mdma' is one deletion from 'mda'"
+    },
+    {
+      "name": "case does not matter",
+      "query": "mdma",
+      "expect": ["MDMA", "MDA"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the query and the names are folded to lowercase"
+    },
+    {
+      "name": "an alias finds its substance and says which alias",
+      "query": "molly",
+      "expect": [["MDMA", "Molly"]],
+      "source": "docs/SPEC.md, Substances: search; Zadrya/Data normalization: canonical names and aliases"
+    },
+    {
+      "name": "an accent in the catalog is ignored",
+      "query": "yage",
+      "expect": [["Ayahuasca", "Yagé"]],
+      "source": "docs/SPEC.md, Substances: accent-tolerant search"
+    },
+    {
+      "name": "an accent in the query is ignored",
+      "query": "AYÁHUASCA",
+      "expect": ["Ayahuasca"],
+      "source": "docs/SPEC.md, Substances: accent-tolerant search"
+    },
+    {
+      "name": "an accent typed as a combining mark is ignored",
+      "query": "yagé",
+      "expect": [["Ayahuasca", "Yagé"]],
+      "source": "docs/SPEC.md, Substances: accent-tolerant search; docs/adr/0025-catalog-search-and-substance-screens.md: combining marks are dropped"
+    },
+    {
+      "name": "a Greek capital alpha in a name is found with a Latin a",
+      "query": "amt",
+      "expect": ["ΑMT"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the Greek letters of the dataset fold to Latin (the bundled name of AMT starts with U+0391)"
+    },
+    {
+      "name": "a Greek alpha in the query finds the same name",
+      "query": "αmt",
+      "expect": ["ΑMT"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the Greek letters of the dataset fold to Latin"
+    },
+    {
+      "name": "hyphens and spaces are ignored",
+      "query": "2c b",
+      "expect": ["2C-B"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: characters that are not letters or digits are dropped"
+    },
+    {
+      "name": "a later word of the name matches, and the name wins over an alias at the same tier",
+      "query": "mushrooms",
+      "expect": ["Psilocybin mushrooms"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: prefix of a later word; the name before an alias"
+    },
+    {
+      "name": "a prefix of an alias across its words",
+      "query": "magic mush",
+      "expect": [["Psilocybin mushrooms", "Magic mushrooms"]],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: prefix of the folded text"
+    },
+    {
+      "name": "two swapped letters are one typo",
+      "query": "ketamien",
+      "expect": ["Ketamine"],
+      "source": "docs/SPEC.md, Substances: typo-tolerant search; docs/adr/0025-catalog-search-and-substance-screens.md: a swap of neighbours is one edit"
+    },
+    {
+      "name": "a missing letter is one typo",
+      "query": "ketmine",
+      "expect": ["Ketamine"],
+      "source": "docs/SPEC.md, Substances: typo-tolerant search"
+    },
+    {
+      "name": "four characters allow one typo",
+      "query": "ktea",
+      "expect": ["Ketamine"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: one edit from 4 characters"
+    },
+    {
+      "name": "three characters allow no typo",
+      "query": "kte",
+      "expect": [],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: no edit under 4 characters"
+    },
+    {
+      "name": "seven characters do not allow two typos",
+      "query": "kitamne",
+      "expect": [],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: one edit from 4 to 7 characters"
+    },
+    {
+      "name": "eight characters allow two typos",
+      "query": "kitamyne",
+      "expect": ["Ketamine"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: two edits from 8 characters"
+    },
+    {
+      "name": "a spelling with two changes in a long name",
+      "query": "methamfetamine",
+      "expect": ["Methamphetamine"],
+      "source": "docs/SPEC.md, Substances: typo-tolerant search"
+    },
+    {
+      "name": "a typo in a later word",
+      "query": "mushroms",
+      "expect": ["Psilocybin mushrooms"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: typos are measured against every word start"
+    },
+    {
+      "name": "prefixes of names, then of later words of aliases",
+      "query": "me",
+      "expect": ["Mescaline", "Methamphetamine", ["ΑMT", "alpha-Methyltryptamine"]],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: tier 1 before tier 2, then by folded name"
+    },
+    {
+      "name": "an exact alias outranks anything inside a word",
+      "query": "x",
+      "expect": [["MDMA", "X"], ["2C-B", "Nexus"]],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: exact before anywhere inside"
+    },
+    {
+      "name": "an exact alias beats a prefix of the same substance's name",
+      "query": "k",
+      "expect": [["Ketamine", "K"], "Kratom"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: a substance takes its best match; exact before prefix"
+    },
+    {
+      "name": "a prefix before matches inside names, then by folded name",
+      "query": "ma",
+      "expect": [["Psilocybin mushrooms", "Magic mushrooms"], "MDMA", "Tramadol"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: tier 1 before tier 3"
+    },
+    {
+      "name": "at the same tier and distance, a name comes before an alias",
+      "query": "sa",
+      "expect": ["Salvia divinorum", ["MDA", "Sass"], ["Kratom", "Mitragyna speciosa"]],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: results by tier, distance, then the name before an alias"
+    },
+    {
+      "name": "an accented capital in a short alias is found without the accent",
+      "query": "ext",
+      "expect": [["MDMA", "Éxtasis"]],
+      "source": "docs/SPEC.md, Substances: accent-tolerant search (no typo is allowed under 4 characters, so only folding finds it)"
+    },
+    {
+      "name": "a short accented query finds an alias written with the accent",
+      "query": "áci",
+      "expect": [["LSD", "Ácido"]],
+      "source": "docs/SPEC.md, Substances: accent-tolerant search"
+    },
+    {
+      "name": "a short query with a combining accent",
+      "query": "a\u0301c",
+      "expect": [["LSD", "Ácido"]],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: combining marks are dropped (no typo is allowed under 4 characters)"
+    },
+    {
+      "name": "nothing matches",
+      "query": "zzzz",
+      "expect": [],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: no result is an empty list, shown as such"
+    },
+    {
+      "name": "a class filter with an empty query lists that class",
+      "query": "",
+      "class": "Stimulants",
+      "expect": ["ΑMT", "Caffeine", "Kratom", "MDMA", "Methamphetamine"],
+      "source": "docs/SPEC.md, Substances: a class filter"
+    },
+    {
+      "name": "a class filter narrows a query",
+      "query": "m",
+      "class": "Psychedelic",
+      "expect": ["MDA", "Mescaline", ["Psilocybin mushrooms", "Magic mushrooms"], ["ΑMT", "alpha-Methyltryptamine"]],
+      "source": "docs/SPEC.md, Substances: search with a class filter"
+    },
+    {
+      "name": "a substance without classes is left out of every class",
+      "query": "salvia",
+      "class": "Psychedelic",
+      "expect": [],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the filter keeps substances that list the class"
+    },
+    {
+      "name": "a class nobody has gives nothing",
+      "query": "",
+      "class": "Deliriant",
+      "expect": [],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the filter keeps substances that list the class"
+    }
+  ],
+  "bundled": [
+    {
+      "name": "the bundled MDMA comes first for its name",
+      "query": "mdma",
+      "first": ["MDMA"],
+      "source": "docs/SPEC.md, UC-05: search, open the page"
+    },
+    {
+      "name": "the bundled MDMA is found by a street name",
+      "query": "molly",
+      "first": [["MDMA", "Molly"]],
+      "source": "docs/SPEC.md, UC-05: search"
+    },
+    {
+      "name": "the bundled AMT, whose name starts with a Greek capital alpha, is found with Latin letters",
+      "query": "AMT",
+      "first": ["ΑMT"],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the Greek letters of the dataset fold to Latin"
+    },
+    {
+      "name": "the bundled Ketamine is found with a typo",
+      "query": "ketamien",
+      "first": ["Ketamine"],
+      "source": "docs/SPEC.md, Substances: typo-tolerant search"
+    },
+    {
+      "name": "the bundled Ayahuasca is found by an accented alias typed without the accent",
+      "query": "yaje",
+      "first": [["Ayahuasca", "Yajé"]],
+      "source": "docs/SPEC.md, Substances: accent-tolerant search"
+    }
+  ]
+}

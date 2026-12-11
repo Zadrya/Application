@@ -11,6 +11,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `logging_rules.json`: a future time only as planned, and the normalization of a companion's name (ADR 0026);
   - `row_mapping.json`: reading schema v1 rows into the value types, and the problems reported (ADR 0014, ADR 0026).
 - `substances/`:
+  - `catalog_search.json`: the catalog search and its class filter (ADR 0025);
   - `dose_classification.json` and `mass_units.json`: dose classes and mass unit conversion (ADR 0016);
   - `intensity_curve.json`: the curve model, its readings, the redose time and the end of effects (ADR 0017);
   - `tolerance/tolerance_cases.json`: tolerance and cross-tolerance (ADR 0020);
