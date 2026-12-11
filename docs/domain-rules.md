@@ -157,6 +157,7 @@ These rules of `docs/SPEC.md` have no domain code and no reference case yet. Eac
 - Phase 4 (journal): journal list order with favorites pinned on top (`docs/SPEC.md`, Journal): only the sort time is pinned (`experienceSortAt`).
 - Phase 4 (journal search): search by title, notes, substance and location (`docs/SPEC.md`, Journal).
 - Phase 4 (calendar screen): a day shows up to 3 substances and then "+N" (`docs/SPEC.md`, Calendar): the screen's job per ADR 0021.
+- Phase 4 (time zone of an ingestion): picking a zone other than the device's when logging (`docs/SPEC.md`, UC-02 edge cases: retroactive ingestion in another time zone): the form logs in the device's zone and says when it is the UTC fallback (`docs/adr/0027-logging-an-ingestion.md`, Time); a zone picker is left to a later slice.
 - Phase 5 (import): duplicates when merging an import: same id, or same substance, time and dose (`docs/SPEC.md`, UC-12).
 - Phase 5 (dataset update): a dataset check at most every 7 days (`docs/SPEC.md`, Substance dataset; Confirmed defaults).
 - Phase 5 (export): Argon2id parameters and a minimum password of 10 characters (`docs/SPEC.md`, Non-functional requirements).
