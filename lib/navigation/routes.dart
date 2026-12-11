@@ -174,7 +174,10 @@ class JournalRoute extends GoRouteData with $JournalRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return JournalScreen(onLog: () => const LogIngestionRoute().go(context));
+    return JournalScreen(
+      onLog: () => const LogIngestionRoute().go(context),
+      onOpenCalendar: () => const CalendarRoute().go(context),
+    );
   }
 }
 

@@ -112,6 +112,19 @@ void main() {
     }
   });
 
+  testWidgets('the Journal tab opens the calendar, and Back returns', (
+    tester,
+  ) async {
+    final db = calendarDatabase();
+    await pumpCalendar(tester, db);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarScreen), findsNothing);
+    await tester.tap(find.byTooltip('Open the calendar'));
+    await tester.pumpAndSettle();
+    expect(find.text('December 2026'), findsOneWidget);
+  });
+
   group('intensity', () {
     testWidgets('writes how many ingestions started each day', (tester) async {
       final db = calendarDatabase();
