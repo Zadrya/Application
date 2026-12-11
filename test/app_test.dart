@@ -120,9 +120,15 @@ void main() {
 
     testWidgets('a read failure follows the system', (tester) async {
       await tester.runAsync(() => db.customStatement('DROP TABLE setting'));
-      await pumpAppWithDatabase(tester, db: db, brightness: Brightness.light);
-      expect(surface(tester), NightPalette.dawn);
-      expect(localeOfJournal(tester), const Locale('en'));
+      // A dark, Spanish system: neither is a default the app could fall
+      // back to by itself.
+      await pumpAppWithDatabase(
+        tester,
+        db: db,
+        locale: const Locale('es', 'ES'),
+      );
+      expect(surface(tester), NightPalette.night);
+      expect(localeOfJournal(tester), const Locale('es'));
       await unmountApp(tester);
     });
   });

@@ -179,7 +179,7 @@ void main() {
     );
   });
 
-  appTest('a zero window from an import reads as zero minutes', (tester) async {
+  appTest('a zero window from an import reads as 0 hours', (tester) async {
     await tester.runAsync(
       () => storeSetting(db, 'journal.groupingWindowMinutes', '0'),
     );
@@ -223,12 +223,18 @@ void main() {
   appTest('a failed write is reported and changes nothing', (tester) async {
     await openSettings(tester, db);
     await tester.runAsync(() => db.customStatement('DROP TABLE setting'));
-    await choose(tester, 'Theme', 'Dark');
+    await choose(tester, 'Theme', 'Light');
 
     expect(
       find.text('The setting could not be saved. Nothing was changed.'),
       findsOneWidget,
     );
+    // The dark system theme is still the one in use.
+    expect(
+      Theme.of(tester.element(find.byType(SettingsScreen))).colorScheme.surface,
+      NightPalette.night,
+    );
+    expect(find.text('Same as the device'), findsNWidgets(2));
   });
 
   appTest('opens the licenses', (tester) async {
