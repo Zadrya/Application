@@ -17,7 +17,8 @@ final logNow = DateTime.utc(2026, 12, 11, 12);
 /// A small dataset for the logging form's tests, so that they do not change
 /// when the bundled dataset is updated: MDMA with full oral doses and
 /// durations and a dangerous MAOIs group, Phenelzine in that group,
-/// Ketamine without any interaction data, and a substance without routes.
+/// Ketamine without any interaction data, Cannabis with routes in different
+/// units, and a substance without routes.
 final SubstanceDataset logDataset = SubstanceDataset(
   schemaVersion: SemanticVersion.parse('1.0.0'),
   datasetVersion: SemanticVersion.parse('1.0.0'),
@@ -77,6 +78,24 @@ final SubstanceDataset logDataset = SubstanceDataset(
     _substance(
       'Ketamine',
       roas: const [Roa(route: AdministrationRoute.insufflated)],
+      interactions: const Interactions(
+        dangerous: [],
+        unsafe: [],
+        uncertain: [],
+      ),
+    ),
+    _substance(
+      'Cannabis',
+      roas: const [
+        Roa(
+          route: AdministrationRoute.oral,
+          dose: Dose(units: 'mg THC', commonMin: 10),
+        ),
+        Roa(
+          route: AdministrationRoute.smoked,
+          dose: Dose(units: 'mg', commonMin: 50),
+        ),
+      ],
       interactions: const Interactions(
         dangerous: [],
         unsafe: [],

@@ -54,7 +54,10 @@ void main() {
         expect(
           customUnitBaseUnit(
             customSubstanceUnits: entry['customSubstanceUnits'] as String?,
-            routeDoseUnits: entry['routeDoseUnits'] as String?,
+            catalogDoseUnits: [
+              for (final unit in entry['catalogDoseUnits']! as List<Object?>)
+                unit! as String,
+            ],
           ),
           entry['expect'],
         );

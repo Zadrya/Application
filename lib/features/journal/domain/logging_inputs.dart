@@ -106,13 +106,21 @@ List<String> unitChoices(String? baseUnit) {
 }
 
 /// The unit a custom unit's dose per unit is counted in: the units of a
-/// custom substance ([customSubstanceUnits]), or else the dataset's dose
-/// units for the chosen route ([routeDoseUnits]). Null when neither is
-/// known: the form then offers no custom unit rather than guess one.
+/// custom substance ([customSubstanceUnits]), or else the one dose unit the
+/// routes of a catalog substance use ([catalogDoseUnits], one entry per
+/// route with doses, compared as written).
+///
+/// Null when there is none, or when the routes use different units: a dose
+/// per unit would then mean different amounts on different routes, so the
+/// form offers no custom unit and converts none rather than guess.
 String? customUnitBaseUnit({
   required String? customSubstanceUnits,
-  required String? routeDoseUnits,
-}) => customSubstanceUnits ?? routeDoseUnits;
+  Iterable<String> catalogDoseUnits = const [],
+}) {
+  if (customSubstanceUnits != null) return customSubstanceUnits;
+  final units = catalogDoseUnits.toSet();
+  return units.length == 1 ? units.single : null;
+}
 
 /// A dose counted in custom units, expressed in the base unit.
 @immutable

@@ -367,6 +367,50 @@ void main() {
     expect(row.customUnitId, unit.id);
   });
 
+  logTest('no custom unit is offered when the routes use different units', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => CustomSubstanceRepository(db, clock: FixedClock(logNow)).createUnit(
+        substanceRef: 'Cannabis',
+        name: 'joint',
+        unit: 'joint',
+        dosePerUnit: 100,
+      ),
+    );
+    await openForm(tester, db);
+    await pickSubstance(tester, 'Cannabis');
+    await tester.tap(find.text('mg THC').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('joint'), findsNothing);
+  });
+
+  logTest('a unit with an unknown dose gives an unknown dose', (tester) async {
+    await tester.runAsync(
+      () => CustomSubstanceRepository(
+        db,
+        clock: FixedClock(logNow),
+      ).createUnit(substanceRef: 'MDMA', name: 'blue pill', unit: 'pill'),
+    );
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.tap(find.text('mg').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('blue pill').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Dose'), '2');
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'The dose of one blue pill is unknown, so the dose is unknown.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Unknown dose: no class.'), findsOneWidget);
+  });
+
   logTest('a running time range can be ended now', (tester) async {
     await openForm(tester, db);
     await pickSubstance(tester, 'MDMA');
