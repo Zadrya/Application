@@ -12,7 +12,8 @@ import 'package:zadrya/features/substances/presentation/substances_screen.dart';
 import 'package:zadrya/navigation/routes.dart';
 
 import '../pump_app.dart';
-import 'app_shell_test.dart' show location, selectTab, selectedIndex;
+import 'app_shell_test.dart'
+    show location, pushDetail, selectTab, selectedIndex;
 
 /// What the app told the platform about the system Back button.
 class _PlatformBack {
@@ -264,6 +265,67 @@ void main() {
         findsOneWidget,
         reason: 'Back from Stats did not clear the Substances tab',
       );
+    }, variant: android);
+
+    testWidgets('closes a dialog over a tab root and stays on that tab', (
+      tester,
+    ) async {
+      final platform = await _pumpAndroidApp(tester);
+      await selectTab(tester, 'Substances');
+      showDialog<void>(
+        context: tester.element(find.byType(SubstancesScreen)),
+        builder: (_) => const AlertDialog(content: Text('a dialog')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('a dialog'), findsOneWidget);
+      expect(platform.frameworkHandlesBack, isTrue);
+
+      await _pressBack(tester);
+
+      expect(find.text('a dialog'), findsNothing);
+      _expectCatalog(tester, platform);
+    }, variant: android);
+
+    testWidgets('closes a bottom sheet over a tab root by predictive back', (
+      tester,
+    ) async {
+      final platform = await _pumpAndroidApp(tester);
+      await selectTab(tester, 'Substances');
+      showModalBottomSheet<void>(
+        context: tester.element(find.byType(SubstancesScreen)),
+        builder: (_) => const SizedBox(height: 200, child: Text('a sheet')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('a sheet'), findsOneWidget);
+      expect(platform.frameworkHandlesBack, isTrue);
+
+      await _swipeBack(tester);
+
+      expect(find.text('a sheet'), findsNothing);
+      _expectCatalog(tester, platform);
+    }, variant: android);
+
+    testWidgets('from a page inside Journal by predictive back gesture', (
+      tester,
+    ) async {
+      final platform = await _pumpAndroidApp(tester);
+      expect(platform.frameworkHandlesBack, isFalse);
+
+      await pushDetail(tester, JournalScreen, 'journal detail');
+
+      expect(
+        platform.frameworkHandlesBack,
+        isTrue,
+        reason: 'Android must forward Back to the app, not close it',
+      );
+
+      await _swipeBack(tester);
+
+      expect(find.text('journal detail'), findsNothing);
+      expect(find.byType(JournalScreen), findsOneWidget);
+      expect(selectedIndex(tester), 0);
+      expect(platform.pops, 0, reason: 'the app did not close');
+      expect(platform.frameworkHandlesBack, isFalse);
     }, variant: android);
 
     testWidgets('on the Journal root leaves the app', (tester) async {
