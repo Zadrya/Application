@@ -118,6 +118,563 @@ abstract class AppLocalizations {
   /// **'Journal'**
   String get journalTab;
 
+  /// Title of the form that logs an ingestion, and tooltip of the button that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Log ingestion'**
+  String get logIngestionTitle;
+
+  /// The decimal separator the dose fields accept: '.' in English, ',' in Spanish. Only this character is read as a decimal point.
+  ///
+  /// In en, this message translates to:
+  /// **'.'**
+  String get logDecimalSeparator;
+
+  /// Heading of the substance part of the logging form.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance'**
+  String get logSubstanceLabel;
+
+  /// Button that opens the substance picker, and the picker's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a substance'**
+  String get logSubstanceChoose;
+
+  /// Label of the search field of the substance picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get logSubstanceSearch;
+
+  /// Heading of the recently logged substances in the picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get logSubstanceRecent;
+
+  /// Heading of the substances the user created, in the picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your substances'**
+  String get logSubstanceCustom;
+
+  /// Heading of the substance catalog in the picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get logSubstanceCatalog;
+
+  /// Shown in the picker when the search finds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No substance matches your search.'**
+  String get logSubstanceNoMatch;
+
+  /// Shown in the logging form when the substance dataset cannot be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The substance data could not be loaded, so nothing can be logged. Restart the app and try again.'**
+  String get logDatasetUnavailable;
+
+  /// Label of the route of administration field.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get logRouteLabel;
+
+  /// Route of administration: swallowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Oral'**
+  String get logRouteOral;
+
+  /// Route of administration: under the tongue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sublingual'**
+  String get logRouteSublingual;
+
+  /// Route of administration: between gum and cheek.
+  ///
+  /// In en, this message translates to:
+  /// **'Buccal'**
+  String get logRouteBuccal;
+
+  /// Route of administration: snorted.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufflated'**
+  String get logRouteInsufflated;
+
+  /// Route of administration: rectal.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectal'**
+  String get logRouteRectal;
+
+  /// Route of administration: through the skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Transdermal'**
+  String get logRouteTransdermal;
+
+  /// Route of administration: injected under the skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Subcutaneous'**
+  String get logRouteSubcutaneous;
+
+  /// Route of administration: injected into a muscle.
+  ///
+  /// In en, this message translates to:
+  /// **'Intramuscular'**
+  String get logRouteIntramuscular;
+
+  /// Route of administration: injected into a vein.
+  ///
+  /// In en, this message translates to:
+  /// **'Intravenous'**
+  String get logRouteIntravenous;
+
+  /// Route of administration: smoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoked'**
+  String get logRouteSmoked;
+
+  /// Route of administration: inhaled (vapor or gas).
+  ///
+  /// In en, this message translates to:
+  /// **'Inhaled'**
+  String get logRouteInhaled;
+
+  /// Heading of the dose part of the form and label of the dose field.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose'**
+  String get logDoseLabel;
+
+  /// Label of the dose unit field.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get logUnitLabel;
+
+  /// Switch that logs the ingestion without a dose.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown dose'**
+  String get logUnknownDose;
+
+  /// Switch that marks the dose as an estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate'**
+  String get logEstimate;
+
+  /// Label of the field for the estimate's uncertainty, one standard deviation, in the dose's unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncertainty (±)'**
+  String get logDeviationLabel;
+
+  /// Error under a dose field that cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number, using {separator} for decimals.'**
+  String logDoseInvalid(String separator);
+
+  /// Under the dose when it is counted in a custom unit: the dose in the substance's unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Equals {amount} {unit}'**
+  String logCustomUnitEquals(String amount, String unit);
+
+  /// Under the dose when the custom unit has no known dose per unit.
+  ///
+  /// In en, this message translates to:
+  /// **'The dose of one {name} is unknown, so the dose is unknown.'**
+  String logCustomUnitUnknown(String name);
+
+  /// Error when a custom unit in use would be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'This unit is used by logged doses and cannot change. Archive it and create a new one.'**
+  String get logCustomUnitInUse;
+
+  /// Heading of the dataset's dose ranges.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose ranges for this route'**
+  String get logRangesTitle;
+
+  /// The lowest dose of a dose class.
+  ///
+  /// In en, this message translates to:
+  /// **'from {amount} {unit}'**
+  String logRangeFrom(String amount, String unit);
+
+  /// Shown instead of a dose boundary the dataset does not have.
+  ///
+  /// In en, this message translates to:
+  /// **'no data'**
+  String get logRangeNoData;
+
+  /// Shown when the dataset has no dose ranges for the route.
+  ///
+  /// In en, this message translates to:
+  /// **'No dose data for this route.'**
+  String get logRangesNone;
+
+  /// Dose class below the threshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Below threshold'**
+  String get logClassBelowThreshold;
+
+  /// Dose class.
+  ///
+  /// In en, this message translates to:
+  /// **'Threshold'**
+  String get logClassThreshold;
+
+  /// Dose class.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get logClassLight;
+
+  /// Dose class.
+  ///
+  /// In en, this message translates to:
+  /// **'Common'**
+  String get logClassCommon;
+
+  /// Dose class.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get logClassStrong;
+
+  /// Dose class, the highest.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy'**
+  String get logClassHeavy;
+
+  /// The class of the dose being typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose class: {name}'**
+  String logDoseClass(String name);
+
+  /// The classes the dose may be in, when the data or the estimate leaves a range.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose class: {low} to {high}'**
+  String logDoseClassRange(String low, String high);
+
+  /// Shown when the dose is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown dose: no class.'**
+  String get logUnknownDoseClass;
+
+  /// Shown when the route has no dose data. Must never suggest the dose is safe.
+  ///
+  /// In en, this message translates to:
+  /// **'No dose data for this route, so the dose has no class. This does not mean it is safe.'**
+  String get logNoDoseRanges;
+
+  /// Shown when the dataset's boundaries break their order.
+  ///
+  /// In en, this message translates to:
+  /// **'The dose data for this route is inconsistent, so no class is shown.'**
+  String get logInvalidRanges;
+
+  /// Shown when the dose's unit does not convert to the dataset's.
+  ///
+  /// In en, this message translates to:
+  /// **'{unit} does not convert to {datasetUnit}, so no class is shown.'**
+  String logIncompatibleUnits(String unit, String datasetUnit);
+
+  /// Heading of the time part of the form.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get logTimeTitle;
+
+  /// The time the ingestion started.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get logStartLabel;
+
+  /// The time a time-range ingestion ended.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get logEndLabel;
+
+  /// Button that turns the ingestion into a time range.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an end time'**
+  String get logAddEnd;
+
+  /// Button that removes the end of a time range.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the end time'**
+  String get logRemoveEnd;
+
+  /// Button that sets the end of a running time range to now.
+  ///
+  /// In en, this message translates to:
+  /// **'End now'**
+  String get logEndNow;
+
+  /// Error when the end of a time range is before its start.
+  ///
+  /// In en, this message translates to:
+  /// **'The end is before the start.'**
+  String get logEndBeforeStart;
+
+  /// Shown when a time range ends in the future.
+  ///
+  /// In en, this message translates to:
+  /// **'This time range has not ended yet. End it now, or it is logged as planned.'**
+  String get logRunningRange;
+
+  /// Shown when the start is in the future.
+  ///
+  /// In en, this message translates to:
+  /// **'This time is in the future, so it can only be logged as planned.'**
+  String get logFutureOnlyPlanned;
+
+  /// Switch that marks the ingestion as planned, not taken yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get logPlanned;
+
+  /// Shown when the device's time zone could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Your time zone could not be read, so this time is stored in UTC.'**
+  String get logZoneFallback;
+
+  /// Heading of the experience part of the form.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience'**
+  String get logExperienceTitle;
+
+  /// Where the ingestion will go: an existing experience.
+  ///
+  /// In en, this message translates to:
+  /// **'Joins {name}'**
+  String logJoinsExperience(String name);
+
+  /// Used in 'Joins {name}' when the experience is not loaded yet.
+  ///
+  /// In en, this message translates to:
+  /// **'an ongoing experience'**
+  String get logExperienceUnnamed;
+
+  /// Where the ingestion will go: a new experience.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts a new experience'**
+  String get logNewExperience;
+
+  /// Name of an experience without a title.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience of {date}, {time}'**
+  String logExperienceUntitled(String date, String time);
+
+  /// Label of the field that overrides the automatic experience.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience choice'**
+  String get logExperienceChoose;
+
+  /// The ingestion goes where the grouping window says.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get logExperienceAutomatic;
+
+  /// Always start a new experience.
+  ///
+  /// In en, this message translates to:
+  /// **'New experience'**
+  String get logExperienceForceNew;
+
+  /// Heading of the consumer and notes part of the form.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get logDetailsTitle;
+
+  /// Label of the field naming a companion who took the dose.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken by'**
+  String get logConsumerLabel;
+
+  /// Help under the companion field.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty if you took it.'**
+  String get logConsumerHelper;
+
+  /// Label of the notes field.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get logNotesLabel;
+
+  /// Button that saves the ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get logSave;
+
+  /// Snackbar after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingestion logged'**
+  String get logSaved;
+
+  /// Snackbar action that removes the ingestion just logged.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get logUndo;
+
+  /// Error when saving fails.
+  ///
+  /// In en, this message translates to:
+  /// **'The ingestion could not be saved. Nothing was logged.'**
+  String get logSaveFailed;
+
+  /// Title of the interaction warning before saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Interactions'**
+  String get logWarningTitle;
+
+  /// Introduction of the interaction warning.
+  ///
+  /// In en, this message translates to:
+  /// **'These substances are within the interaction window of this ingestion.'**
+  String get logWarningIntro;
+
+  /// Interaction level.
+  ///
+  /// In en, this message translates to:
+  /// **'Dangerous'**
+  String get logLevelDangerous;
+
+  /// Interaction level.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsafe'**
+  String get logLevelUnsafe;
+
+  /// Interaction level.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncertain'**
+  String get logLevelUncertain;
+
+  /// Interaction level when a substance has no interaction data. Never suggest safety.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown: no interaction data'**
+  String get logLevelNoData;
+
+  /// Interaction level when the data lists nothing. Never say 'safe'.
+  ///
+  /// In en, this message translates to:
+  /// **'No known interaction'**
+  String get logLevelNoneKnown;
+
+  /// Under an unknown or no known interaction.
+  ///
+  /// In en, this message translates to:
+  /// **'The data has gaps: this does not mean the combination is safe.'**
+  String get logNoneKnownNote;
+
+  /// A severity inside a sentence, lowercase.
+  ///
+  /// In en, this message translates to:
+  /// **'{severity, select, dangerous{dangerous} unsafe{unsafe} other{uncertain}}'**
+  String logSeverity(String severity);
+
+  /// Why a pair warns: one substance's list names the other.
+  ///
+  /// In en, this message translates to:
+  /// **'{listedBy} lists {target} as {severity}.'**
+  String logReasonSubstance(String listedBy, String target, String severity);
+
+  /// Why a pair warns: one substance's list names a group the other belongs to.
+  ///
+  /// In en, this message translates to:
+  /// **'{listedBy} lists {group} as {severity}, and {member} is one of them.'**
+  String logReasonGroup(
+    String listedBy,
+    String group,
+    String severity,
+    String member,
+  );
+
+  /// A substance of the pair has no interaction data.
+  ///
+  /// In en, this message translates to:
+  /// **'No interaction data for {name}.'**
+  String logMissingData(String name);
+
+  /// The other substance's effects or after effects may still be running.
+  ///
+  /// In en, this message translates to:
+  /// **'Its effects may still be active.'**
+  String get logStillActive;
+
+  /// The other substance was taken within the 24 h window.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken within 24 hours.'**
+  String get logWithinWindow;
+
+  /// Checkbox the user must tick before logging a dangerous combination.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand this combination is dangerous'**
+  String get logConfirmDangerous;
+
+  /// Button that logs despite a dangerous interaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Log anyway'**
+  String get logLogAnyway;
+
+  /// Button that logs after reading the warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get logContinue;
+
+  /// Button that returns to the form without saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get logBack;
+
   /// Name of the Substances tab and title of its screen.
   ///
   /// In en, this message translates to:

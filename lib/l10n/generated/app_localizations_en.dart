@@ -35,6 +35,329 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalTab => 'Journal';
 
   @override
+  String get logIngestionTitle => 'Log ingestion';
+
+  @override
+  String get logDecimalSeparator => '.';
+
+  @override
+  String get logSubstanceLabel => 'Substance';
+
+  @override
+  String get logSubstanceChoose => 'Choose a substance';
+
+  @override
+  String get logSubstanceSearch => 'Search by name';
+
+  @override
+  String get logSubstanceRecent => 'Recent';
+
+  @override
+  String get logSubstanceCustom => 'Your substances';
+
+  @override
+  String get logSubstanceCatalog => 'Catalog';
+
+  @override
+  String get logSubstanceNoMatch => 'No substance matches your search.';
+
+  @override
+  String get logDatasetUnavailable =>
+      'The substance data could not be loaded, so nothing can be logged. Restart the app and try again.';
+
+  @override
+  String get logRouteLabel => 'Route';
+
+  @override
+  String get logRouteOral => 'Oral';
+
+  @override
+  String get logRouteSublingual => 'Sublingual';
+
+  @override
+  String get logRouteBuccal => 'Buccal';
+
+  @override
+  String get logRouteInsufflated => 'Insufflated';
+
+  @override
+  String get logRouteRectal => 'Rectal';
+
+  @override
+  String get logRouteTransdermal => 'Transdermal';
+
+  @override
+  String get logRouteSubcutaneous => 'Subcutaneous';
+
+  @override
+  String get logRouteIntramuscular => 'Intramuscular';
+
+  @override
+  String get logRouteIntravenous => 'Intravenous';
+
+  @override
+  String get logRouteSmoked => 'Smoked';
+
+  @override
+  String get logRouteInhaled => 'Inhaled';
+
+  @override
+  String get logDoseLabel => 'Dose';
+
+  @override
+  String get logUnitLabel => 'Unit';
+
+  @override
+  String get logUnknownDose => 'Unknown dose';
+
+  @override
+  String get logEstimate => 'Estimate';
+
+  @override
+  String get logDeviationLabel => 'Uncertainty (±)';
+
+  @override
+  String logDoseInvalid(String separator) {
+    return 'Enter a number, using $separator for decimals.';
+  }
+
+  @override
+  String logCustomUnitEquals(String amount, String unit) {
+    return 'Equals $amount $unit';
+  }
+
+  @override
+  String logCustomUnitUnknown(String name) {
+    return 'The dose of one $name is unknown, so the dose is unknown.';
+  }
+
+  @override
+  String get logCustomUnitInUse =>
+      'This unit is used by logged doses and cannot change. Archive it and create a new one.';
+
+  @override
+  String get logRangesTitle => 'Dose ranges for this route';
+
+  @override
+  String logRangeFrom(String amount, String unit) {
+    return 'from $amount $unit';
+  }
+
+  @override
+  String get logRangeNoData => 'no data';
+
+  @override
+  String get logRangesNone => 'No dose data for this route.';
+
+  @override
+  String get logClassBelowThreshold => 'Below threshold';
+
+  @override
+  String get logClassThreshold => 'Threshold';
+
+  @override
+  String get logClassLight => 'Light';
+
+  @override
+  String get logClassCommon => 'Common';
+
+  @override
+  String get logClassStrong => 'Strong';
+
+  @override
+  String get logClassHeavy => 'Heavy';
+
+  @override
+  String logDoseClass(String name) {
+    return 'Dose class: $name';
+  }
+
+  @override
+  String logDoseClassRange(String low, String high) {
+    return 'Dose class: $low to $high';
+  }
+
+  @override
+  String get logUnknownDoseClass => 'Unknown dose: no class.';
+
+  @override
+  String get logNoDoseRanges =>
+      'No dose data for this route, so the dose has no class. This does not mean it is safe.';
+
+  @override
+  String get logInvalidRanges =>
+      'The dose data for this route is inconsistent, so no class is shown.';
+
+  @override
+  String logIncompatibleUnits(String unit, String datasetUnit) {
+    return '$unit does not convert to $datasetUnit, so no class is shown.';
+  }
+
+  @override
+  String get logTimeTitle => 'Time';
+
+  @override
+  String get logStartLabel => 'Start';
+
+  @override
+  String get logEndLabel => 'End';
+
+  @override
+  String get logAddEnd => 'Add an end time';
+
+  @override
+  String get logRemoveEnd => 'Remove the end time';
+
+  @override
+  String get logEndNow => 'End now';
+
+  @override
+  String get logEndBeforeStart => 'The end is before the start.';
+
+  @override
+  String get logRunningRange =>
+      'This time range has not ended yet. End it now, or it is logged as planned.';
+
+  @override
+  String get logFutureOnlyPlanned =>
+      'This time is in the future, so it can only be logged as planned.';
+
+  @override
+  String get logPlanned => 'Planned';
+
+  @override
+  String get logZoneFallback =>
+      'Your time zone could not be read, so this time is stored in UTC.';
+
+  @override
+  String get logExperienceTitle => 'Experience';
+
+  @override
+  String logJoinsExperience(String name) {
+    return 'Joins $name';
+  }
+
+  @override
+  String get logExperienceUnnamed => 'an ongoing experience';
+
+  @override
+  String get logNewExperience => 'Starts a new experience';
+
+  @override
+  String logExperienceUntitled(String date, String time) {
+    return 'Experience of $date, $time';
+  }
+
+  @override
+  String get logExperienceChoose => 'Experience choice';
+
+  @override
+  String get logExperienceAutomatic => 'Automatic';
+
+  @override
+  String get logExperienceForceNew => 'New experience';
+
+  @override
+  String get logDetailsTitle => 'Details';
+
+  @override
+  String get logConsumerLabel => 'Taken by';
+
+  @override
+  String get logConsumerHelper => 'Leave it empty if you took it.';
+
+  @override
+  String get logNotesLabel => 'Notes';
+
+  @override
+  String get logSave => 'Save';
+
+  @override
+  String get logSaved => 'Ingestion logged';
+
+  @override
+  String get logUndo => 'Undo';
+
+  @override
+  String get logSaveFailed =>
+      'The ingestion could not be saved. Nothing was logged.';
+
+  @override
+  String get logWarningTitle => 'Interactions';
+
+  @override
+  String get logWarningIntro =>
+      'These substances are within the interaction window of this ingestion.';
+
+  @override
+  String get logLevelDangerous => 'Dangerous';
+
+  @override
+  String get logLevelUnsafe => 'Unsafe';
+
+  @override
+  String get logLevelUncertain => 'Uncertain';
+
+  @override
+  String get logLevelNoData => 'Unknown: no interaction data';
+
+  @override
+  String get logLevelNoneKnown => 'No known interaction';
+
+  @override
+  String get logNoneKnownNote =>
+      'The data has gaps: this does not mean the combination is safe.';
+
+  @override
+  String logSeverity(String severity) {
+    String _temp0 = intl.Intl.selectLogic(severity, {
+      'dangerous': 'dangerous',
+      'unsafe': 'unsafe',
+      'other': 'uncertain',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String logReasonSubstance(String listedBy, String target, String severity) {
+    return '$listedBy lists $target as $severity.';
+  }
+
+  @override
+  String logReasonGroup(
+    String listedBy,
+    String group,
+    String severity,
+    String member,
+  ) {
+    return '$listedBy lists $group as $severity, and $member is one of them.';
+  }
+
+  @override
+  String logMissingData(String name) {
+    return 'No interaction data for $name.';
+  }
+
+  @override
+  String get logStillActive => 'Its effects may still be active.';
+
+  @override
+  String get logWithinWindow => 'Taken within 24 hours.';
+
+  @override
+  String get logConfirmDangerous =>
+      'I understand this combination is dangerous';
+
+  @override
+  String get logLogAnyway => 'Log anyway';
+
+  @override
+  String get logContinue => 'Continue';
+
+  @override
+  String get logBack => 'Back';
+
+  @override
   String get substancesTab => 'Substances';
 
   @override
