@@ -13,6 +13,7 @@ import 'package:zadrya/features/guides/application/guide_providers.dart';
 import 'package:zadrya/features/guides/data/guide_repository.dart';
 import 'package:zadrya/features/guides/presentation/guide_screen.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
+import 'package:zadrya/features/substances/application/external_link.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 import '../../../goldens.dart';
@@ -174,6 +175,95 @@ void main() {
       'https://psychonautwiki.org/wiki/Volumetric_liquid_dosing',
     ]);
     expect(find.text('Address copied'), findsOneWidget);
+  });
+
+  testWidgets('opens a link in the browser only after the notice', (
+    tester,
+  ) async {
+    final opened = <Uri>[];
+    await pumpApp(
+      tester,
+      overrides: [
+        externalLinkOpenerProvider.overrideWithValue((uri) async {
+          opened.add(uri);
+          return true;
+        }),
+      ],
+    );
+    await goTo(tester, '/guides/volumetric-dosing');
+    final button = find.byTooltip(
+      'Open PsychonautWiki: Volumetric liquid dosing in your browser',
+    );
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Open in your browser?'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'https://psychonautwiki.org/wiki/Volumetric_liquid_dosing',
+      ),
+      findsWidgets,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open browser'));
+    await tester.pumpAndSettle();
+    expect(opened, [
+      Uri.parse('https://psychonautwiki.org/wiki/Volumetric_liquid_dosing'),
+    ]);
+    expect(find.text('The browser could not be opened.'), findsNothing);
+  });
+
+  for (final (name, opener) in <(String, ExternalLinkOpener)>[
+    ('returns false', (_) async => false),
+    ('throws', (_) async => throw Exception('no browser')),
+  ]) {
+    testWidgets('says so when the browser opener $name', (tester) async {
+      await pumpApp(
+        tester,
+        overrides: [externalLinkOpenerProvider.overrideWithValue(opener)],
+      );
+      await goTo(tester, '/guides/volumetric-dosing');
+      final button = find.byTooltip(
+        'Open PsychonautWiki: Volumetric liquid dosing in your browser',
+      );
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open browser'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('The browser could not be opened.'), findsOneWidget);
+    });
+  }
+
+  testWidgets('shows the Spanish notice before opening a link', (tester) async {
+    await pumpApp(
+      tester,
+      locale: const Locale('es', 'ES'),
+      overrides: [
+        externalLinkOpenerProvider.overrideWithValue((_) async => true),
+      ],
+    );
+    await goTo(tester, '/guides/volumetric-dosing');
+    final button = find.byTooltip(
+      'Abrir PsychonautWiki: Dosificación volumétrica (en inglés) en tu '
+      'navegador',
+    );
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(find.text('¿Abrir en el navegador?'), findsOneWidget);
+    expect(find.textContaining('Zadrya no envía nada'), findsOneWidget);
   });
 
   testWidgets('says so when a guide does not exist', (tester) async {

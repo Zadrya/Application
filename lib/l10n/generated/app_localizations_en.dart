@@ -57,11 +57,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideLinksNote =>
-      'The app never opens links. Copy an address to open it in your browser.';
+      'Links open in your browser only when you choose to, after a confirmation. You can also copy an address.';
 
   @override
   String guideCopyAddress(String label) {
     return 'Copy the address of $label';
+  }
+
+  @override
+  String guideOpenAddress(String label) {
+    return 'Open $label in your browser';
+  }
+
+  @override
+  String guideOpenDialogBody(String url) {
+    return 'This leaves Zadrya and opens $url in your browser. Zadrya sends nothing; your browser connects to that site.';
   }
 
   @override

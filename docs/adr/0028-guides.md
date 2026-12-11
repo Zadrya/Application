@@ -61,7 +61,12 @@ The app language picks the file; a language without guides falls back to English
 
 ### Links
 
-`url_launcher` is not on `main`, and the only network connection the app makes is the dataset download. Links are shown as labeled, selectable addresses with a "copy" button: the user opens them in a browser by an explicit action, and the app makes no connection. If a later slice adds an external opener, the link widget can offer it next to the copy button.
+Each link is shown as a labeled, selectable address with two buttons:
+
+- "Copy" puts the address on the clipboard.
+- "Open in your browser" opens it the way the substance page opens its article (docs/adr/0025-catalog-search-and-substance-screens.md): first a notice that names the address and says the user leaves Zadrya, then `externalLinkOpenerProvider` (`url_launcher` in the external browser, never an in-app web view). Nothing opens without that tap and that confirmation. The browser makes the connection; the app sends nothing and gains no network permission. If the browser cannot be opened, or the opener throws, a localized message says so.
+
+The parser already limits every address to `https` with a host, no user information and the default port, so nothing else can reach the opener. The guides reuse the substance page's notice title, buttons and failure message, with their own body text that does not name PsychonautWiki, and import the provider from `lib/features/substances/application/external_link.dart` rather than duplicating it.
 
 ## Consequences
 
