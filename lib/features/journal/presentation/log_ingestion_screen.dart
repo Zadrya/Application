@@ -202,7 +202,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
         for (final u in units)
           if (u.substanceRef == substance.ref && !u.archived) u,
     ];
-    final customUnit = offeredUnits.contains(_customUnit) ? _customUnit : null;
+    final customUnit = !_unknownDose && offeredUnits.contains(_customUnit)
+        ? _customUnit
+        : null;
     final dose = _DoseState.of(
       l10n: l10n,
       doseText: _dose.text,
@@ -311,7 +313,12 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.logUnknownDose),
                 value: _unknownDose,
-                onChanged: (value) => setState(() => _unknownDose = value),
+                // An unknown dose is counted in no unit: the custom unit is
+                // cleared, so it is never stored with a null dose.
+                onChanged: (value) => setState(() {
+                  _unknownDose = value;
+                  if (value) _customUnit = null;
+                }),
               ),
               if (!_unknownDose) ...[
                 Row(
