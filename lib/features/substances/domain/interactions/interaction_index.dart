@@ -18,13 +18,13 @@ enum InteractionSeverity {
 /// What the dataset says about a pair, from the least concerning
 /// (docs/adr/0019-interaction-engine.md).
 enum InteractionLevel {
-  /// Both substances are in the dataset and neither lists the other. This is
+  /// Both substances have interaction data and nothing matched. This is
   /// never "safe": the dataset has known gaps, so it must be shown as "no
   /// known interaction".
   noneKnown,
 
-  /// At least one substance is not in the dataset (a custom substance, or
-  /// one a newer dataset dropped) and no target matched it: nothing is
+  /// At least one substance has no interaction data (unknown, or all lists
+  /// empty: [InteractionIndex.hasNoData]) and nothing matched: nothing is
   /// known, which is not the same as no interaction.
   noData,
 
