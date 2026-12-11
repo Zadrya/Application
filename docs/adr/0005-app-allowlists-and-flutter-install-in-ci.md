@@ -90,6 +90,10 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | stream_transform | 2.1.2 | BSD-3-Clause | 2017, the Dart project authors |
 | test_api | 0.7.14 | BSD-3-Clause | 2018, the Dart project authors |
 | timezone | 0.11.2 | BSD-2-Clause | 2014, timezone project authors |
+| url_launcher_android | 6.3.35 | BSD-3-Clause | 2013 The Flutter Authors |
+| url_launcher_ios | 6.4.2 | BSD-3-Clause | 2013 The Flutter Authors |
+| url_launcher_linux | 3.2.3 | BSD-3-Clause | 2013 The Flutter Authors |
+| url_launcher_macos | 3.2.6 | BSD-3-Clause | 2013 The Flutter Authors |
 | vector_math | 2.4.3 | BSD-3-Clause | 2013 The Flutter Authors |
 | vm_service | 15.4.0 | BSD-3-Clause | 2015, the Dart project authors |
 | web | 1.1.2 | BSD-3-Clause | 2023, the Dart project authors |
