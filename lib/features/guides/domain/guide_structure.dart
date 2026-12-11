@@ -9,8 +9,9 @@ import 'package:zadrya/features/guides/domain/guide_catalog.dart';
 /// Both must hold the same guide ids in the same order and, for each guide,
 /// the same number of blocks, the same kind of block at each position, the
 /// same number of items in each list, the same address in each link and the
-/// same sources. Titles, summaries, headings, paragraphs, items and link
-/// labels are the translated text and are not compared.
+/// same sources (address and license, in order). Titles, summaries,
+/// headings, paragraphs, items, link labels and source names are the
+/// translated text and are not compared.
 List<String> guideStructureMismatches(GuideCatalog a, GuideCatalog b) {
   final (la, lb) = (a.language, b.language);
   final idsA = [for (final guide in a.guides) guide.id];
@@ -83,7 +84,7 @@ String _kind(GuideBlock block) => switch (block) {
 bool _sameSources(List<GuideSource> a, List<GuideSource> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
+    if (a[i].url != b[i].url || a[i].license != b[i].license) return false;
   }
   return true;
 }

@@ -424,6 +424,32 @@
       },
       "expect": ["guide \"a\": the sources differ between en and es"],
       "source": "docs/adr/0028-guides.md: both languages credit the same sources under the same licenses"
+    },
+    {
+      "name": "a translated source name",
+      "a": {
+        "language": "en",
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "PsychonautWiki: Recovery position", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" }] }]
+      },
+      "b": {
+        "language": "es",
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "PsychonautWiki: Posición lateral de seguridad", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" }] }]
+      },
+      "expect": [],
+      "source": "docs/adr/0028-guides.md: a source is the same in both languages when its address and license are; its name may be translated"
+    },
+    {
+      "name": "a source at another address",
+      "a": {
+        "language": "en",
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/en", "license": "CC-BY-SA-4.0" }] }]
+      },
+      "b": {
+        "language": "es",
+        "guides": [{ "id": "a", "title": "A", "summary": "S.", "blocks": [{ "paragraph": "P." }], "sources": [{ "name": "S", "url": "https://example.org/es", "license": "CC-BY-SA-4.0" }] }]
+      },
+      "expect": ["guide \"a\": the sources differ between en and es"],
+      "source": "docs/adr/0028-guides.md: both languages credit the same sources, by address, under the same licenses"
     }
   ]
 }
