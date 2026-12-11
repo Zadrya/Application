@@ -11,6 +11,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `logging_rules.json`: a future time only as planned, and the normalization of a companion's name (ADR 0026);
   - `logging_inputs.json`: the logging form's dose field, units offered and custom unit conversion (ADR 0027);
   - `row_mapping.json`: reading schema v1 rows into the value types, and the problems reported (ADR 0014, ADR 0026).
+  - `timeline.json`: the timeline layout: series, window, scale, peak time, drag reading and axis ticks (ADR 0031).
 - `substances/`:
   - `catalog_search.json`: the catalog search and its class filter (ADR 0025);
   - `dose_classification.json` and `mass_units.json`: dose classes and mass unit conversion (ADR 0016);

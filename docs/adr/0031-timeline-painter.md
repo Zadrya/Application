@@ -1,0 +1,64 @@
+# 31. Timeline painter
+
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-11)
+- Date: 2026-12-11
+
+## Context
+
+The experience screen (UC-03) shows a timeline: an intensity curve per ingestion, a "now" line, clock or relative time, shading for duration uncertainty, time ranges drawn as an infusion, a drag gesture that reads the percentage of peak and the equivalent dose, a planned redose dashed, and only a marker, with the reason, when duration data is missing (docs/SPEC.md, "Timeline"). Timed notes are markers on the timeline (docs/SPEC.md, "Experiences"; `timed_note.show_in_timeline`). It must hold 120 Hz: frame build plus raster under 8.3 ms (docs/SPEC.md, "Non-functional requirements"), and it needs goldens in both languages, both themes and both text sizes.
+
+The curve model (ADR 0017) gives the curves, their shading, readings and end times, and says the painter "only maps minutes and heights to pixels; it scales all substances to the highest curve and draws `isApproximate` curves and planned ingestions differently". It leaves open which span of time is shown, the scale, the axis, how the readout treats the part of the effects the curve does not draw, and how the timeline is drawn and read without sight.
+
+## Decision
+
+The layout rules are pure Dart in `lib/features/journal/domain/timeline/`, pinned by `test/fixtures/journal/timeline.json`; the widget is `ExperienceTimeline` in `lib/features/journal/presentation/timeline/`, fed by plain inputs (the series, the current time, the zone and the timed notes), so the experience screen can place it without the widget reading providers.
+
+### Series
+
+- One series per substance and route (ADR 0017: different routes are not added), in the order of their earliest ingestion, then by substance and route name; the ingestions of a series by start, then id.
+- Each series holds the timeline of its real ingestions (`actual`, drawn solid, with the shading) and, when any ingestion is planned, the timeline of all of them (`withPlanned`, drawn dashed underneath), as ADR 0017 asks. A series whose ingestions are all planned has no `actual` curve: nothing has happened yet.
+
+### Window
+
+- The window runs from the earliest ingestion (or note) to the latest of every ingestion's start and end, every curve's drawn end and every curve's `effectsEndAt`. It never ends at the expected end of the effects: the conservative end of ADR 0017 is always on screen, also for the approximate routes whose effects outlast the drawn curve (ADR 0017, Amendment 2026-12-11).
+- It stretches to reach "now" only when now is within 12 hours of that span (the default grouping window, docs/SPEC.md "Logging an ingestion"), so an ongoing experience shows where now is, and an old one is not squeezed into a corner to reach today. Otherwise the now line is not drawn, and the summary says so.
+- It lasts at least two hours, so markers alone (missing data) have room.
+
+### Scale
+
+The top of the plot is the highest upper shading edge of every curve, planned ones included, and at least one common dose. A light dose alone then looks light rather than filling the plot, and the whole shading always fits.
+
+### Axis
+
+- Ticks use the smallest of 15 and 30 minutes, 1, 2, 3, 4, 6 and 12 hours, and 1, 2, 3 and 7 days that fits the space the labels need (measured at the current text size, so 200 % text gets fewer ticks, never overlapping labels).
+- Relative time counts from the first ingestion, with ticks on whole steps from it (negative before it, when the window reaches back to now or a note).
+- Clock time uses the zone given (the experience's zone, chosen by the caller), with ticks on whole steps of the wall clock from local midnight, and on local midnights for steps of a day or more (labelled with the date). A wall time that does not exist in a daylight saving gap gets no tick, and one that happens twice gets one tick each time, so the ticks are where the clock was.
+
+### Reading
+
+- The drag readout shows, for each series, the percentage of peak with its shading range as percentages of the same peak, and the equivalent dose (or "unknown" when a dose is unknown or does not convert, ADR 0017).
+- Before the first planned ingestion the readout shows only the real curve; from it on it also shows the curve with the plan, as a separate line.
+- After a curve's drawn end but not after its `effectsEndAt`, the reading is 0 % but flagged (`beyondDrawnCurve`), and the readout says effects can last until that time. A drawn zero must never read as "the effects are over" while the conservative end has not passed.
+- A series without a curve shows the reason instead of a reading, with a note that no curve does not mean short or finished effects (missing data is never "safe", ADR 0019, 0020).
+
+### Drawing
+
+- Colors come only from the color scheme: series cycle through `primary`, `secondary` and `onSurface`, and every series also carries its number, drawn in a badge at its peak (or on its first marker) and in the legend, so color is never the only cue. The spec's palette of 12 to 16 substance colors and the `substance_color` table are not wired yet; when they are, they need their own contrast checks before the timeline uses them. For the same reason, timed notes are drawn in `onSurfaceVariant`, not in their stored color.
+- Real curves are solid; the planned curve is dashed; an approximate curve (ADR 0017, Total only) is dotted and the legend says so. Shading is the series color at low opacity. Each ingestion has a marker on the baseline (filled when real, hollow when planned), a time range a bar from start to end, and a series without a curve a hollow diamond with a vertical dotted line.
+- The now line is labelled with text ("Now"), not only a line.
+
+### Performance
+
+- The curves and series are built once when the ingestions change, never per frame (ADR 0017). The widget builds a scene of pixel paths once per size, theme, text scale, locale, mode or input change; the painter only draws cached paths, and its `shouldRepaint` compares the scene by identity.
+- The drag cursor is a second painter driven by a `ValueNotifier`, in its own `RepaintBoundary`: a drag repaints a line and a few dots, never the curves. A widget test (`timeline_performance_test.dart`) drags across a timeline of eight series and checks that the static painter does not paint again.
+- Profiling on a device: put the widget on a screen, run `fvm flutter run --profile` on a 120 Hz device and drag across it with the performance overlay or DevTools' Performance view; the frame budget is 8.3 ms build plus raster. There is no 120 Hz device in this environment, so this is left to the Phase 4 checkpoint.
+
+### Accessibility
+
+- The plot is one semantics node: its label summarizes the timeline (span, each series with its peak time, when its effects can last until, planned ingestions, the reason for a missing curve, now, and the timed notes), and its value is the current reading. Screen reader users move the reading with the increase and decrease actions, in 15-minute steps, instead of dragging; at the end of a drag the reading is announced.
+
+## Consequences
+
+- The experience screen (slice 5) passes `buildTimelineSeries` of its ingestions, the clock's now, the experience's zone and the timed notes, and keeps the series across rebuilds. It can show the timeline as soon as it lands.
+- An approximate curve's window often extends well past the drawn triangle, by design.
+- Substance colors chosen by the user are not shown yet.
