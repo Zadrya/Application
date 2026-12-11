@@ -109,7 +109,11 @@ final class IngestionEffect {
     shortest = unit(shapes.shortest);
     longest = unit(shapes.longest);
     final last = ingestion.endAt ?? start;
-    final longestEnd = math.max(shapes.longest.length, shapes.total ?? 0);
+    final longestEnd = [
+      shapes.longest.length,
+      shapes.total ?? 0,
+      shapes.knownPhases,
+    ].reduce(math.max);
     effectsEndAt = _after(last, longestEnd);
     offsetStartAt = isApproximate
         ? null
@@ -150,13 +154,13 @@ final class IngestionEffect {
   late final DateTime? offsetStartAt;
 
   /// When the redose alert fires: [offsetStartAt], or for an approximate
-  /// shape, which has none, the end of the longest total ([effectsEndAt]),
-  /// later than any real offset start so never early. Flagged by
-  /// [isApproximate].
+  /// shape, which has none, [effectsEndAt], later than any real offset start
+  /// so never early. Flagged by [isApproximate].
   late final DateTime redoseAt;
 
   /// When the effects end at the latest: the end of the offset with every
-  /// phase at its maximum, or of the longest total if that is later.
+  /// phase at its maximum, of the longest total, or of the known phases at
+  /// their maximum (ShapeSet.knownPhases), whichever is latest.
   late final DateTime effectsEndAt;
 
   /// When the afterglow ends at the latest, if the dataset gives one.
