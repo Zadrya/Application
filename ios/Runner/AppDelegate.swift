@@ -18,7 +18,7 @@ import UIKit
       BackupExclusionChannel.register(with: registrar.messenger())
     }
     // The device's IANA zone, stored with each new ingestion
-    // (docs/adr/0024-journal-data-layer.md). Without this handler Dart falls
+    // (docs/adr/0026-journal-data-layer.md). Without this handler Dart falls
     // back to UTC and says so.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "TimeZoneChannel") {
       let channel = FlutterMethodChannel(

@@ -118,8 +118,8 @@
     "cases": [
       { "name": "a substance with a name and units", "change": {}, "expect": "valid", "source": "docs/SPEC.md, Substances: custom substances (name, units, description)" },
       { "name": "a substance with a description", "change": { "description": "Bought at the market" }, "expect": "valid", "source": "docs/SPEC.md, Substances: custom substances (name, units, description)" },
-      { "name": "an empty name", "change": { "name": " " }, "expect": "invalid", "field": "name", "source": "docs/adr/0024-journal-data-layer.md: a custom substance needs a name and units" },
-      { "name": "empty units", "change": { "units": "" }, "expect": "invalid", "field": "units", "source": "docs/adr/0024-journal-data-layer.md: a custom substance needs a name and units" },
+      { "name": "an empty name", "change": { "name": " " }, "expect": "invalid", "field": "name", "source": "docs/adr/0026-journal-data-layer.md: a custom substance needs a name and units" },
+      { "name": "empty units", "change": { "units": "" }, "expect": "invalid", "field": "units", "source": "docs/adr/0026-journal-data-layer.md: a custom substance needs a name and units" },
       { "name": "an identifier that is not a UUIDv7", "change": { "id": "Kava" }, "expect": "invalid", "field": "id", "source": "docs/SPEC.md, Local data model: UUIDv7 identifiers as text" }
     ]
   },
@@ -140,8 +140,8 @@
       { "name": "an archived unit", "change": { "archived": true }, "expect": "valid", "source": "docs/adr/0010-encrypted-database-and-schema-v1.md: the spec archives units rather than deleting them" },
       { "name": "a negative dose per unit", "change": { "dosePerUnit": -1 }, "expect": "invalid", "field": "dosePerUnit", "source": "docs/adr/0014-domain-layout-and-purity.md: a non-negative, finite dose" },
       { "name": "an empty substance", "change": { "substanceRef": "" }, "expect": "invalid", "field": "substanceRef", "source": "docs/SPEC.md, Local data model: custom_unit.substance_ref" },
-      { "name": "an empty name", "change": { "name": "" }, "expect": "invalid", "field": "name", "source": "docs/adr/0024-journal-data-layer.md: a custom unit needs a name and a unit" },
-      { "name": "an empty unit", "change": { "unit": " " }, "expect": "invalid", "field": "unit", "source": "docs/adr/0024-journal-data-layer.md: a custom unit needs a name and a unit" },
+      { "name": "an empty name", "change": { "name": "" }, "expect": "invalid", "field": "name", "source": "docs/adr/0026-journal-data-layer.md: a custom unit needs a name and a unit" },
+      { "name": "an empty unit", "change": { "unit": " " }, "expect": "invalid", "field": "unit", "source": "docs/adr/0026-journal-data-layer.md: a custom unit needs a name and a unit" },
       { "name": "an identifier that is not a UUIDv7", "change": { "id": "" }, "expect": "invalid", "field": "id", "source": "docs/SPEC.md, Local data model: UUIDv7 identifiers as text" },
       { "name": "a creation time in local time", "change": { "createdAt": "2026-11-30T22:00:00.000" }, "expect": "invalid", "field": "createdAt", "source": "docs/SPEC.md, Local data model: instants in UTC (milliseconds)" }
     ]

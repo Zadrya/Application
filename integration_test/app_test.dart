@@ -156,7 +156,7 @@ void main() {
   }, skip: !Platform.isIOS);
 
   // Registered by AppDelegate.swift and MainActivity.kt
-  // (docs/adr/0024-journal-data-layer.md).
+  // (docs/adr/0026-journal-data-layer.md).
   group('device time zone through the real channel', () {
     testWidgets('reports an IANA zone, not the fallback', (_) async {
       final zone = await MethodChannelDeviceTimeZone().current();

@@ -2,7 +2,7 @@
 
 /// Mapping between the rows of schema v1 and the journal value types, with
 /// the reading rules of ADR 0014 ("Reading rows the types refuse") and the
-/// problems of docs/adr/0024-journal-data-layer.md ("Reads").
+/// problems of docs/adr/0026-journal-data-layer.md ("Reads").
 library;
 
 import 'package:drift/drift.dart';
