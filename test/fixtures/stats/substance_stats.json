@@ -110,6 +110,29 @@
       "source": "docs/adr/0016-dose-classification-and-units.md: custom units are resolved by the application layer, never by the domain; docs/adr/0022-stats.md: a custom unit is its own total, ordered by units, then with no custom unit first, then by custom unit"
     },
     {
+      "name": "the mass total comes first even when another unit sorts before it, and a custom unit in µg stays apart",
+      "period": { "kind": "last30Days", "today": "2026-12-02" },
+      "ingestions": [
+        { "id": 1, "substance": "Psilocybin mushrooms", "dose": 10, "units": "mg", "startAt": "2026-11-20T20:00:00Z", "localDate": "2026-11-20" },
+        { "id": 2, "substance": "Psilocybin mushrooms", "dose": 2, "units": "capsule", "startAt": "2026-11-20T21:00:00Z", "localDate": "2026-11-20" },
+        { "id": 3, "substance": "Psilocybin mushrooms", "dose": 50, "units": "µg", "customUnit": 1, "startAt": "2026-11-20T22:00:00Z", "localDate": "2026-11-20" }
+      ],
+      "expect": [
+        {
+          "substance": "Psilocybin mushrooms", "ingestions": 3, "days": 1, "experiences": 1,
+          "totals": [
+            { "units": "mg", "mass": true, "amount": 10, "known": 1 },
+            { "units": "capsule", "amount": 2, "known": 1 },
+            { "units": "µg", "customUnit": 1, "amount": 50, "known": 1 }
+          ],
+          "buckets": [
+            { "index": 17, "ingestions": 3, "totals": [{ "units": "mg", "mass": true, "amount": 10, "known": 1 }, { "units": "capsule", "amount": 2, "known": 1 }, { "units": "µg", "customUnit": 1, "amount": 50, "known": 1 }] }
+          ]
+        }
+      ],
+      "source": "docs/adr/0022-stats.md: the mass total first although \"capsule\" sorts before \"mg\"; a custom unit is never a mass, so its µg neither joins the mass total nor makes µg the mass total's unit"
+    },
+    {
       "name": "unknown doses are counted, not summed",
       "period": { "kind": "last30Days", "today": "2026-12-02" },
       "ingestions": [
