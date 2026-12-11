@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of SubstanceTimeline.build (lib/features/substances/domain/curve/; docs/adr/0017-curve-model.md). 'base' is a route entry as in substances.json, with round durations chosen to be worked by hand (not a real substance): onset 20 to 40, come-up 20 to 40, peak 60 to 120, offset 60 to 120, total 180 to 300 and afterglow 60 to 120 minutes; its common reference is (50 + 150) / 2 = 100 mg. A case replaces it with 'roa' when it has one (null for no entry). Each ingestion gives 'at' and optionally 'end' in minutes after the origin (2026-12-01T20:00:00Z), the dose and units, and 'planned'; the substance is 'Example' and the route 'oral' unless given. 'expect' is {missing: reason}, {error: argument} or the curve: 'peak' and every 'height' in common doses, each effect's 'offsetStart', 'effectsEnd' and 'afterglowEnd' in minutes after the origin, 'redoseAt' (the offset start, or for an approximate shape its effects end: the longest total, or the known phases at their maximum when they last longer), the same four for the whole curve (the latest offset start, the latest effects end, and the end of the interaction window: the latest of the effects end and every afterglow end), and 'readings' at minutes after the origin (lowest and highest are the shading edges; percent is of the peak; equivalentDose is in 'units'). Values match to within 'tolerance' (1e-9 unless given). Worked by hand: the expected shape of a common dose rises from 30 to 60 minutes, stays at its height until 150 and falls to zero at 240; its shortest shape has breakpoints 20, 40, 100 and 160, its longest 40, 80, 200 and 320.",
+  "$comment": "Reference cases of SubstanceTimeline.build (lib/features/substances/domain/curve/; docs/adr/0017-curve-model.md). 'base' is a route entry as in substances.json, with round durations chosen to be worked by hand (not a real substance): onset 20 to 40, come-up 20 to 40, peak 60 to 120, offset 60 to 120, total 180 to 300 and afterglow 60 to 120 minutes; its common reference is (50 + 150) / 2 = 100 mg. A case replaces it with 'roa' when it has one (null for no entry). Each ingestion gives 'at' and optionally 'end' in minutes after the origin (2026-12-01T20:00:00Z), the dose and units, and 'planned' and 'customUnit' (the id of the custom unit the dose counts); the substance is 'Example' and the route 'oral' unless given. 'expect' is {missing: reason}, {error: argument} or the curve: 'peak' and every 'height' in common doses, each effect's 'offsetStart', 'effectsEnd' and 'afterglowEnd' in minutes after the origin, 'redoseAt' (the offset start, or for an approximate shape its effects end: the longest total, or the known phases at their maximum when they last longer), the same four for the whole curve (the latest offset start, the latest effects end, and the end of the interaction window: the latest of the effects end and every afterglow end), and 'readings' at minutes after the origin (lowest and highest are the shading edges; percent is of the peak; equivalentDose is in 'units'). Values match to within 'tolerance' (1e-9 unless given). Worked by hand: the expected shape of a common dose rises from 30 to 60 minutes, stays at its height until 150 and falls to zero at 240; its shortest shape has breakpoints 20, 40, 100 and 160, its longest 40, 80, 200 and 320.",
   "base": {
     "route": "oral",
     "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
@@ -98,6 +98,16 @@
         "readings": [{ "at": 195, "height": 0.5, "percent": 50, "equivalentDose": null }]
       },
       "source": "docs/SPEC.md, UC-02 edge cases: unknown dose; docs/adr/0017-curve-model.md: height one and durations of a common dose, no equivalent dose"
+    },
+    {
+      "name": "a dose counted in a custom unit is drawn as an unknown dose",
+      "ingestions": [{ "at": 0, "dose": 2, "units": "mg", "customUnit": "019ad2a0-0000-7000-8000-0000000000c1" }],
+      "expect": {
+        "approximate": false, "peak": 1, "units": "mg", "effectsEnd": 320, "offsetStart": 200, "redoseAt": 200, "afterglowEnd": 440,
+        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": 200, "redoseAt": 200, "effectsEnd": 320, "afterglowEnd": 440, "planned": false }],
+        "readings": [{ "at": 195, "height": 0.5, "percent": 50, "equivalentDose": null }]
+      },
+      "source": "docs/adr/0027-logging-an-ingestion.md: the dose of a custom-unit ingestion is a count (2 pills), not 2 mg; the curve cannot resolve the unit, so the dose is unknown, never the count read as the dose (which would draw a threshold dose of a pill that may hold 100 mg)"
     },
     {
       "name": "two doses of the same substance add up",

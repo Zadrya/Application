@@ -322,7 +322,7 @@ double? _commonReference(Dose? ranges) {
 double _doseWeight(Dose? ranges, Ingestion ingestion) {
   final result = classifyDose(
     ranges: ranges,
-    amount: ingestion.dose,
+    amount: _knownDose(ingestion),
     units: ingestion.units,
   );
   double weight(DoseClass c) => math.max(0, c.index - 1) / 4;
@@ -335,11 +335,18 @@ double _doseWeight(Dose? ranges, Ingestion ingestion) {
 
 /// The ingestion's dose in [units], or null when unknown or not convertible.
 double? _convertedDose(Ingestion ingestion, String units) {
-  final dose = ingestion.dose;
+  final dose = _knownDose(ingestion);
   return dose == null
       ? null
       : convertDose(dose, from: ingestion.units, to: units);
 }
+
+/// The ingestion's dose in its units, or null when unknown. A dose counted
+/// in a custom unit is a count, not an amount, and the curve cannot read the
+/// unit's dose, so it is unknown: never the count read as the dose
+/// (docs/adr/0027-logging-an-ingestion.md).
+double? _knownDose(Ingestion ingestion) =>
+    ingestion.customUnitId == null ? ingestion.dose : null;
 
 /// The latest of [instants], or null when there is none.
 DateTime? _latest(Iterable<DateTime> instants) =>
