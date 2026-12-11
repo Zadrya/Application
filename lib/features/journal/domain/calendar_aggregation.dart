@@ -175,7 +175,11 @@ int _setHash(Set<Object?>? set) =>
 /// is no duration data), and each instant is placed on a date in the zone it
 /// was logged in, found by [locate] (by default the `timezone` database).
 /// A zone that [locate] does not know (null) is placed by its UTC date and
-/// reported. Planned ingestions and those the [filter] hides are left out.
+/// reported. The ingestions named in [zoneUnreadable] (their stored zone
+/// could not be read, so the data layer read it as `UTC`) are placed by
+/// their UTC date and flagged the same way, but their zone is not listed in
+/// `unresolvedZones`: it is not known. Planned ingestions and those the
+/// [filter] hides are left out.
 /// Throws an [ArgumentError] for a month or weekday out of range or an
 /// [activeUntil] that is not whole UTC milliseconds, and a
 /// [StateError] when [locate] is the default and the time zone database was
@@ -188,6 +192,7 @@ CalendarMonth calendarMonth({
   required DateTime Function(Ingestion) activeUntil,
   CalendarFilter? filter,
   tz.Location? Function(String zoneId)? locate,
+  Set<String> zoneUnreadable = const {},
 }) {
   RangeError.checkValueInInterval(month, 1, 12, 'month');
   RangeError.checkValueInInterval(firstWeekday, 1, 7, 'firstWeekday');
@@ -209,8 +214,12 @@ CalendarMonth calendarMonth({
           return byStart != 0 ? byStart : a.id.compareTo(b.id);
         });
   final unresolved = <String>{};
+  bool isUnresolved(Ingestion ingestion) =>
+      zoneUnreadable.contains(ingestion.id) || zoneOf(ingestion.zoneId) == null;
   DateTime dateOf(DateTime instant, Ingestion ingestion) {
-    final zone = zoneOf(ingestion.zoneId);
+    final zone = zoneUnreadable.contains(ingestion.id)
+        ? null
+        : zoneOf(ingestion.zoneId);
     final local = zone == null ? instant : tz.TZDateTime.from(instant, zone);
     return DateTime.utc(local.year, local.month, local.day);
   }
@@ -229,8 +238,8 @@ CalendarMonth calendarMonth({
   final intensity = <DateTime, int>{};
   final flagged = <DateTime>{};
   for (final ingestion in happened.where(filter?.shows ?? (_) => true)) {
-    final isUnresolved = zoneOf(ingestion.zoneId) == null;
-    if (isUnresolved) unresolved.add(ingestion.zoneId);
+    final unresolvedHere = isUnresolved(ingestion);
+    if (zoneOf(ingestion.zoneId) == null) unresolved.add(ingestion.zoneId);
     final start = dateOf(ingestion.startAt, ingestion);
     final until = activeUntil(ingestion);
     checkInstant(until, 'activeUntil');
@@ -243,16 +252,16 @@ CalendarMonth calendarMonth({
     ) {
       (substances[day] ??= {}).add(ingestion.substanceRef);
       (experiences[day] ??= {}).add(ingestion.experienceId);
-      if (isUnresolved) flagged.add(day);
+      if (unresolvedHere) flagged.add(day);
     }
   }
   // A continuation decided through an unknown zone is reported too, even
   // when the filter hides the first ingestion.
   for (final MapEntry(key: day, value: ids) in experiences.entries) {
     for (final id in ids) {
-      final zoneId = firstOf[id]!.zoneId;
-      if (zoneOf(zoneId) == null) {
-        unresolved.add(zoneId);
+      final first = firstOf[id]!;
+      if (isUnresolved(first)) {
+        if (zoneOf(first.zoneId) == null) unresolved.add(first.zoneId);
         flagged.add(day);
       }
     }

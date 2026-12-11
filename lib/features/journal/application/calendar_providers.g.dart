@@ -130,7 +130,7 @@ final class CalendarMonthGridProvider
   }
 }
 
-String _$calendarMonthGridHash() => r'53b831e2c8f10fc23da7cca01b71270cba1b7a9e';
+String _$calendarMonthGridHash() => r'f5cff032117c9abca703d7f57c2e2ced32856d9e';
 
 /// The grid of one month, computed once per month, week start and filter,
 /// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz).

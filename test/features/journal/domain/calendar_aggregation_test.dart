@@ -62,6 +62,11 @@ void main() {
             substances: substances?.cast<String>().toSet(),
             consumers: consumers?.cast<String?>().toSet(),
           ),
+          zoneUnreadable: {
+            for (final short
+                in (entry['zoneUnreadable'] as List<Object?>? ?? []))
+              uuid(short! as String),
+          },
           activeUntil: switch ((hours, fixedEnd)) {
             (final int hours, _) => (ingestion) => ingestion.startAt.add(
               Duration(hours: hours),
