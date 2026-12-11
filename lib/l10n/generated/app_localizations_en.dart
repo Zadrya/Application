@@ -466,6 +466,309 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTab => 'Settings';
 
   @override
+  String get settingsAppearanceSection => 'Appearance';
+
+  @override
+  String get settingsThemeTitle => 'Theme';
+
+  @override
+  String get settingsThemeSystem => 'Same as the device';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsLanguageTitle => 'Language';
+
+  @override
+  String get settingsLanguageSystem => 'Same as the device';
+
+  @override
+  String get settingsLanguageEnglish => 'English';
+
+  @override
+  String get settingsLanguageSpanish => 'Español';
+
+  @override
+  String get settingsJournalSection => 'Journal';
+
+  @override
+  String get settingsGroupingWindowTitle => 'Experience grouping window';
+
+  @override
+  String get settingsGroupingWindowNote =>
+      'A new ingestion joins an experience when it is at most this long from one of its ingestions. A change applies only to new ingestions: past experiences are not regrouped.';
+
+  @override
+  String settingsHours(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settingsMinutes(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settingsHoursMinutes(int hours, int minutes) {
+    final intl.NumberFormat hoursNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String hoursString = hoursNumberFormat.format(hours);
+    final intl.NumberFormat minutesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String minutesString = minutesNumberFormat.format(minutes);
+
+    return '$hoursString h $minutesString min';
+  }
+
+  @override
+  String get settingsDataSection => 'Your data';
+
+  @override
+  String get settingsExport => 'Export data';
+
+  @override
+  String get settingsImport => 'Import data';
+
+  @override
+  String get settingsWipe => 'Wipe everything';
+
+  @override
+  String get settingsAvailableLater => 'Available in a later version.';
+
+  @override
+  String get settingsAboutSection => 'About';
+
+  @override
+  String get settingsPrivacyTitle => 'Your journal stays on this device';
+
+  @override
+  String get settingsPrivacyBody =>
+      'Zadrya never sends your data anywhere. Its only connection is the optional download of the substance data, which sends nothing about you.';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get settingsAppLicense =>
+      'Free software under the GPL-3.0-or-later license.';
+
+  @override
+  String get settingsDatasetTitle => 'Substance data';
+
+  @override
+  String get settingsDatasetAttribution =>
+      'Derived from PsychonautWiki, under CC BY-SA 4.0. The base file was curated from PsychonautWiki Journal, under GPL-3.0-or-later.';
+
+  @override
+  String get settingsLicensesTitle => 'Licenses';
+
+  @override
+  String get settingsLicensesSubtitle =>
+      'Licenses of the fonts and open source packages Zadrya uses.';
+
+  @override
+  String get settingsReadFailed =>
+      'This setting could not be read, so the default is in use and it cannot be changed now. Nothing was changed.';
+
+  @override
+  String get settingsInvalidValue =>
+      'The saved value could not be understood, so the default is in use. Choose a value to replace it.';
+
+  @override
+  String get settingsSaveFailed =>
+      'The setting could not be saved. Nothing was changed.';
+
+  @override
+  String get settingsCustomUnitsTitle => 'Custom units';
+
+  @override
+  String get settingsCustomUnitsSubtitle =>
+      'Units of a known dose, such as a pill, for one substance.';
+
+  @override
+  String get settingsUnitsEmpty =>
+      'No custom units yet. Add one to log doses in pills, drops or other units of a known dose.';
+
+  @override
+  String get settingsUnitsLoadFailed =>
+      'Your custom units could not be read. Nothing was changed.';
+
+  @override
+  String settingsUnitsSkipped(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString units could not be read and are not shown.',
+      one: '1 unit could not be read and is not shown.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsUnitsEditNote =>
+      'Units cannot be edited, so past doses keep their meaning. To change one, archive it and add a new unit.';
+
+  @override
+  String get settingsUnitsArchivedHeading => 'Archived';
+
+  @override
+  String get settingsUnitArchivedState =>
+      'Archived: not offered for new ingestions.';
+
+  @override
+  String settingsUnitDose(String unit, String dose, String units) {
+    return '1 $unit = $dose $units';
+  }
+
+  @override
+  String settingsUnitDoseNoUnits(String unit, String dose) {
+    return '1 $unit = $dose, in the substance\'s units';
+  }
+
+  @override
+  String settingsUnitDoseUnknown(String unit) {
+    return '1 $unit: dose unknown';
+  }
+
+  @override
+  String get settingsUnitEstimated => 'The dose is an estimate.';
+
+  @override
+  String settingsUnitArchive(String name) {
+    return 'Archive $name';
+  }
+
+  @override
+  String settingsUnitRestore(String name) {
+    return 'Restore $name';
+  }
+
+  @override
+  String settingsUnitArchivedDone(String name) {
+    return '$name archived.';
+  }
+
+  @override
+  String settingsUnitRestoredDone(String name) {
+    return '$name restored.';
+  }
+
+  @override
+  String get settingsUnitChangeFailed =>
+      'The unit could not be changed. Nothing was saved.';
+
+  @override
+  String get settingsUnknownSubstance => 'Unknown custom substance';
+
+  @override
+  String get settingsUnitAdd => 'Add unit';
+
+  @override
+  String get settingsNewUnitTitle => 'New custom unit';
+
+  @override
+  String get settingsUnitSubstanceLabel => 'Substance';
+
+  @override
+  String get settingsUnitSubstanceRequired => 'Choose a substance.';
+
+  @override
+  String get settingsUnitNameLabel => 'Name';
+
+  @override
+  String get settingsUnitNameHelper => 'For example: blue pill';
+
+  @override
+  String get settingsUnitUnitLabel => 'Unit';
+
+  @override
+  String get settingsUnitUnitHelper => 'For example: pill';
+
+  @override
+  String get settingsUnitRequired => 'Required.';
+
+  @override
+  String get settingsUnitDoseLabel => 'Dose of one unit';
+
+  @override
+  String settingsUnitDoseHelper(String units) {
+    return 'In $units. Leave it empty if unknown.';
+  }
+
+  @override
+  String get settingsUnitDoseHelperNoUnits =>
+      'In the substance\'s units. Leave it empty if unknown.';
+
+  @override
+  String settingsUnitDoseNotANumber(String example) {
+    return 'Enter a number such as $example, without other separators.';
+  }
+
+  @override
+  String get settingsUnitDoseZero =>
+      'A dose of zero would count every dose in this unit as nothing. Leave it empty if unknown.';
+
+  @override
+  String get settingsUnitEstimateLabel => 'The dose is an estimate';
+
+  @override
+  String get settingsUnitSave => 'Save unit';
+
+  @override
+  String get settingsUnitSaveFailed =>
+      'The unit could not be saved. Nothing was changed.';
+
+  @override
+  String get settingsUnitChooseSubstance => 'Choose a substance';
+
+  @override
+  String get settingsUnitSearchLabel => 'Search substances';
+
+  @override
+  String get settingsUnitCustomSubstance => 'Custom substance';
+
+  @override
+  String get settingsUnitNoMatch => 'No substance matches.';
+
+  @override
+  String get settingsUnitCatalogFailed =>
+      'The substance list could not be read. Your custom substances are still shown.';
+
+  @override
+  String get settingsUnitSubstanceGone =>
+      'That substance no longer exists. Choose another one.';
+
+  @override
   String get mainNavigationLabel => 'Main sections';
 
   @override

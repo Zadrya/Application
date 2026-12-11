@@ -640,6 +640,385 @@
   "@settingsTab": {
     "description": "Name of the Settings tab and title of its screen."
   },
+  "settingsAppearanceSection": "Appearance",
+  "@settingsAppearanceSection": {
+    "description": "Heading of the Settings section with the theme and the language."
+  },
+  "settingsThemeTitle": "Theme",
+  "@settingsThemeTitle": {
+    "description": "Settings entry and dialog title to choose light, dark or system theme."
+  },
+  "settingsThemeSystem": "Same as the device",
+  "@settingsThemeSystem": {
+    "description": "Theme option that follows the device's light or dark mode."
+  },
+  "settingsThemeLight": "Light",
+  "@settingsThemeLight": {
+    "description": "Theme option: always light."
+  },
+  "settingsThemeDark": "Dark",
+  "@settingsThemeDark": {
+    "description": "Theme option: always dark."
+  },
+  "settingsLanguageTitle": "Language",
+  "@settingsLanguageTitle": {
+    "description": "Settings entry and dialog title to choose the app language."
+  },
+  "settingsLanguageSystem": "Same as the device",
+  "@settingsLanguageSystem": {
+    "description": "Language option that follows the device language (English when it is neither English nor Spanish)."
+  },
+  "settingsLanguageEnglish": "English",
+  "@settingsLanguageEnglish": {
+    "description": "Language option for English, written in English in every language so it can always be found."
+  },
+  "settingsLanguageSpanish": "Español",
+  "@settingsLanguageSpanish": {
+    "description": "Language option for Spanish, written in Spanish in every language so it can always be found."
+  },
+  "settingsJournalSection": "Journal",
+  "@settingsJournalSection": {
+    "description": "Heading of the Settings section about the journal."
+  },
+  "settingsGroupingWindowTitle": "Experience grouping window",
+  "@settingsGroupingWindowTitle": {
+    "description": "Settings entry and dialog title for the time window that groups ingestions into one experience."
+  },
+  "settingsGroupingWindowNote": "A new ingestion joins an experience when it is at most this long from one of its ingestions. A change applies only to new ingestions: past experiences are not regrouped.",
+  "@settingsGroupingWindowNote": {
+    "description": "Explanation of the grouping window, in its dialog and under its entry."
+  },
+  "settingsHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@settingsHours": {
+    "description": "A grouping window in whole hours.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@settingsMinutes": {
+    "description": "A grouping window shorter than an hour.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsHoursMinutes": "{hours} h {minutes} min",
+  "@settingsHoursMinutes": {
+    "description": "A grouping window in hours and minutes, such as 1 h 35 min.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsDataSection": "Your data",
+  "@settingsDataSection": {
+    "description": "Heading of the Settings section with export, import and wipe."
+  },
+  "settingsExport": "Export data",
+  "@settingsExport": {
+    "description": "Settings entry to export the journal; disabled until it is built."
+  },
+  "settingsImport": "Import data",
+  "@settingsImport": {
+    "description": "Settings entry to import a journal; disabled until it is built."
+  },
+  "settingsWipe": "Wipe everything",
+  "@settingsWipe": {
+    "description": "Settings entry to delete all data; disabled until it is built."
+  },
+  "settingsAvailableLater": "Available in a later version.",
+  "@settingsAvailableLater": {
+    "description": "Shown under a Settings entry that is not built yet."
+  },
+  "settingsAboutSection": "About",
+  "@settingsAboutSection": {
+    "description": "Heading of the Settings section with the legal notice, privacy, version and licenses."
+  },
+  "settingsPrivacyTitle": "Your journal stays on this device",
+  "@settingsPrivacyTitle": {
+    "description": "Heading of the privacy statement in Settings."
+  },
+  "settingsPrivacyBody": "Zadrya never sends your data anywhere. Its only connection is the optional download of the substance data, which sends nothing about you.",
+  "@settingsPrivacyBody": {
+    "description": "Privacy statement in Settings."
+  },
+  "settingsVersion": "Version {version}",
+  "@settingsVersion": {
+    "description": "The app version in Settings.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAppLicense": "Free software under the GPL-3.0-or-later license.",
+  "@settingsAppLicense": {
+    "description": "The app's license in Settings. GPL-3.0-or-later is an identifier and is not translated."
+  },
+  "settingsDatasetTitle": "Substance data",
+  "@settingsDatasetTitle": {
+    "description": "Heading of the dataset attribution in Settings."
+  },
+  "settingsDatasetAttribution": "Derived from PsychonautWiki, under CC BY-SA 4.0. The base file was curated from PsychonautWiki Journal, under GPL-3.0-or-later.",
+  "@settingsDatasetAttribution": {
+    "description": "Attribution of the substance dataset. Names and license identifiers are not translated."
+  },
+  "settingsLicensesTitle": "Licenses",
+  "@settingsLicensesTitle": {
+    "description": "Settings entry that opens the licenses of the app's components."
+  },
+  "settingsLicensesSubtitle": "Licenses of the fonts and open source packages Zadrya uses.",
+  "@settingsLicensesSubtitle": {
+    "description": "Explanation under the Licenses entry."
+  },
+  "settingsReadFailed": "This setting could not be read, so the default is in use and it cannot be changed now. Nothing was changed.",
+  "@settingsReadFailed": {
+    "description": "Shown under a setting whose stored value could not be read from the database."
+  },
+  "settingsInvalidValue": "The saved value could not be understood, so the default is in use. Choose a value to replace it.",
+  "@settingsInvalidValue": {
+    "description": "Shown under a setting whose stored value is not valid."
+  },
+  "settingsSaveFailed": "The setting could not be saved. Nothing was changed.",
+  "@settingsSaveFailed": {
+    "description": "Message when a setting cannot be written."
+  },
+  "settingsCustomUnitsTitle": "Custom units",
+  "@settingsCustomUnitsTitle": {
+    "description": "Settings entry and title of the screen that manages custom units."
+  },
+  "settingsCustomUnitsSubtitle": "Units of a known dose, such as a pill, for one substance.",
+  "@settingsCustomUnitsSubtitle": {
+    "description": "Explanation under the Custom units entry."
+  },
+  "settingsUnitsEmpty": "No custom units yet. Add one to log doses in pills, drops or other units of a known dose.",
+  "@settingsUnitsEmpty": {
+    "description": "Shown when there is no custom unit."
+  },
+  "settingsUnitsLoadFailed": "Your custom units could not be read. Nothing was changed.",
+  "@settingsUnitsLoadFailed": {
+    "description": "Shown when the custom units cannot be read."
+  },
+  "settingsUnitsSkipped": "{count, plural, =1{1 unit could not be read and is not shown.} other{{count} units could not be read and are not shown.}}",
+  "@settingsUnitsSkipped": {
+    "description": "Shown above the list when some stored units could not be read.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsUnitsEditNote": "Units cannot be edited, so past doses keep their meaning. To change one, archive it and add a new unit.",
+  "@settingsUnitsEditNote": {
+    "description": "Explanation at the top of the custom units screen."
+  },
+  "settingsUnitsArchivedHeading": "Archived",
+  "@settingsUnitsArchivedHeading": {
+    "description": "Heading of the archived custom units."
+  },
+  "settingsUnitArchivedState": "Archived: not offered for new ingestions.",
+  "@settingsUnitArchivedState": {
+    "description": "Shown in an archived unit's row, so the state is not given by color alone."
+  },
+  "settingsUnitDose": "1 {unit} = {dose} {units}",
+  "@settingsUnitDose": {
+    "description": "The dose of one custom unit, such as 1 pill = 10 mg.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "dose": {
+        "type": "String"
+      },
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitDoseNoUnits": "1 {unit} = {dose}, in the substance's units",
+  "@settingsUnitDoseNoUnits": {
+    "description": "The dose of one custom unit when the substance's units are not known.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "dose": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitDoseUnknown": "1 {unit}: dose unknown",
+  "@settingsUnitDoseUnknown": {
+    "description": "A custom unit whose dose is unknown.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitEstimated": "The dose is an estimate.",
+  "@settingsUnitEstimated": {
+    "description": "Shown in a unit's row when its dose is an estimate."
+  },
+  "settingsUnitArchive": "Archive {name}",
+  "@settingsUnitArchive": {
+    "description": "Button that archives a custom unit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitRestore": "Restore {name}",
+  "@settingsUnitRestore": {
+    "description": "Button that restores an archived custom unit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitArchivedDone": "{name} archived.",
+  "@settingsUnitArchivedDone": {
+    "description": "Message after archiving a unit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitRestoredDone": "{name} restored.",
+  "@settingsUnitRestoredDone": {
+    "description": "Message after restoring a unit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitChangeFailed": "The unit could not be changed. Nothing was saved.",
+  "@settingsUnitChangeFailed": {
+    "description": "Message when archiving or restoring a unit fails."
+  },
+  "settingsUnknownSubstance": "Unknown custom substance",
+  "@settingsUnknownSubstance": {
+    "description": "Name shown for a custom substance that cannot be found."
+  },
+  "settingsUnitAdd": "Add unit",
+  "@settingsUnitAdd": {
+    "description": "Button that opens the form for a new custom unit."
+  },
+  "settingsNewUnitTitle": "New custom unit",
+  "@settingsNewUnitTitle": {
+    "description": "Title of the form for a new custom unit."
+  },
+  "settingsUnitSubstanceLabel": "Substance",
+  "@settingsUnitSubstanceLabel": {
+    "description": "Label of the substance field of a new custom unit."
+  },
+  "settingsUnitSubstanceRequired": "Choose a substance.",
+  "@settingsUnitSubstanceRequired": {
+    "description": "Error when no substance is chosen for a new unit."
+  },
+  "settingsUnitNameLabel": "Name",
+  "@settingsUnitNameLabel": {
+    "description": "Label of the name field of a new custom unit."
+  },
+  "settingsUnitNameHelper": "For example: blue pill",
+  "@settingsUnitNameHelper": {
+    "description": "Hint under the name field of a new custom unit."
+  },
+  "settingsUnitUnitLabel": "Unit",
+  "@settingsUnitUnitLabel": {
+    "description": "Label of the unit field of a new custom unit."
+  },
+  "settingsUnitUnitHelper": "For example: pill",
+  "@settingsUnitUnitHelper": {
+    "description": "Hint under the unit field of a new custom unit."
+  },
+  "settingsUnitRequired": "Required.",
+  "@settingsUnitRequired": {
+    "description": "Error under an empty required field."
+  },
+  "settingsUnitDoseLabel": "Dose of one unit",
+  "@settingsUnitDoseLabel": {
+    "description": "Label of the dose field of a new custom unit."
+  },
+  "settingsUnitDoseHelper": "In {units}. Leave it empty if unknown.",
+  "@settingsUnitDoseHelper": {
+    "description": "Hint under the dose field, with the substance's units.",
+    "placeholders": {
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitDoseHelperNoUnits": "In the substance's units. Leave it empty if unknown.",
+  "@settingsUnitDoseHelperNoUnits": {
+    "description": "Hint under the dose field when the substance's units are not known."
+  },
+  "settingsUnitDoseNotANumber": "Enter a number such as {example}, without other separators.",
+  "@settingsUnitDoseNotANumber": {
+    "description": "Error when the dose of a unit is not a number in the language's format.",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitDoseZero": "A dose of zero would count every dose in this unit as nothing. Leave it empty if unknown.",
+  "@settingsUnitDoseZero": {
+    "description": "Error when the dose of a unit is zero."
+  },
+  "settingsUnitEstimateLabel": "The dose is an estimate",
+  "@settingsUnitEstimateLabel": {
+    "description": "Switch that marks the dose of a new unit as an estimate."
+  },
+  "settingsUnitSave": "Save unit",
+  "@settingsUnitSave": {
+    "description": "Button that saves a new custom unit."
+  },
+  "settingsUnitSaveFailed": "The unit could not be saved. Nothing was changed.",
+  "@settingsUnitSaveFailed": {
+    "description": "Message when a new unit cannot be saved."
+  },
+  "settingsUnitChooseSubstance": "Choose a substance",
+  "@settingsUnitChooseSubstance": {
+    "description": "Shown in the substance field of a new unit before one is chosen, and title of the substance picker."
+  },
+  "settingsUnitSearchLabel": "Search substances",
+  "@settingsUnitSearchLabel": {
+    "description": "Label of the search field of the substance picker."
+  },
+  "settingsUnitCustomSubstance": "Custom substance",
+  "@settingsUnitCustomSubstance": {
+    "description": "Shown under a custom substance in the substance picker."
+  },
+  "settingsUnitNoMatch": "No substance matches.",
+  "@settingsUnitNoMatch": {
+    "description": "Shown when the search of the substance picker finds nothing."
+  },
+  "settingsUnitCatalogFailed": "The substance list could not be read. Your custom substances are still shown.",
+  "@settingsUnitCatalogFailed": {
+    "description": "Shown in the substance picker when the dataset cannot be read."
+  },
+  "settingsUnitSubstanceGone": "That substance no longer exists. Choose another one.",
+  "@settingsUnitSubstanceGone": {
+    "description": "Message when the chosen custom substance was deleted before saving."
+  },
   "mainNavigationLabel": "Main sections",
   "@mainNavigationLabel": {
     "description": "Screen reader label of the bottom navigation bar that holds the five tabs."

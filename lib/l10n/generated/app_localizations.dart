@@ -831,6 +831,444 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settingsTab;
 
+  /// Heading of the Settings section with the theme and the language.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearanceSection;
+
+  /// Settings entry and dialog title to choose light, dark or system theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsThemeTitle;
+
+  /// Theme option that follows the device's light or dark mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the device'**
+  String get settingsThemeSystem;
+
+  /// Theme option: always light.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// Theme option: always dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// Settings entry and dialog title to choose the app language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguageTitle;
+
+  /// Language option that follows the device language (English when it is neither English nor Spanish).
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the device'**
+  String get settingsLanguageSystem;
+
+  /// Language option for English, written in English in every language so it can always be found.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get settingsLanguageEnglish;
+
+  /// Language option for Spanish, written in Spanish in every language so it can always be found.
+  ///
+  /// In en, this message translates to:
+  /// **'Español'**
+  String get settingsLanguageSpanish;
+
+  /// Heading of the Settings section about the journal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get settingsJournalSection;
+
+  /// Settings entry and dialog title for the time window that groups ingestions into one experience.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience grouping window'**
+  String get settingsGroupingWindowTitle;
+
+  /// Explanation of the grouping window, in its dialog and under its entry.
+  ///
+  /// In en, this message translates to:
+  /// **'A new ingestion joins an experience when it is at most this long from one of its ingestions. A change applies only to new ingestions: past experiences are not regrouped.'**
+  String get settingsGroupingWindowNote;
+
+  /// A grouping window in whole hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String settingsHours(int count);
+
+  /// A grouping window shorter than an hour.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String settingsMinutes(int count);
+
+  /// A grouping window in hours and minutes, such as 1 h 35 min.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String settingsHoursMinutes(int hours, int minutes);
+
+  /// Heading of the Settings section with export, import and wipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get settingsDataSection;
+
+  /// Settings entry to export the journal; disabled until it is built.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get settingsExport;
+
+  /// Settings entry to import a journal; disabled until it is built.
+  ///
+  /// In en, this message translates to:
+  /// **'Import data'**
+  String get settingsImport;
+
+  /// Settings entry to delete all data; disabled until it is built.
+  ///
+  /// In en, this message translates to:
+  /// **'Wipe everything'**
+  String get settingsWipe;
+
+  /// Shown under a Settings entry that is not built yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Available in a later version.'**
+  String get settingsAvailableLater;
+
+  /// Heading of the Settings section with the legal notice, privacy, version and licenses.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAboutSection;
+
+  /// Heading of the privacy statement in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal stays on this device'**
+  String get settingsPrivacyTitle;
+
+  /// Privacy statement in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya never sends your data anywhere. Its only connection is the optional download of the substance data, which sends nothing about you.'**
+  String get settingsPrivacyBody;
+
+  /// The app version in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
+
+  /// The app's license in Settings. GPL-3.0-or-later is an identifier and is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Free software under the GPL-3.0-or-later license.'**
+  String get settingsAppLicense;
+
+  /// Heading of the dataset attribution in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance data'**
+  String get settingsDatasetTitle;
+
+  /// Attribution of the substance dataset. Names and license identifiers are not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Derived from PsychonautWiki, under CC BY-SA 4.0. The base file was curated from PsychonautWiki Journal, under GPL-3.0-or-later.'**
+  String get settingsDatasetAttribution;
+
+  /// Settings entry that opens the licenses of the app's components.
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses'**
+  String get settingsLicensesTitle;
+
+  /// Explanation under the Licenses entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses of the fonts and open source packages Zadrya uses.'**
+  String get settingsLicensesSubtitle;
+
+  /// Shown under a setting whose stored value could not be read from the database.
+  ///
+  /// In en, this message translates to:
+  /// **'This setting could not be read, so the default is in use and it cannot be changed now. Nothing was changed.'**
+  String get settingsReadFailed;
+
+  /// Shown under a setting whose stored value is not valid.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved value could not be understood, so the default is in use. Choose a value to replace it.'**
+  String get settingsInvalidValue;
+
+  /// Message when a setting cannot be written.
+  ///
+  /// In en, this message translates to:
+  /// **'The setting could not be saved. Nothing was changed.'**
+  String get settingsSaveFailed;
+
+  /// Settings entry and title of the screen that manages custom units.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom units'**
+  String get settingsCustomUnitsTitle;
+
+  /// Explanation under the Custom units entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Units of a known dose, such as a pill, for one substance.'**
+  String get settingsCustomUnitsSubtitle;
+
+  /// Shown when there is no custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'No custom units yet. Add one to log doses in pills, drops or other units of a known dose.'**
+  String get settingsUnitsEmpty;
+
+  /// Shown when the custom units cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Your custom units could not be read. Nothing was changed.'**
+  String get settingsUnitsLoadFailed;
+
+  /// Shown above the list when some stored units could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unit could not be read and is not shown.} other{{count} units could not be read and are not shown.}}'**
+  String settingsUnitsSkipped(int count);
+
+  /// Explanation at the top of the custom units screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Units cannot be edited, so past doses keep their meaning. To change one, archive it and add a new unit.'**
+  String get settingsUnitsEditNote;
+
+  /// Heading of the archived custom units.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get settingsUnitsArchivedHeading;
+
+  /// Shown in an archived unit's row, so the state is not given by color alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived: not offered for new ingestions.'**
+  String get settingsUnitArchivedState;
+
+  /// The dose of one custom unit, such as 1 pill = 10 mg.
+  ///
+  /// In en, this message translates to:
+  /// **'1 {unit} = {dose} {units}'**
+  String settingsUnitDose(String unit, String dose, String units);
+
+  /// The dose of one custom unit when the substance's units are not known.
+  ///
+  /// In en, this message translates to:
+  /// **'1 {unit} = {dose}, in the substance\'s units'**
+  String settingsUnitDoseNoUnits(String unit, String dose);
+
+  /// A custom unit whose dose is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'1 {unit}: dose unknown'**
+  String settingsUnitDoseUnknown(String unit);
+
+  /// Shown in a unit's row when its dose is an estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'The dose is an estimate.'**
+  String get settingsUnitEstimated;
+
+  /// Button that archives a custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive {name}'**
+  String settingsUnitArchive(String name);
+
+  /// Button that restores an archived custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore {name}'**
+  String settingsUnitRestore(String name);
+
+  /// Message after archiving a unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} archived.'**
+  String settingsUnitArchivedDone(String name);
+
+  /// Message after restoring a unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} restored.'**
+  String settingsUnitRestoredDone(String name);
+
+  /// Message when archiving or restoring a unit fails.
+  ///
+  /// In en, this message translates to:
+  /// **'The unit could not be changed. Nothing was saved.'**
+  String get settingsUnitChangeFailed;
+
+  /// Name shown for a custom substance that cannot be found.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown custom substance'**
+  String get settingsUnknownSubstance;
+
+  /// Button that opens the form for a new custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add unit'**
+  String get settingsUnitAdd;
+
+  /// Title of the form for a new custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'New custom unit'**
+  String get settingsNewUnitTitle;
+
+  /// Label of the substance field of a new custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance'**
+  String get settingsUnitSubstanceLabel;
+
+  /// Error when no substance is chosen for a new unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a substance.'**
+  String get settingsUnitSubstanceRequired;
+
+  /// Label of the name field of a new custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get settingsUnitNameLabel;
+
+  /// Hint under the name field of a new custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: blue pill'**
+  String get settingsUnitNameHelper;
+
+  /// Label of the unit field of a new custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get settingsUnitUnitLabel;
+
+  /// Hint under the unit field of a new custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: pill'**
+  String get settingsUnitUnitHelper;
+
+  /// Error under an empty required field.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get settingsUnitRequired;
+
+  /// Label of the dose field of a new custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose of one unit'**
+  String get settingsUnitDoseLabel;
+
+  /// Hint under the dose field, with the substance's units.
+  ///
+  /// In en, this message translates to:
+  /// **'In {units}. Leave it empty if unknown.'**
+  String settingsUnitDoseHelper(String units);
+
+  /// Hint under the dose field when the substance's units are not known.
+  ///
+  /// In en, this message translates to:
+  /// **'In the substance\'s units. Leave it empty if unknown.'**
+  String get settingsUnitDoseHelperNoUnits;
+
+  /// Error when the dose of a unit is not a number in the language's format.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number such as {example}, without other separators.'**
+  String settingsUnitDoseNotANumber(String example);
+
+  /// Error when the dose of a unit is zero.
+  ///
+  /// In en, this message translates to:
+  /// **'A dose of zero would count every dose in this unit as nothing. Leave it empty if unknown.'**
+  String get settingsUnitDoseZero;
+
+  /// Switch that marks the dose of a new unit as an estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'The dose is an estimate'**
+  String get settingsUnitEstimateLabel;
+
+  /// Button that saves a new custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save unit'**
+  String get settingsUnitSave;
+
+  /// Message when a new unit cannot be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The unit could not be saved. Nothing was changed.'**
+  String get settingsUnitSaveFailed;
+
+  /// Shown in the substance field of a new unit before one is chosen, and title of the substance picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a substance'**
+  String get settingsUnitChooseSubstance;
+
+  /// Label of the search field of the substance picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Search substances'**
+  String get settingsUnitSearchLabel;
+
+  /// Shown under a custom substance in the substance picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom substance'**
+  String get settingsUnitCustomSubstance;
+
+  /// Shown when the search of the substance picker finds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No substance matches.'**
+  String get settingsUnitNoMatch;
+
+  /// Shown in the substance picker when the dataset cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The substance list could not be read. Your custom substances are still shown.'**
+  String get settingsUnitCatalogFailed;
+
+  /// Message when the chosen custom substance was deleted before saving.
+  ///
+  /// In en, this message translates to:
+  /// **'That substance no longer exists. Choose another one.'**
+  String get settingsUnitSubstanceGone;
+
   /// Screen reader label of the bottom navigation bar that holds the five tabs.
   ///
   /// In en, this message translates to:

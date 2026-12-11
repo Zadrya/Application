@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meta/meta.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 
@@ -39,3 +40,16 @@ Future<void> unmountApp(WidgetTester tester) async {
 Future<void> storeSetting(AppDatabase db, String key, String json) => db
     .into(db.settings)
     .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: json));
+
+/// A widget test over the app that always unmounts it at the end, also when
+/// the body fails, so that a failure never leaves the database's stream
+/// queries open (the test's `tearDown` would then wait on them forever).
+@isTest
+void appTest(String name, Future<void> Function(WidgetTester tester) body) =>
+    testWidgets(name, (tester) async {
+      try {
+        await body(tester);
+      } finally {
+        await unmountApp(tester);
+      }
+    });
