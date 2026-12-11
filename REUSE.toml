@@ -50,9 +50,9 @@ SPDX-FileCopyrightText = [
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # The guides, adapted and translated from PsychonautWiki Journal v11.11
-# (GPL-3.0-or-later) and PsychonautWiki articles (CC BY-SA 4.0), distributed
-# under GPL-3.0-or-later as a whole. See DATA_LICENSES.md and
-# docs/adr/0028-guides.md.
+# (GPL-3.0-or-later) and PsychonautWiki articles (CC BY-SA 4.0). The parts
+# from the articles are under the terms of GPLv3 and CC BY-SA 4.0, without
+# "or later". See DATA_LICENSES.md and docs/adr/0028-guides.md.
 [[annotations]]
 path = "assets/guides/*.json"
 precedence = "override"

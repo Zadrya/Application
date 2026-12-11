@@ -39,25 +39,32 @@ The text is shortened and reorganized, and nothing is added that the sources do 
 - "All substances should dissolve in alcohol" (Journal, volumetric dosing): a general claim the source does not support. The guide keeps "many substances do not dissolve in water" and tells the reader to research the solvent.
 - Anecdotal or historical detail (yopo rituals, snuff, cannabis transfer rates and breath holding), the transdermal route (medical patches only), the recovery position video and the Journal's "report a missing service" contact.
 
-Signs in the emergency list are not narrowed ("confusion, delirium or psychosis", not "severe confusion"): when in doubt, the guide errs towards calling for help.
+Signs in the emergency list are not narrowed ("confusion, delirium or psychosis", not "severe confusion"; "a very high or very low body temperature", from the stimulant, anticholinergic and alcohol sections): when in doubt, the guide errs towards calling for help. The advice for someone awake after drinking starts with "If they show any of the signs above, call emergency services now", so it never reads as "wait" after the list.
 
 The Spanish text is a translation of the English adaptation, in neutral Spanish. Link labels say "(en inglés)" when the page is in English.
 
 ### Licensing
 
-The guide files hold GPL-3.0-or-later text from the Journal and CC BY-SA 4.0 text from PsychonautWiki. Creative Commons lists GPLv3 as a compatible license for adaptations of CC BY-SA 4.0 material, so the files are distributed under GPL-3.0-or-later as a whole, and keep the CC BY-SA 4.0 attribution and the notice of changes. `REUSE.toml` annotates them as `GPL-3.0-or-later AND CC-BY-SA-4.0` with both copyright holders, `DATA_LICENSES.md` records the sources and changes, and `NOTICE` names the Journal files.
+The guide files hold GPL-3.0-or-later text from the Journal and CC BY-SA 4.0 text from PsychonautWiki. Creative Commons lists GPLv3 (version 3, not "or later") as compatible with CC BY-SA 4.0 for adaptations. So:
 
-Every guide lists its sources with their licenses, and the reader shows them at the end with the note that the guide is adapted and translated from them. The parser refuses a guide without sources.
+- the parts adapted from the Journal are under GPL-3.0-or-later;
+- the parts adapted from PsychonautWiki articles are under the terms of GPLv3 and CC BY-SA 4.0, without "or later", keeping the CC BY-SA 4.0 attribution and the notice of changes.
+
+`REUSE.toml` annotates the files as `GPL-3.0-or-later AND CC-BY-SA-4.0` with both copyright holders, `DATA_LICENSES.md` records the sources, their terms and the changes, and `NOTICE` names the Journal files.
+
+Every guide lists its sources, and the reader shows each one at the end, as CC BY-SA 4.0 section 3(a)(1) asks: its name, its creator ("PsychonautWiki contributors" or "Isaak Hanimann"), its address, its license and the address of the license text (`https://creativecommons.org/licenses/by-sa/4.0/`, `https://www.gnu.org/licenses/gpl-3.0.html`). A note above them says the guide is adapted (English) or adapted and translated (Spanish) by Zadrya contributors. The parser refuses a guide without sources, a source without a creator, and any license other than `GPL-3.0-or-later` and `CC-BY-SA-4.0`.
 
 ### Storage and format
 
 The guides are assets, one JSON file per language (`assets/guides/guides_en.json`, `guides_es.json`), not ARB messages: they are long structured text, and ARB would need hundreds of keys with no structure. They ship with the app, are read from the bundle and are never downloaded, so they work offline.
 
-A catalog is `{"language", "guides"}`; a guide is `{"id", "title", "summary", "blocks", "sources"}`; a block is an object with one key, its kind: `heading`, `paragraph`, `bullets` (a list whose order does not matter), `steps` (numbered, to follow in order) or `link` (`{"label", "url"}`); a source is `{"name", "url", "license"}`. The pure Dart parser (`lib/features/guides/domain/guide_catalog.dart`) fails closed: strict JSON, no unknown key or kind, no blank text or empty list, unique ids made of lowercase words joined by hyphens, at least one block and one source per guide, and every address `https` with a host, no user information and the default port. A malformed file is an error screen, never a partial catalog.
+A catalog is `{"language", "guides"}`; a guide is `{"id", "title", "summary", "blocks", "sources"}`; a block is an object with one key, its kind: `heading`, `paragraph`, `bullets` (a list whose order does not matter), `steps` (numbered, to follow in order) or `link` (`{"label", "url"}`); a source is `{"name", "creator", "url", "license"}`. The pure Dart parser (`lib/features/guides/domain/guide_catalog.dart`) fails closed: strict JSON, no unknown key or kind, no blank text or empty list, no text with leading or trailing spaces, control characters or bidirectional control characters (which could hide or reorder what the reader sees), unique ids made of lowercase words joined by hyphens, at least one block and one source per guide, a license from the allowed set, and every address `https` with a valid host name (dot-separated labels of letters, digits and inner hyphens), no spaces, no user information and the default port. A malformed file is an error screen, never a partial catalog.
 
-`guideStructureMismatches` (`lib/features/guides/domain/guide_structure.dart`) compares two languages: the same ids in the same order and, per guide, the same block kinds, item counts, link addresses and sources; only the text differs. A test runs it on the bundled files, so a guide or a step missing in one language fails CI.
+`guideStructureMismatches` (`lib/features/guides/domain/guide_structure.dart`) compares two languages: the same ids in the same order and, per guide, the same block kinds, item counts, link addresses and sources (by address and license, in order); only the text differs, source names and creators included, so the Spanish file can translate them. A test runs it on the bundled files, so a guide or a step missing in one language fails CI.
 
 The app language picks the file; a language without guides falls back to English.
+
+The reader's top bar shows the guide's title (shortened if needed; the full title is the page's heading, which screen readers announce). The note on how links work sits after the last block and before the sources, since it applies to every link of the guide.
 
 ### Links
 
