@@ -134,7 +134,22 @@ void main() {
         '100',
       );
       await tester.pumpAndSettle();
-      await tapVisible(tester, find.widgetWithText(FilledButton, l10n.logSave));
+      // The form is a lazy list: on a phone the Save button is built only
+      // once it is scrolled into view.
+      final save = find.widgetWithText(FilledButton, l10n.logSave);
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(LogIngestionScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pump();
 
       // Undo deletes it through the real database and says so. The snackbar
       // lasts 5 s of real time, so its action is tapped as soon as it shows,
