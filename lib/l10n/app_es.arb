@@ -31,7 +31,7 @@
   "logEstimate": "Estimación",
   "logDeviationLabel": "Incertidumbre (±)",
   "logDoseInvalid": "Escribe un número, con {separator} para los decimales.",
-  "logDoseAmbiguous": "Podría agrupar miles: escribe el número sin agrupar, con {separator} para los decimales.",
+  "logDoseAmbiguous": "Podría indicar miles. Escríbelo de forma que solo se lea de una manera, por ejemplo 1{separator}5 o 1500.",
   "logDoseTooPrecise": "Usa como mucho {digits} cifras significativas.",
   "logDoseOutOfRange": "Escribe un número de {min} a {max}.",
   "logCustomUnitEquals": "Equivale a {amount} {unit}",

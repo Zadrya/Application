@@ -124,7 +124,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String logDoseAmbiguous(String separator) {
-    return 'Podría agrupar miles: escribe el número sin agrupar, con $separator para los decimales.';
+    return 'Podría indicar miles. Escríbelo de forma que solo se lea de una manera, por ejemplo 1${separator}5 o 1500.';
   }
 
   @override

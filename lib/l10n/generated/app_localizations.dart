@@ -286,10 +286,10 @@ abstract class AppLocalizations {
   /// **'Enter a number, using {separator} for decimals.'**
   String logDoseInvalid(String separator);
 
-  /// Error under a dose field holding a number such as 1,500 that could mean one and a half or fifteen hundred.
+  /// Error under a dose field holding a number such as 1.500 or 1,500 that could mean one and a half or fifteen hundred. The examples are one and a half (with the language's decimal separator) and fifteen hundred.
   ///
   /// In en, this message translates to:
-  /// **'This could group thousands: type the number without grouping, using {separator} for decimals.'**
+  /// **'This could mean thousands. Write it so it reads only one way, for example 1{separator}5 or 1500.'**
   String logDoseAmbiguous(String separator);
 
   /// Error under a dose field with more significant digits than can be stored exactly.
