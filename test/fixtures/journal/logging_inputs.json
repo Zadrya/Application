@@ -1,0 +1,55 @@
+{
+  "$comment": "Reference cases of the logging form's inputs (lib/features/journal/domain/logging_inputs.dart; docs/adr/0027-logging-an-ingestion.md). 'doseInput': the 'text' typed with the locale's 'decimalSeparator'; 'expect' is 'empty', 'invalid' or the number read. 'unitChoices': the 'baseUnit' of the substance and route (null when unknown); 'expect' is the list of units offered, in order. 'baseUnit': 'customSubstanceUnits' (the units of a custom substance, null for a catalog substance) and 'routeDoseUnits' (the dataset's dose units for the chosen route, null when the route has none); 'expect' is the base unit, null when custom units cannot be offered. 'customUnitDose': 'count' custom units (null when unknown), with 'countIsEstimate' and 'countDeviation', of a unit whose 'dosePerUnit' (null when unknown) and 'unitIsEstimate' are given; 'expect' has the 'amount' and 'deviation' in the base unit (null when unknown) and 'isEstimate', or is 'invalid' with 'field'. Amounts are exact: the code rounds to 15 significant digits, so 3 x 0.1 is 0.3.",
+  "doseInput": {
+    "cases": [
+      { "name": "a whole number", "text": "120", "decimalSeparator": ".", "expect": 120, "source": "docs/SPEC.md, Logging an ingestion: dose or \"unknown\"" },
+      { "name": "a decimal with the English separator", "text": "0.25", "decimalSeparator": ".", "expect": 0.25, "source": "docs/SPEC.md, Non-functional requirements: dates, numbers and units by locale" },
+      { "name": "a decimal with the Spanish separator", "text": "0,25", "decimalSeparator": ",", "expect": 0.25, "source": "docs/SPEC.md, Non-functional requirements: dates, numbers and units by locale" },
+      { "name": "spaces around are ignored", "text": "  15 ", "decimalSeparator": ".", "expect": 15, "source": "docs/adr/0027-logging-an-ingestion.md: white space around the number is ignored" },
+      { "name": "a leading separator", "text": ".5", "decimalSeparator": ".", "expect": 0.5, "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator" },
+      { "name": "a trailing separator while typing", "text": "5,", "decimalSeparator": ",", "expect": 5, "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator" },
+      { "name": "zero", "text": "0", "decimalSeparator": ".", "expect": 0, "source": "docs/adr/0016-dose-classification-and-units.md: a dose of zero is below the threshold" },
+      { "name": "nothing typed", "text": "", "decimalSeparator": ".", "expect": "empty", "source": "docs/adr/0027-logging-an-ingestion.md: an empty field is no dose yet, never zero" },
+      { "name": "only spaces", "text": "   ", "decimalSeparator": ",", "expect": "empty", "source": "docs/adr/0027-logging-an-ingestion.md: an empty field is no dose yet, never zero" },
+      { "name": "the other separator in English: could be a thousands separator", "text": "1,000", "decimalSeparator": ".", "expect": "invalid", "source": "docs/adr/0027-logging-an-ingestion.md: only the locale's separator, so 1,000 is never read as 1" },
+      { "name": "the other separator in Spanish: could be a thousands separator", "text": "1.000", "decimalSeparator": ",", "expect": "invalid", "source": "docs/adr/0027-logging-an-ingestion.md: only the locale's separator, so 1.000 is never read as 1" },
+      { "name": "two separators", "text": "1.2.3", "decimalSeparator": ".", "expect": "invalid", "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator" },
+      { "name": "a minus sign", "text": "-5", "decimalSeparator": ".", "expect": "invalid", "source": "schema v1: dose >= 0" },
+      { "name": "a plus sign", "text": "+5", "decimalSeparator": ".", "expect": "invalid", "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator, nothing else" },
+      { "name": "an exponent", "text": "1e3", "decimalSeparator": ".", "expect": "invalid", "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator, nothing else" },
+      { "name": "a unit typed in the number", "text": "10mg", "decimalSeparator": ".", "expect": "invalid", "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator, nothing else" },
+      { "name": "a space inside", "text": "1 000", "decimalSeparator": ".", "expect": "invalid", "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator, nothing else" },
+      { "name": "only a separator", "text": ".", "decimalSeparator": ".", "expect": "invalid", "source": "docs/adr/0027-logging-an-ingestion.md: at least one digit" },
+      { "name": "non-ASCII digits", "text": "١٢", "decimalSeparator": ".", "expect": "invalid", "source": "docs/adr/0027-logging-an-ingestion.md: ASCII digits only" }
+    ]
+  },
+  "unitChoices": {
+    "cases": [
+      { "name": "a mass base unit comes first, then the other masses", "baseUnit": "mg", "expect": ["mg", "µg", "g"], "source": "docs/SPEC.md, UC-02 edge cases: unit different from the dataset's (no implicit conversion, only between mass units)" },
+      { "name": "grams", "baseUnit": "g", "expect": ["g", "µg", "mg"], "source": "docs/SPEC.md, UC-02 edge cases: unit different from the dataset's" },
+      { "name": "micrograms with the Greek mu are not offered twice", "baseUnit": "μg", "expect": ["μg", "mg", "g"], "source": "docs/adr/0016-dose-classification-and-units.md: the Greek mu is an alias of the micro sign" },
+      { "name": "a unit that is not a mass, then the masses", "baseUnit": "mg THC", "expect": ["mg THC", "µg", "mg", "g"], "source": "docs/SPEC.md, UC-02 edge cases: unit different from the dataset's (no implicit conversion)" },
+      { "name": "no base unit: the masses", "baseUnit": null, "expect": ["µg", "mg", "g"], "source": "docs/SPEC.md, UC-02 edge cases: substance without data for the chosen route" }
+    ]
+  },
+  "baseUnit": {
+    "cases": [
+      { "name": "a custom substance counts in its own units", "customSubstanceUnits": "mg", "routeDoseUnits": null, "expect": "mg", "source": "docs/SPEC.md, Substances: custom substances (name, units, description)" },
+      { "name": "a catalog substance counts in the route's dose units", "customSubstanceUnits": null, "routeDoseUnits": "mg THC", "expect": "mg THC", "source": "docs/adr/0027-logging-an-ingestion.md: a custom unit of a catalog substance counts in the dose units of the chosen route" },
+      { "name": "a catalog route without doses has no base unit", "customSubstanceUnits": null, "routeDoseUnits": null, "expect": null, "source": "docs/adr/0027-logging-an-ingestion.md: no custom unit is offered when the base unit is unknown, rather than guessing one" }
+    ]
+  },
+  "customUnitDose": {
+    "cases": [
+      { "name": "two units of a known dose", "count": 2, "countIsEstimate": false, "countDeviation": null, "dosePerUnit": 100, "unitIsEstimate": false, "expect": { "amount": 200, "deviation": null, "isEstimate": false }, "source": "docs/adr/0016-dose-classification-and-units.md: the application layer multiplies by the unit's dose" },
+      { "name": "a product that is not exact in binary", "count": 3, "countIsEstimate": false, "countDeviation": null, "dosePerUnit": 0.1, "unitIsEstimate": false, "expect": { "amount": 0.3, "deviation": null, "isEstimate": false }, "source": "docs/adr/0016-dose-classification-and-units.md: every result rounded to 15 significant digits (3 x 0.1 is 0.30000000000000004 in binary)" },
+      { "name": "half a unit", "count": 0.5, "countIsEstimate": false, "countDeviation": null, "dosePerUnit": 120, "unitIsEstimate": false, "expect": { "amount": 60, "deviation": null, "isEstimate": false }, "source": "docs/adr/0016-dose-classification-and-units.md: the application layer multiplies by the unit's dose" },
+      { "name": "an estimated count scales its deviation", "count": 2, "countIsEstimate": true, "countDeviation": 0.5, "dosePerUnit": 100, "unitIsEstimate": false, "expect": { "amount": 200, "deviation": 50, "isEstimate": true }, "source": "docs/adr/0027-logging-an-ingestion.md: the deviation of the count, in units, is multiplied by the dose per unit" },
+      { "name": "an estimated unit makes the dose an estimate", "count": 2, "countIsEstimate": false, "countDeviation": null, "dosePerUnit": 100, "unitIsEstimate": true, "expect": { "amount": 200, "deviation": null, "isEstimate": true }, "source": "docs/adr/0027-logging-an-ingestion.md: a dose in an estimated unit is an estimate" },
+      { "name": "an unknown count is an unknown dose", "count": null, "countIsEstimate": false, "countDeviation": null, "dosePerUnit": 100, "unitIsEstimate": false, "expect": { "amount": null, "deviation": null, "isEstimate": false }, "source": "docs/SPEC.md, UC-02 edge cases: unknown dose" },
+      { "name": "an unknown dose per unit is an unknown dose, never zero", "count": 2, "countIsEstimate": false, "countDeviation": null, "dosePerUnit": null, "unitIsEstimate": false, "expect": { "amount": null, "deviation": null, "isEstimate": false }, "source": "docs/adr/0019-interaction-engine.md: missing data is never zero or safe" },
+      { "name": "a negative count", "count": -1, "countIsEstimate": false, "countDeviation": null, "dosePerUnit": 100, "unitIsEstimate": false, "expect": "invalid", "field": "count", "source": "schema v1: dose >= 0" },
+      { "name": "a negative deviation", "count": 1, "countIsEstimate": true, "countDeviation": -1, "dosePerUnit": 100, "unitIsEstimate": false, "expect": "invalid", "field": "countDeviation", "source": "schema v1: estimate_deviation >= 0" }
+    ]
+  }
+}
