@@ -31,10 +31,14 @@ int firstWeekdayOf(BuildContext context) {
   return index == 0 ? DateTime.sunday : index;
 }
 
+/// The formatter of a calendar day's full date ("Friday, December 11,
+/// 2026").
+DateFormat fullDateFormat(BuildContext context) =>
+    DateFormat.yMMMMEEEEd(Localizations.localeOf(context).toLanguageTag());
+
 /// The full date of a calendar day ("Friday, December 11, 2026").
 String fullDate(BuildContext context, DateTime date) =>
-    DateFormat.yMMMMEEEEd(Localizations.localeOf(context).toLanguageTag())
-        .format(date);
+    fullDateFormat(context).format(date);
 
 /// The local time of [instant] in the zone [ingestion] was logged in, with
 /// the date when it is not [day], and the zone: the times the user saw when
@@ -73,14 +77,16 @@ String loggedTime(
 /// What a screen reader says for a day cell: the date, the substances or
 /// that nothing was logged, how many ingestions started, and the marks the
 /// cell draws, so no color or icon is the only cue.
+///
+/// [date] is the day's full date, from one formatter per grid
+/// ([fullDateFormat]), so a page builds no formatter per cell.
 String dayLabel(
-  BuildContext context,
+  AppLocalizations l10n,
   CalendarDay day, {
+  required String date,
   required List<String> names,
   required bool isToday,
 }) {
-  final l10n = AppLocalizations.of(context);
-  final date = fullDate(context, day.date);
   final dateText = isToday ? l10n.calendarDateToday(date) : date;
   if (day.experiences.isEmpty) return l10n.calendarDayEmpty(dateText);
   return [
