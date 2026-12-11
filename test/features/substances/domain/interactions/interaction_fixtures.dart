@@ -42,7 +42,8 @@ String targetText(InteractionTarget target) => switch (target) {
 };
 
 /// A dataset with the [substances] of a synthetic fixture (name to its
-/// interaction lists, classes and oral route) and its [groups].
+/// interaction lists, classes and routes, each under its route name) and
+/// its [groups].
 SubstanceDataset syntheticDataset(
   Map<String, Object?> substances, {
   Map<String, Object?> groups = const {},
@@ -76,7 +77,6 @@ Substance _substance(
   List<String> Function(Object?) strings,
   List<InteractionTarget> Function(Object?) targets,
 ) {
-  final oral = json['oral'] as Map<String, Object?>?;
   return Substance(
     name: name,
     aliases: strings(json['aliases']),
@@ -87,11 +87,13 @@ Substance _substance(
       chemical: strings(json['chemical']),
     ),
     roas: [
-      if (oral != null)
-        Roa(
-          route: AdministrationRoute.oral,
-          duration: oral.isEmpty ? null : PhaseDurations.fromJson(oral),
-        ),
+      for (final MapEntry(:key, :value) in json.entries)
+        if (value is Map<String, Object?> &&
+            AdministrationRoute.values.any((r) => r.name == key))
+          Roa(
+            route: AdministrationRoute.values.byName(key),
+            duration: value.isEmpty ? null : PhaseDurations.fromJson(value),
+          ),
     ],
     crossTolerances: const [],
     interactions: Interactions(
