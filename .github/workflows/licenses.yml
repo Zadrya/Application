@@ -67,6 +67,7 @@ jobs:
             pkg:pub/riverpod_analyzer_utils, pkg:pub/riverpod_annotation,
             pkg:pub/shelf, pkg:pub/source_gen, pkg:pub/source_helper,
             pkg:pub/sqlite3, pkg:pub/sqlparser, pkg:pub/stack_trace,
-            pkg:pub/stream_transform, pkg:pub/test_api, pkg:pub/vector_math,
+            pkg:pub/stream_transform, pkg:pub/test_api, pkg:pub/timezone,
+            pkg:pub/vector_math,
             pkg:pub/vm_service, pkg:pub/web, pkg:pub/webdriver, pkg:pub/win32,
             pkg:pub/yaml, pkg:pub/yaml_edit
