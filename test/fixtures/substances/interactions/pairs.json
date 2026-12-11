@@ -1,16 +1,17 @@
 {
-  "$comment": "Reference cases of InteractionIndex.pair (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). A case reads either the bundled dataset (assets/dataset/substances.json, 'dataset': 'bundled') or the synthetic one below ('dataset': 'synthetic'), whose substances give only their interaction lists and classes, and whose groups give only their members. 'customNames' maps the substance_ref of a custom substance (its id) to the name the user gave it. 'pair' is [first, second], each a substance_ref. 'expect' is {error: argument} or the level (noneKnown, noData, uncertain, unsafe, dangerous), the reasons in order (highest severity first; within a severity the first substance's list before the second's; within a list the dataset's order), each written as [listedBy, severity, target] with the target as 'substance:<name>', 'group:<id>' or 'other:<name>', and 'missingData', the refs the dataset does not know. The bundled cases follow the app contract of Zadrya/Data ADR 5 ('The contract for the app'): a pair's severity is the highest of a substance target naming the other and a group target whose group has the other as a member, from both lists. test/features/substances/domain/interactions/bundled_fixture_test.dart checks every bundled reason against the raw dataset JSON, without the engine.",
+  "$comment": "Reference cases of InteractionIndex.pair (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). A case reads either the bundled dataset (assets/dataset/substances.json, 'dataset': 'bundled') or the synthetic one below ('dataset': 'synthetic'), whose substances give only their interaction lists and classes, and whose groups give only their members. 'customNames' maps the substance_ref of a custom substance (its id) to the name the user gave it. A substance without lists ({}) has empty lists. 'pair' is [first, second], each a substance_ref. 'expect' is {error: argument} or the level (noneKnown, noData, uncertain, unsafe, dangerous), the reasons in order (highest severity first; within a severity the first substance's list before the second's; within a list the dataset's order), each written as [listedBy, severity, target] with the target as 'substance:<name>', 'group:<id>' or 'other:<name>', and 'missingData', the refs the dataset does not know. The bundled cases follow the app contract of Zadrya/Data ADR 5 ('The contract for the app'): a pair's severity is the highest of a substance target naming the other and a group target whose group has the other as a member, from both lists. test/features/substances/domain/interactions/bundled_fixture_test.dart checks every bundled reason against the raw dataset JSON, without the engine.",
   "synthetic": {
     "substances": {
       "A": {"psychoactive": ["Shared"], "uncertain": ["substance:B"]},
       "B": {"dangerous": ["substance:A"], "unsafe": ["group:g-ab"]},
       "C": {"unsafe": ["group:g-ab"]},
-      "D": {"psychoactive": ["Shared"], "chemical": ["Shared chemical"]},
+      "D": {"psychoactive": ["Shared"], "chemical": ["Shared chemical"], "uncertain": ["other:Grapefruit"]},
       "E": {"dangerous": ["other:Lithium"], "uncertain": ["other:D"]},
       "F": {"unsafe": ["substance:B"]},
-      "G": {"dangerous": ["group:g-empty"]}
+      "G": {"dangerous": ["group:g-empty"]},
+      "H": {}
     },
-    "groups": {"g-ab": ["A", "B"], "g-empty": []}
+    "groups": {"g-ab": ["A", "B", "H"], "g-empty": []}
   },
   "customNames": {
     "019ad2a0-0000-7000-8000-0000000000c1": " lithium ",
@@ -21,14 +22,14 @@
       "name": "MDMA lists MAOIs as dangerous and Ayahuasca is a member",
       "dataset": "bundled",
       "pair": ["MDMA", "Ayahuasca"],
-      "expect": {"level": "dangerous", "reasons": [["MDMA", "dangerous", "group:maois"]], "missingData": []},
+      "expect": {"level": "dangerous", "reasons": [["MDMA", "dangerous", "group:maois"]], "missingData": ["Ayahuasca"]},
       "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: a group target of X whose group has Y as a member; MDMA lists group maois as dangerous, maois has Ayahuasca as a member, Ayahuasca lists nothing"
     },
     {
       "name": "the same pair in the other order gives the same severity",
       "dataset": "bundled",
       "pair": ["Ayahuasca", "MDMA"],
-      "expect": {"level": "dangerous", "reasons": [["MDMA", "dangerous", "group:maois"]], "missingData": []},
+      "expect": {"level": "dangerous", "reasons": [["MDMA", "dangerous", "group:maois"]], "missingData": ["Ayahuasca"]},
       "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: groups are resolved through members in both directions"
     },
     {
@@ -69,9 +70,30 @@
     {
       "name": "two psychedelics that list neither each other nor a group of the other have no known interaction",
       "dataset": "bundled",
-      "pair": ["Psilocybin mushrooms", "Ayahuasca"],
+      "pair": ["LSD", "Psilocybin mushrooms"],
       "expect": {"level": "noneKnown", "reasons": [], "missingData": []},
       "source": "docs/adr/0019-interaction-engine.md: classes count only through interaction groups, never through a shared class alone; both are psychedelics and both are in the psychedelics group, but neither lists it"
+    },
+    {
+      "name": "two substances without any interaction list have no data",
+      "dataset": "bundled",
+      "pair": ["Zolpidem", "Phenibut"],
+      "expect": {"level": "noData", "reasons": [], "missingData": ["Zolpidem", "Phenibut"]},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, Known limitations: no warning between any opioid and the barbiturates, Zolpidem, Zopiclone, Eszopiclone, Phenibut; the app must not present the absence of a warning as a sign that a combination is safe"
+    },
+    {
+      "name": "an opioid with a barbiturate has no data, not no interaction",
+      "dataset": "bundled",
+      "pair": ["Heroin", "Pentobarbital"],
+      "expect": {"level": "noData", "reasons": [], "missingData": ["Pentobarbital"]},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, Known limitations: no warning between any opioid and the barbiturates (Pentobarbital, Phenobarbital, Secobarbital)"
+    },
+    {
+      "name": "a substance without lists still matches the groups of others, and its data is flagged",
+      "dataset": "bundled",
+      "pair": ["Ibogaine", "Alcohol"],
+      "expect": {"level": "dangerous", "reasons": [["Alcohol", "dangerous", "group:depressants"], ["Alcohol", "dangerous", "group:dissociatives"], ["Alcohol", "dangerous", "group:opioids"]], "missingData": ["Ibogaine"]},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, Interactions: a substance with no listed target receives warnings only from the lists of other substances and through the groups it belongs to; Ibogaine is in depressants and opioids (Consequences) and dissociatives"
     },
     {
       "name": "cannabis lists Lithium as dangerous and a custom substance is named lithium",
@@ -121,6 +143,20 @@
       "pair": ["G", "A"],
       "expect": {"level": "noneKnown", "reasons": [], "missingData": []},
       "source": "Zadrya/Data docs/adr/0005-relations.md, Interaction groups: five groups are empty because no catalog substance belongs to them"
+    },
+    {
+      "name": "a dataset substance without any list has no data",
+      "dataset": "synthetic",
+      "pair": ["A", "H"],
+      "expect": {"level": "noData", "reasons": [], "missingData": ["H"]},
+      "source": "docs/adr/0019-interaction-engine.md: a substance whose three lists are empty has no interaction data (Zadrya/Data docs/adr/0005-relations.md, Known limitations)"
+    },
+    {
+      "name": "a substance without any list matches through a group and is still flagged",
+      "dataset": "synthetic",
+      "pair": ["C", "H"],
+      "expect": {"level": "unsafe", "reasons": [["C", "unsafe", "group:g-ab"]], "missingData": ["H"]},
+      "source": "docs/adr/0019-interaction-engine.md: missingData is shown even when a reason matched"
     },
     {
       "name": "a custom substance with no matching other target has no data, not no interaction",

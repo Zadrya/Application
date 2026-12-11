@@ -45,6 +45,14 @@ void main() {
     };
   }
 
+  /// Whether the dataset has no interaction data for [name]: not in it, or
+  /// all three lists empty (Zadrya/Data ADR 5, Known limitations).
+  bool noData(String name) =>
+      !substances.containsKey(name) ||
+      severities.every(
+        (s) => ((substances[name]!['interactions']! as Map)[s] as List).isEmpty,
+      );
+
   Set<String> matching(String a, String b) => {
     ...entries(a, b),
     ...entries(b, a),
@@ -65,6 +73,7 @@ void main() {
         final listed = {for (final k in known) ...entries(k, a == k ? b : a)};
         expect(listed, containsAll(reasons));
         if (known.length == 2) expect(matching(a, b), reasons);
+        expect(expected['missingData'], [a, b].where(noData).toList());
       });
     }
   });
@@ -83,7 +92,8 @@ void main() {
             }
             final found = matching(a, b).map((e) => e.split('|')[1]);
             final highest = severities.where(found.contains).firstOrNull;
-            expect(highest ?? 'noneKnown', level, reason: '$a, $b');
+            final none = noData(a) || noData(b) ? 'noData' : 'noneKnown';
+            expect(highest ?? none, level, reason: '$a, $b');
           }
         });
       }
