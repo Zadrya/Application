@@ -2,6 +2,7 @@
 
 - Status: accepted (decided on 2026-12-02 by delegation from the owner)
 - Date: 2026-12-02
+- Amended: 2026-12-11 (see "Amendment 2026-12-11: known phases that outlast the total")
 
 ## Context
 
@@ -38,3 +39,22 @@ Different here: the classes count `thresholdMin` and ranges of classes (ADR 0016
 - Every curve, the drag readout and the end times are tested against hand-worked reference cases (`test/fixtures/substances/intensity_curve.json`) without a device.
 - A timeline is built once when the ingestions or the dataset change, never per frame. The painter only maps minutes and heights to pixels; it scales all substances to the highest curve and draws `isApproximate` curves and planned ingestions differently.
 - A substance whose only durations are partial phases without a total shows markers and the reason; drawing Journal's other partial shapes can be added later without changing the model's interface.
+
+## Amendment 2026-12-11: known phases that outlast the total
+
+### Context
+
+The approximate curve is drawn from the total alone, so its effects end was at most the longest total, even when the phases the dataset does give add up to more. A route with an onset of 30 to 60 minutes, a peak of 600 to 900 minutes, a total of 240 to 360 minutes and an afterglow of 600 minutes ended its effects at 360 minutes and its afterglow at 960, although the onset and the peak alone can last 60 + 900 = 960 minutes. `effectsEndAt` drives the active end of an experience and the interaction window, and an approximate shape's `redoseAt` falls back to it: an early end closes the window and can suggest a redose while a phase is still running, the unsafe direction for harm reduction.
+
+17 of the 186 bundled routes that miss a phase but have a total have known phases whose maxima add up to more than the longest total, by 1 minute (Oxycodone, intravenous) to 420 minutes (Benzydamine, oral). With all four phases known the end already took the later of the phases and the total, so those routes are not affected.
+
+### Decision
+
+- `ShapeSet.knownPhases` is the sum of the maxima of whichever of the onset, come-up, peak and offset are known (zero when none is). The effects end, measured from the end of a time range like every end time, at the latest of the longest shape's end, the longest total and `knownPhases`. `afterglowEndAt` adds the longest afterglow to that end, and the redose time of an approximate shape, which is its effects end, moves with it.
+- Only the end times are extended; the approximate shape is not stretched. It is still the triangle drawn from the total, so the curve and its shading reach zero before `effectsEndAt` on these routes. Stretching it would mean inventing how the missing phases share the extra time, and would move the drawn peak on a guess; the end times are what the safety features read, and a known phase is a lower bound on how long effects last whatever the shape.
+- When the onset lasts as long as the total, the route still has no curve (`incompleteDurationData`), whatever the other phases say. The bundled Gaboxadol, oral, is such a case: onset 15 to 60 minutes, peak 60 to 120, offset 1 to 3 and total 2 to 5, an obvious mix of hours and minutes in the source. It keeps no curve and no end times until the dataset is corrected in Zadrya/Data, rather than an end built from values known to be wrong.
+
+### Consequences
+
+- On the affected routes the active end, the interaction window and an approximate redose time come later than before, never earlier; the timeline can show an active experience after its drawn curve has reached zero.
+- The rule is pinned by reference cases in `test/fixtures/substances/intensity_curve.json`: the example above, the same from the end of a time range, the boundary where the phases equal the total (no change), a case where the come-up and offset count, and the bundled Kratom (oral) and Oxycodone (intravenous) routes.
