@@ -137,6 +137,84 @@ void main() {
       );
     });
 
+    test('a month, its days and a filter are values with copied '
+        'collections (docs/adr/0014-domain-layout-and-purity.md)', () {
+      CalendarMonth build(CalendarFilter filter) => calendarMonth(
+        year: 2026,
+        month: 11,
+        firstWeekday: DateTime.monday,
+        ingestions: [
+          ingestionFrom(defaults, {'startAt': '2026-11-29T12:00:00.000Z'}),
+          ingestionFrom(defaults, {
+            'id': 'i2',
+            'startAt': '2026-11-29T13:00:00.000Z',
+            'zoneId': 'Mars/Olympus',
+          }),
+        ],
+        activeUntil: endOrStart,
+        filter: filter,
+      );
+      final substances = {'MDMA'};
+      final filter = CalendarFilter(
+        substances: substances,
+        consumers: const {null},
+      );
+      substances.add('LSD');
+      expect(filter.substances, {'MDMA'});
+      expect(() => filter.substances!.add('LSD'), throwsUnsupportedError);
+      expect(
+        filter,
+        CalendarFilter(substances: const {'MDMA'}, consumers: const {null}),
+      );
+      expect(
+        filter.hashCode,
+        CalendarFilter(
+          substances: const {'MDMA'},
+          consumers: const {null},
+        ).hashCode,
+      );
+      expect(filter, isNot(CalendarFilter(substances: const {'MDMA'})));
+      expect(CalendarFilter(), CalendarFilter());
+      expect(CalendarFilter().hashCode, CalendarFilter().hashCode);
+      expect(filter, isNot(CalendarFilter(substances: const {'LSD'})));
+
+      final month = build(filter);
+      expect(month, build(filter));
+      expect(month.hashCode, build(filter).hashCode);
+      expect(month, isNot(build(CalendarFilter(substances: const {'LSD'}))));
+      expect(month.days.removeLast, throwsUnsupportedError);
+      expect(month.unresolvedZones.clear, throwsUnsupportedError);
+
+      final day = month.days.firstWhere((day) => day.intensity > 0);
+      final names = ['MDMA'];
+      final copy = CalendarDay(
+        date: day.date,
+        isInMonth: day.isInMonth,
+        substances: names,
+        experiences: [...day.experiences],
+        intensity: day.intensity,
+        hasUnresolvedZone: day.hasUnresolvedZone,
+      );
+      names.add('LSD');
+      expect(copy, day);
+      expect(copy.hashCode, day.hashCode);
+      expect(() => copy.substances.add('LSD'), throwsUnsupportedError);
+      expect(copy.experiences.clear, throwsUnsupportedError);
+      expect(day, isNot(month.days.first));
+      expect('$day', contains('MDMA'));
+      expect(
+        CalendarDay(
+          date: day.date,
+          isInMonth: day.isInMonth,
+          substances: const ['LSD'],
+          experiences: day.experiences,
+          intensity: day.intensity,
+          hasUnresolvedZone: day.hasUnresolvedZone,
+        ),
+        isNot(day),
+      );
+    });
+
     test('day entries are values', () {
       const entry = CalendarExperience(experienceId: 'a', isContinuation: true);
       expect(

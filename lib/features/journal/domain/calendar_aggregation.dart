@@ -12,8 +12,10 @@ import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 /// Which ingestions the calendar shows; null shows all.
 @immutable
 final class CalendarFilter {
-  /// Creates a filter.
-  const new({this.substances, this.consumers});
+  /// Creates a filter, with unmodifiable copies of the sets.
+  new({Set<String>? substances, Set<String?>? consumers})
+    : substances = substances == null ? null : Set.unmodifiable(substances),
+      consumers = consumers == null ? null : Set.unmodifiable(consumers);
 
   /// The substances to show.
   final Set<String>? substances;
@@ -24,6 +26,15 @@ final class CalendarFilter {
   bool _shows(Ingestion ingestion) =>
       (substances?.contains(ingestion.substanceRef) ?? true) &&
       (consumers?.contains(ingestion.consumerName) ?? true);
+
+  @override
+  bool operator ==(Object other) =>
+      other is CalendarFilter &&
+      _sameSet(other.substances, substances) &&
+      _sameSet(other.consumers, consumers);
+
+  @override
+  int get hashCode => Object.hash(_setHash(substances), _setHash(consumers));
 }
 
 /// An experience on one day of the calendar.
@@ -54,15 +65,16 @@ final class CalendarExperience {
 /// One cell of the month grid.
 @immutable
 final class CalendarDay {
-  /// Creates the day.
-  const new({
+  /// Creates the day, with unmodifiable copies of the lists.
+  new({
     required this.date,
     required this.isInMonth,
-    required this.substances,
-    required this.experiences,
+    required List<String> substances,
+    required List<CalendarExperience> experiences,
     required this.intensity,
     required this.hasUnresolvedZone,
-  });
+  }) : substances = List.unmodifiable(substances),
+       experiences = List.unmodifiable(experiences);
 
   /// The civil date, as midnight UTC of that date.
   final DateTime date;
@@ -84,13 +96,40 @@ final class CalendarDay {
   /// experience on the day, was logged in a zone the time zone database does
   /// not know, so it was placed by its UTC date.
   final bool hasUnresolvedZone;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CalendarDay &&
+      other.date == date &&
+      other.isInMonth == isInMonth &&
+      _sameList(other.substances, substances) &&
+      _sameList(other.experiences, experiences) &&
+      other.intensity == intensity &&
+      other.hasUnresolvedZone == hasUnresolvedZone;
+
+  @override
+  int get hashCode => Object.hash(
+    date,
+    isInMonth,
+    Object.hashAll(substances),
+    Object.hashAll(experiences),
+    intensity,
+    hasUnresolvedZone,
+  );
+
+  @override
+  String toString() =>
+      'CalendarDay($date, in month $isInMonth, $substances, $experiences, '
+      'intensity $intensity, unresolved zone $hasUnresolvedZone)';
 }
 
 /// A month grid and the zones it could not resolve.
 @immutable
 final class CalendarMonth {
-  /// Creates the month.
-  const new({required this.days, required this.unresolvedZones});
+  /// Creates the month, with unmodifiable copies of the collections.
+  new({required List<CalendarDay> days, required Set<String> unresolvedZones})
+    : days = List.unmodifiable(days),
+      unresolvedZones = Set.unmodifiable(unresolvedZones);
 
   /// Whole weeks covering the month.
   final List<CalendarDay> days;
@@ -99,7 +138,31 @@ final class CalendarMonth {
   /// ingestions and of the first ingestion of each shown experience; their
   /// ingestions are placed by their UTC date.
   final Set<String> unresolvedZones;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CalendarMonth &&
+      _sameList(other.days, days) &&
+      _sameSet(other.unresolvedZones, unresolvedZones);
+
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(days), _setHash(unresolvedZones));
 }
+
+bool _sameList<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+bool _sameSet<T>(Set<T>? a, Set<T>? b) =>
+    a == null || b == null ? a == b : a.length == b.length && a.containsAll(b);
+
+int _setHash(Set<Object?>? set) =>
+    set == null ? null.hashCode : Object.hashAllUnordered(set);
 
 /// The grid of [month] of [year], in whole weeks starting on [firstWeekday]
 /// (`DateTime.monday` to `DateTime.sunday`, from the locale).
@@ -122,7 +185,7 @@ CalendarMonth calendarMonth({
   required int firstWeekday,
   required Iterable<Ingestion> ingestions,
   required DateTime Function(Ingestion) activeUntil,
-  CalendarFilter filter = const CalendarFilter(),
+  CalendarFilter? filter,
   tz.Location? Function(String zoneId)? locate,
 }) {
   RangeError.checkValueInInterval(month, 1, 12, 'month');
@@ -164,7 +227,7 @@ CalendarMonth calendarMonth({
   final experiences = <DateTime, Set<String>>{};
   final intensity = <DateTime, int>{};
   final flagged = <DateTime>{};
-  for (final ingestion in happened.where(filter._shows)) {
+  for (final ingestion in happened.where(filter?._shows ?? (_) => true)) {
     final isUnresolved = zoneOf(ingestion.zoneId) == null;
     if (isUnresolved) unresolved.add(ingestion.zoneId);
     final start = dateOf(ingestion.startAt, ingestion);
@@ -194,24 +257,24 @@ CalendarMonth calendarMonth({
     }
   }
   return CalendarMonth(
-    days: List.unmodifiable([
+    days: [
       for (var day = first; !day.isAfter(last); day = _addDays(day, 1))
         CalendarDay(
           date: day,
           isInMonth: day.month == month,
-          substances: List.unmodifiable(substances[day] ?? const <String>{}),
-          experiences: List.unmodifiable([
+          substances: [...?substances[day]],
+          experiences: [
             for (final id in experiences[day] ?? const <String>{})
               CalendarExperience(
                 experienceId: id,
                 isContinuation: experienceStart[id]!.isBefore(day),
               ),
-          ]),
+          ],
           intensity: intensity[day] ?? 0,
           hasUnresolvedZone: flagged.contains(day),
         ),
-    ]),
-    unresolvedZones: Set.unmodifiable(unresolved),
+    ],
+    unresolvedZones: unresolved,
   );
 }
 
