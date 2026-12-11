@@ -107,8 +107,6 @@ Tests: `test/features/stats/domain/stats_period_test.dart`, `test/features/stats
 
 Tests: `test/features/onboarding/domain/first_launch_initializer_test.dart`.
 
-These cases predate the `source` field: the file's `$comment` cites UC-01, ADR 0013 and ADR 0015 for all of them.
-
 | Rule | Source | Code | Reference cases |
 | --- | --- | --- | --- |
 | First launch is idempotent and resumable; a failed key write never leaves an unencrypted database | `docs/SPEC.md`, UC-01 (edge cases); `docs/adr/0013-first-launch.md` | `lib/features/onboarding/domain/first_launch_initializer.dart`, `lib/features/onboarding/domain/initialization_failure.dart` | `test/fixtures/onboarding/initialization_cases.json`: "a fresh install creates the key and everything after it, and the marker before the database"; "an iOS reinstall reuses the key the Keychain kept"; "a later launch checks everything and reports onboarding done"; "a launch after an onboarding left halfway resumes it"; "a key store that cannot be read stops before any file"; "a key store that cannot write stops before any file"; "a stored key that does not read back stops before any file"; "a directory that cannot be excluded from backups stops before the database"; "a database the key does not decrypt is reported and kept"; "a database from a newer app is reported and kept"; "a storage error while opening the database can be retried"; "an invalid bundled dataset is a build defect"; "a failed dataset_state write can be retried"; "a failed read of the onboarding setting can be retried" |
@@ -125,14 +123,14 @@ Tests: `test/features/dataset/domain/json_schema_test.dart`, `test/features/data
 
 ## Spec rules without a reference case
 
-These rules of `docs/SPEC.md` have no domain code and no reference case yet. Each belongs to a later phase of the build and gets its cases, test-first, in the slice that implements it.
+These rules of `docs/SPEC.md` have no domain code and no reference case yet. Each is listed with the phase of the build that implements it, and gets its cases, test-first, in that slice.
 
-- Journal list order with favorites pinned on top (`docs/SPEC.md`, Journal): only the sort time is pinned (`experienceSortAt`).
-- Journal search by title, notes, substance and location (`docs/SPEC.md`, Journal).
-- Catalog search, accent- and typo-tolerant, with a class filter (`docs/SPEC.md`, Substances).
-- A future time is allowed only as a planned ingestion (`docs/SPEC.md`, UC-02 edge cases): the `Ingestion` type documents it but cannot check it without a clock, and no case pins it.
-- Frequency alert: a threshold of uses per substance within a window of days (`docs/SPEC.md`, Reminders and alerts).
-- Hydration reminder during an active experience, and the end of a Live Activity when the last ingestion's offset ends (`docs/SPEC.md`, Reminders and alerts; UC-10): the curve gives the times (`offsetStartAt`, `effectsEndAt`), but no case pins the rule that reads them.
-- Duplicates when merging an import: same id, or same substance, time and dose (`docs/SPEC.md`, UC-12).
-- A dataset check at most every 7 days (`docs/SPEC.md`, Substance dataset; Confirmed defaults).
-- Export: Argon2id parameters and a minimum password of 10 characters (`docs/SPEC.md`, Non-functional requirements).
+- Phase 4 (journal): journal list order with favorites pinned on top (`docs/SPEC.md`, Journal): only the sort time is pinned (`experienceSortAt`).
+- Phase 4 (journal search): search by title, notes, substance and location (`docs/SPEC.md`, Journal).
+- Phase 4 (substances): catalog search, accent- and typo-tolerant, with a class filter (`docs/SPEC.md`, Substances).
+- Phase 4 (logging an ingestion): a future time is allowed only as a planned ingestion (`docs/SPEC.md`, UC-02 edge cases): the `Ingestion` type documents it but cannot check it without a clock, and no case pins it.
+- Phase 5 (import): duplicates when merging an import: same id, or same substance, time and dose (`docs/SPEC.md`, UC-12).
+- Phase 5 (dataset update): a dataset check at most every 7 days (`docs/SPEC.md`, Substance dataset; Confirmed defaults).
+- Phase 5 (export): Argon2id parameters and a minimum password of 10 characters (`docs/SPEC.md`, Non-functional requirements).
+- Phase 6 (alerts): frequency alert, a threshold of uses per substance within a window of days (`docs/SPEC.md`, Reminders and alerts).
+- Phase 6 (reminders and Live Activity): hydration reminder during an active experience, and the end of a Live Activity when the last ingestion's offset ends (`docs/SPEC.md`, Reminders and alerts; UC-10): the curve gives the times (`offsetStartAt`, `effectsEndAt`), but no case pins the rule that reads them.

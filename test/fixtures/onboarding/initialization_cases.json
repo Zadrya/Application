@@ -1,8 +1,9 @@
 {
-  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key; 'onboardingPending', false when absent, says the marker of an unfinished onboarding of ADR 0015 exists), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseDiscarded' (false when absent) whether an unfinished database was deleted, 'onboardingPending' (checked when present) whether the marker exists afterwards, 'databaseOpened' whether the database was created or opened.",
+  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key; 'onboardingPending', false when absent, says the marker of an unfinished onboarding of ADR 0015 exists), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseDiscarded' (false when absent) whether an unfinished database was deleted, 'onboardingPending' (checked when present) whether the marker exists afterwards, 'databaseOpened' whether the database was created or opened. 'source' is the spec line or ADR decision the case pins, quoted.",
   "cases": [
     {
       "name": "a fresh install creates the key and everything after it, and the marker before the database",
+      "source": "docs/SPEC.md, UC-01: The encryption key is generated, the database created and the bundled dataset loaded; docs/adr/0015-onboarding-recovery.md: Written before the database file is created",
       "given": { "key": false, "database": false, "onboardingDone": false },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -16,6 +17,7 @@
     },
     {
       "name": "an iOS reinstall reuses the key the Keychain kept",
+      "source": "docs/adr/0013-first-launch.md: iOS reinstall (a key and no database): the stored key is reused, read back and used to create the new database",
       "given": { "key": true, "database": false, "onboardingDone": false },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -28,6 +30,7 @@
     },
     {
       "name": "a later launch checks everything and reports onboarding done",
+      "source": "docs/adr/0013-first-launch.md: When the database exists, the full initialization runs as a check at every start. A completed onboarding goes straight to the tabs",
       "given": { "key": true, "database": true, "onboardingDone": true },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -41,6 +44,7 @@
     },
     {
       "name": "a launch after an onboarding left halfway resumes it",
+      "source": "docs/SPEC.md, UC-01 edge cases: app closed mid-initialization (idempotent process); docs/adr/0013-first-launch.md: an onboarding left halfway shows the welcome screen again",
       "given": { "key": true, "database": true, "onboardingDone": false },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -53,6 +57,7 @@
     },
     {
       "name": "a database without its key and without the marker (onboarding completed, or created before the marker) fails closed, is kept and gets no key",
+      "source": "docs/adr/0015-onboarding-recovery.md: No marker: unchanged, `KeyMissingForExistingDatabase`; nothing is created or deleted",
       "given": { "key": false, "database": true, "onboardingDone": false },
       "expect": {
         "steps": ["key"],
@@ -66,6 +71,7 @@
     },
     {
       "name": "a database without its key whose onboarding never completed is deleted and created again",
+      "source": "docs/adr/0015-onboarding-recovery.md: A marker: the database is discarded and the start continues as a fresh install (a new key, the marker, a new database)",
       "given": { "key": false, "database": true, "onboardingDone": false, "onboardingPending": true },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -80,6 +86,7 @@
     },
     {
       "name": "an unfinished database that cannot be deleted can be retried, and gets no key",
+      "source": "docs/adr/0015-onboarding-recovery.md: a discard, part way | marker, part of the database, or marker only | discards the rest, or fresh install; docs/adr/0013-first-launch.md: `StorageFailed` | file system or unexpected errors",
       "given": { "key": false, "database": true, "onboardingDone": false, "onboardingPending": true, "fail": { "discardUnfinishedDatabase": "storageFailed" } },
       "expect": {
         "steps": ["key"],
@@ -93,6 +100,7 @@
     },
     {
       "name": "a launch after an onboarding left halfway keeps its database and the marker",
+      "source": "docs/adr/0015-onboarding-recovery.md: Kept while the onboarding is under way, across any number of interrupted starts",
       "given": { "key": true, "database": true, "onboardingDone": false, "onboardingPending": true },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -106,6 +114,7 @@
     },
     {
       "name": "a marker left after the onboarding was recorded is removed before the tabs",
+      "source": "docs/adr/0015-onboarding-recovery.md: A start that reads the setting as done also removes a marker left behind (a crash between the two writes), before the tabs open",
       "given": { "key": true, "database": true, "onboardingDone": true, "onboardingPending": true },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -119,6 +128,7 @@
     },
     {
       "name": "a marker that cannot be removed keeps the tabs closed and can be retried",
+      "source": "docs/adr/0015-onboarding-recovery.md: If the removal fails, the step fails with `StorageFailed` and a retry, and the tabs stay closed",
       "given": { "key": true, "database": true, "onboardingDone": true, "onboardingPending": true, "fail": { "clearOnboardingPending": "storageFailed" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -132,6 +142,7 @@
     },
     {
       "name": "a marker that cannot be written stops before the database",
+      "source": "docs/adr/0015-onboarding-recovery.md: At the database step, when no database file exists, the marker is written and only then is the database created",
       "given": { "key": false, "database": false, "onboardingDone": false, "fail": { "markOnboardingPending": "storageFailed" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database"],
@@ -145,6 +156,7 @@
     },
     {
       "name": "a malformed key and no database is deleted and replaced",
+      "source": "docs/adr/0015-onboarding-recovery.md: No database: the value is deleted (`DatabaseKeyManager.discardMalformedKey`) and a new key is created",
       "given": { "key": true, "keyMalformed": true, "database": false, "onboardingDone": false },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -158,6 +170,7 @@
     },
     {
       "name": "a malformed key with a database fails as before and is kept",
+      "source": "docs/adr/0015-onboarding-recovery.md: A database: unchanged, `KeyStoreUnavailable`, and the value is never touched",
       "given": { "key": true, "keyMalformed": true, "database": true, "onboardingDone": true },
       "expect": {
         "steps": ["key"],
@@ -171,6 +184,7 @@
     },
     {
       "name": "a malformed key that cannot be deleted stops before any file",
+      "source": "docs/SPEC.md, UC-01 edge cases: failure writing to the Keychain or Keystore (clear message and retry, never an unencrypted database); docs/adr/0013-first-launch.md: The key comes first so that a key store failure stops the app before any file exists",
       "given": { "key": true, "keyMalformed": true, "database": false, "onboardingDone": false, "fail": { "discardMalformedKey": "keyStoreUnavailable" } },
       "expect": {
         "steps": ["key"],
@@ -184,6 +198,7 @@
     },
     {
       "name": "a malformed key with a database and the marker fails as before: neither the key nor the database is deleted",
+      "source": "docs/adr/0015-onboarding-recovery.md: A database: unchanged, `KeyStoreUnavailable`, and the value is never touched, whether or not the database has a marker",
       "given": { "key": true, "keyMalformed": true, "database": true, "onboardingDone": false, "onboardingPending": true },
       "expect": {
         "steps": ["key"],
@@ -199,6 +214,7 @@
     },
     {
       "name": "a key store that cannot be read, with a database and the marker, deletes nothing",
+      "source": "docs/adr/0015-onboarding-recovery.md: A store that cannot be read at all is unchanged too (`KeyStoreUnavailable`, nothing deleted)",
       "given": { "key": false, "database": true, "onboardingDone": false, "onboardingPending": true, "fail": { "storedKeyState": "keyStoreUnavailable" } },
       "expect": {
         "steps": ["key"],
@@ -214,6 +230,7 @@
     },
     {
       "name": "a key store that cannot be read stops before any file",
+      "source": "docs/adr/0015-onboarding-recovery.md: A store that cannot be read at all is unchanged too (`KeyStoreUnavailable`, nothing deleted); docs/adr/0013-first-launch.md: The key comes first so that a key store failure stops the app before any file exists",
       "given": { "key": true, "database": false, "onboardingDone": false, "fail": { "storedKeyState": "keyStoreUnavailable" } },
       "expect": {
         "steps": ["key"],
@@ -226,6 +243,7 @@
     },
     {
       "name": "a key store that cannot write stops before any file",
+      "source": "docs/SPEC.md, UC-01 edge cases: failure writing to the Keychain or Keystore (clear message and retry, never an unencrypted database)",
       "given": { "key": false, "database": false, "onboardingDone": false, "fail": { "createKey": "keyStoreUnavailable" } },
       "expect": {
         "steps": ["key"],
@@ -238,6 +256,7 @@
     },
     {
       "name": "a stored key that does not read back stops before any file",
+      "source": "docs/adr/0013-first-launch.md: A stored key: read it back and reuse it; `KeyStoreUnavailable` | Keychain or Keystore read, write or read-back | yes",
       "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "verifyStoredKey": "keyStoreUnavailable" } },
       "expect": {
         "steps": ["key"],
@@ -250,6 +269,7 @@
     },
     {
       "name": "a directory that cannot be excluded from backups stops before the database",
+      "source": "docs/adr/0013-first-launch.md: `BackupExclusionFailed` | ADR 0012, surfaced and never ignored; the database is not created or opened | yes",
       "given": { "key": false, "database": false, "onboardingDone": false, "fail": { "excludeFromBackup": "backupExclusionFailed" } },
       "expect": {
         "steps": ["key", "backupExclusion"],
@@ -262,6 +282,7 @@
     },
     {
       "name": "a database the key does not decrypt is reported and kept",
+      "source": "docs/adr/0013-first-launch.md: `DatabaseUnreadable` | the key does not decrypt the file; the file is kept | no",
       "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "openDatabase": "databaseUnreadable" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database"],
@@ -274,6 +295,7 @@
     },
     {
       "name": "a database from a newer app is reported and kept",
+      "source": "docs/adr/0013-first-launch.md: `DatabaseFromNewerApp` | the file is from a newer app; it is kept | no",
       "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "openDatabase": "databaseFromNewerApp" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database"],
@@ -286,6 +308,7 @@
     },
     {
       "name": "a storage error while opening the database can be retried",
+      "source": "docs/adr/0013-first-launch.md: `StorageFailed` | file system or unexpected errors",
       "given": { "key": false, "database": false, "onboardingDone": false, "fail": { "openDatabase": "storageFailed" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database"],
@@ -298,6 +321,7 @@
     },
     {
       "name": "an invalid bundled dataset is a build defect",
+      "source": "docs/adr/0013-first-launch.md: a defect of the build (`BundledDatasetInvalid`, no retry) is told apart from a write failure (`StorageFailed`, retry)",
       "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "loadBundledDataset": "bundledDatasetInvalid" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset"],
@@ -310,6 +334,7 @@
     },
     {
       "name": "a failed dataset_state write can be retried",
+      "source": "docs/adr/0013-first-launch.md: a defect of the build (`BundledDatasetInvalid`, no retry) is told apart from a write failure (`StorageFailed`, retry)",
       "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "recordDatasetState": "storageFailed" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -322,6 +347,7 @@
     },
     {
       "name": "a failed read of the onboarding setting can be retried",
+      "source": "docs/adr/0013-first-launch.md: `initialize` reads it at the end; `StorageFailed` | file system or unexpected errors",
       "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "isOnboardingDone": "storageFailed" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
