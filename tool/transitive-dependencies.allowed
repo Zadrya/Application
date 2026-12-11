@@ -20,6 +20,12 @@
 # has telemetry; build_daemon, shelf and the web_socket packages serve
 # `build_runner serve` and `daemon`, local servers this project never starts.
 #
+# The url_launcher packages (app) only hand an address to the system, which
+# opens it in the user's browser; the app itself connects to nothing. Its
+# Android implementation declares a non-exported WebViewActivity for the
+# in-app web view mode, which Zadrya never uses: it always launches the
+# external browser (docs/adr/0025-catalog-search-and-substance-screens.md).
+#
 # Not a pub package, so not listed below: flutter_secure_storage's Android
 # build.gradle still declares com.google.crypto.tink:tink-android 1.23.0, which
 # its sources no longer use. It ships in the APK with gson 2.13.2, jsr305
@@ -125,6 +131,13 @@ sync_http
 term_glyph
 test_api
 typed_data                    # build: code generation; app: from drift
+url_launcher_android          # app: from url_launcher (its platform implementations; the system opens the address)
+url_launcher_ios              # app: from url_launcher (its platform implementations; the system opens the address)
+url_launcher_linux            # app: from url_launcher (its platform implementations; the system opens the address)
+url_launcher_macos            # app: from url_launcher (its platform implementations; the system opens the address)
+url_launcher_platform_interface # app: from url_launcher (its platform implementations; the system opens the address)
+url_launcher_web              # app: from url_launcher (its platform implementations; the system opens the address)
+url_launcher_windows          # app: from url_launcher (its platform implementations; the system opens the address)
 uuid                          # app: from riverpod (ids for its devtools, offline, Random.secure)
 vector_math
 vm_service

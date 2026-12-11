@@ -48,6 +48,7 @@ timezone                    # Notifications and calendar: time zones
 home_widget                 # Widgets: App Group and SharedPreferences
 file_picker                 # Files: import
 share_plus                  # Files: export through the system sheet
+url_launcher                # Substance page: opens the PsychonautWiki article in the external browser after a notice (UC-05, ADR 0025), Flutter team, BSD-3-Clause, no networking or telemetry of its own
 
 # Tooling and tests
 build_runner                # Code generation runner
