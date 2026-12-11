@@ -129,5 +129,598 @@
   "startFreshDescription": "Begin with an empty journal.",
   "@startFreshDescription": {
     "description": "Explanation under the Start fresh button."
+  },
+  "substancesLoading": "Loading the substance catalog…",
+  "@substancesLoading": {
+    "description": "Shown with a progress indicator while the catalog loads."
+  },
+  "substancesLoadFailed": "The substance catalog could not be loaded. Restart Zadrya; if it happens again, update the app.",
+  "@substancesLoadFailed": {
+    "description": "Error shown when the catalog cannot be read."
+  },
+  "substancesSearchLabel": "Search substances",
+  "@substancesSearchLabel": {
+    "description": "Label of the catalog search field."
+  },
+  "substancesSearchHint": "Name or alias, such as MDMA or molly",
+  "@substancesSearchHint": {
+    "description": "Hint inside the empty catalog search field. MDMA and molly are examples, keep them."
+  },
+  "substancesClearSearch": "Clear the search",
+  "@substancesClearSearch": {
+    "description": "Tooltip and screen reader label of the button that empties the search field."
+  },
+  "substancesClassFilterLabel": "Filter by class",
+  "@substancesClassFilterLabel": {
+    "description": "Screen reader label of the row of class filters."
+  },
+  "substancesAllClasses": "All classes",
+  "@substancesAllClasses": {
+    "description": "Filter that shows every class."
+  },
+  "substancesResultCount": "{count, plural, =0{No substances} =1{1 substance} other{{count} substances}}",
+  "@substancesResultCount": {
+    "description": "How many substances the list shows, announced to screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "substancesNoResults": "No substance matches your search. Check the spelling, or try another name or a different class.",
+  "@substancesNoResults": {
+    "description": "Shown when the search finds nothing."
+  },
+  "substancesAliasMatch": "Also known as {alias}",
+  "@substancesAliasMatch": {
+    "description": "Subtitle of a search result found through one of its other names.",
+    "placeholders": {
+      "alias": {
+        "type": "String"
+      }
+    }
+  },
+  "substancesOpenChecker": "Check interactions",
+  "@substancesOpenChecker": {
+    "description": "Button that opens the manual interaction checker."
+  },
+  "psychoactiveClassName": "{name, select, Psychedelic{Psychedelic} Stimulants{Stimulant} Depressant{Depressant} Entactogen{Entactogen} Opioids{Opioid} Dissociatives{Dissociative} Nootropic{Nootropic} Cannabinoid{Cannabinoid} Deliriant{Deliriant} Hallucinogens{Hallucinogen} Eugeroics{Eugeroic} Antipsychotic{Antipsychotic} Oneirogen{Oneirogen} Antidepressants{Antidepressant} Hypnotic{Hypnotic} other{{name}}}",
+  "@psychoactiveClassName": {
+    "description": "A psychoactive class of the dataset, by its English name in the dataset; an unknown class is shown as the dataset writes it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "substanceNotFound": "This substance is not in the current catalog.",
+  "@substanceNotFound": {
+    "description": "Shown when a substance page is opened for a name the dataset does not have."
+  },
+  "substanceAliases": "Also known as: {aliases}",
+  "@substanceAliases": {
+    "description": "The other names of the substance, as a list.",
+    "placeholders": {
+      "aliases": {
+        "type": "String"
+      }
+    }
+  },
+  "substanceClasses": "Classes: {classes}",
+  "@substanceClasses": {
+    "description": "The psychoactive and chemical classes of the substance, as a list.",
+    "placeholders": {
+      "classes": {
+        "type": "String"
+      }
+    }
+  },
+  "substanceSummaryHeading": "Summary",
+  "@substanceSummaryHeading": {
+    "description": "Heading of the summary section of a substance page."
+  },
+  "substanceNoSummary": "The dataset has no summary for this substance.",
+  "@substanceNoSummary": {
+    "description": "Shown when a substance has no summary."
+  },
+  "substanceRouteHeading": "Route of administration",
+  "@substanceRouteHeading": {
+    "description": "Heading above the route choice on a substance page."
+  },
+  "substanceNoRoutes": "The dataset lists no route of administration for this substance, so there are no doses or durations to show.",
+  "@substanceNoRoutes": {
+    "description": "Shown when a substance has no route."
+  },
+  "routeName": "{route, select, oral{Oral} sublingual{Sublingual} buccal{Buccal} insufflated{Insufflated} rectal{Rectal} transdermal{Transdermal} subcutaneous{Subcutaneous} intramuscular{Intramuscular} intravenous{Intravenous} smoked{Smoked} inhaled{Inhaled} other{{route}}}",
+  "@routeName": {
+    "description": "A route of administration, by its dataset name.",
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "dosesHeading": "Doses",
+  "@dosesHeading": {
+    "description": "Heading of the dose ranges of the chosen route."
+  },
+  "dosesNoData": "The dataset has no doses for this route.",
+  "@dosesNoData": {
+    "description": "Shown when the chosen route has no dose ranges."
+  },
+  "doseClassName": "{doseClass, select, threshold{Threshold} light{Light} common{Common} strong{Strong} heavy{Heavy} other{{doseClass}}}",
+  "@doseClassName": {
+    "description": "A dose class (ADR 0016).",
+    "placeholders": {
+      "doseClass": {
+        "type": "String"
+      }
+    }
+  },
+  "doseRangeBetween": "{from}–{to} {unit}",
+  "@doseRangeBetween": {
+    "description": "A dose range; from and to are formatted numbers, unit is the dataset unit such as mg.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "doseRangeFrom": "from {from} {unit}",
+  "@doseRangeFrom": {
+    "description": "A dose range whose upper end is unknown.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "doseRangeUpTo": "up to {to} {unit}",
+  "@doseRangeUpTo": {
+    "description": "A dose range whose lower end is unknown.",
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "doseRangeOrMore": "{from} {unit} or more",
+  "@doseRangeOrMore": {
+    "description": "The heavy dose range, which has no upper end.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "doseRangeUnknown": "No data",
+  "@doseRangeUnknown": {
+    "description": "A dose class whose boundaries the dataset does not give."
+  },
+  "durationHeading": "Duration",
+  "@durationHeading": {
+    "description": "Heading of the durations of the chosen route."
+  },
+  "durationNoData": "The dataset has no durations for this route, so no curve is drawn.",
+  "@durationNoData": {
+    "description": "Shown instead of the curve when the route has no durations."
+  },
+  "durationIncomplete": "No curve is drawn: the durations for this route are incomplete. A curve needs the onset, come-up, peak and offset, or the total duration.",
+  "@durationIncomplete": {
+    "description": "Shown instead of the curve when the durations do not shape one."
+  },
+  "durationApproximate": "Approximate curve: a phase is missing, so it is drawn from the total duration only (dashed).",
+  "@durationApproximate": {
+    "description": "Note under a curve drawn from the total duration only."
+  },
+  "durationCurveNote": "Expected effects of a common dose over time. The shaded band spans the shortest to the longest durations.",
+  "@durationCurveNote": {
+    "description": "Note under the duration curve."
+  },
+  "durationCurveSemantics": "Effect curve: effects last up to {duration}.",
+  "@durationCurveSemantics": {
+    "description": "Screen reader label of the duration curve.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "durationPhase": "{phase, select, onset{Onset} comeup{Come-up} peak{Peak} offset{Offset} total{Total} afterglow{After effects} other{{phase}}}",
+  "@durationPhase": {
+    "description": "A phase of the effects.",
+    "placeholders": {
+      "phase": {
+        "type": "String"
+      }
+    }
+  },
+  "durationMinutes": "{value} min",
+  "@durationMinutes": {
+    "description": "A duration in minutes; value is a formatted number or range.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "durationHours": "{value} h",
+  "@durationHours": {
+    "description": "A duration in hours; value is a formatted number or range.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "numberRange": "{from}–{to}",
+  "@numberRange": {
+    "description": "A range of two formatted numbers.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "toleranceHeading": "Tolerance",
+  "@toleranceHeading": {
+    "description": "Heading of the tolerance section."
+  },
+  "toleranceFull": "Full tolerance",
+  "@toleranceFull": {
+    "description": "When full tolerance is reached, followed by the dataset text."
+  },
+  "toleranceHalf": "Back to half",
+  "@toleranceHalf": {
+    "description": "When tolerance is back to half, followed by the dataset text."
+  },
+  "toleranceZero": "Back to baseline",
+  "@toleranceZero": {
+    "description": "When tolerance is gone, followed by the dataset text."
+  },
+  "toleranceNoData": "The dataset has no tolerance data for this substance. This does not mean it builds no tolerance.",
+  "@toleranceNoData": {
+    "description": "Shown when a substance has no tolerance."
+  },
+  "crossToleranceHeading": "Cross-tolerance",
+  "@crossToleranceHeading": {
+    "description": "Heading of the cross-tolerance section."
+  },
+  "crossToleranceIntro": "Tolerance to this substance also builds tolerance to:",
+  "@crossToleranceIntro": {
+    "description": "Introduces the cross-tolerance groups."
+  },
+  "crossToleranceNoData": "The dataset lists no cross-tolerance for this substance. This does not mean there is none.",
+  "@crossToleranceNoData": {
+    "description": "Shown when a substance lists no cross-tolerance."
+  },
+  "interactionsHeading": "Interactions",
+  "@interactionsHeading": {
+    "description": "Heading of the interactions section."
+  },
+  "interactionsNoData": "The dataset lists no interactions for this substance. This does not mean any combination is safe.",
+  "@interactionsNoData": {
+    "description": "Shown when the substance lists no interaction at all."
+  },
+  "interactionsGapNote": "Combinations not listed here are not known to be safe: the dataset has gaps.",
+  "@interactionsGapNote": {
+    "description": "Note under the interactions of a substance page."
+  },
+  "interactionsCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@interactionsCount": {
+    "description": "How many entries a severity has.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "interactionGroupTarget": "Group: {group}",
+  "@interactionGroupTarget": {
+    "description": "An interaction with a group of substances, by its name.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "interactionGroupMembers": "{count, plural, =0{No member in the catalog} =1{1 substance: {members}} other{{count} substances: {members}}}",
+  "@interactionGroupMembers": {
+    "description": "The members of an interaction group.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "members": {
+        "type": "String"
+      }
+    }
+  },
+  "interactionOtherTarget": "Not a substance of the catalog",
+  "@interactionOtherTarget": {
+    "description": "Subtitle of an interaction with something outside the catalog, such as a medication."
+  },
+  "interactionListedBy": "Listed on the page of {substance}",
+  "@interactionListedBy": {
+    "description": "Subtitle of an entry that another substance lists by name.",
+    "placeholders": {
+      "substance": {
+        "type": "String"
+      }
+    }
+  },
+  "interactionListedByGroup": "{substance} lists the group {group}, which includes {name}",
+  "@interactionListedByGroup": {
+    "description": "Subtitle of an entry that another substance lists through a group the page substance belongs to.",
+    "placeholders": {
+      "substance": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saferUseHeading": "Safer use",
+  "@saferUseHeading": {
+    "description": "Heading of the safer use tips."
+  },
+  "saferUseNoData": "The dataset has no safer use tips for this substance.",
+  "@saferUseNoData": {
+    "description": "Shown when a substance has no safer use tips."
+  },
+  "articleButton": "Read the article on PsychonautWiki",
+  "@articleButton": {
+    "description": "Button that opens the PsychonautWiki article. PsychonautWiki is a name and is not translated."
+  },
+  "articleDialogTitle": "Open in your browser?",
+  "@articleDialogTitle": {
+    "description": "Title of the notice shown before leaving for the browser."
+  },
+  "articleDialogBody": "This leaves Zadrya and opens {url} in your browser. Zadrya sends nothing; your browser connects to PsychonautWiki.",
+  "@articleDialogBody": {
+    "description": "Body of the notice shown before leaving for the browser.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "articleDialogCancel": "Cancel",
+  "@articleDialogCancel": {
+    "description": "Button that closes the notice without opening the browser."
+  },
+  "articleDialogOpen": "Open browser",
+  "@articleDialogOpen": {
+    "description": "Button that opens the article in the browser."
+  },
+  "articleOpenFailed": "The browser could not be opened.",
+  "@articleOpenFailed": {
+    "description": "Shown when the browser cannot be opened."
+  },
+  "attributionHeading": "Sources and license",
+  "@attributionHeading": {
+    "description": "Heading of the attribution of a substance page."
+  },
+  "attributionBody": "Adapted from PsychonautWiki: extracted, normalized and reviewed for the Zadrya dataset, version {version}. Article: {url}",
+  "@attributionBody": {
+    "description": "How the page content was made, for the license.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "attributionSource": "{name}, {license}: {url}",
+  "@attributionSource": {
+    "description": "One source of the dataset with its license and address.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "substanceCheckWithOthers": "Check interactions with other substances",
+  "@substanceCheckWithOthers": {
+    "description": "Button that opens the checker with this substance already picked."
+  },
+  "interactionLevel": "{level, select, dangerous{Dangerous} unsafe{Unsafe} uncertain{Uncertain} noData{No data} noneKnown{No known interaction} other{{level}}}",
+  "@interactionLevel": {
+    "description": "An interaction severity or level (ADR 0019). Never word noData or noneKnown as safe.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "interactionLevelExplanation": "{level, select, dangerous{The dataset lists this combination as dangerous.} unsafe{The dataset lists this combination as unsafe.} uncertain{The dataset says the effects of this combination are uncertain.} noData{Nothing is known: the dataset has no interaction data for at least one of them. This does not mean the combination is safe.} noneKnown{Neither lists the other. The dataset has gaps, so this does not mean the combination is safe.} other{{level}}}",
+  "@interactionLevelExplanation": {
+    "description": "What an interaction level means (ADR 0019).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerTitle": "Interaction checker",
+  "@checkerTitle": {
+    "description": "Title of the manual interaction checker."
+  },
+  "checkerIntro": "Pick two or more substances. You can also type a name that is not in the catalog.",
+  "@checkerIntro": {
+    "description": "Introduction of the checker."
+  },
+  "checkerAddLabel": "Add a substance",
+  "@checkerAddLabel": {
+    "description": "Label of the field that adds a substance to the checker."
+  },
+  "checkerAddCustom": "Add {name} as a name outside the catalog",
+  "@checkerAddCustom": {
+    "description": "Option that adds the typed text as a custom name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerCustomTag": "outside the catalog",
+  "@checkerCustomTag": {
+    "description": "Marks a picked name that is not in the catalog."
+  },
+  "checkerRemove": "Remove {name}",
+  "@checkerRemove": {
+    "description": "Tooltip and screen reader label of the button that removes a picked substance.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerPicked": "Picked",
+  "@checkerPicked": {
+    "description": "Heading of the picked substances."
+  },
+  "checkerNeedMore": "Add at least two substances to see the risk matrix.",
+  "@checkerNeedMore": {
+    "description": "Shown while fewer than two substances are picked."
+  },
+  "checkerAlreadyPicked": "already picked",
+  "@checkerAlreadyPicked": {
+    "description": "Marks a search result that is already picked."
+  },
+  "checkerHighest": "Highest: {level}",
+  "@checkerHighest": {
+    "description": "The highest level of all pairs.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerMatrixHeading": "Risk matrix",
+  "@checkerMatrixHeading": {
+    "description": "Heading of the grid of pairs."
+  },
+  "checkerMatrixCell": "{first} and {second}: {level}",
+  "@checkerMatrixCell": {
+    "description": "Screen reader label of one cell of the matrix.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerPairsHeading": "Each pair",
+  "@checkerPairsHeading": {
+    "description": "Heading of the explanation of each pair."
+  },
+  "checkerPairTitle": "{first} and {second}",
+  "@checkerPairTitle": {
+    "description": "Title of the card of one pair.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerReasonSubstance": "{listedBy} lists {target}: {severity}.",
+  "@checkerReasonSubstance": {
+    "description": "One reason of a pair: a substance lists the other by name.",
+    "placeholders": {
+      "listedBy": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerReasonGroup": "{listedBy} lists the group {group}: {severity}. {member} belongs to it.",
+  "@checkerReasonGroup": {
+    "description": "One reason of a pair: a substance lists a group the other belongs to.",
+    "placeholders": {
+      "listedBy": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      },
+      "severity": {
+        "type": "String"
+      },
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerMissingData": "No interaction data for {name}: the dataset lists none, or does not know it. Its silence does not mean safe.",
+  "@checkerMissingData": {
+    "description": "One substance of a pair without interaction data (ADR 0019).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerMerged": "{merged} is the same substance as {kept}, so it is not paired with it.",
+  "@checkerMerged": {
+    "description": "A pick merged into another (ADR 0019).",
+    "placeholders": {
+      "merged": {
+        "type": "String"
+      },
+      "kept": {
+        "type": "String"
+      }
+    }
+  },
+  "checkerSingleLeft": "Only one substance is left after merging, so there is no pair to check.",
+  "@checkerSingleLeft": {
+    "description": "Shown when merging leaves one substance."
   }
 }

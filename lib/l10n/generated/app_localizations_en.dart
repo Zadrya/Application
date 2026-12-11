@@ -126,4 +126,464 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startFreshDescription => 'Begin with an empty journal.';
+
+  @override
+  String get substancesLoading => 'Loading the substance catalog…';
+
+  @override
+  String get substancesLoadFailed =>
+      'The substance catalog could not be loaded. Restart Zadrya; if it happens again, update the app.';
+
+  @override
+  String get substancesSearchLabel => 'Search substances';
+
+  @override
+  String get substancesSearchHint => 'Name or alias, such as MDMA or molly';
+
+  @override
+  String get substancesClearSearch => 'Clear the search';
+
+  @override
+  String get substancesClassFilterLabel => 'Filter by class';
+
+  @override
+  String get substancesAllClasses => 'All classes';
+
+  @override
+  String substancesResultCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString substances',
+      one: '1 substance',
+      zero: 'No substances',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get substancesNoResults =>
+      'No substance matches your search. Check the spelling, or try another name or a different class.';
+
+  @override
+  String substancesAliasMatch(String alias) {
+    return 'Also known as $alias';
+  }
+
+  @override
+  String get substancesOpenChecker => 'Check interactions';
+
+  @override
+  String psychoactiveClassName(String name) {
+    String _temp0 = intl.Intl.selectLogic(name, {
+      'Psychedelic': 'Psychedelic',
+      'Stimulants': 'Stimulant',
+      'Depressant': 'Depressant',
+      'Entactogen': 'Entactogen',
+      'Opioids': 'Opioid',
+      'Dissociatives': 'Dissociative',
+      'Nootropic': 'Nootropic',
+      'Cannabinoid': 'Cannabinoid',
+      'Deliriant': 'Deliriant',
+      'Hallucinogens': 'Hallucinogen',
+      'Eugeroics': 'Eugeroic',
+      'Antipsychotic': 'Antipsychotic',
+      'Oneirogen': 'Oneirogen',
+      'Antidepressants': 'Antidepressant',
+      'Hypnotic': 'Hypnotic',
+      'other': '$name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get substanceNotFound =>
+      'This substance is not in the current catalog.';
+
+  @override
+  String substanceAliases(String aliases) {
+    return 'Also known as: $aliases';
+  }
+
+  @override
+  String substanceClasses(String classes) {
+    return 'Classes: $classes';
+  }
+
+  @override
+  String get substanceSummaryHeading => 'Summary';
+
+  @override
+  String get substanceNoSummary =>
+      'The dataset has no summary for this substance.';
+
+  @override
+  String get substanceRouteHeading => 'Route of administration';
+
+  @override
+  String get substanceNoRoutes =>
+      'The dataset lists no route of administration for this substance, so there are no doses or durations to show.';
+
+  @override
+  String routeName(String route) {
+    String _temp0 = intl.Intl.selectLogic(route, {
+      'oral': 'Oral',
+      'sublingual': 'Sublingual',
+      'buccal': 'Buccal',
+      'insufflated': 'Insufflated',
+      'rectal': 'Rectal',
+      'transdermal': 'Transdermal',
+      'subcutaneous': 'Subcutaneous',
+      'intramuscular': 'Intramuscular',
+      'intravenous': 'Intravenous',
+      'smoked': 'Smoked',
+      'inhaled': 'Inhaled',
+      'other': '$route',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get dosesHeading => 'Doses';
+
+  @override
+  String get dosesNoData => 'The dataset has no doses for this route.';
+
+  @override
+  String doseClassName(String doseClass) {
+    String _temp0 = intl.Intl.selectLogic(doseClass, {
+      'threshold': 'Threshold',
+      'light': 'Light',
+      'common': 'Common',
+      'strong': 'Strong',
+      'heavy': 'Heavy',
+      'other': '$doseClass',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String doseRangeBetween(String from, String to, String unit) {
+    return '$from–$to $unit';
+  }
+
+  @override
+  String doseRangeFrom(String from, String unit) {
+    return 'from $from $unit';
+  }
+
+  @override
+  String doseRangeUpTo(String to, String unit) {
+    return 'up to $to $unit';
+  }
+
+  @override
+  String doseRangeOrMore(String from, String unit) {
+    return '$from $unit or more';
+  }
+
+  @override
+  String get doseRangeUnknown => 'No data';
+
+  @override
+  String get durationHeading => 'Duration';
+
+  @override
+  String get durationNoData =>
+      'The dataset has no durations for this route, so no curve is drawn.';
+
+  @override
+  String get durationIncomplete =>
+      'No curve is drawn: the durations for this route are incomplete. A curve needs the onset, come-up, peak and offset, or the total duration.';
+
+  @override
+  String get durationApproximate =>
+      'Approximate curve: a phase is missing, so it is drawn from the total duration only (dashed).';
+
+  @override
+  String get durationCurveNote =>
+      'Expected effects of a common dose over time. The shaded band spans the shortest to the longest durations.';
+
+  @override
+  String durationCurveSemantics(String duration) {
+    return 'Effect curve: effects last up to $duration.';
+  }
+
+  @override
+  String durationPhase(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'onset': 'Onset',
+      'comeup': 'Come-up',
+      'peak': 'Peak',
+      'offset': 'Offset',
+      'total': 'Total',
+      'afterglow': 'After effects',
+      'other': '$phase',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String durationMinutes(String value) {
+    return '$value min';
+  }
+
+  @override
+  String durationHours(String value) {
+    return '$value h';
+  }
+
+  @override
+  String numberRange(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String get toleranceHeading => 'Tolerance';
+
+  @override
+  String get toleranceFull => 'Full tolerance';
+
+  @override
+  String get toleranceHalf => 'Back to half';
+
+  @override
+  String get toleranceZero => 'Back to baseline';
+
+  @override
+  String get toleranceNoData =>
+      'The dataset has no tolerance data for this substance. This does not mean it builds no tolerance.';
+
+  @override
+  String get crossToleranceHeading => 'Cross-tolerance';
+
+  @override
+  String get crossToleranceIntro =>
+      'Tolerance to this substance also builds tolerance to:';
+
+  @override
+  String get crossToleranceNoData =>
+      'The dataset lists no cross-tolerance for this substance. This does not mean there is none.';
+
+  @override
+  String get interactionsHeading => 'Interactions';
+
+  @override
+  String get interactionsNoData =>
+      'The dataset lists no interactions for this substance. This does not mean any combination is safe.';
+
+  @override
+  String get interactionsGapNote =>
+      'Combinations not listed here are not known to be safe: the dataset has gaps.';
+
+  @override
+  String interactionsCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String interactionGroupTarget(String group) {
+    return 'Group: $group';
+  }
+
+  @override
+  String interactionGroupMembers(int count, String members) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString substances: $members',
+      one: '1 substance: $members',
+      zero: 'No member in the catalog',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get interactionOtherTarget => 'Not a substance of the catalog';
+
+  @override
+  String interactionListedBy(String substance) {
+    return 'Listed on the page of $substance';
+  }
+
+  @override
+  String interactionListedByGroup(String substance, String group, String name) {
+    return '$substance lists the group $group, which includes $name';
+  }
+
+  @override
+  String get saferUseHeading => 'Safer use';
+
+  @override
+  String get saferUseNoData =>
+      'The dataset has no safer use tips for this substance.';
+
+  @override
+  String get articleButton => 'Read the article on PsychonautWiki';
+
+  @override
+  String get articleDialogTitle => 'Open in your browser?';
+
+  @override
+  String articleDialogBody(String url) {
+    return 'This leaves Zadrya and opens $url in your browser. Zadrya sends nothing; your browser connects to PsychonautWiki.';
+  }
+
+  @override
+  String get articleDialogCancel => 'Cancel';
+
+  @override
+  String get articleDialogOpen => 'Open browser';
+
+  @override
+  String get articleOpenFailed => 'The browser could not be opened.';
+
+  @override
+  String get attributionHeading => 'Sources and license';
+
+  @override
+  String attributionBody(String version, String url) {
+    return 'Adapted from PsychonautWiki: extracted, normalized and reviewed for the Zadrya dataset, version $version. Article: $url';
+  }
+
+  @override
+  String attributionSource(String name, String license, String url) {
+    return '$name, $license: $url';
+  }
+
+  @override
+  String get substanceCheckWithOthers =>
+      'Check interactions with other substances';
+
+  @override
+  String interactionLevel(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'dangerous': 'Dangerous',
+      'unsafe': 'Unsafe',
+      'uncertain': 'Uncertain',
+      'noData': 'No data',
+      'noneKnown': 'No known interaction',
+      'other': '$level',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String interactionLevelExplanation(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'dangerous': 'The dataset lists this combination as dangerous.',
+      'unsafe': 'The dataset lists this combination as unsafe.',
+      'uncertain':
+          'The dataset says the effects of this combination are uncertain.',
+      'noData': 'Nothing is known: the dataset has no interaction data for at least one of them. This does not mean the combination is safe.',
+      'noneKnown': 'Neither lists the other. The dataset has gaps, so this does not mean the combination is safe.',
+      'other': '$level',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get checkerTitle => 'Interaction checker';
+
+  @override
+  String get checkerIntro =>
+      'Pick two or more substances. You can also type a name that is not in the catalog.';
+
+  @override
+  String get checkerAddLabel => 'Add a substance';
+
+  @override
+  String checkerAddCustom(String name) {
+    return 'Add $name as a name outside the catalog';
+  }
+
+  @override
+  String get checkerCustomTag => 'outside the catalog';
+
+  @override
+  String checkerRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get checkerPicked => 'Picked';
+
+  @override
+  String get checkerNeedMore =>
+      'Add at least two substances to see the risk matrix.';
+
+  @override
+  String get checkerAlreadyPicked => 'already picked';
+
+  @override
+  String checkerHighest(String level) {
+    return 'Highest: $level';
+  }
+
+  @override
+  String get checkerMatrixHeading => 'Risk matrix';
+
+  @override
+  String checkerMatrixCell(String first, String second, String level) {
+    return '$first and $second: $level';
+  }
+
+  @override
+  String get checkerPairsHeading => 'Each pair';
+
+  @override
+  String checkerPairTitle(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String checkerReasonSubstance(
+    String listedBy,
+    String target,
+    String severity,
+  ) {
+    return '$listedBy lists $target: $severity.';
+  }
+
+  @override
+  String checkerReasonGroup(
+    String listedBy,
+    String group,
+    String severity,
+    String member,
+  ) {
+    return '$listedBy lists the group $group: $severity. $member belongs to it.';
+  }
+
+  @override
+  String checkerMissingData(String name) {
+    return 'No interaction data for $name: the dataset lists none, or does not know it. Its silence does not mean safe.';
+  }
+
+  @override
+  String checkerMerged(String merged, String kept) {
+    return '$merged is the same substance as $kept, so it is not paired with it.';
+  }
+
+  @override
+  String get checkerSingleLeft =>
+      'Only one substance is left after merging, so there is no pair to check.';
 }

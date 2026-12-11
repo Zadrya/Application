@@ -127,4 +127,465 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get startFreshDescription => 'Empieza con un diario vacío.';
+
+  @override
+  String get substancesLoading => 'Cargando el catálogo de sustancias…';
+
+  @override
+  String get substancesLoadFailed =>
+      'No se pudo cargar el catálogo de sustancias. Reinicia Zadrya; si vuelve a ocurrir, actualiza la app.';
+
+  @override
+  String get substancesSearchLabel => 'Buscar sustancias';
+
+  @override
+  String get substancesSearchHint => 'Nombre o alias, como MDMA o molly';
+
+  @override
+  String get substancesClearSearch => 'Borrar la búsqueda';
+
+  @override
+  String get substancesClassFilterLabel => 'Filtrar por clase';
+
+  @override
+  String get substancesAllClasses => 'Todas las clases';
+
+  @override
+  String substancesResultCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sustancias',
+      one: '1 sustancia',
+      zero: 'Ninguna sustancia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get substancesNoResults =>
+      'Ninguna sustancia coincide con tu búsqueda. Revisa la ortografía, o prueba otro nombre u otra clase.';
+
+  @override
+  String substancesAliasMatch(String alias) {
+    return 'También conocida como $alias';
+  }
+
+  @override
+  String get substancesOpenChecker => 'Comprobar interacciones';
+
+  @override
+  String psychoactiveClassName(String name) {
+    String _temp0 = intl.Intl.selectLogic(name, {
+      'Psychedelic': 'Psicodélico',
+      'Stimulants': 'Estimulante',
+      'Depressant': 'Depresor',
+      'Entactogen': 'Entactógeno',
+      'Opioids': 'Opioide',
+      'Dissociatives': 'Disociativo',
+      'Nootropic': 'Nootrópico',
+      'Cannabinoid': 'Cannabinoide',
+      'Deliriant': 'Delirante',
+      'Hallucinogens': 'Alucinógeno',
+      'Eugeroics': 'Eugeroico',
+      'Antipsychotic': 'Antipsicótico',
+      'Oneirogen': 'Onirógeno',
+      'Antidepressants': 'Antidepresivo',
+      'Hypnotic': 'Hipnótico',
+      'other': '$name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get substanceNotFound =>
+      'Esta sustancia no está en el catálogo actual.';
+
+  @override
+  String substanceAliases(String aliases) {
+    return 'También conocida como: $aliases';
+  }
+
+  @override
+  String substanceClasses(String classes) {
+    return 'Clases: $classes';
+  }
+
+  @override
+  String get substanceSummaryHeading => 'Resumen';
+
+  @override
+  String get substanceNoSummary =>
+      'El conjunto de datos no tiene resumen de esta sustancia.';
+
+  @override
+  String get substanceRouteHeading => 'Vía de administración';
+
+  @override
+  String get substanceNoRoutes =>
+      'El conjunto de datos no indica ninguna vía de administración para esta sustancia, así que no hay dosis ni duraciones que mostrar.';
+
+  @override
+  String routeName(String route) {
+    String _temp0 = intl.Intl.selectLogic(route, {
+      'oral': 'Oral',
+      'sublingual': 'Sublingual',
+      'buccal': 'Bucal',
+      'insufflated': 'Insuflada',
+      'rectal': 'Rectal',
+      'transdermal': 'Transdérmica',
+      'subcutaneous': 'Subcutánea',
+      'intramuscular': 'Intramuscular',
+      'intravenous': 'Intravenosa',
+      'smoked': 'Fumada',
+      'inhaled': 'Inhalada',
+      'other': '$route',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get dosesHeading => 'Dosis';
+
+  @override
+  String get dosesNoData =>
+      'El conjunto de datos no tiene dosis para esta vía.';
+
+  @override
+  String doseClassName(String doseClass) {
+    String _temp0 = intl.Intl.selectLogic(doseClass, {
+      'threshold': 'Umbral',
+      'light': 'Ligera',
+      'common': 'Común',
+      'strong': 'Fuerte',
+      'heavy': 'Muy fuerte',
+      'other': '$doseClass',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String doseRangeBetween(String from, String to, String unit) {
+    return '$from–$to $unit';
+  }
+
+  @override
+  String doseRangeFrom(String from, String unit) {
+    return 'desde $from $unit';
+  }
+
+  @override
+  String doseRangeUpTo(String to, String unit) {
+    return 'hasta $to $unit';
+  }
+
+  @override
+  String doseRangeOrMore(String from, String unit) {
+    return '$from $unit o más';
+  }
+
+  @override
+  String get doseRangeUnknown => 'Sin datos';
+
+  @override
+  String get durationHeading => 'Duración';
+
+  @override
+  String get durationNoData =>
+      'El conjunto de datos no tiene duraciones para esta vía, así que no se dibuja ninguna curva.';
+
+  @override
+  String get durationIncomplete =>
+      'No se dibuja ninguna curva: las duraciones de esta vía están incompletas. Una curva necesita el inicio, la subida, el pico y la bajada, o la duración total.';
+
+  @override
+  String get durationApproximate =>
+      'Curva aproximada: falta una fase, así que se dibuja solo a partir de la duración total (discontinua).';
+
+  @override
+  String get durationCurveNote =>
+      'Efectos esperados de una dosis común a lo largo del tiempo. La banda sombreada va de las duraciones más cortas a las más largas.';
+
+  @override
+  String durationCurveSemantics(String duration) {
+    return 'Curva de efectos: los efectos duran hasta $duration.';
+  }
+
+  @override
+  String durationPhase(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'onset': 'Inicio',
+      'comeup': 'Subida',
+      'peak': 'Pico',
+      'offset': 'Bajada',
+      'total': 'Total',
+      'afterglow': 'Efectos posteriores',
+      'other': '$phase',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String durationMinutes(String value) {
+    return '$value min';
+  }
+
+  @override
+  String durationHours(String value) {
+    return '$value h';
+  }
+
+  @override
+  String numberRange(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String get toleranceHeading => 'Tolerancia';
+
+  @override
+  String get toleranceFull => 'Tolerancia completa';
+
+  @override
+  String get toleranceHalf => 'Vuelve a la mitad';
+
+  @override
+  String get toleranceZero => 'Vuelve a cero';
+
+  @override
+  String get toleranceNoData =>
+      'El conjunto de datos no tiene información de tolerancia para esta sustancia. Eso no significa que no genere tolerancia.';
+
+  @override
+  String get crossToleranceHeading => 'Tolerancia cruzada';
+
+  @override
+  String get crossToleranceIntro =>
+      'La tolerancia a esta sustancia también genera tolerancia a:';
+
+  @override
+  String get crossToleranceNoData =>
+      'El conjunto de datos no indica tolerancia cruzada para esta sustancia. Eso no significa que no la haya.';
+
+  @override
+  String get interactionsHeading => 'Interacciones';
+
+  @override
+  String get interactionsNoData =>
+      'El conjunto de datos no indica interacciones para esta sustancia. Eso no significa que ninguna combinación sea segura.';
+
+  @override
+  String get interactionsGapNote =>
+      'Las combinaciones que no aparecen aquí no se sabe que sean seguras: el conjunto de datos tiene lagunas.';
+
+  @override
+  String interactionsCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString entradas',
+      one: '1 entrada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String interactionGroupTarget(String group) {
+    return 'Grupo: $group';
+  }
+
+  @override
+  String interactionGroupMembers(int count, String members) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sustancias: $members',
+      one: '1 sustancia: $members',
+      zero: 'Ningún miembro en el catálogo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get interactionOtherTarget => 'No es una sustancia del catálogo';
+
+  @override
+  String interactionListedBy(String substance) {
+    return 'Indicada en la página de $substance';
+  }
+
+  @override
+  String interactionListedByGroup(String substance, String group, String name) {
+    return '$substance indica el grupo $group, que incluye $name';
+  }
+
+  @override
+  String get saferUseHeading => 'Uso más seguro';
+
+  @override
+  String get saferUseNoData =>
+      'El conjunto de datos no tiene consejos de uso más seguro para esta sustancia.';
+
+  @override
+  String get articleButton => 'Leer el artículo en PsychonautWiki';
+
+  @override
+  String get articleDialogTitle => '¿Abrir en el navegador?';
+
+  @override
+  String articleDialogBody(String url) {
+    return 'Esto sale de Zadrya y abre $url en tu navegador. Zadrya no envía nada; tu navegador se conecta a PsychonautWiki.';
+  }
+
+  @override
+  String get articleDialogCancel => 'Cancelar';
+
+  @override
+  String get articleDialogOpen => 'Abrir navegador';
+
+  @override
+  String get articleOpenFailed => 'No se pudo abrir el navegador.';
+
+  @override
+  String get attributionHeading => 'Fuentes y licencia';
+
+  @override
+  String attributionBody(String version, String url) {
+    return 'Adaptado de PsychonautWiki: extraído, normalizado y revisado para el conjunto de datos de Zadrya, versión $version. Artículo: $url';
+  }
+
+  @override
+  String attributionSource(String name, String license, String url) {
+    return '$name, $license: $url';
+  }
+
+  @override
+  String get substanceCheckWithOthers =>
+      'Comprobar interacciones con otras sustancias';
+
+  @override
+  String interactionLevel(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'dangerous': 'Peligrosa',
+      'unsafe': 'Insegura',
+      'uncertain': 'Incierta',
+      'noData': 'Sin datos',
+      'noneKnown': 'Sin interacción conocida',
+      'other': '$level',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String interactionLevelExplanation(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'dangerous':
+          'El conjunto de datos indica que esta combinación es peligrosa.',
+      'unsafe': 'El conjunto de datos indica que esta combinación es insegura.',
+      'uncertain': 'El conjunto de datos indica que los efectos de esta combinación son inciertos.',
+      'noData': 'No se sabe nada: el conjunto de datos no tiene información de interacciones de al menos una de ellas. Eso no significa que la combinación sea segura.',
+      'noneKnown': 'Ninguna indica la otra. El conjunto de datos tiene lagunas, así que eso no significa que la combinación sea segura.',
+      'other': '$level',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get checkerTitle => 'Comprobador de interacciones';
+
+  @override
+  String get checkerIntro =>
+      'Elige dos o más sustancias. También puedes escribir un nombre que no esté en el catálogo.';
+
+  @override
+  String get checkerAddLabel => 'Añadir una sustancia';
+
+  @override
+  String checkerAddCustom(String name) {
+    return 'Añadir $name como nombre fuera del catálogo';
+  }
+
+  @override
+  String get checkerCustomTag => 'fuera del catálogo';
+
+  @override
+  String checkerRemove(String name) {
+    return 'Quitar $name';
+  }
+
+  @override
+  String get checkerPicked => 'Elegidas';
+
+  @override
+  String get checkerNeedMore =>
+      'Añade al menos dos sustancias para ver la matriz de riesgo.';
+
+  @override
+  String get checkerAlreadyPicked => 'ya elegida';
+
+  @override
+  String checkerHighest(String level) {
+    return 'Máximo: $level';
+  }
+
+  @override
+  String get checkerMatrixHeading => 'Matriz de riesgo';
+
+  @override
+  String checkerMatrixCell(String first, String second, String level) {
+    return '$first y $second: $level';
+  }
+
+  @override
+  String get checkerPairsHeading => 'Cada pareja';
+
+  @override
+  String checkerPairTitle(String first, String second) {
+    return '$first y $second';
+  }
+
+  @override
+  String checkerReasonSubstance(
+    String listedBy,
+    String target,
+    String severity,
+  ) {
+    return '$listedBy indica $target: $severity.';
+  }
+
+  @override
+  String checkerReasonGroup(
+    String listedBy,
+    String group,
+    String severity,
+    String member,
+  ) {
+    return '$listedBy indica el grupo $group: $severity. $member pertenece a él.';
+  }
+
+  @override
+  String checkerMissingData(String name) {
+    return 'Sin datos de interacciones para $name: el conjunto de datos no indica ninguna, o no la conoce. Su silencio no significa que sea seguro.';
+  }
+
+  @override
+  String checkerMerged(String merged, String kept) {
+    return '$merged es la misma sustancia que $kept, así que no se empareja con ella.';
+  }
+
+  @override
+  String get checkerSingleLeft =>
+      'Después de unir los nombres solo queda una sustancia, así que no hay ninguna pareja que comprobar.';
 }
