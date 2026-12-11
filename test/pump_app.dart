@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
+import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 
 import 'features/onboarding/fake_initialization_ports.dart';
+import 'features/substances/presentation/screen_dataset.dart';
 
 /// Pumps the whole app in a fresh ProviderScope, with the system language,
 /// brightness and text scale given, and restores the defaults after the test.
@@ -14,6 +18,10 @@ import 'features/onboarding/fake_initialization_ports.dart';
 /// The app starts on [ports] (a [FakeInitializationPorts]), by default over a
 /// device whose onboarding is complete, so it opens on the tabs. Pass a
 /// fresh [FakeDevice] to go through the first launch.
+///
+/// The substance screens read [dataset], by default the small
+/// [screenDataset], so that tests never wait on the bundled asset;
+/// [overrides] are added after these.
 Future<void> pumpApp(
   WidgetTester tester, {
   Locale locale = const Locale('en', 'US'),
@@ -21,6 +29,8 @@ Future<void> pumpApp(
   double textScale = 1,
   FakeInitializationPorts? ports,
   bool settle = true,
+  SubstanceDataset? dataset,
+  List<Override> overrides = const [],
 }) async {
   final dispatcher = tester.platformDispatcher
     ..localesTestValue = [locale]
@@ -33,6 +43,10 @@ Future<void> pumpApp(
         initializationPortsProvider.overrideWithValue(
           ports ?? FakeInitializationPorts(FakeDevice.onboarded()),
         ),
+        activeDatasetProvider.overrideWith(
+          (ref) async => dataset ?? screenDataset,
+        ),
+        ...overrides,
       ],
       child: const ZadryaApp(),
     ),
