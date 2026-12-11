@@ -356,23 +356,28 @@ void main() {
       expect(opened, [Uri.parse('https://psychonautwiki.org/wiki/MDMA')]);
     });
 
-    testWidgets('says when the browser could not be opened', (tester) async {
-      await pumpTall(
-        tester,
-        overrides: [
-          externalLinkOpenerProvider.overrideWithValue((_) async => false),
-        ],
-      );
-      await goTo(tester, '/substances/substance/MDMA');
-      final button = find.text('Read the article on PsychonautWiki');
-      await scrollTo(tester, button);
-      await tester.tap(button);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Open browser'));
-      await tester.pumpAndSettle();
+    for (final (name, opener) in <(String, ExternalLinkOpener)>[
+      ('returns false', (_) async => false),
+      ('throws an Exception', (_) async => throw Exception('no browser')),
+      ('throws an Error', (_) async => throw StateError('no browser')),
+    ]) {
+      testWidgets('says when the browser could not be opened: the opener '
+          '$name', (tester) async {
+        await pumpTall(
+          tester,
+          overrides: [externalLinkOpenerProvider.overrideWithValue(opener)],
+        );
+        await goTo(tester, '/substances/substance/MDMA');
+        final button = find.text('Read the article on PsychonautWiki');
+        await scrollTo(tester, button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Open browser'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('The browser could not be opened.'), findsOneWidget);
-    });
+        expect(find.text('The browser could not be opened.'), findsOneWidget);
+      });
+    }
 
     testWidgets('a substance without routes says so', (tester) async {
       await pumpTall(tester);

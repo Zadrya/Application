@@ -299,7 +299,9 @@ class _SubstanceScreenState extends ConsumerState<SubstanceScreen> {
     var opened = false;
     try {
       opened = await opener(article);
-    } on Exception {
+    } on Object {
+      // Any failure of the platform, an Error included, means the browser
+      // did not open, and the user must be told so.
       opened = false;
     }
     if (!opened && mounted) {
