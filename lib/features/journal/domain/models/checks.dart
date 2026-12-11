@@ -5,14 +5,12 @@
 /// value that passes can be stored and reads back equal.
 library;
 
+import 'package:zadrya/core/domain/time_zone_id.dart';
+
 /// The canonical lowercase UUIDv7 with the RFC variant, as `UuidV7` writes it.
 final _uuidV7 = RegExp(
   r'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
 );
-
-/// An IANA time zone identifier, such as "UTC", "Europe/Madrid" or
-/// "America/Argentina/Buenos_Aires".
-final _ianaZone = RegExp(r'^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$');
 
 /// Throws unless [value] is a canonical UUIDv7.
 void checkUuidV7(String value, String name) {
@@ -37,7 +35,7 @@ void checkNotBlank(String value, String name) {
 
 /// Throws unless [value] looks like an IANA time zone identifier.
 void checkZoneId(String value, String name) {
-  if (!_ianaZone.hasMatch(value)) {
+  if (!looksLikeIanaZone(value)) {
     throw ArgumentError.value(value, name, 'not an IANA zone identifier');
   }
 }
