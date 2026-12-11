@@ -82,7 +82,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideSourcesNote =>
-      'Adapted and translated by Zadrya contributors from the sources below, under their licenses.';
+      'Adapted by Zadrya contributors from the sources below, under their licenses.';
 
   @override
   String guideSourceCredit(String creator, String license, String licenseUrl) {

@@ -88,9 +88,9 @@
   "@guideSourcesTitle": {
     "description": "Heading of the list of sources at the end of a guide."
   },
-  "guideSourcesNote": "Adapted and translated by Zadrya contributors from the sources below, under their licenses.",
+  "guideSourcesNote": "Adapted by Zadrya contributors from the sources below, under their licenses.",
   "@guideSourcesNote": {
-    "description": "Attribution note above the sources of a guide."
+    "description": "Attribution note above the sources of a guide. The English guides are adapted from English sources; a translation says it is adapted and translated."
   },
   "guideSourceCredit": "By {creator}. License: {license} ({licenseUrl})",
   "@guideSourceCredit": {
