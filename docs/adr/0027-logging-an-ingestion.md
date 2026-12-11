@@ -58,7 +58,9 @@ The form shows where the ingestion goes before saving: `assignExperience` over t
 
 ### Saving and undo
 
-`IngestionRepository.log` writes the ingestion (with the override). The form closes and a snackbar offers "Undo" for 5 seconds; undo deletes the ingestion and, when this log created the experience, that experience (`deleteEmptiedExperience` only then). A typed `JournalException` keeps the form open with a message; nothing is logged.
+`IngestionRepository.log` writes the ingestion (with the override). The form closes and a snackbar offers "Undo" for 5 seconds; undo deletes the ingestion and, when this log created the experience, that experience (`deleteEmptiedExperience` only then). The outcome of an undo is always told in a second snackbar: removed; not undone, when the ingestion is now the last of an experience this log did not create (emptying it needs the journal's confirmation, which a snackbar cannot ask for); or failed, when the ingestion stays logged and the journal can delete it. A typed `JournalException` keeps the form open with its message, and so does any other failure (`logSaveFailed`); either way "Save" is enabled again and nothing is logged, since the repository writes in one transaction.
+
+The 5 seconds follow UC-03. A screen reader announces the snackbar, but reading it and reaching its action can take longer than 5 seconds, so undo is a convenience and never the only way back: the ingestion can always be deleted from the journal, which the failure messages say.
 
 ### Substance picker
 

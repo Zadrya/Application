@@ -633,14 +633,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
           persist: false,
           action: SnackBarAction(
             label: l10n.logUndo,
-            // A failed undo leaves the ingestion logged, where the journal
-            // shows it; there is nothing else to roll back.
-            onPressed: () => repository
-                .delete(
-                  logged.ingestion.id,
-                  deleteEmptiedExperience: logged.createdExperience,
-                )
-                .ignore(),
+            onPressed: () => _undo(repository, messenger, l10n, logged),
           ),
         ),
       );
@@ -655,8 +648,43 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
           _ => l10n.logSaveFailed,
         };
       });
+    } on Object catch (_) {
+      // Any other failure: the form stays open and says nothing was logged
+      // (the repository writes in one transaction).
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = l10n.logSaveFailed;
+      });
     }
   }
+}
+
+/// Undoes [logged]: deletes the ingestion and, when this log created it, its
+/// experience. The form is closed by then, so a snackbar tells the outcome:
+/// done; not done, because the ingestion is now the last of an experience
+/// this log did not create (emptying it needs the journal's confirmation);
+/// or failed, which leaves the ingestion logged where the journal shows it.
+Future<void> _undo(
+  IngestionRepository repository,
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+  LoggedIngestion logged,
+) async {
+  String message;
+  try {
+    final change = await repository.delete(
+      logged.ingestion.id,
+      deleteEmptiedExperience: logged.createdExperience,
+    );
+    message = switch (change) {
+      IngestionChangeApplied() => l10n.logUndone,
+      NeedsEmptiedExperienceConfirmation() => l10n.logUndoNeedsJournal,
+    };
+  } on Object catch (_) {
+    message = l10n.logUndoFailed;
+  }
+  messenger.showSnackBar(SnackBar(content: Text(message), persist: false));
 }
 
 /// [at] truncated to whole milliseconds, the precision of the database.

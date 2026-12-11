@@ -257,8 +257,90 @@ void main() {
 
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
+    expect(find.text('Ingestion removed'), findsOneWidget);
     expect(await stored(tester, db), isEmpty);
     expect(await tester.runAsync(() => countRows(db, 'experience')), 0);
+  });
+
+  group('undo that cannot be done says so', () {
+    Future<void> deleteRow(WidgetTester tester, String id) => tester.runAsync(
+      () => (db.delete(db.ingestions)..where((t) => t.id.equals(id))).go(),
+    );
+
+    logTest('the ingestion is already gone', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '120');
+      await tapSave(tester);
+      await deleteRow(tester, (await stored(tester, db)).single.id);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Could not undo. The ingestion is still logged; delete it from the '
+          'journal.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    logTest('it would empty an experience this log did not create', (
+      tester,
+    ) async {
+      await seed(tester, db, 'Caffeine');
+      final seeded = (await stored(tester, db)).single.id;
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '120');
+      await tapSave(tester);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await deleteRow(tester, seeded);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Not undone: removing it would leave its experience empty. Delete '
+          'it from the journal.',
+        ),
+        findsOneWidget,
+      );
+      expect(await stored(tester, db), hasLength(1));
+    });
+  });
+
+  logTest('any failure while saving keeps the form open and says so', (
+    tester,
+  ) async {
+    await openForm(
+      tester,
+      db,
+      overrides: [
+        ingestionRepositoryProvider.overrideWithValue(
+          IngestionRepository(
+            database: db,
+            clock: FixedClock(logNow),
+            groupingWindow: () async => throw StateError('broken'),
+          ),
+        ),
+      ],
+    );
+    await pickSubstance(tester, 'MDMA');
+    await tester.enterText(field('Dose'), '120');
+    await tapSave(tester);
+
+    expect(find.byType(LogIngestionScreen), findsOneWidget);
+    final failed = find.text(
+      'The ingestion could not be saved. Nothing was logged.',
+    );
+    await scrollTo(tester, failed);
+    expect(failed, findsOneWidget);
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await scrollTo(tester, save);
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    expect(await stored(tester, db), isEmpty);
   });
 
   logTest('the undo offer ends after 5 seconds', (tester) async {

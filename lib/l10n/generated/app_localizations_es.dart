@@ -319,6 +319,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get logUndo => 'Deshacer';
 
   @override
+  String get logUndone => 'Consumo eliminado';
+
+  @override
+  String get logUndoNeedsJournal =>
+      'No se ha deshecho: eliminarlo dejaría su experiencia vacía. Bórralo desde el diario.';
+
+  @override
+  String get logUndoFailed =>
+      'No se pudo deshacer. El consumo sigue registrado; bórralo desde el diario.';
+
+  @override
   String get logSaveFailed =>
       'No se pudo guardar el consumo. No se ha registrado nada.';
 

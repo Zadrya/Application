@@ -421,6 +421,18 @@
   "@logUndo": {
     "description": "Snackbar action that removes the ingestion just logged."
   },
+  "logUndone": "Ingestion removed",
+  "@logUndone": {
+    "description": "Snackbar after Undo removed the ingestion just logged."
+  },
+  "logUndoNeedsJournal": "Not undone: removing it would leave its experience empty. Delete it from the journal.",
+  "@logUndoNeedsJournal": {
+    "description": "Snackbar when Undo would empty an experience the log did not create: that needs a confirmation the journal asks for."
+  },
+  "logUndoFailed": "Could not undo. The ingestion is still logged; delete it from the journal.",
+  "@logUndoFailed": {
+    "description": "Snackbar when Undo failed."
+  },
   "logSaveFailed": "The ingestion could not be saved. Nothing was logged.",
   "@logSaveFailed": {
     "description": "Error when saving fails."
