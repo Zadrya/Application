@@ -237,6 +237,98 @@
       "source": "docs/adr/0017-curve-model.md: with no onset the triangle starts at the ingestion; total 180 for an unclassified dose, top at 90"
     },
     {
+      "name": "known phases that outlast the total end the effects",
+      "roa": {
+        "route": "oral",
+        "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+        "duration": { "onset": { "min": 30, "max": 60 }, "peak": { "min": 600, "max": 900 }, "total": { "min": 240, "max": 360 }, "afterglow": { "min": 600 } }
+      },
+      "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
+      "expect": {
+        "approximate": true, "peak": 1, "units": "mg", "effectsEnd": 960, "offsetStart": null, "redoseAt": 960, "afterglowEnd": 1560,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": null, "redoseAt": 960, "effectsEnd": 960, "afterglowEnd": 1560, "planned": false }],
+        "readings": [
+          { "at": 172.5, "height": 1, "lowest": 0.6428571428571429, "highest": 1, "percent": 100, "equivalentDose": 100 },
+          { "at": 400, "height": 0, "lowest": 0, "highest": 0, "percent": 0, "equivalentDose": 0 }
+        ]
+      },
+      "source": "docs/adr/0017-curve-model.md, Amendment 2026-12-11: the effects end no earlier than the sum of the longest known phases, even when it passes the longest total. Worked: the onset (60) and the peak (900) alone last 960 minutes, past the longest total (360), so the effects end at 960 and the afterglow at 960 + 600 = 1560; the redose time of an approximate shape is that end. The curve is still drawn from the total: it rises after the onset (45) to 45 + 255 / 2 = 172.5 and is zero after the longest total (360); at 172.5 the shortest triangle (apex 135, end 240) is down to 1 - 37.5 / 105 = 9 / 14"
+    },
+    {
+      "name": "known phases that outlast the total, from the end of a time range",
+      "roa": {
+        "route": "oral",
+        "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+        "duration": { "onset": { "min": 30, "max": 60 }, "peak": { "min": 600, "max": 900 }, "total": { "min": 240, "max": 360 }, "afterglow": { "min": 600 } }
+      },
+      "ingestions": [{ "at": 0, "end": 60, "dose": 100, "units": "mg" }],
+      "expect": {
+        "approximate": true, "peak": 0.8823529411764706, "units": "mg", "effectsEnd": 1020, "offsetStart": null, "redoseAt": 1020, "afterglowEnd": 1620,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": null, "redoseAt": 1020, "effectsEnd": 1020, "afterglowEnd": 1620, "planned": false }],
+        "readings": [{ "at": 500, "height": 0, "percent": 0, "equivalentDose": 0 }]
+      },
+      "source": "docs/adr/0017-curve-model.md, Amendment 2026-12-11: the end implied by the known phases is measured from the end of a time range, as every end time. Worked: 60 + 960 = 1020, and the afterglow 1020 + 600 = 1620. The spread triangle (45 to 172.5 to 300) peaks at its mean over [142.5, 202.5], 1 - 15 / 127.5 = 0.8824, which the 8 samples between breakpoints reach to within 0.002",
+      "tolerance": 0.002
+    },
+    {
+      "name": "known phases that add up to the total change nothing",
+      "roa": {
+        "route": "oral",
+        "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+        "duration": { "onset": { "min": 30, "max": 60 }, "peak": { "min": 120, "max": 300 }, "total": { "min": 240, "max": 360 } }
+      },
+      "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
+      "expect": {
+        "approximate": true, "peak": 1, "units": "mg", "effectsEnd": 360, "offsetStart": null, "redoseAt": 360, "afterglowEnd": 360,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": null, "redoseAt": 360, "effectsEnd": 360, "afterglowEnd": null, "planned": false }],
+        "readings": [{ "at": 172.5, "height": 1, "percent": 100, "equivalentDose": 100 }]
+      },
+      "source": "docs/adr/0017-curve-model.md, Amendment 2026-12-11: the boundary. Worked: the longest onset (60) and peak (300) add up to the longest total (360), so the effects end with it, at 360, not later"
+    },
+    {
+      "name": "a known come-up and offset count toward the end",
+      "roa": {
+        "route": "oral",
+        "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+        "duration": { "onset": { "min": 10, "max": 20 }, "comeup": { "min": 30, "max": 60 }, "offset": { "min": 120, "max": 300 }, "total": { "min": 120, "max": 240 } }
+      },
+      "ingestions": [{ "at": 0, "dose": 100, "units": "mg" }],
+      "expect": {
+        "approximate": true, "peak": 1, "units": "mg", "effectsEnd": 380, "offsetStart": null, "redoseAt": 380, "afterglowEnd": 380,
+        "effects": [{ "height": 1, "relativeDose": 1, "offsetStart": null, "redoseAt": 380, "effectsEnd": 380, "afterglowEnd": null, "planned": false }],
+        "readings": [{ "at": 97.5, "height": 1, "percent": 100, "equivalentDose": 100 }]
+      },
+      "source": "docs/adr/0017-curve-model.md, Amendment 2026-12-11: every known phase counts at its maximum. Worked: 20 + 60 + 300 = 380, past the longest total (240); without the onset it would be 360, without the come-up 320, without the offset 240. The curve rises after the onset (15) to 15 + 165 / 2 = 97.5"
+    },
+    {
+      "name": "bundled Kratom, oral: the offset outlasts the total",
+      "roa": {
+        "route": "oral",
+        "duration": { "onset": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "offset": { "min": 180, "max": 360 }, "total": { "min": 120, "max": 240 } }
+      },
+      "ingestions": [{ "at": 0, "dose": 5, "units": "g" }],
+      "expect": {
+        "approximate": true, "peak": 1, "units": "g", "effectsEnd": 520, "offsetStart": null, "redoseAt": 520, "afterglowEnd": 520,
+        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": null, "redoseAt": 520, "effectsEnd": 520, "afterglowEnd": null, "planned": false }],
+        "readings": []
+      },
+      "source": "docs/adr/0017-curve-model.md, Amendment 2026-12-11; bundled dataset (assets/dataset/substances.json), Kratom, oral, without its doses. Worked: 40 + 120 + 360 = 520, more than twice the longest total (240)"
+    },
+    {
+      "name": "bundled Oxycodone, intravenous: one minute past the total",
+      "roa": {
+        "route": "intravenous",
+        "duration": { "onset": { "min": 0, "max": 1 }, "peak": { "min": 180, "max": 300 }, "total": { "min": 180, "max": 300 } }
+      },
+      "ingestions": [{ "at": 0, "dose": 5, "units": "mg", "route": "intravenous" }],
+      "expect": {
+        "approximate": true, "peak": 1, "units": "mg", "effectsEnd": 301, "offsetStart": null, "redoseAt": 301, "afterglowEnd": 301,
+        "effects": [{ "height": 1, "relativeDose": null, "offsetStart": null, "redoseAt": 301, "effectsEnd": 301, "afterglowEnd": null, "planned": false }],
+        "readings": []
+      },
+      "source": "docs/adr/0017-curve-model.md, Amendment 2026-12-11; bundled dataset (assets/dataset/substances.json), Oxycodone, intravenous, without its doses. Worked: 1 + 300 = 301, one minute past the longest total (300)"
+    },
+    {
       "name": "phases of zero minutes last 0.1 minutes",
       "roa": {
         "route": "intravenous",
