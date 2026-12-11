@@ -106,6 +106,24 @@ void main() {
     expect(find.text('The dose is an estimate.'), findsOneWidget);
   });
 
+  appTest('refuses 1.500 in English rather than reading 1.5', (tester) async {
+    await openUnits(tester, db);
+    await openForm(tester);
+    await pickSubstance(tester, 'MDMA');
+    await tester.enterText(field('Name'), 'scoop');
+    await tester.enterText(field('Unit'), 'scoop');
+    await tester.enterText(field('Dose of one unit'), '1.500');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('such as 1.5 or 1500'), findsOneWidget);
+    await save(tester);
+    expect(await storedUnits(tester, db), isEmpty);
+
+    await tester.enterText(field('Dose of one unit'), '0.125');
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect((await storedUnits(tester, db)).single.dosePerUnit, 0.125);
+  });
+
   appTest('an empty dose is unknown, never zero', (tester) async {
     await openUnits(tester, db);
     await openForm(tester);
@@ -147,6 +165,7 @@ void main() {
     await tester.enterText(field('Dosis de una unidad'), '1.500');
     await tester.pumpAndSettle();
     expect(find.textContaining('separador de miles'), findsOneWidget);
+    expect(find.textContaining('como 1,5 o 1500'), findsOneWidget);
 
     await tester.enterText(field('Dosis de una unidad'), '0,5');
     await tester.pumpAndSettle();

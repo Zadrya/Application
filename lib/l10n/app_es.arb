@@ -194,7 +194,7 @@
   "settingsUnitNoMatch": "Ninguna sustancia coincide.",
   "settingsUnitCatalogFailed": "No se pudo leer la lista de sustancias. Tus sustancias personalizadas se siguen mostrando.",
   "settingsUnitSubstanceGone": "Esa sustancia ya no existe. Elige otra.",
-  "settingsUnitDoseAmbiguous": "Esto podría ser un separador de miles. Escribe un número entero sin él, o un decimal como {example}.",
+  "settingsUnitDoseAmbiguous": "Esto podría ser un separador de miles, así que no se adivina. Escríbelo de forma que solo pueda significar una cosa, como {decimal} o {whole}.",
   "settingsUnitDoseTooPrecise": "Usa como mucho 15 cifras significativas, para que la dosis se guarde tal como la escribes.",
   "settingsUnitDoseOutOfRange": "Escribe una dosis de {min} a {max}.",
   "settingsUnitBaseUnit": "Unidad base: {units}. La dosis de una unidad se cuenta en {units}.",
