@@ -172,6 +172,46 @@ void main() {
       test('borders and the blue accent reach 3:1 on every surface', () {
         expectPairs(graphicsPairs(scheme), graphicsMinimum);
       });
+
+      test('the stats chart marks reach 3:1 where they are drawn', () {
+        // docs/adr/0033-stats-and-tolerance-screens.md: bars and the
+        // dashed outline of the bar in progress on the cards, the tolerance
+        // lines on the page and over the shaded uncertain spans, the edges
+        // of those spans, and the "now" line.
+        expectPairs([
+          for (final (name, background) in [
+            ('surface', scheme.surface),
+            ('surfaceContainer', scheme.surfaceContainer),
+            ('surfaceContainerHighest', scheme.surfaceContainerHighest),
+          ]) ...[
+            (
+              name: 'primary on $name',
+              foreground: scheme.primary,
+              background: background,
+            ),
+            (
+              name: 'secondary on $name',
+              foreground: scheme.secondary,
+              background: background,
+            ),
+            (
+              name: 'onSurfaceVariant on $name',
+              foreground: scheme.onSurfaceVariant,
+              background: background,
+            ),
+          ],
+          (
+            name: 'outline (uncertain span edge) on surface',
+            foreground: scheme.outline,
+            background: scheme.surface,
+          ),
+          (
+            name: 'outline (uncertain span edge) on surfaceContainerHighest',
+            foreground: scheme.outline,
+            background: scheme.surfaceContainerHighest,
+          ),
+        ], graphicsMinimum);
+      });
     });
   }
 
