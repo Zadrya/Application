@@ -82,8 +82,11 @@ final class GuideSource {
   /// Address of the source (same rules as [GuideLink.url]).
   final Uri url;
 
-  /// License of the source, an SPDX identifier.
+  /// License of the source, one of the keys of [guideLicenses].
   final String license;
+
+  /// The text of [license].
+  Uri get licenseUrl => Uri.parse(guideLicenses[license]!);
 
   @override
   bool operator ==(Object other) =>
@@ -145,12 +148,23 @@ final class GuideCatalog {
   }
 }
 
+/// The licenses a guide source may have, by SPDX identifier, with the
+/// address of their text: the licenses of the sources the guides adapt
+/// (docs/adr/0028-guides.md, Licensing). Any other license is refused.
+const guideLicenses = {
+  'GPL-3.0-or-later': 'https://www.gnu.org/licenses/gpl-3.0.html',
+  'CC-BY-SA-4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
+};
+
 /// Parses the guide catalog of one language from its JSON [text]
 /// (docs/adr/0028-guides.md).
 ///
 /// It fails closed: a malformed document, an unknown key or kind of block,
-/// a blank text, an empty list, a repeated id, a guide without sources or a
-/// link that is not a plain https address throws a [GuideFormatException],
+/// a blank text, a text with leading or trailing spaces, a control character
+/// or a bidirectional control character, an empty list, a repeated id, a
+/// guide without sources, a license outside [guideLicenses] or a link that is
+/// not a plain https address with a valid host name throws a
+/// [GuideFormatException],
 /// so the app never shows a catalog in part.
 GuideCatalog parseGuideCatalog(String text) {
   final Object? json;
@@ -255,15 +269,28 @@ GuideSource _source(Object? raw, String where) {
   return GuideSource(
     name: _text(map, 'name', '$where: '),
     url: _address(_text(map, 'url', '$where: '), where),
-    license: _text(map, 'license', '$where: '),
+    license: _license(_text(map, 'license', '$where: '), where),
   );
 }
 
+String _license(String license, String where) =>
+    guideLicenses.containsKey(license)
+    ? license
+    : throw GuideFormatException(
+        '$where: "license" "$license" is not an allowed license',
+      );
+
+final _hostName = RegExp(
+  r'^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
+  r'(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$',
+);
+final _whitespace = RegExp(r'\s');
+
 Uri _address(String text, String where) {
-  final uri = Uri.tryParse(text);
+  final uri = _whitespace.hasMatch(text) ? null : Uri.tryParse(text);
   if (uri == null ||
       uri.scheme != 'https' ||
-      uri.host.isEmpty ||
+      !_hostName.hasMatch(uri.host) ||
       uri.userInfo.isNotEmpty ||
       uri.hasPort) {
     throw GuideFormatException('$where: "$text" is not an https address');
@@ -287,10 +314,22 @@ String _text(Map<String, Object?> map, String key, String prefix) {
   if (value is! String) {
     throw GuideFormatException('$prefix"$key" is missing or not text');
   }
-  if (value.trim().isEmpty) {
-    throw GuideFormatException('$prefix"$key" is blank');
+  if (_textProblem(value) case final problem?) {
+    throw GuideFormatException('$prefix"$key" $problem');
   }
   return value;
+}
+
+final _control = RegExp('[\u0000-\u001F\u007F-\u009F]');
+final _bidi = RegExp('[\u200E\u200F\u202A-\u202E\u2066-\u2069]');
+
+/// What is wrong with a [text] shown to the user, or null when nothing is.
+String? _textProblem(String text) {
+  if (text.trim().isEmpty) return 'is blank';
+  if (text.trim() != text) return 'has leading or trailing spaces';
+  if (_control.hasMatch(text)) return 'has a control character';
+  if (_bidi.hasMatch(text)) return 'has a bidirectional control character';
+  return null;
 }
 
 List<Object?> _list(Map<String, Object?> map, String key, String prefix) {
@@ -305,12 +344,13 @@ List<String> _items(Map<String, Object?> map, String key, String prefix) {
   if (raw.isEmpty) throw GuideFormatException('$prefix"$key" is empty');
   return List.unmodifiable([
     for (final (index, item) in raw.indexed)
-      if (item is String && item.trim().isNotEmpty)
-        item
-      else
+      if (item is! String)
         throw GuideFormatException(
-          '$prefix"$key" item ${index + 1} is '
-          '${item is String ? 'blank' : 'not text'}',
-        ),
+          '$prefix"$key" item ${index + 1} is not text',
+        )
+      else if (_textProblem(item) case final problem?)
+        throw GuideFormatException('$prefix"$key" item ${index + 1} $problem')
+      else
+        item,
   ]);
 }
