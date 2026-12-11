@@ -48,3 +48,10 @@ void checkNonNegative(double value, String name) {
     throw ArgumentError.value(value, name, 'not a finite, non-negative number');
   }
 }
+
+/// Throws unless [value] is a 32-bit color, 0xAARRGGBB.
+void checkColor(int value, String name) {
+  if (value < 0 || value > 0xFFFFFFFF) {
+    throw ArgumentError.value(value, name, 'not a 32-bit color');
+  }
+}
