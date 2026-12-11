@@ -123,6 +123,21 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String logDoseAmbiguous(String separator) {
+    return 'Podría agrupar miles: escribe el número sin agrupar, con $separator para los decimales.';
+  }
+
+  @override
+  String logDoseTooPrecise(int digits) {
+    return 'Usa como mucho $digits cifras significativas.';
+  }
+
+  @override
+  String logDoseOutOfRange(String min, String max) {
+    return 'Escribe un número de $min a $max.';
+  }
+
+  @override
   String logCustomUnitEquals(String amount, String unit) {
     return 'Equivale a $amount $unit';
   }

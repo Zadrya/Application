@@ -122,6 +122,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String logDoseAmbiguous(String separator) {
+    return 'This could group thousands: type the number without grouping, using $separator for decimals.';
+  }
+
+  @override
+  String logDoseTooPrecise(int digits) {
+    return 'Use at most $digits significant digits.';
+  }
+
+  @override
+  String logDoseOutOfRange(String min, String max) {
+    return 'Enter a number from $min to $max.';
+  }
+
+  @override
   String logCustomUnitEquals(String amount, String unit) {
     return 'Equals $amount $unit';
   }

@@ -31,13 +31,25 @@ void main() {
         switch (entry['expect']) {
           case 'empty':
             expect(result, const DoseInputEmpty());
-          case 'invalid':
-            expect(result, const DoseInputInvalid());
+          case {'invalid': final String reason}:
+            expect(
+              result,
+              DoseInputInvalid(DoseInputError.values.byName(reason)),
+            );
           case final num value:
             expect(result, DoseInputValue(value.toDouble()));
+          default:
+            fail('unknown expectation ${entry['expect']}');
         }
       });
     }
+  });
+
+  test('a decimal separator other than a point or a comma is refused', () {
+    expect(
+      () => parseDoseInput('1', decimalSeparator: '٫'),
+      throwsArgumentError,
+    );
   });
 
   group('unitChoices reference cases', () {
