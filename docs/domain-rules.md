@@ -125,7 +125,7 @@ Tests: `test/features/journal/domain/logging_inputs_test.dart`.
 
 ## Calendar
 
-Tests: `test/features/journal/domain/calendar_aggregation_test.dart`.
+Tests: `test/features/journal/domain/calendar_aggregation_test.dart` and `test/features/journal/domain/calendar_screen_rules_test.dart`.
 
 | Rule | Source | Code | Reference cases |
 | --- | --- | --- | --- |
@@ -134,6 +134,8 @@ Tests: `test/features/journal/domain/calendar_aggregation_test.dart`.
 | Unknown zones are placed by their UTC date and flagged, never read as UTC silently | `docs/adr/0021-calendar-aggregation.md` (Unknown zones) | `lib/features/journal/domain/calendar_aggregation.dart` | `test/fixtures/journal/calendar.json`: "a zone the database does not know is placed by its UTC date and flagged"; "a continuation decided through an unknown zone is flagged"; "a redose in an unknown zone flags its own day, not the first" |
 | Active interval and continuation: an experience crossing midnight shows on both days, the second as a continuation | `docs/SPEC.md`, UC-07 edge cases (experience crossing midnight); `docs/adr/0021-calendar-aggregation.md` (Active interval, Continuation) | `lib/features/journal/domain/calendar_aggregation.dart` | `test/fixtures/journal/calendar.json`: "an experience with a redose after midnight shows on both days"; "a time range across midnight shows on both days"; "effects that last past midnight show on the next day"; "without an end of effects a single dose stays on its day"; "a long activity from before the grid shows as a continuation"; "an end of effects before the start is read as the start"; "an experience across zones starts on the date of its first ingestion by instant" |
 | Substances and experiences per day, intensity, filters, planned ingestions left out | `docs/SPEC.md`, Calendar (dots per substance; intensity mode; substance and consumer filters); `docs/SPEC.md`, UC-07 edge cases (day with many substances); `docs/adr/0021-calendar-aggregation.md` (Substances per day, Intensity, Filters, Planned ingestions) | `lib/features/journal/domain/calendar_aggregation.dart` | `test/fixtures/journal/calendar.json`: "a day with many substances lists them all in order"; "experiences on one day in the order they started"; "a substance filter"; "a consumer filter on me"; "a consumer filter on a companion"; "a filter keeps a continuation a continuation"; "a planned ingestion is not shown" |
+| The calendar's end of activity: the curve model's end of effects, else the end of a time range or the start | `docs/adr/0021-calendar-aggregation.md` (Active interval); `docs/adr/0032-calendar-screen.md` (Active interval) | `lib/features/journal/domain/calendar_screen_rules.dart` | `test/fixtures/journal/calendar_screen.json` (`activeUntil`): "a dose with a curve is active until its effects end"; "a time range is active until its effects end after the range"; "an approximate curve from the total only ends with the longest total"; "a route the substance does not list stays at its start"; "a custom route stays at its start"; "a substance outside the dataset stays at its start"; "a time range without duration data ends with the range"; "a route without durations stays at its start"; "durations that shape no curve keep the end of the range" |
+| A day shows up to 3 substance dots, then "+N" | `docs/SPEC.md`, Calendar (dots per substance, up to 3 plus "+N"); `docs/SPEC.md`, UC-07 edge cases (day with many substances); `docs/adr/0032-calendar-screen.md` (Dots) | `lib/features/journal/domain/calendar_screen_rules.dart` | `test/fixtures/journal/calendar_screen.json` (`dots`): "a day without substances has no dots"; "one substance, one dot"; "three substances fit without +N"; "a fourth substance becomes +1"; "a day with many substances keeps the first three in order" |
 
 ## Stats
 
@@ -192,7 +194,6 @@ These rules of `docs/SPEC.md` have no domain code and no reference case yet. Eac
 
 - Phase 4 (journal): journal list order with favorites pinned on top (`docs/SPEC.md`, Journal): only the sort time is pinned (`experienceSortAt`).
 - Phase 4 (journal search): search by title, notes, substance and location (`docs/SPEC.md`, Journal).
-- Phase 4 (calendar screen): a day shows up to 3 substances and then "+N" (`docs/SPEC.md`, Calendar): the screen's job per ADR 0021.
 - Phase 4 (time zone of an ingestion): picking a zone other than the device's when logging (`docs/SPEC.md`, UC-02 edge cases: retroactive ingestion in another time zone): the form logs in the device's zone and says when it is the UTC fallback (`docs/adr/0027-logging-an-ingestion.md`, Time); a zone picker is left to a later slice.
 - Phase 5 (import): duplicates when merging an import: same id, or same substance, time and dose (`docs/SPEC.md`, UC-12).
 - Phase 5 (dataset update): a dataset check at most every 7 days (`docs/SPEC.md`, Substance dataset; Confirmed defaults).

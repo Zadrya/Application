@@ -1,0 +1,37 @@
+{
+  "$comment": "Reference cases of the calendar screen's domain rules (lib/features/journal/domain/calendar_screen_rules.dart; docs/adr/0021-calendar-aggregation.md and docs/adr/0032-calendar-screen.md). 'activeUntil': the end of activity the screen passes to calendarMonth for one ingestion. Each case gives the 'ingestion' (short identifiers and missing fields as in experience_grouping.json, 'defaults' there, with startAt required here) and 'roas', the dataset routes of its substance as Roa JSON, or null when the substance is not in the dataset (a custom substance, or the dataset could not be read); 'expect' is the instant, in UTC. The shared route 'base' has every phase: onset 20 to 40 min, come-up 20 to 40, peak 60 to 120, offset 60 to 120 and total 180 to 300, so with every phase at its maximum the effects last 40 + 40 + 120 + 120 = 320 min (5 h 20 min), longer than the total; 'roas' may be 'base' to stand for [base]. 'dots': the dots a day cell draws from its substances, in order: at most 3 'shown', then 'more' for '+N' (0: no '+N').",
+  "base": {
+    "route": "oral",
+    "dose": { "units": "mg", "thresholdMin": 10, "lightMin": 20, "commonMin": 50, "strongMin": 150, "heavyMin": 500 },
+    "duration": {
+      "onset": { "min": 20, "max": 40 },
+      "comeup": { "min": 20, "max": 40 },
+      "peak": { "min": 60, "max": 120 },
+      "offset": { "min": 60, "max": 120 },
+      "total": { "min": 180, "max": 300 },
+      "afterglow": { "min": 60, "max": 120 }
+    }
+  },
+  "activeUntil": {
+    "cases": [
+      { "name": "a dose with a curve is active until its effects end", "ingestion": { "startAt": "2026-12-05T21:30:00.000Z" }, "roas": "base", "expect": "2026-12-06T02:50:00.000Z", "source": "docs/adr/0021-calendar-aggregation.md, Active interval: the Phase 4 adapter passes the curve model's effectsEndAt (21:30 + 320 min = 02:50 the next day; the afterglow is left out)" },
+      { "name": "a time range is active until its effects end after the range", "ingestion": { "startAt": "2026-12-05T21:30:00.000Z", "endAt": "2026-12-05T22:30:00.000Z" }, "roas": "base", "expect": "2026-12-06T03:50:00.000Z", "source": "docs/adr/0021-calendar-aggregation.md, Active interval (22:30 + 320 min = 03:50)" },
+      { "name": "an approximate curve from the total only ends with the longest total", "ingestion": { "startAt": "2026-12-05T21:30:00.000Z" }, "roas": [{ "route": "oral", "duration": { "onset": { "min": 20, "max": 40 }, "total": { "min": 240, "max": 360 } } }], "expect": "2026-12-06T03:30:00.000Z", "source": "docs/adr/0017-curve-model.md and docs/adr/0021-calendar-aggregation.md, Active interval (21:30 + 360 min = 03:30)" },
+      { "name": "a route the substance does not list stays at its start", "ingestion": { "startAt": "2026-12-05T21:30:00.000Z", "route": "insufflated" }, "roas": "base", "expect": "2026-12-05T21:30:00.000Z", "source": "docs/adr/0021-calendar-aggregation.md, Active interval: without duration data, the start of a single instant" },
+      { "name": "a custom route stays at its start", "ingestion": { "startAt": "2026-12-05T21:30:00.000Z", "route": "Under the tongue" }, "roas": "base", "expect": "2026-12-05T21:30:00.000Z", "source": "docs/adr/0021-calendar-aggregation.md, Active interval: without duration data, the start of a single instant" },
+      { "name": "a substance outside the dataset stays at its start", "ingestion": { "startAt": "2026-12-05T21:30:00.000Z", "substanceRef": "Coffee from the corner" }, "roas": null, "expect": "2026-12-05T21:30:00.000Z", "source": "docs/adr/0021-calendar-aggregation.md, Active interval: without duration data, the start of a single instant" },
+      { "name": "a time range without duration data ends with the range", "ingestion": { "startAt": "2026-12-05T21:30:00.000Z", "endAt": "2026-12-06T00:30:00.000Z" }, "roas": null, "expect": "2026-12-06T00:30:00.000Z", "source": "docs/adr/0021-calendar-aggregation.md, Active interval: without duration data, the end of a time range" },
+      { "name": "a route without durations stays at its start", "ingestion": { "startAt": "2026-12-05T21:30:00.000Z" }, "roas": [{ "route": "oral" }], "expect": "2026-12-05T21:30:00.000Z", "source": "docs/adr/0021-calendar-aggregation.md, Active interval: without duration data, the start of a single instant" },
+      { "name": "durations that shape no curve keep the end of the range", "ingestion": { "startAt": "2026-12-05T21:30:00.000Z", "endAt": "2026-12-05T23:00:00.000Z" }, "roas": [{ "route": "oral", "duration": { "onset": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 } } }], "expect": "2026-12-05T23:00:00.000Z", "source": "docs/adr/0021-calendar-aggregation.md, Active interval: without a curve, the end of a time range; docs/adr/0032-calendar-screen.md (Active interval)" }
+    ]
+  },
+  "dots": {
+    "cases": [
+      { "name": "a day without substances has no dots", "substances": [], "expect": { "shown": [], "more": 0 }, "source": "docs/SPEC.md, Calendar: dots per substance (up to 3 plus \"+N\")" },
+      { "name": "one substance, one dot", "substances": ["MDMA"], "expect": { "shown": ["MDMA"], "more": 0 }, "source": "docs/SPEC.md, Calendar: dots per substance (up to 3 plus \"+N\")" },
+      { "name": "three substances fit without +N", "substances": ["MDMA", "Caffeine", "Ketamine"], "expect": { "shown": ["MDMA", "Caffeine", "Ketamine"], "more": 0 }, "source": "docs/SPEC.md, Calendar: dots per substance (up to 3 plus \"+N\")" },
+      { "name": "a fourth substance becomes +1", "substances": ["MDMA", "Caffeine", "Ketamine", "Ayahuasca"], "expect": { "shown": ["MDMA", "Caffeine", "Ketamine"], "more": 1 }, "source": "docs/SPEC.md, Calendar: dots per substance (up to 3 plus \"+N\"); docs/adr/0032-calendar-screen.md (Dots: never four dots)" },
+      { "name": "a day with many substances keeps the first three in order", "substances": ["MDMA", "Caffeine", "Ketamine", "Ayahuasca", "Tramadol", "Alcohol"], "expect": { "shown": ["MDMA", "Caffeine", "Ketamine"], "more": 3 }, "source": "docs/SPEC.md, UC-07 edge cases (day with many substances); docs/adr/0021-calendar-aggregation.md, Substances per day (by the start of the first ingestion)" }
+    ]
+  }
+}
