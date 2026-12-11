@@ -109,6 +109,18 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
           path: '/substances',
           hasOverriddenOnExit: false,
           factory: $SubstancesRoute._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: 'substance/:name',
+              hasOverriddenOnExit: false,
+              factory: $SubstanceRoute._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'checker',
+              hasOverriddenOnExit: false,
+              factory: $InteractionCheckerRoute._fromState,
+            ),
+          ],
         ),
       ],
     ),
@@ -172,6 +184,59 @@ mixin $SubstancesRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/substances');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $SubstanceRoute on GoRouteData {
+  static SubstanceRoute _fromState(GoRouterState state) =>
+      SubstanceRoute(name: state.pathParameters['name']!);
+
+  SubstanceRoute get _self => this as SubstanceRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/substances/substance/${Uri.encodeComponent(_self.name)}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $InteractionCheckerRoute on GoRouteData {
+  static InteractionCheckerRoute _fromState(GoRouterState state) =>
+      InteractionCheckerRoute(
+        substance: state.uri.queryParameters['substance'],
+      );
+
+  InteractionCheckerRoute get _self => this as InteractionCheckerRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/substances/checker',
+    queryParams: {if (_self.substance != null) 'substance': _self.substance},
+  );
 
   @override
   void go(BuildContext context) => context.go(location);

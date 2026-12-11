@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
@@ -9,6 +11,8 @@ import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
+import 'package:zadrya/features/substances/presentation/interaction_checker_screen.dart';
+import 'package:zadrya/features/substances/presentation/substance_screen.dart';
 import 'package:zadrya/features/substances/presentation/substances_screen.dart';
 import 'package:zadrya/navigation/app_shell.dart';
 
@@ -60,7 +64,15 @@ class ChoiceRoute extends GoRouteData with $ChoiceRoute {
       routes: [TypedGoRoute<JournalRoute>(path: '/journal')],
     ),
     TypedStatefulShellBranch<SubstancesBranch>(
-      routes: [TypedGoRoute<SubstancesRoute>(path: '/substances')],
+      routes: [
+        TypedGoRoute<SubstancesRoute>(
+          path: '/substances',
+          routes: [
+            TypedGoRoute<SubstanceRoute>(path: 'substance/:name'),
+            TypedGoRoute<InteractionCheckerRoute>(path: 'checker'),
+          ],
+        ),
+      ],
     ),
     TypedStatefulShellBranch<StatsBranch>(
       routes: [TypedGoRoute<StatsRoute>(path: '/stats')],
@@ -135,7 +147,49 @@ class SubstancesRoute extends GoRouteData with $SubstancesRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return const SubstancesScreen();
+    return SubstancesScreen(
+      onOpenSubstance: (name) =>
+          unawaited(SubstanceRoute(name: name).push<void>(context)),
+      onOpenChecker: () =>
+          unawaited(const InteractionCheckerRoute().push<void>(context)),
+    );
+  }
+}
+
+/// The page of one substance, by its canonical name (UC-05).
+class SubstanceRoute extends GoRouteData with $SubstanceRoute {
+  /// Creates the route.
+  const new({required this.name});
+
+  /// The canonical name.
+  final String name;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return SubstanceScreen(
+      name: name,
+      onOpenSubstance: (other) =>
+          unawaited(SubstanceRoute(name: other).push<void>(context)),
+      onOpenChecker: (substance) => unawaited(
+        InteractionCheckerRoute(substance: substance).push<void>(context),
+      ),
+    );
+  }
+}
+
+/// The manual interaction checker (UC-06), with [substance] already picked
+/// when it is given.
+class InteractionCheckerRoute extends GoRouteData
+    with $InteractionCheckerRoute {
+  /// Creates the route.
+  const new({this.substance});
+
+  /// A catalog substance to pick first.
+  final String? substance;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return InteractionCheckerScreen(initialSubstances: [?substance]);
   }
 }
 
