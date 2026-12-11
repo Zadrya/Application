@@ -157,6 +157,17 @@ void main() {
     );
   });
 
+  test('companion names are folded as logging folds them', () {
+    // normalizeConsumerName: blank names left out, white space trimmed,
+    // case variants of one name shown once in the spelling it picks.
+    expect(foldCompanionNames(['alex ', ' Bo', '  ', 'ALEX', 'bo', 'Cy  Do']), [
+      'ALEX',
+      'Bo',
+      'Cy Do',
+    ]);
+    expect(foldCompanionNames(['Alex'], also: ['ALEX']), ['ALEX']);
+  });
+
   test('the database is unavailable before the launch is ready', () {
     final launching = ProviderContainer(
       overrides: [
