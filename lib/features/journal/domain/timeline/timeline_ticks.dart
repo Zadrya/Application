@@ -68,17 +68,29 @@ final class TimelineTicks {
 /// on every so many local midnights from the first in the window). A wall
 /// time that does not exist (a daylight saving gap) gets no tick, and one
 /// that happens twice gets one each time.
+///
+/// A given [step], one of [tickSteps], is used whatever the count, so that
+/// the caller can try each step against the room its labels need. Throws an
+/// [ArgumentError] for a [step] outside [tickSteps].
 TimelineTicks timelineTicks(
   TimelineWindow window, {
   required TimelineTimeMode mode,
   required tz.Location zone,
   required DateTime origin,
-  required int maxTicks,
+  int maxTicks = 1,
+  int? step,
 }) {
-  final limit = maxTicks < 1 ? 1 : maxTicks;
+  if (step != null && !tickSteps.contains(step)) {
+    throw ArgumentError.value(step, 'step', 'not one of tickSteps');
+  }
+  final limit = step != null
+      ? 1 << 30
+      : maxTicks < 1
+      ? 1
+      : maxTicks;
   late List<DateTime> instants;
   var chosen = tickSteps.last;
-  for (final step in tickSteps) {
+  for (final step in step == null ? tickSteps : [step]) {
     instants = switch (mode) {
       TimelineTimeMode.relative => _relative(window, origin, step),
       TimelineTimeMode.clock => _clock(window, zone, step),

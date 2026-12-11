@@ -226,14 +226,23 @@ void main() {
         final tickOrigin = DateTime.parse(entry['origin']! as String);
         final zone = tz.getLocation(entry['zone']! as String);
         final mode = TimelineTimeMode.values.byName(entry['mode']! as String);
-        final result = timelineTicks(
+        TimelineTicks build() => timelineTicks(
           TimelineWindow(start, DateTime.parse(window[1]! as String)),
           mode: mode,
           zone: zone,
           origin: tickOrigin,
-          maxTicks: entry['maxTicks']! as int,
+          maxTicks: entry['maxTicks'] as int? ?? 1,
+          step: entry['step'] as int?,
         );
         final expected = entry['expect']! as Map<String, Object?>;
+        if (expected['error'] case final String name) {
+          expect(
+            build,
+            throwsA(isA<ArgumentError>().having((e) => e.name, 'name', name)),
+          );
+          return;
+        }
+        final result = build();
         expect(result.step, expected['step']);
         String two(int n) => n.toString().padLeft(2, '0');
         expect([
