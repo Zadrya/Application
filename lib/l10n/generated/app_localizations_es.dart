@@ -797,6 +797,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta sustancia no tiene datos de dosis, así que no hay una unidad base en la que contar una unidad personalizada.';
 
   @override
+  String get settingsUnitMissingSubstance =>
+      'Falta su sustancia personalizada, así que esta unidad no se puede archivar ni restaurar hasta que vuelva.';
+
+  @override
   String get mainNavigationLabel => 'Secciones principales';
 
   @override

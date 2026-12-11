@@ -1061,6 +1061,10 @@
   "@settingsUnitNoDoseUnits": {
     "description": "Shown when the chosen substance has no dose data at all."
   },
+  "settingsUnitMissingSubstance": "Its custom substance is missing, so this unit cannot be archived or restored until the substance is back.",
+  "@settingsUnitMissingSubstance": {
+    "description": "Shown in the row of a unit whose custom substance cannot be found, instead of the archive button."
+  },
   "mainNavigationLabel": "Main sections",
   "@mainNavigationLabel": {
     "description": "Screen reader label of the bottom navigation bar that holds the five tabs."

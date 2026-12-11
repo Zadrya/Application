@@ -1305,6 +1305,12 @@ abstract class AppLocalizations {
   /// **'This substance has no dose data, so there is no base unit to count a custom unit in.'**
   String get settingsUnitNoDoseUnits;
 
+  /// Shown in the row of a unit whose custom substance cannot be found, instead of the archive button.
+  ///
+  /// In en, this message translates to:
+  /// **'Its custom substance is missing, so this unit cannot be archived or restored until the substance is back.'**
+  String get settingsUnitMissingSubstance;
+
   /// Screen reader label of the bottom navigation bar that holds the five tabs.
   ///
   /// In en, this message translates to:

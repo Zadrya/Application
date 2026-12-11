@@ -796,6 +796,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This substance has no dose data, so there is no base unit to count a custom unit in.';
 
   @override
+  String get settingsUnitMissingSubstance =>
+      'Its custom substance is missing, so this unit cannot be archived or restored until the substance is back.';
+
+  @override
   String get mainNavigationLabel => 'Main sections';
 
   @override
