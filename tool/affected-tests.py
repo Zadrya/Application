@@ -14,13 +14,17 @@ The rules, in order, for each changed path:
    (pubspec.yaml, pubspec.lock, analysis_options.yaml, dart_test.yaml, ...),
    the Makefile, the Flutter pin, the l10n sources and output (lib/l10n/),
    any generated `*.g.dart`, the assets, the shared fixtures
-   (test/fixtures/), the Drift schema dumps and every Dart file directly in
-   test/ that is not a test (flutter_test_config.dart, pump_app.dart, ...).
+   (test/fixtures/), the Drift schema dumps, every Dart file directly in
+   test/ that is not a test (pump_app.dart, ...) and every
+   flutter_test_config.dart at any depth.
 2. A Dart file under lib/, test/, integration_test/ or tool/ runs the tests
    (`test/**/*_test.dart`) that depend on it, directly or transitively,
    through import, export and part directives, including conditional imports.
-   A test file runs itself. Nothing else can reach a test: Flutter has no
-   reflection, and generated code is covered by rule 1.
+   A test file runs itself. When that closure reaches a flutter_test_config.dart
+   (Flutter compiles it into every test below its directory, without an
+   import) or any other Dart file under test/ that is not a test and that no
+   file imports, every test runs. Nothing else can reach a test: Flutter has
+   no reflection, and generated code is covered by rule 1.
 3. A golden image (a .png in a `goldens/` directory under test/) runs the
    tests in that directory, which are the only ones that compare against it.
 4. Any other file whose path starts a string literal in a Dart file under
@@ -29,7 +33,11 @@ The rules, in order, for each changed path:
    only named in a comment does not count.
 5. Documentation and files no Flutter test reads (docs, Markdown, workflows,
    scripts, hooks, native android/ and ios/ files, integration tests) run
-   nothing.
+   nothing, unless a Dart file under test/ could still reach them without
+   spelling their path: a string literal that starts with one of their parent
+   directories ('ios/Runner'), interpolates a path into one ('$root/ios/'),
+   or a walk from the repository root (Directory.current, Directory('.'),
+   Platform.script). Then every test runs.
 6. Anything else is not understood, so every test runs.
 """
 
@@ -157,16 +165,20 @@ def is_test(path: str) -> bool:
     return path.startswith("test/") and path.endswith("_test.dart")
 
 
+TEST_CONFIG = "flutter_test_config.dart"
+
+
 def is_shared_test_helper(path: str) -> bool:
-    return (
-        path.startswith("test/")
-        and path.count("/") == 1
-        and path.endswith(".dart")
-        and not is_test(path)
+    return path.startswith("test/") and (
+        os.path.basename(path) == TEST_CONFIG
+        or (path.count("/") == 1 and path.endswith(".dart") and not is_test(path))
     )
 
 
-def affected_by_dart(path: str, dependents: dict[str, set[str]]) -> set[str]:
+def affected_by_dart(path: str, dependents: dict[str, set[str]]) -> set[str] | None:
+    """The tests that depend on `path`, or None for every test when the
+    closure reaches a Dart file under test/ that Flutter loads without an
+    import (a flutter_test_config.dart) or that nothing imports."""
     seen = {path}
     queue = deque([path])
     while queue:
@@ -174,7 +186,43 @@ def affected_by_dart(path: str, dependents: dict[str, set[str]]) -> set[str]:
             if dependent not in seen:
                 seen.add(dependent)
                 queue.append(dependent)
+    for reached in sorted(seen):
+        if (
+            reached.startswith("test/")
+            and not is_test(reached)
+            and (os.path.basename(reached) == TEST_CONFIG or not dependents.get(reached))
+        ):
+            note(path, f"reaches {reached}, which no test imports")
+            return None
     return {p for p in seen if is_test(p) and os.path.isfile(p)}
+
+
+# A walk that starts at the repository root can reach any file.
+ROOT_WALK = re.compile(
+    r"""Directory\.current|Platform\.script|Directory\(\s*(?:'\.?/?'|"\.?/?")\s*\)"""
+)
+
+
+def may_reach(path: str, test_sources: dict[str, str]) -> str | None:
+    """A Dart file under test/ that could read `path` without spelling it."""
+    parents = []
+    directory = os.path.dirname(path)
+    while directory:
+        parents.append(directory)
+        directory = os.path.dirname(directory)
+    patterns = [ROOT_WALK]
+    for parent in parents:
+        escaped = re.escape(parent)
+        # The directory itself ('ios/Runner', 'ios/Runner/', 'ios/$name').
+        patterns.append(re.compile(r"""['"]""" + escaped + r"""/?(?:['"]|\$)"""))
+        # A path built into it ('$root/ios/Runner/X.swift').
+        patterns.append(
+            re.compile(r"""['"][^'"\n]*\$[^'"\n]*/""" + escaped + r"""['"/$]""")
+        )
+    for source, text in sorted(test_sources.items()):
+        if any(pattern.search(text) for pattern in patterns):
+            return source
+    return None
 
 
 def mentions(path: str, test_sources: dict[str, str]) -> set[str]:
@@ -211,6 +259,8 @@ def select(changed: list[str]) -> set[str] | None:
             tuple(root + "/" for root in GRAPH_ROOTS)
         ):
             tests = affected_by_dart(path, dependents)
+            if tests is None:
+                return None
             note(path, f"{len(tests)} test file(s) depend on it")
             selected |= tests
             continue
@@ -231,6 +281,10 @@ def select(changed: list[str]) -> set[str] | None:
             note(path, f"golden image, {len(tests)} test file(s) in its directory")
             selected |= tests
             continue
+        reacher = may_reach(path, test_sources)
+        if reacher is not None:
+            note(path, f"{reacher} may read it through its directory")
+            return None
         readers = mentions(path, test_sources)
         if any(not is_test(reader) for reader in readers):
             note(path, "read by a shared test helper")

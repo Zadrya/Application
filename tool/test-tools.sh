@@ -1266,7 +1266,8 @@ test_affected="$tool_dir/test-affected.sh"
 # (so a reaches it transitively), c_test imports c by a relative path, d_test
 # reaches a through a helper, io_test imports io, whose conditional import
 # names real.dart, q_test imports q, which has a hand-written part, and
-# read_test reads ios/Runner/X.swift and names docs/x.md only in a comment.
+# read_test reads ios/Runner/X.swift and names docs/x.md only in a comment,
+# d_test also imports the shared helper pump_app.
 affected_fixture() {
   local dir
   dir="$(fresh "$1")"
@@ -1287,7 +1288,7 @@ affected_fixture() {
   printf "import 'package:app/b.dart';\n" >"$dir/test/a_test.dart"
   printf "import '../lib/c.dart';\n" >"$dir/test/c_test.dart"
   printf "import 'package:app/a.dart';\n" >"$dir/test/helpers/fake.dart"
-  printf "import 'helpers/fake.dart';\n" >"$dir/test/d_test.dart"
+  printf "import 'helpers/fake.dart';\nimport 'pump_app.dart';\n" >"$dir/test/d_test.dart"
   printf "import \"package:app/io.dart\";\n" >"$dir/test/io_test.dart"
   printf "import 'package:app/q.dart';\n" >"$dir/test/q_test.dart"
   printf "// docs/x.md\nfinal f = File('ios/Runner/X.swift');\n" >"$dir/test/read_test.dart"
@@ -1346,6 +1347,37 @@ selects "affected: a file a shared helper reads runs every test" "all" ios/Runne
 rm "$dir/pubspec.yaml"
 selects "affected: no package name runs every test" "all" lib/c.dart
 
+# Flutter compiles every flutter_test_config.dart into the tests below it
+# without an import, so a library it reaches can affect every test.
+dir="$(affected_fixture affected-config)"
+printf "import 'package:app/a.dart';\n" >"$dir/test/flutter_test_config.dart"
+selects "affected: a library the test config imports runs every test" "all" lib/a.dart
+printf "import 'package:app/b.dart';\n" >"$dir/test/flutter_test_config.dart"
+selects "affected: a library the test config reaches transitively runs every test" "all" lib/a.dart
+selects "affected: a library the test config does not reach still runs only its tests" "test/c_test.dart" lib/c.dart
+mkdir -p "$dir/test/sub"
+printf '// nested\n' >"$dir/test/sub/flutter_test_config.dart"
+selects "affected: a nested test config runs every test" "all" test/sub/flutter_test_config.dart
+dir="$(affected_fixture affected-orphan)"
+printf "import 'package:app/c.dart';\n" >"$dir/test/helpers/loader.dart"
+selects "affected: a library a helper no test imports reaches runs every test" "all" lib/c.dart
+
+# Files no test names can still be read through their directory.
+dir="$(affected_fixture affected-directory)"
+printf "final d = Directory('ios/Runner');\n" >"$dir/test/list_test.dart"
+selects "affected: a test naming the parent directory runs every test" "all" ios/Runner/Other.swift
+printf "final d = Directory('ios/');\n" >"$dir/test/list_test.dart"
+selects "affected: a test naming a higher parent directory runs every test" "all" ios/Runner/Other.swift
+printf "final f = File('ios/\$name');\n" >"$dir/test/list_test.dart"
+selects "affected: a path interpolated into the directory runs every test" "all" ios/Runner/Other.swift
+printf "final f = File('\$root/docs/\$name');\n" >"$dir/test/list_test.dart"
+selects "affected: a path built under the directory runs every test" "all" docs/y.md
+selects "affected: a test reaching another directory leaves this one alone" "" ios/Runner/Other.swift
+printf "final d = Directory.current.listSync(recursive: true);\n" >"$dir/test/list_test.dart"
+selects "affected: a walk from the repository root runs every test for docs" "all" README.md
+printf "final d = Directory('.');\n" >"$dir/test/list_test.dart"
+selects "affected: Directory('.') runs every test for docs" "all" docs/x.md
+
 # The wrapper, on a git repository with a fake flutter that records its
 # arguments and exits with FLUTTER_STATUS.
 dir="$(affected_fixture affected-wrapper)"
@@ -1397,6 +1429,14 @@ expect "test-affected: a global change runs every test" 0 "$dir" run_affected
 because "running every test"
 called "test --exclude-tags golden"
 FLUTTER_STATUS=79 expect "test-affected: no test at all is still an error in the full run" 79 "$dir" run_affected
+git -C "$dir" checkout -q -- pubspec.yaml
+printf '#!/usr/bin/env bash\nexit 3\n' >"$stub/python3"
+chmod +x "$stub/python3"
+crashing_selector() { PATH="$stub:$PATH" run_affected; }
+expect "test-affected: a crashing selection runs every test" 0 "$dir" crashing_selector
+because "the test selection failed, running every test"
+called "test --exclude-tags golden"
+rm "$stub/python3"
 
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
