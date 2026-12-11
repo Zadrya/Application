@@ -1,0 +1,65 @@
+# 27. Logging an ingestion
+
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-11)
+- Date: 2026-12-11
+
+## Context
+
+UC-02 logs an ingestion: "+" opens a form with the substance (catalog, recents, custom), the route, the dose or "unknown" with its unit and the dataset ranges and class visible while typing, the time or a time range, the consumer, notes and a custom unit; the ingestion is assigned to the ongoing experience or a new one, which the user can change; substances within the interaction window are checked, and "dangerous" needs explicit confirmation (docs/SPEC.md, "Logging an ingestion", "Interactions", UC-02). The domain rules exist (ADR 0016 dose classes, ADR 0018 grouping, ADR 0019 the logging check) and so does the data layer (ADR 0026). The spec leaves open:
+
+- how a typed dose is read in each locale;
+- which units the form offers, and what a dose counted in a custom unit means in schema v1, whose `custom_unit` has a dose per unit "in the substance's units" but no column naming that unit;
+- when the interaction check runs and what it shows when nothing is known;
+- how the form handles a future time and a time range that is still running (ADR 0026 refuses both unless planned);
+- how the user sees and overrides the experience assignment, and how a log is undone.
+
+## Decision
+
+### Dose field
+
+`parseDoseInput` (`lib/features/journal/domain/logging_inputs.dart`) reads the dose: white space around it is ignored; the rest must be ASCII digits with at most one decimal separator, and only the locale's separator ("." in English, "," in Spanish). No sign, exponent, grouping separator or the other separator: "1,000" in English and "1.000" in Spanish are refused rather than read as 1, which would understate the dose a thousand times. An empty field is no dose yet, never zero; "Unknown dose" is a separate switch that stores a null dose. The form refuses to save an invalid or empty dose unless "Unknown dose" is on.
+
+### Units
+
+`unitChoices` offers the base unit of the substance on the chosen route first (the dataset's dose units for that route, or a custom substance's units), then the mass units it does not already stand for (µg, mg, g; µg written with the Greek mu is not offered twice). Without a base unit (a route without doses), the mass units. A unit other than the dataset's is allowed and converts only between masses (ADR 0016): mg against "mg THC" shows "these units do not convert", not a class.
+
+### Custom units
+
+- **Meaning in schema v1.** An ingestion in a custom unit stores the count of units as `dose`, the base unit as `units` and the unit's id as `custom_unit_id`, as PsychonautWiki Journal v11.11 does (its `Ingestion.dose` counts custom units and `units` is the unit's original unit). This is what ADR 0018 already assumes for totals ("its total counts custom units and its unit is the custom unit's base unit").
+- **Base unit** (`customUnitBaseUnit`): a custom substance's own units, or else the dataset's dose units for the chosen route. When neither exists, the form offers no custom unit instead of guessing one.
+- **Conversion** (`resolveCustomUnitDose`): the count times the dose per unit, rounded to 15 significant digits like every dose (ADR 0016); an estimated count's deviation is multiplied the same way; the dose is an estimate when the count or the unit is; an unknown count or dose per unit is an unknown dose, never zero. The result is what the form classifies and shows ("= 200 mg"); the stored row keeps the count (above).
+- **Offered units**: only the non-archived units of the ingestion's own substance (the repository refuses another substance's unit, ADR 0026). The form does not create or edit units (Settings does); a `CustomUnitInUse` refusal is worded as "archive it and create a new one".
+
+### Dose class while typing
+
+The form shows the route's dataset ranges (each boundary, or "no data") and the class from `classifyDose`, as a range when it is one ("light to common"), with an icon and a word, never a color alone. A route without dose data, an unknown dose and units that do not convert are named as such; none is worded or styled as safe.
+
+### Time
+
+- The time is now by default, in the device's zone (`currentDeviceZoneProvider`); a past date and time can be picked. When the zone is the UTC fallback, the form says so. Picking another zone is left to a later slice.
+- **Future time.** When the start, or the end of a time range, is after now, the ingestion can only be logged as planned: the form turns "Planned" on, locks it, and says why (UC-02).
+- **Running range.** A time range that started but has not ended is a future time too (ADR 0026). The form offers "End now", which sets the end to the current time; otherwise it is logged as planned.
+
+### Experience
+
+The form shows where the ingestion goes before saving: `assignExperience` over the stored ingestions with the user's grouping window (`journal.groupingWindowMinutes`). The user can keep it automatic, force a new experience, or choose one of the recent experiences. The repository decides again at save time with the same rule, so the preview and the result agree unless the journal changed in between.
+
+### Interaction warning
+
+- **When.** On "Save", before anything is written, so that the time, the consumer and the custom names are known (the window depends on the time, ADR 0019). The spec's order (warnings right after the substance) is kept in spirit: nothing is saved before the user has seen them.
+- **What.** `LoggingCheck.run` over every stored ingestion, at the start time, for the same consumer, with the 24 h default window. When it has at least one entry, a warning screen lists each other substance with its level as a word and an icon, the reasons (naming the group behind a group match), whether it is still active or only within 24 h, and the substances without interaction data. `noneKnown` reads "No known interaction. The data has gaps: this does not mean the combination is safe"; `noData` reads "Unknown: no interaction data". When the window is empty nothing is shown, since there is no combination.
+- **Dangerous.** The "Log anyway" button stays disabled until the user ticks "I understand this combination is dangerous" (ADR 0019, `requiresConfirmation`). Other levels need only "Continue". "Back" returns to the form without saving.
+
+### Saving and undo
+
+`IngestionRepository.log` writes the ingestion (with the override). The form closes and a snackbar offers "Undo" for 5 seconds; undo deletes the ingestion and, when this log created the experience, that experience (`deleteEmptiedExperience` only then). A typed `JournalException` keeps the form open with a message; nothing is logged.
+
+### Substance picker
+
+A text filter over the catalog names and aliases, ignoring case, with the custom substances and up to five recent substances (from the stored ingestions) on top. The accent- and typo-tolerant catalog search of the Substances slice replaces the filter once it is merged.
+
+## Consequences
+
+- A custom unit of a catalog substance means a dose in the route's units: a unit created for oral MDMA in mg is offered on every route whose dataset units are mg, and on a route in other units its dose classifies against those units. Settings must show the base unit when a unit is created.
+- The warning appears at save time; the user can fill in the whole form before learning of a dangerous combination. More warnings are the lesser harm, and the form keeps every value when the user goes back.
+- Left for later slices: stomach fullness, substance color, a zone picker and creating custom units from the form.
