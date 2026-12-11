@@ -6,8 +6,10 @@
 # - Attempt 1 shuts the simulator down and boots it; a retry also erases it.
 # - flutter runs with the expanded reporter and --verbose; the verbose log goes
 #   to a file, and the console shows the reporter and the main tool steps.
-# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 12) that measures
-#   wall-clock time from the start of flutter, the build included. Runs on
+# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 16) that measures
+#   wall-clock time from the start of flutter, the build included: a
+#   healthy attempt took up to about 13.4 minutes (run 48754152862, 8.5 of
+#   them in the Xcode build), which the former 12 cut off. Runs on
 #   2026-11-21 and 2026-11-28 hung at "Waiting for VM Service port to be
 #   available..." after the app had launched: flutter reads the app's VM
 #   service address from the simulator's log stream, which failed ("The log
@@ -39,7 +41,7 @@
 set -uo pipefail
 
 read -ra flutter <<<"${FLUTTER:-flutter}"
-attempt_minutes="${ATTEMPT_MINUTES:-12}"
+attempt_minutes="${ATTEMPT_MINUTES:-16}"
 attempt_seconds="${ATTEMPT_SECONDS:-}"
 poll_seconds="${POLL_SECONDS:-5}"
 kill_grace_seconds="${KILL_GRACE_SECONDS:-5}"
