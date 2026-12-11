@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+import 'package:zadrya/features/settings/data/settings_repository.dart';
+
+export 'package:zadrya/features/settings/data/settings_repository.dart'
+    show
+        JournalView,
+        SettingKey,
+        SettingRead,
+        SettingSource,
+        SettingsRepository,
+        TimelineTimeMode;
+
+part 'settings_providers.g.dart';
+
+/// The preferences store (docs/adr/0026-journal-data-layer.md, "Settings").
+@Riverpod(keepAlive: true)
+SettingsRepository settingsRepository(Ref ref) =>
+    SettingsRepository(ref.watch(appDatabaseProvider));
+
+/// The grouping window of new ingestions.
+@riverpod
+Stream<SettingRead<Duration>> groupingWindowSetting(Ref ref) =>
+    ref.watch(settingsRepositoryProvider).watch(SettingKey.groupingWindow);
+
+/// Whether widgets, Live Activities and notifications hide substance names.
+@riverpod
+Stream<SettingRead<bool>> hideSubstanceNamesSetting(Ref ref) =>
+    ref.watch(settingsRepositoryProvider).watch(SettingKey.hideSubstanceNames);
+
+/// How the timeline shows times.
+@riverpod
+Stream<SettingRead<TimelineTimeMode>> timelineTimeModeSetting(Ref ref) =>
+    ref.watch(settingsRepositoryProvider).watch(SettingKey.timelineTimeMode);
+
+/// The view the Journal tab opens on.
+@riverpod
+Stream<SettingRead<JournalView>> journalViewSetting(Ref ref) =>
+    ref.watch(settingsRepositoryProvider).watch(SettingKey.journalView);
