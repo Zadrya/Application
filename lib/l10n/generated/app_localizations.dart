@@ -735,6 +735,246 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get logBack;
 
+  /// Segment of the timeline's time mode switch: labels show the wall-clock time.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get timelineModeClock;
+
+  /// Segment of the timeline's time mode switch: labels show the time since the first ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Relative'**
+  String get timelineModeRelative;
+
+  /// Label of the line that marks the current time on the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get timelineNow;
+
+  /// Shown instead of the timeline when there is no ingestion and no note.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to show on the timeline yet.'**
+  String get timelineEmpty;
+
+  /// Shown above the timeline before the user drags it.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag along the timeline to read the curves at a moment.'**
+  String get timelineDragHint;
+
+  /// Screen reader hint of the timeline: the increase and decrease actions move the reading.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the adjust actions to move the reading in 15-minute steps.'**
+  String get timelineAdjustHint;
+
+  /// Heading of the drag readout; time is a clock time or a time since the first ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading at {time}'**
+  String timelineReadoutAt(String time);
+
+  /// A curve's name: its number on the timeline, the substance and the route.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}. {substance}, {route}'**
+  String timelineSeriesName(int number, String substance, String route);
+
+  /// The curve at the dragged moment, as a percentage of its peak, with the edges of the uncertainty shading.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} of peak (shading {low} to {high})'**
+  String timelineReadingValue(String percent, String low, String high);
+
+  /// A percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} %'**
+  String timelinePercent(String value);
+
+  /// A dose and its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} {units}'**
+  String timelineDoseAmount(String amount, String units);
+
+  /// The dose that, taken at once, would be at this point of its curve now.
+  ///
+  /// In en, this message translates to:
+  /// **'Equivalent dose: {dose}'**
+  String timelineEquivalentDose(String dose);
+
+  /// When a dose is unknown or its unit does not convert.
+  ///
+  /// In en, this message translates to:
+  /// **'Equivalent dose: unknown'**
+  String get timelineEquivalentDoseUnknown;
+
+  /// The reading of the curve that includes the planned ingestions.
+  ///
+  /// In en, this message translates to:
+  /// **'With the planned redose: {value}'**
+  String timelineWithPlanned(String value);
+
+  /// Readout of a curve whose ingestions are all planned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned only: nothing taken yet.'**
+  String get timelineNotTakenYet;
+
+  /// Readout when an ingestion's drawn curve has ended but its effects can still last.
+  ///
+  /// In en, this message translates to:
+  /// **'Some effects are not drawn here and can last until {time}.'**
+  String timelineBeyondCurve(String time);
+
+  /// Why a substance has no curve on the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, noRouteData{No duration data for this substance and route.} noDurationData{The dataset has no durations for this route.} other{The durations for this route are incomplete.}} Only the ingestion times are marked; this does not mean the effects are short or over.'**
+  String timelineNoCurve(String reason);
+
+  /// Legend of a curve drawn from the total duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate curve (dotted): drawn from the total duration only.'**
+  String get timelineApproximate;
+
+  /// Legend of a curve with planned ingestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned redose: dashed curve and hollow marker.'**
+  String get timelinePlannedLegend;
+
+  /// General legend of the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'The shaded band spans the shortest to the longest durations. Markers on the baseline show each ingestion; a bar shows a time range.'**
+  String get timelineShadingLegend;
+
+  /// A timed note on the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Note, {time}: {text}'**
+  String timelineNote(String time, String text);
+
+  /// Start of the screen reader summary of the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline from {start} to {end}.'**
+  String timelineSummarySpan(String start, String end);
+
+  /// A span of time, such as the peak of a curve.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String timelineTimeSpan(String from, String to);
+
+  /// Screen reader summary of one curve.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: peak {peak}; effects can last until {end}.'**
+  String timelineSummaryCurve(String name, String peak, String end);
+
+  /// Screen reader summary: the curve is drawn from the total duration only.
+  ///
+  /// In en, this message translates to:
+  /// **'The curve of {name} is approximate.'**
+  String timelineSummaryApproximate(String name);
+
+  /// Screen reader summary of a planned ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: planned for {time}.'**
+  String timelineSummaryPlanned(String name, String time);
+
+  /// Screen reader summary of a substance without a curve.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: no curve; ingestions at {times}.'**
+  String timelineSummaryMissing(String name, String times);
+
+  /// Screen reader summary: where now is on the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {time}.'**
+  String timelineSummaryNow(String time);
+
+  /// Screen reader summary when now is not on the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Now is outside this timeline.'**
+  String get timelineSummaryNowOutside;
+
+  /// A clock time with its date, when the timeline spans several days.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {time}'**
+  String timelineDateTime(String date, String time);
+
+  /// Relative time after the first ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'+{duration}'**
+  String timelineAfterStart(String duration);
+
+  /// Relative time before the first ingestion (a minus sign).
+  ///
+  /// In en, this message translates to:
+  /// **'−{duration}'**
+  String timelineBeforeStart(String duration);
+
+  /// A whole number of hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String timelineHours(int hours);
+
+  /// A number of minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String timelineMinutes(int minutes);
+
+  /// Hours and minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String timelineHoursMinutes(int hours, int minutes);
+
+  /// A percentage above zero that rounds to zero.
+  ///
+  /// In en, this message translates to:
+  /// **'<1 %'**
+  String get timelinePercentBelowOne;
+
+  /// A zone's offset from UTC, such as UTC+2 or UTC-3:30.
+  ///
+  /// In en, this message translates to:
+  /// **'UTC{offset}'**
+  String timelineUtcOffset(String offset);
+
+  /// A clock time in the hour a daylight saving change repeats, with its UTC offset.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} ({offset})'**
+  String timelineTimeWithOffset(String time, String offset);
+
+  /// Legend of the marks for effects that can last past a drawn curve.
+  ///
+  /// In en, this message translates to:
+  /// **'Dotted line on the baseline: effects can last until its end, past the drawn curve.'**
+  String get timelineUndrawnLegend;
+
+  /// Screen reader summary of effects that can last after a curve is no longer drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: effects can last past the drawn curve, until {end}.'**
+  String timelineSummaryUndrawn(String name, String end);
+
   /// Name of the Substances tab and title of its screen.
   ///
   /// In en, this message translates to:

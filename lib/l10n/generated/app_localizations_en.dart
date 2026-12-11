@@ -408,6 +408,189 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logBack => 'Back';
 
   @override
+  String get timelineModeClock => 'Clock';
+
+  @override
+  String get timelineModeRelative => 'Relative';
+
+  @override
+  String get timelineNow => 'Now';
+
+  @override
+  String get timelineEmpty => 'Nothing to show on the timeline yet.';
+
+  @override
+  String get timelineDragHint =>
+      'Drag along the timeline to read the curves at a moment.';
+
+  @override
+  String get timelineAdjustHint =>
+      'Use the adjust actions to move the reading in 15-minute steps.';
+
+  @override
+  String timelineReadoutAt(String time) {
+    return 'Reading at $time';
+  }
+
+  @override
+  String timelineSeriesName(int number, String substance, String route) {
+    return '$number. $substance, $route';
+  }
+
+  @override
+  String timelineReadingValue(String percent, String low, String high) {
+    return '$percent of peak (shading $low to $high)';
+  }
+
+  @override
+  String timelinePercent(String value) {
+    return '$value %';
+  }
+
+  @override
+  String timelineDoseAmount(String amount, String units) {
+    return '$amount $units';
+  }
+
+  @override
+  String timelineEquivalentDose(String dose) {
+    return 'Equivalent dose: $dose';
+  }
+
+  @override
+  String get timelineEquivalentDoseUnknown => 'Equivalent dose: unknown';
+
+  @override
+  String timelineWithPlanned(String value) {
+    return 'With the planned redose: $value';
+  }
+
+  @override
+  String get timelineNotTakenYet => 'Planned only: nothing taken yet.';
+
+  @override
+  String timelineBeyondCurve(String time) {
+    return 'Some effects are not drawn here and can last until $time.';
+  }
+
+  @override
+  String timelineNoCurve(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'noRouteData': 'No duration data for this substance and route.',
+      'noDurationData': 'The dataset has no durations for this route.',
+      'other': 'The durations for this route are incomplete.',
+    });
+    return '$_temp0 Only the ingestion times are marked; this does not mean the effects are short or over.';
+  }
+
+  @override
+  String get timelineApproximate =>
+      'Approximate curve (dotted): drawn from the total duration only.';
+
+  @override
+  String get timelinePlannedLegend =>
+      'Planned redose: dashed curve and hollow marker.';
+
+  @override
+  String get timelineShadingLegend =>
+      'The shaded band spans the shortest to the longest durations. Markers on the baseline show each ingestion; a bar shows a time range.';
+
+  @override
+  String timelineNote(String time, String text) {
+    return 'Note, $time: $text';
+  }
+
+  @override
+  String timelineSummarySpan(String start, String end) {
+    return 'Timeline from $start to $end.';
+  }
+
+  @override
+  String timelineTimeSpan(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String timelineSummaryCurve(String name, String peak, String end) {
+    return '$name: peak $peak; effects can last until $end.';
+  }
+
+  @override
+  String timelineSummaryApproximate(String name) {
+    return 'The curve of $name is approximate.';
+  }
+
+  @override
+  String timelineSummaryPlanned(String name, String time) {
+    return '$name: planned for $time.';
+  }
+
+  @override
+  String timelineSummaryMissing(String name, String times) {
+    return '$name: no curve; ingestions at $times.';
+  }
+
+  @override
+  String timelineSummaryNow(String time) {
+    return 'Now: $time.';
+  }
+
+  @override
+  String get timelineSummaryNowOutside => 'Now is outside this timeline.';
+
+  @override
+  String timelineDateTime(String date, String time) {
+    return '$date, $time';
+  }
+
+  @override
+  String timelineAfterStart(String duration) {
+    return '+$duration';
+  }
+
+  @override
+  String timelineBeforeStart(String duration) {
+    return '−$duration';
+  }
+
+  @override
+  String timelineHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String timelineMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String timelineHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get timelinePercentBelowOne => '<1 %';
+
+  @override
+  String timelineUtcOffset(String offset) {
+    return 'UTC$offset';
+  }
+
+  @override
+  String timelineTimeWithOffset(String time, String offset) {
+    return '$time ($offset)';
+  }
+
+  @override
+  String get timelineUndrawnLegend =>
+      'Dotted line on the baseline: effects can last until its end, past the drawn curve.';
+
+  @override
+  String timelineSummaryUndrawn(String name, String end) {
+    return '$name: effects can last past the drawn curve, until $end.';
+  }
+
+  @override
   String get substancesTab => 'Substances';
 
   @override
