@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+/// A section heading of the settings, announced as a heading.
+class SettingsSectionHeading extends StatelessWidget {
+  /// Creates the heading.
+  const new(this.text, {super.key});
+
+  /// The localized heading.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleSmall!.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A line of status under a setting or above a list: an icon and a text, so
+/// the state never depends on color alone.
+class SettingsStatusLine extends StatelessWidget {
+  /// Creates the line.
+  const new({required this.text, this.icon = Icons.error_outline, super.key});
+
+  /// The localized text.
+  final String text;
+
+  /// The icon before it.
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Icon(icon, size: 20, color: theme.colorScheme.error),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium!.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A setting with a fixed set of values, chosen in a dialog
+/// (docs/adr/0029-settings-screen.md, "Read failures fail closed and
+/// visibly"):
+///
+/// - while it loads, and when it cannot be read, it shows the value in use
+///   and cannot be changed, so nothing overwrites a stored value the app
+///   could not see; a failure is said in words;
+/// - an invalid stored value is shown as the default in use, with a note;
+///   only the user's choice writes a new value;
+/// - a failed write is reported and changes nothing.
+class SettingChoiceTile<T extends Object> extends ConsumerWidget {
+  /// Creates the tile. Give [options], or [optionsFor] when they depend on
+  /// the value in use.
+  const new({
+    required this.settingKey,
+    required this.provider,
+    required this.title,
+    required this.label,
+    this.options,
+    this.optionsFor,
+    this.note,
+    super.key,
+  }) : assert(
+         (options == null) != (optionsFor == null),
+         'give options or optionsFor',
+       );
+
+  /// The stored key.
+  final SettingKey<T> settingKey;
+
+  /// The watched value of [settingKey].
+  final ProviderListenable<AsyncValue<SettingRead<T>>> provider;
+
+  /// The localized name of the setting.
+  final String title;
+
+  /// The localized name of a value.
+  final String Function(T value) label;
+
+  /// The values offered.
+  final List<T>? options;
+
+  /// The values offered when the value in use is the argument.
+  final List<T> Function(T current)? optionsFor;
+
+  /// A localized explanation shown under the value and in the dialog.
+  final String? note;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(provider);
+    final read = state.value;
+    final current = read?.value ?? settingKey.defaultValue;
+    final failed = state.hasError;
+    final ready = read != null && !failed;
+    return ListTile(
+      enabled: ready,
+      title: Text(title),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label(current)),
+          if (note case final note?) ...[const SizedBox(height: 4), Text(note)],
+          if (failed)
+            SettingsStatusLine(text: l10n.settingsReadFailed)
+          else if (read?.source == SettingSource.invalid)
+            SettingsStatusLine(
+              text: l10n.settingsInvalidValue,
+              icon: Icons.warning_amber_outlined,
+            ),
+        ],
+      ),
+      onTap: ready ? () => _choose(context, ref, read) : null,
+    );
+  }
+
+  Future<void> _choose(
+    BuildContext context,
+    WidgetRef ref,
+    SettingRead<T> read,
+  ) async {
+    final chosen = await showDialog<T>(
+      context: context,
+      builder: (context) => _ChoiceDialog<T>(
+        title: title,
+        note: note,
+        options: options ?? optionsFor!(read.value),
+        selected: read.value,
+        label: label,
+      ),
+    );
+    if (chosen == null) return;
+    if (chosen == read.value && read.source == SettingSource.stored) return;
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = AppLocalizations.of(context).settingsSaveFailed;
+    try {
+      await ref.read(settingsRepositoryProvider).write(settingKey, chosen);
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(failure)));
+    }
+  }
+}
+
+class _ChoiceDialog<T extends Object> extends StatelessWidget {
+  const new({
+    required this.title,
+    required this.note,
+    required this.options,
+    required this.selected,
+    required this.label,
+  });
+
+  final String title;
+  final String? note;
+  final List<T> options;
+  final T selected;
+  final String Function(T value) label;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Semantics(header: true, child: Text(title)),
+      contentPadding: const EdgeInsets.symmetric(vertical: 16),
+      content: SingleChildScrollView(
+        child: RadioGroup<T>(
+          groupValue: selected,
+          onChanged: (value) => Navigator.of(context).pop(value),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (note case final note?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(note),
+                ),
+              // A tile, not a RadioListTile: tapping the value already
+              // selected must still choose it, to replace an invalid one.
+              for (final option in options)
+                MergeSemantics(
+                  child: ListTile(
+                    leading: IgnorePointer(child: Radio<T>(value: option)),
+                    title: Text(label(option)),
+                    onTap: () => Navigator.of(context).pop(option),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+      ],
+    );
+  }
+}
