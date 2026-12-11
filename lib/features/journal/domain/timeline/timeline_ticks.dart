@@ -35,7 +35,12 @@ const tickSteps = [
 @immutable
 final class TimelineTick {
   /// Creates the tick.
-  const new({required this.at, required this.sinceOrigin, required this.local});
+  const new({
+    required this.at,
+    required this.sinceOrigin,
+    required this.local,
+    required this.repeated,
+  });
 
   /// The instant, in UTC.
   final DateTime at;
@@ -45,6 +50,10 @@ final class TimelineTick {
 
   /// The wall-clock time in the zone: the clock label.
   final tz.TZDateTime local;
+
+  /// Whether [local]'s wall time happens twice in the zone (the hour a
+  /// daylight saving change repeats): its clock label needs the offset.
+  final bool repeated;
 }
 
 /// The ticks of a window, and the step between them in minutes.
@@ -58,6 +67,18 @@ final class TimelineTicks {
 
   /// The ticks, in order.
   final List<TimelineTick> ticks;
+
+  /// The shortest time between two consecutive ticks, or null for fewer
+  /// than two: shorter than [step] around a daylight saving change, where
+  /// labels need the most room.
+  Duration? get smallestGap {
+    Duration? gap;
+    for (var i = 1; i < ticks.length; i++) {
+      final next = ticks[i].at.difference(ticks[i - 1].at);
+      if (gap == null || next < gap) gap = next;
+    }
+    return gap;
+  }
 }
 
 /// The ticks of [window] with the smallest of [tickSteps] that gives at
@@ -65,9 +86,11 @@ final class TimelineTicks {
 /// step when none fits). In [TimelineTimeMode.relative] they fall on whole
 /// steps from [origin]; in [TimelineTimeMode.clock] on whole steps of the
 /// wall clock in [zone] from local midnight (for steps of a day or more,
-/// on every so many local midnights from the first in the window). A wall
-/// time that does not exist (a daylight saving gap) gets no tick, and one
-/// that happens twice gets one each time.
+/// on the first instant of every so many local days, counted from the
+/// first day that starts in the window; a day whose midnight is skipped
+/// starts when the gap ends). A wall time that does not exist (a daylight
+/// saving gap) gets no tick, and one that happens twice gets one each time,
+/// flagged [TimelineTick.repeated].
 ///
 /// A given [step], one of [tickSteps], is used whatever the count, so that
 /// the caller can try each step against the room its labels need. Throws an
@@ -99,13 +122,25 @@ TimelineTicks timelineTicks(
     if (instants.length <= limit) break;
   }
   return TimelineTicks(chosen, [
-    for (final at in instants)
-      TimelineTick(
-        at: at,
-        sinceOrigin: at.difference(origin),
-        local: tz.TZDateTime.from(at, zone),
-      ),
+    for (final at in instants) _tick(at, origin, zone),
   ]);
+}
+
+TimelineTick _tick(DateTime at, DateTime origin, tz.Location zone) {
+  final local = tz.TZDateTime.from(at, zone);
+  return TimelineTick(
+    at: at,
+    sinceOrigin: at.difference(origin),
+    local: local,
+    repeated:
+        _wallInstants(
+          zone,
+          DateTime.utc(local.year, local.month, local.day),
+          local.hour,
+          local.minute,
+        ).length >
+        1,
+  );
 }
 
 List<DateTime> _relative(TimelineWindow window, DateTime origin, int step) {
@@ -147,14 +182,14 @@ List<DateTime> _clock(TimelineWindow window, tz.Location zone, int step) {
       }
     }
   } else {
-    for (final day in days) {
-      addWall(day, 0);
-    }
     final every = step ~/ Duration.minutesPerDay;
-    return [
-      for (final (i, at) in result.indexed)
-        if (i % every == 0) at,
-    ];
+    var index = 0;
+    for (final day in days) {
+      final first = _firstInstantOf(zone, day);
+      if (!window.contains(first)) continue;
+      if (index % every == 0) result.add(first);
+      index++;
+    }
   }
   result.sort();
   return result;
@@ -170,8 +205,7 @@ List<DateTime> _wallInstants(
 ) {
   final wall = DateTime.utc(day.year, day.month, day.day, hour, minute);
   final found = <DateTime>{};
-  // Every offset the zone could have around that day.
-  for (final hours in const [-26, -14, -2, 2, 14, 26]) {
+  for (final hours in _probeHours) {
     final probe = wall.add(Duration(hours: hours));
     final offset = zone.timeZone(probe.millisecondsSinceEpoch).offset;
     final candidate = wall.subtract(
@@ -188,6 +222,32 @@ List<DateTime> _wallInstants(
   }
   return found.toList()..sort();
 }
+
+/// The first instant of [day] in [zone]: its midnight (the earlier one when
+/// it happens twice), or the end of the gap when midnight is skipped.
+DateTime _firstInstantOf(tz.Location zone, DateTime day) {
+  final midnights = _wallInstants(zone, day, 0, 0);
+  if (midnights.isNotEmpty) return midnights.first;
+  final wall = DateTime.utc(day.year, day.month, day.day);
+  final candidates = [
+    for (final hours in _probeHours)
+      wall.subtract(
+        zone
+            .timeZone(wall.add(Duration(hours: hours)).millisecondsSinceEpoch)
+            .offset,
+      ),
+  ]..sort();
+  return candidates.firstWhere((candidate) {
+    final local = tz.TZDateTime.from(candidate, zone);
+    return local.year == day.year &&
+        local.month == day.month &&
+        local.day == day.day;
+  });
+}
+
+/// Hours around a wall time at which to read the zone's offset: every
+/// offset the zone could have around that day.
+const _probeHours = [-26, -14, -2, 2, 14, 26];
 
 /// [a] divided by the positive [b], rounded down.
 int _floorDiv(int a, int b) => a >= 0 ? a ~/ b : -((-a + b - 1) ~/ b);
