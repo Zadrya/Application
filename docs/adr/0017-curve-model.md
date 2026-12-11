@@ -46,7 +46,7 @@ Different here: the classes count `thresholdMin` and ranges of classes (ADR 0016
 
 The approximate curve is drawn from the total alone, so its effects end was at most the longest total, even when the phases the dataset does give add up to more. A route with an onset of 30 to 60 minutes, a peak of 600 to 900 minutes, a total of 240 to 360 minutes and an afterglow of 600 minutes ended its effects at 360 minutes and its afterglow at 960, although the onset and the peak alone can last 60 + 900 = 960 minutes. `effectsEndAt` drives the active end of an experience and the interaction window, and an approximate shape's `redoseAt` falls back to it: an early end closes the window and can suggest a redose while a phase is still running, the unsafe direction for harm reduction.
 
-17 of the 186 bundled routes that miss a phase but have a total have known phases whose maxima add up to more than the longest total, by 1 minute (Oxycodone, intravenous) to 420 minutes (Benzydamine, oral). With all four phases known the end already took the later of the phases and the total, so those routes are not affected.
+Of the 186 bundled routes that miss a phase but have a total, 17 routes that draw a curve (Gaboxadol, the 18th, draws none) have known phases whose maxima add up to more than the longest total, by 1 minute (Oxycodone, intravenous) to 420 minutes (Benzydamine, oral). With all four phases known the end already took the later of the phases and the total, so those routes are not affected.
 
 ### Decision
 
