@@ -45,7 +45,13 @@ void main() {
     for (final raw in _fixture['cases']! as List<Object?>) {
       final entry = raw! as Map<String, Object?>;
       test('${entry['name']} (${entry['source']})', () {
-        final results = catalog.search(
+        final own = entry['catalog'] as List<Object?>?;
+        final search = own == null
+            ? catalog
+            : CatalogSearch([
+                for (final raw in own) _substance(raw! as Map<String, Object?>),
+              ]);
+        final results = search.search(
           entry['query']! as String,
           psychoactiveClass: entry['class'] as String?,
         );

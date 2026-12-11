@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of CatalogSearch (lib/features/substances/domain/catalog/catalog_search.dart; docs/adr/0025-catalog-search-and-substance-screens.md), on the small 'catalog' below. Each substance is {name, aliases, psychoactive}. A case gives a 'query' and an optional psychoactive 'class', and 'expect', the result in order: each item is a name, or [name, alias] when the best match was that alias. How a query matches a text: both are folded (lowercase, accents and the Greek letters of the dataset to Latin, every character that is not a letter or a digit dropped); a text is also split into words, and each word start gives a 'suffix' (the folded text from that word on). Tiers, best first: 0 exact (the folded text is the query), 1 prefix of the text, 2 prefix of a later suffix, 3 anywhere inside, 4 typo: the edit distance (insertions, deletions, substitutions and swaps of two neighbours, each one edit) from the query to the closest prefix of the text or of a suffix, at most 1 for queries of 4 to 7 characters, 2 from 8, none under 4. A substance takes its best match over its name and aliases (lower tier, then lower distance, then its name before an alias, then the alias listed first); results are ordered by tier, distance, name before alias, then the folded name and the name. An empty query (after folding) gives every substance of the class, ordered by folded name. 'bundled' cases run on assets/dataset/substances.json and give only the first results ('first').",
+  "$comment": "Reference cases of CatalogSearch (lib/features/substances/domain/catalog/catalog_search.dart; docs/adr/0025-catalog-search-and-substance-screens.md), on the small 'catalog' below. Each substance is {name, aliases, psychoactive}; a case with its own 'catalog' searches that one instead. A case gives a 'query' and an optional psychoactive 'class', and 'expect', the result in order: each item is a name, or [name, alias] when the best match was that alias. How a query matches a text: both are folded (lowercase, accents and the Greek letters of the dataset to Latin, every character that is not a letter or a digit dropped); a text is also split into words, and each word start gives a 'suffix' (the folded text from that word on). Tiers, best first: 0 exact (the folded text is the query), 1 prefix of the text, 2 prefix of a later suffix, 3 anywhere inside, 4 typo: the edit distance (insertions, deletions, substitutions and swaps of two neighbours, each one edit) from the query to the closest prefix of the text or of a suffix, at most 1 for queries of 4 to 7 characters, 2 from 8, none under 4. A substance takes its best match over its name and aliases (lower tier, then lower distance, then its name before an alias, then the alias listed first); results are ordered by tier, distance, name before alias, then the folded name and the name. An empty query (after folding) gives every substance of the class, ordered by folded name. 'bundled' cases run on assets/dataset/substances.json and give only the first results ('first').",
   "catalog": [
     {"name": "Tramadol", "aliases": [], "psychoactive": ["Opioids"]},
     {"name": "MDMA", "aliases": ["Molly", "Ecstasy", "X", "Éxtasis"], "psychoactive": ["Entactogen", "Stimulants"]},
@@ -195,6 +195,124 @@
       "query": "a\u0301c",
       "expect": [["LSD", "Ácido"]],
       "source": "docs/adr/0025-catalog-search-and-substance-screens.md: combining marks are dropped (no typo is allowed under 4 characters)"
+    },
+    {
+      "name": "ß in the query is ss",
+      "query": "saß",
+      "expect": [
+        [
+          "MDA",
+          "Sass"
+        ]
+      ],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: folding turns ß into ss, so a short query that allows no typo still finds the alias Sass"
+    },
+    {
+      "name": "ß is two letters, not one",
+      "query": "aß",
+      "expect": [
+        [
+          "MDA",
+          "Sass"
+        ]
+      ],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: ß folds to ss, so aß is found inside Sass and nowhere a single s would match"
+    },
+    {
+      "name": "the micro sign in the query is m",
+      "query": "µda",
+      "expect": [
+        "MDA"
+      ],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the micro sign (U+00B5), which the dataset writes in units, folds to m like the Greek mu"
+    },
+    {
+      "name": "the Greek mu in the query is m",
+      "query": "μda",
+      "expect": [
+        "MDA"
+      ],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the dataset's Greek letters fold to Latin"
+    },
+    {
+      "name": "an ogonek is ignored",
+      "query": "mą",
+      "expect": [
+        [
+          "Psilocybin mushrooms",
+          "Magic mushrooms"
+        ],
+        "MDMA",
+        "Tramadol"
+      ],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: precomposed Latin letters fold to their base letter (ą is a)"
+    },
+    {
+      "name": "one typo comes before two typos, whatever the name order",
+      "catalog": [
+        {
+          "name": "Bromazepam",
+          "aliases": [],
+          "psychoactive": [
+            "Depressant"
+          ]
+        },
+        {
+          "name": "Bromazolam",
+          "aliases": [],
+          "psychoactive": [
+            "Depressant"
+          ]
+        }
+      ],
+      "query": "bromazalam",
+      "expect": [
+        "Bromazolam",
+        "Bromazepam"
+      ],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: at the typo tier, fewer edits come first (bromazalam is one edit from Bromazolam, two from Bromazepam)"
+    },
+    {
+      "name": "names that fold the same are ordered by the name as written",
+      "catalog": [
+        {
+          "name": "2CB",
+          "aliases": [],
+          "psychoactive": []
+        },
+        {
+          "name": "2C-B",
+          "aliases": [],
+          "psychoactive": []
+        }
+      ],
+      "query": "2cb",
+      "expect": [
+        "2C-B",
+        "2CB"
+      ],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the last tie-break is the name itself, so the order never depends on the catalog's"
+    },
+    {
+      "name": "names that fold the same, with an empty query",
+      "catalog": [
+        {
+          "name": "2CB",
+          "aliases": [],
+          "psychoactive": []
+        },
+        {
+          "name": "2C-B",
+          "aliases": [],
+          "psychoactive": []
+        }
+      ],
+      "query": "",
+      "expect": [
+        "2C-B",
+        "2CB"
+      ],
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the last tie-break is the name itself"
     },
     {
       "name": "nothing matches",
