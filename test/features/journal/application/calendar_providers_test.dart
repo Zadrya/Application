@@ -50,7 +50,7 @@ void main() {
   ProviderContainer containerWith(
     List<Override> overrides, {
     DateTime? now,
-    String zone = 'Europe/Madrid',
+    DeviceZone zone = const DeviceZone('Europe/Madrid'),
   }) {
     final container = ProviderContainer(
       overrides: [
@@ -58,9 +58,7 @@ void main() {
         clockProvider.overrideWithValue(
           FixedClock(now ?? DateTime.utc(2026, 12, 11, 12)),
         ),
-        deviceTimeZoneProvider.overrideWithValue(
-          FixedDeviceTimeZone(DeviceZone(zone)),
-        ),
+        deviceTimeZoneProvider.overrideWithValue(FixedDeviceTimeZone(zone)),
         ...overrides,
       ],
     );
@@ -183,24 +181,63 @@ void main() {
     expect(source.ingestions, hasLength(2));
   });
 
+  // Hosts run anywhere from UTC-11 to UTC+11 (CI and Docker in UTC): at
+  // 12:00 UTC every one of them is on December 11, so a local fallback
+  // gives that date on any host, while Kiritimati (UTC+14) is already on
+  // the 12th and Pago Pago (UTC-11) at 10:00 UTC still on the 10th.
   group('today', () {
-    test('is the date in the device zone', () async {
+    Future<DateTime> today(String instant, DeviceZone zone) async {
       final container = containerWith(
         [],
-        now: DateTime.utc(2026, 12, 11, 23, 30),
+        now: DateTime.parse(instant),
+        zone: zone,
       );
       await first(container, currentDeviceZoneProvider.future);
-      expect(container.read(calendarTodayProvider), DateTime.utc(2026, 12, 12));
+      final date = container.read(calendarTodayProvider);
+      return date;
+    }
+
+    test('is the date in the device zone, east', () async {
+      expect(
+        await today(
+          '2026-12-11T12:00:00Z',
+          const DeviceZone('Pacific/Kiritimati'),
+        ),
+        DateTime.utc(2026, 12, 12),
+      );
+    });
+
+    test('is the date in the device zone, west', () async {
+      expect(
+        await today(
+          '2026-12-11T10:00:00Z',
+          const DeviceZone('Pacific/Pago_Pago'),
+        ),
+        DateTime.utc(2026, 12, 10),
+      );
+    });
+
+    test('with the UTC fallback is the local date, not the UTC one', () async {
+      expect(
+        await today('2026-12-11T12:00:00Z', DeviceZone.utcFallback),
+        DateTime.utc(2026, 12, 11),
+      );
+    });
+
+    test('with any fallback zone is the local date', () async {
+      expect(
+        await today(
+          '2026-12-11T12:00:00Z',
+          const DeviceZone('Pacific/Kiritimati', isFallback: true),
+        ),
+        DateTime.utc(2026, 12, 11),
+      );
     });
 
     test('in a zone the database does not know is the local date', () async {
-      final at = DateTime.utc(2026, 12, 11, 23, 30);
-      final container = containerWith([], now: at, zone: 'Mars/Olympus');
-      final local = at.toLocal();
-      await first(container, currentDeviceZoneProvider.future);
       expect(
-        container.read(calendarTodayProvider),
-        DateTime.utc(local.year, local.month, local.day),
+        await today('2026-12-11T12:00:00Z', const DeviceZone('Mars/Olympus')),
+        DateTime.utc(2026, 12, 11),
       );
     });
   });
