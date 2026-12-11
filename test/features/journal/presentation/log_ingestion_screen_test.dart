@@ -611,6 +611,39 @@ void main() {
     expect(row.customUnitId, unit.id);
   });
 
+  logTest('an unknown dose clears the custom unit', (tester) async {
+    await tester.runAsync(
+      () => CustomSubstanceRepository(db, clock: FixedClock(logNow)).createUnit(
+        substanceRef: 'MDMA',
+        name: 'blue pill',
+        unit: 'pill',
+        dosePerUnit: 100,
+      ),
+    );
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.tap(find.text('mg').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('blue pill').last);
+    await tester.pumpAndSettle();
+    expect(find.text('blue pill'), findsOneWidget);
+
+    await tester.tap(find.text('Unknown dose'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unknown dose'));
+    await tester.pumpAndSettle();
+    // Back in the substance's unit, not the custom one.
+    expect(find.text('blue pill'), findsNothing);
+
+    await tester.tap(find.text('Unknown dose'));
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+    final row = (await stored(tester, db)).single;
+    expect(row.dose, isNull);
+    expect(row.units, 'mg');
+    expect(row.customUnitId, isNull);
+  });
+
   logTest('no custom unit is offered when the routes use different units', (
     tester,
   ) async {
