@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/database/uuid_v7.dart';
+import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
+import 'package:zadrya/features/journal/data/journal_exception.dart';
+import 'package:zadrya/features/journal/data/journal_read.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+
+import 'journal_test_support.dart';
+
+final now = DateTime.utc(2026, 12, 1, 12);
+
+void main() {
+  late AppDatabase db;
+  late CustomSubstanceRepository repository;
+  final ids = UuidV7();
+
+  setUp(() {
+    db = openTestDatabase();
+    repository = CustomSubstanceRepository(db, clock: FixedClock(now));
+  });
+
+  tearDown(() => db.close());
+
+  Future<void> useInIngestion({String? substanceRef, String? unitId}) async {
+    final experience = ids.next();
+    await insertRawExperience(db, experience);
+    await db
+        .into(db.ingestions)
+        .insert(
+          IngestionsCompanion.insert(
+            id: ids.next(),
+            experienceId: experience,
+            substanceRef: substanceRef ?? 'MDMA',
+            route: 'oral',
+            units: 'mg',
+            startAt: 0,
+            tz: 'UTC',
+            customUnitId: Value(unitId),
+          ),
+        );
+  }
+
+  group('custom substances', () {
+    test('are created, listed by name, changed and deleted', () async {
+      final kratom = await repository.createSubstance(
+        name: 'Kratom',
+        units: 'g',
+      );
+      final kava = await repository.createSubstance(
+        name: 'Kava',
+        units: 'g',
+        description: 'Root',
+      );
+      expect((await repository.watchSubstances().first).items, [kava, kratom]);
+      final renamed = CustomSubstance(
+        id: kava.id,
+        name: 'Kava kava',
+        units: 'g',
+      );
+      await repository.updateSubstance(renamed);
+      await repository.deleteSubstance(kratom.id);
+      expect((await repository.watchSubstances().first).items, [renamed]);
+    });
+
+    test('a blank name or unit is refused', () async {
+      await expectLater(
+        repository.createSubstance(name: ' ', units: 'g'),
+        throwsArgumentError,
+      );
+      await expectLater(
+        repository.createSubstance(name: 'Kava', units: ''),
+        throwsArgumentError,
+      );
+      expect(await countRows(db, 'custom_substance'), 0);
+    });
+
+    test('one in use by an ingestion or a unit is kept', () async {
+      final used = await repository.createSubstance(name: 'A', units: 'g');
+      await useInIngestion(substanceRef: used.id);
+      await expectLater(
+        repository.deleteSubstance(used.id),
+        throwsA(isA<CustomSubstanceInUse>()),
+      );
+      final withUnit = await repository.createSubstance(name: 'B', units: 'g');
+      await repository.createUnit(
+        substanceRef: withUnit.id,
+        name: 'cup',
+        unit: 'cup',
+      );
+      await expectLater(
+        repository.deleteSubstance(withUnit.id),
+        throwsA(
+          isA<CustomSubstanceInUse>().having((e) => e.id, 'id', withUnit.id),
+        ),
+      );
+      expect(await countRows(db, 'custom_substance'), 2);
+    });
+
+    test('one that is not stored is refused', () async {
+      final missing = CustomSubstance(id: ids.next(), name: 'A', units: 'g');
+      await expectLater(
+        repository.updateSubstance(missing),
+        throwsA(isA<RecordNotFound>()),
+      );
+      await expectLater(
+        repository.deleteSubstance(missing.id),
+        throwsA(isA<RecordNotFound>()),
+      );
+    });
+
+    test('a blank stored name is skipped and reported', () async {
+      final id = ids.next();
+      await db
+          .into(db.customSubstances)
+          .insert(
+            CustomSubstancesCompanion.insert(id: id, name: '', units: 'g'),
+          );
+      final read = await repository.watchSubstances().first;
+      expect(read.items, isEmpty);
+      expect(read.problems, [
+        SkippedRow(JournalTable.customSubstance, id, SkipReason.invalidValue),
+      ]);
+    });
+  });
+
+  group('custom units', () {
+    test('are created now, listed, archived and changed', () async {
+      final pill = await repository.createUnit(
+        substanceRef: 'MDMA',
+        name: 'blue pill',
+        unit: 'pill',
+        dosePerUnit: 120,
+        isEstimate: true,
+      );
+      expect(pill.createdAt, now);
+      final tab = await repository.createUnit(
+        substanceRef: 'LSD',
+        name: 'tab',
+        unit: 'tab',
+      );
+      expect((await repository.watchUnits().first).items, [tab, pill]);
+      final archived = CustomUnit(
+        id: pill.id,
+        substanceRef: 'MDMA',
+        name: 'blue pill',
+        unit: 'pill',
+        dosePerUnit: 120,
+        isEstimate: true,
+        archived: true,
+        createdAt: now,
+      );
+      await repository.updateUnit(archived);
+      expect((await repository.watchUnitsFor('MDMA').first).items, isEmpty);
+      expect(
+        (await repository.watchUnitsFor('MDMA', includeArchived: true).first)
+            .items,
+        [archived],
+      );
+      expect((await repository.watchUnits().first).items, [tab, archived]);
+    });
+
+    test('of a custom substance need it stored', () async {
+      await expectLater(
+        repository.createUnit(substanceRef: ids.next(), name: 'a', unit: 'a'),
+        throwsA(
+          isA<RecordNotFound>().having(
+            (e) => e.table,
+            'table',
+            JournalTable.customSubstance,
+          ),
+        ),
+      );
+      expect(await countRows(db, 'custom_unit'), 0);
+    });
+
+    test('one in use is kept: archive it instead', () async {
+      final unit = await repository.createUnit(
+        substanceRef: 'MDMA',
+        name: 'pill',
+        unit: 'pill',
+      );
+      await useInIngestion(unitId: unit.id);
+      await expectLater(
+        repository.deleteUnit(unit.id),
+        throwsA(isA<CustomUnitInUse>().having((e) => e.id, 'id', unit.id)),
+      );
+      final unused = await repository.createUnit(
+        substanceRef: 'MDMA',
+        name: 'cap',
+        unit: 'cap',
+      );
+      await repository.deleteUnit(unused.id);
+      expect(await countRows(db, 'custom_unit'), 1);
+    });
+
+    test('one that is not stored is refused', () async {
+      await expectLater(
+        repository.deleteUnit(ids.next()),
+        throwsA(isA<RecordNotFound>()),
+      );
+      await expectLater(
+        repository.updateUnit(
+          CustomUnit(
+            id: ids.next(),
+            substanceRef: 'MDMA',
+            name: 'a',
+            unit: 'a',
+            createdAt: now,
+          ),
+        ),
+        throwsA(isA<RecordNotFound>()),
+      );
+    });
+  });
+}
