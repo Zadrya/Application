@@ -91,8 +91,8 @@ final class PairInteraction {
   /// of [first]'s lists before those of [second]'s, in the dataset's order.
   final List<InteractionReason> reasons;
 
-  /// The refs the dataset does not know, to say that the data is missing
-  /// even when an `other` target matched.
+  /// The refs without interaction data: the dataset does not know them, or
+  /// lists no interaction at all for them. Shown even when a reason matched.
   final List<String> missingData;
 }
 
@@ -102,8 +102,7 @@ final class PairInteraction {
 @immutable
 final class InteractionIndex {
   /// Indexes [dataset]. [customNames] maps the substance_ref of each custom
-  /// substance (its id) to the name the user gave it, matched against the
-  /// dataset's `other` targets.
+  /// substance (its id) to the name the user gave it.
   new(SubstanceDataset dataset, {Map<String, String> customNames = const {}})
     : _substances = {for (final s in dataset.substances) s.name: s},
       _groups = {for (final g in dataset.interactionGroups) g.id: g},
@@ -113,8 +112,23 @@ final class InteractionIndex {
   final Map<String, SubstanceGroup> _groups;
   final Map<String, String> _customNames;
 
+  static String _key(String name) => name.trim().toLowerCase();
+
+  String _nameOf(String ref) => _customNames[ref] ?? ref;
+
   /// The dataset entry of [ref], or null when the dataset does not know it.
   Substance? substance(String ref) => _substances[ref];
+
+  /// Whether the dataset has no interaction data for [ref]: it does not know
+  /// it, or lists none of its interactions (Zadrya/Data ADR 5, Known
+  /// limitations).
+  bool hasNoData(String ref) {
+    final interactions = substance(ref)?.interactions;
+    return interactions == null ||
+        (interactions.dangerous.isEmpty &&
+            interactions.unsafe.isEmpty &&
+            interactions.uncertain.isEmpty);
+  }
 
   /// What the dataset says about [first] and [second]: the highest severity
   /// of a substance target naming the other, a group target whose group has
@@ -122,18 +136,20 @@ final class InteractionIndex {
   /// the dataset, read from both lists. Throws an [ArgumentError] when they
   /// are the same substance: a redose is not a combination.
   PairInteraction pair(String first, String second) {
+    final a = substance(first);
+    final b = substance(second);
     if (first == second) {
       throw ArgumentError.value(second, 'second', 'the same substance');
     }
     final reasons = [
       for (final severity in InteractionSeverity.values.reversed) ...[
-        ..._reasons(first, second, severity),
-        ..._reasons(second, first, severity),
+        ..._reasons(a, b, second, severity),
+        ..._reasons(b, a, first, severity),
       ],
     ];
     final missingData = [
       for (final ref in [first, second])
-        if (!_substances.containsKey(ref)) ref,
+        if (hasNoData(ref)) ref,
     ];
     final level = reasons.isNotEmpty
         ? InteractionLevel.values.byName(reasons.first.severity.name)
@@ -150,30 +166,30 @@ final class InteractionIndex {
   }
 
   Iterable<InteractionReason> _reasons(
-    String listedBy,
-    String other,
+    Substance? listedBy,
+    Substance? other,
+    String otherRef,
     InteractionSeverity severity,
   ) sync* {
-    final interactions = _substances[listedBy]?.interactions;
-    if (interactions == null) return;
+    if (listedBy == null) return;
+    final interactions = listedBy.interactions;
     final targets = switch (severity) {
       InteractionSeverity.dangerous => interactions.dangerous,
       InteractionSeverity.unsafe => interactions.unsafe,
       InteractionSeverity.uncertain => interactions.uncertain,
     };
-    final known = _substances.containsKey(other);
-    final otherName = (_customNames[other] ?? other).trim().toLowerCase();
     for (final target in targets) {
       final group = target is GroupTarget ? _groups[target.groupId] : null;
       final matches = switch (target) {
-        SubstanceTarget(:final name) => known && name == other,
-        GroupTarget() => known && (group?.members.contains(other) ?? false),
+        SubstanceTarget(:final name) => other?.name == name,
+        GroupTarget() =>
+          other != null && group != null && group.members.contains(other.name),
         OtherTarget(:final name) =>
-          !known && name.trim().toLowerCase() == otherName,
+          other == null && _key(name) == _key(_nameOf(otherRef)),
       };
       if (matches) {
         yield InteractionReason(
-          listedBy: listedBy,
+          listedBy: listedBy.name,
           severity: severity,
           target: target,
           group: group,
