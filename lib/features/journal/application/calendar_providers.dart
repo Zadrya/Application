@@ -74,6 +74,7 @@ final class CalendarSource {
 @riverpod
 Future<CalendarSource> calendarSource(Ref ref) async {
   final read = await ref.watch(allIngestionsProvider.future);
+  calendarSourceComputations++;
   SubstanceCatalog? catalog;
   var durationsUnavailable = false;
   try {
@@ -95,17 +96,31 @@ Future<CalendarSource> calendarSource(Ref ref) async {
   );
 }
 
+/// How many times the source and the month grids were computed, for the
+/// test that a month change recomputes nothing already shown.
+@visibleForTesting
+int calendarSourceComputations = 0;
+
+/// See [calendarSourceComputations].
+@visibleForTesting
+int calendarMonthComputations = 0;
+
 /// The grid of one month, computed once per month, week start and filter,
-/// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz).
+/// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
+/// is synchronous over a loaded [calendarSource] (the screen watches it
+/// only then), so a new page never shows a loading frame; the screen keeps
+/// the neighbouring months built, which computes them before a swipe.
+/// Throws when the source is not loaded.
 @riverpod
-Future<CalendarMonth> calendarMonthGrid(
+CalendarMonth calendarMonthGrid(
   Ref ref, {
   required int year,
   required int month,
   required int firstWeekday,
   required CalendarFilter filter,
-}) async {
-  final source = await ref.watch(calendarSourceProvider.future);
+}) {
+  final source = ref.watch(calendarSourceProvider).requireValue;
+  calendarMonthComputations++;
   return calendarMonth(
     year: year,
     month: month,
