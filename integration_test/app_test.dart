@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
+import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
@@ -152,4 +154,16 @@ void main() {
       expect(outside.existsSync(), isFalse);
     });
   }, skip: !Platform.isIOS);
+
+  // Registered by AppDelegate.swift and MainActivity.kt
+  // (docs/adr/0024-journal-data-layer.md).
+  group('device time zone through the real channel', () {
+    testWidgets('reports an IANA zone, not the fallback', (_) async {
+      final zone = await MethodChannelDeviceTimeZone().current();
+
+      expect(zone.isFallback, isFalse, reason: zone.id);
+      initializeTimeZoneDatabase();
+      expect(tz.timeZoneDatabase.locations.containsKey(zone.id), isTrue);
+    });
+  });
 }
