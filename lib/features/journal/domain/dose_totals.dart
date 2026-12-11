@@ -29,13 +29,16 @@ final class DoseTotal {
   /// The substance.
   final String substanceRef;
 
-  /// The unit of [total].
+  /// The unit of [total]. For a custom unit group ([customUnitId] set), the
+  /// base unit the custom unit is measured in, while [total] counts custom
+  /// units: two pills of a custom unit in mg have a total of 2, not 2 mg.
   final String units;
 
   /// The custom unit the doses were counted in, if any.
   final String? customUnitId;
 
-  /// The sum of the known doses in [units], null when none is known.
+  /// The sum of the known doses in [units], or in custom units for a custom
+  /// unit group; null when none is known.
   final double? total;
 
   /// How many doses [total] adds up.
