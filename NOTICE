@@ -17,3 +17,11 @@ PsychonautWiki Journal (Android), version 11.11
   the common dose range, the infusion of a time range as a convolution, and
   the curve from the total duration. What was taken and what differs is
   described in docs/adr/0017-curve-model.md.
+
+This product also adapts text from the same work (same commit and license).
+  Adapted in assets/guides/ (shortened, reorganized and translated into
+  Spanish): ui/tabs/safer/SaferUseScreen.kt, ReagentTestingScreen.kt,
+  VolumetricDosingScreen.kt, SaferHallucinogensScreen.kt and
+  data/substances/AdministrationRoute.kt. The guides also adapt PsychonautWiki
+  articles (CC BY-SA 4.0); the sources and changes are listed in
+  DATA_LICENSES.md and docs/adr/0028-guides.md.

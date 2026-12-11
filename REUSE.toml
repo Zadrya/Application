@@ -48,3 +48,17 @@ SPDX-FileCopyrightText = [
   "Zadrya contributors",
 ]
 SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# The guides, adapted and translated from PsychonautWiki Journal v11.11
+# (GPL-3.0-or-later) and PsychonautWiki articles (CC BY-SA 4.0), distributed
+# under GPL-3.0-or-later as a whole. See DATA_LICENSES.md and
+# docs/adr/0028-guides.md.
+[[annotations]]
+path = "assets/guides/*.json"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2022-2023 Isaak Hanimann",
+  "PsychonautWiki contributors",
+  "Zadrya contributors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later AND CC-BY-SA-4.0"

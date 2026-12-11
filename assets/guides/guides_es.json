@@ -1,0 +1,201 @@
+{
+  "language": "es",
+  "guides": [
+    {
+      "id": "researching-a-substance",
+      "title": "Informarse sobre una sustancia",
+      "summary": "Qué saber antes de tomar nada, y cómo dosificar con cuidado.",
+      "blocks": [
+        { "paragraph": "Infórmate con antelación sobre la duración, los efectos subjetivos y los posibles efectos adversos que puede producir la sustancia o la combinación de sustancias. Lee la ficha de la sustancia y el artículo de PsychonautWiki, y contrasta con otras fuentes (TripSit, Erowid, Wikipedia, Bluelight). No hay prisa." },
+        { "paragraph": "Cada persona reacciona de forma distinta a cada sustancia, según factores como la tolerancia personal, el peso corporal, el metabolismo y la sensibilidad personal. Es probable que la pureza varíe entre vendedores y entre lotes." },
+        { "heading": "Dosis" },
+        { "paragraph": "Conoce tu dosis, empieza con poco y espera. Con el estómago lleno, el inicio de una dosis tragada puede retrasarse horas. Una dosis fácil para alguien con tolerancia puede ser demasiado para ti." },
+        { "bullets": [
+          "Empieza por la parte baja del rango de dosis y súbela solo con aumentos pequeños (por ejemplo, de 1/4 a 1/2 de la dosis anterior).",
+          "Muchas sustancias no tienen una curva dosis-respuesta lineal: duplicar la dosis puede más que duplicar los efectos y llevar rápidamente a experiencias abrumadoras, desagradables y potencialmente peligrosas.",
+          "Empezar con una dosis demasiado baja puede llevar a redosificar sin cuidado y a una sobredosis acumulada. Siempre puedes tomar más, pero nunca puedes tomar menos.",
+          "No calcules las dosis a ojo. Usa una báscula de miligramos, y ten en cuenta que las básculas de menos de 1000 $ no pesan con precisión dosis por debajo de 50 mg y son muy imprecisas por debajo de 10 a 15 mg. Para cantidades menores, usa la dosificación volumétrica."
+        ] },
+        { "heading": "Prueba de alergia" },
+        { "paragraph": "Toma una cantidad mínima de la sustancia (por ejemplo, de 1/10 a 1/4 de una dosis normal) y espera varias horas para comprobar que no tienes una reacción inusual o idiosincrásica." },
+        { "heading": "Combinaciones" },
+        { "paragraph": "No combines sustancias, incluido el alcohol, sin informarte sobre la combinación. La causa más común de muertes relacionadas con sustancias es la combinación de depresores (como opiáceos, benzodiacepinas o alcohol) con otros depresores." },
+        { "link": { "label": "Comprobador de combinaciones suizo", "url": "https://combi-checker.ch" } },
+        { "link": { "label": "Tabla de combinaciones de TripSit", "url": "https://combo.tripsit.me" } },
+        { "heading": "Reflexión" },
+        { "paragraph": "Vigila con atención la frecuencia y la intensidad de cualquier consumo para asegurarte de que no deriva en abuso y adicción. En particular, se sabe que muchos estimulantes, opioides y depresores son muy adictivos." },
+        { "heading": "Seguridad de los demás" },
+        { "paragraph": "No conduzcas, no manejes maquinaria pesada ni te hagas cargo, directa o indirectamente, de la seguridad o el cuidado de otra persona mientras estés bajo los efectos." },
+        { "link": { "label": "PsychonautWiki: Consumo responsable (en inglés)", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer/SaferUseScreen.kt", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+      ]
+    },
+    {
+      "id": "drug-checking",
+      "title": "Análisis de sustancias y reactivos",
+      "summary": "Por qué analizar lo que tienes, y qué pueden y qué no pueden decir los reactivos.",
+      "blocks": [
+        { "paragraph": "Analiza tu sustancia en servicios de análisis anónimos y gratuitos. Si no los hay en tu país, usa kits de reactivos. No confíes en que quien te la vende te dé un producto fiable: es mejor tener una reserva analizada que depender de una fuente de forma improvisada." },
+        { "paragraph": "Lo que tienes puede ser distinto de lo que se anunció o se vendió. Si lo es, el resultado puede ser una mala experiencia, una lesión grave o la muerte." },
+        { "heading": "Reactivos" },
+        { "paragraph": "Los kits de reactivos (como Marquis, Mecke, Mandelin o Ehrlich) usan soluciones químicas que cambian de color al aplicarlas sobre un compuesto. Pueden ayudar a saber qué sustancia química podría haber en una muestra. En muchos casos no descartan que haya otro compuesto parecido además del que se sospecha, o en su lugar." },
+        { "bullets": [
+          "Los reactivos solo indican la presencia de una sustancia, no su cantidad ni su pureza.",
+          "Las reacciones de color oscuro tienden a ocultar las reacciones de otras sustancias de la misma muestra.",
+          "Una reacción positiva o negativa no significa que una droga sea segura. Ningún consumo es 100 % seguro.",
+          "Muy pocas sustancias son activas a dosis tan pequeñas como para ir en papel secante, y el LSD no es la única. Analiza los secantes para confirmar que hay LSD y evitar sustancias de la clase NBOMe, y analiza también una posible contaminación con fentanilo, tan potente que en un solo secante cabe una cantidad muy alta."
+        ] },
+        { "link": { "label": "PsychonautWiki: Kits de reactivos (en inglés)", "url": "https://psychonautwiki.org/wiki/Reagent_testing_kits" } },
+        { "link": { "label": "DanceSafe: Instrucciones de los kits (en inglés)", "url": "https://dancesafe.org/testing-kit-instructions/" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt and ReagentTestingScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/tree/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+      ]
+    },
+    {
+      "id": "volumetric-dosing",
+      "title": "Dosificación volumétrica",
+      "summary": "Medir sustancias potentes disolviéndolas en un líquido.",
+      "blocks": [
+        { "paragraph": "La dosificación volumétrica consiste en disolver un compuesto en un líquido para que sea más fácil de medir. Para reducir riesgos, es importante usarla con compuestos demasiado potentes para medirlos con básculas comunes." },
+        { "paragraph": "Muchas sustancias psicoactivas, entre ellas las benzodiacepinas y algunos psicodélicos, son activas con menos de un miligramo. Cantidades tan pequeñas no se pueden medir con precisión con las básculas digitales comunes, así que la sustancia debe dosificarse por volumen: pesa una cantidad mayor del compuesto y disuélvela en un volumen calculado de un líquido adecuado." },
+        { "paragraph": "Infórmate de qué disolvente usar con tu sustancia: muchas sustancias no se disuelven en agua." },
+        { "link": { "label": "PsychonautWiki: Dosificación volumétrica (en inglés)", "url": "https://psychonautwiki.org/wiki/Volumetric_liquid_dosing" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, VolumetricDosingScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer/VolumetricDosingScreen.kt", "license": "GPL-3.0-or-later" }
+      ]
+    },
+    {
+      "id": "routes-of-administration",
+      "title": "Vías de administración",
+      "summary": "Cómo la forma en que una sustancia entra en el cuerpo cambia sus efectos y sus riesgos.",
+      "blocks": [
+        { "paragraph": "Una vía de administración es la forma en que una sustancia psicoactiva entra en el cuerpo. La vía puede cambiar mucho la potencia, la duración y los efectos subjetivos de una sustancia: algunas son más eficaces por ciertas vías, y otras son totalmente inactivas por algunas." },
+        { "heading": "Oral" },
+        { "paragraph": "Tragada. La sustancia se absorbe a través de los vasos sanguíneos del estómago y los intestinos. El inicio suele ser más lento que por otras vías, porque la sustancia pasa primero por el hígado, y la absorción y la duración total suelen ser más largas. Esta vía también puede causar más náuseas y molestias digestivas." },
+        { "heading": "Sublingual y bucal" },
+        { "paragraph": "Se absorbe bajo la lengua (sublingual) o a través de la mejilla y la encía (bucal), en general más rápido que tragada. Es habitual con las sustancias en papel secante. Los compuestos cáusticos, como la forma de base libre de las sustancias con aminas, no deben usarse así, porque pueden quemar gravemente el interior de la boca." },
+        { "heading": "Esnifada" },
+        { "paragraph": "Aspirada por la nariz. La absorción y el inicio suelen ser mucho más rápidos que tragada, así que la sustancia se siente más intensa y a menudo dura menos." },
+        { "bullets": [
+          "Esnifar con frecuencia puede dañar las mucosas, el cartílago y el revestimiento de las fosas nasales, provocar sangrado y quemar la garganta. Para reducir el daño, muele la sustancia por completo antes de usarla y alterna las fosas nasales.",
+          "No compartas material para esnifar (pajitas, billetes, dosificadores). Compartirlo se ha relacionado con la transmisión de la hepatitis C, y también podrían transmitirse otras enfermedades por la sangre, a través de cantidades de sangre tan pequeñas que no se notan."
+        ] },
+        { "heading": "Rectal" },
+        { "paragraph": "También llamada «plugging». La absorción es muy alta y el inicio suele ser muy rápido, en general con más intensidad y menos duración. Las sustancias cáusticas no deben usarse así, porque pueden quemar el interior del recto." },
+        { "heading": "Fumada y vaporizada" },
+        { "paragraph": "Se absorbe por los pulmones casi al instante. Como al esnifar, la duración es más corta y la intensidad mayor que tragada." },
+        { "bullets": [
+          "Una dosis inhalada de papel de aluminio («chasing the dragon») es difícil de prever: ni siquiera quien tiene experiencia puede saber cuánto se evaporó, se quemó y se inhaló. Una dosis que parecía segura repetir puede causar una sobredosis.",
+          "Un vaporizador es más seguro que el papel de aluminio.",
+          "Inhalar aire caliente puede irritar y dañar los pulmones: el vapor de una pistola de calor debe enfriarse en una pipa de agua o una cámara de enfriamiento antes de inhalarlo."
+        ] },
+        { "heading": "Inhalada" },
+        { "paragraph": "Los gases y líquidos volátiles (como el óxido nitroso, el éter o el popper) se inhalan sin fuente de calor y se absorben muy rápido. Es mucho más fácil sufrir una sobredosis de alcohol inhalándolo que bebiéndolo. Algunos productos inhalados, como los disolventes del pegamento, la acetona del quitaesmalte, la gasolina y el gas de mechero, tienen efectos físicos y neurotóxicos muy negativos." },
+        { "heading": "Inyectada" },
+        { "paragraph": "La inyección es la vía de administración más peligrosa y se desaconseja totalmente, por el mayor riesgo de sobredosis, de adicción y de otras complicaciones de salud. Compartir material de inyección puede ser mortal, por enfermedades e infecciones que se transmiten por la sangre." },
+        { "bullets": [
+          "Si decides inyectarte de todos modos, no compartas nunca el material de inyección y usa solo agujas estériles y sin usar.",
+          "Asegúrate de que no quedan burbujas de aire en la jeringa: el aire en la sangre puede ser mortal.",
+          "Lee la guía de inyección más segura antes de inyectarte."
+        ] },
+        { "link": { "label": "PsychonautWiki: Vías de administración (en inglés)", "url": "https://psychonautwiki.org/wiki/Route_of_administration" } },
+        { "link": { "label": "PsychonautWiki: Guía de inyección más segura (en inglés)", "url": "https://psychonautwiki.org/wiki/Safer_injection_guide" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, AdministrationRoute.kt and SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/data/substances/AdministrationRoute.kt", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+      ]
+    },
+    {
+      "id": "set-and-setting",
+      "title": "Set y setting",
+      "summary": "Tu estado mental, tu cuerpo y el lugar donde estás.",
+      "blocks": [
+        { "paragraph": "Set (estado mental): asegúrate de que tus pensamientos, deseos, sentimientos, tu estado de ánimo y cualquier expectativa sobre lo que vas a vivir sean adecuados para ello. Asegúrate de que tu cuerpo está bien: es mejor no tomar nada si te sientes enfermo, lesionado o mal en general." },
+        { "paragraph": "Setting (entorno): un entorno social o físico desconocido, incontrolable o desagradable puede llevar a una experiencia desagradable o peligrosa. Elige un entorno que te dé sensación de seguridad, familiaridad, control y comodidad." },
+        { "heading": "Alucinógenos" },
+        { "paragraph": "El resto de esta guía es para alucinógenos como los psicodélicos, los disociativos y los delirantes. Para alguien sin experiencia, el lugar ideal es un interior conocido y seguro sobre el que tenga control total. Para prepararlo:" },
+        { "bullets": [
+          "Queda libre de responsabilidades durante toda la experiencia, e idealmente también el día siguiente. Hasta las tareas sencillas pueden volverse muy difíciles. Esto incluye conducir y manejar maquinaria pesada.",
+          "Evita a las personas que no participan en la experiencia, salvo que sean de mucha confianza, comprensivas y estén informadas sobre los efectos de los alucinógenos.",
+          "Evita los lugares desconocidos, ruidosos, desordenados o públicos. Elige un lugar que controles, donde puedas sentarte, tumbarte y moverte a tu gusto, con intimidad, música relajante, asientos cómodos, y comida y agua a mano.",
+          "Evita los estímulos perturbadores, como las películas de miedo. Si el ambiente se vuelve negativo, cambia el entorno inmediato: levántate, enciende la luz, cambia la música o ve a otra habitación."
+        ] },
+        { "paragraph": "Los entornos menos controlados, como la naturaleza, las fiestas o las raves, conllevan bastante más riesgo físico y legal." },
+        { "heading": "Estado mental" },
+        { "paragraph": "Los alucinógenos amplifican tu estado mental, tu ánimo y tu actitud del momento: una mentalidad positiva probablemente se volverá más positiva, y una negativa, aún más negativa. Evítalos en épocas de estrés agudo o momentos negativos de la vida. Las personas con trastornos mentales previos, sobre todo enfermedades psicóticas como la esquizofrenia, deben evitar los alucinógenos, y quien tenga uno de estos trastornos y quiera tomarlos debe pedir consejo a un profesional médico cualificado." },
+        { "paragraph": "Un consejo habitual es «dejarse llevar» y no intentar controlar ni reprimir la experiencia: resistirse tiende a amplificar lo que intentas evitar. El pensamiento, la motricidad fina, la conversación y la percepción de la situación estarán alterados. Recuérdate que estos efectos son normales y, sobre todo, temporales." },
+        { "heading": "Estado físico" },
+        { "paragraph": "Si te sientes cansado, enfermo o lesionado, esas sensaciones pueden amplificarse. En lugar de tomar un alucinógeno con estrés, cansancio, enfermedad o una lesión, espera a un momento más adecuado." },
+        { "heading": "Acompañantes" },
+        { "paragraph": "Es muy recomendable tener una persona acompañante (trip sitter), sobre todo si no tienes experiencia con la sustancia o vas a tomar una dosis alta o que nunca has tomado. Quien acompaña debe ser una persona adulta responsable, idealmente sobria, que mantiene la calma, tranquiliza, evita daños y ayuda con tareas como mantenerse hidratado, dejando espacio para la experiencia." },
+        { "heading": "Anclas" },
+        { "paragraph": "Un ancla es una actividad u objeto que te mantiene con los pies en la tierra cuando tu sentido del tiempo, del espacio, de la memoria y de ti mismo está muy alterado. Ejemplos:" },
+        { "bullets": [
+          "Música conocida y alegre que asocies con estar feliz y relajado.",
+          "Una imagen u objeto muy personal.",
+          "Una palabra o frase significativa, repetida como un mantra.",
+          "Un recordatorio fácil de leer, escrito en un papel grande y a la vista, como la sustancia, la dosis y «Estás bajo los efectos del LSD»."
+        ] },
+        { "link": { "label": "PsychonautWiki: Consumo responsable (en inglés)", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt and SaferHallucinogensScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/tree/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+      ]
+    },
+    {
+      "id": "emergency",
+      "title": "Señales de emergencia y cuándo pedir ayuda",
+      "summary": "Señales de sobredosis, qué hacer y la posición lateral de seguridad.",
+      "blocks": [
+        { "paragraph": "Las señales de una sobredosis varían según la sustancia. Si dudas de si tú o alguien que conoces está sufriendo una sobredosis, no dudes en llamar a los servicios de emergencia: puede marcar la diferencia entre la vida y la muerte." },
+        { "paragraph": "Ten a mano los datos de contacto de los servicios de ayuda por si los necesitas con urgencia." },
+        { "heading": "Llama a emergencias si alguien" },
+        { "bullets": [
+          "Respira muy despacio y de forma superficial, o no respira. También puede oírse un gorgoteo parecido a un ronquido.",
+          "Ha perdido el conocimiento o no responde, ni siquiera al dolor.",
+          "Tiene la piel azulada o grisácea, sobre todo alrededor de la boca y en las manos y los pies.",
+          "Tiene el pulso muy lento o no tiene pulso, o el latido es irregular.",
+          "Tiene convulsiones, o el cuerpo se sacude y se pone rígido.",
+          "Tiene la temperatura corporal alta.",
+          "Muestra confusión, delirio o psicosis."
+        ] },
+        { "heading": "Qué hacer" },
+        { "steps": [
+          "Llama a los servicios de emergencia.",
+          "Di a quien atiende la llamada o al personal de emergencias qué sustancias se tomaron y, aproximadamente, cuándo.",
+          "Si la persona está inconsciente pero respira, colócala en la posición lateral de seguridad.",
+          "Quédate con ella y comprueba que sigue respirando."
+        ] },
+        { "paragraph": "Las sobredosis de opioides se tratan con naloxona. Coloca también a la persona en la posición lateral de seguridad y llama de inmediato a los servicios de emergencia." },
+        { "paragraph": "Si alguien que ha bebido alcohol está despierto pero agitado o con ansiedad, tranquiliza a la persona y dale agua. Llama de inmediato a los servicios de emergencia si su estado empeora o dura más de lo normal." },
+        { "heading": "Posición lateral de seguridad" },
+        { "paragraph": "La posición lateral de seguridad ayuda a que una persona inconsciente que respira no se ahogue con su vómito. Las combinaciones de depresores, como el alcohol y el GHB, pueden ralentizar peligrosamente la respiración y causar una pérdida de conocimiento inesperada." },
+        { "steps": [
+          "Arrodíllate en el suelo a un lado de la persona, que está tumbada boca arriba.",
+          "Coloca el brazo más cercano a ti en ángulo recto con su cuerpo, con la mano hacia arriba, hacia su cabeza.",
+          "Pon su otra mano bajo un lado de su cabeza, de modo que el dorso de la mano toque su mejilla.",
+          "Dobla en ángulo recto la rodilla más alejada de ti.",
+          "Gira con suavidad a la persona de lado tirando de la rodilla doblada.",
+          "El brazo de arriba debe sostener ahora la cabeza, y el de abajo evita que gire demasiado.",
+          "Abre la vía respiratoria inclinando con suavidad la cabeza hacia atrás y levantando la barbilla.",
+          "Comprueba que nada bloquea la vía respiratoria y quédate con la persona, asegurándote de que sigue respirando."
+        ] },
+        { "link": { "label": "PsychonautWiki: Posición lateral de seguridad (en inglés)", "url": "https://psychonautwiki.org/wiki/Recovery_position" } },
+        { "link": { "label": "PsychonautWiki: Sobredosis (en inglés)", "url": "https://psychonautwiki.org/wiki/Substance_overdose" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki: Substance overdose", "url": "https://psychonautwiki.org/wiki/Substance_overdose", "license": "CC-BY-SA-4.0" },
+        { "name": "PsychonautWiki: Recovery position", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" },
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer/SaferUseScreen.kt", "license": "GPL-3.0-or-later" }
+      ]
+    }
+  ]
+}

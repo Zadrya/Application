@@ -1,0 +1,201 @@
+{
+  "language": "en",
+  "guides": [
+    {
+      "id": "researching-a-substance",
+      "title": "Researching a substance",
+      "summary": "What to learn before taking anything, and how to dose with care.",
+      "blocks": [
+        { "paragraph": "In advance, research the duration, subjective effects and potential adverse effects that the substance or combination of substances is likely to produce. Read the substance page and the PsychonautWiki article, and cross-reference with other sources (TripSit, Erowid, Wikipedia, Bluelight). There is no rush." },
+        { "paragraph": "Everybody reacts differently to every substance, depending on factors such as personal tolerance, body weight, metabolism and personal sensitivity. Purity is likely to differ between vendors and batches." },
+        { "heading": "Dosage" },
+        { "paragraph": "Know your dose, start small and wait. A full stomach can delay the onset of a swallowed dose by hours. A dose that is easy for somebody with a tolerance might be too much for you." },
+        { "bullets": [
+          "Start at the lower end of the dose range, and adjust upward only with slight increases (for example, 1/4 to 1/2 of the previous dose).",
+          "Many substances do not have linear dose-response curves: doubling the dose can cause a greater than double increase in effects, and rapidly result in overwhelming, unpleasant and potentially dangerous experiences.",
+          "Starting with too low a dose can lead to careless redosing and a cumulative overdose. You can always take more, but you can never take less.",
+          "Do not eyeball doses. Use a milligram scale, and bear in mind that milligram scales under $1000 cannot accurately weigh doses below 50 mg and are highly inaccurate under 10 to 15 mg. For smaller amounts, use volumetric dosing."
+        ] },
+        { "heading": "Allergy test" },
+        { "paragraph": "Take a minuscule amount of the substance (for example, 1/10 to 1/4 of a regular dose) and wait several hours to verify that you do not show an unusual or idiosyncratic response." },
+        { "heading": "Combinations" },
+        { "paragraph": "Do not combine substances, including alcohol, without researching the combination. The most common cause of substance-related deaths is the combination of depressants (such as opiates, benzodiazepines or alcohol) with other depressants." },
+        { "link": { "label": "Swiss combination checker", "url": "https://combi-checker.ch" } },
+        { "link": { "label": "TripSit combination chart", "url": "https://combo.tripsit.me" } },
+        { "heading": "Reflection" },
+        { "paragraph": "Carefully monitor the frequency and intensity of any substance use to ensure it is not sliding into abuse and addiction. In particular, many stimulants, opioids and depressants are known to be highly addictive." },
+        { "heading": "Safety of others" },
+        { "paragraph": "Do not drive, operate heavy machinery, or otherwise be directly or indirectly responsible for the safety or care of another person while intoxicated." },
+        { "link": { "label": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer/SaferUseScreen.kt", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+      ]
+    },
+    {
+      "id": "drug-checking",
+      "title": "Drug checking and reagents",
+      "summary": "Why to test what you have, and what reagent tests can and cannot tell.",
+      "blocks": [
+        { "paragraph": "Test your substance with anonymous and free drug checking services. If those are not available in your country, use reagent testing kits. Do not trust a dealer to sell a reliable product: it is better to have a tested supply than to rely on a source spontaneously." },
+        { "paragraph": "What you have may differ from what it was advertised or sold as. If it does, the result could be a negative experience, serious injury or death." },
+        { "heading": "Reagent tests" },
+        { "paragraph": "Reagent testing kits (such as Marquis, Mecke, Mandelin or Ehrlich) use chemical solutions that change color when applied to a chemical compound. They can help determine what chemical might be present in a sample. In many cases they do not rule out that another, similar compound is present in addition to, or instead of, the one suspected." },
+        { "bullets": [
+          "Reagents can only show the presence of a substance, not its quantity or purity.",
+          "Dark color reactions tend to hide the reactions of other substances in the same sample.",
+          "A positive or negative reaction does not mean that a drug is safe. No drug use is 100 % safe.",
+          "Very few substances are active at doses small enough for paper blotters, and LSD is not the only one. Test blotters for LSD to avoid substances of the NBOMe class, and test for possible fentanyl contamination, which is potent enough to put very high quantities on a single blotter."
+        ] },
+        { "link": { "label": "PsychonautWiki: Reagent testing kits", "url": "https://psychonautwiki.org/wiki/Reagent_testing_kits" } },
+        { "link": { "label": "DanceSafe: Testing kit instructions", "url": "https://dancesafe.org/testing-kit-instructions/" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt and ReagentTestingScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/tree/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+      ]
+    },
+    {
+      "id": "volumetric-dosing",
+      "title": "Volumetric dosing",
+      "summary": "Measuring potent substances by dissolving them in a liquid.",
+      "blocks": [
+        { "paragraph": "Volumetric dosing is the process of dissolving a compound in a liquid to make it easier to measure. In the interest of harm reduction, it is important to use volumetric dosing with compounds that are too potent to measure with common weighing scales." },
+        { "paragraph": "Many psychoactive substances, including benzodiazepines and certain psychedelics, are active at less than a single milligram. Such small quantities cannot be accurately measured with common digital scales, so the substance must instead be dosed volumetrically: weigh out a larger amount of the compound and dissolve it in a calculated volume of a suitable liquid." },
+        { "paragraph": "Research which solvent to use for your substance: many substances do not dissolve in water." },
+        { "link": { "label": "PsychonautWiki: Volumetric liquid dosing", "url": "https://psychonautwiki.org/wiki/Volumetric_liquid_dosing" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, VolumetricDosingScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer/VolumetricDosingScreen.kt", "license": "GPL-3.0-or-later" }
+      ]
+    },
+    {
+      "id": "routes-of-administration",
+      "title": "Routes of administration",
+      "summary": "How the way a substance enters the body changes its effects and risks.",
+      "blocks": [
+        { "paragraph": "A route of administration is the method by which a psychoactive substance is delivered into the body. The route can greatly change a substance's potency, duration and subjective effects: some substances are more effective by particular routes, and some are completely inactive by others." },
+        { "heading": "Oral" },
+        { "paragraph": "Swallowed. The substance is absorbed through blood vessels lining the stomach and intestines. The onset is generally slower than by other routes, because the substance must first pass through the liver, and absorption and overall duration are generally longer. This route can also cause more nausea and gastrointestinal discomfort." },
+        { "heading": "Sublingual and buccal" },
+        { "paragraph": "Absorbed under the tongue (sublingual), or through the cheek and gum (buccal), generally faster than when swallowed. This is common for substances on blotter paper. Caustic compounds, such as the freebase form of amine-containing substances, should not be used this way because they can severely burn the inside of the mouth." },
+        { "heading": "Insufflated" },
+        { "paragraph": "Sniffed (snorted) into the nose. Absorption and onset are generally much faster than when swallowed, so the substance feels more intense and often acts for a shorter time." },
+        { "bullets": [
+          "Frequent insufflation can damage the mucous membranes and the cartilage and lining of the nostrils, cause bleeding, and burn the throat. To reduce damage, grind the substance completely before use and alternate nostrils.",
+          "Do not share snorting equipment (straws, banknotes, bullets). Sharing it has been linked to the transmission of hepatitis C, and other blood-borne diseases could be transmitted as well, through amounts of blood so small that you cannot notice them."
+        ] },
+        { "heading": "Rectal" },
+        { "paragraph": "Also called boofing or plugging. Absorption is very high and the onset usually very short, generally with a higher intensity and a shorter duration. Caustic substances should not be used this way, because they can burn the inside of the rectum." },
+        { "heading": "Smoked and vaporized" },
+        { "paragraph": "Absorbed through the lungs almost instantly. Like insufflation, the duration is shorter and the intensity higher than when swallowed." },
+        { "bullets": [
+          "A dose that is \"chased\" off foil is hard to predict: even skilled users cannot know how much was evaporated, burned and inhaled. A dose that seemed safe to repeat may cause an overdose.",
+          "A vaporizer is safer than aluminum foil.",
+          "Inhaling hot air can irritate and damage the lungs: vapor from a heat gun needs to be cooled through a water pipe or a cooling chamber before inhalation."
+        ] },
+        { "heading": "Inhaled" },
+        { "paragraph": "Gases and volatile liquids (such as nitrous oxide, ether or poppers) are inhaled without a heat source and absorbed very rapidly. It is substantially easier to overdose on alcohol by inhaling it than by drinking it. Some inhaled products, such as solvents in glue, acetone in nail polish, gasoline and lighter gas, have highly negative physical and neurotoxic effects." },
+        { "heading": "Injected" },
+        { "paragraph": "Injection is the most dangerous route of administration and is highly advised against, because of the elevated risk of overdose, addiction and other health complications. Sharing injection materials can be fatal, through blood-borne diseases and infections." },
+        { "bullets": [
+          "If you are determined to inject, never share injection materials, and use only sterile, unused needles.",
+          "Make sure no air bubbles are left in the syringe: air in the bloodstream can be lethal.",
+          "Read the safer injection guide before injecting."
+        ] },
+        { "link": { "label": "PsychonautWiki: Route of administration", "url": "https://psychonautwiki.org/wiki/Route_of_administration" } },
+        { "link": { "label": "PsychonautWiki: Safer injection guide", "url": "https://psychonautwiki.org/wiki/Safer_injection_guide" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, AdministrationRoute.kt and SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/data/substances/AdministrationRoute.kt", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+      ]
+    },
+    {
+      "id": "set-and-setting",
+      "title": "Set and setting",
+      "summary": "Your state of mind, your body and the place you are in.",
+      "blocks": [
+        { "paragraph": "Set: make sure your thoughts, desires, feelings, general mood, and any expectations about what you are about to experience are suited to it. Make sure your body is well: it is better not to take anything if you feel sick, injured or generally unhealthy." },
+        { "paragraph": "Setting: an unfamiliar, uncontrollable or otherwise disagreeable social or physical environment may result in an unpleasant or dangerous experience. Choose an environment that gives a sense of safety, familiarity, control and comfort." },
+        { "heading": "Hallucinogens" },
+        { "paragraph": "The rest of this guide is for hallucinogens such as psychedelics, dissociatives and deliriants. For an inexperienced person, the ideal place is a familiar, safe, indoor environment over which they have full control. To prepare it:" },
+        { "bullets": [
+          "Be free of responsibilities for the duration of the experience, and ideally the day after. Even simple tasks can become very difficult. This includes driving and operating heavy machinery.",
+          "Avoid people who are not taking part in the experience, unless they are extremely trustworthy, understanding and informed about the effects of hallucinogens.",
+          "Avoid unfamiliar, loud, cluttered or public places. Choose a place you control, where you can sit, lie down and walk around as you please, with privacy, relaxing music, comfortable seating, and food and water at hand.",
+          "Avoid disturbing stimuli, such as scary films. If the mood turns bad, change the immediate environment: stand up, turn the lights on, change the music or move to another room."
+        ] },
+        { "paragraph": "Less controlled settings, such as nature, parties or raves, entail considerably more physical and legal risk." },
+        { "heading": "State of mind" },
+        { "paragraph": "Hallucinogens amplify your current state of mind, mood and outlook: a positive mindset will likely become more positive, and a negative one even more negative. Avoid them during acutely stressful or negative periods of life. People with preexisting mental conditions, especially psychotic illnesses like schizophrenia, should avoid hallucinogens, and anyone with such a condition who wishes to take them should seek the advice of a qualified medical practitioner." },
+        { "paragraph": "A common piece of advice is to \"let go\" and not try to control or suppress the experience: resistance tends to amplify what you are trying to avoid. Thinking, fine motor control, conversation and situational awareness will be impaired. Remind yourself that these effects are normal and, most importantly, temporary." },
+        { "heading": "Bodily state" },
+        { "paragraph": "If you feel tired, sick or injured, these sensations can be amplified. Instead of taking a hallucinogen while stressed, tired, sick or injured, wait for a more suitable time." },
+        { "heading": "Trip sitters" },
+        { "paragraph": "A trip sitter is strongly recommended, particularly when you are inexperienced with the substance, taking a high dose or a dose you have never taken before. A good sitter is a responsible adult, ideally sober, who stays calm, reassures, prevents harm and helps with tasks such as staying hydrated, while leaving space for the experience." },
+        { "heading": "Anchors" },
+        { "paragraph": "An anchor is an activity or object that keeps you grounded when your sense of time, space, memory and self is heavily distorted. Examples:" },
+        { "bullets": [
+          "Familiar and uplifting music that you associate with being happy and relaxed.",
+          "A very personal image or object.",
+          "A meaningful word or motto, repeated as a mantra.",
+          "An easily readable reminder written on a large piece of paper within sight, such as the substance, the dose and \"You are tripping on LSD.\""
+        ] },
+        { "link": { "label": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt and SaferHallucinogensScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/tree/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer", "license": "GPL-3.0-or-later" },
+        { "name": "PsychonautWiki: Responsible drug use", "url": "https://psychonautwiki.org/wiki/Responsible_drug_use", "license": "CC-BY-SA-4.0" }
+      ]
+    },
+    {
+      "id": "emergency",
+      "title": "Emergency signs and when to seek help",
+      "summary": "Signs of an overdose, what to do, and the recovery position.",
+      "blocks": [
+        { "paragraph": "Signs of an overdose vary depending on the substance. If in doubt whether you or someone you know is experiencing an overdose, do not hesitate to call emergency services: it can mean the difference between life and death." },
+        { "paragraph": "Have the contact details of help services at hand in case of urgent need." },
+        { "heading": "Call emergency services if someone has" },
+        { "bullets": [
+          "Very slow and shallow breathing, or no breathing at all. A snore-like gurgling noise may also be heard.",
+          "Lost consciousness, or does not respond, even to painful stimulus.",
+          "Bluish or gray skin, especially around the mouth and at the hands and feet.",
+          "A significantly slow or absent pulse, or an abnormal heartbeat.",
+          "Seizures, or a body that convulses and becomes rigid.",
+          "A high body temperature.",
+          "Confusion, delirium or psychosis."
+        ] },
+        { "heading": "What to do" },
+        { "steps": [
+          "Call emergency services.",
+          "Tell the dispatcher or the emergency staff what substances were taken, and approximately when.",
+          "If the person is unconscious but breathing, place them in the recovery position.",
+          "Stay with them and keep checking that they are breathing."
+        ] },
+        { "paragraph": "Opioid overdoses are treated with naloxone. Also place the person in the recovery position and call emergency services immediately." },
+        { "paragraph": "If someone who has been drinking alcohol is awake but agitated or anxious, reassure them and give them water. Call emergency services immediately if their condition gets worse or lasts an unusually long time." },
+        { "heading": "Recovery position" },
+        { "paragraph": "The recovery position helps an unconscious but breathing person avoid choking on vomit. Combinations of depressants, such as alcohol and GHB, can cause dangerous slowing of breathing and unexpected loss of consciousness." },
+        { "steps": [
+          "Kneel on the floor at the person's side, with them lying on their back.",
+          "Place the arm nearest to you at a right angle to their body, with the hand upwards, towards their head.",
+          "Tuck their other hand under the side of their head, so that the back of the hand touches their cheek.",
+          "Bend the knee farthest from you to a right angle.",
+          "Gently roll the person onto their side by pulling on the bent knee.",
+          "The top arm should now support the head, and the bottom arm stops them from rolling too far.",
+          "Open the airway by gently tilting the head back and lifting the chin.",
+          "Check that nothing is blocking the airway, and stay with the person, making sure that they keep breathing."
+        ] },
+        { "link": { "label": "PsychonautWiki: Recovery position", "url": "https://psychonautwiki.org/wiki/Recovery_position" } },
+        { "link": { "label": "PsychonautWiki: Substance overdose", "url": "https://psychonautwiki.org/wiki/Substance_overdose" } }
+      ],
+      "sources": [
+        { "name": "PsychonautWiki: Substance overdose", "url": "https://psychonautwiki.org/wiki/Substance_overdose", "license": "CC-BY-SA-4.0" },
+        { "name": "PsychonautWiki: Recovery position", "url": "https://psychonautwiki.org/wiki/Recovery_position", "license": "CC-BY-SA-4.0" },
+        { "name": "PsychonautWiki Journal v11.11, SaferUseScreen.kt", "url": "https://github.com/isaakhanimann/psychonautwiki-journal-android/blob/73f013752cea2f05558c1ed091cdccd3dfcde62b/app/src/main/java/com/isaakhanimann/journal/ui/tabs/safer/SaferUseScreen.kt", "license": "GPL-3.0-or-later" }
+      ]
+    }
+  ]
+}
