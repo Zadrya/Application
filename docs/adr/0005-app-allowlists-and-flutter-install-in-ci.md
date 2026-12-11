@@ -48,7 +48,9 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | dart_style | 3.1.14 | BSD-3-Clause | 2014, the Dart project authors |
 | drift | 2.35.4 | MIT | 2021 Simon Binder |
 | drift_dev | 2.35.3 | MIT | 2021 Simon Binder |
+| equatable | 3.0.0 | MIT | (c) 2026 Felix Angelov |
 | fake_async | 1.3.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
+| fl_chart | 1.3.2 | MIT | (c) 2022 Flutter 4 Fun |
 | _fe_analyzer_shared | 111.0.0 | BSD-3-Clause | 2019, the Dart project authors |
 | flutter_riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
 | flutter_secure_storage | 11.2.0 | BSD-3-Clause | 2017 German Saprykin |

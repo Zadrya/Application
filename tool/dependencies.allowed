@@ -42,7 +42,7 @@ flutter_secure_storage      # Key storage: Keychain and Keystore
 cryptography                # Cryptography: Argon2id, AES-GCM, Ed25519, SHA-256
 http                        # Dataset download (the only network connection), Dart team, BSD-3-Clause, no telemetry
 path_provider               # Application Support directory for the downloaded dataset, Flutter team, BSD-3-Clause, no networking
-fl_chart                    # Stats charts
+fl_chart                    # Stats charts (UC-08), MIT, pure Dart painting on the canvas, no networking or telemetry; pulls in equatable
 flutter_local_notifications # Notifications
 timezone                    # Notifications and calendar: time zones
 home_widget                 # Widgets: App Group and SharedPreferences
