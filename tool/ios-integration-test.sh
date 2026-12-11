@@ -6,7 +6,8 @@
 # - Attempt 1 shuts the simulator down and boots it; a retry also erases it.
 # - flutter runs with the expanded reporter and --verbose; the verbose log goes
 #   to a file, and the console shows the reporter and the main tool steps.
-# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 12). Runs on
+# - Each attempt has a watchdog (ATTEMPT_MINUTES, default 12) that measures
+#   wall-clock time from the start of flutter, the build included. Runs on
 #   2026-11-21 and 2026-11-28 hung at "Waiting for VM Service port to be
 #   available..." after the app had launched: flutter reads the app's VM
 #   service address from the simulator's log stream, which failed ("The log
@@ -148,7 +149,7 @@ stop_follower() {
 # attempt <n> [erase]: 0 passed, 1 failed, 124 hung outside the app (the app
 # announced its VM service), 125 hung with no proof that the app started
 attempt() {
-  local log="$log_dir/attempt-$1.log" pid follower elapsed=0 status
+  local log="$log_dir/attempt-$1.log" pid follower start status
   echo "::group::attempt $1: reset the simulator ${2:-}"
   reset_simulator "${2:-}"
   echo "::endgroup::"
@@ -164,8 +165,11 @@ attempt() {
     | sed "$sed_unbuffered" -E 's/^\[[^]]*\] //' \
     | grep --line-buffered -E '^[0-9]+:[0-9]+ \+|Xcode build done|Installing|Launching|VM Service|xcrun shim|Error|error:') &
   follower=$!
+  # Wall-clock time: counting poll intervals ran about 11 % slow on a busy
+  # runner (run 48754152862 stopped "after 720 seconds" 800 seconds in).
+  start=$SECONDS
   while kill -0 "$pid" 2>/dev/null; do
-    if ((elapsed >= attempt_seconds)); then
+    if ((SECONDS - start >= attempt_seconds)); then
       echo "error: attempt $1 did not finish in $attempt_seconds seconds, stopping it" >&2
       kill -TERM -- "-$pid" 2>/dev/null
       sleep "$kill_grace_seconds"
@@ -181,7 +185,6 @@ attempt() {
       return 125
     fi
     sleep "$poll_seconds"
-    elapsed=$((elapsed + poll_seconds))
   done
   wait "$pid"
   status=$?
