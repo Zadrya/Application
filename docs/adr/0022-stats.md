@@ -13,7 +13,7 @@ The rules live in `lib/features/stats/domain/` (pure Dart, docs/adr/0014-domain-
 
 ### The local date is injected
 
-`substanceStats` takes a `LocalDateOf`, a function from an ingestion to its civil date (midnight UTC of the date). The application layer passes the calendar's rule: the date of the ingestion's start in the zone it was logged in (ADR 0021). So stats and calendar always put an ingestion on the same date, the stats domain needs no time zone database (no `timezone` import), and the tests give each ingestion's date by hand, worked out in the case: a DST week in Europe/Madrid, and the night of 31 December. A date that is not midnight UTC is a programming error and throws an `ArgumentError`. An ingestion over a time range is placed by its start.
+`substanceStats` takes a `LocalDateOf`, a function from an ingestion to its civil date (midnight UTC of the date). The application layer passes the calendar's rule: the date of the ingestion's start in the zone it was logged in (ADR 0021). So stats and calendar always put an ingestion on the same date, the stats domain needs no time zone database (no `timezone` import), and the tests give each ingestion's date by hand, worked out in the case: a DST week in Europe/Madrid, and the night of 31 December. A date that is not midnight UTC is a programming error and throws an `ArgumentError`. The function gives the date of the ingestion's start, also for a time range: a frequency counts doses taken, and a dose is taken when it starts.
 
 ### Periods
 
@@ -36,7 +36,7 @@ The last bar of the first three periods, and the current month of the current ye
   - a dose in a custom unit is a total of its own, keyed by unit and custom unit, even when the unit is a mass: resolving custom units is the application layer's job (ADR 0016);
   - an unknown dose is counted (`unknownCount`) next to the total of its unit, never summed as zero; a total with no known dose has no amount;
   - a total that includes an estimate is flagged. Deviations are not combined: that would assume the estimates are independent.
-- **Order.** Totals: the mass total first, then by unit and custom unit. Substances: by frequency, highest first, then by name; only substances with an ingestion in the period are listed.
+- **Order.** Totals: the mass total first, then by unit, and within one unit the total with no custom unit first, then by custom unit. Substances: by frequency, highest first, then by name; only substances with an ingestion in the period are listed.
 
 ### History
 
