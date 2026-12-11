@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/app.dart';
+import 'package:zadrya/core/theme/app_theme.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/journal/domain/timeline/timeline_series.dart';
+import 'package:zadrya/features/journal/presentation/timeline/experience_timeline.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+/// Minute zero of every scenario: 21:00 in Madrid.
+final origin = DateTime.utc(2026, 12, 1, 20);
+
+/// [minutes] after [origin].
+DateTime at(num minutes) =>
+    origin.add(Duration(milliseconds: (minutes * 60000).round()));
+
+const Map<String, Object> _dose = {
+  'units': 'mg',
+  'thresholdMin': 10,
+  'lightMin': 20,
+  'commonMin': 50,
+  'strongMin': 150,
+  'heavyMin': 500,
+};
+
+/// The routes of test/fixtures/journal/timeline.json: 'Alpha' has every
+/// phase, 'Beta' shorter phases, 'Gamma' only a total (approximate), and
+/// anything else no entry.
+final Map<String, Roa> roas = {
+  'Alpha': Roa.fromJson(const {
+    'route': 'oral',
+    'dose': _dose,
+    'duration': {
+      'onset': {'min': 20, 'max': 40},
+      'comeup': {'min': 20, 'max': 40},
+      'peak': {'min': 60, 'max': 120},
+      'offset': {'min': 60, 'max': 120},
+      'total': {'min': 180, 'max': 300},
+    },
+  }),
+  'Beta': Roa.fromJson(const {
+    'route': 'oral',
+    'dose': _dose,
+    'duration': {
+      'onset': {'min': 10, 'max': 20},
+      'comeup': {'min': 10, 'max': 20},
+      'peak': {'min': 30, 'max': 60},
+      'offset': {'min': 30, 'max': 90},
+    },
+  }),
+  'Gamma': Roa.fromJson(const {
+    'route': 'oral',
+    'dose': _dose,
+    'duration': {
+      'onset': {'min': 30, 'max': 60},
+      'peak': {'min': 600, 'max': 900},
+      'total': {'min': 240, 'max': 360},
+    },
+  }),
+};
+
+var _ids = 0;
+
+/// An ingestion of [substance] at [start] minutes.
+Ingestion ingestion(
+  String substance,
+  num start, {
+  num? end,
+  double? dose = 100,
+  bool planned = false,
+}) => Ingestion(
+  id: '019ad2a0-0000-7000-8000-${(++_ids).toString().padLeft(12, '0')}',
+  experienceId: '019ad2a0-0000-7000-8000-0000000000e1',
+  substanceRef: substance,
+  route: const DatasetRoute(AdministrationRoute.oral),
+  dose: dose,
+  units: 'mg',
+  startAt: at(start),
+  endAt: end == null ? null : at(end),
+  zoneId: 'Europe/Madrid',
+  isPlanned: planned,
+);
+
+/// A timed note at [minutes].
+TimedNote note(num minutes, String text, {bool shown = true}) => TimedNote(
+  id: '019ad2a0-0000-7000-8000-${(++_ids).toString().padLeft(12, '0')}',
+  experienceId: '019ad2a0-0000-7000-8000-0000000000e1',
+  at: at(minutes),
+  text: text,
+  colorArgb: 0xFF4C7DFF,
+  showInTimeline: shown,
+);
+
+/// The series of [ingestions] over [roas].
+List<TimelineSeries> seriesOf(List<Ingestion> ingestions) =>
+    buildTimelineSeries(ingestions, (substance, route) => roas[substance]);
+
+/// One golden or widget scenario.
+typedef Scenario = ({
+  List<TimelineSeries> series,
+  DateTime now,
+  List<TimedNote> notes,
+});
+
+/// The scenarios of the goldens.
+Map<String, Scenario> scenarios() => {
+  'single': (
+    series: seriesOf([ingestion('Alpha', 0)]),
+    now: at(100),
+    notes: const [],
+  ),
+  'redose': (
+    series: seriesOf([
+      ingestion('Alpha', 0),
+      ingestion('Beta', 60, dose: 50),
+      ingestion('Alpha', 150, planned: true),
+    ]),
+    now: at(120),
+    notes: [note(90, 'Warm and talkative')],
+  ),
+  'infusion': (
+    series: seriesOf([ingestion('Alpha', 0, end: 60)]),
+    now: at(200),
+    notes: const [],
+  ),
+  'missing': (
+    series: seriesOf([
+      ingestion('Gamma', 0),
+      ingestion('Delta', 30, dose: null),
+    ]),
+    now: at(60),
+    notes: const [],
+  ),
+};
+
+/// The box around the timeline, on the theme's surface.
+const timelineBox = Key('timeline-box');
+
+/// Pumps [scenario] alone in the app's theme and language, scrollable.
+Future<void> pumpTimeline(
+  WidgetTester tester,
+  Scenario scenario, {
+  Locale locale = const Locale('en'),
+  Brightness brightness = Brightness.dark,
+  double textScale = 1,
+  Key? key,
+  String zone = 'Europe/Madrid',
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
+      locale: locale,
+      localizationsDelegates: ZadryaApp.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Builder(
+            // The theme's surface behind the timeline, so that its golden
+            // shows the colors it is drawn on.
+            builder: (context) => ColoredBox(
+              key: timelineBox,
+              color: Theme.of(context).colorScheme.surface,
+              child: ExperienceTimeline(
+                key: key,
+                series: scenario.series,
+                now: scenario.now,
+                zone: tz.getLocation(zone),
+                notes: scenario.notes,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}

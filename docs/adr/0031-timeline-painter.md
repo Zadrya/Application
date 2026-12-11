@@ -35,10 +35,11 @@ The top of the plot is the highest upper shading edge of every curve, planned on
 - Clock time uses the zone given (the experience's zone, chosen by the caller), with ticks on whole steps of the wall clock from local midnight. A wall time that does not exist in a daylight saving gap gets no tick, and one that happens twice gets one tick each time, labelled with its UTC offset so the two are told apart; the ticks are where the clock was.
 - Steps of a day or more fall on the first instant of every so many local days, counted from the first day that starts in the window: midnight, or the end of the gap when midnight is skipped (America/Santiago starts summer time at 00:00), so a skipped midnight neither loses a day's tick nor shifts the ones after it.
 - The labels must fit the smallest real gap between consecutive ticks on the scene's plot, not the nominal step: around a fall-back change two ticks can be an hour apart on a two-hour step.
+- Clock times (labels, readout and summary) carry the date when the window lasts 12 hours or more; a shorter window can cross midnight, but none of its times can be read on the wrong day. Another zone rebuilds the layout and the scene.
 
 ### Reading
 
-- The drag readout shows, for each series, the percentage of peak with its shading range as percentages of the same peak, and the equivalent dose (or "unknown" when a dose is unknown or does not convert, ADR 0017).
+- The drag readout shows, for each series, the percentage of peak with its shading range as percentages of the same peak, and the equivalent dose (or "unknown" when a dose is unknown or does not convert, ADR 0017). Percentages above zero but below half a percent read "<1 %", and doses below one unit keep two significant digits, so a curve that has not ended never reads zero. The readout sits below the plot, so that its height can change during a drag without moving the plot under the finger, and its figures are tabular.
 - Before the first planned ingestion the readout shows only the real curve; from it on it also shows the curve with the plan, as a separate line.
 - Each ingestion is checked on its own: after the end of its drawn (longest) shape and not after its own `effectsEndAt`, the reading is flagged with that end (`undrawnUntil`, the latest when several ingestions are in that span), and the readout says effects can last until then, instead of an equivalent dose of zero. Checking the whole curve's drawn end is not enough: a second dose keeps the curve drawn far past the first one's shape, and the gap between them would read 0 % unflagged. A drawn zero must never read as "the effects are over" while a conservative end has not passed. The curve with the plan is checked the same way.
 - A series without a curve shows the reason instead of a reading, with a note that no curve does not mean short or finished effects (missing data is never "safe", ADR 0019, 0020).
@@ -47,18 +48,20 @@ The top of the plot is the highest upper shading edge of every curve, planned on
 
 - Colors come only from the color scheme: series cycle through `primary`, `secondary` and `onSurface`, and every series also carries its number, drawn in a badge at its peak (or on its first marker) and in the legend, so color is never the only cue. The spec's palette of 12 to 16 substance colors and the `substance_color` table are not wired yet; when they are, they need their own contrast checks before the timeline uses them. For the same reason, timed notes are drawn in `onSurfaceVariant`, not in their stored color.
 - Real curves are solid; the planned curve is dashed; an approximate curve (ADR 0017, Total only) is dotted and the legend says so. Shading is the series color at low opacity. Each ingestion has a marker on the baseline (filled when real, hollow when planned), a time range a bar from start to end, and a series without a curve a hollow diamond with a vertical dotted line.
-- The now line is labelled with text ("Now"), not only a line.
+- The now line has a token of its own, `NightPalette.nowDark` and `nowLight` (a teal that no series uses, with text contrast on every surface, since its "Now" label is drawn in it), and is labelled with text, not only a line.
+- Each ingestion's undrawn effects (see Reading) are drawn as a dotted segment just above the baseline, in the series color, from the end of its drawn shape to a bracket at its effects end. The legend explains the mark and the summary names the end, so the plot never looks finished while effects can still last.
 
 ### Performance
 
 - The curves and series are built once when the ingestions change, never per frame (ADR 0017). The widget builds a scene of pixel paths once per size, theme, text scale, locale, mode or input change; the painter only draws cached paths, and its `shouldRepaint` compares the scene by identity.
-- The drag cursor is a second painter driven by a `ValueNotifier`, in its own `RepaintBoundary`: a drag repaints a line and a few dots, never the curves. A widget test (`timeline_performance_test.dart`) drags across a timeline of eight series and checks that the static painter does not paint again.
+- The drag cursor is a second painter driven by a `ValueNotifier`, in its own `RepaintBoundary`: a drag repaints a line and a few dots, never the curves. A widget test (`timeline_performance_test.dart`) drags across a timeline of eight series and checks, by counts rather than wall-clock time, that the curve painter never paints again, no scene is rebuilt and the cursor paints at each move.
 - Profiling on a device: put the widget on a screen, run `fvm flutter run --profile` on a 120 Hz device and drag across it with the performance overlay or DevTools' Performance view; the frame budget is 8.3 ms build plus raster. There is no 120 Hz device in this environment, so this is left to the Phase 4 checkpoint.
 
 ### Accessibility
 
 - A curve's peak time is its first plateau: every point within 1e-12 of the peak, relative to it, so that a sum one binary rounding away from the peak is not cut off (a third of the dose taken on the way down keeps the sum flat until the second dose peaks).
 - The plot is one semantics node: its label summarizes the timeline (span, each series with its peak time, when its effects can last until, planned ingestions, the reason for a missing curve, now, and the timed notes), and its value is the current reading. Screen reader users move the reading with the increase and decrease actions, in 15-minute steps, instead of dragging; at the end of a drag the reading is announced.
+- The value and the increased and decreased values are built only while semantics are enabled, so a plain drag never formats three readouts per move.
 
 ## Consequences
 
