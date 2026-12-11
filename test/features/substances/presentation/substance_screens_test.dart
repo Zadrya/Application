@@ -454,6 +454,33 @@ void main() {
       expect(find.text('Highest: No data'), findsOneWidget);
     });
 
+    testWidgets('a name from the address that the catalog lacks is picked as '
+        'a name outside the catalog', (tester) async {
+      await pumpTall(tester);
+      await goTo(tester, '/substances/checker?substance=Unknownium');
+
+      expect(find.text('Unknownium (outside the catalog)'), findsOneWidget);
+
+      await add(tester, 'Caffeine', pick: 'Caffeine');
+      expect(find.text('Highest: No data'), findsOneWidget);
+      expect(
+        find.textContaining('No interaction data for Unknownium'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a catalog name from the address is picked as that substance', (
+      tester,
+    ) async {
+      await pumpTall(tester);
+      await goTo(tester, '/substances/checker?substance=Tramadol');
+
+      expect(find.text('Tramadol'), findsOneWidget);
+      expect(find.textContaining('outside the catalog'), findsNothing);
+      await add(tester, 'MDMA', pick: 'MDMA');
+      expect(find.text('Highest: Dangerous'), findsOneWidget);
+    });
+
     testWidgets('a typed alias of a picked substance is merged and explained', (
       tester,
     ) async {
