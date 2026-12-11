@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/guides/presentation/guide_screen.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
+import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
@@ -70,7 +71,10 @@ class ChoiceRoute extends GoRouteData with $ChoiceRoute {
       routes: [
         TypedGoRoute<JournalRoute>(
           path: '/journal',
-          routes: [TypedGoRoute<LogIngestionRoute>(path: 'log')],
+          routes: [
+            TypedGoRoute<LogIngestionRoute>(path: 'log'),
+            TypedGoRoute<CalendarRoute>(path: 'calendar'),
+          ],
         ),
       ],
     ),
@@ -182,6 +186,17 @@ class LogIngestionRoute extends GoRouteData with $LogIngestionRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const LogIngestionScreen();
+  }
+}
+
+/// The calendar (UC-07), above the Journal tab.
+class CalendarRoute extends GoRouteData with $CalendarRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const CalendarScreen();
   }
 }
 

@@ -108,15 +108,16 @@ Future<CalendarMonth> calendarMonthGrid(
 }
 
 /// Today's date in the device's zone, as midnight UTC of that date (the
-/// form of `CalendarDay.date`). A zone the time zone database does not know
-/// falls back to the system's local time.
+/// form of `CalendarDay.date`). Until the zone is read, or when the time
+/// zone database does not know it, the system's local time gives the date,
+/// so the calendar never waits on the platform channel.
 @riverpod
-Future<DateTime> calendarToday(Ref ref) async {
+DateTime calendarToday(Ref ref) {
   final now = ref.watch(clockProvider).now();
-  final zone = await ref.watch(currentDeviceZoneProvider.future);
-  final location = tz.timeZoneDatabase.isInitialized
-      ? tz.timeZoneDatabase.locations[zone.id]
-      : null;
+  final zone = ref.watch(currentDeviceZoneProvider).value;
+  final location = zone == null || !tz.timeZoneDatabase.isInitialized
+      ? null
+      : tz.timeZoneDatabase.locations[zone.id];
   final local = location == null
       ? now.toLocal()
       : tz.TZDateTime.from(now, location);

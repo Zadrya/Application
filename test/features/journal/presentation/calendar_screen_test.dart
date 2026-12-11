@@ -1,0 +1,382 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
+import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
+import 'package:zadrya/features/journal/presentation/calendar_sheets.dart';
+
+import 'calendar_test_support.dart';
+
+/// The semantics label of the cell of [day] (1 to 31) of the shown month.
+String cellLabel(WidgetTester tester, int day) {
+  final cell = find.byWidgetPredicate(
+    (w) => w is CalendarDayCell && w.day.isInMonth && w.day.date.day == day,
+  );
+  return tester.getSemantics(cell).label;
+}
+
+void main() {
+  setUpAll(initializeTimeZoneDatabase);
+
+  group('month', () {
+    testWidgets('opens on the current month, with a label per day that '
+        'names its substances and count (UC-07)', (tester) async {
+      final handle = tester.ensureSemantics();
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await pumpCalendar(tester, db);
+
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(
+        cellLabel(tester, 5),
+        'Saturday, December 5, 2026: Caffeine, MDMA. '
+        '2 ingestions started this day',
+      );
+      expect(
+        cellLabel(tester, 6),
+        'Sunday, December 6, 2026: MDMA. no ingestion started this day. '
+        'continues an experience from an earlier day',
+      );
+      expect(
+        cellLabel(tester, 11),
+        'Friday, December 11, 2026, today: Caffeine, Ketamine, Ayahuasca, '
+        'Tramadol, Kava. 5 ingestions started this day',
+      );
+      expect(cellLabel(tester, 1), 'Tuesday, December 1, 2026: nothing logged');
+      handle.dispose();
+    });
+
+    testWidgets('a day with many substances shows three dots and "+N"', (
+      tester,
+    ) async {
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await pumpCalendar(tester, db);
+      expect(find.text('+2'), findsOneWidget);
+    });
+
+    testWidgets('a dose across the DST change stays on its local date', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final db = calendarDatabase();
+      final e = await addExperience(db, 1);
+      // 00:30 on October 25 in Madrid, half an hour before clocks go back.
+      await addIngestion(db, e, 'Kava', '2026-10-24T22:30:00Z');
+      await pumpCalendar(tester, db);
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      expect(find.text('October 2026'), findsOneWidget);
+      expect(cellLabel(tester, 24), contains('nothing logged'));
+      expect(cellLabel(tester, 25), contains('Kava'));
+      handle.dispose();
+    });
+
+    testWidgets('swipes between months and comes back with Today', (
+      tester,
+    ) async {
+      final db = calendarDatabase();
+      await pumpCalendar(tester, db);
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('January 2027'), findsOneWidget);
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      expect(find.text('February 2027'), findsOneWidget);
+      await tester.tap(find.byTooltip('Go to today'));
+      await tester.pumpAndSettle();
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(find.text('Nothing logged this month.'), findsOneWidget);
+    });
+
+    for (final (locale, first, weekday) in [
+      (const Locale('en', 'US'), DateTime.utc(2026, 11, 29), DateTime.sunday),
+      (const Locale('es'), DateTime.utc(2026, 11, 30), DateTime.monday),
+    ]) {
+      testWidgets('the week starts by locale (${locale.toLanguageTag()})', (
+        tester,
+      ) async {
+        final db = calendarDatabase();
+        await pumpCalendar(tester, db, locale: locale);
+        final cell = tester.widget<CalendarDayCell>(
+          find.byType(CalendarDayCell).first,
+        );
+        expect(cell.day.date, first);
+        expect(cell.day.date.weekday, weekday);
+      });
+    }
+  });
+
+  group('intensity', () {
+    testWidgets('writes how many ingestions started each day', (tester) async {
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await pumpCalendar(tester, db);
+      await tester.tap(
+        find.byTooltip('Show how many ingestions started each day'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Show the substances of each day'), findsOneWidget);
+      String? countIn(int day) {
+        final cell = find.byWidgetPredicate(
+          (w) =>
+              w is CalendarDayCell && w.day.isInMonth && w.day.date.day == day,
+        );
+        final texts = tester
+            .widgetList<Text>(
+              find.descendant(of: cell, matching: find.byType(Text)),
+            )
+            .map((t) => t.data)
+            .toList();
+        return texts.length > 1 ? texts[1] : null;
+      }
+
+      expect(countIn(2), '1');
+      expect(countIn(5), '2');
+      expect(countIn(6), isNull);
+      expect(countIn(8), '3');
+      expect(countIn(11), '5');
+      expect(find.text('+2'), findsNothing);
+    });
+  });
+
+  group('day sheet', () {
+    testWidgets('shows a continuation with its start in the zone it was '
+        'logged in', (tester) async {
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await pumpCalendar(tester, db);
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 6,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sunday, December 6, 2026'), findsOneWidget);
+      expect(find.text('Night out'), findsOneWidget);
+      expect(find.text('Started on an earlier day'), findsOneWidget);
+      expect(find.text('Sat, Dec 5, 10:30 PM (Europe/Madrid)'), findsOneWidget);
+      expect(find.text('Taken by Alex'), findsOneWidget);
+      expect(find.text('100 mg'), findsOneWidget);
+    });
+
+    testWidgets('names unknown doses and estimates', (tester) async {
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await pumpCalendar(tester, db);
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 8,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Untitled experience'), findsOneWidget);
+      expect(find.text('about 30 mg'), findsOneWidget);
+      expect(find.text('9:00 AM (Europe/Madrid)'), findsOneWidget);
+    });
+
+    testWidgets('a day in an unknown zone says it may be off', (tester) async {
+      final db = calendarDatabase();
+      final e = await addExperience(db, 1);
+      await addIngestion(
+        db,
+        e,
+        'Kava',
+        '2026-12-03T12:00:00Z',
+        zone: 'Mars/Olympus',
+        dose: null,
+      );
+      await pumpCalendar(tester, db);
+      expect(
+        find.textContaining('time zone this device does not know'),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 3,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Unknown dose (mg)'), findsOneWidget);
+      expect(find.text('12:00 PM UTC (time zone unknown)'), findsOneWidget);
+    });
+  });
+
+  group('filters', () {
+    testWidgets('a consumer filter keeps only their ingestions, and says '
+        'a filter is on', (tester) async {
+      final handle = tester.ensureSemantics();
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await pumpCalendar(tester, db);
+      await tester.tap(find.byTooltip('Filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Alex'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Filter (on)'), findsOneWidget);
+      expect(
+        find.text('A filter is on: only some ingestions are shown.'),
+        findsOneWidget,
+      );
+      expect(
+        cellLabel(tester, 5),
+        'Saturday, December 5, 2026: Caffeine. 1 ingestion started this day',
+      );
+      expect(cellLabel(tester, 6), contains('nothing logged'));
+
+      await tester.tap(find.text('Show everything'));
+      await tester.pumpAndSettle();
+      expect(cellLabel(tester, 5), contains('Caffeine, MDMA'));
+      handle.dispose();
+    });
+
+    testWidgets('a substance filter that hides a month says so', (
+      tester,
+    ) async {
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await pumpCalendar(tester, db);
+      await tester.tap(find.byTooltip('Filter'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilterChip, 'Me'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilterChip, 'MDMA'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Nothing this month matches the filter.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('failures', () {
+    testWidgets('a journal that cannot be read is never shown as an empty '
+        'month', (tester) async {
+      final db = calendarDatabase();
+      await pumpCalendar(
+        tester,
+        db,
+        overrides: [
+          allIngestionsProvider.overrideWith(
+            (ref) => Stream.error(StateError('unreadable')),
+          ),
+        ],
+      );
+      expect(
+        find.text(
+          'Your journal could not be read, so this month is not shown. '
+          'It may not be empty.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(CalendarGrid), findsNothing);
+      expect(find.text('Nothing logged this month.'), findsNothing);
+      expect(find.text('Try again'), findsOneWidget);
+    });
+
+    testWidgets('rows that cannot be read are reported above the month', (
+      tester,
+    ) async {
+      final db = calendarDatabase();
+      final e = await addExperience(db, 1);
+      await addIngestion(db, e, 'Kava', '2026-12-03T12:00:00Z', route: ' ');
+      await pumpCalendar(tester, db);
+      expect(
+        find.text('1 entry could not be read and is not shown.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Nothing readable is logged this month. Some entries could not be '
+          'read (see above).',
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('accessibility', () {
+    for (final brightness in Brightness.values) {
+      testWidgets('meets the touch target, label and contrast guidelines '
+          '(${brightness.name})', (tester) async {
+        final handle = tester.ensureSemantics();
+        tester.view
+          ..physicalSize = const Size(400, 1400)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final db = calendarDatabase();
+        await seedDecember(db);
+        await pumpCalendar(tester, db, brightness: brightness);
+        for (final intensity in [false, true]) {
+          if (intensity) {
+            await tester.tap(
+              find.byTooltip('Show how many ingestions started each day'),
+            );
+            await tester.pumpAndSettle();
+          }
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+        }
+        await tester.tap(
+          find.byWidgetPredicate(
+            (w) =>
+                w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 5,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
+      });
+    }
+
+    for (final locale in [const Locale('en', 'US'), const Locale('es')]) {
+      testWidgets('lays out with text at 200 % on a small phone '
+          '(${locale.languageCode})', (tester) async {
+        tester.view
+          ..physicalSize = const Size(320, 568)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final db = calendarDatabase();
+        await seedDecember(db);
+        await pumpCalendar(tester, db, locale: locale, textScale: 2);
+        expect(tester.takeException(), isNull);
+        final today = find.byWidgetPredicate(
+          (w) =>
+              w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 11,
+        );
+        await tester.ensureVisible(today);
+        await tester.pumpAndSettle();
+        await tester.tap(today);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        Navigator.of(tester.element(find.byType(CalendarDaySheet))).pop();
+        await tester.pumpAndSettle();
+        final list = find.descendant(
+          of: find.byType(CalendarScreen),
+          matching: find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          ),
+        );
+        for (var i = 0; i < 10; i++) {
+          await tester.drag(list.first, const Offset(0, -300));
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+}

@@ -898,6 +898,322 @@
       }
     }
   },
+  "calendarTitle": "Calendar",
+  "@calendarTitle": {
+    "description": "Title of the calendar screen."
+  },
+  "calendarOpen": "Open the calendar",
+  "@calendarOpen": {
+    "description": "Tooltip of the Journal button that opens the calendar."
+  },
+  "calendarGoToToday": "Go to today",
+  "@calendarGoToToday": {
+    "description": "Tooltip of the button that shows the current month."
+  },
+  "calendarShowIntensity": "Show how many ingestions started each day",
+  "@calendarShowIntensity": {
+    "description": "Tooltip of the button that switches the calendar to intensity mode."
+  },
+  "calendarShowSubstances": "Show the substances of each day",
+  "@calendarShowSubstances": {
+    "description": "Tooltip of the button that switches the calendar back to a dot per substance."
+  },
+  "calendarFilter": "Filter",
+  "@calendarFilter": {
+    "description": "Tooltip of the button that opens the calendar filters."
+  },
+  "calendarFilterOn": "Filter (on)",
+  "@calendarFilterOn": {
+    "description": "Tooltip of the filter button while a filter is on."
+  },
+  "calendarPreviousMonth": "Previous month",
+  "@calendarPreviousMonth": {
+    "description": "Tooltip of the button that shows the previous month."
+  },
+  "calendarNextMonth": "Next month",
+  "@calendarNextMonth": {
+    "description": "Tooltip of the button that shows the next month."
+  },
+  "calendarLoading": "Loading the calendar",
+  "@calendarLoading": {
+    "description": "Screen reader label of the progress indicator while the calendar is read."
+  },
+  "calendarReadError": "Your journal could not be read, so this month is not shown. It may not be empty.",
+  "@calendarReadError": {
+    "description": "Shown instead of the month when the journal cannot be read."
+  },
+  "calendarRetry": "Try again",
+  "@calendarRetry": {
+    "description": "Button that reads the journal again after a failure."
+  },
+  "calendarSkippedRows": "{count, plural, =1{1 entry could not be read and is not shown.} other{{count} entries could not be read and are not shown.}}",
+  "@calendarSkippedRows": {
+    "description": "Notice above the month when some stored ingestions could not be read.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calendarZonesReadAsUtc": "{count, plural, =1{1 entry has an unreadable time zone and is placed by its UTC date.} other{{count} entries have an unreadable time zone and are placed by their UTC date.}}",
+  "@calendarZonesReadAsUtc": {
+    "description": "Notice above the month when some ingestions have a stored time zone that is not a time zone name.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calendarUnknownZones": "Some days use a time zone this device does not know. They are placed by their UTC date and marked with a question mark, so they may be off by a day.",
+  "@calendarUnknownZones": {
+    "description": "Notice above the month when an ingestion's time zone is unknown to the time zone database."
+  },
+  "calendarDurationsUnavailable": "The substance data could not be read, so each dose shows only on the day it was taken, not on the days its effects reach.",
+  "@calendarDurationsUnavailable": {
+    "description": "Notice above the month when the substance dataset cannot be read."
+  },
+  "calendarNamesUnavailable": "The names of your custom substances could not be read.",
+  "@calendarNamesUnavailable": {
+    "description": "Notice above the month when the custom substances cannot be read."
+  },
+  "calendarFilterActive": "A filter is on: only some ingestions are shown.",
+  "@calendarFilterActive": {
+    "description": "Notice above the month while a filter is on."
+  },
+  "calendarClearFilter": "Show everything",
+  "@calendarClearFilter": {
+    "description": "Button that turns the calendar filter off."
+  },
+  "calendarEmptyMonth": "Nothing logged this month.",
+  "@calendarEmptyMonth": {
+    "description": "Below the grid of a month without ingestions."
+  },
+  "calendarEmptyMonthFiltered": "Nothing this month matches the filter.",
+  "@calendarEmptyMonthFiltered": {
+    "description": "Below the grid of a month where the filter hides every ingestion."
+  },
+  "calendarEmptyMonthWithProblems": "Nothing readable is logged this month. Some entries could not be read (see above).",
+  "@calendarEmptyMonthWithProblems": {
+    "description": "Below the grid of an empty month when some entries could not be read."
+  },
+  "calendarLegendDots": "Each dot is a substance, and \"+N\" counts the rest. Open a day to see what was taken.",
+  "@calendarLegendDots": {
+    "description": "Legend of the calendar with a dot per substance."
+  },
+  "calendarLegendIntensity": "The number in each day is how many ingestions started that day.",
+  "@calendarLegendIntensity": {
+    "description": "Legend of the calendar in intensity mode."
+  },
+  "calendarLegendContinuation": "Continues an experience from an earlier day",
+  "@calendarLegendContinuation": {
+    "description": "Legend of the mark of a day that continues an experience."
+  },
+  "calendarLegendUnknownZone": "Time zone unknown: the day may be off",
+  "@calendarLegendUnknownZone": {
+    "description": "Legend of the mark of a day placed by its UTC date."
+  },
+  "calendarMoreDots": "+{count}",
+  "@calendarMoreDots": {
+    "description": "How many more substances a day has than its dots show.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calendarDateToday": "{date}, today",
+  "@calendarDateToday": {
+    "description": "Screen reader date of today's cell.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Friday, December 11, 2026"
+      }
+    }
+  },
+  "calendarDayEmpty": "{date}: nothing logged",
+  "@calendarDayEmpty": {
+    "description": "Screen reader label of a day without ingestions.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Friday, December 11, 2026"
+      }
+    }
+  },
+  "calendarDayContent": "{date}: {substances}",
+  "@calendarDayContent": {
+    "description": "Screen reader label of a day: its date and its substances.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Friday, December 11, 2026"
+      },
+      "substances": {
+        "type": "String",
+        "example": "MDMA, Caffeine"
+      }
+    }
+  },
+  "calendarStarted": "{count, plural, =0{no ingestion started this day} =1{1 ingestion started this day} other{{count} ingestions started this day}}",
+  "@calendarStarted": {
+    "description": "Screen reader part of a day's label: how many ingestions started that day.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calendarContinuation": "continues an experience from an earlier day",
+  "@calendarContinuation": {
+    "description": "Screen reader part of a day's label when an experience started on an earlier day."
+  },
+  "calendarDayZoneUnknown": "Logged in a time zone this device does not know: the day may be off",
+  "@calendarDayZoneUnknown": {
+    "description": "Part of a day's label and its sheet when an ingestion's zone is unknown."
+  },
+  "calendarOpenDayHint": "show the day",
+  "@calendarOpenDayHint": {
+    "description": "Screen reader hint of a day cell."
+  },
+  "calendarSheetNothing": "Nothing logged this day.",
+  "@calendarSheetNothing": {
+    "description": "Day sheet of a day without ingestions."
+  },
+  "calendarSheetNothingFiltered": "Nothing this day matches the filter.",
+  "@calendarSheetNothingFiltered": {
+    "description": "Day sheet of a day where the filter hides every ingestion."
+  },
+  "calendarUntitledExperience": "Untitled experience",
+  "@calendarUntitledExperience": {
+    "description": "Name of an experience without a title in the day sheet."
+  },
+  "calendarContinues": "Started on an earlier day",
+  "@calendarContinues": {
+    "description": "Day sheet: the experience started before this day."
+  },
+  "calendarContinuesFiltered": "Started on an earlier day. The filter may hide some of its substances.",
+  "@calendarContinuesFiltered": {
+    "description": "Day sheet: the experience started before this day, and a filter is on."
+  },
+  "calendarDose": "{dose} {units}",
+  "@calendarDose": {
+    "description": "A dose and its unit.",
+    "placeholders": {
+      "dose": {
+        "type": "String",
+        "example": "100"
+      },
+      "units": {
+        "type": "String",
+        "example": "mg"
+      }
+    }
+  },
+  "calendarEstimatedDose": "about {dose}",
+  "@calendarEstimatedDose": {
+    "description": "An estimated dose.",
+    "placeholders": {
+      "dose": {
+        "type": "String",
+        "example": "100 mg"
+      }
+    }
+  },
+  "calendarUnknownDose": "Unknown dose ({units})",
+  "@calendarUnknownDose": {
+    "description": "A dose that was not entered, with its unit.",
+    "placeholders": {
+      "units": {
+        "type": "String",
+        "example": "mg"
+      }
+    }
+  },
+  "calendarTakenBy": "Taken by {name}",
+  "@calendarTakenBy": {
+    "description": "Day sheet: the companion who took the ingestion.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alex"
+      }
+    }
+  },
+  "calendarDateAndTime": "{date}, {time}",
+  "@calendarDateAndTime": {
+    "description": "A date and a time, for an ingestion on another day than the one shown.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Sat, Dec 5"
+      },
+      "time": {
+        "type": "String",
+        "example": "22:30"
+      }
+    }
+  },
+  "calendarTimeInZone": "{time} ({zone})",
+  "@calendarTimeInZone": {
+    "description": "A time in the time zone it was logged in.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "22:30"
+      },
+      "zone": {
+        "type": "String",
+        "example": "Europe/Madrid"
+      }
+    }
+  },
+  "calendarTimeZoneUnknown": "{time} UTC (time zone unknown)",
+  "@calendarTimeZoneUnknown": {
+    "description": "A time shown in UTC because its time zone is unknown.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "21:30"
+      }
+    }
+  },
+  "calendarUnknownCustomSubstance": "Custom substance (name unavailable)",
+  "@calendarUnknownCustomSubstance": {
+    "description": "Name of a custom substance whose name cannot be read."
+  },
+  "calendarFilterTitle": "Filter the calendar",
+  "@calendarFilterTitle": {
+    "description": "Title of the calendar filter sheet."
+  },
+  "calendarFilterHint": "With nothing selected in a group, everything in it is shown.",
+  "@calendarFilterHint": {
+    "description": "Explanation in the calendar filter sheet."
+  },
+  "calendarFilterSubstances": "Substances",
+  "@calendarFilterSubstances": {
+    "description": "Heading of the substance filter."
+  },
+  "calendarFilterConsumers": "Who took them",
+  "@calendarFilterConsumers": {
+    "description": "Heading of the consumer filter."
+  },
+  "calendarFilterMe": "Me",
+  "@calendarFilterMe": {
+    "description": "Consumer filter chip of the user."
+  },
+  "calendarFilterNothing": "Nothing logged yet.",
+  "@calendarFilterNothing": {
+    "description": "Filter sheet when the journal has no substances."
+  },
+  "calendarFilterDone": "Done",
+  "@calendarFilterDone": {
+    "description": "Button that closes the filter sheet."
+  },
   "substancesTab": "Substances",
   "@substancesTab": {
     "description": "Name of the Substances tab and title of its screen."
