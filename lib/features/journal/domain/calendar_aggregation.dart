@@ -6,6 +6,7 @@ library;
 
 import 'package:meta/meta.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 
 /// Which ingestions the calendar shows; null shows all.
@@ -109,7 +110,8 @@ final class CalendarMonth {
 /// was logged in, found by [locate] (by default the `timezone` database).
 /// A zone that [locate] does not know (null) is placed by its UTC date and
 /// reported. Planned ingestions and those the [filter] hides are left out.
-/// Throws an [ArgumentError] for a month or weekday out of range, and a
+/// Throws an [ArgumentError] for a month or weekday out of range or an
+/// [activeUntil] that is not whole UTC milliseconds, and a
 /// [StateError] when [locate] is the default and the time zone database was
 /// not initialized.
 CalendarMonth calendarMonth({
@@ -163,10 +165,9 @@ CalendarMonth calendarMonth({
     final isUnresolved = zoneOf(ingestion.zoneId) == null;
     if (isUnresolved) unresolved.add(ingestion.zoneId);
     final start = dateOf(ingestion.startAt, ingestion);
-    final end = dateOf(
-      _latest(activeUntil(ingestion), ingestion.startAt),
-      ingestion,
-    );
+    final until = activeUntil(ingestion);
+    checkInstant(until, 'activeUntil');
+    final end = dateOf(_latest(until, ingestion.startAt), ingestion);
     intensity[start] = (intensity[start] ?? 0) + 1;
     for (
       var day = start.isBefore(first) ? first : start;
