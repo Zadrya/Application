@@ -1,0 +1,49 @@
+{
+  "$comment": "Reference cases of the settings rules (lib/features/settings/domain/grouping_window_choices.dart, lib/features/settings/domain/custom_unit_input.dart; docs/adr/0029-settings-screen.md). 'validWindow': 'minutes' is a grouping window, 'expect' whether it may be stored. 'windowOptions': 'current' is the window in use, in minutes; 'expect' is the list of choices offered, in minutes. 'dosePerUnit': 'text' is what the user typed and 'separator' the decimal separator of the language; 'expect' is the number read, 'unknown' when left empty, or 'invalid' with 'error'. 'label': 'text' is a unit name or unit typed; 'expect' is the text stored, null when it is refused as blank.",
+  "validWindow": {
+    "cases": [
+      { "name": "the default of 12 h", "minutes": 720, "expect": true, "source": "docs/SPEC.md, Confirmed defaults: Window for grouping ingestions into one experience: 12 h" },
+      { "name": "zero joins only overlapping ingestions", "minutes": 0, "expect": true, "source": "docs/adr/0018-experience-grouping.md: Zero joins only overlapping or simultaneous ingestions" },
+      { "name": "the largest window, 72 h", "minutes": 4320, "expect": true, "source": "docs/adr/0026-journal-data-layer.md: whole minutes from 0 to 4320 (72 h)" },
+      { "name": "one minute above 72 h", "minutes": 4321, "expect": false, "source": "docs/adr/0026-journal-data-layer.md: whole minutes from 0 to 4320 (72 h)" },
+      { "name": "a negative window", "minutes": -1, "expect": false, "source": "docs/adr/0018-experience-grouping.md: a negative window is refused" },
+      { "name": "an odd number of minutes", "minutes": 95, "expect": true, "source": "docs/adr/0026-journal-data-layer.md: whole minutes from 0 to 4320 (72 h)" },
+      { "name": "a window with seconds", "seconds": 43230, "expect": false, "source": "docs/adr/0026-journal-data-layer.md: whole minutes" }
+    ]
+  },
+  "windowOptions": {
+    "cases": [
+      { "name": "the default is one of the presets", "current": 720, "expect": [60, 120, 180, 240, 360, 480, 720, 960, 1440, 2160, 2880, 4320], "source": "docs/adr/0029-settings-screen.md: presets from 1 h to 72 h, 12 h among them" },
+      { "name": "a stored window outside the presets is offered in its place", "current": 95, "expect": [60, 95, 120, 180, 240, 360, 480, 720, 960, 1440, 2160, 2880, 4320], "source": "docs/adr/0029-settings-screen.md: a valid stored window that is not a preset stays selectable, never rounded" },
+      { "name": "a stored window of zero is offered first", "current": 0, "expect": [0, 60, 120, 180, 240, 360, 480, 720, 960, 1440, 2160, 2880, 4320], "source": "docs/adr/0029-settings-screen.md: zero is not a preset but a stored zero is shown as it is" },
+      { "name": "an invalid current window adds nothing", "current": 5000, "expect": [60, 120, 180, 240, 360, 480, 720, 960, 1440, 2160, 2880, 4320], "source": "docs/adr/0026-journal-data-layer.md: whole minutes from 0 to 4320 (72 h)" }
+    ]
+  },
+  "dosePerUnit": {
+    "cases": [
+      { "name": "empty is an unknown dose", "text": "", "separator": ".", "expect": "unknown", "source": "docs/adr/0026-journal-data-layer.md: dosePerUnit null when unknown" },
+      { "name": "only spaces is an unknown dose", "text": "   ", "separator": ",", "expect": "unknown", "source": "docs/adr/0029-settings-screen.md: blank means unknown, never zero" },
+      { "name": "a whole number", "text": "10", "separator": ".", "expect": 10, "source": "docs/SPEC.md, Substances: custom units per substance" },
+      { "name": "a decimal with a point in English", "text": "0.5", "separator": ".", "expect": 0.5, "source": "docs/SPEC.md, Quality: dates, numbers and units by locale" },
+      { "name": "a decimal with a comma in Spanish", "text": "0,5", "separator": ",", "expect": 0.5, "source": "docs/SPEC.md, Quality: dates, numbers and units by locale" },
+      { "name": "spaces around the number", "text": " 2.5 ", "separator": ".", "expect": 2.5, "source": "docs/adr/0029-settings-screen.md: white space around the number is ignored" },
+      { "name": "a point in Spanish could be a thousands separator", "text": "1.500", "separator": ",", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0029-settings-screen.md: only the language's decimal separator, so 1.500 is never read as 1.5 or 1500 by guess" },
+      { "name": "a comma in English could be a thousands separator", "text": "1,500", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0029-settings-screen.md: only the language's decimal separator" },
+      { "name": "a negative dose", "text": "-5", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0010-encrypted-database-and-schema-v1.md: dose_per_unit is not negative" },
+      { "name": "zero would count every dose as nothing", "text": "0", "separator": ".", "expect": "invalid", "error": "zero", "source": "docs/adr/0029-settings-screen.md: a dose per unit of zero would understate every dose counted in it; leave it empty when unknown" },
+      { "name": "zero with decimals", "text": "0,00", "separator": ",", "expect": "invalid", "error": "zero", "source": "docs/adr/0029-settings-screen.md: a dose per unit of zero would understate every dose" },
+      { "name": "an exponent", "text": "1e3", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0029-settings-screen.md: digits and one decimal separator only" },
+      { "name": "a word", "text": "ten", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0029-settings-screen.md: digits and one decimal separator only" },
+      { "name": "a separator without digits after it", "text": "5.", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0029-settings-screen.md: digits and one decimal separator only" },
+      { "name": "a separator without digits before it", "text": ".5", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0029-settings-screen.md: digits and one decimal separator only" },
+      { "name": "a number of 401 digits, too large to store", "text": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "separator": ".", "expect": "invalid", "error": "notANumber", "source": "docs/adr/0010-encrypted-database-and-schema-v1.md: dose_per_unit is a finite real" }
+    ]
+  },
+  "label": {
+    "cases": [
+      { "name": "a plain name", "text": "blue pill", "expect": "blue pill", "source": "docs/SPEC.md, Substances: custom units per substance" },
+      { "name": "trimmed and white space collapsed", "text": "  blue \t pill ", "expect": "blue pill", "source": "docs/adr/0029-settings-screen.md: names are trimmed and white space collapsed, as companions' names are" },
+      { "name": "blank is refused", "text": " \n ", "expect": null, "source": "docs/adr/0026-journal-data-layer.md: a custom unit needs a name and a unit" }
+    ]
+  }
+}

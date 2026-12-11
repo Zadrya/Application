@@ -19,6 +19,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `tolerance/tolerance_cases.json`: tolerance and cross-tolerance (ADR 0020);
   - `interactions/`: `pairs.json` (one pair), `logging_check.json` (the check on logging and its window) and `matrix.json` (the manual checker), ADR 0019, and `substance_interactions.json` (the interactions of a substance page, ADR 0025).
 - `guides/`: `guide_catalog.json`, the guide catalog format and the comparison of two languages (ADR 0028).
+- `settings/`: `settings_rules.json`, the grouping window choices and the custom unit input (ADR 0029).
 - `stats/`: `periods.json` (the periods and their bars), `substance_stats.json` (frequency and totals) and `dose_history.json` (the history with time between doses), ADR 0022.
 
 ## Reference cases for domain rules
