@@ -4,8 +4,11 @@
 # Runs the integration tests on an Android emulator or device (CI's
 # integration-android job, or locally with DEVICE).
 #
-# - The build goes through tool/gradle-retry.sh, so a Maven download refused
-#   by the server is retried and nothing else is.
+# - First the debug APK is built through tool/gradle-retry.sh, so a Maven
+#   download refused by the server is retried and nothing else is; that build
+#   resolves every dependency the test build needs. The tests then run
+#   without that wrapper: a test that fails is never retried for a download
+#   error Gradle printed and recovered from (review of PR #48).
 # - One retry, only when every failure in the output is a test file that
 #   could not load because flutter could not start the Dart Development
 #   Service: 'Failed to load "<file>": Failed to start Dart Development
@@ -28,6 +31,7 @@ if [[ ! "$retry_delay" =~ ^[0-9]+$ ]]; then
   echo "error: DDS_RETRY_DELAY must be a non-negative integer, got '$retry_delay'" >&2
   exit 2
 fi
+build=("${flutter[@]}" build apk --debug)
 command=("${flutter[@]}" test integration_test)
 if [[ -n "${DEVICE:-}" ]]; then
   command+=(-d "$DEVICE")
@@ -56,9 +60,14 @@ dds_only() {
   return 0
 }
 
+if ! "$tool_dir/gradle-retry.sh" "${build[@]}"; then
+  echo "error: the debug build failed: no test ran" >&2
+  exit 1
+fi
+
 attempt=1
 while :; do
-  "$tool_dir/gradle-retry.sh" "${command[@]}" 2>&1 | tee "$log"
+  "${command[@]}" 2>&1 | tee "$log"
   status="${PIPESTATUS[0]}"
   if ((status == 0)); then
     echo "integration tests passed"
