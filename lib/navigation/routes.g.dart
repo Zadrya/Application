@@ -139,6 +139,13 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
           path: '/guides',
           hasOverriddenOnExit: false,
           factory: $GuidesRoute._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: ':guideId',
+              hasOverriddenOnExit: false,
+              factory: $GuideRoute._fromState,
+            ),
+          ],
         ),
       ],
     ),
@@ -277,6 +284,30 @@ mixin $GuidesRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/guides');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $GuideRoute on GoRouteData {
+  static GuideRoute _fromState(GoRouterState state) =>
+      GuideRoute(guideId: state.pathParameters['guideId']!);
+
+  GuideRoute get _self => this as GuideRoute;
+
+  @override
+  String get location =>
+      GoRouteData.$location('/guides/${Uri.encodeComponent(_self.guideId)}');
 
   @override
   void go(BuildContext context) => context.go(location);

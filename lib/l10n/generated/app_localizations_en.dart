@@ -44,6 +44,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guidesTab => 'Guides';
 
   @override
+  String get guidesLoading => 'Loading the guides';
+
+  @override
+  String get guidesLoadError => 'The guides could not be loaded.';
+
+  @override
+  String get guideNotFound => 'This guide does not exist.';
+
+  @override
+  String get guideOpenHint => 'Opens the guide';
+
+  @override
+  String get guideLinksNote =>
+      'The app never opens links. Copy an address to open it in your browser.';
+
+  @override
+  String guideCopyAddress(String label) {
+    return 'Copy the address of $label';
+  }
+
+  @override
+  String get guideAddressCopied => 'Address copied';
+
+  @override
+  String get guideSourcesTitle => 'Sources and licenses';
+
+  @override
+  String get guideSourcesNote =>
+      'Adapted and translated by Zadrya contributors from the sources below, under their licenses.';
+
+  @override
+  String guideSourceLicense(String license) {
+    return 'License: $license';
+  }
+
+  @override
   String get settingsTab => 'Settings';
 
   @override

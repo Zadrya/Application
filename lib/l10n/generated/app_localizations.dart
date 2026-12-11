@@ -136,6 +136,66 @@ abstract class AppLocalizations {
   /// **'Guides'**
   String get guidesTab;
 
+  /// Screen reader label of the progress indicator while the guides are read.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the guides'**
+  String get guidesLoading;
+
+  /// Shown instead of the guides when their file cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The guides could not be loaded.'**
+  String get guidesLoadError;
+
+  /// Shown when a link names a guide that does not exist.
+  ///
+  /// In en, this message translates to:
+  /// **'This guide does not exist.'**
+  String get guideNotFound;
+
+  /// Screen reader hint of a guide in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the guide'**
+  String get guideOpenHint;
+
+  /// Note at the end of a guide, above its sources, about how links work.
+  ///
+  /// In en, this message translates to:
+  /// **'The app never opens links. Copy an address to open it in your browser.'**
+  String get guideLinksNote;
+
+  /// Tooltip and screen reader label of the button that copies a link's address.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the address of {label}'**
+  String guideCopyAddress(String label);
+
+  /// Message shown after a link's address is copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied'**
+  String get guideAddressCopied;
+
+  /// Heading of the list of sources at the end of a guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources and licenses'**
+  String get guideSourcesTitle;
+
+  /// Attribution note above the sources of a guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Adapted and translated by Zadrya contributors from the sources below, under their licenses.'**
+  String get guideSourcesNote;
+
+  /// The license of one source of a guide.
+  ///
+  /// In en, this message translates to:
+  /// **'License: {license}'**
+  String guideSourceLicense(String license);
+
   /// Name of the Settings tab and title of its screen.
   ///
   /// In en, this message translates to:
