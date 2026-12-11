@@ -61,6 +61,7 @@ A text filter over the catalog names and aliases, ignoring case, with the custom
 ## Consequences
 
 - A custom unit of a catalog substance means a dose in the substance's one dose unit, on every route; a substance whose routes use different units gets no custom unit at all, which is a known limit until the dataset names one unit per substance.
+- `Ingestion.dose` holds a count when `customUnitId` is set, so every reader of a dose must resolve custom units through `resolveCustomUnitDose`, and a reader that cannot resolve the unit (or meets a unit without a base unit or without a dose per unit) treats the dose as unknown: it never reads the count as the dose, which could understate it a hundredfold. The intensity curve does so (`_knownDose`); the dose totals of an experience keep custom units in their own groups and total the count.
 - Doses are shown from the shortest round-trip representation of the value rounded to 15 significant digits (`formatDose`), so 150.2 reads as 150.2, never 150.199999999999989.
 - The warning appears at save time; the user can fill in the whole form before learning of a dangerous combination. More warnings are the lesser harm, and the form keeps every value when the user goes back.
 - Left for later slices: stomach fullness, substance color, a zone picker and creating custom units from the form.

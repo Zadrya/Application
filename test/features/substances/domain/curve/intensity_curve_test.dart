@@ -30,6 +30,7 @@ Ingestion ingestionFrom(int index, Map<String, Object?> json) => Ingestion(
   endAt: json['end'] == null ? null : minutesAfterOrigin(json['end']! as num),
   zoneId: 'Europe/Madrid',
   isPlanned: json['planned'] as bool? ?? false,
+  customUnitId: json['customUnit'] as String?,
 );
 
 Matcher near(Object? expected, double tolerance) =>
