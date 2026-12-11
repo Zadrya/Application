@@ -27,6 +27,32 @@ enum JournalView {
   calendar,
 }
 
+/// The app's theme (docs/SPEC.md, "MVP functional scope": Settings, theme;
+/// docs/adr/0029-settings-screen.md).
+enum ThemePreference {
+  /// The device's light or dark mode.
+  system,
+
+  /// Always light.
+  light,
+
+  /// Always dark.
+  dark,
+}
+
+/// The app's language: the system one by default, with an override
+/// (docs/SPEC.md, "Non-functional requirements", i18n).
+enum LanguagePreference {
+  /// The device language when it is English or Spanish, English otherwise.
+  system,
+
+  /// English.
+  en,
+
+  /// Spanish.
+  es,
+}
+
 /// A preference stored in `setting` under [name], with its default and its
 /// JSON form (docs/adr/0026-journal-data-layer.md, "Settings").
 @immutable
@@ -67,6 +93,22 @@ final class SettingKey<T extends Object> {
     'journal.view',
     JournalView.list,
     _decodeView,
+    _encodeName,
+  );
+
+  /// The app's theme; the system's by default (ADR 0029).
+  static const themePreference = SettingKey<ThemePreference>._(
+    'appearance.themeMode',
+    ThemePreference.system,
+    _decodeTheme,
+    _encodeName,
+  );
+
+  /// The app's language; the system's by default (ADR 0029).
+  static const languagePreference = SettingKey<LanguagePreference>._(
+    'appearance.language',
+    LanguagePreference.system,
+    _decodeLanguage,
     _encodeName,
   );
 
@@ -124,6 +166,12 @@ final class SettingKey<T extends Object> {
 
   static JournalView? _decodeView(Object? json) =>
       _byName(JournalView.values, json);
+
+  static ThemePreference? _decodeTheme(Object? json) =>
+      _byName(ThemePreference.values, json);
+
+  static LanguagePreference? _decodeLanguage(Object? json) =>
+      _byName(LanguagePreference.values, json);
 
   static E? _byName<E extends Enum>(List<E> values, Object? json) {
     for (final value in values) {

@@ -3,12 +3,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
+import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/router.dart';
 
 /// The root widget of the app: the five tabs of [routerProvider], in the
-/// system language when it is supported (English or Spanish) and in English
-/// otherwise, and in the "Night" theme that matches the system brightness.
+/// language and the "Night" theme chosen in Settings. Both follow the system
+/// by default, and whenever the setting cannot be read (before the database
+/// is open, or on a read failure): the system language when it is supported
+/// (English or Spanish) and English otherwise, and the theme that matches the
+/// system brightness (docs/adr/0029-settings-screen.md).
 ///
 /// It needs a ProviderScope above it.
 class ZadryaApp extends ConsumerWidget {
@@ -24,10 +28,26 @@ class ZadryaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme =
+        ref.watch(themePreferenceSettingProvider).value?.value ??
+        ThemePreference.system;
+    final language =
+        ref.watch(languagePreferenceSettingProvider).value?.value ??
+        LanguagePreference.system;
     return MaterialApp.router(
       routerConfig: ref.watch(routerProvider),
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
+      themeMode: switch (theme) {
+        ThemePreference.system => ThemeMode.system,
+        ThemePreference.light => ThemeMode.light,
+        ThemePreference.dark => ThemeMode.dark,
+      },
+      locale: switch (language) {
+        LanguagePreference.system => null,
+        LanguagePreference.en => const Locale('en'),
+        LanguagePreference.es => const Locale('es'),
+      },
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       localizationsDelegates: localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

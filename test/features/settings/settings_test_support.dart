@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+
+import '../../pump_app.dart';
+
+/// Pumps the app over [db], an in-memory database from `openTestDatabase`
+/// that the test's `tearDown` closes, so the settings and the journal read
+/// and write real tables. Call [unmountApp] at the end of the test.
+Future<void> pumpAppWithDatabase(
+  WidgetTester tester, {
+  required AppDatabase db,
+  Locale locale = const Locale('en', 'US'),
+  Brightness brightness = Brightness.dark,
+  double textScale = 1,
+}) async {
+  await pumpApp(
+    tester,
+    locale: locale,
+    brightness: brightness,
+    textScale: textScale,
+    overrides: [appDatabaseProvider.overrideWithValue(db)],
+  );
+}
+
+/// Removes the app, so Drift cancels its query streams, and lets the
+/// zero-length timers of the cancellation run before the test ends.
+Future<void> unmountApp(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 1));
+  }
+}
+
+/// Stores [json] under [key] as an import could, bypassing the repository.
+Future<void> storeSetting(AppDatabase db, String key, String json) => db
+    .into(db.settings)
+    .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: json));
