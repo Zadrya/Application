@@ -40,11 +40,10 @@ double? longestActiveMinutes(PhaseDurations? durations) {
 }
 
 /// When the effects and after effects of [ingestion] end at the latest,
-/// from [roas], the dataset's routes of its substance: the curve model's
-/// `afterglowEndAt` when its route has a curve, otherwise
-/// [longestActiveMinutes] after the last moment taken. Null when its route
-/// has no duration data (or is a custom route), so that only the 24 h rule
-/// applies.
+/// from [roas], the dataset's routes of its substance: [longestActiveMinutes]
+/// after the last moment taken, or the curve model's `afterglowEndAt` when
+/// its route has a curve and that is later. Null when its route has no
+/// duration data (or is a custom route), so that only the 24 h rule applies.
 DateTime? activeEndOf(Ingestion ingestion, List<Roa> roas) {
   final route = ingestion.route;
   final roa = route is DatasetRoute
@@ -52,9 +51,11 @@ DateTime? activeEndOf(Ingestion ingestion, List<Roa> roas) {
       : null;
   final minutes = longestActiveMinutes(roa?.duration);
   if (minutes == null) return null;
-  final timeline = SubstanceTimeline.build(ingestions: [ingestion], roa: roa);
-  if (timeline is IntensityCurve) return timeline.afterglowEndAt;
-  return (ingestion.endAt ?? ingestion.startAt).add(
+  final fallback = (ingestion.endAt ?? ingestion.startAt).add(
     Duration(milliseconds: (minutes * 60000).ceil()),
   );
+  final timeline = SubstanceTimeline.build(ingestions: [ingestion], roa: roa);
+  return timeline is IntensityCurve && timeline.afterglowEndAt.isAfter(fallback)
+      ? timeline.afterglowEndAt
+      : fallback;
 }
