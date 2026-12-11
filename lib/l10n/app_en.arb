@@ -18,6 +18,469 @@
   "@journalTab": {
     "description": "Name of the Journal tab and title of its screen."
   },
+  "logIngestionTitle": "Log ingestion",
+  "@logIngestionTitle": {
+    "description": "Title of the form that logs an ingestion, and tooltip of the button that opens it."
+  },
+  "logDecimalSeparator": ".",
+  "@logDecimalSeparator": {
+    "description": "The decimal separator the dose fields accept: '.' in English, ',' in Spanish. Only this character is read as a decimal point."
+  },
+  "logSubstanceLabel": "Substance",
+  "@logSubstanceLabel": {
+    "description": "Heading of the substance part of the logging form."
+  },
+  "logSubstanceChoose": "Choose a substance",
+  "@logSubstanceChoose": {
+    "description": "Button that opens the substance picker, and the picker's title."
+  },
+  "logSubstanceSearch": "Search by name",
+  "@logSubstanceSearch": {
+    "description": "Label of the search field of the substance picker."
+  },
+  "logSubstanceRecent": "Recent",
+  "@logSubstanceRecent": {
+    "description": "Heading of the recently logged substances in the picker."
+  },
+  "logSubstanceCustom": "Your substances",
+  "@logSubstanceCustom": {
+    "description": "Heading of the substances the user created, in the picker."
+  },
+  "logSubstanceCatalog": "Catalog",
+  "@logSubstanceCatalog": {
+    "description": "Heading of the substance catalog in the picker."
+  },
+  "logSubstanceNoMatch": "No substance matches your search.",
+  "@logSubstanceNoMatch": {
+    "description": "Shown in the picker when the search finds nothing."
+  },
+  "logDatasetUnavailable": "The substance data could not be loaded, so nothing can be logged. Restart the app and try again.",
+  "@logDatasetUnavailable": {
+    "description": "Shown in the logging form when the substance dataset cannot be loaded."
+  },
+  "logRouteLabel": "Route",
+  "@logRouteLabel": {
+    "description": "Label of the route of administration field."
+  },
+  "logRouteOral": "Oral",
+  "@logRouteOral": {
+    "description": "Route of administration: swallowed."
+  },
+  "logRouteSublingual": "Sublingual",
+  "@logRouteSublingual": {
+    "description": "Route of administration: under the tongue."
+  },
+  "logRouteBuccal": "Buccal",
+  "@logRouteBuccal": {
+    "description": "Route of administration: between gum and cheek."
+  },
+  "logRouteInsufflated": "Insufflated",
+  "@logRouteInsufflated": {
+    "description": "Route of administration: snorted."
+  },
+  "logRouteRectal": "Rectal",
+  "@logRouteRectal": {
+    "description": "Route of administration: rectal."
+  },
+  "logRouteTransdermal": "Transdermal",
+  "@logRouteTransdermal": {
+    "description": "Route of administration: through the skin."
+  },
+  "logRouteSubcutaneous": "Subcutaneous",
+  "@logRouteSubcutaneous": {
+    "description": "Route of administration: injected under the skin."
+  },
+  "logRouteIntramuscular": "Intramuscular",
+  "@logRouteIntramuscular": {
+    "description": "Route of administration: injected into a muscle."
+  },
+  "logRouteIntravenous": "Intravenous",
+  "@logRouteIntravenous": {
+    "description": "Route of administration: injected into a vein."
+  },
+  "logRouteSmoked": "Smoked",
+  "@logRouteSmoked": {
+    "description": "Route of administration: smoked."
+  },
+  "logRouteInhaled": "Inhaled",
+  "@logRouteInhaled": {
+    "description": "Route of administration: inhaled (vapor or gas)."
+  },
+  "logDoseLabel": "Dose",
+  "@logDoseLabel": {
+    "description": "Heading of the dose part of the form and label of the dose field."
+  },
+  "logUnitLabel": "Unit",
+  "@logUnitLabel": {
+    "description": "Label of the dose unit field."
+  },
+  "logUnknownDose": "Unknown dose",
+  "@logUnknownDose": {
+    "description": "Switch that logs the ingestion without a dose."
+  },
+  "logEstimate": "Estimate",
+  "@logEstimate": {
+    "description": "Switch that marks the dose as an estimate."
+  },
+  "logDeviationLabel": "Uncertainty (±)",
+  "@logDeviationLabel": {
+    "description": "Label of the field for the estimate's uncertainty, one standard deviation, in the dose's unit."
+  },
+  "logDoseInvalid": "Enter a number, using {separator} for decimals.",
+  "@logDoseInvalid": {
+    "description": "Error under a dose field that cannot be read.",
+    "placeholders": {
+      "separator": {
+        "type": "String"
+      }
+    }
+  },
+  "logCustomUnitEquals": "Equals {amount} {unit}",
+  "@logCustomUnitEquals": {
+    "description": "Under the dose when it is counted in a custom unit: the dose in the substance's unit.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "logCustomUnitUnknown": "The dose of one {name} is unknown, so the dose is unknown.",
+  "@logCustomUnitUnknown": {
+    "description": "Under the dose when the custom unit has no known dose per unit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logCustomUnitInUse": "This unit is used by logged doses and cannot change. Archive it and create a new one.",
+  "@logCustomUnitInUse": {
+    "description": "Error when a custom unit in use would be changed."
+  },
+  "logRangesTitle": "Dose ranges for this route",
+  "@logRangesTitle": {
+    "description": "Heading of the dataset's dose ranges."
+  },
+  "logRangeFrom": "from {amount} {unit}",
+  "@logRangeFrom": {
+    "description": "The lowest dose of a dose class.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "logRangeNoData": "no data",
+  "@logRangeNoData": {
+    "description": "Shown instead of a dose boundary the dataset does not have."
+  },
+  "logRangesNone": "No dose data for this route.",
+  "@logRangesNone": {
+    "description": "Shown when the dataset has no dose ranges for the route."
+  },
+  "logClassBelowThreshold": "Below threshold",
+  "@logClassBelowThreshold": {
+    "description": "Dose class below the threshold."
+  },
+  "logClassThreshold": "Threshold",
+  "@logClassThreshold": {
+    "description": "Dose class."
+  },
+  "logClassLight": "Light",
+  "@logClassLight": {
+    "description": "Dose class."
+  },
+  "logClassCommon": "Common",
+  "@logClassCommon": {
+    "description": "Dose class."
+  },
+  "logClassStrong": "Strong",
+  "@logClassStrong": {
+    "description": "Dose class."
+  },
+  "logClassHeavy": "Heavy",
+  "@logClassHeavy": {
+    "description": "Dose class, the highest."
+  },
+  "logDoseClass": "Dose class: {name}",
+  "@logDoseClass": {
+    "description": "The class of the dose being typed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logDoseClassRange": "Dose class: {low} to {high}",
+  "@logDoseClassRange": {
+    "description": "The classes the dose may be in, when the data or the estimate leaves a range.",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "logUnknownDoseClass": "Unknown dose: no class.",
+  "@logUnknownDoseClass": {
+    "description": "Shown when the dose is unknown."
+  },
+  "logNoDoseRanges": "No dose data for this route, so the dose has no class. This does not mean it is safe.",
+  "@logNoDoseRanges": {
+    "description": "Shown when the route has no dose data. Must never suggest the dose is safe."
+  },
+  "logInvalidRanges": "The dose data for this route is inconsistent, so no class is shown.",
+  "@logInvalidRanges": {
+    "description": "Shown when the dataset's boundaries break their order."
+  },
+  "logIncompatibleUnits": "{unit} does not convert to {datasetUnit}, so no class is shown.",
+  "@logIncompatibleUnits": {
+    "description": "Shown when the dose's unit does not convert to the dataset's.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "datasetUnit": {
+        "type": "String"
+      }
+    }
+  },
+  "logTimeTitle": "Time",
+  "@logTimeTitle": {
+    "description": "Heading of the time part of the form."
+  },
+  "logStartLabel": "Start",
+  "@logStartLabel": {
+    "description": "The time the ingestion started."
+  },
+  "logEndLabel": "End",
+  "@logEndLabel": {
+    "description": "The time a time-range ingestion ended."
+  },
+  "logAddEnd": "Add an end time",
+  "@logAddEnd": {
+    "description": "Button that turns the ingestion into a time range."
+  },
+  "logRemoveEnd": "Remove the end time",
+  "@logRemoveEnd": {
+    "description": "Button that removes the end of a time range."
+  },
+  "logEndNow": "End now",
+  "@logEndNow": {
+    "description": "Button that sets the end of a running time range to now."
+  },
+  "logEndBeforeStart": "The end is before the start.",
+  "@logEndBeforeStart": {
+    "description": "Error when the end of a time range is before its start."
+  },
+  "logRunningRange": "This time range has not ended yet. End it now, or it is logged as planned.",
+  "@logRunningRange": {
+    "description": "Shown when a time range ends in the future."
+  },
+  "logFutureOnlyPlanned": "This time is in the future, so it can only be logged as planned.",
+  "@logFutureOnlyPlanned": {
+    "description": "Shown when the start is in the future."
+  },
+  "logPlanned": "Planned",
+  "@logPlanned": {
+    "description": "Switch that marks the ingestion as planned, not taken yet."
+  },
+  "logZoneFallback": "Your time zone could not be read, so this time is stored in UTC.",
+  "@logZoneFallback": {
+    "description": "Shown when the device's time zone could not be read."
+  },
+  "logExperienceTitle": "Experience",
+  "@logExperienceTitle": {
+    "description": "Heading of the experience part of the form."
+  },
+  "logJoinsExperience": "Joins {name}",
+  "@logJoinsExperience": {
+    "description": "Where the ingestion will go: an existing experience.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logExperienceUnnamed": "an ongoing experience",
+  "@logExperienceUnnamed": {
+    "description": "Used in 'Joins {name}' when the experience is not loaded yet."
+  },
+  "logNewExperience": "Starts a new experience",
+  "@logNewExperience": {
+    "description": "Where the ingestion will go: a new experience."
+  },
+  "logExperienceUntitled": "Experience of {date}, {time}",
+  "@logExperienceUntitled": {
+    "description": "Name of an experience without a title.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "logExperienceChoose": "Experience choice",
+  "@logExperienceChoose": {
+    "description": "Label of the field that overrides the automatic experience."
+  },
+  "logExperienceAutomatic": "Automatic",
+  "@logExperienceAutomatic": {
+    "description": "The ingestion goes where the grouping window says."
+  },
+  "logExperienceForceNew": "New experience",
+  "@logExperienceForceNew": {
+    "description": "Always start a new experience."
+  },
+  "logDetailsTitle": "Details",
+  "@logDetailsTitle": {
+    "description": "Heading of the consumer and notes part of the form."
+  },
+  "logConsumerLabel": "Taken by",
+  "@logConsumerLabel": {
+    "description": "Label of the field naming a companion who took the dose."
+  },
+  "logConsumerHelper": "Leave it empty if you took it.",
+  "@logConsumerHelper": {
+    "description": "Help under the companion field."
+  },
+  "logNotesLabel": "Notes",
+  "@logNotesLabel": {
+    "description": "Label of the notes field."
+  },
+  "logSave": "Save",
+  "@logSave": {
+    "description": "Button that saves the ingestion."
+  },
+  "logSaved": "Ingestion logged",
+  "@logSaved": {
+    "description": "Snackbar after saving."
+  },
+  "logUndo": "Undo",
+  "@logUndo": {
+    "description": "Snackbar action that removes the ingestion just logged."
+  },
+  "logSaveFailed": "The ingestion could not be saved. Nothing was logged.",
+  "@logSaveFailed": {
+    "description": "Error when saving fails."
+  },
+  "logWarningTitle": "Interactions",
+  "@logWarningTitle": {
+    "description": "Title of the interaction warning before saving."
+  },
+  "logWarningIntro": "These substances are within the interaction window of this ingestion.",
+  "@logWarningIntro": {
+    "description": "Introduction of the interaction warning."
+  },
+  "logLevelDangerous": "Dangerous",
+  "@logLevelDangerous": {
+    "description": "Interaction level."
+  },
+  "logLevelUnsafe": "Unsafe",
+  "@logLevelUnsafe": {
+    "description": "Interaction level."
+  },
+  "logLevelUncertain": "Uncertain",
+  "@logLevelUncertain": {
+    "description": "Interaction level."
+  },
+  "logLevelNoData": "Unknown: no interaction data",
+  "@logLevelNoData": {
+    "description": "Interaction level when a substance has no interaction data. Never suggest safety."
+  },
+  "logLevelNoneKnown": "No known interaction",
+  "@logLevelNoneKnown": {
+    "description": "Interaction level when the data lists nothing. Never say 'safe'."
+  },
+  "logNoneKnownNote": "The data has gaps: this does not mean the combination is safe.",
+  "@logNoneKnownNote": {
+    "description": "Under an unknown or no known interaction."
+  },
+  "logSeverity": "{severity, select, dangerous{dangerous} unsafe{unsafe} other{uncertain}}",
+  "@logSeverity": {
+    "description": "A severity inside a sentence, lowercase.",
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "logReasonSubstance": "{listedBy} lists {target} as {severity}.",
+  "@logReasonSubstance": {
+    "description": "Why a pair warns: one substance's list names the other.",
+    "placeholders": {
+      "listedBy": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "logReasonGroup": "{listedBy} lists {group} as {severity}, and {member} is one of them.",
+  "@logReasonGroup": {
+    "description": "Why a pair warns: one substance's list names a group the other belongs to.",
+    "placeholders": {
+      "listedBy": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      },
+      "severity": {
+        "type": "String"
+      },
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "logMissingData": "No interaction data for {name}.",
+  "@logMissingData": {
+    "description": "A substance of the pair has no interaction data.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logStillActive": "Its effects may still be active.",
+  "@logStillActive": {
+    "description": "The other substance's effects or after effects may still be running."
+  },
+  "logWithinWindow": "Taken within 24 hours.",
+  "@logWithinWindow": {
+    "description": "The other substance was taken within the 24 h window."
+  },
+  "logConfirmDangerous": "I understand this combination is dangerous",
+  "@logConfirmDangerous": {
+    "description": "Checkbox the user must tick before logging a dangerous combination."
+  },
+  "logLogAnyway": "Log anyway",
+  "@logLogAnyway": {
+    "description": "Button that logs despite a dangerous interaction."
+  },
+  "logContinue": "Continue",
+  "@logContinue": {
+    "description": "Button that logs after reading the warning."
+  },
+  "logBack": "Back",
+  "@logBack": {
+    "description": "Button that returns to the form without saving."
+  },
   "substancesTab": "Substances",
   "@substancesTab": {
     "description": "Name of the Substances tab and title of its screen."

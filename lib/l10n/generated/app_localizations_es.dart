@@ -35,6 +35,330 @@ class AppLocalizationsEs extends AppLocalizations {
   String get journalTab => 'Diario';
 
   @override
+  String get logIngestionTitle => 'Registrar consumo';
+
+  @override
+  String get logDecimalSeparator => ',';
+
+  @override
+  String get logSubstanceLabel => 'Sustancia';
+
+  @override
+  String get logSubstanceChoose => 'Elige una sustancia';
+
+  @override
+  String get logSubstanceSearch => 'Buscar por nombre';
+
+  @override
+  String get logSubstanceRecent => 'Recientes';
+
+  @override
+  String get logSubstanceCustom => 'Tus sustancias';
+
+  @override
+  String get logSubstanceCatalog => 'Catálogo';
+
+  @override
+  String get logSubstanceNoMatch =>
+      'Ninguna sustancia coincide con la búsqueda.';
+
+  @override
+  String get logDatasetUnavailable =>
+      'No se pudieron cargar los datos de sustancias, así que no se puede registrar nada. Reinicia la app y vuelve a intentarlo.';
+
+  @override
+  String get logRouteLabel => 'Vía';
+
+  @override
+  String get logRouteOral => 'Oral';
+
+  @override
+  String get logRouteSublingual => 'Sublingual';
+
+  @override
+  String get logRouteBuccal => 'Bucal';
+
+  @override
+  String get logRouteInsufflated => 'Esnifada';
+
+  @override
+  String get logRouteRectal => 'Rectal';
+
+  @override
+  String get logRouteTransdermal => 'Transdérmica';
+
+  @override
+  String get logRouteSubcutaneous => 'Subcutánea';
+
+  @override
+  String get logRouteIntramuscular => 'Intramuscular';
+
+  @override
+  String get logRouteIntravenous => 'Intravenosa';
+
+  @override
+  String get logRouteSmoked => 'Fumada';
+
+  @override
+  String get logRouteInhaled => 'Inhalada';
+
+  @override
+  String get logDoseLabel => 'Dosis';
+
+  @override
+  String get logUnitLabel => 'Unidad';
+
+  @override
+  String get logUnknownDose => 'Dosis desconocida';
+
+  @override
+  String get logEstimate => 'Estimación';
+
+  @override
+  String get logDeviationLabel => 'Incertidumbre (±)';
+
+  @override
+  String logDoseInvalid(String separator) {
+    return 'Escribe un número, con $separator para los decimales.';
+  }
+
+  @override
+  String logCustomUnitEquals(String amount, String unit) {
+    return 'Equivale a $amount $unit';
+  }
+
+  @override
+  String logCustomUnitUnknown(String name) {
+    return 'La dosis de una unidad de $name es desconocida, así que la dosis también.';
+  }
+
+  @override
+  String get logCustomUnitInUse =>
+      'Esta unidad se usa en dosis registradas y no puede cambiar. Archívala y crea una nueva.';
+
+  @override
+  String get logRangesTitle => 'Rangos de dosis para esta vía';
+
+  @override
+  String logRangeFrom(String amount, String unit) {
+    return 'desde $amount $unit';
+  }
+
+  @override
+  String get logRangeNoData => 'sin datos';
+
+  @override
+  String get logRangesNone => 'No hay datos de dosis para esta vía.';
+
+  @override
+  String get logClassBelowThreshold => 'Bajo el umbral';
+
+  @override
+  String get logClassThreshold => 'Umbral';
+
+  @override
+  String get logClassLight => 'Ligera';
+
+  @override
+  String get logClassCommon => 'Común';
+
+  @override
+  String get logClassStrong => 'Fuerte';
+
+  @override
+  String get logClassHeavy => 'Muy fuerte';
+
+  @override
+  String logDoseClass(String name) {
+    return 'Clase de dosis: $name';
+  }
+
+  @override
+  String logDoseClassRange(String low, String high) {
+    return 'Clase de dosis: de $low a $high';
+  }
+
+  @override
+  String get logUnknownDoseClass => 'Dosis desconocida: sin clase.';
+
+  @override
+  String get logNoDoseRanges =>
+      'No hay datos de dosis para esta vía, así que la dosis no tiene clase. Eso no significa que sea segura.';
+
+  @override
+  String get logInvalidRanges =>
+      'Los datos de dosis de esta vía son incoherentes, así que no se muestra ninguna clase.';
+
+  @override
+  String logIncompatibleUnits(String unit, String datasetUnit) {
+    return '$unit no se convierte a $datasetUnit, así que no se muestra ninguna clase.';
+  }
+
+  @override
+  String get logTimeTitle => 'Hora';
+
+  @override
+  String get logStartLabel => 'Inicio';
+
+  @override
+  String get logEndLabel => 'Fin';
+
+  @override
+  String get logAddEnd => 'Añadir hora de fin';
+
+  @override
+  String get logRemoveEnd => 'Quitar la hora de fin';
+
+  @override
+  String get logEndNow => 'Terminar ahora';
+
+  @override
+  String get logEndBeforeStart => 'El fin es anterior al inicio.';
+
+  @override
+  String get logRunningRange =>
+      'Este intervalo aún no ha terminado. Termínalo ahora o se registrará como planificado.';
+
+  @override
+  String get logFutureOnlyPlanned =>
+      'Esta hora es futura, así que solo puede registrarse como planificada.';
+
+  @override
+  String get logPlanned => 'Planificada';
+
+  @override
+  String get logZoneFallback =>
+      'No se pudo leer tu zona horaria, así que esta hora se guarda en UTC.';
+
+  @override
+  String get logExperienceTitle => 'Experiencia';
+
+  @override
+  String logJoinsExperience(String name) {
+    return 'Se añade a $name';
+  }
+
+  @override
+  String get logExperienceUnnamed => 'una experiencia en curso';
+
+  @override
+  String get logNewExperience => 'Empieza una experiencia nueva';
+
+  @override
+  String logExperienceUntitled(String date, String time) {
+    return 'Experiencia del $date, $time';
+  }
+
+  @override
+  String get logExperienceChoose => 'Elección de experiencia';
+
+  @override
+  String get logExperienceAutomatic => 'Automática';
+
+  @override
+  String get logExperienceForceNew => 'Experiencia nueva';
+
+  @override
+  String get logDetailsTitle => 'Detalles';
+
+  @override
+  String get logConsumerLabel => 'Tomada por';
+
+  @override
+  String get logConsumerHelper => 'Déjalo vacío si la tomaste tú.';
+
+  @override
+  String get logNotesLabel => 'Notas';
+
+  @override
+  String get logSave => 'Guardar';
+
+  @override
+  String get logSaved => 'Consumo registrado';
+
+  @override
+  String get logUndo => 'Deshacer';
+
+  @override
+  String get logSaveFailed =>
+      'No se pudo guardar el consumo. No se ha registrado nada.';
+
+  @override
+  String get logWarningTitle => 'Interacciones';
+
+  @override
+  String get logWarningIntro =>
+      'Estas sustancias están dentro de la ventana de interacción de este consumo.';
+
+  @override
+  String get logLevelDangerous => 'Peligrosa';
+
+  @override
+  String get logLevelUnsafe => 'Insegura';
+
+  @override
+  String get logLevelUncertain => 'Incierta';
+
+  @override
+  String get logLevelNoData => 'Desconocida: sin datos de interacción';
+
+  @override
+  String get logLevelNoneKnown => 'Ninguna interacción conocida';
+
+  @override
+  String get logNoneKnownNote =>
+      'Los datos tienen lagunas: eso no significa que la combinación sea segura.';
+
+  @override
+  String logSeverity(String severity) {
+    String _temp0 = intl.Intl.selectLogic(severity, {
+      'dangerous': 'peligrosa',
+      'unsafe': 'insegura',
+      'other': 'incierta',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String logReasonSubstance(String listedBy, String target, String severity) {
+    return '$listedBy indica que $target es $severity.';
+  }
+
+  @override
+  String logReasonGroup(
+    String listedBy,
+    String group,
+    String severity,
+    String member,
+  ) {
+    return '$listedBy indica que $group es $severity, y $member es una de ellas.';
+  }
+
+  @override
+  String logMissingData(String name) {
+    return 'No hay datos de interacción para $name.';
+  }
+
+  @override
+  String get logStillActive => 'Sus efectos pueden seguir activos.';
+
+  @override
+  String get logWithinWindow => 'Tomada en las últimas 24 horas.';
+
+  @override
+  String get logConfirmDangerous =>
+      'Entiendo que esta combinación es peligrosa';
+
+  @override
+  String get logLogAnyway => 'Registrar igualmente';
+
+  @override
+  String get logContinue => 'Continuar';
+
+  @override
+  String get logBack => 'Volver';
+
+  @override
   String get substancesTab => 'Sustancias';
 
   @override
