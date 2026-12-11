@@ -253,7 +253,9 @@ class _MonthPage extends ConsumerWidget {
       (d) => d.isInMonth && d.experiences.isNotEmpty,
     );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+      // A narrow side padding leaves each of the seven columns 50 dp on a
+      // 360 dp phone (docs/adr/0032-calendar-screen.md, Tap targets).
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 24),
       children: [
         if (skipped > 0) _Notice(l10n.calendarSkippedRows(skipped)),
         if (readAsUtc > 0) _Notice(l10n.calendarZonesReadAsUtc(readAsUtc)),

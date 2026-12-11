@@ -255,6 +255,21 @@ void main() {
             background: scheme.surface,
           ),
           (
+            name: 'today ring on intensity 1: onSecondaryContainer',
+            foreground: scheme.onSecondaryContainer,
+            background: scheme.secondaryContainer,
+          ),
+          (
+            name: 'today ring on intensity 2: onPrimaryContainer',
+            foreground: scheme.onPrimaryContainer,
+            background: scheme.primaryContainer,
+          ),
+          (
+            name: 'today ring on intensity 3 or more: onPrimary',
+            foreground: scheme.onPrimary,
+            background: scheme.primary,
+          ),
+          (
             name: 'dot ring in the day sheet: outline on surfaceContainerHigh',
             foreground: scheme.outline,
             background: scheme.surfaceContainerHigh,
