@@ -137,15 +137,25 @@ jobs:
             ~/.gradle/wrapper
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
-  ios-build:
-    name: ios-build
+  # One macOS job instead of two: macOS runners are scarce, and a job that no
+  # runner takes is cancelled after 15 to 18 minutes in the queue (CLAUDE.md,
+  # docs/adr/0024). The integration test runs after the simulator build,
+  # whose build products it reuses, and before the release build, which
+  # switches the generated files to release.
+  ios:
+    name: ios
     runs-on: macos-26
-    timeout-minutes: 45
+    # Setup and caches (seen 2 minutes, allow 3), the simulator build (seen
+    # 3.6, allow 4), the Swift tests (seen 14.1, allow 15), the integration
+    # step (its limit, 50), the release build (seen 3.4, allow 4) and the post
+    # steps (seen 1.6, allow 2): 78, within 90. A passing run takes about 25.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Cache the Flutter SDK
+        id: flutter-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/zadrya-flutter
@@ -159,12 +169,33 @@ jobs:
       - name: Install Flutter
         run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
       - name: Build for the simulator, unsigned
+        id: simulator-build
+        timeout-minutes: 10
         run: make build-ios-simulator
       - name: Swift unit tests (RunnerTests) on the simulator
         # After the simulator build, which generates the debug files the test
         # target needs, and before the release build, which replaces them.
+        timeout-minutes: 20
         run: make test-ios-native
+      - name: Integration smoke test on the iOS simulator
+        # Also after failing Swift tests, so one run reports both.
+        if: ${{ !cancelled() && steps.simulator-build.outcome == 'success' }}
+        # A retry after a full hang must fit (docs/adr/0024): listing the
+        # simulators (seen 1.4 minutes, allow 2), then twice a reset (seen 4.9,
+        # allow 6), the 16 minute watchdog (tool/ios-integration-test.sh; a
+        # healthy attempt took up to 13.4) and stopping it with the evidence
+        # (under 1): 2 + 2 x (6 + 16 + 1) = 48, within 50. Run 48754152862
+        # took 32 of the former 35 with a 12 minute watchdog.
+        timeout-minutes: 50
+        env:
+          ATTEMPT_MINUTES: "16"
+          SDK_CACHE_HIT: ${{ steps.flutter-cache.outputs.cache-hit }}
+        run: |
+          echo "Flutter SDK restored from cache: ${SDK_CACHE_HIT:-no}"
+          make integration-test-ios
       - name: Build for release, unsigned
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
         run: make build-ios-release
 
   integration-android:
@@ -218,42 +249,3 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: make integration-test-android
-
-  integration-ios:
-    name: integration-ios
-    runs-on: macos-26
-    # Setup and caches (up to 3 minutes), the integration step (50) and the
-    # post steps (up to 2): 55.
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Cache the Flutter SDK
-        id: flutter-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.tool_cache }}/zadrya-flutter
-          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'tool/flutter-sdk.lock') }}
-      - name: Cache pub packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
-          restore-keys: pub-${{ runner.os }}-
-      - name: Install Flutter
-        run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
-      - name: Integration smoke test on the iOS simulator
-        # A retry after a full hang must fit (docs/adr/0024): listing the
-        # simulators (seen 1.4 minutes, allow 2), then twice a reset (seen 4.9,
-        # allow 6), the 16 minute watchdog (tool/ios-integration-test.sh; a
-        # healthy attempt took up to 13.4) and stopping it with the evidence
-        # (under 1): 2 + 2 x (6 + 16 + 1) = 48, within 50. Run 48754152862
-        # took 32 of the former 35 with a 12 minute watchdog.
-        timeout-minutes: 50
-        env:
-          ATTEMPT_MINUTES: "16"
-          SDK_CACHE_HIT: ${{ steps.flutter-cache.outputs.cache-hit }}
-        run: |
-          echo "Flutter SDK restored from cache: ${SDK_CACHE_HIT:-no}"
-          make integration-test-ios
