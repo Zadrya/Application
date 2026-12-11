@@ -1,0 +1,91 @@
+{
+  "$comment": "Reference cases of SubstanceInteractions.of (lib/features/substances/domain/interactions/substance_interactions.dart; docs/adr/0025-catalog-search-and-substance-screens.md, Interactions on the substance page), on the synthetic dataset below: 'groups' maps each interaction group id to its members, 'substances' lists each substance with its own lists, in dataset order, each target written as substance:<name>, group:<id> or other:<name>. A case names the substance whose page is shown; 'expect' gives, per severity, the entries in order, each [listedBy, target]: first the page's own lists as the dataset writes them, then every entry of another substance's lists that names this one or a group it belongs to, in dataset order, except an entry of a substance the page's own list at the same severity already names. A group target whose id is not in 'groups' is written group:<id>? (no group resolved). 'noData' is true when the page's own lists are all empty. An unknown name is refused: {error: name}.",
+  "groups": {
+    "depressants": ["Alcohol", "GHB", "Ibogaine"],
+    "maois": ["Ayahuasca"],
+    "opioids": ["Heroin"]
+  },
+  "substances": {
+    "MDMA": {"dangerous": ["group:maois", "substance:Tramadol"], "uncertain": ["substance:Caffeine", "other:Grapefruit"]},
+    "Tramadol": {"dangerous": ["substance:MDMA"]},
+    "Caffeine": {"uncertain": ["substance:MDMA"]},
+    "Ayahuasca": {},
+    "Alcohol": {"dangerous": ["group:depressants", "substance:GHB"]},
+    "GHB": {"dangerous": ["substance:Alcohol"]},
+    "Ibogaine": {},
+    "Codeine": {"unsafe": ["group:opioids"]},
+    "Cocaine": {"dangerous": ["substance:Heroin"]},
+    "Heroin": {"unsafe": ["substance:Cocaine"]},
+    "Cannabis": {"dangerous": ["other:Lithium"]},
+    "Lithium": {},
+    "Kratom": {"unsafe": ["group:unknown-group"]}
+  },
+  "cases": [
+    {
+      "name": "the page's own lists by severity, with a symmetric entry not repeated",
+      "substance": "MDMA",
+      "expect": {"dangerous": [["MDMA", "group:maois"], ["MDMA", "substance:Tramadol"]], "unsafe": [], "uncertain": [["MDMA", "substance:Caffeine"], ["MDMA", "other:Grapefruit"]], "noData": false},
+      "source": "docs/SPEC.md, Substances: interactions grouped by severity; docs/adr/0025-catalog-search-and-substance-screens.md: an entry the page's own list at the same severity names is left out"
+    },
+    {
+      "name": "a substance with only uncertain entries has data, and the symmetric entry is not repeated",
+      "substance": "Caffeine",
+      "expect": {"dangerous": [], "unsafe": [], "uncertain": [["Caffeine", "substance:MDMA"]], "noData": false},
+      "source": "docs/adr/0019-interaction-engine.md, Missing data: no data means all three lists are empty"
+    },
+    {
+      "name": "a substance that lists nothing still shows the group another substance lists",
+      "substance": "Ayahuasca",
+      "expect": {"dangerous": [["MDMA", "group:maois"]], "unsafe": [], "uncertain": [], "noData": true},
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: entries of other substances that match through a group; Zadrya/Data docs/adr/0005-relations.md: group targets are not expanded"
+    },
+    {
+      "name": "Ibogaine shows that Alcohol lists Depressants as dangerous",
+      "substance": "Ibogaine",
+      "expect": {"dangerous": [["Alcohol", "group:depressants"]], "unsafe": [], "uncertain": [], "noData": true},
+      "source": "docs/adr/0019-interaction-engine.md, Missing data: Alcohol lists Depressants, so Ibogaine with Alcohol is dangerous"
+    },
+    {
+      "name": "a group the substance lists that holds itself stays an own entry",
+      "substance": "Alcohol",
+      "expect": {"dangerous": [["Alcohol", "group:depressants"], ["Alcohol", "substance:GHB"]], "unsafe": [], "uncertain": [], "noData": false},
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the page's own lists as the dataset writes them; a substance is not its own reverse entry"
+    },
+    {
+      "name": "every entry of a substance the page already names at that severity is left out, group ones too",
+      "substance": "GHB",
+      "expect": {"dangerous": [["GHB", "substance:Alcohol"]], "unsafe": [], "uncertain": [], "noData": false},
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: a reverse entry from a substance is left out only when the page's own list at the same severity names that substance"
+    },
+    {
+      "name": "an asymmetric pair shows the higher entry of the other substance",
+      "substance": "Heroin",
+      "expect": {"dangerous": [["Cocaine", "substance:Heroin"]], "unsafe": [["Heroin", "substance:Cocaine"], ["Codeine", "group:opioids"]], "uncertain": [], "noData": false},
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: an asymmetric pair shows both entries, never the lower one alone; docs/adr/0019-interaction-engine.md: both directions are read"
+    },
+    {
+      "name": "the other side of an asymmetric pair shows the lower entry too",
+      "substance": "Cocaine",
+      "expect": {"dangerous": [["Cocaine", "substance:Heroin"]], "unsafe": [["Heroin", "substance:Cocaine"]], "uncertain": [], "noData": false},
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: an asymmetric pair shows both entries"
+    },
+    {
+      "name": "an other target never matches a catalog substance of that name",
+      "substance": "Lithium",
+      "expect": {"dangerous": [], "unsafe": [], "uncertain": [], "noData": true},
+      "source": "docs/adr/0019-interaction-engine.md, other targets: an other target never matches a catalog substance"
+    },
+    {
+      "name": "a group the dataset does not define is still listed, without a group",
+      "substance": "Kratom",
+      "expect": {"dangerous": [], "unsafe": [["Kratom", "group:unknown-group?"]], "uncertain": [], "noData": false},
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the page's own lists as the dataset writes them"
+    },
+    {
+      "name": "a name the dataset does not know is refused",
+      "substance": "Unknown",
+      "expect": {"error": "name"},
+      "source": "docs/adr/0025-catalog-search-and-substance-screens.md: the page is for a catalog substance"
+    }
+  ]
+}
