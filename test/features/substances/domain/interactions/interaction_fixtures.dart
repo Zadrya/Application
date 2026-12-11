@@ -79,7 +79,7 @@ Substance _substance(
   final oral = json['oral'] as Map<String, Object?>?;
   return Substance(
     name: name,
-    aliases: const [],
+    aliases: strings(json['aliases']),
     url: 'https://example.org/$name',
     categories: const [],
     classes: SubstanceClasses(

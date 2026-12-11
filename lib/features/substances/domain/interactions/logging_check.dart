@@ -58,9 +58,12 @@ final class LoggingCheck {
   }) {
     final inWindow = <String, List<Ingestion>>{};
     final active = <String>{};
+    final logged = index.substance(substanceRef);
     for (final ingestion in ingestions) {
+      final other = index.substance(ingestion.substanceRef);
       if (ingestion.isPlanned ||
           ingestion.substanceRef == substanceRef ||
+          (other != null && identical(other, logged)) ||
           (!allConsumers && ingestion.consumerName != consumerName)) {
         continue;
       }

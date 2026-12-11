@@ -105,10 +105,16 @@ final class InteractionIndex {
   /// substance (its id) to the name the user gave it.
   new(SubstanceDataset dataset, {Map<String, String> customNames = const {}})
     : _substances = {for (final s in dataset.substances) s.name: s},
+      _byName = {
+        for (final s in dataset.substances)
+          for (final alias in s.aliases) _key(alias): s,
+        for (final s in dataset.substances) _key(s.name): s,
+      },
       _groups = {for (final g in dataset.interactionGroups) g.id: g},
       _customNames = Map.unmodifiable(customNames);
 
   final Map<String, Substance> _substances;
+  final Map<String, Substance> _byName;
   final Map<String, SubstanceGroup> _groups;
   final Map<String, String> _customNames;
 
@@ -116,8 +122,11 @@ final class InteractionIndex {
 
   String _nameOf(String ref) => _customNames[ref] ?? ref;
 
-  /// The dataset entry of [ref], or null when the dataset does not know it.
-  Substance? substance(String ref) => _substances[ref];
+  /// The dataset entry [ref] stands for: the substance of that name, or the
+  /// one whose name or alias equals the custom substance's name (or the ref
+  /// itself), ignoring case and surrounding spaces. Null when there is none.
+  Substance? substance(String ref) =>
+      _substances[ref] ?? _byName[_key(_nameOf(ref))];
 
   /// Whether the dataset has no interaction data for [ref]: it does not know
   /// it, or lists none of its interactions (Zadrya/Data ADR 5, Known
@@ -133,12 +142,12 @@ final class InteractionIndex {
   /// What the dataset says about [first] and [second]: the highest severity
   /// of a substance target naming the other, a group target whose group has
   /// the other as a member, or an `other` target naming a substance outside
-  /// the dataset, read from both lists. Throws an [ArgumentError] when they
-  /// are the same substance: a redose is not a combination.
+  /// the dataset, read from both lists. Throws an [ArgumentError] when both
+  /// stand for the same substance: a redose is not a combination.
   PairInteraction pair(String first, String second) {
     final a = substance(first);
     final b = substance(second);
-    if (first == second) {
+    if (first == second || (a != null && identical(a, b))) {
       throw ArgumentError.value(second, 'second', 'the same substance');
     }
     final reasons = [

@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of InteractionIndex.pair (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). A case reads either the bundled dataset (assets/dataset/substances.json, 'dataset': 'bundled') or the synthetic one below ('dataset': 'synthetic'), whose substances give only their interaction lists and classes, and whose groups give only their members. 'customNames' maps the substance_ref of a custom substance (its id) to the name the user gave it. A substance without lists ({}) has empty lists. 'pair' is [first, second], each a substance_ref. 'expect' is {error: argument} or the level (noneKnown, noData, uncertain, unsafe, dangerous), the reasons in order (highest severity first; within a severity the first substance's list before the second's; within a list the dataset's order), each written as [listedBy, severity, target] with the target as 'substance:<name>', 'group:<id>' or 'other:<name>', and 'missingData', the refs the dataset does not know. The bundled cases follow the app contract of Zadrya/Data ADR 5 ('The contract for the app'): a pair's severity is the highest of a substance target naming the other and a group target whose group has the other as a member, from both lists. test/features/substances/domain/interactions/bundled_fixture_test.dart checks every bundled reason against the raw dataset JSON, without the engine.",
+  "$comment": "Reference cases of InteractionIndex.pair (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). A case reads either the bundled dataset (assets/dataset/substances.json, 'dataset': 'bundled') or the synthetic one below ('dataset': 'synthetic'), whose substances give only their interaction lists and classes, and whose groups give only their members. 'customNames' maps the substance_ref of a custom substance (its id) to the name the user gave it. A substance without lists ({}) has empty lists; 'aliases' gives its aliases. 'pair' is [first, second], each a substance_ref. 'expect' is {error: argument} or the level (noneKnown, noData, uncertain, unsafe, dangerous), the reasons in order (highest severity first; within a severity the first substance's list before the second's; within a list the dataset's order), each written as [listedBy, severity, target] with the target as 'substance:<name>', 'group:<id>' or 'other:<name>', and 'missingData', the refs the dataset does not know. The bundled cases follow the app contract of Zadrya/Data ADR 5 ('The contract for the app'): a pair's severity is the highest of a substance target naming the other and a group target whose group has the other as a member, from both lists. test/features/substances/domain/interactions/bundled_fixture_test.dart checks every bundled reason against the raw dataset JSON, without the engine.",
   "synthetic": {
     "substances": {
       "A": {"psychoactive": ["Shared"], "uncertain": ["substance:B"]},
@@ -7,7 +7,7 @@
       "C": {"unsafe": ["group:g-ab"]},
       "D": {"psychoactive": ["Shared"], "chemical": ["Shared chemical"], "uncertain": ["other:Grapefruit"]},
       "E": {"dangerous": ["other:Lithium"], "uncertain": ["other:D"]},
-      "F": {"unsafe": ["substance:B"]},
+      "F": {"aliases": ["Eff"], "unsafe": ["substance:B"]},
       "G": {"dangerous": ["group:g-empty"]},
       "H": {}
     },
@@ -15,7 +15,9 @@
   },
   "customNames": {
     "019ad2a0-0000-7000-8000-0000000000c1": " lithium ",
-    "019ad2a0-0000-7000-8000-0000000000c2": "My blend"
+    "019ad2a0-0000-7000-8000-0000000000c2": "My blend",
+    "019ad2a0-0000-7000-8000-0000000000c4": " b ",
+    "019ad2a0-0000-7000-8000-0000000000c5": "eff"
   },
   "cases": [
     {
@@ -157,6 +159,27 @@
       "pair": ["C", "H"],
       "expect": {"level": "unsafe", "reasons": [["C", "unsafe", "group:g-ab"]], "missingData": ["H"]},
       "source": "docs/adr/0019-interaction-engine.md: missingData is shown even when a reason matched"
+    },
+    {
+      "name": "a custom substance named like a dataset substance gets its interactions",
+      "dataset": "synthetic",
+      "pair": ["A", "019ad2a0-0000-7000-8000-0000000000c4"],
+      "expect": {"level": "dangerous", "reasons": [["B", "dangerous", "substance:A"], ["B", "unsafe", "group:g-ab"], ["A", "uncertain", "substance:B"]], "missingData": []},
+      "source": "docs/adr/0019-interaction-engine.md: a custom substance whose name equals a dataset name or alias, ignoring case and surrounding spaces, is checked as that substance"
+    },
+    {
+      "name": "a custom substance named like an alias gets that substance's interactions",
+      "dataset": "synthetic",
+      "pair": ["019ad2a0-0000-7000-8000-0000000000c5", "B"],
+      "expect": {"level": "unsafe", "reasons": [["F", "unsafe", "substance:B"]], "missingData": []},
+      "source": "docs/adr/0019-interaction-engine.md: a custom substance whose name equals a dataset name or alias is checked as that substance"
+    },
+    {
+      "name": "a custom substance named like the other substance is a redose",
+      "dataset": "synthetic",
+      "pair": ["B", "019ad2a0-0000-7000-8000-0000000000c4"],
+      "expect": {"error": "second"},
+      "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: a substance is never an interaction with itself"
     },
     {
       "name": "a custom substance with no matching other target has no data, not no interaction",
