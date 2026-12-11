@@ -1,0 +1,117 @@
+{
+  "$comment": "Reference cases of reading schema v1 rows into the journal value types (lib/features/journal/data/row_mapping.dart; docs/adr/0014-domain-layout-and-purity.md, Reading rows the types refuse; docs/adr/0024-journal-data-layer.md, Reads). Each case applies 'change' to the 'base' row (column values, instants in UTC milliseconds, 'tz' for the zone). 'expect' is either 'skipped' with the SkipReason, or 'read' with the fields of the value that differ from the row (the domain field names: 'zoneId' for 'tz', instants as UTC milliseconds), plus 'problems', the kinds reported (empty when absent).",
+  "ingestion": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-000000000001",
+      "experienceId": "019ad2a0-0000-7000-8000-0000000000e1",
+      "substanceRef": "MDMA",
+      "route": "oral",
+      "dose": 100,
+      "units": "mg",
+      "isEstimate": false,
+      "estimateDeviation": null,
+      "startAt": 1764540900000,
+      "endAt": null,
+      "tz": "Europe/Madrid",
+      "stomach": null,
+      "consumerName": null,
+      "notes": "",
+      "isPlanned": false,
+      "customUnitId": null
+    },
+    "cases": [
+      { "name": "a row the value types accept reads as stored", "change": {}, "expect": { "read": {} }, "source": "docs/adr/0014-domain-layout-and-purity.md: the mapper loses no field" },
+      { "name": "every optional field reads as stored", "change": { "isEstimate": true, "estimateDeviation": 20, "endAt": 1764544500000, "stomach": "full", "consumerName": "Alex", "notes": "with food", "isPlanned": true, "customUnitId": "019ad2a0-0000-7000-8000-0000000000c1" }, "expect": { "read": {} }, "source": "docs/adr/0014-domain-layout-and-purity.md: the mapper loses no field" },
+      { "name": "an uppercase identifier is skipped, not lowercased", "change": { "id": "019AD2A0-0000-7000-8000-00000000000A" }, "expect": { "skipped": "invalidIdentifier" }, "source": "docs/adr/0014-domain-layout-and-purity.md: identifiers are canonicalized where they enter, not on every read; a row whose identifier is still not a UUIDv7 is skipped and reported" },
+      { "name": "an uppercase experience identifier is skipped", "change": { "experienceId": "019AD2A0-0000-7000-8000-0000000000E1" }, "expect": { "skipped": "invalidIdentifier" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a row whose identifier is still not a UUIDv7 is skipped and reported" },
+      { "name": "a custom unit identifier that is not a UUIDv7 is skipped", "change": { "customUnitId": "pill" }, "expect": { "skipped": "invalidIdentifier" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a row whose identifier is still not a UUIDv7 is skipped and reported" },
+      { "name": "an invalid identifier is reported before a blank substance", "change": { "id": "1", "substanceRef": "" }, "expect": { "skipped": "invalidIdentifier" }, "source": "docs/adr/0024-journal-data-layer.md: identifiers are checked first" },
+      { "name": "a blank substance is skipped", "change": { "substanceRef": "  " }, "expect": { "skipped": "blankSubstance" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a row whose substance or route is blank is skipped and reported" },
+      { "name": "an empty route is skipped", "change": { "route": "" }, "expect": { "skipped": "blankRoute" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a row whose substance or route is blank is skipped and reported" },
+      { "name": "a route of spaces is skipped", "change": { "route": "   " }, "expect": { "skipped": "blankRoute" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a row whose substance or route is blank is skipped and reported" },
+      { "name": "a blank stomach fullness reads as not given", "change": { "stomach": " " }, "expect": { "read": { "stomach": null } }, "source": "docs/adr/0014-domain-layout-and-purity.md: a blank stomach fullness or companion name becomes null" },
+      { "name": "a blank companion reads as me", "change": { "consumerName": "" }, "expect": { "read": { "consumerName": null } }, "source": "docs/adr/0014-domain-layout-and-purity.md: a blank stomach fullness or companion name becomes null" },
+      { "name": "a dataset route in capitals with spaces reads as that route", "change": { "route": " Oral " }, "expect": { "read": { "route": "oral" } }, "source": "docs/adr/0014-domain-layout-and-purity.md: a route is trimmed and lowercased when that names a dataset route" },
+      { "name": "any other route is a custom route kept as stored", "change": { "route": "Nasal spray " }, "expect": { "read": { "route": "Nasal spray " } }, "source": "docs/adr/0014-domain-layout-and-purity.md: and is otherwise kept as a custom route" },
+      { "name": "a deviation without the estimate flag sets the flag", "change": { "estimateDeviation": 10 }, "expect": { "read": { "isEstimate": true } }, "source": "docs/adr/0014-domain-layout-and-purity.md: a deviation without the estimate flag sets the flag" },
+      { "name": "a deviation without a dose is dropped and reported", "change": { "dose": null, "isEstimate": true, "estimateDeviation": 10 }, "expect": { "read": { "estimateDeviation": null }, "problems": ["deviationDropped"] }, "source": "docs/adr/0014-domain-layout-and-purity.md: a deviation without a dose is dropped; docs/adr/0024-journal-data-layer.md: reported" },
+      { "name": "a deviation without a dose or flag is dropped, the flag unset", "change": { "dose": null, "estimateDeviation": 10 }, "expect": { "read": { "estimateDeviation": null }, "problems": ["deviationDropped"] }, "source": "docs/adr/0014-domain-layout-and-purity.md: a deviation without a dose is dropped" },
+      { "name": "a zone that is not an IANA identifier reads as UTC, reported", "change": { "tz": "GMT+01:00" }, "expect": { "read": { "zoneId": "UTC" }, "problems": ["zoneReadAsUtc"] }, "source": "docs/adr/0014-domain-layout-and-purity.md: a zone that does not look like an IANA identifier is read as UTC and reported" },
+      { "name": "an IANA-looking zone is kept even if unknown", "change": { "tz": "Mars/Olympus_Mons" }, "expect": { "read": {} }, "source": "docs/adr/0021-calendar-aggregation.md: a zone the database does not know is flagged by the calendar, never read as UTC" },
+      { "name": "two problems on one row are both reported", "change": { "tz": " ", "dose": null, "estimateDeviation": 1 }, "expect": { "read": { "zoneId": "UTC", "estimateDeviation": null }, "problems": ["zoneReadAsUtc", "deviationDropped"] }, "source": "docs/adr/0024-journal-data-layer.md: a problem is never dropped" },
+      { "name": "an instant out of range is skipped", "change": { "startAt": 9000000000000000 }, "expect": { "skipped": "invalidValue" }, "source": "docs/adr/0024-journal-data-layer.md: any other row the value types refuse is skipped, never a crash" }
+    ]
+  },
+  "experience": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-0000000000e1",
+      "title": "Festival",
+      "locationText": "Home",
+      "notes": "Calm",
+      "isFavorite": true,
+      "createdAt": 1764540000000,
+      "sortAt": 1764540900000
+    },
+    "cases": [
+      { "name": "an experience reads as stored", "change": {}, "expect": { "read": {} }, "source": "docs/adr/0014-domain-layout-and-purity.md: the mapper loses no field" },
+      { "name": "an uppercase identifier is skipped", "change": { "id": "019AD2A0-0000-7000-8000-0000000000E1" }, "expect": { "skipped": "invalidIdentifier" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a row whose identifier is still not a UUIDv7 is skipped and reported" },
+      { "name": "a sort time out of range is skipped", "change": { "sortAt": -9000000000000000 }, "expect": { "skipped": "invalidValue" }, "source": "docs/adr/0024-journal-data-layer.md: any other row the value types refuse is skipped" }
+    ]
+  },
+  "shulginRating": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-0000000000a1",
+      "experienceId": "019ad2a0-0000-7000-8000-0000000000e1",
+      "at": 1764544500000,
+      "option": "plus_minus"
+    },
+    "cases": [
+      { "name": "a rating reads as stored", "change": {}, "expect": { "read": {} }, "source": "docs/SPEC.md, Experiences: Shulgin ratings with time" },
+      { "name": "an option schema v1 does not know is skipped", "change": { "option": "five_plus" }, "expect": { "skipped": "invalidValue" }, "source": "docs/adr/0024-journal-data-layer.md: an unknown rating is skipped" },
+      { "name": "an experience identifier that is not a UUIDv7 is skipped", "change": { "experienceId": "x" }, "expect": { "skipped": "invalidIdentifier" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a row whose identifier is still not a UUIDv7 is skipped and reported" }
+    ]
+  },
+  "timedNote": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-0000000000b1",
+      "experienceId": "019ad2a0-0000-7000-8000-0000000000e1",
+      "at": 1764544500000,
+      "text": "Drank water",
+      "colorArgb": 4294198070,
+      "showInTimeline": false
+    },
+    "cases": [
+      { "name": "a timed note reads as stored", "change": {}, "expect": { "read": {} }, "source": "docs/SPEC.md, Experiences: timed notes with color" },
+      { "name": "an uppercase identifier is skipped", "change": { "id": "019AD2A0-0000-7000-8000-0000000000B1" }, "expect": { "skipped": "invalidIdentifier" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a row whose identifier is still not a UUIDv7 is skipped and reported" }
+    ]
+  },
+  "customSubstance": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-0000000000d1",
+      "name": "Kava",
+      "units": "g",
+      "description": "Root"
+    },
+    "cases": [
+      { "name": "a custom substance reads as stored", "change": {}, "expect": { "read": {} }, "source": "docs/SPEC.md, Substances: custom substances (name, units, description)" },
+      { "name": "a blank name is skipped", "change": { "name": "" }, "expect": { "skipped": "invalidValue" }, "source": "docs/adr/0024-journal-data-layer.md: a blank custom substance name is skipped" }
+    ]
+  },
+  "customUnit": {
+    "base": {
+      "id": "019ad2a0-0000-7000-8000-0000000000c1",
+      "substanceRef": "MDMA",
+      "name": "blue pill",
+      "unit": "pill",
+      "dosePerUnit": 120,
+      "isEstimate": true,
+      "archived": true,
+      "createdAt": 1764540000000
+    },
+    "cases": [
+      { "name": "a custom unit reads as stored", "change": {}, "expect": { "read": {} }, "source": "docs/SPEC.md, Substances: custom units per substance" },
+      { "name": "a negative dose per unit is skipped", "change": { "dosePerUnit": -1 }, "expect": { "skipped": "invalidValue" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a non-negative, finite dose" },
+      { "name": "an identifier that is not a UUIDv7 is skipped", "change": { "id": "pill" }, "expect": { "skipped": "invalidIdentifier" }, "source": "docs/adr/0014-domain-layout-and-purity.md: a row whose identifier is still not a UUIDv7 is skipped and reported" }
+    ]
+  }
+}
