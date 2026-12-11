@@ -24,7 +24,8 @@ Flutter is pinned in `.fvmrc`: install [fvm](https://fvm.app) and run `fvm insta
 
 ```sh
 make setup             # install the git hooks, once per clone
-make check             # format, analyze, tests: before every commit
+make check-fast        # format, analyze, affected tests: the pre-commit hook
+make check             # the same with every test
 make ci                # plus coverage and the permission check: before opening a pull request
 fvm flutter run        # run the app on a connected device or emulator
 make integration-test  # integration tests on a running device or emulator

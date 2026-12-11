@@ -7,8 +7,9 @@ The Zadrya app: a harm reduction journal for iOS and Android, built with Flutter
 ## Commands
 
 - `make setup`: install the git hooks (lefthook), once per clone.
-- `make check`: Dart format and analyze, the dependency allowlist, lint, license metadata, script tests, unit and widget tests. Run before every commit.
-- `make ci`: `check` plus the coverage gate, the permission and orientation checks (they build the Android debug APK), authorship and commitlint. Run before opening a pull request.
+- `make check`: Dart format and analyze, the dependency allowlist, lint, license metadata, script tests, and the full unit and widget test suite.
+- `make check-fast`: `check` with only the Flutter tests affected by the uncommitted changes (staged or not). The `pre-commit` hook runs it, so it is the "before every commit" check; run `make check` when you want the whole suite locally. `tool/affected-tests.py` maps each changed file: a Dart file under `lib/` or `test/` to the tests that import it, directly or transitively; a golden image to the tests next to it; a file a test reads by path (`'ios/Runner/BackupExclusion.swift'`) to that test; docs, workflows, scripts and native files no test reads to nothing; and anything global (pubspec, analysis and test configuration, `Makefile`, `.fvmrc`, `lib/l10n/`, `*.g.dart`, `assets/`, `test/fixtures/`, `drift_schemas/`, the helpers directly in `test/`) or not understood to the whole suite. A new kind of input a test depends on without importing it (a new fixture directory, a file read through a computed path) belongs in its global list.
+- `make ci`: `check` (the full suite) plus the coverage gate, the permission and orientation checks (they build the Android debug APK), authorship and commitlint. Run before opening a pull request.
 - `make integration-test DEVICE=<id>`: the integration tests on a running emulator or simulator (`fvm flutter devices` lists the ids).
 - `make build-android-debug`, `make build-ios-simulator`, `make build-ios-release`: the builds the CI jobs run (iOS only on macOS with Xcode).
 - `make goldens`, `make goldens-update`: compare or render the golden images on Linux x64, in Docker when the host is not Linux x64 (see Gotchas).
