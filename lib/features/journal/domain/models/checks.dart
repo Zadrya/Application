@@ -12,9 +12,12 @@ final _uuidV7 = RegExp(
   r'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
 );
 
+/// Whether [value] is a canonical UUIDv7.
+bool isUuidV7(String value) => _uuidV7.hasMatch(value);
+
 /// Throws unless [value] is a canonical UUIDv7.
 void checkUuidV7(String value, String name) {
-  if (!_uuidV7.hasMatch(value)) {
+  if (!isUuidV7(value)) {
     throw ArgumentError.value(value, name, 'not a canonical UUIDv7');
   }
 }
