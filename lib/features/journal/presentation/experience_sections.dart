@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/theme/figure_styles.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/dose_totals.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/presentation/experience_dialogs.dart';
@@ -324,7 +325,7 @@ class DoseTotalsView extends StatelessWidget {
     final children = <Widget>[];
     String? consumer;
     for (final (index, total) in totals.indexed) {
-      if (index == 0 || total.consumerName != consumer) {
+      if (index == 0 || !sameConsumer(total.consumerName, consumer)) {
         consumer = total.consumerName;
         children.add(
           Padding(
