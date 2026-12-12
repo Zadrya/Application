@@ -157,11 +157,17 @@ class _GuideBody extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: GuideAddress(
               label: source.name,
-              detail: l10n.guideSourceCredit(
-                source.creator,
-                source.license,
-                '${source.licenseUrl}',
-              ),
+              detail: switch (source.licenseUrl) {
+                final licenseUrl? => l10n.guideSourceCredit(
+                  source.creator,
+                  source.license,
+                  '$licenseUrl',
+                ),
+                null => l10n.guideSourceCreditWithoutAddress(
+                  source.creator,
+                  source.license,
+                ),
+              },
               url: source.url,
             ),
           ),

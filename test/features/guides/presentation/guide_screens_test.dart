@@ -310,6 +310,39 @@ void main() {
     expect(find.textContaining('De Colaboradores'), findsNothing);
   });
 
+  testWidgets('credits a source whose license address is unknown without '
+      'it', (tester) async {
+    setGoldenSurface(tester, height: 3000);
+    final repository = FakeGuideRepository(
+      () async => GuideCatalog(
+        language: 'en',
+        guides: [
+          Guide(
+            id: 'emergency',
+            title: 'T',
+            summary: 'S',
+            blocks: const [GuideParagraph('P')],
+            sources: [
+              GuideSource(
+                name: 'Source',
+                creator: 'Someone',
+                url: Uri.parse('https://example.org/s'),
+                license: 'MIT',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    await pumpScreen(
+      tester,
+      const GuideScreen(guideId: 'emergency'),
+      repository,
+    );
+    expect(find.text('By Someone. License: MIT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('says so when a guide does not exist', (tester) async {
     await pumpApp(tester);
     await goTo(tester, '/guides/no-such-guide');

@@ -140,6 +140,16 @@ void main() {
       );
       expect(guideLicenses.keys, ['GPL-3.0-or-later', 'CC-BY-SA-4.0']);
     });
+
+    test('a source built with an unknown license has no license address', () {
+      final source = GuideSource(
+        name: 'S',
+        creator: 'C',
+        url: Uri.parse('https://example.org/s'),
+        license: 'MIT',
+      );
+      expect(source.licenseUrl, isNull);
+    });
   });
 
   group('guideStructureMismatches', () {
