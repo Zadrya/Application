@@ -105,7 +105,8 @@ Stream<JournalRead<CustomUnit>> customUnits(Ref ref) =>
 Stream<Map<String, int>> substanceColors(Ref ref) =>
     ref.watch(ingestionRepositoryProvider).watchSubstanceColors();
 
-/// The companions' names as stored, for the consumer picker.
+/// The companions, one spelling per person, blank names left out
+/// (docs/adr/0038-consumer-names.md).
 @riverpod
 Stream<List<String>> companionNames(Ref ref) =>
     ref.watch(ingestionRepositoryProvider).watchCompanionNames();

@@ -65,12 +65,11 @@ tz.Location? locateZone(String zoneId) {
   );
 }
 
-/// The companions' names as logging folds them, for the stats only: blank
-/// names left out, white space trimmed and collapsed, and names that differ
-/// only in case shown once, with the spelling `normalizeConsumerName` picks
-/// for them; sorted. [also] are more stored names (the consumers of
-/// ingestions) to fold with. The shared `companionNamesProvider` stays as
-/// stored, because logging matches stored rows by exact name.
+/// The companions' names by the one consumer name rule
+/// (docs/adr/0038-consumer-names.md): blank names left out, white space
+/// trimmed and collapsed, and names that differ only in case shown once,
+/// with the spelling `normalizeConsumerName` picks for them; sorted. [also]
+/// are more stored names (the consumers of ingestions) to fold with.
 List<String> foldCompanionNames(
   Iterable<String> stored, {
   Iterable<String> also = const [],
@@ -83,7 +82,7 @@ List<String> foldCompanionNames(
 
 /// [names] with white space trimmed and collapsed, blank ones left out.
 List<String> cleanConsumerNames(Iterable<String> names) => [
-  for (final name in names) ?normalizeConsumerName(name, const []),
+  for (final name in names) ?cleanConsumerName(name),
 ];
 
 /// The journal and the dataset the stats screens read, loaded together so

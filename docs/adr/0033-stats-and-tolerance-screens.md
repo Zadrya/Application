@@ -18,7 +18,7 @@ UC-08 asks to "choose a period and a substance; frequency, total dose and estima
 - An ingestion is placed on the date of its start in the zone it was logged in, the calendar's rule. A zone the `timezone` database does not know places it on its UTC date, and the overview says how many counted doses were placed that way.
 - Today is the date of the clock's instant in the device zone. When the device zone could not be read (the `UTC` fallback) or the `timezone` database does not know it, today is the UTC date and every stats screen says so; the times the tolerance screens give are then marked "(UTC)".
 - On the substance screen, a history time whose zone is not known is shown in UTC, marked "(UTC)", and a notice counts those doses.
-- Companion names are folded as logging folds them (`normalizeConsumerName`): blank names are left out, and the case and whitespace variants of one name are one companion, in the picker and in the filter.
+- Companion names follow the one consumer name rule (ADR 0038): blank names are left out, and the case and whitespace variants of one name are one companion, in the picker and in the filter.
 - The week start comes from the locale (`MaterialLocalizations.firstDayOfWeekIndex`), the calendar grid's input.
 
 ### Overview

@@ -790,12 +790,14 @@ final class SubstanceColorsProvider
 
 String _$substanceColorsHash() => r'7aabfe4a3d16f077d07ac4478a0fe77cfa30773a';
 
-/// The companions' names as stored, for the consumer picker.
+/// The companions, one spelling per person, blank names left out
+/// (docs/adr/0038-consumer-names.md).
 
 @ProviderFor(companionNames)
 final companionNamesProvider = CompanionNamesProvider._();
 
-/// The companions' names as stored, for the consumer picker.
+/// The companions, one spelling per person, blank names left out
+/// (docs/adr/0038-consumer-names.md).
 
 final class CompanionNamesProvider
     extends
@@ -805,7 +807,8 @@ final class CompanionNamesProvider
           Stream<List<String>>
         >
     with $FutureModifier<List<String>>, $StreamProvider<List<String>> {
-  /// The companions' names as stored, for the consumer picker.
+  /// The companions, one spelling per person, blank names left out
+  /// (docs/adr/0038-consumer-names.md).
   CompanionNamesProvider._()
     : super(
         from: null,

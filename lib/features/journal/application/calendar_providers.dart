@@ -8,6 +8,7 @@ import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/calendar_aggregation.dart';
 import 'package:zadrya/features/journal/domain/calendar_screen_rules.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
@@ -37,7 +38,7 @@ final class CalendarSource {
          {for (final i in ingestions) i.substanceRef}.toList()..sort(),
        ),
        companions = List.unmodifiable(
-         {for (final i in ingestions) ?i.consumerName}.toList()..sort(),
+         companionsOf([for (final i in ingestions) i.consumerName]),
        );
 
   /// The ingestions that could be read, oldest first.
