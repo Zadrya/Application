@@ -184,12 +184,13 @@ Tests: `test/features/onboarding/domain/first_launch_initializer_test.dart`.
 
 ## Dataset
 
-Tests: `test/features/dataset/domain/json_schema_test.dart`, `test/features/dataset/domain/models_test.dart`, `test/features/dataset/domain/signature_test.dart`, `test/features/dataset/domain/release_verifier_test.dart`.
+Tests: `test/features/dataset/domain/json_schema_test.dart`, `test/features/dataset/domain/models_test.dart`, `test/features/dataset/domain/signature_test.dart`, `test/features/dataset/domain/release_verifier_test.dart`, `test/features/dataset/domain/update_schedule_test.dart`.
 
 | Rule | Source | Code | Reference cases |
 | --- | --- | --- | --- |
 | Strict JSON Schema validation, with the pipeline's exact verdicts | `docs/SPEC.md`, Substance dataset (strict JSON Schema; shared schema); `docs/adr/0011-dataset-loading.md` | `lib/features/dataset/domain/json_schema.dart`, `lib/features/dataset/domain/strict_json.dart`, `lib/features/dataset/domain/models/substance_dataset.dart`, `lib/features/dataset/domain/models/release_manifest.dart` | `test/fixtures/dataset/schema/invalid-cases.json`, with the documents in `test/fixtures/dataset/schema/manifest/` and `test/fixtures/dataset/schema/substances/` (vendored from Zadrya/Data, see `test/fixtures/dataset/README.md`) |
 | A downloaded dataset is accepted only with a valid Ed25519 signature by a pinned key, the right SHA-256 and a compatible schema version | `docs/SPEC.md`, Non-functional requirements (Security); `docs/SPEC.md`, UC-13; `docs/adr/0011-dataset-loading.md` | `lib/features/dataset/domain/signature.dart`, `lib/features/dataset/domain/pinned_keys.dart`, `lib/features/dataset/domain/release_verifier.dart`, `lib/features/dataset/domain/semantic_version.dart` | The RFC 8032 and Zadrya/Data vectors described in `test/fixtures/dataset/README.md` (Signatures); the release cases are written in the tests, not in a fixture file (Phase 2, before ADR 0014) |
+| Start-up update check: due when never checked, or 7 days or more since the last check, measured between instants; a last check in the future is due | `docs/SPEC.md`, Substance dataset (In the app: a check at most once every 7 days when the app opens); `docs/SPEC.md`, Confirmed defaults (maximum dataset check frequency); `docs/adr/0046-dataset-update-flow.md` (When a check runs) | `lib/features/dataset/domain/update_schedule.dart` | `test/fixtures/dataset/update_schedule.json`: "never checked"; "checked just now"; "checked a minute ago"; "one millisecond short of 7 days"; "exactly 7 days"; "a month later"; "7 wall clock days across the spring change are 1 hour short"; "a check recorded in another zone, 7 days earlier"; "a last check one hour in the future, after the clock was set back"; "a last check one millisecond in the future"; "a last check years in the future" |
 
 ## Guides
 
@@ -231,7 +232,6 @@ These rules of `docs/SPEC.md` have no domain code and no reference case yet. Eac
 - Phase 4 (journal search): search by title, notes, substance and location (`docs/SPEC.md`, Journal).
 - Phase 4 (time zone of an ingestion): picking a zone other than the device's when logging (`docs/SPEC.md`, UC-02 edge cases: retroactive ingestion in another time zone): the form logs in the device's zone and says when it is the UTC fallback (`docs/adr/0027-logging-an-ingestion.md`, Time); a zone picker is left to a later slice.
 - Phase 5 (import): duplicates when merging an import: same id, or same substance, time and dose (`docs/SPEC.md`, UC-12).
-- Phase 5 (dataset update): a dataset check at most every 7 days (`docs/SPEC.md`, Substance dataset; Confirmed defaults).
 - Phase 5 (export): a minimum password of 10 characters (`docs/SPEC.md`, Non-functional requirements), counted in runes (`docs/adr/0039-export-kdf-and-cipher.md`); the Argon2id parameters are pinned in the Backup section above.
 - Phase 5 (import): the reader's refusals, in order, and the parameter bounds of a file it reads (`docs/adr/0039-export-kdf-and-cipher.md`, Reading; `docs/adr/0040-export-file-layout-and-versioning.md`, Reading order and refusals): the cases are written (`test/fixtures/backup/container_vectors.json`, `invalid`), and the reader's test comes with the reader.
 - Phase 5 (wipe): the key is destroyed first, so a failure part way leaves the data unreadable (`docs/SPEC.md`, UC-14).

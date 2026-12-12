@@ -1,0 +1,16 @@
+{
+  "$comment": "Reference cases of the start-up dataset check schedule (lib/features/dataset/domain/update_schedule.dart, isCheckDue; docs/adr/0046-dataset-update-flow.md). 'lastCheckAt' is the last check, an ISO 8601 instant, or null when the app never checked; 'now' is the current instant; 'expect' whether the start-up check is due. Elapsed time is measured between instants, so a change of the device's zone or of daylight saving time neither shortens nor lengthens the interval.",
+  "cases": [
+    { "name": "never checked", "lastCheckAt": null, "now": "2026-12-12T09:00:00Z", "expect": true, "source": "docs/adr/0046-dataset-update-flow.md: a dataset that was never checked is due" },
+    { "name": "checked just now", "lastCheckAt": "2026-12-12T09:00:00Z", "now": "2026-12-12T09:00:00Z", "expect": false, "source": "docs/SPEC.md, Substance dataset, In the app: a check at most once every 7 days when the app opens" },
+    { "name": "checked a minute ago", "lastCheckAt": "2026-12-12T08:59:00Z", "now": "2026-12-12T09:00:00Z", "expect": false, "source": "docs/SPEC.md, Substance dataset, In the app: a check at most once every 7 days when the app opens" },
+    { "name": "one millisecond short of 7 days", "lastCheckAt": "2026-12-05T09:00:00.001Z", "now": "2026-12-12T09:00:00Z", "expect": false, "source": "docs/SPEC.md, Confirmed defaults: Maximum dataset check frequency: every 7 days" },
+    { "name": "exactly 7 days", "lastCheckAt": "2026-12-05T09:00:00Z", "now": "2026-12-12T09:00:00Z", "expect": true, "source": "docs/adr/0046-dataset-update-flow.md: due once 7 days or more have passed" },
+    { "name": "a month later", "lastCheckAt": "2026-11-12T09:00:00Z", "now": "2026-12-12T09:00:00Z", "expect": true, "source": "docs/adr/0046-dataset-update-flow.md: due once 7 days or more have passed" },
+    { "name": "7 wall clock days across the spring change are 1 hour short", "lastCheckAt": "2026-03-22T10:00:00+01:00", "now": "2026-03-29T10:00:00+02:00", "expect": false, "source": "docs/adr/0046-dataset-update-flow.md: elapsed time between instants, not calendar days" },
+    { "name": "a check recorded in another zone, 7 days earlier", "lastCheckAt": "2026-12-05T18:00:00+09:00", "now": "2026-12-12T09:00:00Z", "expect": true, "source": "docs/adr/0046-dataset-update-flow.md: elapsed time between instants, not calendar days" },
+    { "name": "a last check one hour in the future, after the clock was set back", "lastCheckAt": "2026-12-12T10:00:00Z", "now": "2026-12-12T09:00:00Z", "expect": true, "source": "docs/adr/0046-dataset-update-flow.md: a last check in the future is due, so a clock set back never stops the checks" },
+    { "name": "a last check one millisecond in the future", "lastCheckAt": "2026-12-12T09:00:00.001Z", "now": "2026-12-12T09:00:00Z", "expect": true, "source": "docs/adr/0046-dataset-update-flow.md: a last check in the future is due, so a clock set back never stops the checks" },
+    { "name": "a last check years in the future", "lastCheckAt": "2099-01-01T00:00:00Z", "now": "2026-12-12T09:00:00Z", "expect": true, "source": "docs/adr/0046-dataset-update-flow.md: a last check in the future is due, so a clock set back never stops the checks" }
+  ]
+}
