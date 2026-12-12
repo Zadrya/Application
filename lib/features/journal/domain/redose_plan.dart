@@ -6,6 +6,7 @@ library;
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
@@ -95,7 +96,7 @@ RedoseSuggestion suggestRedoseTime({
   final own = [
     for (final ingestion in ingestions)
       if (ingestion.substanceRef == substanceRef &&
-          ingestion.consumerName == consumerName)
+          sameConsumer(ingestion.consumerName, consumerName))
         ingestion,
   ]..sort(_byStart);
   if (own.isEmpty) return const NoRedoseTime(RedoseGap.noEarlierDose);
@@ -223,8 +224,10 @@ Ingestion markTaken(Ingestion planned, DateTime now) {
 /// each pair's first ingestion, by start, then identifier.
 List<Ingestion> redoseChoices(Iterable<Ingestion> ingestions) {
   final latest = <(String, String?), Ingestion>{};
+  // One person under several spellings is one choice (ADR 0038).
   for (final ingestion in [...ingestions]..sort(_byStart)) {
-    latest[(ingestion.substanceRef, ingestion.consumerName)] = ingestion;
+    latest[(ingestion.substanceRef, consumerKey(ingestion.consumerName))] =
+        ingestion;
   }
   return List.unmodifiable(latest.values);
 }

@@ -22,7 +22,7 @@ The calendar is a "monthly grid with dots per substance (up to 3 plus "+N"), int
 - **Substances per day.** The full list, ordered by the start of the first ingestion of each substance active that day; the "up to 3 plus +N" is the screen's job. Experiences are listed in the same way.
 - **Intensity** is the number of ingestions that started that day, after the filters. It needs no dataset, so it is total and pure, works for custom substances and unknown doses, and is easy to explain in the legend. A measure from dose classes would hide unknown doses and custom units; it can be added once dose classification exists, as another field.
 - **Planned ingestions** are left out: they have not happened (the calendar is a record).
-- **Filters.** A set of substances and a set of consumers (null for the user); a null set shows all. An experience is on a day only through ingestions the filter keeps. A filtered day can therefore show a continuation whose first day looks empty; the day sheet must explain that the experience started earlier with substances the filter hides.
+- **Filters.** A set of substances and a set of consumers (null for the user; a consumer matches every spelling of that person, ADR 0038); a null set shows all. An experience is on a day only through ingestions the filter keeps. A filtered day can therefore show a continuation whose first day looks empty; the day sheet must explain that the experience started earlier with substances the filter hides.
 
 ## Consequences
 

@@ -23,7 +23,7 @@ The model lives in `lib/features/substances/domain/tolerance/` (pure Dart, ADR 0
 ### Inputs
 
 - A `ToleranceCatalog`: each substance's `Tolerance` by canonical name, and the cross-tolerance groups, built from the active dataset.
-- The ingestions, and the consumer: `null` (the user, the default) or one companion's name. Only that consumer's ingestions count. Names are compared exactly, the same rule as the stats consumer filter, so the data layer must normalize a companion's name when it is entered (trimmed, one spelling per person); the model does not fold case or spaces. There is no "everyone" option: tolerance belongs to one body, and mixing people would draw a curve nobody has.
+- The ingestions, and the consumer: `null` (the user, the default) or one companion's name. Only that consumer's ingestions count. Names are compared by the one consumer name rule (ADR 0038: trimmed, white space collapsed, ignoring case), the same rule as the stats consumer filter, so a spelling stored before names were normalized, or imported, still counts for its person. There is no "everyone" option: tolerance belongs to one body, and mixing people would draw a curve nobody has.
 
 ### Decay times
 

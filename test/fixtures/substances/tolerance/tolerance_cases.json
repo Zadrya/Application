@@ -171,6 +171,20 @@
       "source": "docs/SPEC.md, Stats: consumer filter; docs/adr/0020-tolerance-model.md: only that consumer's ingestions count"
     },
     {
+      "name": "the estimate for a companion stored under another spelling",
+      "substance": "Psilocybin mushrooms",
+      "consumer": "Alex",
+      "ingestions": [
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-01T20:00:00.000Z", "consumerName": "alex" },
+        { "substance": "Psilocybin mushrooms", "startAt": "2026-11-11T20:00:00.000Z" }
+      ],
+      "expect": {
+        "contributions": 1,
+        "windows": [["recovering", "2026-11-01T20:00:00.000Z", "2026-11-04T20:00:00.000Z"], ["partlyRecovered", "2026-11-04T20:00:00.000Z", "2026-11-08T20:00:00.000Z"]]
+      },
+      "source": "docs/adr/0038-consumer-names.md: the same consumer ignoring case; docs/SPEC.md, Stats: consumer filter; docs/adr/0020-tolerance-model.md: only that consumer's ingestions count"
+    },
+    {
       "name": "a substance with only the full text",
       "substance": "Ketamine",
       "ingestions": [{ "substance": "Ketamine", "startAt": "2026-11-01T20:00:00.000Z" }],

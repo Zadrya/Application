@@ -249,8 +249,9 @@ final class StatsSources {
       civilDateIn(now, deviceZoneId, locate: locate).date;
 
   /// The real (not planned) ingestions of [consumer].
-  Iterable<Ingestion> takenBy(String? consumer) =>
-      items.where((i) => !i.isPlanned && i.consumerName == consumer);
+  Iterable<Ingestion> takenBy(String? consumer) => items.where(
+    (i) => !i.isPlanned && sameConsumer(i.consumerName, consumer),
+  );
 
   /// The years the calendar-year period can show for [consumer]: from the
   /// first year with an ingestion to the current year, newest first.

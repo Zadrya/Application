@@ -6,6 +6,7 @@ library;
 
 import 'package:meta/meta.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 
@@ -20,13 +21,14 @@ final class CalendarFilter {
   /// The substances to show.
   final Set<String>? substances;
 
-  /// The consumers to show, with null for the user.
+  /// The consumers to show, with null for the user, compared by
+  /// [sameConsumer].
   final Set<String?>? consumers;
 
   /// Whether [ingestion] passes the filter (planned or not).
   bool shows(Ingestion ingestion) =>
       (substances?.contains(ingestion.substanceRef) ?? true) &&
-      (consumers?.contains(ingestion.consumerName) ?? true);
+      (consumers?.any((c) => sameConsumer(c, ingestion.consumerName)) ?? true);
 
   @override
   bool operator ==(Object other) =>
