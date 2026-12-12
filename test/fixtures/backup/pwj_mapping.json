@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read.",
+  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read. `ids`: UUIDv7s computed independently with Python's hashlib (first 48 bits the instant in ms clamped to 0, then SHA-256(seed, 0x00, key), version 7, variant 10).",
   "looksLike": [
     {
       "name": "an empty object",
@@ -600,6 +600,40 @@
         "path": "customUnits[0].unit"
       },
       "source": "docs/adr/0042-pwj-import-mapping.md, Reading: blank text where Zadrya needs a name; lib/features/journal/domain/models/custom_unit.dart (a blank unit is refused)"
+    }
+  ],
+  "ids": [
+    {
+      "name": "an experience id",
+      "seed": "zadrya pwj mapping tests",
+      "key": "experiences[0]",
+      "at": "2024-06-01T21:00:00.000Z",
+      "expect": "018fd59a-2480-7e47-94dc-91c1c77f5087",
+      "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers; RFC 9562, section 5.7"
+    },
+    {
+      "name": "an ingestion id",
+      "seed": "zadrya pwj mapping tests",
+      "key": "experiences[0].ingestions[1]",
+      "at": "2024-06-01T22:30:00.000Z",
+      "expect": "018fd5ec-8a40-7121-8113-9b6993ab8e42",
+      "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers; RFC 9562, section 5.7"
+    },
+    {
+      "name": "the same key with another seed",
+      "seed": "another seed",
+      "key": "experiences[0]",
+      "at": "2024-06-01T21:00:00.000Z",
+      "expect": "018fd59a-2480-7a9b-a8e2-7d1572dfc47f",
+      "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers; RFC 9562, section 5.7"
+    },
+    {
+      "name": "an instant before 1970 clamps to zero",
+      "seed": "zadrya pwj mapping tests",
+      "key": "customSubstance/Homemade kava",
+      "at": "1969-07-20T20:17:00.000Z",
+      "expect": "00000000-0000-74d3-aba9-6c120fc90f80",
+      "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers; RFC 9562, section 5.7"
     }
   ]
 }
