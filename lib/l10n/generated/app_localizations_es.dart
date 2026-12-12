@@ -1486,6 +1486,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String guideSourceCreditWithoutAddress(String creator, String license) {
+    return 'Autoría: $creator. Licencia: $license';
+  }
+
+  @override
   String get settingsTab => 'Ajustes';
 
   @override

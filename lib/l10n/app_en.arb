@@ -1977,6 +1977,20 @@
       }
     }
   },
+  "guideSourceCreditWithoutAddress": "By {creator}. License: {license}",
+  "@guideSourceCreditWithoutAddress": {
+    "description": "Who made a source of a guide and its license, when the address of the license text is not known.",
+    "placeholders": {
+      "creator": {
+        "type": "String",
+        "example": "PsychonautWiki contributors"
+      },
+      "license": {
+        "type": "String",
+        "example": "CC-BY-SA-4.0"
+      }
+    }
+  },
   "settingsTab": "Settings",
   "@settingsTab": {
     "description": "Name of the Settings tab and title of its screen."

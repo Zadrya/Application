@@ -93,8 +93,14 @@ final class GuideSource {
   /// License of the source, one of the keys of [guideLicenses].
   final String license;
 
-  /// The text of [license].
-  Uri get licenseUrl => Uri.parse(guideLicenses[license]!);
+  /// The address of the text of [license], or null when [license] is not
+  /// a key of [guideLicenses]. [parseGuideCatalog] refuses such a source,
+  /// so a parsed catalog always has the address; a source built another
+  /// way is then credited without it instead of crashing the screen.
+  Uri? get licenseUrl => switch (guideLicenses[license]) {
+    final url? => Uri.parse(url),
+    null => null,
+  };
 
   @override
   bool operator ==(Object other) =>

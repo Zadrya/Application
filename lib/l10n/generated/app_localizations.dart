@@ -2013,6 +2013,12 @@ abstract class AppLocalizations {
   /// **'By {creator}. License: {license} ({licenseUrl})'**
   String guideSourceCredit(String creator, String license, String licenseUrl);
 
+  /// Who made a source of a guide and its license, when the address of the license text is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'By {creator}. License: {license}'**
+  String guideSourceCreditWithoutAddress(String creator, String license);
+
   /// Name of the Settings tab and title of its screen.
   ///
   /// In en, this message translates to:
