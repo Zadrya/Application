@@ -95,6 +95,10 @@ final class PlatformInitializationPorts implements InitializationPorts {
   /// dataset screens tell the user (UC-13).
   DatasetRejectedException? fallbackReason;
 
+  /// The dataset repository this start chose the active dataset with, once
+  /// it did; the dataset settings use the same one (ADR 0046).
+  DatasetRepository? get datasetRepository => _repository;
+
   static Future<DatasetRepository> _productionRepository(
     AppDatabase database,
     Directory dir,
