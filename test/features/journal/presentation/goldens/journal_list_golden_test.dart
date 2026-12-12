@@ -18,8 +18,9 @@ import '../journal_list_test_support.dart';
 
 /// The journal list (seedJournal) in each state: the list, a search with
 /// results, a search with none, an empty journal, a read that failed, rows
-/// that could not be read, and loading; in English and Spanish, dark and
-/// light, at 100 % and 200 % text.
+/// that could not be read, custom substance names that could not be read
+/// (with the notice and its retry), and loading; in English and Spanish,
+/// dark and light, at 100 % and 200 % text.
 ///
 /// Each surface is tall enough for the whole list: the test checks that
 /// nothing is left to scroll, so the image shows every card and notice.
@@ -33,6 +34,7 @@ void main() {
     'journal_empty',
     'journal_error',
     'journal_problems',
+    'journal_names_unavailable',
     'journal_loading',
   ];
 
@@ -45,7 +47,11 @@ void main() {
               '${scale == 1 ? '100' : '200'}';
           testWidgets(name, (tester) async {
             // Two more cards and two notices need more room.
-            final extra = state == 'journal_problems' ? 1.15 : 1.0;
+            final extra = switch (state) {
+              'journal_problems' => 1.15,
+              'journal_names_unavailable' => 1.15,
+              _ => 1.0,
+            };
             setGoldenSurface(tester, height: (scale == 1 ? 900 : 1800) * extra);
             final db = calendarDatabase();
             if (state != 'journal_empty') await seedJournal(db);
@@ -60,6 +66,10 @@ void main() {
               overrides: [
                 if (state == 'journal_error')
                   experiencesProvider.overrideWith(
+                    (ref) => Stream.error(StateError('locked')),
+                  ),
+                if (state == 'journal_names_unavailable')
+                  customSubstancesProvider.overrideWith(
                     (ref) => Stream.error(StateError('locked')),
                   ),
                 if (state == 'journal_loading')
