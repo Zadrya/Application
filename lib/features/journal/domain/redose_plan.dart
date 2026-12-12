@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+/// Planning a redose and marking a planned dose as taken (UC-04,
+/// docs/adr/0036-plan-redose.md).
+library;
+
+import 'package:meta/meta.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/models/checks.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
+import 'package:zadrya/features/substances/domain/interactions/active_window.dart';
+import 'package:zadrya/features/substances/domain/interactions/logging_check.dart';
+
+/// Where a suggested redose time comes from.
+enum RedoseBasis {
+  /// The latest start of the offset of the earlier doses, with every phase
+  /// at its maximum.
+  offset,
+
+  /// An approximate curve, which has no offset: the end of the longest
+  /// total, later than any real offset start.
+  total,
+
+  /// Every earlier dose is past that point already: now.
+  now,
+}
+
+/// Why there is no suggested redose time.
+enum RedoseGap {
+  /// The consumer has no dose of the substance to follow.
+  noEarlierDose,
+
+  /// The dataset has no entry for the route of an earlier dose (a custom
+  /// substance or route included).
+  noRouteData,
+
+  /// The route of an earlier dose has no durations.
+  noDurationData,
+
+  /// The durations of an earlier dose shape no curve.
+  incompleteDurationData,
+}
+
+/// The time a redose form starts with, or why it starts with none.
+@immutable
+sealed class RedoseSuggestion {
+  const new();
+}
+
+/// The earliest time a redose is suggested at, late rather than early.
+final class SuggestedRedoseTime extends RedoseSuggestion {
+  /// Creates the result.
+  const new({required this.at, required this.basis});
+
+  /// The suggested time, in UTC.
+  final DateTime at;
+
+  /// Where [at] comes from.
+  final RedoseBasis basis;
+}
+
+/// No suggested time: the form starts without one and says [reason].
+final class NoRedoseTime extends RedoseSuggestion {
+  /// Creates the result.
+  const new(this.reason);
+
+  /// Why.
+  final RedoseGap reason;
+}
+
+/// The earliest sensible time to redose [substanceRef] for [consumerName]
+/// (null for the user), from [ingestions] and [roas], the dataset routes of
+/// the substance (empty when it is not in the dataset), at [now].
+///
+/// Only the ingestions of that substance and consumer count, planned ones
+/// included, so a second plan follows the first. One whose effects and
+/// after effects ended before [now] ([activeEndOf]) is left out; so is one
+/// without duration data that was taken more than [defaultInteractionWindow]
+/// before [now]. Each route of the rest is built as a curve: when one has
+/// none, there is no suggestion ([NoRedoseTime]), never an invented one.
+/// When every dose was left out, one of them without a curve also leaves
+/// no suggestion: only a curve can say its redose time is past. Otherwise
+/// the time is the latest `redoseAt` of every dose (the latest offset
+/// start, or the end of the longest total for an approximate curve), or
+/// [now] when that is before it, rounded up to the next whole minute.
+RedoseSuggestion suggestRedoseTime({
+  required String substanceRef,
+  required String? consumerName,
+  required Iterable<Ingestion> ingestions,
+  required List<Roa> roas,
+  required DateTime now,
+}) {
+  final own = [
+    for (final ingestion in ingestions)
+      if (ingestion.substanceRef == substanceRef &&
+          ingestion.consumerName == consumerName)
+        ingestion,
+  ]..sort(_byStart);
+  if (own.isEmpty) return const NoRedoseTime(RedoseGap.noEarlierDose);
+  final byRoute = <IngestionRoute, List<Ingestion>>{};
+  final leftOut = <Ingestion>[];
+  for (final ingestion in own) {
+    final last = ingestion.endAt ?? ingestion.startAt;
+    final activeEnd = activeEndOf(ingestion, roas);
+    final relevant = activeEnd == null
+        ? !last.isBefore(now.subtract(defaultInteractionWindow))
+        : !activeEnd.isBefore(now);
+    if (relevant) {
+      byRoute.putIfAbsent(ingestion.route, () => []).add(ingestion);
+    } else {
+      leftOut.add(ingestion);
+    }
+  }
+  // "Now" says the earlier doses are past their redose time, which only a
+  // curve can tell: when every dose was left out, one without a curve
+  // leaves no suggestion.
+  if (byRoute.isEmpty) {
+    for (final ingestion in leftOut) {
+      if (_timeline([ingestion], roas) case MissingDurationData(
+        :final reason,
+      )) {
+        return NoRedoseTime(_gap(reason));
+      }
+    }
+  }
+  DateTime? latest;
+  var approximate = false;
+  for (final group in byRoute.values) {
+    switch (_timeline(group, roas)) {
+      case MissingDurationData(:final reason):
+        return NoRedoseTime(_gap(reason));
+      case IntensityCurve(:final effects):
+        for (final effect in effects) {
+          final at = effect.redoseAt;
+          if (latest == null || at.isAfter(latest)) {
+            latest = at;
+            approximate = effect.isApproximate;
+          } else if (at == latest && effect.isApproximate) {
+            approximate = true;
+          }
+        }
+    }
+  }
+  if (latest == null || latest.isBefore(now)) {
+    return SuggestedRedoseTime(at: _upToMinute(now), basis: RedoseBasis.now);
+  }
+  return SuggestedRedoseTime(
+    at: _upToMinute(latest),
+    basis: approximate ? RedoseBasis.total : RedoseBasis.offset,
+  );
+}
+
+/// The curve of [group], which shares one route, from that route's entry.
+SubstanceTimeline _timeline(List<Ingestion> group, List<Roa> roas) {
+  final route = group.first.route;
+  final roa = route is DatasetRoute
+      ? roas.where((r) => r.route == route.route).firstOrNull
+      : null;
+  return SubstanceTimeline.build(ingestions: group, roa: roa);
+}
+
+RedoseGap _gap(MissingDurationReason reason) => switch (reason) {
+  MissingDurationReason.noRouteData => RedoseGap.noRouteData,
+  MissingDurationReason.noDurationData => RedoseGap.noDurationData,
+  MissingDurationReason.incompleteDurationData =>
+    RedoseGap.incompleteDurationData,
+};
+
+/// [at] rounded up to the next whole minute, so a time picked on a clock
+/// (to the minute) is never earlier than the suggestion, and the
+/// suggestion is never earlier than the curve's.
+DateTime _upToMinute(DateTime at) {
+  const minute = Duration.microsecondsPerMinute;
+  final micros = at.microsecondsSinceEpoch;
+  final rest = micros % minute;
+  return rest == 0
+      ? at
+      : DateTime.fromMicrosecondsSinceEpoch(
+          micros - rest + minute,
+          isUtc: true,
+        );
+}
+
+/// [planned], a single dose, turned into a real ingestion taken at [now]:
+/// never in the future, and as late as that allows, so its effects and the
+/// interaction window never end early; the user can edit the time
+/// afterwards. A time range is not marked this way: the screen asks when it
+/// really started and ended (docs/adr/0036-plan-redose.md, Mark as taken).
+///
+/// Throws an [ArgumentError] when [planned] is not planned or is a time
+/// range, or [now] is not whole UTC milliseconds.
+Ingestion markTaken(Ingestion planned, DateTime now) {
+  checkInstant(now, 'now');
+  if (!planned.isPlanned) {
+    throw ArgumentError.value(planned.id, 'planned', 'not planned');
+  }
+  if (planned.endAt != null) {
+    throw ArgumentError.value(planned.id, 'planned', 'a time range');
+  }
+  return Ingestion(
+    id: planned.id,
+    experienceId: planned.experienceId,
+    substanceRef: planned.substanceRef,
+    route: planned.route,
+    units: planned.units,
+    startAt: now,
+    zoneId: planned.zoneId,
+    dose: planned.dose,
+    isEstimate: planned.isEstimate,
+    estimateDeviation: planned.estimateDeviation,
+    stomach: planned.stomach,
+    consumerName: planned.consumerName,
+    notes: planned.notes,
+    customUnitId: planned.customUnitId,
+  );
+}
+
+int _byStart(Ingestion a, Ingestion b) {
+  final byStart = a.startAt.compareTo(b.startAt);
+  return byStart != 0 ? byStart : a.id.compareTo(b.id);
+}
