@@ -326,6 +326,53 @@ void main() {
       );
     });
 
+    testWidgets('reads the clock and the zone again when the app resumes', (
+      tester,
+    ) async {
+      final clock = FixedClock(statsNow);
+      final zones = ChangingDeviceTimeZone(const DeviceZone('Europe/Madrid'));
+      await openStats(
+        tester,
+        location: '/stats/substance/MDMA',
+        overrides: statsOverrides(clock: clock, deviceTimeZone: zones),
+      );
+      expect(
+        find.text('Now, from its own doses: 99% not yet recovered (estimate)'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('time zone could not be read'), findsNothing);
+      final reads = zones.reads;
+
+      // Time passes and the device's zone changes while the app is in the
+      // background; no tick of the stats clock comes in between.
+      clock.advance(const Duration(days: 45));
+      zones.zone = DeviceZone.utcFallback;
+      [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      await tester.pump();
+      expect(
+        find.text('Now, from its own doses: 99% not yet recovered (estimate)'),
+        findsOneWidget,
+        reason: 'nothing is read again before the app resumes',
+      );
+      [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      await tester.pumpAndSettle();
+
+      expect(zones.reads, greaterThan(reads));
+      expect(
+        find.text('Now, from its own doses: 24% not yet recovered (estimate)'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('time zone could not be read'), findsWidgets);
+    });
+
     testWidgets('a total chart per unit, with its summary', (tester) async {
       final semantics = tester.ensureSemantics();
       await openStats(tester);

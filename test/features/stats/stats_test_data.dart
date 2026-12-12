@@ -218,6 +218,25 @@ final class FixedDeviceTimeZone implements DeviceTimeZone {
   Future<DeviceZone> current() async => zone;
 }
 
+/// A device zone reader whose [zone] a test changes, which counts its
+/// [reads].
+final class ChangingDeviceTimeZone implements DeviceTimeZone {
+  /// Creates the reader at [zone].
+  new(this.zone);
+
+  /// The zone it answers now.
+  DeviceZone zone;
+
+  /// How many times the zone was read.
+  int reads = 0;
+
+  @override
+  Future<DeviceZone> current() async {
+    reads++;
+    return zone;
+  }
+}
+
 /// The overrides that serve [ingestions] (the test journal by default) with
 /// [problems] through the journal providers, at [statsNow] in Madrid. With
 /// [failure], the ingestion read fails instead.
@@ -231,6 +250,7 @@ List<Override> statsOverrides({
   List<String> companions = const ['Alex'],
   Clock? clock,
   DeviceZone zone = const DeviceZone('Europe/Madrid'),
+  DeviceTimeZone? deviceTimeZone,
 }) => [
   allIngestionsProvider.overrideWith(
     (ref) =>
@@ -255,5 +275,7 @@ List<Override> statsOverrides({
         : Stream.value(companions),
   ),
   clockProvider.overrideWithValue(clock ?? FixedClock(statsNow)),
-  deviceTimeZoneProvider.overrideWithValue(FixedDeviceTimeZone(zone)),
+  deviceTimeZoneProvider.overrideWithValue(
+    deviceTimeZone ?? FixedDeviceTimeZone(zone),
+  ),
 ];
