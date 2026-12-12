@@ -46,7 +46,7 @@ The schema is `docs/export/zadrya-export-v1.schema.json`, draft 2020-12, written
 - Instants are integer UTC milliseconds since the Unix epoch, as in the database, within the range of a Dart `DateTime` (±8.64 × 10^15 ms); the ingestion's zone is its `tz`. `exportedAt` is one too.
 - Every field is required, and a nullable column is written as `null`, never left out, so a missing field is never read as "unknown". Unknown keys are refused everywhere (`additionalProperties: false`).
 - `appVersion` and `datasetVersion` are `x.y.z`. Identifiers are canonical lowercase UUIDv7. Text that the value types refuse when blank (substance, route, names, units, a companion, the stomach) must have a character that Dart's `String.trim` keeps; other text may be empty.
-- `settings` holds only the preferences of `SettingKey` (`lib/features/settings/data/settings_repository.dart`) that are stored, with their JSON values; an absent key keeps the importing app's default. Device state is not exported: `onboarding.completed`, and `dataset_state` (only its version, as `datasetVersion`).
+- `settings` holds only the preferences of `SettingKey` (`lib/features/settings/data/settings_repository.dart`) that are stored, with their JSON values; an absent key keeps the importing app's default. The exporter writes only the settings whose stored value decodes, encoded again from the decoded value (`SettingKey.decode`, then `encode`), and leaves out one that does not, so a bad stored setting never blocks a backup. Device state is not exported: `onboarding.completed`, and `dataset_state` (only its version, as `datasetVersion`).
 - `reminders` mirrors its table. Nothing writes reminders yet; `schedule` and `params` are JSON objects until the reminders slice (Phase 6) defines them. If that happens after a release whose exports may hold reminders, it is a new `formatVersion`.
 
 Rules a JSON Schema cannot state are checked by the import after the schema, before the preview, and refuse the whole file: every identifier is unique within its table; `customUnitId` names an exported custom unit; a `substanceRef` shaped as a UUIDv7 names an exported custom substance; `substanceColors` has one entry per `substanceRef`; and every record must build its journal value type (ADR 0014: `endAt` not before `startAt`, a deviation only with an estimated dose, the route rule). The import recomputes `sortAt` from the ingestions (ADR 0018). An exporter never writes a file its own reader would refuse: it validates its document against the schema before sealing it.
@@ -63,17 +63,16 @@ The container version (byte 4) describes the binary layout and the ids; `formatV
 
 A reader of `.zadrya` stops at the first refusal, in this order (`test/fixtures/backup/container_vectors.json`, `invalid`), after the import's size cap (50 MB, UC-12) has been checked without reading the file:
 
-1. `truncated`: shorter than the header and the tag (61 bytes).
-2. `notZadrya`: the magic is not `ZDRY` (format detection then tries JSON).
+1. `notZadrya`: the first `min(4, length)` bytes differ from the same bytes of `ZDRY`, so a short JSON file such as `{}` goes on to JSON detection instead of being called truncated.
+2. `truncated`: shorter than the header and the tag (61 bytes).
 3. `newerContainer`: container version above 1.
 4. `unsupportedHeader`: container version 0, another KDF or cipher id, or a reserved byte that is not 0.
 5. `parametersOutOfRange`: Argon2id parameters outside the bounds of ADR 0039.
 6. `authenticationFailed`: the tag does not verify (wrong password, or any changed byte).
-7. `corruptPlaintext`: not exactly one valid gzip member.
-8. `tooLarge`: more than 256 MiB once decompressed.
-9. `invalidJson`: refused by `parseStrictJson`.
-10. `newerFormat`: `formatVersion` above the newest known.
-11. Schema violations, then the cross-record rules above.
+7. `corruptPlaintext` or `tooLarge`: not exactly one valid gzip member, or more than 256 MiB once decompressed. A streaming decoder stops at the cap as it goes, so `tooLarge` may come before damage further on is seen. Most gzip decoders, `dart:io`'s and Python's included, read a second member on their own as if it were part of the first: the reader must detect the end of the first member and refuse anything after it explicitly.
+8. `invalidJson`: refused by `parseStrictJson`.
+9. `newerFormat`: `formatVersion` above the newest known.
+10. Schema violations, then the cross-record rules above.
 
 ## Consequences
 
