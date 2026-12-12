@@ -61,6 +61,15 @@ Only the first 64 runes are credited; the rest earns nothing, which keeps the es
 - Letters outside ASCII get no larger pool than their ASCII case, and characters with no case get 33, as if they were symbols, even though a script has many more: nothing in the estimate depends on Unicode tables that the stack does not provide.
 - The levels ask for 60 bits for `strong` and 80 bits for `veryStrong`: a passphrase of five random words is `strong` and six are `veryStrong`, in line with diceware advice.
 
+### Known limits
+
+- The readings find only the patterns they know. A password built from the user's own details (a name, a pet, a birthday written another way), a word in a language the list does not cover, or a keyboard layout not listed (Dvorak, Colemak, national layouts other than those named) is credited as if its characters were chosen at random within the rules above, so the meter can still overrate it. That is one reason it is advice: the 10-rune minimum and Argon2id hold whatever the meter says.
+- Dealing into alternate blocks is tried on the whole password and on its halves only, not on any part of it: a pattern of pairs that fills only part of a longer password (`Monkey` followed by `Qq1!Ww2@`) is read piece by piece, which credits it more.
+- The word list is small on purpose (under 200 entries). A common password that is not on it is read by the other rules: as a word-like run if it is letters, otherwise character by character.
+- Only the first 64 runes are credited, and everything from 80 bits up is the same `veryStrong`.
+- The estimate is a sum of costs, not a count of the guesses a real cracking tool would make in its order: it ranks passwords and promises no cracking time, and the meter shows none.
+- The meter rates the password as typed. It cannot tell that the same visible password may later be typed with another Unicode spelling (NFC or NFD), which gives another key (ADR 0039), nor that lone surrogates collapse into U+FFFD in the key: it only rates them as such.
+
 ### On the device only
 
 The estimate runs on the device, on the password as typed, and nothing about the password or its level is stored, logged or sent anywhere: the export has no network access (docs/SPEC.md, Privacy) and the meter needs none.
