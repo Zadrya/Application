@@ -1712,6 +1712,19 @@ because "the test selection failed, running every test"
 called "test --exclude-tags golden"
 rm "$stub/python3"
 
+# --- pwj_fixtures.py ---------------------------------------------------------
+
+expect "pwj_fixtures: the committed fixtures are what the script writes" 0 "$repo_dir" \
+  python3 -I "$tool_dir/pwj_fixtures.py" --check
+dir="$(fresh pwj)"
+mkdir -p "$dir/tool" "$dir/test/fixtures/backup/pwj"
+cp "$tool_dir/pwj_fixtures.py" "$dir/tool/"
+cp "$repo_dir"/test/fixtures/backup/pwj/*.json "$dir/test/fixtures/backup/pwj/"
+printf '\n' >>"$dir/test/fixtures/backup/pwj/empty-journal.json"
+expect "pwj_fixtures: a changed fixture fails the check" 1 "$dir" \
+  python3 -I tool/pwj_fixtures.py --check
+because "empty-journal.json"
+
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
   exit 1
