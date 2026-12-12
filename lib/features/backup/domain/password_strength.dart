@@ -139,8 +139,8 @@ const _wordRunMinimum = 4;
 const _sequenceBits = 6.0;
 
 /// How many times a password is dealt into alternate blocks, and the block
-/// sizes tried: enough for "Aa1!Bb2@" (dealt twice), cheap enough for every
-/// keystroke.
+/// sizes tried at the first deal (the second deals single characters): enough
+/// for "Aa1!Bb2@" (dealt twice), cheap enough for every keystroke.
 const _dealDepth = 2;
 const _dealBlocks = [1, 2, 3];
 
@@ -297,7 +297,7 @@ class _Estimator {
     if (known != null) return known;
     var cheapest = _cheapestCut(chars, depth, wordRuns: wordRuns);
     if (depth < _dealDepth) {
-      for (final block in _dealBlocks) {
+      for (final block in depth == 0 ? _dealBlocks : const [1]) {
         if (chars.length < 4 * block) break;
         final (even, odd) = _deal(chars, block);
         final cost =
@@ -319,6 +319,8 @@ class _Estimator {
     final n = chars.length;
     final common = _commonLengths(chars);
     final best = List<double>.filled(n + 1, double.infinity)..[0] = 0;
+    // The estimate of the unit at each start and length, read once.
+    final units = <int, double>{};
     for (var start = 0; start < n; start++) {
       final scan = _Scan(chars, start);
       for (var end = start + 1; end <= n; end++) {
@@ -330,13 +332,12 @@ class _Estimator {
         for (var unit = 2; unit <= length ~/ 2; unit++) {
           if (length % unit != 0) continue;
           if (common[start * (n + 1) + start + unit] < length - unit) continue;
-          final repeat =
-              bits(
-                chars.sublist(start, start + unit),
-                depth,
-                wordRuns: wordRuns,
-              ) +
-              _log2(length ~/ unit);
+          final unitBits = units[start * (n + 1) + unit] ??= bits(
+            chars.sublist(start, start + unit),
+            depth,
+            wordRuns: wordRuns,
+          );
+          final repeat = unitBits + _log2(length ~/ unit);
           if (repeat < cost) cost = repeat;
           break;
         }
