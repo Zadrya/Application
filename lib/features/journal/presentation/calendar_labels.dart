@@ -5,24 +5,22 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/features/journal/application/calendar_providers.dart';
+import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
-final _uuidShape = RegExp(
-  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-);
-
 /// The name shown for [substanceRef]: a custom substance's name from
 /// [customNames], a dataset substance's own name, or, for a custom
-/// substance whose name cannot be read, a phrase that says so with the
-/// last characters of its id, so that two of them can be told apart.
+/// substance whose name cannot be read (a reference that is a UUIDv7, the
+/// same test as the journal search's), a phrase that says so with the last
+/// characters of its id, so that two of them can be told apart.
 String substanceName(
   AppLocalizations l10n,
   Map<String, String> customNames,
   String substanceRef,
 ) =>
     customNames[substanceRef] ??
-    (_uuidShape.hasMatch(substanceRef)
+    (isUuidV7(substanceRef)
         ? l10n.calendarUnknownCustomSubstance(
             substanceRef.substring(substanceRef.length - 4),
           )
