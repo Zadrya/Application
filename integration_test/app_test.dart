@@ -284,7 +284,11 @@ void main() {
       // 3. Open it: the timeline and the dose.
       await tapVisible(tester, card);
       await pumpUntilFound(tester, find.byType(ExperienceTimeline));
-      expect(find.textContaining(mg(100)), findsWidgets);
+      // The list builds only what is near the screen, and on a phone the
+      // timeline fills it: scroll to the dose before looking for it.
+      final dose = find.textContaining(mg(100));
+      await scrollToIn(tester, dose.first, screen: experienceScreen);
+      expect(dose, findsWidgets);
       final total = find.text(l10n.experienceTotalLine(substance, mg(100)));
       await scrollToIn(tester, total, screen: experienceScreen);
       expect(total, findsOneWidget);
@@ -355,10 +359,12 @@ void main() {
       final planned = find.text(l10n.experiencePlanned);
       await scrollToIn(tester, planned, screen: experienceScreen);
       expect(planned, findsOneWidget);
-      expect(
-        find.text(l10n.experienceTotalLine(substance, mg(100))),
-        findsOneWidget,
+      // The totals come after the ingestions: scroll down to them.
+      final plannedTotal = find.text(
+        l10n.experienceTotalLine(substance, mg(100)),
       );
+      await scrollToIn(tester, plannedTotal, screen: experienceScreen);
+      expect(plannedTotal, findsOneWidget);
 
       // 6. Mark it as taken: no longer planned, and counted in the totals.
       final markTaken = find.widgetWithText(
@@ -374,7 +380,8 @@ void main() {
         find.widgetWithText(SnackBarAction, l10n.experienceUndo).hitTestable(),
       );
       final newTotal = find.text(l10n.experienceTotalLine(substance, mg(150)));
-      await pollUntilFound(tester, newTotal);
+      await scrollToIn(tester, newTotal, screen: experienceScreen);
+      expect(newTotal, findsOneWidget);
       expect(planned, findsNothing);
       expect(markTaken, findsNothing);
 
