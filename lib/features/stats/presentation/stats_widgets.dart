@@ -388,7 +388,16 @@ class _TotalBars extends StatelessWidget {
     ];
     final values = [for (final t in bars) t?.amount ?? 0.0];
     final highest = values.fold<double>(0, (a, v) => v > a ? v : a);
-    final unknownBars = bars.where((t) => (t?.unknownCount ?? 0) > 0).length;
+    // A bar whose every dose has an unknown amount has an unknown total,
+    // never a zero one: it is drawn apart from an empty bar.
+    final unknownOnly = {
+      for (final (index, t) in bars.indexed)
+        if (t != null && t.knownCount == 0 && t.unknownCount > 0) index,
+    };
+    final unknownBars = [
+      for (final (index, t) in bars.indexed)
+        if ((t?.unknownCount ?? 0) > 0 && !unknownOnly.contains(index)) index,
+    ].length;
     final estimateBars = bars.where((t) => t?.includesEstimate ?? false).length;
     final summary = [
       l10n.statsTotalChartSummary(
@@ -398,6 +407,8 @@ class _TotalBars extends StatelessWidget {
         label(values.length - 1),
         formatAmount(context, highest),
       ),
+      if (unknownOnly.isNotEmpty)
+        l10n.statsChartUnknownOnlyBars(unknownOnly.length),
       if (unknownBars > 0) l10n.statsChartUnknownBars(unknownBars),
       if (estimateBars > 0) l10n.statsChartEstimateBars(estimateBars),
     ].join(' ');
@@ -415,6 +426,7 @@ class _TotalBars extends StatelessWidget {
           chart: StatsBarChart(
             values: values,
             partialBar: overview.partialBar,
+            unknownOnly: unknownOnly,
             axisLabel: (value) => formatAmount(context, value),
             markers: [
               for (final t in bars)
@@ -425,6 +437,7 @@ class _TotalBars extends StatelessWidget {
             ],
           ),
         ),
+        if (unknownOnly.isNotEmpty) StatsNotice(l10n.statsMarkerUnknownOnly),
         if (unknownBars > 0) StatsNotice(l10n.statsMarkerUnknown),
         if (estimateBars > 0) StatsNotice(l10n.statsMarkerEstimate),
       ],
@@ -487,14 +500,17 @@ class _ChartBlock extends StatelessWidget {
 }
 
 /// Bars of [values] from 0, the [partialBar] (in progress) outlined and
-/// dashed instead of filled, and visible even at 0. [markers] are drawn
-/// under each bar, top to bottom.
+/// dashed instead of filled, and visible even at 0. The bars in
+/// [unknownOnly] (every dose of unknown amount, so an unknown total) are
+/// a short solid outline, never an empty bar that reads as zero. [markers]
+/// are drawn under each bar, top to bottom.
 class StatsBarChart extends StatelessWidget {
   /// Creates the chart.
   const new({
     required this.values,
     required this.partialBar,
     required this.axisLabel,
+    this.unknownOnly = const {},
     this.markers,
     super.key,
   });
@@ -508,12 +524,21 @@ class StatsBarChart extends StatelessWidget {
   /// The text of an axis value.
   final String Function(double value) axisLabel;
 
+  /// The bars whose total is unknown because every dose in them is of
+  /// unknown amount.
+  final Set<int> unknownOnly;
+
   /// The markers under each bar, or null for none.
   final List<List<String>>? markers;
 
   /// The share of the axis an in-progress bar with a value of 0 is drawn
   /// to, so its outline stays visible.
   static const emptyPartialHeight = 0.03;
+
+  /// The share of the axis a bar in [unknownOnly] is drawn to: a stub
+  /// taller than an empty in-progress bar, outlined and not filled, so it
+  /// reads neither as zero nor as an amount.
+  static const unknownOnlyHeight = 0.08;
 
   /// The largest text scale of the markers under the bars: they grow with
   /// the text up to this, so they stay under their own bar.
@@ -632,6 +657,14 @@ class StatsBarChart extends StatelessWidget {
                       color: colors.surface,
                       borderSide: BorderSide(color: colors.primary, width: 2),
                       borderDashArray: const [3, 2],
+                      borderRadius: BorderRadius.zero,
+                    )
+                  else if (unknownOnly.contains(index))
+                    BarChartRodData(
+                      toY: top * unknownOnlyHeight,
+                      width: width,
+                      color: colors.surface,
+                      borderSide: BorderSide(color: colors.onSurface, width: 2),
                       borderRadius: BorderRadius.zero,
                     )
                   else

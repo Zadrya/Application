@@ -1404,6 +1404,26 @@ class AppLocalizationsEs extends AppLocalizations {
       '≈ bajo una barra: incluye dosis estimadas.';
 
   @override
+  String statsChartUnknownOnlyBars(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString barras solo tienen dosis de cantidad desconocida: se dibujan como trazos cortos sin relleno, no como cero.',
+      one: '1 barra solo tiene dosis de cantidad desconocida: se dibuja como un trazo corto sin relleno, no como cero.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsMarkerUnknownOnly =>
+      'Un trazo corto sin relleno con ? debajo: solo dosis de cantidad desconocida, así que el total es desconocido, no cero.';
+
+  @override
   String statsToleranceNowClass(String percent) {
     return 'Ahora: $percent sin recuperar (estimación)';
   }

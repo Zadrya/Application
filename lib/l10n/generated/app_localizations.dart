@@ -1899,6 +1899,18 @@ abstract class AppLocalizations {
   /// **'≈ under a bar: it includes estimated doses.'**
   String get statsMarkerEstimate;
 
+  /// Part of a total chart's summary: bars whose every dose has an unknown amount, so their total is unknown, not zero.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bar has only doses of unknown amount: it is drawn as an outlined stub, not as zero.} other{{count} bars have only doses of unknown amount: they are drawn as outlined stubs, not as zero.}}'**
+  String statsChartUnknownOnlyBars(int count);
+
+  /// Legend of a total chart's bar drawn as a short outline: every dose in it has an unknown amount. Keep the ? sign.
+  ///
+  /// In en, this message translates to:
+  /// **'An outlined stub with ? under it: only doses of unknown amount, so the total is unknown, not zero.'**
+  String get statsMarkerUnknownOnly;
+
   /// The estimated share not yet recovered now, from every dose of a cross-tolerance class.
   ///
   /// In en, this message translates to:
