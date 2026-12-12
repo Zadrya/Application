@@ -11,7 +11,14 @@ import 'package:zadrya/features/onboarding/data/platform_initialization_ports.da
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
 export 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart'
-    show InitializationStep;
+    show
+        InitializationStep,
+        WipeCancelled,
+        WipeCompleted,
+        WipeOutcome,
+        WipeStep,
+        WipeUnfinished,
+        wipeConfirmationMatches;
 export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
 part 'launch_controller.g.dart';
@@ -120,6 +127,50 @@ class LaunchController extends _$LaunchController {
     await _guard(_completeOnboarding);
   }
 
+  /// Wipes all data (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md),
+  /// once the user has confirmed it, and returns the outcome for the screen
+  /// to tell.
+  ///
+  /// Allowed when the launch is ready (from Settings) and when it failed
+  /// (the way out of a lost key, ADR 0013). First the launch leaves the
+  /// tabs, so `appDatabaseProvider` and every provider over it stop serving
+  /// the database; then the database is closed and the wipe runs; then the
+  /// start runs again from scratch. A completed wipe ends on the welcome
+  /// screen; a cancelled one goes back to the tabs, with the data intact; an
+  /// unfinished one is finished by that start, or stops at its failure with
+  /// a retry.
+  ///
+  /// Throws [StateError] in any other state, or while another action runs.
+  Future<WipeOutcome> wipeAllData() async {
+    if (state is! LaunchReady && state is! LaunchFailed) {
+      throw StateError('the wipe needs a ready or a failed launch');
+    }
+    if (_busy) throw StateError('another launch action is running');
+    _busy = true;
+    WipeOutcome outcome = const WipeUnfinished(
+      WipeStep.closeDatabase,
+      StorageFailed('the wipe stopped unexpectedly'),
+    );
+    try {
+      _set(const LaunchInitializing(InitializationStep.wipe));
+      outcome = await DataWipe(_ports).wipe();
+      _welcomeConfirmed = false;
+      _machine = FirstLaunchInitializer(_ports);
+      await _start();
+    } on Object catch (error) {
+      // Only the type, as in _guard. The start finishes whatever the wipe
+      // left, so it is the retry.
+      _fail(
+        InitializationStep.wipe,
+        StorageFailed('unexpected ${error.runtimeType}'),
+        _start,
+      );
+    } finally {
+      _busy = false;
+    }
+    return outcome;
+  }
+
   /// Runs the failed operation again, when its failure allows a retry.
   Future<void> retry() async {
     final current = state;
@@ -130,6 +181,15 @@ class LaunchController extends _$LaunchController {
   }
 
   Future<void> _start() async {
+    // Before anything else, so that a wipe left part way never meets a new
+    // key, and its end is a first launch (ADR 0043).
+    final wipeFailed = await _machine.finishPendingWipe(
+      onStep: (step) => _set(LaunchInitializing(step)),
+    );
+    if (wipeFailed != null) {
+      _fail(wipeFailed.step, wipeFailed.failure, _start);
+      return;
+    }
     final bool exists;
     try {
       exists = await _ports.databaseExists();
