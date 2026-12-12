@@ -323,11 +323,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logUndoNeedsJournal =>
-      'No se ha deshecho: eliminarlo dejaría su experiencia vacía. Bórralo desde el diario.';
+      'No se ha deshecho: eliminarlo dejaría su experiencia vacía. Abre la experiencia en el diario para borrarlo.';
 
   @override
   String get logUndoFailed =>
-      'No se pudo deshacer. El consumo sigue registrado; bórralo desde el diario.';
+      'No se pudo deshacer. El consumo sigue registrado; abre su experiencia en el diario para borrarlo.';
+
+  @override
+  String get logUndoAlreadyRemoved =>
+      'Ya estaba eliminado: este consumo ya no está en el diario.';
 
   @override
   String get logSaveFailed =>

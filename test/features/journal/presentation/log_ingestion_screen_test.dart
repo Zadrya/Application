@@ -292,11 +292,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'Could not undo. The ingestion is still logged; delete it from the '
-          'journal.',
+          'Already removed: this ingestion is no longer in the journal.',
         ),
         findsOneWidget,
       );
+      expect(find.textContaining('Could not undo'), findsNothing);
     });
 
     logTest('it would empty an experience this log did not create', (
@@ -316,8 +316,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'Not undone: removing it would leave its experience empty. Delete '
-          'it from the journal.',
+          'Not undone: removing it would leave its experience empty. Open '
+          'the experience in the journal to delete it.',
         ),
         findsOneWidget,
       );
