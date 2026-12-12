@@ -476,6 +476,37 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets("the consumer filter lists a companion with the journal's "
+        'spelling, counted over every row', (tester) async {
+      final db = calendarDatabase();
+      final shown = await addExperience(db, 10);
+      await addIngestion(
+        db,
+        shown,
+        'Caffeine',
+        '2026-12-03T08:00:00Z',
+        dose: 80,
+        consumer: 'ALEX',
+      );
+      // Ten rows of "Alex" the calendar cannot read, so only the journal's
+      // companions list counts them.
+      final other = await addExperience(db, 11);
+      for (var i = 0; i < 10; i++) {
+        await addIngestion(
+          db,
+          other,
+          ' ',
+          '2026-12-04T08:00:00Z',
+          consumer: 'Alex',
+        );
+      }
+      await pumpCalendar(tester, db);
+      await tester.tap(find.byTooltip('Filter'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilterChip, 'Alex'), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'ALEX'), findsNothing);
+    });
+
     testWidgets('a substance filter that hides a month says so', (
       tester,
     ) async {

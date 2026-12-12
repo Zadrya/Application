@@ -41,7 +41,7 @@ The calendar is a "monthly grid with dots per substance (up to 3 plus "+N"), int
 
 ### Filters
 
-- A sheet of chips per substance (by shown name) and per consumer ("Me" and each companion). The day sheet applies the same `CalendarFilter.shows` as the aggregation. A group with nothing selected shows everything in it. Changes apply at once; "Show everything" clears both groups. While a filter is on, the filter button says so, and a notice above the month offers to clear it.
+- A sheet of chips per substance (by shown name) and per consumer ("Me" and each companion, with the spelling of the journal's companions list, ADR 0038). The day sheet applies the same `CalendarFilter.shows` as the aggregation. A group with nothing selected shows everything in it. Changes apply at once; "Show everything" clears both groups. While a filter is on, the filter button says so, and a notice above the month offers to clear it.
 - **Filters are not stored.** They last while the screen is open. Storing them would add a setting that hides data the next time the calendar opens, and the spec does not ask for it.
 
 ### Entry point
