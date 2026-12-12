@@ -83,6 +83,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             source: source,
             query: _query,
             onOpenExperience: widget.onOpenExperience,
+            onRetryNames: () => retryCustomSubstanceNames(ref),
           ),
           _ => Center(
             child: CircularProgressIndicator(
@@ -100,11 +101,15 @@ class _List extends StatelessWidget {
     required this.source,
     required this.query,
     required this.onOpenExperience,
+    required this.onRetryNames,
   });
 
   final JournalListSource source;
   final TextEditingController query;
   final ValueChanged<String>? onOpenExperience;
+
+  /// Reads the custom substances again.
+  final VoidCallback onRetryNames;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +126,8 @@ class _List extends StatelessWidget {
         _Notice(l10n.journalListSkippedRows(source.unreadable)),
       if (source.aliasesUnavailable)
         _Notice(l10n.journalListAliasesUnavailable),
-      if (source.namesUnavailable) _Notice(l10n.journalListNamesUnavailable),
+      if (source.namesUnavailable)
+        _Notice(l10n.journalListNamesUnavailable, onRetry: onRetryNames),
       if (searching)
         Semantics(
           liveRegion: true,
@@ -380,9 +386,12 @@ class _ReadFailure extends StatelessWidget {
 }
 
 class _Notice extends StatelessWidget {
-  const new(this.text);
+  const new(this.text, {this.onRetry});
 
   final String text;
+
+  /// Tries the read again, from a button under the text; none when null.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -401,11 +410,21 @@ class _Notice extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                text,
-                style: theme.textTheme.bodyMedium!.copyWith(
-                  color: scheme.onSurface,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    text,
+                    style: theme.textTheme.bodyMedium!.copyWith(
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  if (onRetry case final retry?)
+                    TextButton(
+                      onPressed: retry,
+                      child: Text(AppLocalizations.of(context).calendarRetry),
+                    ),
+                ],
               ),
             ),
           ],
