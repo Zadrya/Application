@@ -47,7 +47,10 @@ Future<void> pumpUntilFound(
 
 /// Starts the app as a new process would: a new ProviderScope, so nothing is
 /// kept from an earlier launch in this test.
+/// Starts the app as `main()` does: the time zone database first (ADR 0021),
+/// which the calendar, the stats and the zone labels need.
 Future<void> launchApp(WidgetTester tester) async {
+  initializeTimeZoneDatabase();
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
     ProviderScope(key: UniqueKey(), child: const ZadryaApp()),
