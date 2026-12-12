@@ -884,6 +884,95 @@ class AppLocalizationsEn extends AppLocalizations {
       'A dose that was taken cannot move to the future. Pick a time up to now.';
 
   @override
+  String get redosePlanAction => 'Plan a redose';
+
+  @override
+  String get redosePlanTitle => 'Plan a redose';
+
+  @override
+  String get redoseChooseTitle => 'Plan a redose of';
+
+  @override
+  String redoseChoiceDetail(String consumer, String route) {
+    return '$consumer · $route';
+  }
+
+  @override
+  String get redoseSuggestedOffset =>
+      'Suggested time: when the effects of the earlier doses start to wear off, at the latest estimate.';
+
+  @override
+  String get redoseSuggestedTotal =>
+      'Suggested time: when the effects of the earlier doses end, estimated from the total duration, because there is no data on when they start to wear off.';
+
+  @override
+  String get redoseSuggestedNow =>
+      'Suggested time: now. By the latest estimate, the earlier doses are already wearing off.';
+
+  @override
+  String get redoseEstimateNote =>
+      'This time is an estimate, not a recommendation to take more.';
+
+  @override
+  String get redoseNoTimeNoEarlierDose =>
+      'No suggested time: there is no earlier dose to follow. Choose the time.';
+
+  @override
+  String get redoseNoTimeNoRouteData =>
+      'No suggested time: the dataset has no data for the route of an earlier dose. Choose the time.';
+
+  @override
+  String get redoseNoTimeNoDurations =>
+      'No suggested time: there is no duration data for the route of an earlier dose. Choose the time.';
+
+  @override
+  String get redoseNoTimeIncomplete =>
+      'No suggested time: the duration data of an earlier dose is incomplete. Choose the time.';
+
+  @override
+  String redoseNoTimeSkippedRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'No suggested time: $count journal entries could not be read and may include an earlier dose. Choose the time.',
+      one: 'No suggested time: 1 journal entry could not be read and may be an earlier dose. Choose the time.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get redoseChooseTime => 'Choose a time';
+
+  @override
+  String get redoseEarlierThanSuggested =>
+      'This is earlier than the suggested time.';
+
+  @override
+  String get redoseSameExperience =>
+      'The redose is added to this experience as planned, until you mark it as taken.';
+
+  @override
+  String get redosePlanned => 'Redose planned';
+
+  @override
+  String get redoseMarkTaken => 'Mark as taken';
+
+  @override
+  String redoseMarkTakenHint(String name) {
+    return 'Mark the planned dose of $name as taken now';
+  }
+
+  @override
+  String redoseMarkedTaken(String time) {
+    return 'Marked as taken at $time. If you took it earlier, edit the time.';
+  }
+
+  @override
+  String get redoseMarkTakenUnavailable =>
+      'The interactions cannot be checked right now, so the dose was not marked as taken. Try again in a moment.';
+
+  @override
   String get calendarTitle => 'Calendar';
 
   @override

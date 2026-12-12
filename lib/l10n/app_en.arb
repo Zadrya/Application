@@ -1315,6 +1315,113 @@
   "@experienceEditFutureTaken": {
     "description": "Error in the edit form when a taken ingestion is moved to a future time."
   },
+  "redosePlanAction": "Plan a redose",
+  "@redosePlanAction": {
+    "description": "Button of the experience screen that plans a redose of one of its substances (UC-04)."
+  },
+  "redosePlanTitle": "Plan a redose",
+  "@redosePlanTitle": {
+    "description": "Title of the logging form when it plans a redose."
+  },
+  "redoseChooseTitle": "Plan a redose of",
+  "@redoseChooseTitle": {
+    "description": "Title of the sheet that lists the substances and consumers of the experience a redose can be planned for."
+  },
+  "redoseChoiceDetail": "{consumer} · {route}",
+  "@redoseChoiceDetail": {
+    "description": "Second line of a choice in the redose sheet: who takes it and the route.",
+    "placeholders": {
+      "consumer": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "redoseSuggestedOffset": "Suggested time: when the effects of the earlier doses start to wear off, at the latest estimate.",
+  "@redoseSuggestedOffset": {
+    "description": "Says where the suggested redose time comes from: the latest start of the offset."
+  },
+  "redoseSuggestedTotal": "Suggested time: when the effects of the earlier doses end, estimated from the total duration, because there is no data on when they start to wear off.",
+  "@redoseSuggestedTotal": {
+    "description": "Says where the suggested redose time comes from: the end of the longest total duration."
+  },
+  "redoseSuggestedNow": "Suggested time: now. By the latest estimate, the earlier doses are already wearing off.",
+  "@redoseSuggestedNow": {
+    "description": "Says the suggested redose time is now, because the earlier doses are past their offset start."
+  },
+  "redoseEstimateNote": "This time is an estimate, not a recommendation to take more.",
+  "@redoseEstimateNote": {
+    "description": "Shown with every suggested redose time."
+  },
+  "redoseNoTimeNoEarlierDose": "No suggested time: there is no earlier dose to follow. Choose the time.",
+  "@redoseNoTimeNoEarlierDose": {
+    "description": "Shown when no redose time can be suggested because there is no earlier dose."
+  },
+  "redoseNoTimeNoRouteData": "No suggested time: the dataset has no data for the route of an earlier dose. Choose the time.",
+  "@redoseNoTimeNoRouteData": {
+    "description": "Shown when no redose time can be suggested because a route has no dataset entry."
+  },
+  "redoseNoTimeNoDurations": "No suggested time: there is no duration data for the route of an earlier dose. Choose the time.",
+  "@redoseNoTimeNoDurations": {
+    "description": "Shown when no redose time can be suggested because a route has no durations."
+  },
+  "redoseNoTimeIncomplete": "No suggested time: the duration data of an earlier dose is incomplete. Choose the time.",
+  "@redoseNoTimeIncomplete": {
+    "description": "Shown when no redose time can be suggested because the durations shape no curve."
+  },
+  "redoseNoTimeSkippedRows": "{count, plural, =1{No suggested time: 1 journal entry could not be read and may be an earlier dose. Choose the time.} other{No suggested time: {count} journal entries could not be read and may include an earlier dose. Choose the time.}}",
+  "@redoseNoTimeSkippedRows": {
+    "description": "Shown when no redose time is suggested because journal rows could not be read.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "redoseChooseTime": "Choose a time",
+  "@redoseChooseTime": {
+    "description": "Shown in place of the time of a planned redose until one is chosen."
+  },
+  "redoseEarlierThanSuggested": "This is earlier than the suggested time.",
+  "@redoseEarlierThanSuggested": {
+    "description": "Shown when the chosen time of a planned redose is before the suggested one."
+  },
+  "redoseSameExperience": "The redose is added to this experience as planned, until you mark it as taken.",
+  "@redoseSameExperience": {
+    "description": "Replaces the experience choice of the logging form when it plans a redose."
+  },
+  "redosePlanned": "Redose planned",
+  "@redosePlanned": {
+    "description": "Snackbar after a redose is planned."
+  },
+  "redoseMarkTaken": "Mark as taken",
+  "@redoseMarkTaken": {
+    "description": "Button of a planned ingestion that turns it into a real one, taken now."
+  },
+  "redoseMarkTakenHint": "Mark the planned dose of {name} as taken now",
+  "@redoseMarkTakenHint": {
+    "description": "Accessibility label of the Mark as taken button.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "redoseMarkedTaken": "Marked as taken at {time}. If you took it earlier, edit the time.",
+  "@redoseMarkedTaken": {
+    "description": "Snackbar after a planned ingestion is marked as taken, with the time it was given.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "redoseMarkTakenUnavailable": "The interactions cannot be checked right now, so the dose was not marked as taken. Try again in a moment.",
+  "@redoseMarkTakenUnavailable": {
+    "description": "Snackbar when the catalog or the journal cannot be read to check interactions before marking a dose as taken."
+  },
   "calendarTitle": "Calendar",
   "@calendarTitle": {
     "description": "Title of the calendar screen."

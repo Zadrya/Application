@@ -888,6 +888,94 @@ class AppLocalizationsEs extends AppLocalizations {
       'Una dosis que ya se tomó no puede pasar al futuro. Elige una hora hasta ahora.';
 
   @override
+  String get redosePlanAction => 'Planificar una redosis';
+
+  @override
+  String get redosePlanTitle => 'Planificar una redosis';
+
+  @override
+  String get redoseChooseTitle => 'Planificar una redosis de';
+
+  @override
+  String redoseChoiceDetail(String consumer, String route) {
+    return '$consumer · $route';
+  }
+
+  @override
+  String get redoseSuggestedOffset =>
+      'Hora sugerida: cuando los efectos de las dosis anteriores empiezan a bajar, según la estimación más tardía.';
+
+  @override
+  String get redoseSuggestedTotal =>
+      'Hora sugerida: cuando terminan los efectos de las dosis anteriores, estimada a partir de la duración total, porque no hay datos de cuándo empiezan a bajar.';
+
+  @override
+  String get redoseSuggestedNow =>
+      'Hora sugerida: ahora. Según la estimación más tardía, los efectos de las dosis anteriores ya están bajando.';
+
+  @override
+  String get redoseEstimateNote =>
+      'Esta hora es una estimación, no una recomendación de tomar más.';
+
+  @override
+  String get redoseNoTimeNoEarlierDose =>
+      'No hay hora sugerida: no hay una dosis anterior a la que seguir. Elige la hora.';
+
+  @override
+  String get redoseNoTimeNoRouteData =>
+      'No hay hora sugerida: el conjunto de datos no tiene datos de la vía de una dosis anterior. Elige la hora.';
+
+  @override
+  String get redoseNoTimeNoDurations =>
+      'No hay hora sugerida: no hay datos de duración de la vía de una dosis anterior. Elige la hora.';
+
+  @override
+  String get redoseNoTimeIncomplete =>
+      'No hay hora sugerida: los datos de duración de una dosis anterior están incompletos. Elige la hora.';
+
+  @override
+  String redoseNoTimeSkippedRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'No hay hora sugerida: $count entradas del diario no se pudieron leer y pueden incluir una dosis anterior. Elige la hora.',
+      one: 'No hay hora sugerida: 1 entrada del diario no se pudo leer y puede ser una dosis anterior. Elige la hora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get redoseChooseTime => 'Elige una hora';
+
+  @override
+  String get redoseEarlierThanSuggested => 'Es antes de la hora sugerida.';
+
+  @override
+  String get redoseSameExperience =>
+      'La redosis se añade a esta experiencia como planificada, hasta que la marques como tomada.';
+
+  @override
+  String get redosePlanned => 'Redosis planificada';
+
+  @override
+  String get redoseMarkTaken => 'Marcar como tomada';
+
+  @override
+  String redoseMarkTakenHint(String name) {
+    return 'Marcar como tomada ahora la dosis planificada de $name';
+  }
+
+  @override
+  String redoseMarkedTaken(String time) {
+    return 'Marcada como tomada a las $time. Si la tomaste antes, edita la hora.';
+  }
+
+  @override
+  String get redoseMarkTakenUnavailable =>
+      'Ahora no se pueden comprobar las interacciones, así que la dosis no se ha marcado como tomada. Vuelve a intentarlo en un momento.';
+
+  @override
   String get calendarTitle => 'Calendario';
 
   @override

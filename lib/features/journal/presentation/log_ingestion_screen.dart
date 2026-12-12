@@ -15,6 +15,7 @@ import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/domain/redose_plan.dart';
 import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_dose_section.dart';
 import 'package:zadrya/features/journal/presentation/log_labels.dart';
@@ -32,13 +33,20 @@ const undoDuration = Duration(seconds: 5);
 /// docs/adr/0027-logging-an-ingestion.md), or edits [editing] (UC-03,
 /// docs/adr/0034-experience-screen.md): then it is filled in with the
 /// ingestion, which stays in its experience and keeps its zone and planned
-/// state, and it closes with the [IngestionChange] written.
+/// state, and it closes with the [IngestionChange] written. With
+/// [redoseOf] it plans a redose (UC-04, docs/adr/0036-plan-redose.md): it
+/// starts from that ingestion's substance, consumer, route and unit, at the
+/// suggested time, and logs a planned ingestion into its experience.
 class LogIngestionScreen extends ConsumerStatefulWidget {
-  /// Creates the form.
-  const new({this.editing, super.key});
+  /// Creates the form. At most one of [editing] and [redoseOf] is given.
+  const new({this.editing, this.redoseOf, super.key})
+    : assert(editing == null || redoseOf == null, 'edit or plan, not both');
 
   /// The ingestion to edit; null to log a new one.
   final Ingestion? editing;
+
+  /// The ingestion a planned redose starts from; null when not planning.
+  final Ingestion? redoseOf;
 
   @override
   ConsumerState<LogIngestionScreen> createState() => _LogIngestionState();
@@ -76,6 +84,13 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
   String? _storedDoseText;
   String? _storedDeviationText;
 
+  /// Whether the start time is set; a plan without a suggested time starts
+  /// without one, which the user must pick.
+  bool _timeChosen = true;
+
+  /// The suggested time of a planned redose, once the journal is read.
+  RedoseSuggestion? _suggestion;
+
   @override
   void initState() {
     super.initState();
@@ -91,6 +106,14 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
       _editedCustomUnitId = editing.customUnitId;
       _consumer.text = editing.consumerName ?? '';
       _notes.text = editing.notes;
+    }
+    if (widget.redoseOf case final template?) {
+      _planned = true;
+      _timeChosen = false;
+      _route = template.route;
+      _unit = template.units;
+      _editedCustomUnitId = template.customUnitId;
+      _consumer.text = template.consumerName ?? '';
     }
     for (final controller in [_dose, _deviation]) {
       controller.addListener(() => setState(() {}));
@@ -118,7 +141,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     SubstanceDataset? dataset,
     List<CustomSubstance> custom,
   ) {
-    final ref = widget.editing?.substanceRef;
+    final ref = (widget.editing ?? widget.redoseOf)?.substanceRef;
     if (ref == null || dataset == null) return null;
     for (final substance in dataset.substances) {
       if (substance.name == ref) return LogSubstance.catalog(substance);
@@ -220,9 +243,16 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     final material = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
     final datasetRead = ref.watch(activeDatasetProvider);
-    final dataset = datasetRead.value;
-    final custom = ref.watch(customSubstancesProvider).value?.items ?? const [];
-    final units = ref.watch(customUnitsProvider).value?.items ?? const [];
+    // A value read before an error is stale: none is used.
+    final dataset = datasetRead.hasError ? null : datasetRead.value;
+    final customRead = ref.watch(customSubstancesProvider);
+    final custom =
+        (customRead.hasError ? null : customRead.value?.items) ??
+        const <CustomSubstance>[];
+    final unitsRead = ref.watch(customUnitsProvider);
+    final units =
+        (unitsRead.hasError ? null : unitsRead.value?.items) ??
+        const <CustomUnit>[];
     // The interaction check reads the whole journal and the companions'
     // names: until both are read, or when either fails, nothing is saved.
     final ingestionsRead = ref.watch(allIngestionsProvider);
@@ -245,6 +275,38 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     final zone = zoneRead.hasError ? null : zoneRead.value;
     final now = ref.watch(clockProvider).now();
     final editing = widget.editing;
+    final redoseOf = widget.redoseOf;
+    // The suggested time is computed once, when the catalog and the journal
+    // are read, from the time the form opened.
+    // Rows that could not be read may hide an earlier dose: no suggestion
+    // then (docs/adr/0036-plan-redose.md, Suggested time).
+    final suggestionBlocked = redoseOf != null && skippedRows > 0;
+    if (redoseOf != null &&
+        !suggestionBlocked &&
+        _suggestion == null &&
+        dataset != null &&
+        journalRead != null) {
+      final substance = _editedSubstance(dataset, custom);
+      final suggestion = suggestRedoseTime(
+        substanceRef: redoseOf.substanceRef,
+        consumerName: redoseOf.consumerName,
+        ingestions: ingestions,
+        roas: substance?.catalog?.roas ?? const <Roa>[],
+        now: now,
+      );
+      _suggestion = suggestion;
+      if (suggestion is SuggestedRedoseTime && !_timeChosen) {
+        _start = suggestion.at.toLocal();
+        _timeChosen = true;
+      }
+    }
+    final suggestion = suggestionBlocked ? null : _suggestion;
+    // A time picked before a suggestion of "now" is only seconds earlier
+    // once the picker drops them: no notice then.
+    final suggestedAt =
+        suggestion is SuggestedRedoseTime && suggestion.basis != RedoseBasis.now
+        ? suggestion.at
+        : null;
 
     final substance = _substance ?? _editedSubstance(dataset, custom);
     final route = _route;
@@ -276,7 +338,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
       if (substance != null && baseUnit != null)
         for (final u in units)
           if (u.substanceRef == substance.ref &&
-              (!u.archived || u.id == _editedCustomUnitId))
+              (!u.archived || (editing != null && u.id == _editedCustomUnitId)))
             u,
     ];
     final chosenUnit =
@@ -288,7 +350,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     // Saving the edited dose without its custom unit would change what the
     // dose means: the form refuses rather than guess.
     final customUnitMissing =
-        _editedCustomUnitId != null && customUnit == null && !_unknownDose;
+        editing != null &&
+        _editedCustomUnitId != null &&
+        customUnit == null &&
+        !_unknownDose;
     final dose = _DoseState.of(
       l10n: l10n,
       doseText: _dose.text,
@@ -318,14 +383,17 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     // An edited ingestion keeps its planned state: a dose that was taken
     // never moves to the future, and is never turned planned silently.
     final futureTaken = editing != null && !editing.isPlanned && future;
-    final planned = editing?.isPlanned ?? (_planned || future);
+    final planned =
+        editing?.isPlanned ?? (redoseOf != null || _planned || future);
     final endBeforeStart = endUtc != null && endUtc.isBefore(startUtc);
 
-    final override = switch (_experienceChoice) {
-      _automatic => null,
-      _forceNew => const ForceNewExperience(),
-      final id => ChooseExperience(id),
-    };
+    final override = redoseOf != null
+        ? ChooseExperience(redoseOf.experienceId)
+        : switch (_experienceChoice) {
+            _automatic => null,
+            _forceNew => const ForceNewExperience(),
+            final id => ChooseExperience(id),
+          };
     final assignment = endBeforeStart || windowSetting == null
         ? null
         : assignExperience(
@@ -359,6 +427,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
         !endBeforeStart &&
         !customUnitMissing &&
         !futureTaken &&
+        _timeChosen &&
         !_saving;
 
     return Scaffold(
@@ -366,7 +435,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
         title: Semantics(
           header: true,
           child: Text(
-            editing == null
+            redoseOf != null
+                ? l10n.redosePlanTitle
+                : editing == null
                 ? l10n.logIngestionTitle
                 : l10n.experienceEditIngestionTitle,
           ),
@@ -382,8 +453,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
               minTileHeight: 48,
               title: Text(substance?.name ?? l10n.logSubstanceChoose),
               trailing: const Icon(Icons.chevron_right),
-              enabled: dataset != null,
-              onTap: dataset == null
+              // A redose is of the same substance.
+              enabled: dataset != null && redoseOf == null,
+              onTap: dataset == null || redoseOf != null
                   ? null
                   : () => _pickSubstance(dataset, custom, ingestions),
             ),
@@ -527,25 +599,43 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
               minTileHeight: 48,
               title: Text(l10n.logStartLabel),
               subtitle: Text(
-                timeText(_start),
+                _timeChosen ? timeText(_start) : l10n.redoseChooseTime,
                 style: FigureStyles.of(context).time,
               ),
               trailing: const Icon(Icons.edit_calendar_outlined),
               onTap: () async {
                 final picked = await _pickDateTime(_start);
-                if (picked != null) setState(() => _start = picked);
+                if (picked != null) {
+                  setState(() {
+                    _start = picked;
+                    _timeChosen = true;
+                  });
+                }
               },
             ),
-            if (_end == null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.logAddEnd),
-                  onPressed: () => setState(() => _end = _start),
+            if (suggestionBlocked)
+              _Notice(text: l10n.redoseNoTimeSkippedRows(skippedRows)),
+            if (redoseOf != null && suggestion != null) ...[
+              _Notice(text: _suggestionText(l10n, suggestion)),
+              if (suggestion is SuggestedRedoseTime)
+                _Notice(text: l10n.redoseEstimateNote),
+              if (suggestedAt != null &&
+                  _timeChosen &&
+                  _whole(startUtc).isBefore(suggestedAt))
+                _Notice(text: l10n.redoseEarlierThanSuggested, isError: true),
+            ],
+            if (_end == null) ...[
+              // An end needs a start first.
+              if (_timeChosen)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.logAddEnd),
+                    onPressed: () => setState(() => _end = _start),
+                  ),
                 ),
-              )
-            else ...[
+            ] else ...[
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 minTileHeight: 48,
@@ -581,7 +671,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
               _Notice(text: l10n.logEndBeforeStart, isError: true),
             if (futureTaken)
               _Notice(text: l10n.experienceEditFutureTaken, isError: true)
-            else ...[
+            else if (redoseOf == null) ...[
               if (running) _Notice(text: l10n.logRunningRange),
               if (future && !running) _Notice(text: l10n.logFutureOnlyPlanned),
             ],
@@ -590,7 +680,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
               title: Text(l10n.logPlanned),
               value: planned,
               // Turning a planned dose into a real one is UC-04's.
-              onChanged: future || editing != null
+              onChanged: future || editing != null || redoseOf != null
                   ? null
                   : (value) => setState(() => _planned = value),
             ),
@@ -608,7 +698,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
               _Notice(
                 text: l10n.experienceEditDeviceZone(zone.id, editing.zoneId),
               ),
-            if (editing == null) ...[
+            if (redoseOf != null) ...[
+              _Section(title: l10n.logExperienceTitle),
+              Text(l10n.redoseSameExperience, style: theme.textTheme.bodyLarge),
+            ] else if (editing == null) ...[
               _Section(title: l10n.logExperienceTitle),
               if (assignment != null)
                 Semantics(
@@ -662,6 +755,8 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
             _Section(title: l10n.logDetailsTitle),
             TextField(
               controller: _consumer,
+              // A redose is for the same person.
+              enabled: redoseOf == null,
               decoration: InputDecoration(
                 labelText: l10n.logConsumerLabel,
                 helperText: l10n.logConsumerHelper,
@@ -797,7 +892,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
       );
       messenger.showSnackBar(
         SnackBar(
-          content: Text(l10n.logSaved),
+          content: Text(
+            widget.redoseOf == null ? l10n.logSaved : l10n.redosePlanned,
+          ),
           duration: undoDuration,
           persist: false,
           action: SnackBarAction(
@@ -828,6 +925,23 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     }
   }
 }
+
+/// Says where the suggested time of a planned redose comes from, or why
+/// there is none.
+String _suggestionText(AppLocalizations l10n, RedoseSuggestion suggestion) =>
+    switch (suggestion) {
+      SuggestedRedoseTime(:final basis) => switch (basis) {
+        RedoseBasis.offset => l10n.redoseSuggestedOffset,
+        RedoseBasis.total => l10n.redoseSuggestedTotal,
+        RedoseBasis.now => l10n.redoseSuggestedNow,
+      },
+      NoRedoseTime(:final reason) => switch (reason) {
+        RedoseGap.noEarlierDose => l10n.redoseNoTimeNoEarlierDose,
+        RedoseGap.noRouteData => l10n.redoseNoTimeNoRouteData,
+        RedoseGap.noDurationData => l10n.redoseNoTimeNoDurations,
+        RedoseGap.incompleteDurationData => l10n.redoseNoTimeIncomplete,
+      },
+    };
 
 /// Undoes [logged]: deletes the ingestion and, when this log created it, its
 /// experience. The form is closed by then, so a snackbar tells the outcome:
