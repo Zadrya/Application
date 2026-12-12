@@ -128,6 +128,7 @@
     "timeline.timeMode": "relative",
     "journal.view": "calendar",
     "appearance.themeMode": "dark",
-    "appearance.language": "fr"
+    "appearance.language": "fr",
+    "dataset.updates.enabled": true
   }
 }

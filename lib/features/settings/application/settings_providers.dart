@@ -52,3 +52,9 @@ Stream<SettingRead<ThemePreference>> themePreferenceSetting(Ref ref) =>
 @riverpod
 Stream<SettingRead<LanguagePreference>> languagePreferenceSetting(Ref ref) =>
     ref.watch(settingsRepositoryProvider).watch(SettingKey.languagePreference);
+
+/// Whether automatic dataset update checks are on (ADR 0046).
+@riverpod
+Stream<SettingRead<bool>> datasetUpdatesEnabledSetting(Ref ref) => ref
+    .watch(settingsRepositoryProvider)
+    .watch(SettingKey.datasetUpdatesEnabled);

@@ -406,6 +406,7 @@ def every_table():
             "journal.view": "calendar",
             "appearance.themeMode": "dark",
             "appearance.language": "es",
+            "dataset.updates.enabled": True,
         },
     }
 

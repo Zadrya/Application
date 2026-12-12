@@ -112,6 +112,16 @@ final class SettingKey<T extends Object> {
     _encodeName,
   );
 
+  /// Whether the app checks for a new substance dataset at start, at most
+  /// every 7 days; off by default, and anything but a stored `true` reads
+  /// as off (docs/adr/0046-dataset-update-flow.md).
+  static const datasetUpdatesEnabled = SettingKey<bool>._(
+    'dataset.updates.enabled',
+    false,
+    _decodeBool,
+    _identity,
+  );
+
   /// The largest grouping window.
   static const Duration maxGroupingWindow = window_rules.maxGroupingWindow;
 

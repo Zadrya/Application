@@ -87,6 +87,7 @@ void main() {
       SettingKey.journalView,
       SettingKey.themePreference,
       SettingKey.languagePreference,
+      SettingKey.datasetUpdatesEnabled,
     ];
     final settings = defs['settings']! as Map<String, Object?>;
     final properties = settings['properties']! as Map<String, Object?>;

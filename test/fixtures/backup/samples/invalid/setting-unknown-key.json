@@ -129,6 +129,7 @@
     "journal.view": "calendar",
     "appearance.themeMode": "dark",
     "appearance.language": "es",
+    "dataset.updates.enabled": true,
     "onboarding.completed": true
   }
 }

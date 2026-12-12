@@ -109,6 +109,38 @@ void main() {
     });
   });
 
+  group('dataset updates (ADR 0046)', () {
+    test('are off by default under the documented key', () async {
+      expect(SettingKey.datasetUpdatesEnabled.name, 'dataset.updates.enabled');
+      expect(
+        await repository.read(SettingKey.datasetUpdatesEnabled),
+        const SettingRead(false, SettingSource.absent),
+      );
+    });
+
+    test('store a JSON boolean and read it back', () async {
+      await repository.write(SettingKey.datasetUpdatesEnabled, true);
+      expect(await stored('dataset.updates.enabled'), 'true');
+      expect(
+        await repository.read(SettingKey.datasetUpdatesEnabled),
+        const SettingRead(true, SettingSource.stored),
+      );
+      await repository.write(SettingKey.datasetUpdatesEnabled, false);
+      expect(await stored('dataset.updates.enabled'), 'false');
+    });
+
+    test('anything but a JSON boolean reads as off', () async {
+      for (final json in ['"true"', '1', 'null', '[true]', '{}']) {
+        await store('dataset.updates.enabled', json);
+        expect(
+          await repository.read(SettingKey.datasetUpdatesEnabled),
+          const SettingRead(false, SettingSource.invalid),
+          reason: json,
+        );
+      }
+    });
+  });
+
   group('writes', () {
     test('store JSON and read back', () async {
       await repository.write(

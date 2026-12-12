@@ -342,3 +342,51 @@ final class LanguagePreferenceSettingProvider
 
 String _$languagePreferenceSettingHash() =>
     r'9296f49be27147f3f66ab66a30c625a724df591e';
+
+/// Whether automatic dataset update checks are on (ADR 0046).
+
+@ProviderFor(datasetUpdatesEnabledSetting)
+final datasetUpdatesEnabledSettingProvider =
+    DatasetUpdatesEnabledSettingProvider._();
+
+/// Whether automatic dataset update checks are on (ADR 0046).
+
+final class DatasetUpdatesEnabledSettingProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<SettingRead<bool>>,
+          SettingRead<bool>,
+          Stream<SettingRead<bool>>
+        >
+    with
+        $FutureModifier<SettingRead<bool>>,
+        $StreamProvider<SettingRead<bool>> {
+  /// Whether automatic dataset update checks are on (ADR 0046).
+  DatasetUpdatesEnabledSettingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'datasetUpdatesEnabledSettingProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$datasetUpdatesEnabledSettingHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<SettingRead<bool>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<SettingRead<bool>> create(Ref ref) {
+    return datasetUpdatesEnabledSetting(ref);
+  }
+}
+
+String _$datasetUpdatesEnabledSettingHash() =>
+    r'7fc3dfecd5498195d4e51b05eada6de9a08d46f9';
