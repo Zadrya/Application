@@ -915,6 +915,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The substance data could not be read, so the search finds substances only by the names stored in your journal, not by their other names.';
 
   @override
+  String get journalListNamesUnavailable =>
+      'The names of your custom substances could not be read, so they are not shown and the search cannot find them.';
+
+  @override
   String get journalListFavorite => 'Favorite';
 
   @override

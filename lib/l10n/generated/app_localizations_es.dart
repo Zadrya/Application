@@ -920,6 +920,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron leer los datos de sustancias, así que la búsqueda encuentra las sustancias solo por los nombres guardados en tu diario, no por sus otros nombres.';
 
   @override
+  String get journalListNamesUnavailable =>
+      'No se pudieron leer los nombres de tus sustancias personalizadas, así que no se muestran y la búsqueda no puede encontrarlas.';
+
+  @override
   String get journalListFavorite => 'Favorita';
 
   @override

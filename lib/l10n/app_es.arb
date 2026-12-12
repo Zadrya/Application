@@ -216,6 +216,7 @@
   "journalListNoResultsWithProblems": "Ninguna experiencia legible coincide con tu búsqueda. Algunos registros no se pudieron leer (ver arriba).",
   "journalListSkippedRows": "{count, plural, =1{No se pudo leer 1 registro. No se muestra y la búsqueda no puede encontrarlo.} other{No se pudieron leer {count} registros. No se muestran y la búsqueda no puede encontrarlos.}}",
   "journalListAliasesUnavailable": "No se pudieron leer los datos de sustancias, así que la búsqueda encuentra las sustancias solo por los nombres guardados en tu diario, no por sus otros nombres.",
+  "journalListNamesUnavailable": "No se pudieron leer los nombres de tus sustancias personalizadas, así que no se muestran y la búsqueda no puede encontrarlas.",
   "journalListFavorite": "Favorita",
   "journalListPlannedSubstance": "{name} (planificada)",
   "journalListPlannedDoses": "{count, plural, =1{1 dosis planificada} other{{count} dosis planificadas}}",
