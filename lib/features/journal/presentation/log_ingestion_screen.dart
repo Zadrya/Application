@@ -962,7 +962,8 @@ String _suggestionText(AppLocalizations l10n, RedoseSuggestion suggestion) =>
 /// experience. The form is closed by then, so a snackbar tells the outcome:
 /// done; not done, because the ingestion is now the last of an experience
 /// this log did not create (emptying it needs the journal's confirmation);
-/// or failed, which leaves the ingestion logged where the journal shows it.
+/// already done, when the ingestion was deleted meanwhile; or failed, which
+/// leaves the ingestion logged where the journal shows it.
 Future<void> _undo(
   IngestionRepository repository,
   ScaffoldMessengerState messenger,
@@ -979,6 +980,10 @@ Future<void> _undo(
       IngestionChangeApplied() => l10n.logUndone,
       NeedsEmptiedExperienceConfirmation() => l10n.logUndoNeedsJournal,
     };
+  } on RecordNotFound catch (_) {
+    // Deleted meanwhile (from the experience screen, say): nothing is left
+    // to undo, which is not a failure.
+    message = l10n.logUndoAlreadyRemoved;
   } on Object catch (_) {
     message = l10n.logUndoFailed;
   }

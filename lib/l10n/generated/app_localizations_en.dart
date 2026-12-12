@@ -322,11 +322,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logUndoNeedsJournal =>
-      'Not undone: removing it would leave its experience empty. Delete it from the journal.';
+      'Not undone: removing it would leave its experience empty. Open the experience in the journal to delete it.';
 
   @override
   String get logUndoFailed =>
-      'Could not undo. The ingestion is still logged; delete it from the journal.';
+      'Could not undo. The ingestion is still logged; open its experience in the journal to delete it.';
+
+  @override
+  String get logUndoAlreadyRemoved =>
+      'Already removed: this ingestion is no longer in the journal.';
 
   @override
   String get logSaveFailed =>

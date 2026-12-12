@@ -607,14 +607,20 @@ abstract class AppLocalizations {
   /// Snackbar when Undo would empty an experience the log did not create: that needs a confirmation the journal asks for.
   ///
   /// In en, this message translates to:
-  /// **'Not undone: removing it would leave its experience empty. Delete it from the journal.'**
+  /// **'Not undone: removing it would leave its experience empty. Open the experience in the journal to delete it.'**
   String get logUndoNeedsJournal;
 
-  /// Snackbar when Undo failed.
+  /// Snackbar when Undo failed and the ingestion is still logged.
   ///
   /// In en, this message translates to:
-  /// **'Could not undo. The ingestion is still logged; delete it from the journal.'**
+  /// **'Could not undo. The ingestion is still logged; open its experience in the journal to delete it.'**
   String get logUndoFailed;
+
+  /// Snackbar when Undo finds the ingestion just logged already deleted (for example from the experience screen).
+  ///
+  /// In en, this message translates to:
+  /// **'Already removed: this ingestion is no longer in the journal.'**
+  String get logUndoAlreadyRemoved;
 
   /// Error when saving fails.
   ///
