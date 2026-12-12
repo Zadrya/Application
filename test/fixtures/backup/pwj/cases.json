@@ -1,0 +1,69 @@
+{
+  "$comment": "PsychonautWiki Journal v11.11 (Android) exports, the input of the UC-01 and UC-12 import (docs/SPEC.md, Import and export). Each file is written by tool/pwj_fixtures.py byte for byte as v11.11 serializes a JournalExport (compact JSON, keys in declaration order, instants in epoch milliseconds, defaults left out, no trailing newline); docs/pwj-export-format.md describes every class and field. test/features/backup/pwj_export_fixtures_test.dart checks each file against that description and the counts in `expect`. `unknownKeys` marks a file that also carries keys v11.11 does not write, which v11.11 itself ignores on import (`ignoreUnknownKeys = true`). Upstream paths are relative to the repository isaakhanimann/psychonautwiki-journal-android at tag v11.11, under app/src/main/java/com/isaakhanimann/journal/.",
+  "cases": [
+    {
+      "name": "an empty journal",
+      "file": "empty-journal.json",
+      "shows": "every list of JournalExport is empty and equal to its default, so nothing is written: the file is {}",
+      "unknownKeys": false,
+      "expect": {"experiences": 0, "ingestions": 0, "ratings": 0, "timedNotes": 0, "substanceCompanions": 0, "customSubstances": 0, "customUnits": 0},
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/JournalExport.kt (JournalExport, lists default to emptyList()) and ui/tabs/settings/SettingsViewModel.kt (exportFile: Json.encodeToString with the default Json)"
+    },
+    {
+      "name": "experiences with ingestions, ratings and timed notes",
+      "file": "concert-night.json",
+      "shows": "a redose, an unknown dose (no dose key), a timed rating and an overall rating (no time key), timed notes on and off the timeline, substance companion colors, notes written as an empty string by the logging screen, a companion for a substance with no ingestion left (Ketamine)",
+      "unknownKeys": false,
+      "expect": {"experiences": 2, "ingestions": 4, "ratings": 3, "timedNotes": 2, "substanceCompanions": 4, "customSubstances": 0, "customUnits": 0},
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/JournalExport.kt (ExperienceSerializable, IngestionSerializable, RatingSerializable, TimedNoteSerializable), data/room/experiences/entities/SubstanceCompanion.kt, ui/tabs/journal/experience/rating/add/AddRatingViewModel.kt (onDoneTap: an overall rating has a null time)"
+    },
+    {
+      "name": "locations and favorites",
+      "file": "locations.json",
+      "shows": "a location with coordinates, a location with a name only (latitude and longitude left out), an experience without a location (key left out), a favorite (isFavorite written only when true), latitude before longitude",
+      "unknownKeys": false,
+      "expect": {"experiences": 4, "ingestions": 4, "ratings": 0, "timedNotes": 0, "substanceCompanions": 4, "customSubstances": 0, "customUnits": 0},
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/JournalExport.kt (LocationSerializable, ExperienceSerializable.isFavorite and location) and data/room/experiences/entities/Location.kt"
+    },
+    {
+      "name": "custom substances and custom units",
+      "file": "custom-units.json",
+      "shows": "ingestions counted in custom units (dose is the count, units is the custom unit's unit, customUnitId its id), an archived unit still referenced, an estimated unit with a standard deviation, a unit with an unknown dose (dose left out), unitPlural written as null, a gap in the unit ids, an ingestion whose unit was deleted (customUnitId 4 matches no unit), custom substances (no id) and their ingestions by name",
+      "unknownKeys": false,
+      "expect": {"experiences": 3, "ingestions": 8, "ratings": 0, "timedNotes": 0, "substanceCompanions": 6, "customSubstances": 2, "customUnits": 4},
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/JournalExport.kt (CustomUnitSerializable), data/room/experiences/entities/CustomUnit.kt and CustomSubstance.kt (@Transient id), ui/tabs/journal/addingestion/dose/customunit/ChooseDoseCustomUnitScreen.kt (navigateToNext passes customUnit.unit as units), data/room/experiences/ExperienceDao.kt (delete(customUnit) leaves ingestions)"
+    },
+    {
+      "name": "doses and times",
+      "file": "doses-and-times.json",
+      "shows": "a zero dose (0.0), an estimate with a standard deviation, an estimate with an unknown dose, a time range (endTime), a route without dose units (units left out), a dose Kotlin writes in E notation (1.0E-4), an ingestion backdated before the experience's sortDate and listed last (rows keep their insertion order), notes left out (null), stomach fullness values, rows whose creationDate is null (written as null, the column is nullable), an overall rating with a null creationDate",
+      "unknownKeys": false,
+      "expect": {"experiences": 2, "ingestions": 9, "ratings": 2, "timedNotes": 0, "substanceCompanions": 8, "customSubstances": 0, "customUnits": 0},
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/JournalExport.kt (IngestionSerializable: endTime has no default, creationDate defaults to Instant.now()), data/room/experiences/entities/StomachFullness.kt (StomachFullnessSerializer), ui/tabs/journal/addingestion/time/FinishIngestionScreenViewModel.kt (createNewIngestion, sortDate set once on creation)"
+    },
+    {
+      "name": "consumer names in mixed spellings",
+      "file": "consumer-names.json",
+      "shows": "the user (consumerName left out) and companions spelled Alex, alex, ' Alex', 'Alex ', ALEX, 'Sam  Lee' and Álex, plus blank names ('', three spaces, a tab) that v11.11's screens never store but a fork or an edited file can carry (docs/adr/0038-consumer-names.md)",
+      "unknownKeys": false,
+      "expect": {"experiences": 1, "ingestions": 11, "ratings": 0, "timedNotes": 0, "substanceCompanions": 1, "customSubstances": 0, "customUnits": 0},
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/JournalExport.kt (IngestionSerializable.consumerName) and ui/tabs/journal/addingestion/time/FinishIngestionScreenViewModel.kt (consumerName.ifBlank { null }, not trimmed)"
+    },
+    {
+      "name": "a fork's export with unknown keys",
+      "file": "fork-unknown-keys.json",
+      "shows": "keys v11.11 never writes at the top level and inside every object (ids, tags, purity, a nested object, a location altitude), pretty printed with four spaces; v11.11 decodes it with ignoreUnknownKeys = true",
+      "unknownKeys": true,
+      "expect": {"experiences": 1, "ingestions": 1, "ratings": 1, "timedNotes": 1, "substanceCompanions": 1, "customSubstances": 1, "customUnits": 1},
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/SettingsViewModel.kt (importFile: Json { ignoreUnknownKeys = true }); the extra keys are invented, as a GPL fork might add them (docs/SPEC.md, Import and export: v11.x and GPL forks)"
+    },
+    {
+      "name": "a large realistic journal",
+      "file": "large-journal.json",
+      "shows": "50 experiences over two years from a seeded generator: redoses, unknown doses, estimates, custom units (one archived), time ranges, companions, ratings, timed notes, locations and favorites",
+      "unknownKeys": false,
+      "expect": {"experiences": 50, "ingestions": 122, "ratings": 49, "timedNotes": 40, "substanceCompanions": 12, "customSubstances": 1, "customUnits": 3},
+      "source": "tool/pwj_fixtures.py (large_journal, seed 20261212), following PsychonautWiki Journal v11.11 ui/tabs/settings/JournalExport.kt; substance names, routes and units from Zadrya/Data sources/base/Substances.json"
+    }
+  ]
+}
