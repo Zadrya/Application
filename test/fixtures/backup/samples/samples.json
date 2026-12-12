@@ -1,5 +1,5 @@
 {
-  "$comment": "Sample exports for docs/export/zadrya-export-v1.schema.json, written and checked by tool/backup-vectors.py with the jsonschema package. Each valid file passes. Each invalid file is valid/every-table.json with one change, and breaks exactly one rule: 'path' (as the app's JsonSchema writes it) and 'keyword' are the one violation expected.",
+  "$comment": "Sample exports for docs/export/zadrya-export-v1.schema.json, written and checked by tool/backup-vectors.py with the jsonschema package. Each valid file passes. Each invalid file is valid/every-table.json with one change, and breaks exactly one rule: 'path' (as the app's JsonSchema writes it) and 'keyword' are the one violation expected. Each refused file is valid/every-table.json with one change that the schema accepts but a rule of ADR 0040 it cannot state refuses: 'expect' is the import's refusal (duplicateId, unknownCustomUnit, unknownCustomSubstance, duplicateSubstanceColor or invalidRecord) and 'path' the first place it is found, in document order.",
   "valid": [
     {
       "name": "an export of an empty journal",
@@ -283,6 +283,92 @@
       "path": "$.settings['appearance.language']",
       "keyword": "enum",
       "source": "docs/SPEC.md, Non-functional requirements: English and Spanish"
+    }
+  ],
+  "refused": [
+    {
+      "name": "two experiences with one id",
+      "file": "refused/duplicate-experience-id.json",
+      "expect": "duplicateId",
+      "path": "$.experiences[1].id",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: every identifier is unique within its table"
+    },
+    {
+      "name": "two ingestions with one id",
+      "file": "refused/duplicate-ingestion-id.json",
+      "expect": "duplicateId",
+      "path": "$.experiences[0].ingestions[1].id",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: every identifier is unique within its table"
+    },
+    {
+      "name": "two custom substances with one id",
+      "file": "refused/duplicate-custom-substance-id.json",
+      "expect": "duplicateId",
+      "path": "$.customSubstances[1].id",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: every identifier is unique within its table"
+    },
+    {
+      "name": "an ingestion counted in a custom unit the file does not have",
+      "file": "refused/unknown-custom-unit.json",
+      "expect": "unknownCustomUnit",
+      "path": "$.experiences[0].ingestions[1].customUnitId",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: customUnitId names an exported custom unit"
+    },
+    {
+      "name": "an ingestion of a custom substance the file does not have",
+      "file": "refused/unknown-custom-substance.json",
+      "expect": "unknownCustomSubstance",
+      "path": "$.experiences[0].ingestions[1].substanceRef",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: a substanceRef shaped as a UUIDv7 names an exported custom substance"
+    },
+    {
+      "name": "a custom unit of a custom substance the file does not have",
+      "file": "refused/unknown-custom-substance-of-unit.json",
+      "expect": "unknownCustomSubstance",
+      "path": "$.customUnits[0].substanceRef",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: a substanceRef shaped as a UUIDv7 names an exported custom substance"
+    },
+    {
+      "name": "a color of a custom substance the file does not have",
+      "file": "refused/unknown-custom-substance-color.json",
+      "expect": "unknownCustomSubstance",
+      "path": "$.substanceColors[1].substanceRef",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: a substanceRef shaped as a UUIDv7 names an exported custom substance"
+    },
+    {
+      "name": "two colors for one substance",
+      "file": "refused/duplicate-substance-color.json",
+      "expect": "duplicateSubstanceColor",
+      "path": "$.substanceColors[2].substanceRef",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: substanceColors has one entry per substanceRef"
+    },
+    {
+      "name": "an ingestion that ends before it starts",
+      "file": "refused/ingestion-end-before-start.json",
+      "expect": "invalidRecord",
+      "path": "$.experiences[0].ingestions[1]",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: every record builds its journal value type (endAt not before startAt)"
+    },
+    {
+      "name": "a deviation without the estimate flag",
+      "file": "refused/ingestion-deviation-without-estimate.json",
+      "expect": "invalidRecord",
+      "path": "$.experiences[0].ingestions[0]",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: every record builds its journal value type (a deviation only with an estimated dose)"
+    },
+    {
+      "name": "a deviation of an unknown dose",
+      "file": "refused/ingestion-deviation-without-dose.json",
+      "expect": "invalidRecord",
+      "path": "$.experiences[0].ingestions[0]",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: every record builds its journal value type (a deviation only with an estimated dose)"
+    },
+    {
+      "name": "a dataset route written in another case",
+      "file": "refused/ingestion-dataset-route-in-other-case.json",
+      "expect": "invalidRecord",
+      "path": "$.experiences[0].ingestions[0]",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: every record builds its journal value type (the route rule)"
     }
   ]
 }
