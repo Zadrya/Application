@@ -564,6 +564,26 @@ void main() {
       expect(find.text('Try again'), findsOneWidget);
     });
 
+    testWidgets('a companions list that cannot be read still shows the '
+        'month, with the companions of its own rows', (tester) async {
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await pumpCalendar(
+        tester,
+        db,
+        overrides: [
+          companionNamesProvider.overrideWith(
+            (ref) => Stream.error(StateError('unreadable')),
+          ),
+        ],
+      );
+      expect(find.byType(CalendarGrid), findsOneWidget);
+      expect(cellLabel(tester, 5), contains('Caffeine, MDMA'));
+      await tester.tap(find.byTooltip('Filter'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilterChip, 'Alex'), findsOneWidget);
+    });
+
     testWidgets('rows that cannot be read are reported above the month', (
       tester,
     ) async {

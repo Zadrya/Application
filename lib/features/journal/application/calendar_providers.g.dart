@@ -10,14 +10,18 @@ part of 'calendar_providers.dart';
 // ignore_for_file: type=lint, type=warning
 /// The calendar's ingestions. Fails when the journal cannot be read, so the
 /// screen never shows an empty month for a read that failed; a dataset that
-/// cannot be read only shortens activity, and says so.
+/// cannot be read only shortens activity, and says so. A companions list
+/// that cannot be read never hides the month: the filter then lists the
+/// spellings of the calendar's own rows (docs/adr/0038-consumer-names.md).
 
 @ProviderFor(calendarSource)
 final calendarSourceProvider = CalendarSourceProvider._();
 
 /// The calendar's ingestions. Fails when the journal cannot be read, so the
 /// screen never shows an empty month for a read that failed; a dataset that
-/// cannot be read only shortens activity, and says so.
+/// cannot be read only shortens activity, and says so. A companions list
+/// that cannot be read never hides the month: the filter then lists the
+/// spellings of the calendar's own rows (docs/adr/0038-consumer-names.md).
 
 final class CalendarSourceProvider
     extends
@@ -29,7 +33,9 @@ final class CalendarSourceProvider
     with $FutureModifier<CalendarSource>, $FutureProvider<CalendarSource> {
   /// The calendar's ingestions. Fails when the journal cannot be read, so the
   /// screen never shows an empty month for a read that failed; a dataset that
-  /// cannot be read only shortens activity, and says so.
+  /// cannot be read only shortens activity, and says so. A companions list
+  /// that cannot be read never hides the month: the filter then lists the
+  /// spellings of the calendar's own rows (docs/adr/0038-consumer-names.md).
   CalendarSourceProvider._()
     : super(
         from: null,
@@ -56,7 +62,7 @@ final class CalendarSourceProvider
   }
 }
 
-String _$calendarSourceHash() => r'11686b852a6e9d48ffa00cea0a3fbce647b50e28';
+String _$calendarSourceHash() => r'a87cd3f9ac8183a630693e0cb9fc34a3fb21aba8';
 
 /// The grid of one month, computed once per month, week start and filter,
 /// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
