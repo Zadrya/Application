@@ -9,8 +9,10 @@ import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/journal/domain/redose_plan.dart';
 import 'package:zadrya/features/journal/presentation/experience_dialogs.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/journal/presentation/redose_sheet.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The edits of the experience screen. Each one writes, then offers a 5 s
@@ -263,6 +265,29 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
         throw StateError('the undo would move the ingestion');
       }
     });
+  }
+
+  /// Plans a redose of one of [ingestions]' substances and consumers (UC-04,
+  /// docs/adr/0036-plan-redose.md): asks which when there are several, then
+  /// opens the logging form in its plan mode, which saves and offers the
+  /// undo.
+  Future<void> planRedose(
+    List<Ingestion> ingestions,
+    String Function(String ref) nameOf,
+  ) async {
+    final choices = redoseChoices(ingestions);
+    if (choices.isEmpty) return;
+    final template = choices.length == 1
+        ? choices.single
+        : await showRedoseChoiceSheet(
+            context,
+            choices: choices,
+            nameOf: nameOf,
+          );
+    if (template == null || !mounted) return;
+    await Navigator.of(context).push<LoggedIngestion>(
+      MaterialPageRoute(builder: (_) => LogIngestionScreen(redoseOf: template)),
+    );
   }
 
   /// Deletes [ingestion]; the last one asks first, then deletes the

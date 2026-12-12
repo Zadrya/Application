@@ -1437,6 +1437,132 @@ abstract class AppLocalizations {
   /// **'A dose that was taken cannot move to the future. Pick a time up to now.'**
   String get experienceEditFutureTaken;
 
+  /// Button of the experience screen that plans a redose of one of its substances (UC-04).
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a redose'**
+  String get redosePlanAction;
+
+  /// Title of the logging form when it plans a redose.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a redose'**
+  String get redosePlanTitle;
+
+  /// Title of the sheet that lists the substances and consumers of the experience a redose can be planned for.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a redose of'**
+  String get redoseChooseTitle;
+
+  /// Second line of a choice in the redose sheet: who takes it and the route.
+  ///
+  /// In en, this message translates to:
+  /// **'{consumer} · {route}'**
+  String redoseChoiceDetail(String consumer, String route);
+
+  /// Says where the suggested redose time comes from: the latest start of the offset.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested time: when the effects of the earlier doses start to wear off, at the latest estimate.'**
+  String get redoseSuggestedOffset;
+
+  /// Says where the suggested redose time comes from: the end of the longest total duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested time: when the effects of the earlier doses end, estimated from the total duration, because there is no data on when they start to wear off.'**
+  String get redoseSuggestedTotal;
+
+  /// Says the suggested redose time is now, because the earlier doses are past their offset start.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested time: now. By the latest estimate, the earlier doses are already wearing off.'**
+  String get redoseSuggestedNow;
+
+  /// Shown with every suggested redose time.
+  ///
+  /// In en, this message translates to:
+  /// **'This time is an estimate, not a recommendation to take more.'**
+  String get redoseEstimateNote;
+
+  /// Shown when no redose time can be suggested because there is no earlier dose.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggested time: there is no earlier dose to follow. Choose the time.'**
+  String get redoseNoTimeNoEarlierDose;
+
+  /// Shown when no redose time can be suggested because a route has no dataset entry.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggested time: the dataset has no data for the route of an earlier dose. Choose the time.'**
+  String get redoseNoTimeNoRouteData;
+
+  /// Shown when no redose time can be suggested because a route has no durations.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggested time: there is no duration data for the route of an earlier dose. Choose the time.'**
+  String get redoseNoTimeNoDurations;
+
+  /// Shown when no redose time can be suggested because the durations shape no curve.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggested time: the duration data of an earlier dose is incomplete. Choose the time.'**
+  String get redoseNoTimeIncomplete;
+
+  /// Shown when no redose time is suggested because journal rows could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No suggested time: 1 journal entry could not be read and may be an earlier dose. Choose the time.} other{No suggested time: {count} journal entries could not be read and may include an earlier dose. Choose the time.}}'**
+  String redoseNoTimeSkippedRows(int count);
+
+  /// Shown in place of the time of a planned redose until one is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get redoseChooseTime;
+
+  /// Shown when the chosen time of a planned redose is before the suggested one.
+  ///
+  /// In en, this message translates to:
+  /// **'This is earlier than the suggested time.'**
+  String get redoseEarlierThanSuggested;
+
+  /// Replaces the experience choice of the logging form when it plans a redose.
+  ///
+  /// In en, this message translates to:
+  /// **'The redose is added to this experience as planned, until you mark it as taken.'**
+  String get redoseSameExperience;
+
+  /// Snackbar after a redose is planned.
+  ///
+  /// In en, this message translates to:
+  /// **'Redose planned'**
+  String get redosePlanned;
+
+  /// Button of a planned ingestion that turns it into a real one, taken now.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as taken'**
+  String get redoseMarkTaken;
+
+  /// Accessibility label of the Mark as taken button.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the planned dose of {name} as taken now'**
+  String redoseMarkTakenHint(String name);
+
+  /// Snackbar after a planned ingestion is marked as taken, with the time it was given.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as taken at {time}. If you took it earlier, edit the time.'**
+  String redoseMarkedTaken(String time);
+
+  /// Snackbar when the catalog or the journal cannot be read to check interactions before marking a dose as taken.
+  ///
+  /// In en, this message translates to:
+  /// **'The interactions cannot be checked right now, so the dose was not marked as taken. Try again in a moment.'**
+  String get redoseMarkTakenUnavailable;
+
   /// Title of the calendar screen.
   ///
   /// In en, this message translates to:

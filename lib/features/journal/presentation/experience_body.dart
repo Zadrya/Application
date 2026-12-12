@@ -257,6 +257,15 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
                 onEdit: () => editIngestion(ingestion),
                 onDelete: () => deleteIngestion(ingestion),
               ),
+            if (widget.ingestions.isNotEmpty)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.more_time),
+                  label: Text(l10n.redosePlanAction),
+                  onPressed: () => planRedose(widget.ingestions, nameOf),
+                ),
+              ),
             ExperienceSection(title: l10n.experienceTotalsTitle),
             DoseTotalsView(
               ingestions: widget.ingestions,
