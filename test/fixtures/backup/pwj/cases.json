@@ -64,6 +64,14 @@
       "unknownKeys": false,
       "expect": {"experiences": 50, "ingestions": 122, "ratings": 49, "timedNotes": 40, "substanceCompanions": 12, "customSubstances": 1, "customUnits": 3},
       "source": "tool/pwj_fixtures.py (large_journal, seed 20261212), following PsychonautWiki Journal v11.11 ui/tabs/settings/JournalExport.kt; substance names, routes and units from Zadrya/Data sources/base/Substances.json"
+    },
+    {
+      "name": "values v11.11 reads but never writes",
+      "file": "edited-values.json",
+      "shows": "an edited file or a fork: a zero and a negative dose, a deviation without the estimate flag, a deviation of an unknown dose, a time range that ends before it starts, an ingestion in 2030, a custom unit of another substance, a custom unit whose dose is in g for a substance dosed in mg, a custom unit with a dose of zero, a repeated custom unit id, a repeated custom substance name, a custom substance named like a catalog substance, a consumer name with extra spaces, an experience with no ingestions and no creationDate, a custom unit with no creationDate, a repeated and a blank substance color; each exercises a rule of docs/adr/0042-pwj-import-mapping.md",
+      "unknownKeys": false,
+      "expect": {"experiences": 2, "ingestions": 10, "ratings": 2, "timedNotes": 0, "substanceCompanions": 4, "customSubstances": 3, "customUnits": 5},
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/JournalExport.kt (every value here has the type v11.11 reads; creationDate defaults to Instant.now()) and ui/tabs/settings/SettingsViewModel.kt (importFile reads without checking values); docs/SPEC.md, Import and export: v11.x and GPL forks"
     }
   ]
 }
