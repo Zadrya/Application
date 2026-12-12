@@ -443,6 +443,63 @@ def fork_unknown_keys():
     return out
 
 
+def edited_values():
+    """Values v11.11 reads but never writes, as an edited file or a fork carries them.
+
+    Each one exercises a rule of docs/adr/0042-pwj-import-mapping.md.
+    """
+    t = ms("2025-03-01T20:00:00Z")
+    hour = 3_600_000
+    rows = [
+        ingestion("MDMA", t, "ORAL", dose=0.0, units="mg", notes=""),
+        ingestion("MDMA", t + hour, "ORAL", dose=-5.0, units="mg", notes=""),
+        ingestion("MDMA", t + 2 * hour, "ORAL", dose=80.0, sd=10.0, units="mg", notes=""),
+        ingestion("MDMA", t + 3 * hour, "ORAL", True, sd=10.0, units="mg", notes=""),
+        ingestion("Ketamine", t + 5 * hour, "INSUFFLATED", end_time=t + 4 * hour, dose=30.0,
+                  units="mg", notes=""),
+        ingestion("Caffeine", ms("2030-01-01T08:00:00Z"), "ORAL", dose=100.0, units="mg",
+                  notes=""),
+        ingestion("2C-B", t + 6 * hour, "ORAL", dose=1.0, units="capsule", notes="",
+                  custom_unit_id=1),
+        ingestion("MDMA", t + 7 * hour, "ORAL", dose=2.0, units="crystal", notes="",
+                  custom_unit_id=2),
+        ingestion("Homemade kava", t + 8 * hour, "ORAL", dose=5.0, units="g", notes="",
+                  consumer_name="  Sam   Lee "),
+        ingestion("Ketamine", t + 9 * hour, "INSUFFLATED", dose=20.0, units="mg", notes="",
+                  stomach_fullness="HALFFULL"),
+    ]
+    busy = experience("01 March 2025", "Edited by hand.", creation_date=t + 30_000,
+                      sort_date=t, ingestions=rows,
+                      ratings=[rating("threePlus", t + hour), rating("plus")])
+    # creationDate left out: its default is Instant.now(), which v11.11 never
+    # writes but reads as the time of reading.
+    empty = experience("02 March 2025", "No ingestions left.", creation_date=0,
+                       sort_date=t + 86_400_000)
+    del empty["creationDate"]
+    units = [
+        custom_unit(1, "MDMA", "Grey capsule", t - 86_400_000, "ORAL", False, False, "capsule",
+                    None, "mg", "", dose=100.0),
+        custom_unit(2, "MDMA", "Crystal", t - 86_400_000, "ORAL", False, False, "crystal",
+                    None, "g", "", dose=0.1),
+        custom_unit(1, "MDMA", "Second unit 1", t - 86_400_000, "ORAL", False, False, "tab",
+                    None, "mg", "", dose=90.0),
+        custom_unit(3, "Alcohol", "Empty glass", t - 86_400_000, "ORAL", False, False, "glass",
+                    None, "g", "", dose=0.0),
+        custom_unit(4, "Homemade kava", "Cup", 0, "ORAL", False, True, "cup", "cups", "g",
+                    "Strong brew", dose=4.0, sd=1.0),
+    ]
+    del units[4]["creationDate"]
+    return journal(
+        experiences=[busy, empty],
+        substance_companions=[companion("MDMA", "PINK"), companion("MDMA", "BLUE"),
+                              companion("", "RED"), companion("Homemade kava", "GREEN")],
+        custom_substances=[custom_substance("Homemade kava", "g", "Kava root."),
+                           custom_substance("Homemade kava", "cup", "A second one."),
+                           custom_substance("Ketamine", "mg", "Shadowed by the catalog.")],
+        custom_units=units,
+    )
+
+
 # ---------------------------------------------------------------- large journal
 
 # (name, route, units, doses, color) from Zadrya/Data sources/base/Substances.json
@@ -559,6 +616,7 @@ FIXTURES = {
     "consumer-names.json": (consumer_names, None),
     "fork-unknown-keys.json": (fork_unknown_keys, "    "),
     "large-journal.json": (large_journal, None),
+    "edited-values.json": (edited_values, None),
 }
 
 
