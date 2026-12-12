@@ -1,0 +1,215 @@
+{
+  "$comment": "Reference cases of the one consumer name rule (lib/features/journal/domain/consumer_names.dart; docs/adr/0038-consumer-names.md). 'key': 'name' is a stored or typed consumer name (null for me); 'expect' is who it means, null for me. 'same': 'a' and 'b' are two names; 'expect' is whether they are the same consumer. 'normalize': 'input' is the name typed (null for me) and 'known' the names already stored (null and blank ones included, as an import may store them); 'expect' is the one spelling stored (null for me). 'companions': 'stored' are the names as stored; 'expect' is the companions listed, one spelling per person, sorted.",
+  "key": {
+    "cases": [
+      {
+        "name": "me",
+        "expect": null,
+        "source": "docs/SPEC.md, Local data model: consumer_name (null = me)",
+        "value": null
+      },
+      {
+        "name": "a blank name is me",
+        "expect": null,
+        "source": "docs/adr/0038-consumer-names.md: blank means the user",
+        "value": "  \t"
+      },
+      {
+        "name": "an empty name is me",
+        "expect": null,
+        "source": "docs/adr/0038-consumer-names.md: blank means the user",
+        "value": ""
+      },
+      {
+        "name": "trimmed and lower case",
+        "expect": "alex",
+        "source": "docs/adr/0038-consumer-names.md: trim, then compare ignoring case",
+        "value": " Alex "
+      },
+      {
+        "name": "inner white space collapsed",
+        "expect": "alex smith",
+        "source": "docs/adr/0038-consumer-names.md: every run of white space is one space",
+        "value": "Alex \t  Smith"
+      },
+      {
+        "name": "letters beyond ASCII fold too",
+        "expect": "álex",
+        "source": "docs/adr/0038-consumer-names.md: compare ignoring case, in any script",
+        "value": "ÁLEX"
+      }
+    ]
+  },
+  "same": {
+    "cases": [
+      {
+        "name": "case and spaces do not make another person",
+        "a": "Alex",
+        "b": "  alex ",
+        "expect": true,
+        "source": "docs/adr/0038-consumer-names.md: case-insensitive match after trimming"
+      },
+      {
+        "name": "blank and null are both me",
+        "a": " ",
+        "b": null,
+        "expect": true,
+        "source": "docs/adr/0038-consumer-names.md: blank means the user"
+      },
+      {
+        "name": "a different name stays apart",
+        "a": "Alex",
+        "b": "Alexa",
+        "expect": false,
+        "source": "docs/adr/0038-consumer-names.md: only case and white space are ignored"
+      },
+      {
+        "name": "a companion is not me",
+        "a": "Alex",
+        "b": null,
+        "expect": false,
+        "source": "docs/SPEC.md, Local data model: consumer_name (null = me)"
+      }
+    ]
+  },
+  "normalize": {
+    "cases": [
+      {
+        "name": "me",
+        "input": null,
+        "known": [
+          "Alex"
+        ],
+        "expect": null,
+        "source": "docs/SPEC.md, Local data model: consumer_name (null = me)"
+      },
+      {
+        "name": "a blank name is me",
+        "input": "  ",
+        "known": [],
+        "expect": null,
+        "source": "docs/adr/0038-consumer-names.md: blank means the user"
+      },
+      {
+        "name": "a new name, trimmed",
+        "input": " Alex ",
+        "known": [],
+        "expect": "Alex",
+        "source": "docs/adr/0018-experience-grouping.md: the data layer normalizes a companion's name when it is entered"
+      },
+      {
+        "name": "inner white space collapsed",
+        "input": "Alex \t Smith",
+        "known": [],
+        "expect": "Alex Smith",
+        "source": "docs/adr/0038-consumer-names.md: every run of white space is one space"
+      },
+      {
+        "name": "another case joins the stored spelling",
+        "input": "alex ",
+        "known": [
+          "Alex",
+          "Sam"
+        ],
+        "expect": "Alex",
+        "source": "docs/adr/0018-experience-grouping.md: \"Alex\" and \"alex \" are never two people by accident"
+      },
+      {
+        "name": "a stored spelling with extra spaces gives its cleaned form",
+        "input": "alex",
+        "known": [
+          " Alex  "
+        ],
+        "expect": "Alex",
+        "source": "docs/adr/0038-consumer-names.md: the canonical spelling is a stored one, trimmed and collapsed"
+      },
+      {
+        "name": "several stored spellings: the smallest, whatever their order",
+        "input": "ALEX",
+        "known": [
+          "alex",
+          "Alex"
+        ],
+        "expect": "Alex",
+        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: the smallest cleaned stored spelling"
+      },
+      {
+        "name": "the same with the order reversed",
+        "input": "ALEX",
+        "known": [
+          "Alex",
+          "alex"
+        ],
+        "expect": "Alex",
+        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: the smallest cleaned stored spelling"
+      },
+      {
+        "name": "blank and null stored names are ignored",
+        "input": "Sam",
+        "known": [
+          null,
+          "",
+          "  "
+        ],
+        "expect": "Sam",
+        "source": "docs/adr/0038-consumer-names.md: blank stored names are the user, never a companion"
+      },
+      {
+        "name": "a different name stays apart",
+        "input": "Alexa",
+        "known": [
+          "Alex"
+        ],
+        "expect": "Alexa",
+        "source": "docs/adr/0038-consumer-names.md: only case and white space are ignored"
+      }
+    ]
+  },
+  "companions": {
+    "cases": [
+      {
+        "name": "nobody",
+        "stored": [],
+        "expect": [],
+        "source": "docs/adr/0038-consumer-names.md: companions come from the stored names"
+      },
+      {
+        "name": "one person under several spellings is listed once",
+        "stored": [
+          "alex",
+          "Alex",
+          " ALEX ",
+          "Sam"
+        ],
+        "expect": [
+          "ALEX",
+          "Sam"
+        ],
+        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: the smallest cleaned stored spelling (\"ALEX\" sorts before \"Alex\" and \"alex\")"
+      },
+      {
+        "name": "blank stored names are not companions",
+        "stored": [
+          "",
+          "   ",
+          null,
+          "Sam"
+        ],
+        "expect": [
+          "Sam"
+        ],
+        "source": "docs/adr/0038-consumer-names.md: blank means the user"
+      },
+      {
+        "name": "stored spaces are cleaned",
+        "stored": [
+          "  Sam   Lee "
+        ],
+        "expect": [
+          "Sam Lee"
+        ],
+        "source": "docs/adr/0038-consumer-names.md: trim and collapse white space"
+      }
+    ]
+  }
+}

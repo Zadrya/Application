@@ -59,20 +59,4 @@ void main() {
       });
     }
   });
-
-  group('normalizeConsumerName reference cases', () {
-    for (final entry in casesOf('consumer')) {
-      test('${entry['name']} (${entry['source']})', () {
-        final known = (entry['known']! as List<Object?>).cast<String>();
-        expect(
-          normalizeConsumerName(entry['input'] as String?, known),
-          entry['expect'],
-        );
-      });
-    }
-  });
-
-  test('the stored spelling does not depend on the order of the names', () {
-    expect(normalizeConsumerName('ALEX', ['Alex', 'alex']), 'Alex');
-  });
 }

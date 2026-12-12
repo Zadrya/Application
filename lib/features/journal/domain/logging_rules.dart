@@ -19,27 +19,3 @@ bool isUnplannedFuture(Ingestion ingestion, DateTime now) {
   final end = ingestion.endAt ?? ingestion.startAt;
   return ingestion.startAt.isAfter(now) || end.isAfter(now);
 }
-
-final _spaces = RegExp(r'\s+');
-
-/// The companion name to store for [input], given the [known] names already
-/// stored (ADR 0018, Dose totals: a name is normalized when it is entered).
-///
-/// White space is trimmed and every run of it becomes one space; a blank or
-/// null name is the user ("me", null). A name equal to a known one ignoring
-/// case and white space takes that stored spelling, the smallest one when
-/// several match, so "alex " joins "Alex" instead of making a second person.
-String? normalizeConsumerName(String? input, Iterable<String> known) {
-  if (input == null) return null;
-  final name = input.trim().replaceAll(_spaces, ' ');
-  if (name.isEmpty) return null;
-  final folded = name.toLowerCase();
-  String? match;
-  for (final stored in known) {
-    if (stored.trim().replaceAll(_spaces, ' ').toLowerCase() != folded) {
-      continue;
-    }
-    if (match == null || stored.compareTo(match) < 0) match = stored;
-  }
-  return match ?? name;
-}
