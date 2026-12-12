@@ -1,5 +1,51 @@
 {
-  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read. `ids`: UUIDv7s computed independently with Python's hashlib (first 48 bits the instant in ms clamped to 0, then SHA-256(seed, 0x00, key), version 7, variant 10).",
+  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `context` is what every mapping gets: the zone (the file has none), the moment of import, the id seed (UTF-8) and a catalog (canonical name to the dose units of its routes). `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read. `ids`: UUIDv7s computed independently with Python's hashlib (first 48 bits the instant in ms clamped to 0, then SHA-256(seed, 0x00, key), version 7, variant 10). `files`: every fixture of test/fixtures/backup/pwj/ and its counts once mapped. `rules`: one input and the mapped records it gives, as the test's view writes them (ids left out, a custom substance ref as custom:<name>, a custom unit link as the unit's name, colors as ARGB hex); only the keys of `expect` are compared, each in full.",
+  "context": {
+    "zoneId": "Europe/Madrid",
+    "importedAt": "2026-12-12T10:00:00.000Z",
+    "seed": "zadrya pwj mapping tests",
+    "catalog": {
+      "2C-B": [
+        "mg"
+      ],
+      "Alcohol": [
+        "g"
+      ],
+      "Amphetamine": [
+        "mg"
+      ],
+      "Caffeine": [
+        "mg"
+      ],
+      "Cannabis": [
+        "mg THC"
+      ],
+      "Ketamine": [
+        "mg"
+      ],
+      "Kratom": [
+        "g"
+      ],
+      "LSD": [
+        "µg"
+      ],
+      "MDMA": [
+        "mg"
+      ],
+      "Melatonin": [
+        "mg"
+      ],
+      "Nicotine": [
+        "mg"
+      ],
+      "Nitrous": [
+        "g"
+      ],
+      "Psilocybin mushrooms": [
+        "mg Psilocybin"
+      ]
+    }
+  },
   "looksLike": [
     {
       "name": "an empty object",
@@ -634,6 +680,3441 @@
       "at": "1969-07-20T20:17:00.000Z",
       "expect": "00000000-0000-74d3-aba9-6c120fc90f80",
       "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers; RFC 9562, section 5.7"
+    }
+  ],
+  "files": [
+    {
+      "name": "an empty journal",
+      "file": "empty-journal.json",
+      "expect": {
+        "experiences": 0,
+        "ingestions": 0,
+        "ratings": 0,
+        "overallRatings": 0,
+        "timedNotes": 0,
+        "customSubstances": 0,
+        "customUnits": 0,
+        "customUnitLinks": 0,
+        "substanceColors": 0,
+        "issues": {}
+      },
+      "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
+    },
+    {
+      "name": "experiences with ingestions, ratings and timed notes",
+      "file": "concert-night.json",
+      "expect": {
+        "experiences": 2,
+        "ingestions": 4,
+        "ratings": 2,
+        "overallRatings": 1,
+        "timedNotes": 2,
+        "customSubstances": 0,
+        "customUnits": 0,
+        "customUnitLinks": 0,
+        "substanceColors": 4,
+        "issues": {
+          "zoneAssumed": 1,
+          "overallRating": 1
+        }
+      },
+      "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
+    },
+    {
+      "name": "locations and favorites",
+      "file": "locations.json",
+      "expect": {
+        "experiences": 4,
+        "ingestions": 4,
+        "ratings": 0,
+        "overallRatings": 0,
+        "timedNotes": 0,
+        "customSubstances": 0,
+        "customUnits": 0,
+        "customUnitLinks": 0,
+        "substanceColors": 4,
+        "issues": {
+          "zoneAssumed": 1
+        }
+      },
+      "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
+    },
+    {
+      "name": "custom substances and custom units",
+      "file": "custom-units.json",
+      "expect": {
+        "experiences": 3,
+        "ingestions": 8,
+        "ratings": 0,
+        "overallRatings": 0,
+        "timedNotes": 0,
+        "customSubstances": 2,
+        "customUnits": 4,
+        "customUnitLinks": 5,
+        "substanceColors": 6,
+        "issues": {
+          "zoneAssumed": 1,
+          "customUnitNoteDropped": 3,
+          "staleCustomUnit": 1
+        }
+      },
+      "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
+    },
+    {
+      "name": "doses and times",
+      "file": "doses-and-times.json",
+      "expect": {
+        "experiences": 2,
+        "ingestions": 9,
+        "ratings": 1,
+        "overallRatings": 1,
+        "timedNotes": 0,
+        "customSubstances": 0,
+        "customUnits": 0,
+        "customUnitLinks": 0,
+        "substanceColors": 8,
+        "issues": {
+          "zoneAssumed": 1,
+          "overallRating": 1,
+          "zeroDose": 1
+        }
+      },
+      "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
+    },
+    {
+      "name": "consumer names in mixed spellings",
+      "file": "consumer-names.json",
+      "expect": {
+        "experiences": 1,
+        "ingestions": 11,
+        "ratings": 0,
+        "overallRatings": 0,
+        "timedNotes": 0,
+        "customSubstances": 0,
+        "customUnits": 0,
+        "customUnitLinks": 0,
+        "substanceColors": 1,
+        "issues": {
+          "zoneAssumed": 1
+        }
+      },
+      "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
+    },
+    {
+      "name": "a fork's export with unknown keys",
+      "file": "fork-unknown-keys.json",
+      "expect": {
+        "experiences": 1,
+        "ingestions": 1,
+        "ratings": 1,
+        "overallRatings": 0,
+        "timedNotes": 1,
+        "customSubstances": 1,
+        "customUnits": 1,
+        "customUnitLinks": 1,
+        "substanceColors": 1,
+        "issues": {
+          "zoneAssumed": 1
+        }
+      },
+      "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
+    },
+    {
+      "name": "a large realistic journal",
+      "file": "large-journal.json",
+      "expect": {
+        "experiences": 50,
+        "ingestions": 122,
+        "ratings": 15,
+        "overallRatings": 34,
+        "timedNotes": 40,
+        "customSubstances": 1,
+        "customUnits": 3,
+        "customUnitLinks": 11,
+        "substanceColors": 12,
+        "issues": {
+          "zoneAssumed": 1,
+          "customUnitNoteDropped": 2,
+          "overallRating": 34
+        }
+      },
+      "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
+    },
+    {
+      "name": "values v11.11 reads but never writes",
+      "file": "edited-values.json",
+      "expect": {
+        "experiences": 2,
+        "ingestions": 10,
+        "ratings": 1,
+        "overallRatings": 1,
+        "timedNotes": 0,
+        "customSubstances": 2,
+        "customUnits": 4,
+        "customUnitLinks": 1,
+        "substanceColors": 2,
+        "issues": {
+          "zoneAssumed": 1,
+          "customSubstanceRepeated": 1,
+          "customSubstanceShadowed": 1,
+          "customUnitDoseUnknown": 2,
+          "customUnitRepeated": 1,
+          "customUnitNoteDropped": 1,
+          "zeroDose": 1,
+          "negativeDose": 1,
+          "deviationMadeEstimate": 1,
+          "deviationDropped": 1,
+          "endBeforeStart": 1,
+          "futureIngestion": 1,
+          "customUnitOfAnotherSubstance": 1,
+          "overallRating": 1,
+          "emptyExperience": 1,
+          "substanceColorSkipped": 2
+        }
+      },
+      "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
+    }
+  ],
+  "rules": [
+    {
+      "name": "an ingestion with only the required fields",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "experiences": [
+          {
+            "title": "t",
+            "locationText": "",
+            "notes": "",
+            "isFavorite": false,
+            "createdAt": "2024-06-01T21:00:30.000Z",
+            "sortAt": "2024-06-01T21:00:00.000Z"
+          }
+        ],
+        "noteAdditions": [],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions: units and notes left out are empty text, consumerName left out is the user, stomach left out is null; Experiences: creationDate is createdAt"
+    },
+    {
+      "name": "the zone is the one given at import, reported once",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717279200000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Time zone: the file has none, every ingestion gets the zone of the import, and the preview says so"
+    },
+    {
+      "name": "a journal without ingestions assumes no zone",
+      "input": {},
+      "expect": {
+        "issues": [],
+        "experiences": [],
+        "ingestions": []
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Time zone: reported only when there is an ingestion"
+    },
+    {
+      "name": "a known dose",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 80.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 80.0,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions: dose, units"
+    },
+    {
+      "name": "an unknown dose stays unknown, never zero",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "noteAdditions": []
+      },
+      "source": "docs/SPEC.md, Logging an ingestion: dose or \"unknown\"; docs/adr/0042-pwj-import-mapping.md, Ingestions: a dose left out is unknown"
+    },
+    {
+      "name": "a zero dose is stored as unknown and its value goes to the notes",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 0.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "noteAdditions": [
+          {
+            "ingestion": 0,
+            "additions": [
+              {
+                "dose": 0.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "zeroDose",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0027-logging-an-ingestion.md: a stored zero would read as a known amount of nothing and understate every total; docs/adr/0042-pwj-import-mapping.md, Ingestions"
+    },
+    {
+      "name": "a negative dose is stored as unknown and its value goes to the notes",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": -5.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "noteAdditions": [
+          {
+            "ingestion": 0,
+            "additions": [
+              {
+                "dose": -5.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "negativeDose",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "schema v1: CHECK (dose IS NULL OR dose >= 0); docs/adr/0042-pwj-import-mapping.md, Ingestions"
+    },
+    {
+      "name": "an estimate keeps its flag and its deviation",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": true,
+                "dose": 80.0,
+                "estimatedDoseStandardDeviation": 10.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 80.0,
+            "units": "mg",
+            "isEstimate": true,
+            "estimateDeviation": 10.0,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions: an estimate keeps its flag and its deviation"
+    },
+    {
+      "name": "an estimate with an unknown dose keeps its flag",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": true,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "mg",
+            "isEstimate": true,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions; docs/pwj-export-format.md, IngestionSerializable: isDoseAnEstimate can be true with no dose"
+    },
+    {
+      "name": "a deviation without the estimate flag marks the dose an estimate",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 80.0,
+                "estimatedDoseStandardDeviation": 10.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 80.0,
+            "units": "mg",
+            "isEstimate": true,
+            "estimateDeviation": 10.0,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "deviationMadeEstimate",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions: a deviation means the dose is uncertain; docs/adr/0014-domain-layout-and-purity.md: a deviation needs an estimate"
+    },
+    {
+      "name": "a deviation of an unknown dose goes to the notes",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": true,
+                "estimatedDoseStandardDeviation": 10.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "mg",
+            "isEstimate": true,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "noteAdditions": [
+          {
+            "ingestion": 0,
+            "additions": [
+              {
+                "deviation": 10.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "deviationDropped",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions; docs/adr/0014-domain-layout-and-purity.md: a deviation needs a dose"
+    },
+    {
+      "name": "a negative deviation goes to the notes",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": true,
+                "dose": 80.0,
+                "estimatedDoseStandardDeviation": -1.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 80.0,
+            "units": "mg",
+            "isEstimate": true,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "noteAdditions": [
+          {
+            "ingestion": 0,
+            "additions": [
+              {
+                "deviation": -1.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "deviationDropped",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "schema v1: CHECK (estimate_deviation IS NULL OR estimate_deviation >= 0); docs/adr/0042-pwj-import-mapping.md, Ingestions"
+    },
+    {
+      "name": "a zero dose with a deviation: both go to the notes",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": true,
+                "dose": 0.0,
+                "estimatedDoseStandardDeviation": 2.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "mg",
+            "isEstimate": true,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "noteAdditions": [
+          {
+            "ingestion": 0,
+            "additions": [
+              {
+                "dose": 0.0,
+                "units": "mg"
+              },
+              {
+                "deviation": 2.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "zeroDose",
+            "experiences[0].ingestions[0]"
+          ],
+          [
+            "deviationDropped",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions"
+    },
+    {
+      "name": "a time range",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": 1717282800000,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": "2024-06-01T23:00:00.000Z",
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions: endTime is endAt"
+    },
+    {
+      "name": "a time range that ends before it starts is swapped",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717279200000,
+                "endTime": 1717275600000,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": "2024-06-01T22:00:00.000Z",
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "endBeforeStart",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "schema v1: CHECK (end_at IS NULL OR end_at >= start_at); docs/adr/0042-pwj-import-mapping.md, Ingestions: swapped, so the range covers both instants and the effects end late, never early"
+    },
+    {
+      "name": "an ingestion after the import is planned, and the experience sorts by the one taken",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1893484800000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717279200000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2030-01-01T08:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": true,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T22:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "experiences": [
+          {
+            "title": "t",
+            "locationText": "",
+            "notes": "",
+            "isFavorite": false,
+            "createdAt": "2024-06-01T21:00:30.000Z",
+            "sortAt": "2024-06-01T22:00:00.000Z"
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "futureIngestion",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "docs/SPEC.md, UC-02 edge cases: future time (allowed only as planned); docs/adr/0018-experience-grouping.md (experienceSortAt: the earliest start of those that happened)"
+    },
+    {
+      "name": "a decimal instant is truncated toward zero",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000.9,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ]
+        ]
+      },
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/InstantSerializer.kt (Instant.ofEpochMilli(decoder.decodeDouble().toLong()): Kotlin's toLong truncates toward zero)"
+    },
+    {
+      "name": "a negative decimal instant is truncated toward zero",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": -1500.7,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "1969-12-31T23:59:58.500Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ]
+        ]
+      },
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/InstantSerializer.kt (toLong truncates toward zero: -1500.7 is -1500)"
+    },
+    {
+      "name": "every stomach fullness",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "stomachFullness": "EMPTY"
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717279200000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "stomachFullness": "QUARTERFULL"
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717282800000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "stomachFullness": "HALFFULL"
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717286400000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "stomachFullness": "FULL"
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717290000000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "stomachFullness": "VERYFULL"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": "empty",
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T22:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": "quarter_full",
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T23:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": "half_full",
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T00:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": "full",
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T01:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": "very_full",
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions: stomach fullness is stored in lower case with an underscore between words"
+    },
+    {
+      "name": "every route",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717279200000,
+                "endTime": null,
+                "administrationRoute": "SUBLINGUAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717282800000,
+                "endTime": null,
+                "administrationRoute": "BUCCAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717286400000,
+                "endTime": null,
+                "administrationRoute": "INSUFFLATED",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717290000000,
+                "endTime": null,
+                "administrationRoute": "RECTAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717293600000,
+                "endTime": null,
+                "administrationRoute": "TRANSDERMAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717297200000,
+                "endTime": null,
+                "administrationRoute": "SUBCUTANEOUS",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717300800000,
+                "endTime": null,
+                "administrationRoute": "INTRAMUSCULAR",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717304400000,
+                "endTime": null,
+                "administrationRoute": "INTRAVENOUS",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717308000000,
+                "endTime": null,
+                "administrationRoute": "SMOKED",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717311600000,
+                "endTime": null,
+                "administrationRoute": "INHALED",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "sublingual",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T22:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "buccal",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T23:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "insufflated",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T00:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "rectal",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T01:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "transdermal",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T02:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "subcutaneous",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T03:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "intramuscular",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T04:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "intravenous",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T05:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "smoked",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T06:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "inhaled",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-02T07:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions: the eleven constants are the dataset routes in upper case; docs/pwj-export-format.md, Enums"
+    },
+    {
+      "name": "notes, written or empty",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "notes": "With food"
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717279200000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "notes": ""
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "With food",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T22:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ingestions: notes"
+    },
+    {
+      "name": "consumer names in every spelling",
+      "file": "consumer-names.json",
+      "expect": {
+        "consumerNames": [
+          null,
+          "Alex",
+          "alex",
+          "Alex",
+          "Alex",
+          "ALEX",
+          "Sam Lee",
+          "Álex",
+          null,
+          null,
+          null
+        ]
+      },
+      "source": "docs/adr/0038-consumer-names.md: a blank name is the user, a name is cleaned (trimmed, inner white space made one space) and its case is kept, so it joins its person when read"
+    },
+    {
+      "name": "an unknown rating option reads as four plus",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ],
+            "ratings": [
+              {
+                "option": "fivePlus",
+                "time": 1717279200000,
+                "creationDate": 1717279200000
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ratings": [
+          {
+            "experience": 0,
+            "at": "2024-06-01T22:00:00.000Z",
+            "option": "fourPlus"
+          }
+        ]
+      },
+      "source": "PsychonautWiki Journal v11.11, ui/tabs/settings/ShulginRatingOptionSerializer.kt (deserialize: foundRating ?: ShulginRatingOption.FOUR_PLUS)"
+    },
+    {
+      "name": "every rating option",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ],
+            "ratings": [
+              {
+                "option": "minus",
+                "time": 1717275600000
+              },
+              {
+                "option": "plusMinus",
+                "time": 1717279200000
+              },
+              {
+                "option": "plus",
+                "time": 1717282800000
+              },
+              {
+                "option": "twoPlus",
+                "time": 1717286400000
+              },
+              {
+                "option": "threePlus",
+                "time": 1717290000000
+              },
+              {
+                "option": "fourPlus",
+                "time": 1717293600000
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ratings": [
+          {
+            "experience": 0,
+            "at": "2024-06-01T21:00:00.000Z",
+            "option": "minus"
+          },
+          {
+            "experience": 0,
+            "at": "2024-06-01T22:00:00.000Z",
+            "option": "plusMinus"
+          },
+          {
+            "experience": 0,
+            "at": "2024-06-01T23:00:00.000Z",
+            "option": "plus"
+          },
+          {
+            "experience": 0,
+            "at": "2024-06-02T00:00:00.000Z",
+            "option": "twoPlus"
+          },
+          {
+            "experience": 0,
+            "at": "2024-06-02T01:00:00.000Z",
+            "option": "threePlus"
+          },
+          {
+            "experience": 0,
+            "at": "2024-06-02T02:00:00.000Z",
+            "option": "fourPlus"
+          }
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Ratings: the raw values are Zadrya's six options"
+    },
+    {
+      "name": "an overall rating goes to the experience's notes",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ],
+            "ratings": [
+              {
+                "option": "twoPlus",
+                "creationDate": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ratings": [],
+        "noteAdditions": [
+          {
+            "experience": 0,
+            "additions": [
+              {
+                "overallRating": "twoPlus"
+              }
+            ]
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "overallRating",
+            "experiences[0].ratings[0]"
+          ]
+        ]
+      },
+      "source": "docs/SPEC.md, Import flow, step 4: fields without an equivalent are appended to the notes; docs/adr/0042-pwj-import-mapping.md, Ratings: a Zadrya rating needs a time, which an overall rating does not have"
+    },
+    {
+      "name": "timed notes keep their text, color and timeline flag",
+      "file": "concert-night.json",
+      "expect": {
+        "timedNotes": [
+          {
+            "experience": 0,
+            "at": "2024-03-14T21:05:00.000Z",
+            "text": "Coming up, a bit of jaw tension.",
+            "color": "FFFF375F",
+            "showInTimeline": true
+          },
+          {
+            "experience": 0,
+            "at": "2024-03-15T02:10:00.000Z",
+            "text": "Home, drank electrolytes.",
+            "color": "FF0A84FF",
+            "showInTimeline": false
+          }
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Timed notes and colors: the dark value of the v11.11 color (PsychonautWiki Journal v11.11, data/room/experiences/entities/AdaptiveColor.kt)"
+    },
+    {
+      "name": "locations and favorites",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ],
+            "isFavorite": true,
+            "location": {
+              "name": "Home",
+              "latitude": 41.387397,
+              "longitude": 2.168568
+            }
+          },
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717362000000,
+            "sortDate": 1717362000000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717362000000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ],
+            "location": {
+              "name": "Park"
+            }
+          },
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717448400000,
+            "sortDate": 1717448400000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717448400000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ],
+            "location": {
+              "name": "Sea",
+              "longitude": 2.2
+            }
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          {
+            "title": "t",
+            "locationText": "Home",
+            "notes": "",
+            "isFavorite": true,
+            "createdAt": "2024-06-01T21:00:30.000Z",
+            "sortAt": "2024-06-01T21:00:00.000Z"
+          },
+          {
+            "title": "t",
+            "locationText": "Park",
+            "notes": "",
+            "isFavorite": false,
+            "createdAt": "2024-06-02T21:00:00.000Z",
+            "sortAt": "2024-06-02T21:00:00.000Z"
+          },
+          {
+            "title": "t",
+            "locationText": "Sea",
+            "notes": "",
+            "isFavorite": false,
+            "createdAt": "2024-06-03T21:00:00.000Z",
+            "sortAt": "2024-06-03T21:00:00.000Z"
+          }
+        ],
+        "noteAdditions": [
+          {
+            "experience": 0,
+            "additions": [
+              {
+                "coordinates": [
+                  41.387397,
+                  2.168568
+                ]
+              }
+            ]
+          },
+          {
+            "experience": 2,
+            "additions": [
+              {
+                "coordinates": [
+                  null,
+                  2.2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "source": "docs/SPEC.md, Local data model: experience.location_text (free text, there is no GPS); docs/SPEC.md, Import flow, step 4: fields without an equivalent are appended to the notes; docs/adr/0042-pwj-import-mapping.md, Experiences"
+    },
+    {
+      "name": "the sort time is the earliest ingestion, not the stored sort date",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717279200000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717272000000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          {
+            "title": "t",
+            "locationText": "",
+            "notes": "",
+            "isFavorite": false,
+            "createdAt": "2024-06-01T21:00:30.000Z",
+            "sortAt": "2024-06-01T20:00:00.000Z"
+          }
+        ]
+      },
+      "source": "docs/adr/0018-experience-grouping.md (experienceSortAt); docs/pwj-export-format.md, ExperienceSerializable: sortDate is set once and not recomputed"
+    },
+    {
+      "name": "an experience without ingestions keeps its sort date; one without a creation date takes it",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "Kept",
+            "sortDate": 1717279200000
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          {
+            "title": "t",
+            "locationText": "",
+            "notes": "Kept",
+            "isFavorite": false,
+            "createdAt": "2024-06-01T22:00:00.000Z",
+            "sortAt": "2024-06-01T22:00:00.000Z"
+          }
+        ],
+        "issues": [
+          [
+            "emptyExperience",
+            "experiences[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Experiences: nothing the user wrote is dropped; an experience left out of creationDate is created at its sort date, never at the moment of reading"
+    },
+    {
+      "name": "the experience's grouping is kept as in the file",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          },
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717279200000,
+            "sortDate": 1717276200000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717276200000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 1,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:10:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Experiences: v11.11's grouping is kept, never regrouped"
+    },
+    {
+      "name": "an ingestion in a custom unit keeps the count, takes the unit's original unit and keeps the link",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": true,
+                "dose": 2.0,
+                "units": "pill",
+                "customUnitId": 7,
+                "estimatedDoseStandardDeviation": 0.5
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": 7,
+            "substanceName": "MDMA",
+            "name": "Unit 7",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 100.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "mg",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 2.0,
+            "units": "mg",
+            "isEstimate": true,
+            "estimateDeviation": 0.5,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": "Unit 7"
+          }
+        ],
+        "customUnits": [
+          {
+            "substanceRef": "MDMA",
+            "name": "Unit 7",
+            "unit": "pill",
+            "dosePerUnit": 100.0,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ]
+        ]
+      },
+      "source": "docs/adr/0027-logging-an-ingestion.md, Custom units: the count as dose, the base unit as units and the unit's id; PsychonautWiki Journal v11.11, ui/tabs/journal/addingestion/dose/customunit/ChooseDoseCustomUnitScreen.kt (units is the custom unit's unit)"
+    },
+    {
+      "name": "a custom unit id that matches no unit keeps the raw unit and drops the link",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 2.0,
+                "units": "pill",
+                "customUnitId": 9
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 2.0,
+            "units": "pill",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "staleCustomUnit",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Custom units: never guess a conversion; docs/pwj-export-format.md, IngestionSerializable: the id may match no unit"
+    },
+    {
+      "name": "a custom unit of another substance keeps the raw unit and drops the link",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "2C-B",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 1.0,
+                "units": "pill",
+                "customUnitId": 7
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": 7,
+            "substanceName": "MDMA",
+            "name": "Unit 7",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 100.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "mg",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "2C-B",
+            "route": "oral",
+            "dose": 1.0,
+            "units": "pill",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "customUnitOfAnotherSubstance",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Custom units: a unit counts doses of its own substance only"
+    },
+    {
+      "name": "a dose per unit in another unit than the substance's is unknown",
+      "input": {
+        "customUnits": [
+          {
+            "id": 1,
+            "substanceName": "MDMA",
+            "name": "Unit 1",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 0.1,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "g",
+            "note": ""
+          },
+          {
+            "id": 2,
+            "substanceName": "MDMA",
+            "name": "Unit 2",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 100000.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "µg",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "customUnits": [
+          {
+            "substanceRef": "MDMA",
+            "name": "Unit 1",
+            "unit": "pill",
+            "dosePerUnit": null,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          },
+          {
+            "substanceRef": "MDMA",
+            "name": "Unit 2",
+            "unit": "pill",
+            "dosePerUnit": null,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          }
+        ],
+        "issues": [
+          [
+            "customUnitDoseUnknown",
+            "customUnits[0]"
+          ],
+          [
+            "customUnitDoseUnknown",
+            "customUnits[1]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0027-logging-an-ingestion.md, Custom units: a dose per unit is in the substance's base unit, and a unit without one is never converted; docs/adr/0042-pwj-import-mapping.md, Custom units"
+    },
+    {
+      "name": "a zero or negative dose per unit is unknown",
+      "input": {
+        "customUnits": [
+          {
+            "id": 1,
+            "substanceName": "Alcohol",
+            "name": "Unit 1",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 0.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "g",
+            "note": ""
+          },
+          {
+            "id": 2,
+            "substanceName": "Alcohol",
+            "name": "Unit 2",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": -1.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "g",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "customUnits": [
+          {
+            "substanceRef": "Alcohol",
+            "name": "Unit 1",
+            "unit": "pill",
+            "dosePerUnit": null,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          },
+          {
+            "substanceRef": "Alcohol",
+            "name": "Unit 2",
+            "unit": "pill",
+            "dosePerUnit": null,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          }
+        ],
+        "issues": [
+          [
+            "customUnitDoseUnknown",
+            "customUnits[0]"
+          ],
+          [
+            "customUnitDoseUnknown",
+            "customUnits[1]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0027-logging-an-ingestion.md, Custom units: an unknown dose per unit (Settings refuses zero) is an unknown dose, never zero"
+    },
+    {
+      "name": "a custom unit of a substance with no base unit has an unknown dose per unit",
+      "input": {
+        "customUnits": [
+          {
+            "id": 1,
+            "substanceName": "Mystery",
+            "name": "Unit 1",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 5.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "mg",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "customUnits": [
+          {
+            "substanceRef": "Mystery",
+            "name": "Unit 1",
+            "unit": "pill",
+            "dosePerUnit": null,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          }
+        ],
+        "issues": [
+          [
+            "customUnitDoseUnknown",
+            "customUnits[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0027-logging-an-ingestion.md, Custom units (customUnitBaseUnit): no base unit, no conversion"
+    },
+    {
+      "name": "a custom unit of a custom substance uses the substance's units as base",
+      "input": {
+        "customSubstances": [
+          {
+            "name": "Kava",
+            "units": "g",
+            "description": ""
+          }
+        ],
+        "customUnits": [
+          {
+            "id": 1,
+            "substanceName": "Kava",
+            "name": "Unit 1",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 4.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "g",
+            "note": ""
+          },
+          {
+            "id": 2,
+            "substanceName": "Kava",
+            "name": "Unit 2",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 4000.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "mg",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "customUnits": [
+          {
+            "substanceRef": "custom:Kava",
+            "name": "Unit 1",
+            "unit": "pill",
+            "dosePerUnit": 4.0,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          },
+          {
+            "substanceRef": "custom:Kava",
+            "name": "Unit 2",
+            "unit": "pill",
+            "dosePerUnit": null,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          }
+        ],
+        "issues": [
+          [
+            "customUnitDoseUnknown",
+            "customUnits[1]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0027-logging-an-ingestion.md, Custom units (customUnitBaseUnit: a custom substance's own units)"
+    },
+    {
+      "name": "an unknown dose per unit stays unknown without an issue",
+      "input": {
+        "customUnits": [
+          {
+            "id": 1,
+            "substanceName": "Cannabis",
+            "name": "Unit 1",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "isEstimate": false,
+            "isArchived": true,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "mg THC",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "customUnits": [
+          {
+            "substanceRef": "Cannabis",
+            "name": "Unit 1",
+            "unit": "pill",
+            "dosePerUnit": null,
+            "isEstimate": false,
+            "archived": true,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          }
+        ],
+        "issues": []
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Custom units: dose left out is unknown; isArchived is archived"
+    },
+    {
+      "name": "a custom unit without a creation date, with a deviation and a note",
+      "input": {
+        "customUnits": [
+          {
+            "id": 3,
+            "substanceName": "MDMA",
+            "name": "Unit 3",
+            "administrationRoute": "ORAL",
+            "dose": 100.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "mg",
+            "note": "Tested",
+            "estimatedDoseStandardDeviation": 10.0
+          }
+        ]
+      },
+      "expect": {
+        "customUnits": [
+          {
+            "substanceRef": "MDMA",
+            "name": "Unit 3",
+            "unit": "pill",
+            "dosePerUnit": 100.0,
+            "isEstimate": true,
+            "archived": false,
+            "createdAt": "2026-12-12T10:00:00.000Z"
+          }
+        ],
+        "issues": [
+          [
+            "customUnitNoteDropped",
+            "customUnits[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Custom units: created at the moment of import when left out; a deviation marks the dose per unit an estimate (Zadrya keeps no deviation per unit); the note has no field and is named in the preview"
+    },
+    {
+      "name": "a repeated custom unit id keeps the first unit",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 1.0,
+                "units": "pill",
+                "customUnitId": 1
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": 1,
+            "substanceName": "MDMA",
+            "name": "Unit 1",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 100.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "mg",
+            "note": ""
+          },
+          {
+            "id": 1,
+            "substanceName": "MDMA",
+            "name": "Second",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 50.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "unitPlural": null,
+            "originalUnit": "mg",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "customUnits": [
+          {
+            "substanceRef": "MDMA",
+            "name": "Unit 1",
+            "unit": "pill",
+            "dosePerUnit": 100.0,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2024-05-31T21:00:00.000Z"
+          }
+        ],
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 1.0,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": "Unit 1"
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "customUnitRepeated",
+            "customUnits[1]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Custom units: v11.11 ids are a primary key; the first wins, like a database insert"
+    },
+    {
+      "name": "a custom substance is referred to by its id",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "Kava",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 5.0,
+                "units": "g"
+              }
+            ]
+          }
+        ],
+        "customSubstances": [
+          {
+            "name": "Kava",
+            "units": "g",
+            "description": "Root."
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "custom:Kava",
+            "route": "oral",
+            "dose": 5.0,
+            "units": "g",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "customSubstances": [
+          {
+            "name": "Kava",
+            "units": "g",
+            "description": "Root."
+          }
+        ]
+      },
+      "source": "docs/SPEC.md, Local data model: substance_ref (canonical name or custom id); docs/adr/0042-pwj-import-mapping.md, Custom substances"
+    },
+    {
+      "name": "a repeated custom substance name keeps the first",
+      "input": {
+        "customSubstances": [
+          {
+            "name": "Kava",
+            "units": "g",
+            "description": "First"
+          },
+          {
+            "name": "Kava",
+            "units": "cup",
+            "description": "Second"
+          }
+        ]
+      },
+      "expect": {
+        "customSubstances": [
+          {
+            "name": "Kava",
+            "units": "g",
+            "description": "First"
+          }
+        ],
+        "issues": [
+          [
+            "customSubstanceRepeated",
+            "customSubstances[1]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Custom substances: ingestions name one substance, so names are unique; the first wins"
+    },
+    {
+      "name": "a custom substance named like a catalog substance does not hide it",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "Ketamine",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 20.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "customSubstances": [
+          {
+            "name": "Ketamine",
+            "units": "mg",
+            "description": ""
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "Ketamine",
+            "route": "oral",
+            "dose": 20.0,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "customSubstances": [
+          {
+            "name": "Ketamine",
+            "units": "mg",
+            "description": ""
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "customSubstanceShadowed",
+            "customSubstances[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Custom substances: the catalog's name wins, so its interactions and doses are never hidden behind a custom substance (fail closed, docs/adr/0019-interaction-engine.md)"
+    },
+    {
+      "name": "a substance in neither the catalog nor the custom substances keeps its name",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "Mystery",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 1.0,
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "Mystery",
+            "route": "oral",
+            "dose": 1.0,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ]
+      },
+      "source": "docs/SPEC.md, UC-13 edge cases: the name is kept and marked \"no data\""
+    },
+    {
+      "name": "substance colors: the first per substance, by its ref",
+      "input": {
+        "substanceCompanions": [
+          {
+            "substanceName": "MDMA",
+            "color": "PINK"
+          },
+          {
+            "substanceName": "MDMA",
+            "color": "BLUE"
+          },
+          {
+            "substanceName": " ",
+            "color": "RED"
+          },
+          {
+            "substanceName": "Kava",
+            "color": "MAROON"
+          }
+        ],
+        "customSubstances": [
+          {
+            "name": "Kava",
+            "units": "g",
+            "description": ""
+          }
+        ]
+      },
+      "expect": {
+        "substanceColors": {
+          "MDMA": "FFFF375F",
+          "custom:Kava": "FFBB5263"
+        },
+        "issues": [
+          [
+            "substanceColorSkipped",
+            "substanceCompanions[1]"
+          ],
+          [
+            "substanceColorSkipped",
+            "substanceCompanions[2]"
+          ]
+        ]
+      },
+      "source": "docs/SPEC.md, Local data model: substance_color (substance_ref PK); docs/adr/0042-pwj-import-mapping.md, Timed notes and colors"
+    },
+    {
+      "name": "an edited file: every rule at once",
+      "file": "edited-values.json",
+      "expect": {
+        "experiences": [
+          {
+            "title": "01 March 2025",
+            "locationText": "",
+            "notes": "Edited by hand.",
+            "isFavorite": false,
+            "createdAt": "2025-03-01T20:00:30.000Z",
+            "sortAt": "2025-03-01T20:00:00.000Z"
+          },
+          {
+            "title": "02 March 2025",
+            "locationText": "",
+            "notes": "No ingestions left.",
+            "isFavorite": false,
+            "createdAt": "2025-03-02T20:00:00.000Z",
+            "sortAt": "2025-03-02T20:00:00.000Z"
+          }
+        ],
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2025-03-01T20:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2025-03-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 80.0,
+            "units": "mg",
+            "isEstimate": true,
+            "estimateDeviation": 10.0,
+            "startAt": "2025-03-01T22:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": null,
+            "units": "mg",
+            "isEstimate": true,
+            "estimateDeviation": null,
+            "startAt": "2025-03-01T23:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "Ketamine",
+            "route": "insufflated",
+            "dose": 30.0,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2025-03-02T00:00:00.000Z",
+            "endAt": "2025-03-02T01:00:00.000Z",
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "Caffeine",
+            "route": "oral",
+            "dose": 100.0,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2030-01-01T08:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": true,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "2C-B",
+            "route": "oral",
+            "dose": 1.0,
+            "units": "capsule",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2025-03-02T02:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 2.0,
+            "units": "g",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2025-03-02T03:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": "Crystal"
+          },
+          {
+            "experience": 0,
+            "substanceRef": "custom:Homemade kava",
+            "route": "oral",
+            "dose": 5.0,
+            "units": "g",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2025-03-02T04:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": "Sam Lee",
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          },
+          {
+            "experience": 0,
+            "substanceRef": "Ketamine",
+            "route": "insufflated",
+            "dose": 20.0,
+            "units": "mg",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2025-03-02T05:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": "half_full",
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "ratings": [
+          {
+            "experience": 0,
+            "at": "2025-03-01T21:00:00.000Z",
+            "option": "threePlus"
+          }
+        ],
+        "customSubstances": [
+          {
+            "name": "Homemade kava",
+            "units": "g",
+            "description": "Kava root."
+          },
+          {
+            "name": "Ketamine",
+            "units": "mg",
+            "description": "Shadowed by the catalog."
+          }
+        ],
+        "customUnits": [
+          {
+            "substanceRef": "MDMA",
+            "name": "Grey capsule",
+            "unit": "capsule",
+            "dosePerUnit": 100.0,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2025-02-28T20:00:00.000Z"
+          },
+          {
+            "substanceRef": "MDMA",
+            "name": "Crystal",
+            "unit": "crystal",
+            "dosePerUnit": null,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2025-02-28T20:00:00.000Z"
+          },
+          {
+            "substanceRef": "Alcohol",
+            "name": "Empty glass",
+            "unit": "glass",
+            "dosePerUnit": null,
+            "isEstimate": false,
+            "archived": false,
+            "createdAt": "2025-02-28T20:00:00.000Z"
+          },
+          {
+            "substanceRef": "custom:Homemade kava",
+            "name": "Cup",
+            "unit": "cup",
+            "dosePerUnit": 4.0,
+            "isEstimate": true,
+            "archived": true,
+            "createdAt": "2026-12-12T10:00:00.000Z"
+          }
+        ],
+        "substanceColors": {
+          "MDMA": "FFFF375F",
+          "custom:Homemade kava": "FF30D158"
+        },
+        "noteAdditions": [
+          {
+            "ingestion": 0,
+            "additions": [
+              {
+                "dose": 0.0,
+                "units": "mg"
+              }
+            ]
+          },
+          {
+            "ingestion": 1,
+            "additions": [
+              {
+                "dose": -5.0,
+                "units": "mg"
+              }
+            ]
+          },
+          {
+            "ingestion": 3,
+            "additions": [
+              {
+                "deviation": 10.0,
+                "units": "mg"
+              }
+            ]
+          },
+          {
+            "experience": 0,
+            "additions": [
+              {
+                "overallRating": "plus"
+              }
+            ]
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "customSubstanceRepeated",
+            "customSubstances[1]"
+          ],
+          [
+            "customSubstanceShadowed",
+            "customSubstances[2]"
+          ],
+          [
+            "customUnitDoseUnknown",
+            "customUnits[1]"
+          ],
+          [
+            "customUnitRepeated",
+            "customUnits[2]"
+          ],
+          [
+            "customUnitDoseUnknown",
+            "customUnits[3]"
+          ],
+          [
+            "customUnitNoteDropped",
+            "customUnits[4]"
+          ],
+          [
+            "zeroDose",
+            "experiences[0].ingestions[0]"
+          ],
+          [
+            "negativeDose",
+            "experiences[0].ingestions[1]"
+          ],
+          [
+            "deviationMadeEstimate",
+            "experiences[0].ingestions[2]"
+          ],
+          [
+            "deviationDropped",
+            "experiences[0].ingestions[3]"
+          ],
+          [
+            "endBeforeStart",
+            "experiences[0].ingestions[4]"
+          ],
+          [
+            "futureIngestion",
+            "experiences[0].ingestions[5]"
+          ],
+          [
+            "customUnitOfAnotherSubstance",
+            "experiences[0].ingestions[6]"
+          ],
+          [
+            "overallRating",
+            "experiences[0].ratings[1]"
+          ],
+          [
+            "emptyExperience",
+            "experiences[1]"
+          ],
+          [
+            "substanceColorSkipped",
+            "substanceCompanions[1]"
+          ],
+          [
+            "substanceColorSkipped",
+            "substanceCompanions[2]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md: each value of tool/pwj_fixtures.py edited_values and the rule it exercises"
     }
   ]
 }
