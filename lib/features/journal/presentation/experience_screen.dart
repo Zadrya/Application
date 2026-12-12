@@ -157,7 +157,11 @@ class ExperienceScreen extends ConsumerWidget {
     return (location: tz.getLocation(deviceZone), source: ZoneSource.device);
   }
   return (
-    location: cachedSystemClockZone(instants, name: now.toLocal().timeZoneName),
+    location: cachedSystemClockZone(
+      instants,
+      name: now.toLocal().timeZoneName,
+      now: now,
+    ),
     source: ZoneSource.system,
   );
 }
