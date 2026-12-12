@@ -217,6 +217,18 @@ Ingestion markTaken(Ingestion planned, DateTime now) {
   );
 }
 
+/// The redoses the experience of [ingestions] offers: one per substance
+/// and consumer, each the latest of its ingestions (planned ones included),
+/// whose route, unit and custom unit the plan starts from; in the order of
+/// each pair's first ingestion, by start, then identifier.
+List<Ingestion> redoseChoices(Iterable<Ingestion> ingestions) {
+  final latest = <(String, String?), Ingestion>{};
+  for (final ingestion in [...ingestions]..sort(_byStart)) {
+    latest[(ingestion.substanceRef, ingestion.consumerName)] = ingestion;
+  }
+  return List.unmodifiable(latest.values);
+}
+
 int _byStart(Ingestion a, Ingestion b) {
   final byStart = a.startAt.compareTo(b.startAt);
   return byStart != 0 ? byStart : a.id.compareTo(b.id);

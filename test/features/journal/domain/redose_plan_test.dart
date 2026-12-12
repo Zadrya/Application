@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/dose_totals.dart';
 import 'package:zadrya/features/journal/domain/redose_plan.dart';
 
 import 'fixture_ingestions.dart';
@@ -87,6 +88,45 @@ void main() {
         expect(taken.isEstimate, planned.isEstimate);
       });
     }
+  });
+
+  group('redoseChoices', () {
+    for (final entry in casesOf(fixture, 'choices')) {
+      test('${entry['name']} (${entry['source']})', () {
+        final ingestions = [
+          for (final raw in entry['ingestions']! as List<Object?>)
+            ingestionFrom(defaults, raw! as Map<String, Object?>),
+        ];
+        expect(
+          [for (final choice in redoseChoices(ingestions)) choice.id],
+          [
+            for (final short in entry['expect']! as List<Object?>)
+              uuid(short! as String),
+          ],
+        );
+      });
+    }
+  });
+
+  test('a planned dose stays out of the totals until it is marked as taken '
+      '(docs/adr/0036-plan-redose.md, Totals and delete)', () {
+    final taken = ingestionFrom(defaults, {
+      'startAt': '2026-12-05T21:00:00.000Z',
+    });
+    final planned = ingestionFrom(defaults, {
+      'startAt': '2026-12-06T00:20:00.000Z',
+      'dose': 40,
+      'isPlanned': true,
+    }, id: 'i2');
+    final before = doseTotals([taken, planned]);
+    expect(before.single.total, 100);
+    expect(before.single.knownDoses, 1);
+    final after = doseTotals([
+      taken,
+      markTaken(planned, DateTime.utc(2026, 12, 5, 23, 50)),
+    ]);
+    expect(after.single.total, 140);
+    expect(after.single.knownDoses, 2);
   });
 
   test('now must be whole UTC milliseconds', () {
