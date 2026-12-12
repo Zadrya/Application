@@ -103,7 +103,8 @@ void main() {
     expect(device.keyWrites, 1);
     expect(app.states.whereType<LaunchInitializing>().map((s) => s.step), [
       null,
-      ...InitializationStep.values.take(5),
+      // The wipe step is announced only when a wipe is pending.
+      ...InitializationStep.values.skip(1).take(5),
     ]);
 
     await app.controller.startFresh();

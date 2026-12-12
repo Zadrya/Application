@@ -4,8 +4,7 @@ import 'package:meta/meta.dart';
 import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
-export 'package:zadrya/features/onboarding/domain/data_wipe.dart'
-    show StoredKeyState;
+export 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
 /// The operations the first-launch initialization is made of, implemented on
@@ -13,11 +12,10 @@ export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 ///
 /// Each operation is idempotent: running it again after it succeeded, or
 /// after the app was killed in the middle of it, leaves the same result.
-/// Each throws only [InitializationFailure]s.
-abstract interface class InitializationPorts {
-  /// What the key store holds. Reads it; creates and deletes nothing.
-  Future<StoredKeyState> storedKeyState();
-
+/// Each throws only [InitializationFailure]s. The operations of the wipe
+/// ([WipePorts], ADR 0043) are part of it, since every start finishes a
+/// pending wipe first.
+abstract interface class InitializationPorts implements WipePorts {
   /// Whether the database file exists. Creates nothing.
   Future<bool> databaseExists();
 
@@ -39,7 +37,8 @@ abstract interface class InitializationPorts {
   Future<void> discardUnfinishedDatabase();
 
   /// Generates a key, stores it and checks that it reads back unchanged.
-  /// Called only when no key is stored and no database exists.
+  /// Called only when no key is stored, no database exists and no wipe is
+  /// pending.
   Future<void> createKey();
 
   /// Reads the stored key back and checks it is a valid key.
@@ -74,6 +73,10 @@ abstract interface class InitializationPorts {
 /// The steps of the first-launch initialization, in the order they run
 /// (docs/adr/0013-first-launch.md gives the reasons for the order).
 enum InitializationStep {
+  /// Finish a wipe an earlier run left part way (ADR 0043); announced only
+  /// when one is pending.
+  wipe,
+
   /// Create the key, or reuse and verify the stored one.
   key,
 
@@ -168,6 +171,9 @@ final class InitializationFailed extends InitializationResult {
 /// start. It derives what to do from what the device holds, so a run that
 /// was killed after any step resumes where it stopped:
 ///
+/// 0. wipe: a wipe that an earlier run left part way (the `wipe-pending`
+///    marker, ADR 0043) is finished before anything else, and while it is
+///    pending nothing else runs: no key is created and no database opened;
 /// 1. key: no key and no database creates one; a stored key is reused and
 ///    verified, also when there is no database (an iOS reinstall); a
 ///    malformed stored value is replaced only when there is no database
@@ -186,9 +192,10 @@ final class InitializationFailed extends InitializationResult {
 ///    `onboardingDone` is only returned once it is gone, so no journal data
 ///    is ever written to a database that could be deleted.
 ///
-/// A valid key is never deleted or replaced, a database is only deleted
-/// while its onboarding is unfinished, and a failure stops at its step with
-/// a typed [InitializationFailed].
+/// Apart from finishing the wipe the user confirmed (step 0), a valid key is
+/// never deleted or replaced, a database is only deleted while its
+/// onboarding is unfinished, and a failure stops at its step with a typed
+/// [InitializationFailed].
 final class FirstLaunchInitializer {
   /// Creates the machine over [_ports].
   new(this._ports);
@@ -197,12 +204,30 @@ final class FirstLaunchInitializer {
 
   InitializationReady? _ready;
 
-  /// Runs steps 1 to 5 and reads step 6. [onStep] is told when each of steps
-  /// 1 to 5 starts.
+  /// Finishes a pending wipe (step 0), if there is one, and returns null; or
+  /// the failure that stopped it, with the marker kept. [onStep] is told
+  /// when a pending wipe is found. The launch calls it at start, before it
+  /// decides whether this is a first launch.
+  Future<InitializationFailed?> finishPendingWipe({
+    void Function(InitializationStep step)? onStep,
+  }) async {
+    try {
+      await DataWipe(_ports)
+          .finishPending(onStart: () => onStep?.call(InitializationStep.wipe));
+      return null;
+    } on InitializationFailure catch (failure) {
+      return InitializationFailed(InitializationStep.wipe, failure);
+    }
+  }
+
+  /// Runs steps 0 to 5 and reads step 6. [onStep] is told when each of steps
+  /// 1 to 5 starts, and when step 0 finds a pending wipe.
   Future<InitializationResult> initialize({
     void Function(InitializationStep step)? onStep,
   }) async {
     _ready = null;
+    final wipeFailed = await finishPendingWipe(onStep: onStep);
+    if (wipeFailed != null) return wipeFailed;
     var step = InitializationStep.key;
     void start(InitializationStep next) {
       step = next;
