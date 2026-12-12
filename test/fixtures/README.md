@@ -2,7 +2,7 @@
 
 Inputs the tests read from files, one directory per area. `docs/domain-rules.md` traces each domain rule to its source, its code and the cases that pin it.
 
-- `dataset/`: the vendored schema fixtures of Zadrya/Data (`schema/`: valid and invalid manifests and substance files, and `invalid-cases.json`), the signature vectors (see its README), and `update_schedule.json`, when the start-up update check is due, and `fallback_notice.json`, what Settings says when a start set a download aside (ADR 0046).
+- `dataset/`: the vendored schema fixtures of Zadrya/Data (`schema/`: valid and invalid manifests and substance files, and `invalid-cases.json`), the signature vectors (see its README), and `update_schedule.json`, when the start-up update check is due, `fallback_notice.json`, what Settings says when a start set a download aside, and `update_check.json`, which release is downloaded, what its manifest may refuse and what each refusal is called (ADR 0046).
 - `backup/`: the export format (ADR 0039, ADR 0040), written by `tool/backup-vectors.py` (development only, not run in CI; its docstring has the command) with libraries independent of the app, argon2-cffi and pyca/cryptography, and checked there against Python's `jsonschema`:
   - `argon2id_vectors.json`: RFC 9106 section 5.3 (Argon2id) and the export parameters, including an NFC and an NFD spelling of one password;
   - `aes_gcm_vectors.json`: the AES-256 test cases 13 to 18 of the McGrew and Viega GCM specification;

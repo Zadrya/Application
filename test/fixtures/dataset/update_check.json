@@ -1,0 +1,58 @@
+{
+  "$comment": "Reference cases of a dataset update check (docs/adr/0046-dataset-update-flow.md). 'available' (lib/features/dataset/domain/update_check.dart, isUpdateAvailable): 'release' is the version the latest release tag names, 'active' the version recorded in dataset_state (null when there is no row, or text that is not a version), 'bundled' the bundled version; 'expect' whether the release is worth downloading. 'manifest' (lib/features/dataset/domain/release_verifier.dart, precheckManifest): 'change' is applied to 'base', the manifest of the release (deleting a key when its value is the string '<delete>'; 'raw' replaces the whole file); 'release' is the version of the tag, 'app' this app's version; 'expect' is 'accepted' or the type of the DatasetRejectedException. The manifest is unsigned, so it may only refuse early: the full verification runs again on the downloaded files. 'outcome' (outcomeOfRejection): 'reason' is the type of a DatasetRejectedException raised while checking or installing a release; 'expect' the outcome the user is told.",
+  "available": [
+    { "name": "a newer patch", "release": "1.0.1", "active": "1.0.0", "bundled": "1.0.0", "expect": true, "source": "docs/SPEC.md, UC-13: download, verify signature and hash, apply" },
+    { "name": "a newer minor", "release": "1.1.0", "active": "1.0.9", "bundled": "1.0.0", "expect": true, "source": "docs/SPEC.md, UC-13: download, verify signature and hash, apply" },
+    { "name": "the active version: up to date", "release": "1.0.1", "active": "1.0.1", "bundled": "1.0.0", "expect": false, "source": "docs/adr/0046-dataset-update-flow.md: a release that is not newer than the active dataset is not downloaded" },
+    { "name": "an older release than the active download: up to date", "release": "1.0.1", "active": "1.2.0", "bundled": "1.0.0", "expect": false, "source": "docs/adr/0011-dataset-loading.md: no downgrade; only restore goes back" },
+    { "name": "an older release than the bundled dataset: up to date", "release": "0.9.0", "active": "1.0.0", "bundled": "1.0.0", "expect": false, "source": "docs/adr/0011-dataset-loading.md: no downgrade; only restore goes back" },
+    { "name": "a recorded version older than the bundled one: compared with the bundled dataset", "release": "1.0.1", "active": "0.9.0", "bundled": "1.0.5", "expect": false, "source": "docs/adr/0011-dataset-loading.md: no downgrade below the bundled dataset; only restore goes back" },
+    { "name": "no row: compared with the bundled dataset", "release": "1.0.1", "active": null, "bundled": "1.0.0", "expect": true, "source": "docs/adr/0046-dataset-update-flow.md: without a readable active version, the bundled one is compared, as install does" },
+    { "name": "no row and the bundled version: up to date", "release": "1.0.0", "active": null, "bundled": "1.0.0", "expect": false, "source": "docs/adr/0046-dataset-update-flow.md: without a readable active version, the bundled one is compared, as install does" },
+    { "name": "an unreadable active version: compared with the bundled dataset", "release": "1.0.1", "active": "garbage", "bundled": "1.0.0", "expect": true, "source": "docs/adr/0046-dataset-update-flow.md: without a readable active version, the bundled one is compared, as install does" }
+  ],
+  "manifest": {
+    "base": {
+      "datasetVersion": "1.0.1",
+      "schemaVersion": "1.0.0",
+      "minAppVersion": "0.1.0",
+      "sha256": "a2300bea9bf8013fc97c4279eeb7393f1800766ec55455ac117502a1208a666f",
+      "date": "2026-12-01",
+      "attribution": [{ "name": "PsychonautWiki", "url": "https://psychonautwiki.org", "license": "CC-BY-SA-4.0" }]
+    },
+    "cases": [
+      { "name": "a compatible manifest", "change": {}, "release": "1.0.1", "app": "0.1.0", "expect": "accepted", "source": "docs/SPEC.md, Substance dataset, Pipeline: manifest.json (dataset version, schema version, minimum app version)" },
+      { "name": "an older schema minor of the same major", "change": { "schemaVersion": "1.0.5" }, "release": "1.0.1", "app": "0.1.0", "expect": "accepted", "source": "docs/adr/0011-dataset-loading.md: the supported major and no newer minor" },
+      { "name": "a newer schema major", "change": { "schemaVersion": "2.0.0" }, "release": "1.0.1", "app": "0.1.0", "expect": "SchemaMajorUnsupportedException", "source": "docs/SPEC.md, Non-functional requirements, Security: compatible schema version; tests with a future schema" },
+      { "name": "an older schema major", "change": { "schemaVersion": "0.9.0" }, "release": "1.0.1", "app": "0.1.0", "expect": "SchemaMajorUnsupportedException", "source": "docs/adr/0011-dataset-loading.md: the supported major only" },
+      { "name": "a newer schema minor", "change": { "schemaVersion": "1.1.0" }, "release": "1.0.1", "app": "0.1.0", "expect": "SchemaMinorTooNewException", "source": "docs/adr/0011-dataset-loading.md: no newer minor than the supported one" },
+      { "name": "a newer app needed", "change": { "minAppVersion": "0.2.0" }, "release": "1.0.1", "app": "0.1.0", "expect": "AppTooOldException", "source": "docs/SPEC.md, Substance dataset, Pipeline: minimum app version" },
+      { "name": "exactly the app version needed", "change": { "minAppVersion": "0.1.0" }, "release": "1.0.1", "app": "0.1.0", "expect": "accepted", "source": "docs/adr/0011-dataset-loading.md: the app version is at least minAppVersion" },
+      { "name": "a manifest for another version than the tag", "change": { "datasetVersion": "1.0.2" }, "release": "1.0.1", "app": "0.1.0", "expect": "ReleaseTagMismatchException", "source": "docs/adr/0046-dataset-update-flow.md: the manifest names the version of its tag" },
+      { "name": "a manifest that breaks its schema", "change": { "minAppVersion": "<delete>" }, "release": "1.0.1", "app": "0.1.0", "expect": "SchemaViolationException", "source": "docs/adr/0011-dataset-loading.md: the manifest is valid against its schema" },
+      { "name": "a manifest with an unknown field", "change": { "extra": true }, "release": "1.0.1", "app": "0.1.0", "expect": "SchemaViolationException", "source": "docs/adr/0011-dataset-loading.md: the manifest is valid against its schema" },
+      { "name": "a manifest that is not JSON", "raw": "<html>not found</html>", "release": "1.0.1", "app": "0.1.0", "expect": "ManifestFormatException", "source": "docs/adr/0011-dataset-loading.md: the manifest is a strict JSON object" },
+      { "name": "a manifest with a duplicate key", "raw": "{\"datasetVersion\": \"1.0.1\", \"datasetVersion\": \"1.0.1\"}", "release": "1.0.1", "app": "0.1.0", "expect": "ManifestFormatException", "source": "docs/adr/0011-dataset-loading.md: the manifest is a strict JSON object" },
+      { "name": "a manifest that is a list", "raw": "[]", "release": "1.0.1", "app": "0.1.0", "expect": "ManifestFormatException", "source": "docs/adr/0011-dataset-loading.md: the manifest is a strict JSON object" }
+    ]
+  },
+  "outcome": [
+    { "name": "a bad signature", "reason": "SignatureMismatchException", "expect": "notVerified", "source": "docs/SPEC.md, UC-13 edge cases: invalid signature" },
+    { "name": "a malformed signature file", "reason": "SignatureFormatException", "expect": "notVerified", "source": "docs/SPEC.md, UC-13 edge cases: invalid signature" },
+    { "name": "no pinned key", "reason": "NoPinnedKeysException", "expect": "notVerified", "source": "docs/SPEC.md, Non-functional requirements, Security: a valid Ed25519 signature" },
+    { "name": "too many pinned keys", "reason": "TooManyPinnedKeysException", "expect": "notVerified", "source": "docs/SPEC.md, Non-functional requirements, Security: a valid Ed25519 signature" },
+    { "name": "a refused pinned key", "reason": "PinnedKeyRejectedException", "expect": "notVerified", "source": "docs/SPEC.md, Non-functional requirements, Security: a valid Ed25519 signature" },
+    { "name": "a tampered hash", "reason": "HashMismatchException", "expect": "notVerified", "source": "docs/SPEC.md, Non-functional requirements, Security: correct SHA-256 hash; tests with a tampered hash" },
+    { "name": "a manifest that is not JSON", "reason": "ManifestFormatException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a release that does not read as published is not verified" },
+    { "name": "a dataset that is not JSON", "reason": "DatasetFormatException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a release that does not read as published is not verified" },
+    { "name": "a document that breaks its schema", "reason": "SchemaViolationException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a release that does not read as published is not verified" },
+    { "name": "a manifest that disagrees with the signed dataset", "reason": "ManifestMismatchException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a release that does not read as published is not verified" },
+    { "name": "a tag that names another version", "reason": "ReleaseTagMismatchException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a release that does not read as published is not verified" },
+    { "name": "a signed dataset older than its tag says", "reason": "DatasetDowngradeException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: only a tag newer than the active dataset is downloaded, so an older signed dataset contradicts its tag" },
+    { "name": "a future schema major", "reason": "SchemaMajorUnsupportedException", "expect": "incompatible", "source": "docs/SPEC.md, UC-13 edge cases: incompatible schema" },
+    { "name": "a future schema minor", "reason": "SchemaMinorTooNewException", "expect": "incompatible", "source": "docs/SPEC.md, UC-13 edge cases: incompatible schema" },
+    { "name": "a newer app needed", "reason": "AppTooOldException", "expect": "incompatible", "source": "docs/SPEC.md, Substance dataset, Pipeline: minimum app version" },
+    { "name": "the stored files are gone before activation", "reason": "StoredDatasetMissingException", "expect": "storageFailed", "source": "docs/adr/0046-dataset-update-flow.md: a download that cannot be kept on the device is a storage failure" },
+    { "name": "the stored files cannot be read before activation", "reason": "StoredDatasetUnreadableException", "expect": "storageFailed", "source": "docs/adr/0046-dataset-update-flow.md: a download that cannot be kept on the device is a storage failure" }
+  ]
+}
