@@ -102,6 +102,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
   /// The suggested time of a planned redose, once the journal is read.
   RedoseSuggestion? _suggestion;
 
+  /// Whether the start time is the suggested one, not picked by the user.
+  bool _startSuggested = false;
+
   @override
   void initState() {
     super.initState();
@@ -294,6 +297,14 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     // Rows that could not be read may hide an earlier dose: no suggestion
     // then (docs/adr/0036-plan-redose.md, Suggested time).
     final suggestionBlocked = redoseOf != null && skippedRows > 0;
+    // Rows that could not be read may also appear after the time was
+    // suggested: that time may then be too early, so it is cleared and the
+    // user chooses one, as when the rows were there from the start.
+    if (suggestionBlocked && _startSuggested) {
+      _startSuggested = false;
+      _timeChosen = false;
+      _suggestion = null;
+    }
     if (redoseOf != null &&
         !suggestionBlocked &&
         _suggestion == null &&
@@ -311,6 +322,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
       if (suggestion is SuggestedRedoseTime && !_timeChosen) {
         _start = suggestion.at.toLocal();
         _timeChosen = true;
+        _startSuggested = true;
       }
     }
     final suggestion = suggestionBlocked ? null : _suggestion;
@@ -626,6 +638,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                   setState(() {
                     _start = picked;
                     _timeChosen = true;
+                    _startSuggested = false;
                   });
                 }
               },
