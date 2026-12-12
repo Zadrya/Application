@@ -321,6 +321,32 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('a custom substance that cannot be named is never shown by its '
+      'identifier', (tester) async {
+    final seeded = await seedExperience(tester, db, withExtras: false);
+    // A custom substance deleted or never imported: no row names it.
+    const missing = '019ad2a0-0000-7000-8000-00000000c0de';
+    await tester.runAsync(
+      () => insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-000000000010',
+        experienceId: seeded.experienceId,
+        substanceRef: missing,
+        startAt: logNow
+            .subtract(const Duration(minutes: 90))
+            .millisecondsSinceEpoch,
+      ),
+    );
+    await open(tester, db, seeded.experienceId);
+
+    expect(
+      find.text('Custom substance …c0de (name unavailable)'),
+      findsWidgets,
+    );
+    expect(find.textContaining(missing), findsNothing);
+    await closeApp(tester);
+  });
+
   testWidgets('without any known zone, times follow the system clock and a '
       'fallback device zone is not used', (tester) async {
     const experienceId = '019ad2a0-0000-7000-8000-000000000001';
