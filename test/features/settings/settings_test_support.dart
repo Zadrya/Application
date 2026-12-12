@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meta/meta.dart';
@@ -8,10 +9,14 @@ import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 
 import '../../pump_app.dart';
+import '../dataset/application/fake_dataset_settings.dart';
 
 /// Pumps the app over [db], an in-memory database from `openTestDatabase`
 /// that the test's `tearDown` closes, so the settings and the journal read
 /// and write real tables. Call [unmountApp] at the end of the test.
+///
+/// The substance data section reads [datasetSettings], by default a fresh
+/// install's bundled dataset; [overrides] are added after these.
 Future<void> pumpAppWithDatabase(
   WidgetTester tester, {
   required AppDatabase db,
@@ -19,6 +24,8 @@ Future<void> pumpAppWithDatabase(
   Brightness brightness = Brightness.dark,
   double textScale = 1,
   SubstanceDataset? dataset,
+  FakeDatasetState? datasetSettings,
+  List<Override> overrides = const [],
 }) async {
   await pumpApp(
     tester,
@@ -26,7 +33,11 @@ Future<void> pumpAppWithDatabase(
     brightness: brightness,
     textScale: textScale,
     dataset: dataset,
-    overrides: [appDatabaseProvider.overrideWithValue(db)],
+    overrides: [
+      appDatabaseProvider.overrideWithValue(db),
+      (datasetSettings ?? FakeDatasetState()).override,
+      ...overrides,
+    ],
   );
 }
 

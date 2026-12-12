@@ -2563,6 +2563,102 @@
       }
     }
   },
+  "datasetSettingsSection": "Substance data",
+  "@datasetSettingsSection": {
+    "description": "Heading of the Settings section about the substance dataset: its version, update checks and restore."
+  },
+  "datasetSettingsVersion": "Version",
+  "@datasetSettingsVersion": {
+    "description": "Label of the active substance dataset's version, such as 1.0.0."
+  },
+  "datasetSettingsSource": "Source",
+  "@datasetSettingsSource": {
+    "description": "Label of where the active substance dataset comes from."
+  },
+  "datasetSettingsSourceBundled": "Bundled with the app",
+  "@datasetSettingsSourceBundled": {
+    "description": "Source of a substance dataset that shipped inside the app."
+  },
+  "datasetSettingsSourceDownloaded": "Downloaded",
+  "@datasetSettingsSourceDownloaded": {
+    "description": "Source of a substance dataset that was downloaded and verified."
+  },
+  "datasetSettingsUnknown": "Unknown",
+  "@datasetSettingsUnknown": {
+    "description": "Shown for a detail of the substance dataset the app has not recorded or does not know."
+  },
+  "datasetSettingsInstalled": "In use since",
+  "@datasetSettingsInstalled": {
+    "description": "Label of the date the active substance dataset started being used."
+  },
+  "datasetSettingsLastCheck": "Last update check",
+  "@datasetSettingsLastCheck": {
+    "description": "Label of the date and time the app last checked for a new substance dataset."
+  },
+  "datasetSettingsNever": "Never",
+  "@datasetSettingsNever": {
+    "description": "The app has never checked for a new substance dataset."
+  },
+  "datasetSettingsReadFailed": "The details of the substance data could not be read. Restoring the bundled dataset still works.",
+  "@datasetSettingsReadFailed": {
+    "description": "Shown when the details of the active substance dataset cannot be read."
+  },
+  "datasetSettingsAutoTitle": "Automatic update checks",
+  "@datasetSettingsAutoTitle": {
+    "description": "Title of the switch that turns automatic checks for new substance data on or off."
+  },
+  "datasetSettingsAutoSubtitle": "Off by default. Only while this is on, the app looks for new signed substance data, at most once a week, when it opens. A check sends nothing about you or your journal.",
+  "@datasetSettingsAutoSubtitle": {
+    "description": "Explains the automatic update checks switch: checks happen only while it is on."
+  },
+  "datasetSettingsRestoreTitle": "Restore bundled dataset",
+  "@datasetSettingsRestoreTitle": {
+    "description": "Action that goes back to the substance dataset that came with the app."
+  },
+  "datasetSettingsRestoreSubtitle": "Use the substance data that came with the app and delete downloaded data.",
+  "@datasetSettingsRestoreSubtitle": {
+    "description": "Explains the restore bundled dataset action."
+  },
+  "datasetSettingsRestoreDialogTitle": "Restore the bundled dataset?",
+  "@datasetSettingsRestoreDialogTitle": {
+    "description": "Title of the dialog that confirms restoring the bundled substance dataset."
+  },
+  "datasetSettingsRestoreDialogBody": "The app will use the substance data that came with it, and downloaded substance data will be deleted. Your journal does not change.",
+  "@datasetSettingsRestoreDialogBody": {
+    "description": "Body of the dialog that confirms restoring the bundled substance dataset."
+  },
+  "datasetSettingsRestoreConfirm": "Restore",
+  "@datasetSettingsRestoreConfirm": {
+    "description": "Button that confirms restoring the bundled substance dataset."
+  },
+  "datasetSettingsRestoreDone": "The bundled dataset is in use.",
+  "@datasetSettingsRestoreDone": {
+    "description": "Shown after the bundled substance dataset was restored."
+  },
+  "datasetSettingsRestoreFailed": "The bundled dataset could not be restored. Try again.",
+  "@datasetSettingsRestoreFailed": {
+    "description": "Shown when restoring the bundled substance dataset failed."
+  },
+  "datasetSettingsNewerBundled": "This app update came with newer substance data, which is now in use instead of the downloaded data.",
+  "@datasetSettingsNewerBundled": {
+    "description": "Calm notice after an app update brought a bundled substance dataset newer than the downloaded one."
+  },
+  "datasetSettingsFallbackMissing": "The downloaded substance data is missing, so the data that came with the app is in use. Your journal did not change.",
+  "@datasetSettingsFallbackMissing": {
+    "description": "Notice when the downloaded substance dataset files are gone at start."
+  },
+  "datasetSettingsFallbackNotVerified": "The downloaded substance data could not be verified, so the data that came with the app is in use. Your journal did not change.",
+  "@datasetSettingsFallbackNotVerified": {
+    "description": "Notice when the downloaded substance dataset failed its signature or hash check at start."
+  },
+  "datasetSettingsFallbackIncompatible": "This version of the app cannot read the downloaded substance data, so the data that came with the app is in use. Your journal did not change.",
+  "@datasetSettingsFallbackIncompatible": {
+    "description": "Notice when the downloaded substance dataset is not compatible with this app version."
+  },
+  "datasetSettingsFallbackUnreadable": "The downloaded substance data could not be read, so the data that came with the app is in use. Your journal did not change.",
+  "@datasetSettingsFallbackUnreadable": {
+    "description": "Notice when the downloaded substance dataset could not be read at start for another reason."
+  },
   "settingsTab": "Settings",
   "@settingsTab": {
     "description": "Name of the Settings tab and title of its screen."

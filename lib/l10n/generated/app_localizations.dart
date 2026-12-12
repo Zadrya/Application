@@ -2642,6 +2642,150 @@ abstract class AppLocalizations {
   /// **'By {creator}. License: {license}'**
   String guideSourceCreditWithoutAddress(String creator, String license);
 
+  /// Heading of the Settings section about the substance dataset: its version, update checks and restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance data'**
+  String get datasetSettingsSection;
+
+  /// Label of the active substance dataset's version, such as 1.0.0.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get datasetSettingsVersion;
+
+  /// Label of where the active substance dataset comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get datasetSettingsSource;
+
+  /// Source of a substance dataset that shipped inside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Bundled with the app'**
+  String get datasetSettingsSourceBundled;
+
+  /// Source of a substance dataset that was downloaded and verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get datasetSettingsSourceDownloaded;
+
+  /// Shown for a detail of the substance dataset the app has not recorded or does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get datasetSettingsUnknown;
+
+  /// Label of the date the active substance dataset started being used.
+  ///
+  /// In en, this message translates to:
+  /// **'In use since'**
+  String get datasetSettingsInstalled;
+
+  /// Label of the date and time the app last checked for a new substance dataset.
+  ///
+  /// In en, this message translates to:
+  /// **'Last update check'**
+  String get datasetSettingsLastCheck;
+
+  /// The app has never checked for a new substance dataset.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get datasetSettingsNever;
+
+  /// Shown when the details of the active substance dataset cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The details of the substance data could not be read. Restoring the bundled dataset still works.'**
+  String get datasetSettingsReadFailed;
+
+  /// Title of the switch that turns automatic checks for new substance data on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic update checks'**
+  String get datasetSettingsAutoTitle;
+
+  /// Explains the automatic update checks switch: checks happen only while it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default. Only while this is on, the app looks for new signed substance data, at most once a week, when it opens. A check sends nothing about you or your journal.'**
+  String get datasetSettingsAutoSubtitle;
+
+  /// Action that goes back to the substance dataset that came with the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore bundled dataset'**
+  String get datasetSettingsRestoreTitle;
+
+  /// Explains the restore bundled dataset action.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the substance data that came with the app and delete downloaded data.'**
+  String get datasetSettingsRestoreSubtitle;
+
+  /// Title of the dialog that confirms restoring the bundled substance dataset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the bundled dataset?'**
+  String get datasetSettingsRestoreDialogTitle;
+
+  /// Body of the dialog that confirms restoring the bundled substance dataset.
+  ///
+  /// In en, this message translates to:
+  /// **'The app will use the substance data that came with it, and downloaded substance data will be deleted. Your journal does not change.'**
+  String get datasetSettingsRestoreDialogBody;
+
+  /// Button that confirms restoring the bundled substance dataset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get datasetSettingsRestoreConfirm;
+
+  /// Shown after the bundled substance dataset was restored.
+  ///
+  /// In en, this message translates to:
+  /// **'The bundled dataset is in use.'**
+  String get datasetSettingsRestoreDone;
+
+  /// Shown when restoring the bundled substance dataset failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The bundled dataset could not be restored. Try again.'**
+  String get datasetSettingsRestoreFailed;
+
+  /// Calm notice after an app update brought a bundled substance dataset newer than the downloaded one.
+  ///
+  /// In en, this message translates to:
+  /// **'This app update came with newer substance data, which is now in use instead of the downloaded data.'**
+  String get datasetSettingsNewerBundled;
+
+  /// Notice when the downloaded substance dataset files are gone at start.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded substance data is missing, so the data that came with the app is in use. Your journal did not change.'**
+  String get datasetSettingsFallbackMissing;
+
+  /// Notice when the downloaded substance dataset failed its signature or hash check at start.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded substance data could not be verified, so the data that came with the app is in use. Your journal did not change.'**
+  String get datasetSettingsFallbackNotVerified;
+
+  /// Notice when the downloaded substance dataset is not compatible with this app version.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app cannot read the downloaded substance data, so the data that came with the app is in use. Your journal did not change.'**
+  String get datasetSettingsFallbackIncompatible;
+
+  /// Notice when the downloaded substance dataset could not be read at start for another reason.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded substance data could not be read, so the data that came with the app is in use. Your journal did not change.'**
+  String get datasetSettingsFallbackUnreadable;
+
   /// Name of the Settings tab and title of its screen.
   ///
   /// In en, this message translates to:

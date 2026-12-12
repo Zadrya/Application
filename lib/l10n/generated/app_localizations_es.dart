@@ -1908,6 +1908,93 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get datasetSettingsSection => 'Datos de sustancias';
+
+  @override
+  String get datasetSettingsVersion => 'Versión';
+
+  @override
+  String get datasetSettingsSource => 'Origen';
+
+  @override
+  String get datasetSettingsSourceBundled => 'Incluidos en la app';
+
+  @override
+  String get datasetSettingsSourceDownloaded => 'Descargados';
+
+  @override
+  String get datasetSettingsUnknown => 'Desconocido';
+
+  @override
+  String get datasetSettingsInstalled => 'En uso desde';
+
+  @override
+  String get datasetSettingsLastCheck =>
+      'Última comprobación de actualizaciones';
+
+  @override
+  String get datasetSettingsNever => 'Nunca';
+
+  @override
+  String get datasetSettingsReadFailed =>
+      'No se pudieron leer los detalles de los datos de sustancias. Restaurar el conjunto de datos incluido sigue funcionando.';
+
+  @override
+  String get datasetSettingsAutoTitle =>
+      'Comprobación automática de actualizaciones';
+
+  @override
+  String get datasetSettingsAutoSubtitle =>
+      'Desactivada por defecto. Solo mientras esté activada, la app busca nuevos datos de sustancias firmados, como mucho una vez por semana, al abrirse. Una comprobación no envía nada sobre ti ni sobre tu diario.';
+
+  @override
+  String get datasetSettingsRestoreTitle =>
+      'Restaurar el conjunto de datos incluido';
+
+  @override
+  String get datasetSettingsRestoreSubtitle =>
+      'Usar los datos de sustancias incluidos en la app y borrar los descargados.';
+
+  @override
+  String get datasetSettingsRestoreDialogTitle =>
+      '¿Restaurar el conjunto de datos incluido?';
+
+  @override
+  String get datasetSettingsRestoreDialogBody =>
+      'La app usará los datos de sustancias que incluye y se borrarán los datos de sustancias descargados. Tu diario no cambia.';
+
+  @override
+  String get datasetSettingsRestoreConfirm => 'Restaurar';
+
+  @override
+  String get datasetSettingsRestoreDone =>
+      'El conjunto de datos incluido está en uso.';
+
+  @override
+  String get datasetSettingsRestoreFailed =>
+      'No se pudo restaurar el conjunto de datos incluido. Inténtalo de nuevo.';
+
+  @override
+  String get datasetSettingsNewerBundled =>
+      'Esta actualización de la app trae datos de sustancias más recientes, que ahora se usan en lugar de los descargados.';
+
+  @override
+  String get datasetSettingsFallbackMissing =>
+      'Faltan los datos de sustancias descargados, así que se usan los que incluye la app. Tu diario no ha cambiado.';
+
+  @override
+  String get datasetSettingsFallbackNotVerified =>
+      'No se pudieron verificar los datos de sustancias descargados, así que se usan los que incluye la app. Tu diario no ha cambiado.';
+
+  @override
+  String get datasetSettingsFallbackIncompatible =>
+      'Esta versión de la app no puede leer los datos de sustancias descargados, así que se usan los que incluye la app. Tu diario no ha cambiado.';
+
+  @override
+  String get datasetSettingsFallbackUnreadable =>
+      'No se pudieron leer los datos de sustancias descargados, así que se usan los que incluye la app. Tu diario no ha cambiado.';
+
+  @override
   String get settingsTab => 'Ajustes';
 
   @override
