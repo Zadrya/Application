@@ -102,6 +102,20 @@ void main() {
       expect(await countRows(db, 'custom_substance'), 2);
     });
 
+    test('deleting one deletes its color, and only its color', () async {
+      final kava = await repository.createSubstance(name: 'Kava', units: 'g');
+      for (final ref in [kava.id, 'MDMA']) {
+        await db
+            .into(db.substanceColors)
+            .insert(
+              SubstanceColorsCompanion.insert(substanceRef: ref, colorArgb: 1),
+            );
+      }
+      await repository.deleteSubstance(kava.id);
+      final colors = await db.select(db.substanceColors).get();
+      expect(colors.map((c) => c.substanceRef), ['MDMA']);
+    });
+
     test('one that is not stored is refused', () async {
       final missing = CustomSubstance(id: ids.next(), name: 'A', units: 'g');
       await expectLater(

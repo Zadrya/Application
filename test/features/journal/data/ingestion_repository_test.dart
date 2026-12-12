@@ -358,6 +358,37 @@ void main() {
       });
     });
 
+    test(
+      'a color of a custom substance that is not stored is refused',
+      () async {
+        const missing = '019ad2a0-0000-7000-8000-0000000000c6';
+        await expectLater(
+          repository.setSubstanceColor(missing, 0xFF00AA00),
+          throwsA(
+            isA<RecordNotFound>().having(
+              (e) => e.table,
+              'table',
+              JournalTable.customSubstance,
+            ),
+          ),
+        );
+        expect(await countRows(db, 'substance_color'), 0);
+        await db
+            .into(db.customSubstances)
+            .insert(
+              CustomSubstancesCompanion.insert(
+                id: missing,
+                name: 'Kava',
+                units: 'g',
+              ),
+            );
+        await repository.setSubstanceColor(missing, 0xFF00AA00);
+        expect(await repository.watchSubstanceColors().first, {
+          missing: 0xFF00AA00,
+        });
+      },
+    );
+
     test('a color that is not 32 bits writes nothing', () async {
       await expectLater(
         repository.log(draft(), colorArgb: 0x100000000),

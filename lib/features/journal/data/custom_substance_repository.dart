@@ -66,9 +66,9 @@ final class CustomSubstanceRepository {
         }
       });
 
-  /// Deletes the custom substance [id]. Throws [CustomSubstanceInUse] when an
-  /// ingestion or a custom unit refers to it, and [RecordNotFound] when it is
-  /// not stored.
+  /// Deletes the custom substance [id] and its color. Throws
+  /// [CustomSubstanceInUse] when an ingestion or a custom unit refers to it,
+  /// and [RecordNotFound] when it is not stored.
   Future<void> deleteSubstance(String id) => journalWrite(_database, () async {
     final usedByIngestion = await _exists(
       _database.ingestions,
@@ -83,6 +83,10 @@ final class CustomSubstanceRepository {
       _database.customSubstances,
     )..where((t) => t.id.equals(id))).go();
     if (deleted == 0) throw RecordNotFound(JournalTable.customSubstance, id);
+    // Its color goes with it: an orphan color would name no substance.
+    await (_database.delete(
+      _database.substanceColors,
+    )..where((t) => t.substanceRef.equals(id))).go();
   });
 
   /// Every custom unit, archived ones included, by substance and name.

@@ -214,7 +214,9 @@ final class IngestionRepository {
         ),
   );
 
-  /// Sets the color of [substanceRef] to [colorArgb] (0xAARRGGBB).
+  /// Sets the color of [substanceRef] to [colorArgb] (0xAARRGGBB). Throws
+  /// [RecordNotFound] when [substanceRef] is a custom substance id that is
+  /// not stored: a color never outlives its substance (ADR 0040).
   Future<void> setSubstanceColor(String substanceRef, int colorArgb) =>
       journalWrite(_database, () => _setColor(substanceRef, colorArgb));
 
@@ -461,9 +463,10 @@ final class IngestionRepository {
     _database.experiences,
   )..where((t) => t.id.equals(experienceId))).go();
 
-  Future<void> _setColor(String substanceRef, int colorArgb) {
+  Future<void> _setColor(String substanceRef, int colorArgb) async {
     checkColor(colorArgb, 'colorArgb');
-    return _database
+    await requireSubstance(_database, substanceRef);
+    await _database
         .into(_database.substanceColors)
         .insertOnConflictUpdate(
           SubstanceColorsCompanion.insert(
