@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -355,6 +356,173 @@ void main() {
     });
   });
 
+  group('downloadManifest and downloadDataset', () {
+    test('the manifest alone, then the signed files', () async {
+      serveRelease();
+      final manifest = await client.downloadManifest(tag);
+      expect(utf8.decode(manifest), '{"manifest": 1}');
+      expect(github.requests.map((r) => r.url.path.split('/').last), [
+        'manifest.json',
+        'manifest.json',
+      ]);
+      final files = await client.downloadDataset(tag, manifest: manifest);
+      expect(utf8.decode(files.substances), '{"dataset": 1}');
+      expect(utf8.decode(files.signature), 'signature\n');
+      expect(files.manifest, same(manifest));
+      expect(github.requests, hasLength(6));
+    });
+
+    test('caps the manifest far below the dataset', () async {
+      github.serve(
+        '$releases/download/$tag/manifest.json',
+        List.filled(64 * 1024 + 1, 0x20),
+        declareLength: false,
+      );
+      await expectLater(
+        DatasetDownloadClient(github.client).downloadManifest(tag),
+        throwsA(isA<DownloadTooLargeException>()),
+      );
+    });
+
+    test('the default caps: the dataset under the 40 MB of the spec', () {
+      final defaults = DatasetDownloadClient(github.client);
+      expect(defaults.maxDatasetBytes, lessThan(40 * 1000 * 1000));
+      expect(defaults.maxManifestBytes, 64 * 1024);
+      expect(defaults.maxSignatureBytes, 1024);
+    });
+
+    test('refuses a tag that is not a dataset tag, before any request', () {
+      expect(
+        () => client.downloadManifest('v1'),
+        throwsA(isA<ReleaseTagException>()),
+      );
+      expect(
+        () => client.downloadDataset('v1', manifest: Uint8List(0)),
+        throwsA(isA<ReleaseTagException>()),
+      );
+      expect(github.requests, isEmpty);
+    });
+  });
+
+  group('requests', () {
+    test('carry no header, no query and no body of the app', () async {
+      serveRelease();
+      github.redirect('$releases/latest', '$releases/tag/$tag');
+      await client.resolveLatestTag();
+      await client.downloadRelease(tag);
+      expect(github.requests, hasLength(7));
+      for (final request in github.requests) {
+        expect(request.method, 'GET');
+        expect(request.headers, isEmpty);
+        expect(request.url.hasQuery, isFalse);
+        expect(request.url.hasFragment, isFalse);
+        expect(request.contentLength, anyOf(isNull, 0));
+        expect(request.persistentConnection, isFalse);
+      }
+    });
+  });
+
+  group('cancellation', () {
+    test('before the first request sends nothing', () async {
+      serveRelease();
+      final cancellation = DownloadCancellation()..cancel();
+      await expectLater(
+        client.downloadManifest(tag, cancellation: cancellation),
+        throwsA(isA<DownloadCancelledException>()),
+      );
+      await expectLater(
+        client.resolveLatestTag(cancellation: cancellation),
+        throwsA(isA<DownloadCancelledException>()),
+      );
+      expect(github.requests, isEmpty);
+    });
+
+    test('stops a request that waits for an answer', () async {
+      final answered = Completer<http.StreamedResponse>();
+      github.routes['$releases/download/$tag/manifest.json'] = () =>
+          answered.future;
+      final cancellation = DownloadCancellation();
+      final download = client.downloadManifest(tag, cancellation: cancellation);
+      await pumpEventQueue();
+      cancellation.cancel();
+      await expectLater(download, throwsA(isA<DownloadCancelledException>()));
+      // The request was abortable, and an answer that comes late is never
+      // read.
+      expect(github.requests.single, isA<http.Abortable>());
+      var listened = false;
+      answered.complete(
+        http.StreamedResponse(
+          Stream.fromIterable([
+            [1],
+          ]).map((chunk) {
+            listened = true;
+            return chunk;
+          }),
+          200,
+        ),
+      );
+      await pumpEventQueue();
+      expect(listened, isFalse);
+    });
+
+    test('stops a body that is still arriving', () async {
+      final body = StreamController<List<int>>();
+      var cancelled = false;
+      body.onCancel = () => cancelled = true;
+      github.routes['$releases/download/$tag/manifest.json'] = () async =>
+          http.StreamedResponse(body.stream, 200);
+      final cancellation = DownloadCancellation();
+      final download = client.downloadManifest(tag, cancellation: cancellation);
+      await pumpEventQueue();
+      body.add([1, 2]);
+      cancellation.cancel();
+      await expectLater(download, throwsA(isA<DownloadCancelledException>()));
+      expect(cancelled, isTrue);
+      await body.close();
+    });
+
+    test('a body error after a cancellation is a cancellation', () async {
+      final cancellation = DownloadCancellation();
+      final body = StreamController<List<int>>();
+      github.routes['$releases/download/$tag/manifest.json'] = () async =>
+          http.StreamedResponse(body.stream, 200);
+      final download = client.downloadManifest(tag, cancellation: cancellation);
+      await pumpEventQueue();
+      cancellation.cancel();
+      body.addError(http.RequestAbortedException());
+      await expectLater(download, throwsA(isA<DownloadCancelledException>()));
+      await body.close();
+    });
+
+    test('an aborted request is a cancellation', () async {
+      final cancellation = DownloadCancellation();
+      final aborting = DatasetDownloadClient(
+        MockClient((request) async {
+          cancellation.cancel();
+          throw http.RequestAbortedException(request.url);
+        }),
+      );
+      await expectLater(
+        aborting.downloadManifest(tag, cancellation: cancellation),
+        throwsA(isA<DownloadCancelledException>()),
+      );
+    });
+
+    test('cancel twice does nothing more', () {
+      final cancellation = DownloadCancellation()
+        ..cancel()
+        ..cancel();
+      expect(cancellation.isCancelled, isTrue);
+    });
+  });
+
+  test('close closes the HTTP client', () async {
+    var closed = false;
+    final spy = _ClosingClient(() => closed = true);
+    DatasetDownloadClient(spy).close();
+    expect(closed, isTrue);
+  });
+
   test('versionOfTag reads the version of a dataset tag', () {
     expect(DatasetDownloadClient.versionOfTag('dataset-v1.20.3'), '1.20.3');
     expect(
@@ -362,4 +530,17 @@ void main() {
       'DatasetDownloadException: x',
     );
   });
+}
+
+final class _ClosingClient extends http.BaseClient {
+  new(this.onClose);
+
+  final void Function() onClose;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      throw UnimplementedError();
+
+  @override
+  void close() => onClose();
 }
