@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key; 'onboardingPending', false when absent, says the marker of an unfinished onboarding of ADR 0015 exists), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseDiscarded' (false when absent) whether an unfinished database was deleted, 'onboardingPending' (checked when present) whether the marker exists afterwards, 'databaseOpened' whether the database was created or opened. 'source' is the spec line or ADR decision the case pins, quoted.",
+  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key; 'onboardingPending', false when absent, says the marker of an unfinished onboarding of ADR 0015 exists; 'wipePending', false when absent, says the marker of a wipe in progress of ADR 0043 exists), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseDiscarded' (false when absent) whether an unfinished database was deleted, 'onboardingPending' (checked when present) whether the marker exists afterwards, 'wipePending' (checked when present) whether the wipe marker exists afterwards, 'databaseOpened' whether the database was created or opened. 'source' is the spec line or ADR decision the case pins, quoted.",
   "cases": [
     {
       "name": "a fresh install creates the key and everything after it, and the marker before the database",
@@ -356,6 +356,64 @@
         "failure": "storageFailed",
         "keyWritten": false,
         "databaseOpened": true
+      }
+    },
+    {
+      "name": "a start after a wipe killed before its key was deleted finishes the wipe, then is a fresh install",
+      "source": "docs/adr/0043-wiping-all-data.md: FirstLaunchInitializer finishes a pending wipe at every start, before anything else",
+      "given": { "key": true, "database": true, "onboardingDone": true, "wipePending": true },
+      "expect": {
+        "steps": ["wipe", "key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "created",
+        "onboardingDone": false,
+        "onboardingPending": true,
+        "wipePending": false,
+        "keyWritten": true,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a start after a wipe killed after its key was deleted finishes it, and the new key never meets the old database",
+      "source": "docs/adr/0043-wiping-all-data.md: While it is pending nothing else runs: no key is created and no database opened, so no new key can ever meet the old database",
+      "given": { "key": false, "database": true, "onboardingDone": true, "wipePending": true },
+      "expect": {
+        "steps": ["wipe", "key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "created",
+        "onboardingDone": false,
+        "onboardingPending": true,
+        "wipePending": false,
+        "keyWritten": true,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a pending wipe whose key cannot be deleted stops the start before anything else and keeps its marker",
+      "source": "docs/adr/0043-wiping-all-data.md: A failure stops the start at the new first step, InitializationStep.wipe, with the typed failure and a retry; the marker stays",
+      "given": { "key": true, "database": true, "onboardingDone": true, "wipePending": true, "fail": { "deleteKey": "keyStoreUnavailable" } },
+      "expect": {
+        "steps": ["wipe"],
+        "result": "failed",
+        "step": "wipe",
+        "failure": "keyStoreUnavailable",
+        "wipePending": true,
+        "keyWritten": false,
+        "databaseOpened": false
+      }
+    },
+    {
+      "name": "a pending wipe whose files cannot be deleted stops the start, and gets no key",
+      "source": "docs/adr/0043-wiping-all-data.md: While the marker exists it never creates a key and never opens the database",
+      "given": { "key": false, "database": true, "onboardingDone": true, "wipePending": true, "fail": { "deletePrivateFiles": "storageFailed" } },
+      "expect": {
+        "steps": ["wipe"],
+        "result": "failed",
+        "step": "wipe",
+        "failure": "storageFailed",
+        "wipePending": true,
+        "keyWritten": false,
+        "databaseOpened": false
       }
     }
   ]
