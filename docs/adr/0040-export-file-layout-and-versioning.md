@@ -73,7 +73,18 @@ A reader of `.zadrya` stops at the first refusal, in this order (`test/fixtures/
 7. `corruptPlaintext` or `tooLarge`: not exactly one valid gzip member, or more than 256 MiB once decompressed. A streaming decoder stops at the cap as it goes, so `tooLarge` may come before damage further on is seen. Most gzip decoders, `dart:io`'s and Python's included, read a second member on their own as if it were part of the first: the reader must detect the end of the first member and refuse anything after it explicitly.
 8. `invalidJson`: refused by `parseStrictJson`.
 9. `newerFormat`: `formatVersion` above the newest known.
-10. Schema violations, then the cross-record rules above.
+10. `schemaInvalid`: schema violations, reported by path and keyword only (never the value, which may be private text).
+11. The records, in two passes: first every record is built as its journal value type, in document order (`invalidRecord` at the first that is refused); then, over the whole document, the cross-record rules above (`duplicateId`, `unknownCustomUnit`, `unknownCustomSubstance`, `duplicateSubstanceColor`), each refusal with its path.
+
+### Rows the journal cannot read
+
+The export reads every user table in one read transaction, through the row mapping of the journal reads (ADR 0026). If that mapping reports a read problem (`ReadProblem`: a skipped row, a zone read as `UTC`, a dropped deviation), or a color or reminder row does not fit the document, the export is refused with the number of such rows per table, and no file is written. Rows the mappers only normalize (a dataset route stored as `Oral`, a blank companion read as none) report no problem and are exported normally. Writing the raw row instead would put in the file a value its own reader refuses; leaving the row out or writing the changed value would make a backup that looks complete but is not, which the user could trust before wiping the device (UC-14). The refusal names counts, never row content. The same holds for rows that break the cross-record rules above (`checkExportRules`).
+
+These problems are not reachable in normal use: every write of the app goes through the value types, and the `UTC` of the fallback zone is a valid zone. They come only from tampering with the database, a faulty migration, or a future import path.
+
+Two exceptions, because no journal data is lost: a setting that does not decode is left out (the importing app keeps its default, as stated above), and so is a color whose UUIDv7 `substanceRef` names no stored custom substance. Deleting a custom substance deletes its color and a color can only be set for a stored one, so such a color is an orphan left by older builds, which the user could not reach to fix.
+
+**Open question for the owner.** After refusing with the counts per table, may the export screen offer "export the readable rows" once the user confirms those counts? It would never write a changed or raw value, only leave the unreadable rows out. Until the owner decides, the export refuses.
 
 ## Consequences
 
