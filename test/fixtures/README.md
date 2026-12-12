@@ -12,7 +12,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `calendar_screen.json`: the end of activity the calendar screen passes to the aggregation, and the dots of a day (ADR 0021, ADR 0032);
   - `logging_rules.json`: a future time only as planned, and the normalization of a companion's name (ADR 0026);
   - `logging_inputs.json`: the logging form's dose field, units offered and custom unit conversion (ADR 0027);
-  - `redose_plan.json`: the suggested time of a planned redose, and marking a planned dose as taken (ADR 0036);
+  - `redose_plan.json`: the redose choices of an experience, the suggested time of a planned redose, and marking a planned dose as taken (ADR 0036);
   - `row_mapping.json`: reading schema v1 rows into the value types, and the problems reported (ADR 0014, ADR 0026).
   - `timeline.json`: the timeline layout: series, window, scale, peak time, drag reading and axis ticks (ADR 0031).
 - `journal_list/`: `journal_list.json`, the journal list's order, what a card shows and the search (ADR 0035).
