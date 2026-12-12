@@ -17,6 +17,7 @@ It lets an adult who uses psychoactive substances log ingestions, understand dur
 
 - [Specification](docs/SPEC.md)
 - [Architecture decision records](docs/adr/)
+- [Manual checks](docs/manual-checks.md)
 
 ## Development
 
