@@ -73,6 +73,15 @@ enum PwjIssueKind {
   /// or is zero or negative: the dose per unit is unknown.
   customUnitDoseUnknown,
 
+  /// A linked custom unit whose original unit is not its substance's base
+  /// unit: the unit text is kept, the link dropped, so a linked row's
+  /// `units` is always the base unit (ADR 0027).
+  customUnitNotInBaseUnit,
+
+  /// A custom unit's deviation: Zadrya keeps none per unit, so the unit is
+  /// marked an estimate and the value is not kept.
+  customUnitDeviationDropped,
+
   /// A second custom unit with an id already seen: left out.
   customUnitRepeated,
 
@@ -415,6 +424,9 @@ final class _Mapper {
         _issue(PwjIssueKind.customUnitDoseUnknown, path);
         perUnit = null;
       }
+      if (unit.estimatedDoseStandardDeviation != null) {
+        _issue(PwjIssueKind.customUnitDeviationDropped, path);
+      }
       final value = CustomUnit(
         id: _id([
           'customUnit',
@@ -550,7 +562,9 @@ final class _Mapper {
           _issue(PwjIssueKind.staleCustomUnit, path);
         case (final unit, _, _) when unit.substanceName != source.substanceName:
           _issue(PwjIssueKind.customUnitOfAnotherSubstance, path);
-        case (final unit, final mapped, _):
+        case (_, _, false):
+          _issue(PwjIssueKind.customUnitNotInBaseUnit, path);
+        case (final unit, final mapped, true):
           units = unit.originalUnit;
           customUnitId = mapped.id;
       }

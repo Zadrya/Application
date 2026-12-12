@@ -763,6 +763,7 @@
         "issues": {
           "zoneAssumed": 1,
           "customUnitNoteDropped": 3,
+          "customUnitDeviationDropped": 1,
           "staleCustomUnit": 1
         }
       },
@@ -842,6 +843,7 @@
         "substanceColors": 12,
         "issues": {
           "zoneAssumed": 1,
+          "customUnitDeviationDropped": 1,
           "customUnitNoteDropped": 2,
           "overallRating": 34
         }
@@ -859,7 +861,7 @@
         "timedNotes": 0,
         "customSubstances": 2,
         "customUnits": 4,
-        "customUnitLinks": 1,
+        "customUnitLinks": 0,
         "substanceColors": 2,
         "issues": {
           "zoneAssumed": 1,
@@ -867,6 +869,7 @@
           "customSubstanceShadowed": 1,
           "customUnitDoseUnknown": 2,
           "customUnitRepeated": 1,
+          "customUnitDeviationDropped": 1,
           "customUnitNoteDropped": 1,
           "zeroDose": 1,
           "negativeDose": 1,
@@ -875,6 +878,7 @@
           "endBeforeStart": 1,
           "futureIngestion": 1,
           "customUnitOfAnotherSubstance": 1,
+          "customUnitNotInBaseUnit": 1,
           "overallRating": 1,
           "emptyExperience": 1,
           "substanceColorSkipped": 2
@@ -3078,6 +3082,83 @@
       "source": "docs/adr/0042-pwj-import-mapping.md, Custom units: a unit counts doses of its own substance only"
     },
     {
+      "name": "a linked custom unit whose original unit is not the substance's base unit keeps the raw unit and drops the link",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": 2.0,
+                "units": "crystal",
+                "customUnitId": 7
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": 7,
+            "substanceName": "MDMA",
+            "name": "Unit 7",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "dose": 0.1,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "crystal",
+            "unitPlural": null,
+            "originalUnit": "g",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          {
+            "experience": 0,
+            "substanceRef": "MDMA",
+            "route": "oral",
+            "dose": 2.0,
+            "units": "crystal",
+            "isEstimate": false,
+            "estimateDeviation": null,
+            "startAt": "2024-06-01T21:00:00.000Z",
+            "endAt": null,
+            "zoneId": "Europe/Madrid",
+            "stomach": null,
+            "consumerName": null,
+            "notes": "",
+            "isPlanned": false,
+            "customUnit": null
+          }
+        ],
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "customUnitDoseUnknown",
+            "customUnits[0]"
+          ],
+          [
+            "customUnitNotInBaseUnit",
+            "experiences[0].ingestions[0]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0027-logging-an-ingestion.md, Custom units: a linked row stores the base unit as units, so a unit in another unit cannot stay linked; docs/adr/0042-pwj-import-mapping.md, Custom units in ingestions"
+    },
+    {
       "name": "a dose per unit in another unit than the substance's is unknown",
       "input": {
         "customUnits": [
@@ -3394,12 +3475,16 @@
         ],
         "issues": [
           [
+            "customUnitDeviationDropped",
+            "customUnits[0]"
+          ],
+          [
             "customUnitNoteDropped",
             "customUnits[0]"
           ]
         ]
       },
-      "source": "docs/adr/0042-pwj-import-mapping.md, Custom units: created at the moment of import when left out; a deviation marks the dose per unit an estimate (Zadrya keeps no deviation per unit); the note has no field and is named in the preview"
+      "source": "docs/adr/0042-pwj-import-mapping.md, Custom units: created at the moment of import when left out; a deviation marks the dose per unit an estimate and is reported as dropped (Zadrya keeps no deviation per unit); the note has no field and is named in the preview"
     },
     {
       "name": "a repeated custom unit id keeps the first unit",
@@ -3902,7 +3987,7 @@
             "substanceRef": "MDMA",
             "route": "oral",
             "dose": 2.0,
-            "units": "g",
+            "units": "crystal",
             "isEstimate": false,
             "estimateDeviation": null,
             "startAt": "2025-03-02T03:00:00.000Z",
@@ -3912,7 +3997,7 @@
             "consumerName": null,
             "notes": "",
             "isPlanned": false,
-            "customUnit": "Crystal"
+            "customUnit": null
           },
           {
             "experience": 0,
@@ -4073,6 +4158,10 @@
             "customUnits[3]"
           ],
           [
+            "customUnitDeviationDropped",
+            "customUnits[4]"
+          ],
+          [
             "customUnitNoteDropped",
             "customUnits[4]"
           ],
@@ -4103,6 +4192,10 @@
           [
             "customUnitOfAnotherSubstance",
             "experiences[0].ingestions[6]"
+          ],
+          [
+            "customUnitNotInBaseUnit",
+            "experiences[0].ingestions[7]"
           ],
           [
             "overallRating",
