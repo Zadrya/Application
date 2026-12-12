@@ -117,6 +117,52 @@ final class ExperienceRepositoryProvider
 String _$experienceRepositoryHash() =>
     r'85ad831c0a374ac201f6dbe14c0d2f492bcfd8fc';
 
+/// The deletes the experience screen can undo (UC-03).
+
+@ProviderFor(journalUndo)
+final journalUndoProvider = JournalUndoProvider._();
+
+/// The deletes the experience screen can undo (UC-03).
+
+final class JournalUndoProvider
+    extends $FunctionalProvider<JournalUndo, JournalUndo, JournalUndo>
+    with $Provider<JournalUndo> {
+  /// The deletes the experience screen can undo (UC-03).
+  JournalUndoProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'journalUndoProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$journalUndoHash();
+
+  @$internal
+  @override
+  $ProviderElement<JournalUndo> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  JournalUndo create(Ref ref) {
+    return journalUndo(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(JournalUndo value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<JournalUndo>(value),
+    );
+  }
+}
+
+String _$journalUndoHash() => r'690f8c891033e303cd7e6bbfa56c9dfb48f57004';
+
 /// Custom substances and custom units.
 
 @ProviderFor(customSubstanceRepository)
