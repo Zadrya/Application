@@ -107,7 +107,7 @@ void main() {
     final journal =
         (fixture['search']! as Map<String, Object?>)['journal']!
             as Map<String, Object?>;
-    final index = JournalIndex(
+    JournalIndex indexWith(Object? aliases) => JournalIndex(
       experiences: listOf(journal['experiences']).map(experienceFrom),
       ingestions: listOf(journal['ingestions']).map(ingestionFrom),
       customNames: {
@@ -117,12 +117,13 @@ void main() {
       },
       aliases: {
         for (final MapEntry(:key, :value)
-            in (journal['aliases']! as Map<String, Object?>).entries)
+            in (aliases! as Map<String, Object?>).entries)
           key: (value! as List<Object?>).cast<String>(),
       },
     );
     for (final entry in casesOf('search')) {
       test('${entry['name']} (${entry['source']})', () {
+        final index = indexWith(entry['aliases'] ?? journal['aliases']);
         expect([
           for (final e in index.search(entry['query']! as String))
             e.experience.id,
