@@ -21,6 +21,11 @@ final class LogSubstance {
       name = custom.name,
       catalog = null;
 
+  /// A substance an ingestion refers to that is neither in the catalog nor
+  /// among the user's (a substance the dataset renamed or removed): its
+  /// reference is its name, and it has no data.
+  const new unlisted(this.ref) : name = ref, catalog = null, custom = null;
+
   /// The substance_ref stored in the ingestion.
   final String ref;
 

@@ -987,6 +987,42 @@ abstract class AppLocalizations {
   /// **'{name}: if the planned dose is taken, its effects can last past the drawn curve, until {end}.'**
   String timelineSummaryUndrawnPlanned(String name, String end);
 
+  /// Button that saves a dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get experienceSave;
+
+  /// Title of the form that edits an ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit ingestion'**
+  String get experienceEditIngestionTitle;
+
+  /// Notice in the edit form when the device zone differs from the ingestion zone.
+  ///
+  /// In en, this message translates to:
+  /// **'Times in this form are on this device\'s clock ({device}). The ingestion keeps the zone where it was logged, {zone}.'**
+  String experienceEditDeviceZone(String device, String zone);
+
+  /// Notice in the edit form when the device zone could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Your time zone could not be read: times in this form are on this device\'s clock. The ingestion keeps the zone where it was logged, {zone}.'**
+  String experienceEditZoneFallback(String zone);
+
+  /// Shown in the edit form when the ingestion custom unit cannot be offered.
+  ///
+  /// In en, this message translates to:
+  /// **'The custom unit of this dose is not available, so saving would change what the dose means. Nothing can be saved.'**
+  String get experienceEditCustomUnitMissing;
+
+  /// Error in the edit form when a taken ingestion is moved to a future time.
+  ///
+  /// In en, this message translates to:
+  /// **'A dose that was taken cannot move to the future. Pick a time up to now.'**
+  String get experienceEditFutureTaken;
+
   /// Title of the calendar screen.
   ///
   /// In en, this message translates to:

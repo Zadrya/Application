@@ -604,6 +604,30 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get experienceSave => 'Guardar';
+
+  @override
+  String get experienceEditIngestionTitle => 'Editar toma';
+
+  @override
+  String experienceEditDeviceZone(String device, String zone) {
+    return 'Las horas de este formulario están en el reloj de este dispositivo ($device). La toma conserva la zona donde se registró, $zone.';
+  }
+
+  @override
+  String experienceEditZoneFallback(String zone) {
+    return 'No se pudo leer tu zona horaria: las horas de este formulario están en el reloj de este dispositivo. La toma conserva la zona en la que se registró, $zone.';
+  }
+
+  @override
+  String get experienceEditCustomUnitMissing =>
+      'La unidad personalizada de esta dosis no está disponible, así que guardar cambiaría lo que significa la dosis. No se puede guardar nada.';
+
+  @override
+  String get experienceEditFutureTaken =>
+      'Una dosis que ya se tomó no puede pasar al futuro. Elige una hora hasta ahora.';
+
+  @override
   String get calendarTitle => 'Calendario';
 
   @override
