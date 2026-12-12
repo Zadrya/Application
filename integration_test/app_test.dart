@@ -116,6 +116,21 @@ Future<void> scrollToIn(
   await tester.pumpAndSettle();
 }
 
+/// Prints every text under [screen], to show on a device what a failed
+/// check saw instead.
+void printTexts(Finder screen) {
+  final texts = find
+      .descendant(of: screen, matching: find.byType(Text))
+      .evaluate()
+      .map(
+        (e) =>
+            (e.widget as Text).data ??
+            (e.widget as Text).textSpan?.toPlainText(),
+      )
+      .toList();
+  debugPrint('Texts on screen: $texts');
+}
+
 /// From the journal list, logs [dose] in the default unit of the catalog
 /// substance [substance] by its default route, and taps Save without
 /// settling, so that the caller can still reach the undo snackbar.
@@ -287,7 +302,12 @@ void main() {
       // The list builds only what is near the screen, and on a phone the
       // timeline fills it: scroll to the dose before looking for it.
       final dose = find.textContaining(mg(100));
-      await scrollToIn(tester, dose.first, screen: experienceScreen);
+      try {
+        await scrollToIn(tester, dose.first, screen: experienceScreen);
+      } catch (_) {
+        printTexts(experienceScreen);
+        rethrow;
+      }
       expect(dose, findsWidgets);
       final total = find.text(l10n.experienceTotalLine(substance, mg(100)));
       await scrollToIn(tester, total, screen: experienceScreen);
