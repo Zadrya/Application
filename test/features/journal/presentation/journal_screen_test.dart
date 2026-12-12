@@ -14,6 +14,7 @@ import 'package:zadrya/features/journal/application/journal_list_providers.dart'
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
+import 'package:zadrya/features/journal/presentation/experience_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
@@ -96,18 +97,22 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('without an experience screen, cards are not tappable', (
+  testWidgets('a card opens its experience, and Back returns to the list', (
     tester,
   ) async {
-    final handle = tester.ensureSemantics();
     final db = calendarDatabase();
     await seedJournal(db);
     await pumpJournal(tester, db);
-    final inkWell = tester.widget<InkWell>(
-      find.ancestor(of: find.text('Night out'), matching: find.byType(InkWell)),
-    );
-    expect(inkWell.onTap, isNull);
-    handle.dispose();
+
+    await tester.tap(find.text('Night out'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExperienceScreen), findsOneWidget);
+    expect(find.byType(JournalScreen), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ExperienceScreen), findsNothing);
+    expect(find.text('Night out'), findsOneWidget);
   });
 
   testWidgets('a tap on a card opens its experience', (tester) async {
