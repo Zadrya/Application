@@ -26,7 +26,24 @@ Every refusal carries the path of the value (`experiences[0].ingestions[2].time`
 
 ### Identifiers (`pwj_ids.dart`)
 
-Records get UUIDv7s derived from the input: the first 48 bits are the record's own instant (an experience's creation, an ingestion's start, a rating's or note's time, a custom unit's creation, a custom substance's first ingestion; 0 when there is none or it is before 1970), the 74 others come from SHA-256(seed, 0x00, key), where the key names the record's place in the file (`experiences[3].ingestions[1]`, `customUnit/5`, `customSubstance/<name>`). The import seeds it with the SHA-256 of the file's bytes (`PwjIds.forFile`, used by `mapPwjFile`); tests pass a fixed seed. The same file therefore maps to the same ids, so importing it twice is deduplicated by id in a merge (docs/SPEC.md, Import flow, step 6), and two different files share no id. Ids still sort roughly by time.
+Records get UUIDv7s derived from their content. The first 48 bits are the record's own instant (an experience's creation, an ingestion's start, a rating's or note's time, a custom unit's creation; 0 for a custom substance, which has none, and for an instant before 1970). The 74 others come from SHA-256(seed, 0x00, key). The seed is the constant namespace `zadrya/pwj-import/v1` (`PwjIds.import`, used by `mapPwjFile`; tests may pass another), and the key is the JSON of the record's kind, its key fields and its occurrence:
+
+| Record | Key fields |
+| --- | --- |
+| experience | `creationDate` (null when left out), `sortDate` |
+| ingestion | its experience's key, `time`, `substanceName`, `creationDate` |
+| rating (timed) | its experience's key, `time`, `option` |
+| timed note | its experience's key, `creationDate`, `time` |
+| custom unit | `id`, `creationDate` |
+| custom substance | `name` |
+
+The occurrence counts the earlier records of the file with the same kind and key fields, so keys stay unique within a file. Substance colors have no id: their key is the substance ref (`substance_color`'s primary key). These fields are the ones v11.11 never changes after creating a record (`sortDate` is set once; creation dates are stored, not recomputed), so:
+
+- the same file always maps to the same ids;
+- a newer export of the same journal keeps the ids of the records it still has, whatever was added before or after them;
+- a record edited in PsychonautWiki Journal (a dose, a note, a title) keeps its id while its key fields are unchanged; an edited time or substance gives a new id.
+
+What a merge does with a record whose id already exists (keep, replace, or ask) is S8's decision. Two different records share an id only with negligible probability (74 bits of SHA-256), and ids still sort roughly by time.
 
 ### Mapping (`pwj_mapping.dart`)
 
@@ -50,7 +67,7 @@ Records get UUIDv7s derived from the input: the first 48 bits are the record's o
 | `stomachFullness` | `stomach` | `empty`, `quarter_full`, `half_full`, `full`, `very_full`: Zadrya's stored vocabulary, the first writer of the column. |
 | `consumerName` | `consumerName` | `cleanConsumerName` (ADR 0038): blank is the user; trimmed, inner white space made one space, case kept. The rows join their person when read. |
 | `creationDate` of ingestions, ratings, notes | (none) | Dropped: bookkeeping, not something the user wrote. |
-| (none) | `isPlanned` | True for an ingestion after the moment of import (`futureIngestion`): a future time is allowed only as planned (UC-02, ADR 0026). |
+| (none) | `isPlanned` | True for an ingestion after the moment of import, with one `futureIngestion` issue each, so the preview can count them: a future time is allowed only as planned (UC-02, ADR 0026). |
 | rating with `time` | `ShulginRating` | Option by the same name. |
 | rating without `time` | notes addition `PwjOverallRating` | A Zadrya rating needs a time; inventing one would place it on the timeline. Appended to the experience's notes (`overallRating`). |
 | timed note `time`, `note`, `isPartOfTimeline` | `at`, `text`, `showInTimeline` | As is. |
@@ -80,6 +97,6 @@ Records get UUIDv7s derived from the input: the first 48 bits are the record's o
 - A file v11.11 imports is imported, with three exceptions that fail closed: bytes that are not plain JSON, quoted numbers or booleans, and blank names Zadrya cannot store. A JSON that only v11.11's leniency accepts as an empty journal is refused.
 - Every ingestion gets the zone of the import. Times stay exact (instants are UTC); clock times of ingestions logged in another zone are shown in the import zone until edited. The preview must say so.
 - Some values change form but none is lost silently: zero and negative doses, orphan deviations, coordinates and overall ratings are moved to the notes; the only user-written value dropped is a custom unit's note, which the preview names.
-- Importing the same file twice gives the same ids, so a merge does not duplicate it. A file edited and exported again gives new ids for records whose place changed; the merge's second rule (same substance, time and dose) covers those.
+- Importing the same file twice, or a newer export of the same journal, gives the same ids to the same records, so a merge can match them by id; records whose key fields changed get new ids and fall to the merge's second rule (same substance, time and dose).
 - Unknown rating values read as four plus, as v11.11 does; such a file can only come from an edit or a fork.
 - ADR 0027's sentence that v11.11 stores the original unit as `units` was wrong; it is corrected there.

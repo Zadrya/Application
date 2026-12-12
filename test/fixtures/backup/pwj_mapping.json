@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `context` is what every mapping gets: the zone (the file has none), the moment of import, the id seed (UTF-8) and a catalog (canonical name to the dose units of its routes). `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read. `ids`: UUIDv7s computed independently with Python's hashlib (first 48 bits the instant in ms clamped to 0, then SHA-256(seed, 0x00, key), version 7, variant 10). `files`: every fixture of test/fixtures/backup/pwj/ and its counts once mapped. `rules`: one input and the mapped records it gives, as the test's view writes them (ids left out, a custom substance ref as custom:<name>, a custom unit link as the unit's name, colors as ARGB hex); only the keys of `expect` are compared, each in full.",
+  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `context` is what every mapping gets: the zone (the file has none), the moment of import, the id seed (UTF-8) and a catalog (canonical name to the dose units of its routes). `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read. `ids`: UUIDv7s computed independently with Python's hashlib (first 48 bits the instant in ms clamped to 0, then SHA-256(seed, 0x00, key), version 7, variant 10). `mappedIds`: the ids the mapping gives each record of one input, with the import's namespace seed, computed the same way. `files`: every fixture of test/fixtures/backup/pwj/ and its counts once mapped. `rules`: one input and the mapped records it gives, as the test's view writes them (ids left out, a custom substance ref as custom:<name>, a custom unit link as the unit's name, colors as ARGB hex); only the keys of `expect` are compared, each in full.",
   "context": {
     "zoneId": "Europe/Madrid",
     "importedAt": "2026-12-12T10:00:00.000Z",
@@ -679,6 +679,14 @@
       "key": "customSubstance/Homemade kava",
       "at": "1969-07-20T20:17:00.000Z",
       "expect": "00000000-0000-74d3-aba9-6c120fc90f80",
+      "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers; RFC 9562, section 5.7"
+    },
+    {
+      "name": "the import namespace seed",
+      "seed": "zadrya/pwj-import/v1",
+      "key": "[\"experience\",1717275630000,1717275600000,0]",
+      "at": "2024-06-01T21:00:30.000Z",
+      "expect": "018fd59a-99b0-76d5-882d-2c14e3b90ae5",
       "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers; RFC 9562, section 5.7"
     }
   ],
@@ -4115,6 +4123,135 @@
         ]
       },
       "source": "docs/adr/0042-pwj-import-mapping.md: each value of tool/pwj_fixtures.py edited_values and the rule it exercises"
+    }
+  ],
+  "mappedIds": [
+    {
+      "name": "ids from each record's key fields, with an occurrence index for identical keys",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "Kava",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "creationDate": 1717275601000
+              },
+              {
+                "substanceName": "Kava",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "creationDate": 1717275601000,
+                "dose": 2.0
+              }
+            ],
+            "ratings": [
+              {
+                "option": "plus",
+                "time": 1717279200000,
+                "creationDate": null
+              }
+            ],
+            "timedNotes": [
+              {
+                "creationDate": 1717275660000,
+                "time": 1717275660000,
+                "note": "n",
+                "color": "RED",
+                "isPartOfTimeline": true
+              }
+            ]
+          },
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "Kava",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ],
+            "ratings": [
+              {
+                "option": "plus",
+                "time": 1717279200000,
+                "creationDate": null
+              }
+            ],
+            "timedNotes": [
+              {
+                "creationDate": 1717275660000,
+                "time": 1717275660000,
+                "note": "n",
+                "color": "RED",
+                "isPartOfTimeline": true
+              }
+            ]
+          }
+        ],
+        "customSubstances": [
+          {
+            "name": "Kava",
+            "units": "g",
+            "description": ""
+          }
+        ],
+        "customUnits": [
+          {
+            "id": 3,
+            "substanceName": "Kava",
+            "name": "Cup",
+            "creationDate": 1717189200000,
+            "administrationRoute": "ORAL",
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "cup",
+            "unitPlural": null,
+            "originalUnit": "g",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "018fd59a-99b0-76d5-882d-2c14e3b90ae5",
+          "018fd59a-99b0-720d-9d63-3eacfac75318"
+        ],
+        "ingestions": [
+          "018fd59a-2480-74f9-ac58-f3888074e55c",
+          "018fd59a-2480-7b99-8609-00b78e131a54",
+          "018fd59a-2480-70ae-8902-915443e4f204"
+        ],
+        "ratings": [
+          "018fd5d1-1300-7c20-8d55-8eaa6c1e5f27",
+          "018fd5d1-1300-7e73-a969-03a37c33c6b5"
+        ],
+        "timedNotes": [
+          "018fd59b-0ee0-7861-a41f-3481f2ca8ffa",
+          "018fd59b-0ee0-7acc-801e-56ea20f2d2d7"
+        ],
+        "customSubstances": [
+          "00000000-0000-70ec-86e5-a04ad2d04da4"
+        ],
+        "customUnits": [
+          "018fd073-c880-78d7-afba-dfcbe07a03fa"
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers: keys are the JSON of the record kind, its key fields and its occurrence (experience: creationDate, sortDate; ingestion: experience key, time, substanceName, creationDate; rating: experience key, time, option; timed note: experience key, creationDate, time; custom unit: id, creationDate; custom substance: name), hashed with the namespace seed zadrya/pwj-import/v1; computed with Python's hashlib and json.dumps (compact, non-ASCII raw)"
     }
   ]
 }

@@ -85,7 +85,102 @@ void main() {
     );
   });
 
-  test('mapPwjFile seeds the ids with the SHA-256 of the file', () {
+  group('ids', () {
+    for (final c in pwjCasesOf('mappedIds')) {
+      test(c['name']! as String, () {
+        final export = (readPwjExport(pwjBytesOf(c)) as PwjRead).export;
+        final journal = mapPwjExport(
+          export,
+          zoneId: zoneId,
+          importedAt: importedAt,
+          ids: PwjIds.import(),
+          catalog: catalog,
+        );
+        expect({
+          'experiences': [for (final r in journal.experiences) r.experience.id],
+          'ingestions': [for (final i in journal.ingestions) i.id],
+          'ratings': [for (final r in journal.ratings) r.id],
+          'timedNotes': [for (final n in journal.timedNotes) n.id],
+          'customSubstances': [for (final s in journal.customSubstances) s.id],
+          'customUnits': [for (final u in journal.customUnits) u.id],
+        }, c['expect']);
+      });
+    }
+  });
+
+  test('a newer export keeps the ids of the records it still has', () {
+    for (final file in ['concert-night.json', 'custom-units.json']) {
+      final old = jsonDecode(
+        File('test/fixtures/backup/pwj/$file').readAsStringSync(),
+      ) as Map<String, Object?>;
+      final newer = jsonDecode(jsonEncode(old)) as Map<String, Object?>;
+      final experiences = newer['experiences']! as List<Object?>;
+      final first = experiences.first! as Map<String, Object?>;
+      // Edited: a title, a dose and a note; appended: an ingestion, an
+      // experience, a custom substance and a custom unit.
+      first['title'] = 'Edited title';
+      final ingestions = first['ingestions']! as List<Object?>;
+      final ingestion = ingestions.first! as Map<String, Object?>;
+      ingestion['dose'] = 123.0;
+      ingestion['notes'] = 'Edited';
+      ingestions.add({
+        ...ingestion,
+        'time': (ingestion['time']! as int) + 7200000,
+        'creationDate': (ingestion['time']! as int) + 7300000,
+      });
+      experiences.add({
+        ...first,
+        'creationDate': 1893456000000,
+        'sortDate': 1893456000000,
+      });
+      ((newer['customSubstances'] ??= <Object?>[]) as List<Object?>).add({
+        'name': 'Added',
+        'units': 'g',
+        'description': '',
+      });
+      ((newer['customUnits'] ??= <Object?>[]) as List<Object?>).add({
+        'id': 99,
+        'substanceName': 'MDMA',
+        'name': 'Added unit',
+        'creationDate': 1893456000000,
+        'administrationRoute': 'ORAL',
+        'isEstimate': false,
+        'isArchived': false,
+        'unit': 'pill',
+        'unitPlural': null,
+        'originalUnit': 'mg',
+        'note': '',
+      });
+      PwjMappedJournal mapOf(Map<String, Object?> json) => mapPwjExport(
+        (readPwjExport(utf8.encode(jsonEncode(json))) as PwjRead).export,
+        zoneId: zoneId,
+        importedAt: importedAt,
+        ids: PwjIds.import(),
+        catalog: catalog,
+      );
+      final before = mapOf(old);
+      final after = mapOf(newer);
+      List<String> idsOf(PwjMappedJournal j) => [
+        for (final r in j.experiences) r.experience.id,
+        for (final i in j.ingestions) i.id,
+        for (final r in j.ratings) r.id,
+        for (final n in j.timedNotes) n.id,
+        for (final s in j.customSubstances) s.id,
+        for (final u in j.customUnits) u.id,
+      ];
+      final kept = idsOf(after).toSet();
+      expect(idsOf(before).where((id) => !kept.contains(id)), isEmpty);
+      expect(kept.length, greaterThan(idsOf(before).length), reason: file);
+      // The edited ingestion keeps its id.
+      expect(
+        after.experiences.first.ingestions.first.id,
+        before.experiences.first.ingestions.first.id,
+      );
+      expect(after.experiences.first.ingestions.first.dose, 123.0);
+    }
+  });
+
+  test('mapPwjFile maps with the import ids', () {
     final bytes = File('test/fixtures/backup/pwj/concert-night.json')
         .readAsBytesSync();
     final result = mapPwjFile(
@@ -100,7 +195,7 @@ void main() {
       (readPwjExport(bytes) as PwjRead).export,
       zoneId: zoneId,
       importedAt: importedAt,
-      ids: PwjIds.forFile(bytes),
+      ids: PwjIds.import(),
       catalog: catalog,
     );
     expect(journal.ingestions, expected.ingestions);

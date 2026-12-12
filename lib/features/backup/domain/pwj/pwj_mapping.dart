@@ -6,6 +6,8 @@
 /// merge or replace and the preview come later (S8, S9).
 library;
 
+import 'dart:convert';
+
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_export.dart';
@@ -277,8 +279,8 @@ final class PwjNotImported extends PwjImport {
   final PwjRefused refused;
 }
 
-/// Reads [bytes] ([readPwjExport]) and maps them with ids seeded by the
-/// file ([PwjIds.forFile]).
+/// Reads [bytes] ([readPwjExport]) and maps them with the import's ids
+/// ([PwjIds.import]).
 PwjImport mapPwjFile(
   List<int> bytes, {
   required String zoneId,
@@ -291,7 +293,7 @@ PwjImport mapPwjFile(
       export,
       zoneId: zoneId,
       importedAt: importedAt,
-      ids: PwjIds.forFile(bytes),
+      ids: PwjIds.import(),
       catalog: catalog,
     ),
   ),
@@ -322,7 +324,19 @@ final class _Mapper {
   final _issues = <PwjIssue>[];
   final _additions = <String, List<PwjNoteAddition>>{};
   final _customByName = <String, CustomSubstance>{};
-  final _unitsByPwjId = <int, (PwjCustomUnit, CustomUnit)>{};
+  final _unitsByPwjId = <int, (PwjCustomUnit, CustomUnit, bool)>{};
+  final _occurrences = <String, int>{};
+
+  /// The id of the record whose key fields are [parts], and its key: the
+  /// parts and how many records before it in the file had the same parts,
+  /// as JSON (docs/adr/0042-pwj-import-mapping.md, Identifiers).
+  ({String id, String key}) _id(List<Object?> parts, DateTime at) {
+    final base = jsonEncode(parts);
+    final occurrence = _occurrences[base] ?? 0;
+    _occurrences[base] = occurrence + 1;
+    final key = jsonEncode([...parts, occurrence]);
+    return (id: _ids.id(key, at), key: key);
+  }
 
   void _issue(PwjIssueKind kind, String path) =>
       _issues.add(PwjIssue(kind, path));
@@ -357,15 +371,6 @@ final class _Mapper {
   }
 
   void _customSubstances(PwjExport export) {
-    final firstUse = <String, DateTime>{};
-    for (final experience in export.experiences) {
-      for (final ingestion in experience.ingestions) {
-        final seen = firstUse[ingestion.substanceName];
-        if (seen == null || ingestion.time.isBefore(seen)) {
-          firstUse[ingestion.substanceName] = ingestion.time;
-        }
-      }
-    }
     for (var i = 0; i < export.customSubstances.length; i++) {
       final substance = export.customSubstances[i];
       final path = 'customSubstances[$i]';
@@ -377,10 +382,8 @@ final class _Mapper {
         _issue(PwjIssueKind.customSubstanceShadowed, path);
       }
       _customByName[substance.name] = CustomSubstance(
-        id: _ids.id(
-          'customSubstance/${substance.name}',
-          firstUse[substance.name] ?? _epoch,
-        ),
+        // No instant of its own: time bits 0, so the id never moves.
+        id: _id(['customSubstance', substance.name], _epoch).id,
         name: substance.name,
         units: substance.units,
         description: substance.description,
@@ -406,13 +409,18 @@ final class _Mapper {
             ? const []
             : _catalog.doseUnits(canonical),
       );
+      final inBaseUnit = base != null && base == unit.originalUnit;
       var perUnit = unit.dose;
-      if (perUnit != null && (perUnit <= 0 || base != unit.originalUnit)) {
+      if (perUnit != null && (perUnit <= 0 || !inBaseUnit)) {
         _issue(PwjIssueKind.customUnitDoseUnknown, path);
         perUnit = null;
       }
       final value = CustomUnit(
-        id: _ids.id('customUnit/${unit.id}', unit.creationDate ?? _epoch),
+        id: _id([
+          'customUnit',
+          unit.id,
+          unit.creationDate?.millisecondsSinceEpoch,
+        ], unit.creationDate ?? _epoch).id,
         substanceRef: ref,
         name: unit.name,
         unit: unit.unit,
@@ -425,7 +433,7 @@ final class _Mapper {
       if (unit.note.trim().isNotEmpty) {
         _issue(PwjIssueKind.customUnitNoteDropped, path);
       }
-      _unitsByPwjId[unit.id] = (unit, value);
+      _unitsByPwjId[unit.id] = (unit, value, inBaseUnit);
       mapped.add(value);
     }
     return mapped;
@@ -433,10 +441,19 @@ final class _Mapper {
 
   ExportedExperience _experience(PwjExperience source, String path) {
     final createdAt = source.creationDate ?? source.sortDate;
-    final id = _ids.id(path, createdAt);
+    final (:id, key: experienceKey) = _id([
+      'experience',
+      source.creationDate?.millisecondsSinceEpoch,
+      source.sortDate.millisecondsSinceEpoch,
+    ], createdAt);
     final mine = [
       for (var j = 0; j < source.ingestions.length; j++)
-        _ingestion(source.ingestions[j], '$path.ingestions[$j]', id),
+        _ingestion(
+          source.ingestions[j],
+          '$path.ingestions[$j]',
+          id,
+          experienceKey,
+        ),
     ];
     var sortAt = experienceSortAt(mine);
     if (sortAt == null) {
@@ -459,7 +476,12 @@ final class _Mapper {
       }
       ratings.add(
         ShulginRating(
-          id: _ids.id('$path.ratings[$j]', at),
+          id: _id([
+            'rating',
+            experienceKey,
+            at.millisecondsSinceEpoch,
+            rating.option.name,
+          ], at).id,
           experienceId: id,
           at: at,
           option: rating.option,
@@ -470,7 +492,12 @@ final class _Mapper {
       final note = source.timedNotes[j];
       notes.add(
         TimedNote(
-          id: _ids.id('$path.timedNotes[$j]', note.time),
+          id: _id([
+            'timedNote',
+            experienceKey,
+            note.creationDate.millisecondsSinceEpoch,
+            note.time.millisecondsSinceEpoch,
+          ], note.time).id,
           experienceId: id,
           at: note.time,
           text: note.note,
@@ -495,14 +522,25 @@ final class _Mapper {
     );
   }
 
-  Ingestion _ingestion(PwjIngestion source, String path, String experienceId) {
+  Ingestion _ingestion(
+    PwjIngestion source,
+    String path,
+    String experienceId,
+    String experienceKey,
+  ) {
     var start = source.time;
     var end = source.endTime;
     if (end != null && end.isBefore(start)) {
       _issue(PwjIssueKind.endBeforeStart, path);
       (start, end) = (end, start);
     }
-    final id = _ids.id(path, start);
+    final id = _id([
+      'ingestion',
+      experienceKey,
+      source.time.millisecondsSinceEpoch,
+      source.substanceName,
+      source.creationDate?.millisecondsSinceEpoch,
+    ], start).id;
 
     var units = source.units ?? '';
     String? customUnitId;
@@ -510,9 +548,9 @@ final class _Mapper {
       switch (_unitsByPwjId[pwjId]) {
         case null:
           _issue(PwjIssueKind.staleCustomUnit, path);
-        case (final unit, _) when unit.substanceName != source.substanceName:
+        case (final unit, _, _) when unit.substanceName != source.substanceName:
           _issue(PwjIssueKind.customUnitOfAnotherSubstance, path);
-        case (final unit, final mapped):
+        case (final unit, final mapped, _):
           units = unit.originalUnit;
           customUnitId = mapped.id;
       }

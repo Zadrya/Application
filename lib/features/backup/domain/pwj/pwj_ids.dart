@@ -4,25 +4,25 @@ import 'dart:convert';
 
 import 'package:cryptography/dart.dart';
 
-/// Identifiers for the records an import creates, derived from the input so
-/// the same file always maps to the same ids
+/// The namespace seed of PsychonautWiki Journal imports.
+const pwjImportNamespace = 'zadrya/pwj-import/v1';
+
+/// Identifiers for the records an import creates, derived from the content
+/// of each record so that the same record always gets the same id
 /// (docs/adr/0042-pwj-import-mapping.md, Identifiers).
 ///
 /// Each id is a UUIDv7 (RFC 9562, section 5.7): the first 48 bits are the
 /// record's own instant in milliseconds (clamped to the UUIDv7 range, so a
 /// record before 1970 gets 0), and the 74 other bits are the first bits of
-/// SHA-256(`seed` + `0x00` + the UTF-8 of the record's `key`). The import
-/// seeds it with the SHA-256 of the file ([PwjIds.forFile]): importing the
-/// same file twice gives the same ids, which the merge deduplicates by id
-/// (docs/SPEC.md, Import flow, step 6), and two files never share an id
-/// unless their bytes match. The keys are unique within one file.
+/// SHA-256(`seed` + `0x00` + the UTF-8 of the record's `key`). The mapping
+/// builds each key from the record's own fields, and the import seeds the
+/// generator with [pwjImportNamespace] ([PwjIds.import]).
 final class PwjIds {
-  /// A generator seeded with [seed]; tests pass a fixed one.
+  /// A generator seeded with [seed]; tests may pass another.
   new(List<int> seed) : _seed = List.unmodifiable(seed);
 
-  /// A generator seeded with the SHA-256 of the file's [bytes].
-  factory forFile(List<int> bytes) =>
-      PwjIds(const DartSha256().hashSync(bytes).bytes);
+  /// The generator of the import, seeded with [pwjImportNamespace].
+  factory import() => PwjIds(utf8.encode(pwjImportNamespace));
 
   final List<int> _seed;
 
