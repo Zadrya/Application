@@ -295,6 +295,21 @@ void main() {
     expect(find.textContaining('Zadrya no envía nada'), findsOneWidget);
   });
 
+  testWidgets('credits the Spanish sources with "Autoría"', (tester) async {
+    setGoldenSurface(tester, height: 6000);
+    await pumpApp(tester, locale: const Locale('es', 'ES'));
+    await goTo(tester, '/guides/emergency');
+
+    expect(
+      find.text(
+        'Autoría: Colaboradores de PsychonautWiki. Licencia: CC-BY-SA-4.0 '
+        '(https://creativecommons.org/licenses/by-sa/4.0/)',
+      ),
+      findsNWidgets(2),
+    );
+    expect(find.textContaining('De Colaboradores'), findsNothing);
+  });
+
   testWidgets('says so when a guide does not exist', (tester) async {
     await pumpApp(tester);
     await goTo(tester, '/guides/no-such-guide');

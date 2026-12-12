@@ -1766,7 +1766,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String guideSourceCredit(String creator, String license, String licenseUrl) {
-    return 'De $creator. Licencia: $license ($licenseUrl)';
+    return 'Autoría: $creator. Licencia: $license ($licenseUrl)';
   }
 
   @override
