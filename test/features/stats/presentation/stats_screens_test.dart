@@ -14,6 +14,7 @@ import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/stats/application/stats_providers.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
+import 'package:zadrya/features/stats/presentation/stats_widgets.dart';
 
 import '../../../pump_app.dart';
 import '../stats_test_data.dart';
@@ -403,6 +404,27 @@ void main() {
       );
       expect(find.text('?'), findsOneWidget);
       expect(find.textContaining('? under a bar'), findsOneWidget);
+    });
+
+    testWidgets('a bar in progress with only unknown doses is a dashed stub, '
+        'not an empty bar', (tester) async {
+      await openStats(
+        tester,
+        ingestions: [
+          // Today, the bar in progress: one dose of unknown amount.
+          statsIngestion(90, 'MDMA', DateTime.utc(2026, 12, 11, 8)),
+          statsIngestion(91, 'MDMA', DateTime.utc(2026, 12, 9, 21), dose: 50),
+        ],
+      );
+      final chart = tester.widget<BarChart>(find.byType(BarChart).at(1));
+      final today = chart.data.barGroups.last.barRods.single;
+      expect(today.borderDashArray, isNotNull, reason: 'still in progress');
+      expect(
+        today.toY,
+        50 * StatsBarChart.unknownOnlyHeight,
+        reason: 'the unknown-only stub, not the empty in-progress height',
+      );
+      expect(find.text('?'), findsOneWidget);
     });
 
     testWidgets('a bar of unknown doses only is drawn apart from zero', (
