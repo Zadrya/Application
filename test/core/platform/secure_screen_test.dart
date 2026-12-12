@@ -103,6 +103,54 @@ void main() {
     });
   });
 
+  group('secureScreenProvider', () {
+    testWidgets('a new port first turns any leftover protection off', (
+      tester,
+    ) async {
+      // A hot restart while the password screen was shown leaves the native
+      // flag on and the Dart count at zero.
+      final calls = mock();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final port = container.read(secureScreenProvider);
+      await tester.pump();
+      expect(calls, ['disable']);
+
+      await port.enable();
+      await port.disable();
+      expect(calls, ['disable', 'enable', 'disable']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a failed reset is reported and the port still works', (
+      tester,
+    ) async {
+      final calls = mock(
+        (call) => call.method == 'disable'
+            ? throw PlatformException(code: 'x')
+            : null,
+      );
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final port = container.read(secureScreenProvider);
+      await tester.pump();
+      expect(
+        tester.takeException(),
+        isA<SecureScreenException>().having(
+          (e) => e.method,
+          'method',
+          'disable',
+        ),
+      );
+
+      await port.enable();
+      expect(calls, ['disable', 'enable']);
+      expect((port as MethodChannelSecureScreen).users, 1);
+    });
+  });
+
   group('SecureScreenScope', () {
     late List<String> calls;
 
