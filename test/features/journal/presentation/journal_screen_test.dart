@@ -430,6 +430,37 @@ void main() {
       expect(cardTitles(tester), ['Ayahuasca ceremony']);
     });
 
+    testWidgets('the list never waits for the dataset, and finds aliases '
+        'once it arrives', (tester) async {
+      final catalog = Completer<SubstanceCatalog>();
+      final db = calendarDatabase();
+      await seedJournal(db);
+      await pumpJournal(
+        tester,
+        db,
+        settle: false,
+        overrides: [
+          substanceCatalogProvider.overrideWith((ref) => catalog.future),
+        ],
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(cardTitles(tester), hasLength(4));
+      // Still loading is not a failure: no notice.
+      expect(
+        find.textContaining('The substance data could not be read'),
+        findsNothing,
+      );
+      await tester.enterText(find.byType(TextField), 'molly');
+      await tester.pump();
+      expect(cardTitles(tester), isEmpty);
+
+      catalog.complete(SubstanceCatalog(screenDataset));
+      await tester.pumpAndSettle();
+      expect(cardTitles(tester), ['Night out']);
+    });
+
     testWidgets('a dataset that cannot be read loses only the aliases', (
       tester,
     ) async {

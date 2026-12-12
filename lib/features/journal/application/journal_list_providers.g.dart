@@ -12,6 +12,10 @@ part of 'journal_list_providers.dart';
 /// read, so the screen never shows an empty journal for a read that failed;
 /// a dataset or custom substances that cannot be read only lose the aliases
 /// or the custom names, and the screen says so (as the calendar does).
+///
+/// The dataset is never waited for: until it is read, the list is built
+/// without its aliases, and it is built again once the dataset arrives
+/// (docs/adr/0035-journal-list.md, Failing closed).
 
 @ProviderFor(journalListSource)
 final journalListSourceProvider = JournalListSourceProvider._();
@@ -20,6 +24,10 @@ final journalListSourceProvider = JournalListSourceProvider._();
 /// read, so the screen never shows an empty journal for a read that failed;
 /// a dataset or custom substances that cannot be read only lose the aliases
 /// or the custom names, and the screen says so (as the calendar does).
+///
+/// The dataset is never waited for: until it is read, the list is built
+/// without its aliases, and it is built again once the dataset arrives
+/// (docs/adr/0035-journal-list.md, Failing closed).
 
 final class JournalListSourceProvider
     extends
@@ -35,6 +43,10 @@ final class JournalListSourceProvider
   /// read, so the screen never shows an empty journal for a read that failed;
   /// a dataset or custom substances that cannot be read only lose the aliases
   /// or the custom names, and the screen says so (as the calendar does).
+  ///
+  /// The dataset is never waited for: until it is read, the list is built
+  /// without its aliases, and it is built again once the dataset arrives
+  /// (docs/adr/0035-journal-list.md, Failing closed).
   JournalListSourceProvider._()
     : super(
         from: null,
@@ -61,4 +73,4 @@ final class JournalListSourceProvider
   }
 }
 
-String _$journalListSourceHash() => r'15380f22d3d886676c3a11dc5851631c5135f9c3';
+String _$journalListSourceHash() => r'c7d035c2d39be7d1412bfb3d2d7aed30332d4a57';
