@@ -40,7 +40,7 @@ The Journal tab is a "list view (experiences, newest first, favorites pinned on 
 ### List and calendar
 
 - The calendar stays a screen pushed above the list from the app bar button, and Back returns to the list: one tap each way, which is what "switchable" asks. A toggle in place would need both views to share one scaffold, its search field and its app bar actions, for no gain in reach. The list is always the tab's root, so the `journal.view` setting of ADR 0026 is not read: restoring the calendar at start would put a pushed screen above a root the user never saw, and Back would then lead somewhere unexpected. The setting stays in the schema for a later toggle if the owner wants one.
-- The "+" button is on the list. The spec asks for it "from any Journal view"; the calendar does not have it yet, and adding it there is left to a follow-up so that this slice does not re-render the calendar's goldens while another slice changes them.
+- The "+" button is on the list and on the calendar, as the spec asks ("from any Journal view"); both open the logging form. Amended 2026-12-12: the calendar got its button in a follow-up, which pushes the form so that leaving it returns to the calendar (ADR 0032, Entry point).
 
 ### State
 
@@ -50,5 +50,4 @@ The Journal tab is a "list view (experiences, newest first, favorites pinned on 
 
 - The experience slice passes a navigation call for `onOpenExperience` in `routes.dart`.
 - This amends ADR 0032 (Entry point) and ADR 0026 (`journal.view`), whose notes point here.
-- A follow-up adds the "+" button to the calendar.
 - If timed notes or companions should be searched, a journal-wide read of timed notes is needed first.

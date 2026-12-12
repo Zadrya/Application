@@ -15,8 +15,13 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 /// filters, a "Today" button and the detail of a day in a bottom sheet
 /// (docs/adr/0032-calendar-screen.md).
 class CalendarScreen extends ConsumerStatefulWidget {
-  /// Creates the screen.
-  const new({super.key});
+  /// Creates the screen; [onLog] opens the logging form, from the same "+"
+  /// button as the journal list (docs/SPEC.md, Journal: "+" from any
+  /// Journal view).
+  const new({required this.onLog, super.key});
+
+  /// Opens the form that logs an ingestion.
+  final VoidCallback onLog;
 
   @override
   ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
@@ -111,6 +116,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             onPressed: source == null ? null : () => _openFilter(source),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: l10n.logIngestionTitle,
+        onPressed: widget.onLog,
+        child: const Icon(Icons.add),
       ),
       body: SafeArea(
         child: Column(
@@ -262,7 +272,8 @@ class _MonthPage extends ConsumerWidget {
     return ListView(
       // A narrow side padding leaves each of the seven columns 50 dp on a
       // 360 dp phone (docs/adr/0032-calendar-screen.md, Tap targets).
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 24),
+      // Room for the "+" button under the last week and the notes.
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 88),
       children: [
         if (skipped > 0) _Notice(l10n.calendarSkippedRows(skipped)),
         if (readAsUtc > 0) _Notice(l10n.calendarZonesReadAsUtc(readAsUtc)),

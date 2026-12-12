@@ -7,6 +7,7 @@ import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/calendar_sheets.dart';
+import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 
 import 'calendar_test_support.dart';
 
@@ -182,6 +183,21 @@ void main() {
     await tester.tap(find.byTooltip('Open the calendar'));
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
+  });
+
+  testWidgets('the "+" button logs, and leaving the form returns to the '
+      'calendar (docs/SPEC.md, Journal: "+" from any Journal view)', (
+    tester,
+  ) async {
+    final db = calendarDatabase();
+    await pumpCalendar(tester, db);
+    await tester.tap(find.byTooltip('Log ingestion'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LogIngestionScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(LogIngestionScreen), findsNothing);
+    expect(find.byType(CalendarScreen), findsOneWidget);
   });
 
   group('120 Hz', () {
