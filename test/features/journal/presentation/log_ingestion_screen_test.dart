@@ -300,6 +300,30 @@ void main() {
       expect(find.textContaining('Could not undo'), findsNothing);
     });
 
+    logTest('the journal refuses the delete', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '120');
+      await tapSave(tester);
+      await tester.runAsync(
+        () => db.customStatement(
+          'CREATE TRIGGER keep_ingestions BEFORE DELETE ON ingestion '
+          "BEGIN SELECT RAISE(ABORT, 'kept'); END",
+        ),
+      );
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Could not undo. The ingestion is still logged; open its '
+          'experience in the journal to delete it.',
+        ),
+        findsOneWidget,
+      );
+      expect(await stored(tester, db), hasLength(1));
+    });
+
     logTest('it would empty an experience this log did not create', (
       tester,
     ) async {
