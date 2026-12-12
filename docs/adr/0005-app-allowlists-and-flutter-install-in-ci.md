@@ -33,6 +33,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | --- | --- | --- | --- |
 | analyzer | 14.7.0 | BSD-3-Clause | 2013, the Dart project authors |
 | analyzer_buffer | 0.3.4 | MIT | 2025 Remi Rousselet |
+| android_file_picker | 2.4.0 | MIT | (c) 2018 Miguel Ruivo |
 | build | 5.0.0 | BSD-3-Clause | 2016, the Dart project authors |
 | build_config | 1.4.0 | BSD-3-Clause | 2017, the Dart project authors |
 | build_daemon | 4.1.7 | BSD-3-Clause | 2019, the Dart project authors |
@@ -42,15 +43,22 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | cli_util | 0.6.1 | BSD-3-Clause | 2015, the Dart project authors |
 | clock | 1.1.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | code_assets | 2.2.0 | BSD-3-Clause | 2025, the Dart project authors |
+| cross_file | 0.3.5+5 | BSD-3-Clause | 2013 The Flutter Authors |
 | crypto | 3.0.8 | BSD-3-Clause | 2015, the Dart project authors |
 | cryptography | 2.9.0 | Apache-2.0 (terms and conditions only, without the appendix) | none |
 | cupertino_ui | 1.1.7 | BSD-3-Clause | 2013 The Flutter Authors |
 | dart_style | 3.1.14 | BSD-3-Clause | 2014, the Dart project authors |
+| dbus | 0.8.1 | MPL-2.0 | none in LICENSE (Mozilla Public License 2.0 text, no "Incompatible With Secondary Licenses" notice) |
 | drift | 2.35.4 | MIT | 2021 Simon Binder |
 | drift_dev | 2.35.3 | MIT | 2021 Simon Binder |
 | equatable | 3.0.0 | MIT | 2026 Felix Angelov |
 | fake_async | 1.3.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | _fe_analyzer_shared | 111.0.0 | BSD-3-Clause | 2019, the Dart project authors |
+| file_picker | 13.6.1 | MIT | (c) 2018 Miguel Ruivo |
+| file_picker_darwin | 2.7.0 | MIT | (c) 2018 Miguel Ruivo |
+| file_picker_linux | 2.1.0 | MIT | (c) 2018 Miguel Ruivo |
+| file_picker_platform_interface | 4.5.0 | MIT | (c) 2018 Miguel Ruivo |
+| file_picker_web | 4.3.0 | MIT | (c) 2018 Miguel Ruivo |
 | fl_chart | 1.3.2 | MIT | 2022 Flutter 4 Fun |
 | flutter_riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
 | flutter_secure_storage | 11.2.0 | BSD-3-Clause | 2017 German Saprykin |
@@ -73,6 +81,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | mime | 2.1.0 | BSD-3-Clause | 2015, the Dart project authors |
 | native_toolchain_c | 0.19.6 | BSD-3-Clause | 2023, the Dart project authors |
 | objective_c | 9.6.4 | BSD-3-Clause | 2024, the Dart project authors |
+| petitparser | 7.3.0 | MIT | (c) 2006-2026 Lukas Renggli |
 | platform | 3.2.0 | BSD-3-Clause | 2017, the Dart project authors |
 | pool | 1.5.3 | BSD-3-Clause | 2014, the Dart project authors |
 | process | 5.0.6 | BSD-3-Clause | 2013, the Dart project authors |
@@ -101,6 +110,8 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | web | 1.1.2 | BSD-3-Clause | 2023, the Dart project authors |
 | webdriver | 3.2.0 | Apache-2.0 | 2013 Google LLC (in the appendix) |
 | win32 | 6.4.0 | BSD-3-Clause | (c) 2024, Halil Durmus |
+| windows_file_picker | 2.2.0 | MIT | (c) 2018 Miguel Ruivo |
+| xml | 7.2.0 | MIT | (c) 2006-2026 Lukas Renggli |
 | yaml | 3.1.4 | MIT | 2014, the Dart project authors |
 | yaml_edit | 2.2.4 | BSD-3-Clause | 2020, the Dart project authors |
 
@@ -110,8 +121,9 @@ Why they are GPL-3.0 compatible:
 - Apache-2.0 is compatible with GPL-3.0 (not with GPL-2.0): the FSF lists it as compatible with version 3, whose patent and additional-terms provisions accommodate Apache's patent clause.
 - BSD-2-Clause is the same permissive license without the endorsement clause, also listed by the FSF as compatible with the GNU GPL.
 - MIT (the Expat license) is a permissive license the FSF lists as compatible with the GNU GPL: its only condition, keeping the notice and the permission text, adds nothing the GPL forbids.
+- MPL-2.0 is compatible with GPL-3.0-or-later through its section 3.3 (Secondary Licenses), unless the code carries the "Incompatible With Secondary Licenses" notice of Exhibit B; dbus 0.8.1 carries none (its LICENSE and sources were searched). MPL-2.0 is file-level copyleft: the dbus files keep their license, and dbus serves only the Linux file picker, which the Android and iOS app never compiles.
 
-All three ids are already on the `allow-licenses` list of the workflow; the exception only corrects metadata.
+All these ids are already on the `allow-licenses` list of the workflow; the exception only corrects metadata.
 
 Rules:
 
