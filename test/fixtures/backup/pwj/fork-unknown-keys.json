@@ -1,0 +1,99 @@
+{
+    "exportVersion": 2,
+    "appName": "Journal fork",
+    "experiences": [
+        {
+            "id": 7,
+            "title": "02 November 2024",
+            "text": "",
+            "creationDate": 1730581230000,
+            "sortDate": 1730581200000,
+            "ingestions": [
+                {
+                    "substanceName": "MDMA",
+                    "time": 1730581200000,
+                    "endTime": null,
+                    "creationDate": 1730581230000,
+                    "administrationRoute": "ORAL",
+                    "dose": 90.0,
+                    "isDoseAnEstimate": false,
+                    "units": "mg",
+                    "notes": "",
+                    "customUnitId": 1,
+                    "id": 12,
+                    "purity": 85.0,
+                    "tags": [
+                        "festival",
+                        "tested"
+                    ]
+                }
+            ],
+            "location": {
+                "name": "Club",
+                "latitude": 40.4168,
+                "longitude": -3.7038,
+                "altitude": 650.0
+            },
+            "ratings": [
+                {
+                    "option": "twoPlus",
+                    "time": 1730584800000,
+                    "creationDate": 1730584860000,
+                    "note": "Strong but clear"
+                }
+            ],
+            "timedNotes": [
+                {
+                    "creationDate": 1730582400000,
+                    "time": 1730582400000,
+                    "note": "Music is great",
+                    "color": "PURPLE",
+                    "isPartOfTimeline": true,
+                    "id": 3
+                }
+            ],
+            "tags": [
+                "festival"
+            ],
+            "mood": {
+                "before": 3,
+                "after": 4
+            }
+        }
+    ],
+    "substanceCompanions": [
+        {
+            "substanceName": "MDMA",
+            "color": "PINK",
+            "isFavorite": true
+        }
+    ],
+    "customSubstances": [
+        {
+            "name": "Homemade kava",
+            "units": "g",
+            "description": "",
+            "id": 4
+        }
+    ],
+    "customUnits": [
+        {
+            "id": 1,
+            "substanceName": "MDMA",
+            "name": "Blue tablet",
+            "creationDate": 1730494800000,
+            "administrationRoute": "ORAL",
+            "dose": 90.0,
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "tablet",
+            "unitPlural": "tablets",
+            "originalUnit": "mg",
+            "note": "",
+            "color": "BLUE"
+        }
+    ],
+    "settings": {
+        "theme": "dark"
+    }
+}

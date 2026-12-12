@@ -27,6 +27,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `interactions/`: `pairs.json` (one pair), `logging_check.json` (the check on logging and its window) and `matrix.json` (the manual checker), ADR 0019, and `substance_interactions.json` (the interactions of a substance page, ADR 0025).
 - `guides/`: `guide_catalog.json`, the guide catalog format and the comparison of two languages (ADR 0028).
 - `settings/`: `settings_rules.json`, the grouping window choices and the custom unit input (ADR 0029).
+- `backup/pwj/`: PsychonautWiki Journal v11.11 export files, the input of the UC-01 and UC-12 import. They are input files, not reference cases: `tool/pwj_fixtures.py` writes them byte for byte as v11.11 would (`python3 -I tool/pwj_fixtures.py --check`, in `make test-scripts`, keeps them in step), `cases.json` gives each file what it shows, its expected counts and its `source` (the upstream file it follows), and `test/features/backup/pwj_export_fixtures_test.dart` checks every file against `docs/pwj-export-format.md`.
 - `stats/`: `periods.json` (the periods and their bars), `substance_stats.json` (frequency and totals) and `dose_history.json` (the history with time between doses), ADR 0022.
 
 ## Reference cases for domain rules
