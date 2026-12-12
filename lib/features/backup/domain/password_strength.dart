@@ -87,8 +87,9 @@ PasswordStrength strengthForBits(double bits) {
 /// the cheapest way to cut the whole password, so it is never more than any
 /// one reading.
 double estimatePasswordBits(String password) {
-  final runes = password.runes.take(analyzedRunes).toList();
-  final chars = [for (final rune in runes) _Char(rune)];
+  final chars = [
+    for (final rune in password.runes.take(analyzedRunes)) _Char(rune),
+  ];
   return _Estimator(_poolBits(chars)).bits(chars);
 }
 
@@ -153,6 +154,11 @@ const _keyboardWalks = [
   'ячсмитьбю',
 ];
 
+final int _longestWalkRunes = _keyboardWalks.fold<int>(
+  0,
+  (longest, walk) => math.max(longest, walk.runes.length),
+);
+
 /// Leetspeak, read two ways where a character stands for two letters.
 const _leetFirst = <String, String>{
   '4': 'a', '@': 'a', '3': 'e', '€': 'e', '1': 'i', '!': 'i', '|': 'i', //
@@ -165,6 +171,10 @@ final Map<String, String> _leetSecond = {
   '|': 'l',
   '9': 'q',
 };
+final List<Map<String, String>> _leetReadings = [_leetFirst, _leetSecond];
+
+final _groupedDate = RegExp(r'^(\d{1,4})([-/. ])(\d{1,2})\2(\d{1,4})$');
+final _onlyDigits = RegExp(r'^\d+$');
 
 double _log2(num value) => math.log(value) / math.ln2;
 
@@ -193,6 +203,13 @@ class _Char {
 
   bool get isLetter => type == _Class.lower || type == _Class.upper;
   bool get isUpper => type == _Class.upper;
+  bool get isSeparator => _separators.contains(text);
+
+  /// The one rune of [lower], or null when lower case has more than one.
+  int? get lowerRune {
+    final runes = lower.runes;
+    return runes.length == 1 ? runes.single : null;
+  }
 }
 
 _Class _classOf(int rune) {
@@ -219,150 +236,218 @@ bool _isMark(int rune) =>
     rune == 0x200d || // zero width joiner (emoji sequences)
     (rune >= 0x1f3fb && rune <= 0x1f3ff); // skin tone modifiers
 
-/// The cheapest cut of a list of characters, with every repeated unit's own
-/// estimate remembered.
+/// The estimate of one password, with every repeated unit's own estimate
+/// remembered.
 class _Estimator {
   new(this.poolBits);
 
   final double poolBits;
-  final _unitBits = <String, double>{};
+  final _known = <String, double>{};
 
+  /// The cheapest cut of [chars], by a dynamic program over the cuts: every
+  /// piece from each start is read as it grows, so no piece is copied.
   double bits(List<_Char> chars) {
-    final best = List<double>.filled(chars.length + 1, 0);
-    for (var end = 1; end <= chars.length; end++) {
-      var cheapest = double.infinity;
-      for (var start = 0; start < end; start++) {
-        final cost = best[start] + _pieceBits(chars, start, end);
-        if (cost < cheapest) cheapest = cost;
+    if (chars.isEmpty) return 0;
+    final text = String.fromCharCodes([for (final c in chars) c.rune]);
+    final known = _known[text];
+    if (known != null) return known;
+    final n = chars.length;
+    final common = _commonLengths(chars);
+    final best = List<double>.filled(n + 1, double.infinity)..[0] = 0;
+    for (var start = 0; start < n; start++) {
+      final scan = _Scan(chars, start);
+      for (var end = start + 1; end <= n; end++) {
+        scan.add(chars[end - 1]);
+        var cost = scan.cost(this);
+        final length = end - start;
+        // A unit of at least two runes repeated: the unit's estimate plus
+        // the number of repeats.
+        for (var unit = 2; unit <= length ~/ 2; unit++) {
+          if (length % unit != 0) continue;
+          if (common[start * (n + 1) + start + unit] < length - unit) continue;
+          final repeat =
+              bits(chars.sublist(start, start + unit)) + _log2(length ~/ unit);
+          if (repeat < cost) cost = repeat;
+          break;
+        }
+        if (best[start] + cost < best[end]) best[end] = best[start] + cost;
       }
-      best[end] = cheapest;
     }
-    return best[chars.length];
+    return _known[text] = best[n];
   }
 
   double _charBits(_Char char) =>
       char.type == _Class.mark ? _markBits : poolBits;
+}
 
-  double _pieceBits(List<_Char> chars, int start, int end) {
-    final piece = chars.sublist(start, end);
-    final length = piece.length;
-    var cheapest = length == 1 ? _charBits(piece.single) : double.infinity;
-    double consider(double cost) =>
-        cheapest = cost < cheapest ? cost : cheapest;
+/// For each pair of positions i < j, how many characters match from there:
+/// the piece from s to e repeats a unit u when the entry for (s, s + u) is at
+/// least e - s - u.
+List<int> _commonLengths(List<_Char> chars) {
+  final n = chars.length;
+  final lengths = List<int>.filled((n + 1) * (n + 1), 0);
+  for (var i = n - 1; i >= 0; i--) {
+    for (var j = n - 1; j > i; j--) {
+      if (chars[i].rune == chars[j].rune) {
+        lengths[i * (n + 1) + j] = lengths[(i + 1) * (n + 1) + j + 1] + 1;
+      }
+    }
+  }
+  return lengths;
+}
 
-    if (length == 1 && _separators.contains(piece.single.text)) {
-      consider(_separatorBits);
+/// What the rules know about a piece that grows one character at a time from
+/// its start. Each pattern, once broken, stays broken for longer pieces.
+class _Scan {
+  new(List<_Char> chars, int start) : _first = chars[start];
+
+  final _Char _first;
+  int length = 0;
+  _Char? _previous;
+
+  bool _run = true;
+  bool _sequence = true;
+  int? _step;
+  final _walk = StringBuffer();
+  bool _isWalk = true;
+  bool _digits = true;
+  final _text = StringBuffer();
+  final _words = [_Word(), _Word()];
+
+  void add(_Char char) {
+    length++;
+    final previous = _previous;
+    if (previous != null) {
+      _run = _run && char.lower == previous.lower;
+      final (a, b) = (previous.lowerRune, char.lowerRune);
+      if (_sequence && a != null && b != null) {
+        final step = b - a;
+        _sequence = (step == 1 || step == -1) && (_step ?? step) == step;
+        _step = step;
+      } else {
+        _sequence = false;
+      }
+    }
+    if (_isWalk) {
+      if (length > _longestWalkRunes || char.lowerRune == null) {
+        _isWalk = false;
+      } else {
+        _walk.write(char.lower);
+      }
+    }
+    _digits = _digits && char.type == _Class.digit;
+    if (length <= 10) _text.write(char.text);
+    for (final (index, word) in _words.indexed) {
+      word.add(char, _leetReadings[index], length);
+    }
+    _previous = char;
+  }
+
+  /// The cheapest reading of the piece read so far, other than a repeat,
+  /// which needs the whole password.
+  double cost(_Estimator estimator) {
+    var cheapest = double.infinity;
+    void consider(double cost) {
+      if (cost < cheapest) cheapest = cost;
+    }
+
+    if (length == 1) {
+      consider(estimator._charBits(_first));
+      if (_first.isSeparator) consider(_separatorBits);
     }
     if (length >= 3) {
-      if (piece.every((char) => char.lower == piece.first.lower)) {
-        consider(_charBits(piece.first) + _log2(length));
-      }
-      if (_isSequence(piece) || _isKeyboardWalk(piece)) {
+      if (_run) consider(estimator._charBits(_first) + _log2(length));
+      if (_sequence || (_isWalk && _isKeyboardWalk())) {
         consider(_sequenceBits + _log2(length));
+      } else if (_isWalk) {
+        _isWalk = false;
       }
-      final wordBits = _wordBits(piece);
-      if (wordBits != null) consider(wordBits);
+      for (final word in _words) {
+        final bits = word.bits(length);
+        if (bits != null) consider(bits);
+      }
     }
-    if (length == 4 && _isYear(piece)) consider(_yearBits);
-    if (length >= 6 && length <= 10 && _isDate(piece)) consider(_dateBits);
-    if (length >= 4) {
-      final repeat = _repeatBits(piece);
-      if (repeat != null) consider(repeat);
+    if (length == 4 && _digits) {
+      final year = int.parse(_text.toString());
+      if (year >= 1900 && year <= 2099) consider(_yearBits);
+    }
+    if (length >= 6 && length <= 10 && _isDate(_text.toString())) {
+      consider(_dateBits);
     }
     return cheapest;
   }
 
-  /// A unit of at least two runes repeated at least twice, as the unit's own
-  /// estimate plus the number of repeats.
-  double? _repeatBits(List<_Char> piece) {
-    final length = piece.length;
-    for (var unit = 2; unit <= length ~/ 2; unit++) {
-      if (length % unit != 0) continue;
-      var periodic = true;
-      for (var i = unit; i < length && periodic; i++) {
-        periodic = piece[i].rune == piece[i - unit].rune;
-      }
-      if (!periodic) continue;
-      final unitChars = piece.sublist(0, unit);
-      final key = String.fromCharCodes([for (final c in unitChars) c.rune]);
-      final unitBits = _unitBits[key] ??= bits(unitChars);
-      return unitBits + _log2(length ~/ unit);
-    }
-    return null;
+  bool _isKeyboardWalk() {
+    final text = _walk.toString();
+    final reversed = String.fromCharCodes(text.runes.toList().reversed);
+    return _keyboardWalks.any(
+      (walk) => walk.contains(text) || walk.contains(reversed),
+    );
   }
 }
 
-bool _isSequence(List<_Char> piece) {
-  if (piece.any((char) => char.lower.runes.length != 1)) return false;
-  final codes = [for (final char in piece) char.lower.runes.single];
-  final step = codes[1] - codes[0];
-  if (step != 1 && step != -1) return false;
-  for (var i = 2; i < codes.length; i++) {
-    if (codes[i] - codes[i - 1] != step) return false;
-  }
-  return true;
-}
-
-bool _isKeyboardWalk(List<_Char> piece) {
-  final text = piece.map((char) => char.lower).join();
-  final reversed = String.fromCharCodes(text.runes.toList().reversed);
-  return _keyboardWalks.any(
-    (walk) => walk.contains(text) || walk.contains(reversed),
-  );
-}
-
-/// The cheapest word reading of a piece: a common word of the list (case,
-/// leetspeak and reversal folded), or a word-like run of at least
+/// A piece read as a word under one leetspeak reading: a common word of the
+/// list (case and reversal folded), or a word-like run of at least
 /// [_wordRunMinimum] letters in one case pattern, where leetspeak may stand
 /// for fewer letters than it leaves (it decorates a word, it does not replace
 /// it).
-double? _wordBits(List<_Char> piece) {
-  double? cheapest;
-  void consider(double cost) {
-    if (cheapest == null || cost < cheapest!) cheapest = cost;
+class _Word {
+  bool _letters = true;
+  int _substitutions = 0;
+  int _uppers = 0;
+  bool _firstUpper = false;
+  final _folded = StringBuffer();
+
+  void add(_Char char, Map<String, String> leet, int length) {
+    if (!_letters) return;
+    final letter = leet[char.text];
+    if (letter != null) {
+      _substitutions++;
+      if (length <= longestCommonPasswordRunes) _folded.write(letter);
+      return;
+    }
+    if (!char.isLetter) {
+      _letters = false;
+      return;
+    }
+    if (char.isUpper) {
+      _uppers++;
+      if (length == 1) _firstUpper = true;
+    }
+    if (length <= longestCommonPasswordRunes) _folded.write(char.lower);
   }
 
-  for (final leet in [_leetFirst, _leetSecond]) {
-    final folded = [
-      for (final char in piece)
-        if (leet[char.text] case final letter?)
-          _Char(letter.runes.single)
-        else
-          char,
-    ];
-    final substitutions = piece.where((c) => leet.containsKey(c.text)).length;
-    if (!folded.every((char) => char.isLetter)) continue;
-    final leetBits = substitutions > 0 ? 1.0 : 0.0;
-    final caseBits = _caseBits(folded);
-    final common = _commonBits(folded);
-    if (common != null) {
-      consider(common + (caseBits ?? _log2(piece.length) + 1) + leetBits);
+  /// The cheapest word reading: 0 bits of case for lower case, 1 for upper
+  /// case or a capital first letter (a leetspeak character counts as lower
+  /// case), log2 of the length plus 1 for any other mix.
+  double? bits(int length) {
+    if (!_letters) return null;
+    final leetBits = _substitutions > 0 ? 1.0 : 0.0;
+    final caseBits = _uppers == 0
+        ? 0.0
+        : (_uppers == length || (_firstUpper && _uppers == 1))
+        ? 1.0
+        : null;
+    double? cheapest;
+    if (length <= longestCommonPasswordRunes) {
+      final common = _commonBits(_folded.toString());
+      if (common != null) {
+        cheapest = common + (caseBits ?? _log2(length) + 1) + leetBits;
+      }
     }
     if (caseBits != null &&
-        piece.length >= _wordRunMinimum &&
-        substitutions * 2 < piece.length) {
-      consider(_wordLetterBits * piece.length + caseBits + leetBits);
+        length >= _wordRunMinimum &&
+        _substitutions * 2 < length) {
+      final run = _wordLetterBits * length + caseBits + leetBits;
+      if (cheapest == null || run < cheapest) cheapest = run;
     }
+    return cheapest;
   }
-  return cheapest;
 }
 
-/// The case pattern of a run of letters: 0 for lower case, 1 for upper case
-/// or a capital first letter, null for any other mix.
-double? _caseBits(List<_Char> letters) {
-  if (letters.every((char) => !char.isUpper)) return 0;
-  if (letters.every((char) => char.isUpper)) return 1;
-  if (letters.first.isUpper && letters.skip(1).every((c) => !c.isUpper)) {
-    return 1;
-  }
-  return null;
-}
-
-/// log2 of the rank of a common word, read forwards or (one bit more)
-/// backwards.
-double? _commonBits(List<_Char> letters) {
-  if (letters.length > longestCommonPasswordRunes) return null;
-  final text = letters.map((char) => char.lower).join();
+/// log2 of the rank of a common word plus one, read forwards or (one bit
+/// more) backwards.
+double? _commonBits(String text) {
   final forwards = commonPasswordRanks[text];
   if (forwards != null) return _log2(forwards + 1);
   final backwards =
@@ -370,17 +455,10 @@ double? _commonBits(List<_Char> letters) {
   return backwards == null ? null : _log2(backwards + 1) + 1;
 }
 
-bool _isYear(List<_Char> piece) {
-  final year = _digits(piece);
-  return year != null && year >= 1900 && year <= 2099;
-}
-
 /// Six or eight digits, or three groups of digits with one separator, that
 /// read as a date in a common order.
-bool _isDate(List<_Char> piece) {
-  final text = piece.map((char) => char.text).join();
-  final grouped = RegExp(r'^(\d{1,4})([-/. ])(\d{1,2})\2(\d{1,4})$')
-      .firstMatch(text);
+bool _isDate(String text) {
+  final grouped = _groupedDate.firstMatch(text);
   if (grouped != null) {
     final a = grouped.group(1)!;
     final b = int.parse(grouped.group(3)!);
@@ -393,7 +471,7 @@ bool _isDate(List<_Char> piece) {
     return _validDate(year, b, int.parse(a)) ||
         _validDate(year, int.parse(a), b);
   }
-  if (!RegExp(r'^\d+$').hasMatch(text)) return false;
+  if (!_onlyDigits.hasMatch(text)) return false;
   int part(int from, int to) => int.parse(text.substring(from, to));
   if (text.length == 6) {
     final yearLast = _fullYear(text.substring(4));
@@ -421,8 +499,3 @@ bool _validDate(int year, int month, int day) =>
     month <= 12 &&
     day >= 1 &&
     day <= 31;
-
-int? _digits(List<_Char> piece) {
-  if (piece.any((char) => char.type != _Class.digit)) return null;
-  return int.parse(piece.map((char) => char.text).join());
-}
