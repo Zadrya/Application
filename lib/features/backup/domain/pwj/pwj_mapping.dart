@@ -491,9 +491,14 @@ final class _Mapper {
           id: _id([
             'rating',
             experienceKey,
-            at.millisecondsSinceEpoch,
-            rating.option.name,
-          ], at).id,
+            // The creation date never changes; time and option only key a
+            // rating that has none.
+            ?rating.creationDate?.millisecondsSinceEpoch,
+            if (rating.creationDate == null) ...[
+              at.millisecondsSinceEpoch,
+              rating.option.name,
+            ],
+          ], rating.creationDate ?? at).id,
           experienceId: id,
           at: at,
           option: rating.option,
@@ -508,8 +513,7 @@ final class _Mapper {
             'timedNote',
             experienceKey,
             note.creationDate.millisecondsSinceEpoch,
-            note.time.millisecondsSinceEpoch,
-          ], note.time).id,
+          ], note.creationDate).id,
           experienceId: id,
           at: note.time,
           text: note.note,
