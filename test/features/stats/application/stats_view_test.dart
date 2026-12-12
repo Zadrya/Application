@@ -254,12 +254,29 @@ void main() {
   });
 
   group('companions (folded as logging folds them)', () {
-    test('blank names are left out and variants are shown once', () {
-      expect(
-        foldCompanionNames(['alex ', ' Bo', '  ', 'ALEX', 'bo', 'Cy  Do']),
-        ['ALEX', 'Bo', 'Cy Do'],
+    test("each companion shows the journal's spelling, counted per row, "
+        'not the spelling of the rows at hand', () {
+      final sources = sourcesOf(
+        [
+          for (var i = 0; i < 3; i++)
+            statsIngestion(
+              80 + i,
+              'MDMA',
+              DateTime.utc(2026, 12, 1 + i, 20),
+              consumer: 'ALEX',
+            ),
+          statsIngestion(
+            84,
+            'MDMA',
+            DateTime.utc(2026, 12, 5, 20),
+            consumer: '  Bo ',
+          ),
+        ],
+        // The default list is the journal's: as for ten rows of "Alex" and
+        // one of "ALEX" (test/features/journal/data/).
       );
-      expect(foldCompanionNames(['Alex'], also: ['ALEX']), ['ALEX']);
+      expect(sources.companions, ['Alex', 'Bo']);
+      expect({for (final i in sources.items) i.consumerName}, {'Alex', 'Bo'});
     });
 
     test('the filter counts every spelling of one companion', () {
