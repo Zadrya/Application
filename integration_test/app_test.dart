@@ -97,22 +97,39 @@ Future<void> pollUntilSnackBarGone(WidgetTester tester, String message) =>
       description: 'the snackbar "$message" to close',
     );
 
-/// Scrolls the first Scrollable of [screen] (down, or up with a negative
-/// [delta]) until [finder] is built and visible: a lazy list builds only
-/// what is near the screen.
+/// Scrolls the vertical list of [screen] (down, or up with a negative
+/// [delta]) until [finder] is built, then brings it into view: a lazy list
+/// builds only what is near the screen. It moves the scroll position
+/// directly rather than dragging, because a drag starts at the list's
+/// center, which on a phone can be a chart with its own gestures.
 Future<void> scrollToIn(
   WidgetTester tester,
   Finder finder, {
   required Finder screen,
   double delta = 200,
 }) async {
-  await tester.scrollUntilVisible(
-    finder,
-    delta,
-    scrollable: find
-        .descendant(of: screen, matching: find.byType(Scrollable))
-        .first,
-  );
+  final list = find
+      .descendant(of: screen, matching: find.byType(Scrollable))
+      .evaluate()
+      .map((e) => (e as StatefulElement).state as ScrollableState)
+      .firstWhere((s) => s.position.axis == Axis.vertical);
+  final position = list.position;
+  while (finder.evaluate().isEmpty) {
+    final atEnd = delta > 0
+        ? position.pixels >= position.maxScrollExtent
+        : position.pixels <= position.minScrollExtent;
+    if (atEnd) {
+      throw TestFailure('Scrolled to the end without finding $finder');
+    }
+    position.jumpTo(
+      (position.pixels + delta).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+    );
+    await tester.pump();
+  }
+  await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
 }
 
