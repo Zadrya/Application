@@ -4252,6 +4252,11 @@
                 "option": "plus",
                 "time": 1717279200000,
                 "creationDate": null
+              },
+              {
+                "option": "twoPlus",
+                "time": 1717282800000,
+                "creationDate": 1717282860000
               }
             ],
             "timedNotes": [
@@ -4283,6 +4288,11 @@
                 "option": "plus",
                 "time": 1717279200000,
                 "creationDate": null
+              },
+              {
+                "option": "twoPlus",
+                "time": 1717282800000,
+                "creationDate": 1717282860000
               }
             ],
             "timedNotes": [
@@ -4331,11 +4341,13 @@
         ],
         "ratings": [
           "018fd5d1-1300-7c20-8d55-8eaa6c1e5f27",
-          "018fd5d1-1300-7e73-a969-03a37c33c6b5"
+          "018fd608-ebe0-7dc1-b862-63a0c8cc6931",
+          "018fd5d1-1300-7e73-a969-03a37c33c6b5",
+          "018fd608-ebe0-7e58-a148-aa73a8294e00"
         ],
         "timedNotes": [
-          "018fd59b-0ee0-7861-a41f-3481f2ca8ffa",
-          "018fd59b-0ee0-7acc-801e-56ea20f2d2d7"
+          "018fd59b-0ee0-7f8d-beaf-dca401bec481",
+          "018fd59b-0ee0-7cb0-9cbc-2348cde2b7f4"
         ],
         "customSubstances": [
           "00000000-0000-70ec-86e5-a04ad2d04da4"
@@ -4344,7 +4356,7 @@
           "018fd073-c880-78d7-afba-dfcbe07a03fa"
         ]
       },
-      "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers: keys are the JSON of the record kind, its key fields and its occurrence (experience: creationDate, sortDate; ingestion: experience key, time, substanceName, creationDate; rating: experience key, time, option; timed note: experience key, creationDate, time; custom unit: id, creationDate; custom substance: name), hashed with the namespace seed zadrya/pwj-import/v1; computed with Python's hashlib and json.dumps (compact, non-ASCII raw)"
+      "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers: keys are the JSON of the record kind, its key fields and its occurrence (experience: creationDate, sortDate; ingestion: experience key, time, substanceName, creationDate; rating: experience key and creationDate, or experience key, time and option when creationDate is null; timed note: experience key, creationDate; custom unit: id, creationDate; custom substance: name), with the time bits of the record's creation date for a timed note, and for a rating that has one, hashed with the namespace seed zadrya/pwj-import/v1; computed with Python's hashlib and json.dumps (compact, non-ASCII raw)"
     }
   ]
 }

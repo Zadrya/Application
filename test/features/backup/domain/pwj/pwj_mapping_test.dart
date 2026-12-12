@@ -119,6 +119,17 @@ void main() {
       // Edited: a title, a dose and a note; appended: an ingestion, an
       // experience, a custom substance and a custom unit.
       first['title'] = 'Edited title';
+      // And, where there are some, a rating's time and a timed note's time.
+      if (first['ratings'] case final List<Object?> ratings) {
+        final rating = ratings.first! as Map<String, Object?>;
+        rating['time'] = (rating['time']! as int) + 600000;
+        rating['option'] = 'threePlus';
+      }
+      if (first['timedNotes'] case final List<Object?> notes) {
+        final note = notes.first! as Map<String, Object?>;
+        note['time'] = (note['time']! as int) + 600000;
+        note['note'] = 'Edited note';
+      }
       final ingestions = first['ingestions']! as List<Object?>;
       final ingestion = ingestions.first! as Map<String, Object?>;
       ingestion['dose'] = 123.0;
@@ -177,6 +188,24 @@ void main() {
         before.experiences.first.ingestions.first.id,
       );
       expect(after.experiences.first.ingestions.first.dose, 123.0);
+      // The edited rating and note keep theirs, at their new time.
+      final ratingsBefore = before.experiences.first.ratings;
+      if (ratingsBefore.isNotEmpty) {
+        final edited = after.experiences.first.ratings.first;
+        expect(edited.id, ratingsBefore.first.id, reason: file);
+        expect(edited.at, isNot(ratingsBefore.first.at));
+        expect(
+          after.experiences.first.ratings,
+          hasLength(ratingsBefore.length),
+        );
+      }
+      final notesBefore = before.experiences.first.timedNotes;
+      if (notesBefore.isNotEmpty) {
+        final edited = after.experiences.first.timedNotes.first;
+        expect(edited.id, notesBefore.first.id, reason: file);
+        expect(edited.at, isNot(notesBefore.first.at));
+        expect(edited.text, 'Edited note');
+      }
     }
   });
 

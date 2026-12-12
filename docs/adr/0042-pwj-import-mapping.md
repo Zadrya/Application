@@ -26,14 +26,14 @@ Every refusal carries the path of the value (`experiences[0].ingestions[2].time`
 
 ### Identifiers (`pwj_ids.dart`)
 
-Records get UUIDv7s derived from their content. The first 48 bits are the record's own instant (an experience's creation, an ingestion's start, a rating's or note's time, a custom unit's creation; 0 for a custom substance, which has none, and for an instant before 1970). The 74 others come from SHA-256(seed, 0x00, key). The seed is the constant namespace `zadrya/pwj-import/v1` (`PwjIds.import`, used by `mapPwjFile`; tests may pass another), and the key is the JSON of the record's kind, its key fields and its occurrence:
+Records get UUIDv7s derived from their content. The first 48 bits are the record's own instant (an experience's creation, an ingestion's start, a timed note's creation, a rating's creation or, when it has none, its time, a custom unit's creation; 0 for a custom substance, which has none, and for an instant before 1970). The 74 others come from SHA-256(seed, 0x00, key). The seed is the constant namespace `zadrya/pwj-import/v1` (`PwjIds.import`, used by `mapPwjFile`; tests may pass another), and the key is the JSON of the record's kind, its key fields and its occurrence:
 
 | Record | Key fields |
 | --- | --- |
 | experience | `creationDate` (null when left out), `sortDate` |
 | ingestion | its experience's key, `time`, `substanceName`, `creationDate` |
-| rating (timed) | its experience's key, `time`, `option` |
-| timed note | its experience's key, `creationDate`, `time` |
+| rating (timed) | its experience's key, `creationDate`; when `creationDate` is null, its experience's key, `time`, `option` |
+| timed note | its experience's key, `creationDate` (required) |
 | custom unit | `id`, `creationDate` |
 | custom substance | `name` |
 
