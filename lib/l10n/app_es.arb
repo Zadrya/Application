@@ -392,6 +392,7 @@
   "statsUnresolvedZoneTimes": "{count, plural, =1{1 dosis tiene una zona horaria que este dispositivo no conoce: su hora se muestra en UTC.} other{{count} dosis tienen una zona horaria que este dispositivo no conoce: sus horas se muestran en UTC.}}",
   "statsTotalChartTitle": "{bucket, select, day{Total en {unit} por día} week{Total en {unit} por semana} month{Total en {unit} por mes} other{Total en {unit}}}",
   "statsTotalChartSummary": "Gráfico de barras del total en {unit}, {bars} barras del {from} al {to}. Barra más alta: {max} {unit}.",
+  "statsTotalChartSummaryUnknownOnly": "Gráfico de barras del total en {unit}, {bars} barras del {from} al {to}. Ninguna barra tiene una cantidad conocida.",
   "statsChartUnknownBars": "{count, plural, =1{1 barra tiene además dosis de cantidad desconocida, no sumadas.} other{{count} barras tienen además dosis de cantidad desconocida, no sumadas.}}",
   "statsChartEstimateBars": "{count, plural, =1{1 barra incluye dosis estimadas.} other{{count} barras incluyen dosis estimadas.}}",
   "statsMarkerUnknown": "? bajo una barra: tiene además dosis de cantidad desconocida, no sumadas.",

@@ -2350,6 +2350,24 @@
       }
     }
   },
+  "statsTotalChartSummaryUnknownOnly": "Bar chart of the total in {unit}, {bars} bars from {from} to {to}. No bar has a known amount.",
+  "@statsTotalChartSummaryUnknownOnly": {
+    "description": "Screen reader summary of a total-dose bar chart whose doses all have an unknown amount, so it has no highest bar to name.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "bars": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "statsChartUnknownBars": "{count, plural, =1{1 bar also has doses of unknown amount, not added.} other{{count} bars also have doses of unknown amount, not added.}}",
   "@statsChartUnknownBars": {
     "description": "Part of a total chart's summary: bars with unknown doses.",

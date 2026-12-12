@@ -451,6 +451,44 @@ void main() {
       expect(labels, ['0'], reason: 'only the zero line is labelled');
     });
 
+    testWidgets('a total chart of unknown doses only names no highest bar '
+        'and draws no top grid line', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openStats(
+        tester,
+        ingestions: [statsIngestion(90, 'MDMA', DateTime.utc(2026, 12, 9, 20))],
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('No bar has a known amount')),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('Bar chart of the total.*Highest bar')),
+        findsNothing,
+      );
+      final data = tester.widget<BarChart>(find.byType(BarChart).at(1)).data;
+      expect(data.gridData.checkToShowHorizontalLine(0), isTrue);
+      expect(data.gridData.checkToShowHorizontalLine(data.maxY), isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('a total chart with a known amount still names its highest '
+        'bar and draws its top grid line', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openStats(tester);
+      expect(
+        find.bySemanticsLabel(RegExp('Bar chart of the total.*Highest bar')),
+        findsWidgets,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('No bar has a known amount')),
+        findsNothing,
+      );
+      final data = tester.widget<BarChart>(find.byType(BarChart).at(1)).data;
+      expect(data.gridData.checkToShowHorizontalLine(data.maxY), isTrue);
+      handle.dispose();
+    });
+
     testWidgets('a bar of unknown doses only is drawn apart from zero', (
       tester,
     ) async {

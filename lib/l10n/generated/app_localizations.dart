@@ -2463,6 +2463,17 @@ abstract class AppLocalizations {
     String max,
   );
 
+  /// Screen reader summary of a total-dose bar chart whose doses all have an unknown amount, so it has no highest bar to name.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar chart of the total in {unit}, {bars} bars from {from} to {to}. No bar has a known amount.'**
+  String statsTotalChartSummaryUnknownOnly(
+    String unit,
+    String bars,
+    String from,
+    String to,
+  );
+
   /// Part of a total chart's summary: bars with unknown doses.
   ///
   /// In en, this message translates to:

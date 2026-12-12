@@ -51,7 +51,7 @@ UC-08 asks to "choose a period and a substance; frequency, total dose and estima
 
 ### Accessibility
 
-- Every chart is one semantics node with a summary (bars and their range, highest bar, marked bars, or the chart's dates), and its painted content is excluded. One "show as a table" toggle per card replaces the frequency and total charts with every bar's label, dose count and totals; the tolerance chart's windows list is its text equivalent.
+- Every chart is one semantics node with a summary (bars and their range, highest bar, marked bars, or the chart's dates), and its painted content is excluded. A total chart whose bars hold only doses of unknown amount names no highest bar ("No bar has a known amount", amended 2026-12-12): "Highest bar: 0 mg" would read as an amount. Its axis then shows only the zero line, with no top value and no top grid line, so the outlined stubs never read against a scale. One "show as a table" toggle per card replaces the frequency and total charts with every bar's label, dose count and totals; the tolerance chart's windows list is its text equivalent.
 - Numbers use the tabular figure styles; colors are only scheme roles (primary, secondary, outline, surface containers). `contrast_test.dart` checks 3:1 for the marks: the bars and the in-progress outline on the card, the solid and dashed tolerance lines and the "now" line on the page and on the shading, and the outline of the shaded spans.
 - No touch tooltips: every value they would give is in the table or the list.
 

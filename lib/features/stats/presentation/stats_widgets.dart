@@ -400,13 +400,23 @@ class _TotalBars extends StatelessWidget {
     ].length;
     final estimateBars = bars.where((t) => t?.includesEstimate ?? false).length;
     final summary = [
-      l10n.statsTotalChartSummary(
-        unit,
-        number.format(values.length),
-        label(0),
-        label(values.length - 1),
-        formatAmount(context, highest),
-      ),
+      // Only unknown amounts: there is no highest bar to name, and "0"
+      // would read as an amount.
+      if (highest <= 0 && unknownOnly.isNotEmpty)
+        l10n.statsTotalChartSummaryUnknownOnly(
+          unit,
+          number.format(values.length),
+          label(0),
+          label(values.length - 1),
+        )
+      else
+        l10n.statsTotalChartSummary(
+          unit,
+          number.format(values.length),
+          label(0),
+          label(values.length - 1),
+          formatAmount(context, highest),
+        ),
       if (unknownOnly.isNotEmpty)
         l10n.statsChartUnknownOnlyBars(unknownOnly.length),
       if (unknownBars > 0) l10n.statsChartUnknownBars(unknownBars),
@@ -504,7 +514,8 @@ class _ChartBlock extends StatelessWidget {
 /// [unknownOnly] (every dose of unknown amount, so an unknown total) are
 /// a short outline, never an empty bar that reads as zero: solid, or
 /// dashed when it is also the bar in progress. When no bar has a known
-/// amount, the axis shows no top value, so a stub never reads as one.
+/// amount, the axis shows no top value and no top grid line, so a stub
+/// never reads as one.
 /// [markers] are drawn under each bar, top to bottom.
 class StatsBarChart extends StatelessWidget {
   /// Creates the chart.
@@ -597,6 +608,9 @@ class StatsBarChart extends StatelessWidget {
           gridData: FlGridData(
             drawVerticalLine: false,
             horizontalInterval: top,
+            // Without a known amount the top line has no label: it would
+            // read as a scale.
+            checkToShowHorizontalLine: (value) => !noKnownAmount || value <= 0,
             getDrawingHorizontalLine: (_) =>
                 FlLine(color: colors.outlineVariant, strokeWidth: 1),
           ),
