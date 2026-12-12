@@ -3,6 +3,8 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private let secureScreen = SecureScreen()
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -34,6 +36,12 @@ import UIKit
           result(FlutterMethodNotImplemented)
         }
       }
+    }
+    // Covers the app switcher snapshot while the export password screen is
+    // shown (docs/adr/0039-export-kdf-and-cipher.md). Without the channel,
+    // Dart reports the protection as unavailable and the screen goes on.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SecureScreenChannel") {
+      SecureScreenChannel.register(with: registrar.messenger(), screen: secureScreen)
     }
   }
 }

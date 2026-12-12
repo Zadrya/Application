@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Flutter
+import UIKit
 import XCTest
 
 @testable import Runner
@@ -243,5 +244,87 @@ final class BackupExclusionTests: XCTestCase {
 
   func testChannelRejectsUnknownMethods() {
     XCTAssertTrue((respond("deleteEverything", nil) as AnyObject) === FlutterMethodNotImplemented)
+  }
+}
+
+/// Tests for `SecureScreen` and `SecureScreenChannel`
+/// (ios/Runner/SecureScreen.swift), over a private notification center.
+final class SecureScreenTests: XCTestCase {
+  private var center: NotificationCenter!
+  private var screen: SecureScreen!
+  private var window: UIWindow!
+
+  override func setUp() {
+    center = NotificationCenter()
+    screen = SecureScreen(center: center)
+    window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+  }
+
+  override func tearDown() {
+    screen.disable()
+  }
+
+  private func respond(_ method: String) -> Any? {
+    SecureScreenChannel.respond(
+      to: FlutterMethodCall(methodName: method, arguments: nil), screen: screen)
+  }
+
+  func testChannelName() {
+    XCTAssertEqual(SecureScreenChannel.name, "io.github.zadrya.app/secure_screen")
+  }
+
+  func testChannelEnablesAndDisables() {
+    XCTAssertNil(respond("enable"))
+    XCTAssertTrue(screen.isEnabled)
+    XCTAssertNil(respond("disable"))
+    XCTAssertFalse(screen.isEnabled)
+  }
+
+  func testChannelRejectsUnknownMethods() {
+    XCTAssertTrue((respond("screenshot") as AnyObject) === FlutterMethodNotImplemented)
+  }
+
+  func testNotEnabledObservesNothing() {
+    center.post(name: UIScene.willDeactivateNotification, object: nil)
+
+    XCTAssertFalse(screen.isEnabled)
+    XCTAssertFalse(screen.isCovered)
+  }
+
+  func testCoverIsOpaqueFullSizeAndAddedOnce() {
+    screen.enable()
+    screen.cover([window])
+    screen.cover([window])
+
+    XCTAssertEqual(window.subviews.count, 1)
+    let cover = window.subviews[0]
+    XCTAssertTrue(cover.isOpaque)
+    XCTAssertEqual(cover.frame, window.bounds)
+    XCTAssertEqual(cover.backgroundColor, .systemBackground)
+  }
+
+  func testActivationRemovesTheCover() {
+    screen.enable()
+    screen.cover([window])
+
+    center.post(name: UIScene.didActivateNotification, object: nil)
+
+    XCTAssertFalse(screen.isCovered)
+    XCTAssertTrue(window.subviews.isEmpty)
+    XCTAssertTrue(screen.isEnabled)
+  }
+
+  func testDisableRemovesTheCoverAndTheObservers() {
+    screen.enable()
+    screen.enable()
+    screen.cover([window])
+
+    screen.disable()
+
+    XCTAssertFalse(screen.isEnabled)
+    XCTAssertTrue(window.subviews.isEmpty)
+    // A deactivation after disable covers nothing.
+    center.post(name: UIScene.willDeactivateNotification, object: nil)
+    XCTAssertFalse(screen.isCovered)
   }
 }
