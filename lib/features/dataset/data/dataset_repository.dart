@@ -6,6 +6,7 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/dataset/data/dataset_download_client.dart';
 import 'package:zadrya/features/dataset/data/dataset_file_store.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
+import 'package:zadrya/features/dataset/domain/models/release_manifest.dart';
 import 'package:zadrya/features/dataset/domain/release_verifier.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/dataset/domain/signature.dart';
@@ -154,6 +155,39 @@ final class DatasetRepository {
     await _store.deleteAllExcept(sha256);
     return release;
   }
+
+  /// Records that an update check starts at [at], before its first request
+  /// (docs/adr/0046-dataset-update-flow.md), whatever its outcome will be.
+  /// Throws a [StateError] when no `dataset_state` row exists: a check is
+  /// then never sent, since it could not be recorded.
+  Future<void> recordCheck(DateTime at) async {
+    final updated = await _database.write(
+      () =>
+          (_database.update(
+            _database.datasetStates,
+          )..where((s) => s.id.equals(1))).write(
+            DatasetStatesCompanion(
+              lastCheckAt: Value(at.toUtc().millisecondsSinceEpoch),
+            ),
+          ),
+    );
+    if (updated == 0) {
+      throw StateError('no dataset_state row records the check');
+    }
+  }
+
+  /// Reads the manifest of the release of version [release] before its
+  /// dataset is downloaded, with this app's schemas and version: it may only
+  /// refuse (`precheckManifest`).
+  ReleaseManifest precheck(
+    Uint8List manifest, {
+    required SemanticVersion release,
+  }) => precheckManifest(
+    manifest,
+    schemas: _schemas,
+    releaseVersion: release,
+    appVersion: _appVersion,
+  );
 
   /// Makes the bundled dataset active again and deletes downloaded ones.
   Future<ActiveDataset> restoreBundled() async {

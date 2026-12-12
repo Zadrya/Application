@@ -343,4 +343,53 @@ void main() {
       expect((await repo.state())!.activeVersion, '1.0.1');
     });
   });
+
+  group('update checks', () {
+    test('recordCheck writes only the time of the check', () async {
+      final repo = repository();
+      await repo.loadActive();
+      final before = (await repo.state())!;
+      final at = DateTime.utc(2026, 12, 12, 9, 30);
+      await repo.recordCheck(at.toLocal());
+      final after = (await repo.state())!;
+      expect(after.lastCheckAt, at.millisecondsSinceEpoch);
+      expect(after.copyWith(lastCheckAt: Value(before.lastCheckAt)), before);
+    });
+
+    test('recordCheck refuses when no row exists', () async {
+      await expectLater(
+        repository().recordCheck(now),
+        throwsA(isA<StateError>()),
+      );
+      expect(await repository().state(), isNull);
+    });
+
+    test('the time of the check survives an install and a restore', () async {
+      final repo = repository();
+      await repo.loadActive();
+      await repo.recordCheck(now);
+      await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+      expect((await repo.state())!.lastCheckAt, now.millisecondsSinceEpoch);
+      await repo.restoreBundled();
+      expect((await repo.state())!.lastCheckAt, now.millisecondsSinceEpoch);
+    });
+
+    test('precheck reads a manifest with the version of this app', () async {
+      final files = await signedRelease(
+        signer,
+        dataset('1.0.1'),
+        minAppVersion: '0.2.0',
+      );
+      expect(
+        () => repository().precheck(
+          files.manifest,
+          release: const SemanticVersion(1, 0, 1),
+        ),
+        throwsA(isA<AppTooOldException>()),
+      );
+      final manifest = repository(appVersion: '0.2.0')
+          .precheck(files.manifest, release: const SemanticVersion(1, 0, 1));
+      expect(manifest.datasetVersion, const SemanticVersion(1, 0, 1));
+    });
+  });
 }
