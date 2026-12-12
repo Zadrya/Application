@@ -289,8 +289,9 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   /// undo.
   Future<void> planRedose(
     List<Ingestion> ingestions,
-    String Function(String ref) nameOf,
-  ) async {
+    String Function(String ref) nameOf, [
+    List<String> companions = const [],
+  ]) async {
     final choices = redoseChoices(ingestions);
     if (choices.isEmpty) return;
     final template = choices.length == 1
@@ -299,6 +300,7 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
             context,
             choices: choices,
             nameOf: nameOf,
+            companions: companions,
           );
     if (template == null || !mounted) return;
     await Navigator.of(context).push<LoggedIngestion>(

@@ -633,8 +633,8 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets("the totals show a companion with the journal's spelling, "
-      'counted over every row (ADR 0038)', (tester) async {
+  testWidgets('an ingestion and the totals show a companion with the '
+      "journal's spelling, counted over every row (ADR 0038)", (tester) async {
     const opened = '019ad2a0-0000-7000-8000-0000000000e3';
     const other = '019ad2a0-0000-7000-8000-0000000000e4';
     final startAt = logNow
@@ -664,7 +664,9 @@ void main() {
       }
     });
     await open(tester, db, opened);
-    expect(find.text('Taken by Alex'), findsWidgets);
+    // The ingestion and the totals header.
+    expect(find.text('Taken by Alex'), findsNWidgets(2));
+    expect(find.text('Taken by ALEX'), findsNothing);
     await closeApp(tester);
   });
 }

@@ -14,18 +14,32 @@ Future<Ingestion?> showRedoseChoiceSheet(
   BuildContext context, {
   required List<Ingestion> choices,
   required String Function(String ref) nameOf,
+  List<String> companions = const [],
 }) => showModalBottomSheet<Ingestion>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
-  builder: (_) => RedoseChoiceSheet(choices: choices, nameOf: nameOf),
+  builder: (_) => RedoseChoiceSheet(
+    choices: choices,
+    nameOf: nameOf,
+    companions: companions,
+  ),
 );
 
 /// The list of [showRedoseChoiceSheet].
 class RedoseChoiceSheet extends StatelessWidget {
   /// Creates the sheet.
-  const new({required this.choices, required this.nameOf, super.key});
+  const new({
+    required this.choices,
+    required this.nameOf,
+    this.companions = const [],
+    super.key,
+  });
+
+  /// The journal's companions list, whose spelling each choice's consumer
+  /// is shown with (docs/adr/0038-consumer-names.md).
+  final List<String> companions;
 
   /// One ingestion per substance and consumer.
   final List<Ingestion> choices;
@@ -56,7 +70,8 @@ class RedoseChoiceSheet extends StatelessWidget {
             leading: const Icon(Icons.more_time),
             title: Text(nameOf(choice.substanceRef)),
             subtitle: Text(
-              l10n.redoseChoiceDetail(switch (cleanConsumerName(
+              l10n.redoseChoiceDetail(switch (journalSpelling(
+                companions,
                 choice.consumerName,
               )) {
                 null => l10n.experienceConsumerMe,
