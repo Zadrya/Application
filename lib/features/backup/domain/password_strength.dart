@@ -81,13 +81,13 @@ PasswordStrength strengthForBits(double bits) {
 ///
 /// The password is cut into pieces, and each piece costs the cheapest of the
 /// readings that fit it: a character guessed from the pool of the classes the
-/// password uses, a character and its case or shift partner, a run of one
-/// character, a sequence, keyboard walk or numpad line, a year or a date, a
-/// common word (case and leetspeak folded, also reversed), a word-like run of
-/// letters, a separator, characters spaced by one repeated separator, or a
-/// repeated unit. The estimate is the cheapest way to cut the whole password,
-/// or to deal it into alternate blocks estimated apart, so it is never more
-/// than any one reading.
+/// password uses, a character and its case or shift partner, a run of such
+/// pairs, a run of one character, a sequence, keyboard walk or numpad line, a
+/// year or a date, a common word (case and leetspeak folded, also reversed), a
+/// word-like run of letters, a separator, characters spaced by one repeated
+/// separator, or a repeated unit. The estimate is the cheapest way
+/// to cut the whole password, or to deal it into alternate blocks estimated
+/// apart, so it is never more than any one reading.
 ///
 /// A lone surrogate counts as U+FFFD, the character UTF-8 encodes it as: the
 /// key is derived from those bytes (ADR 0039), so different lone surrogates
@@ -351,6 +351,14 @@ class _Estimator {
     return cheapest;
   }
 
+  /// The characters a stretch picks ([picks]), read once: the cheapest cut of
+  /// each of its prefixes, and the deals of all of them.
+  _Stretch _stretch(List<_Char> picks, int depth, {required bool wordRuns}) =>
+      _Stretch(
+        _cuts(picks, depth, wordRuns: wordRuns),
+        _dealBits(picks, depth),
+      );
+
   double _charBits(_Char char) =>
       char.type == _Class.mark ? _markBits : poolBits;
 
@@ -365,7 +373,19 @@ class _Estimator {
     final units = <int, double>{};
     for (var start = 0; start < n; start++) {
       final scan = _Scan(chars, start);
-      final spacedLength = _spacedLength(chars, start);
+      // Characters spaced by a separator unit of 1 or 2 runes, and partner
+      // pairs, each read once from the start of its stretch.
+      final spaced = [
+        for (final unit in const [1])
+          if (_spacedPicks(chars, start, unit) case final picks?)
+            _stretch(picks, depth, wordRuns: true)
+          else
+            null,
+      ];
+      final firsts = _pairFirsts(chars, start);
+      final paired = firsts == null
+          ? null
+          : _stretch(firsts, depth, wordRuns: false);
       for (var end = start + 1; end <= n; end++) {
         scan.add(chars[end - 1]);
         var cost = scan.cost(this, wordRuns: wordRuns);
@@ -383,18 +403,27 @@ class _Estimator {
           if (repeat < cost) cost = repeat;
           break;
         }
-        // Characters spaced by one repeated separator ("p.a.s.s"): their own
-        // estimate, the separator and the pattern.
-        if (length <= spacedLength && length >= 5 && length.isOdd) {
-          final spaced =
-              bits(
-                [for (var i = start; i < end; i += 2) chars[i]],
-                depth,
-                wordRuns: true,
-              ) +
-              _separatorBits +
-              _patternBits;
-          if (spaced < cost) cost = spaced;
+        // Characters spaced by one separator unit ("p.a.s.s", "p. a. s"):
+        // the characters' own estimate, the unit's separators and the
+        // pattern.
+        for (var index = 0; index < spaced.length; index++) {
+          final stretch = spaced[index];
+          final step = index + 2;
+          if (stretch == null || (length - 1) % step != 0) continue;
+          final picks = (length - 1) ~/ step + 1;
+          if (picks < 3 || picks > stretch.picks) continue;
+          final spacedCost =
+              stretch.bits(picks) + _separatorBits * (index + 1) + _patternBits;
+          if (spacedCost < cost) cost = spacedCost;
+        }
+        // Consecutive partner pairs ("Qq1!Ww2@"): the first character of each
+        // pair, and the pattern.
+        if (paired != null &&
+            length.isEven &&
+            length >= 4 &&
+            length ~/ 2 <= paired.picks) {
+          final pairs = paired.bits(length ~/ 2) + _patternBits;
+          if (pairs < cost) cost = pairs;
         }
         if (best[start] + cost < best[end]) best[end] = best[start] + cost;
       }
@@ -403,26 +432,56 @@ class _Estimator {
   }
 }
 
-/// How long a spaced piece from [start] can be: characters, not separators,
-/// with the same one-rune separator between every two. Zero when [start] is
-/// inside a longer one.
-int _spacedLength(List<_Char> chars, int start) {
-  if (start >= 1 &&
-      start + 1 < chars.length &&
-      chars[start - 1].isSeparator &&
-      chars[start - 1].rune == chars[start + 1].rune) {
-    return 0;
+/// The characters a stretch picks, read once: [cuts] holds the cheapest cut of
+/// each prefix, [whole] the cheapest deal of all of them.
+class _Stretch {
+  new(this.cuts, this.whole);
+
+  final List<double> cuts;
+  final double whole;
+
+  /// How many characters the stretch picks.
+  int get picks => cuts.length - 1;
+
+  /// The estimate of the first [count] characters picked; a deal is tried
+  /// only on all of them.
+  double bits(int count) =>
+      count == picks ? math.min(cuts[count], whole) : cuts[count];
+}
+
+/// The characters picked by the spaced stretch that starts at [start] with a
+/// separator unit of [unit] runes: every (unit + 1)-th character while each
+/// gap is the same unit of separators and each pick is not a separator. Null
+/// when fewer than 3 are picked, or when [start] is inside a longer stretch.
+List<_Char>? _spacedPicks(List<_Char> chars, int start, int unit) {
+  final n = chars.length;
+  final step = unit + 1;
+  bool gapAfter(int i) {
+    if (i < 0 || i + step >= n || chars[i].isSeparator) return false;
+    for (var j = 1; j <= unit; j++) {
+      final gap = chars[i + j];
+      if (!gap.isSeparator || gap.rune != chars[start + j].rune) return false;
+    }
+    return !chars[i + step].isSeparator;
   }
-  var length = 0;
-  while (start + length < chars.length) {
-    final char = chars[start + length];
-    final fits = length.isEven
-        ? !char.isSeparator
-        : char.isSeparator && char.rune == chars[start + 1].rune;
-    if (!fits) break;
-    length++;
+
+  if (!gapAfter(start) || gapAfter(start - step)) return null;
+  final picks = [chars[start]];
+  for (var i = start; gapAfter(i); i += step) {
+    picks.add(chars[i + step]);
   }
-  return length;
+  return picks.length >= 3 ? picks : null;
+}
+
+/// The first characters of the consecutive partner pairs from [start]. Null
+/// when there are fewer than 2 pairs, or when [start] is inside a longer run
+/// of pairs.
+List<_Char>? _pairFirsts(List<_Char> chars, int start) {
+  bool pairAt(int i) =>
+      i >= 0 && i + 1 < chars.length && chars[i].isPartnerOf(chars[i + 1]);
+  if (pairAt(start - 2)) return null;
+  final firsts = [for (var i = start; pairAt(i); i += 2) chars[i]];
+  return firsts.length >= 2 ? firsts : null;
 }
 
 /// For each pair of positions i < j, how many characters match from there:
@@ -530,8 +589,8 @@ class _Scan {
     _previous = char;
   }
 
-  /// The cheapest reading of the piece read so far, other than a repeat or a
-  /// spaced piece, which need the whole password.
+  /// The cheapest reading of the piece read so far, other than a repeat, a
+  /// spaced stretch or a run of pairs, which need the whole password.
   double cost(_Estimator estimator, {required bool wordRuns}) {
     var cheapest = double.infinity;
     void consider(double cost) {
