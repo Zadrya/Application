@@ -144,11 +144,24 @@ const _sequenceBits = 6.0;
 const _dealDepth = 2;
 const _dealBlocks = [1, 2, 3];
 
+/// The divisors from 2 to half of each length a piece can have: the unit
+/// lengths a repeat can have.
+final List<List<int>> _divisors = [
+  for (var length = 0; length <= analyzedRunes; length++)
+    [
+      for (var unit = 2; unit <= length ~/ 2; unit++)
+        if (length % unit == 0) unit,
+    ],
+];
+
 /// A year from 1900 to 2099.
 final double _yearBits = _log2(200);
 
 /// A day of a century.
 final double _dateBits = _log2(366 * 100);
+
+/// The separators a date may use between its groups.
+const _dateSeparators = {'-', '/', '.', ' '};
 
 const _separators = {' ', '-', '_', '.', ',', '/', '+', ':', ';'};
 
@@ -174,10 +187,24 @@ const _keyboardWalks = [
   'ячсмитьбю',
 ];
 
-final int _longestWalkRunes = _keyboardWalks.fold<int>(
-  0,
-  (longest, walk) => math.max(longest, walk.runes.length),
-);
+/// Every keyboard walk forwards and backwards, as runes.
+final List<List<int>> _walkRunes = [
+  for (final walk in _keyboardWalks) ...[
+    walk.runes.toList(),
+    walk.runes.toList().reversed.toList(),
+  ],
+];
+
+/// Where each rune stands in the walks: walk index and position.
+final Map<int, List<(int, int)>> _walkPlaces = () {
+  final places = <int, List<(int, int)>>{};
+  for (final (walk, runes) in _walkRunes.indexed) {
+    for (final (position, rune) in runes.indexed) {
+      (places[rune] ??= []).add((walk, position));
+    }
+  }
+  return places;
+}();
 
 /// The numpad, as row and column: 7 8 9 / 4 5 6 / 1 2 3 / 0. A phone keypad
 /// is the same grid upside down, so it has the same straight lines.
@@ -235,15 +262,23 @@ class _Char {
   final String lower;
   final _Class type;
 
+  /// The one rune of [lower], or null when lower case has more than one.
+  late final int? lowerRune = lower.runes.length == 1
+      ? lower.runes.single
+      : null;
+
+  late final bool isSeparator = _separators.contains(text);
+
+  /// The key's row and column on the numpad, for a digit.
+  late final (int, int)? numpad = _numpadKeys[text];
+
+  /// The letter this character stands for in each leetspeak reading.
+  late final List<String?> leet = [
+    for (final reading in _leetReadings) reading[text],
+  ];
+
   bool get isLetter => type == _Class.lower || type == _Class.upper;
   bool get isUpper => type == _Class.upper;
-  bool get isSeparator => _separators.contains(text);
-
-  /// The one rune of [lower], or null when lower case has more than one.
-  int? get lowerRune {
-    final runes = lower.runes;
-    return runes.length == 1 ? runes.single : null;
-  }
 
   /// Whether [other] is this character in the other case, or the other
   /// character of its key on a US keyboard.
@@ -295,27 +330,34 @@ class _Estimator {
     final key = '$depth $wordRuns $text';
     final known = _known[key];
     if (known != null) return known;
-    var cheapest = _cheapestCut(chars, depth, wordRuns: wordRuns);
-    if (depth < _dealDepth) {
-      for (final block in depth == 0 ? _dealBlocks : const [1]) {
-        if (chars.length < 4 * block) break;
-        final (even, odd) = _deal(chars, block);
-        final cost =
-            bits(even, depth + 1, wordRuns: false) +
-            bits(odd, depth + 1, wordRuns: false) +
-            _patternBits;
-        if (cost < cheapest) cheapest = cost;
-      }
+    final cut = _cuts(chars, depth, wordRuns: wordRuns).last;
+    return _known[key] = math.min(cut, _dealBits(chars, depth));
+  }
+
+  /// The cheapest deal of [chars] into alternate blocks, each half estimated
+  /// apart and not read as word-like runs; infinite at [_dealDepth].
+  double _dealBits(List<_Char> chars, int depth) {
+    var cheapest = double.infinity;
+    if (depth >= _dealDepth) return cheapest;
+    for (final block in depth == 0 ? _dealBlocks : const [1]) {
+      if (chars.length < 4 * block) break;
+      final (even, odd) = _deal(chars, block);
+      final cost =
+          bits(even, depth + 1, wordRuns: false) +
+          bits(odd, depth + 1, wordRuns: false) +
+          _patternBits;
+      if (cost < cheapest) cheapest = cost;
     }
-    return _known[key] = cheapest;
+    return cheapest;
   }
 
   double _charBits(_Char char) =>
       char.type == _Class.mark ? _markBits : poolBits;
 
-  /// The dynamic program over the cuts: every piece from each start is read
-  /// as it grows, so no piece is copied.
-  double _cheapestCut(List<_Char> chars, int depth, {required bool wordRuns}) {
+  /// The dynamic program over the cuts: the cheapest cut of each prefix of
+  /// [chars]. Every piece from each start is read as it grows, so no piece is
+  /// copied.
+  List<double> _cuts(List<_Char> chars, int depth, {required bool wordRuns}) {
     final n = chars.length;
     final common = _commonLengths(chars);
     final best = List<double>.filled(n + 1, double.infinity)..[0] = 0;
@@ -323,14 +365,14 @@ class _Estimator {
     final units = <int, double>{};
     for (var start = 0; start < n; start++) {
       final scan = _Scan(chars, start);
+      final spacedLength = _spacedLength(chars, start);
       for (var end = start + 1; end <= n; end++) {
         scan.add(chars[end - 1]);
         var cost = scan.cost(this, wordRuns: wordRuns);
         final length = end - start;
         // A unit of at least two runes repeated: the unit's estimate plus
         // the number of repeats.
-        for (var unit = 2; unit <= length ~/ 2; unit++) {
-          if (length % unit != 0) continue;
+        for (final unit in _divisors[length]) {
           if (common[start * (n + 1) + start + unit] < length - unit) continue;
           final unitBits = units[start * (n + 1) + unit] ??= bits(
             chars.sublist(start, start + unit),
@@ -343,23 +385,44 @@ class _Estimator {
         }
         // Characters spaced by one repeated separator ("p.a.s.s"): their own
         // estimate, the separator and the pattern.
-        if (scan.spacedLength == length && length >= 5 && length.isOdd) {
-          final spaced = scan.spacedAllowed
-              ? bits(
-                      [for (var i = start; i < end; i += 2) chars[i]],
-                      depth,
-                      wordRuns: true,
-                    ) +
-                    _separatorBits +
-                    _patternBits
-              : double.infinity;
+        if (length <= spacedLength && length >= 5 && length.isOdd) {
+          final spaced =
+              bits(
+                [for (var i = start; i < end; i += 2) chars[i]],
+                depth,
+                wordRuns: true,
+              ) +
+              _separatorBits +
+              _patternBits;
           if (spaced < cost) cost = spaced;
         }
         if (best[start] + cost < best[end]) best[end] = best[start] + cost;
       }
     }
-    return best[n];
+    return best;
   }
+}
+
+/// How long a spaced piece from [start] can be: characters, not separators,
+/// with the same one-rune separator between every two. Zero when [start] is
+/// inside a longer one.
+int _spacedLength(List<_Char> chars, int start) {
+  if (start >= 1 &&
+      start + 1 < chars.length &&
+      chars[start - 1].isSeparator &&
+      chars[start - 1].rune == chars[start + 1].rune) {
+    return 0;
+  }
+  var length = 0;
+  while (start + length < chars.length) {
+    final char = chars[start + length];
+    final fits = length.isEven
+        ? !char.isSeparator
+        : char.isSeparator && char.rune == chars[start + 1].rune;
+    if (!fits) break;
+    length++;
+  }
+  return length;
 }
 
 /// For each pair of positions i < j, how many characters match from there:
@@ -392,16 +455,9 @@ List<int> _commonLengths(List<_Char> chars) {
 /// What the rules know about a piece that grows one character at a time from
 /// its start. Each pattern, once broken, stays broken for longer pieces.
 class _Scan {
-  new(List<_Char> chars, int start)
-    : _first = chars[start],
-      _spacedAllowed =
-          start < 1 ||
-          !(chars[start - 1].isSeparator &&
-              start + 1 < chars.length &&
-              chars[start - 1].rune == chars[start + 1].rune);
+  new(List<_Char> chars, int start) : _first = chars[start];
 
   final _Char _first;
-  final bool _spacedAllowed;
   int length = 0;
   late final _Char _second;
   _Char? _previous;
@@ -411,15 +467,13 @@ class _Scan {
   int? _step;
   bool _numpad = true;
   (int, int)? _numpadStep;
-  final _walk = StringBuffer();
-  bool _isWalk = true;
-  bool _digits = true;
-  final _text = StringBuffer();
-  int spacedLength = 0;
-  final _words = [_Word(), _Word()];
 
-  /// Whether a spaced piece may start here: not in the middle of one.
-  bool get spacedAllowed => _spacedAllowed;
+  /// The places in the walks where the piece read so far ends.
+  final _places = <(int, int)>[];
+  bool _digits = true;
+  bool _dateLike = true;
+  final _text = StringBuffer();
+  final _words = [_Word(), _Word()];
 
   void add(_Char char) {
     length++;
@@ -435,7 +489,7 @@ class _Scan {
       } else {
         _sequence = false;
       }
-      final (p, q) = (_numpadKeys[previous.text], _numpadKeys[char.text]);
+      final (p, q) = (previous.numpad, char.numpad);
       if (_numpad && p != null && q != null) {
         final step = (q.$1 - p.$1, q.$2 - p.$2);
         _numpad =
@@ -450,21 +504,28 @@ class _Scan {
     } else {
       _numpad = _numpadKeys.containsKey(char.text);
     }
-    if (_isWalk) {
-      if (length > _longestWalkRunes || char.lowerRune == null) {
-        _isWalk = false;
-      } else {
-        _walk.write(char.lower);
+    final rune = char.lowerRune;
+    if (length == 1) {
+      if (rune != null) _places.addAll(_walkPlaces[rune] ?? const []);
+    } else if (_places.isNotEmpty) {
+      var kept = 0;
+      for (final (walk, position) in _places) {
+        final runes = _walkRunes[walk];
+        if (rune != null &&
+            position + 1 < runes.length &&
+            runes[position + 1] == rune) {
+          _places[kept++] = (walk, position + 1);
+        }
       }
+      _places.length = kept;
     }
     _digits = _digits && char.type == _Class.digit;
+    _dateLike =
+        _dateLike &&
+        (char.type == _Class.digit || _dateSeparators.contains(char.text));
     if (length <= 10) _text.write(char.text);
-    final spacedNext = length.isOdd
-        ? !char.isSeparator
-        : char.isSeparator && (length == 2 || char.rune == _second.rune);
-    if (spacedLength == length - 1 && spacedNext) spacedLength = length;
     for (final (index, word) in _words.indexed) {
-      word.add(char, _leetReadings[index], length);
+      word.add(char, char.leet[index], length);
     }
     _previous = char;
   }
@@ -486,10 +547,8 @@ class _Scan {
     }
     if (length >= 3) {
       if (_run) consider(estimator._charBits(_first) + _log2(length));
-      if (_sequence || _numpad || (_isWalk && _isKeyboardWalk())) {
+      if (_sequence || _numpad || _places.isNotEmpty) {
         consider(_sequenceBits + _log2(length));
-      } else if (_isWalk) {
-        _isWalk = false;
       }
       for (final word in _words) {
         final bits = word.bits(length, wordRuns: wordRuns);
@@ -500,18 +559,10 @@ class _Scan {
       final year = int.parse(_text.toString());
       if (year >= 1900 && year <= 2099) consider(_yearBits);
     }
-    if (length >= 6 && length <= 10 && _isDate(_text.toString())) {
+    if (_dateLike && length >= 6 && length <= 10 && _isDate(_text.toString())) {
       consider(_dateBits);
     }
     return cheapest;
-  }
-
-  bool _isKeyboardWalk() {
-    final text = _walk.toString();
-    final reversed = String.fromCharCodes(text.runes.toList().reversed);
-    return _keyboardWalks.any(
-      (walk) => walk.contains(text) || walk.contains(reversed),
-    );
   }
 }
 
@@ -525,14 +576,16 @@ class _Word {
   int _substitutions = 0;
   int _uppers = 0;
   bool _firstUpper = false;
-  final _folded = StringBuffer();
 
-  void add(_Char char, Map<String, String> leet, int length) {
+  /// Where the folded piece stands in the common word trie, null once no
+  /// common word starts with it.
+  _TrieNode? _node = _commonTrie;
+
+  void add(_Char char, String? letter, int length) {
     if (!_letters) return;
-    final letter = leet[char.text];
     if (letter != null) {
       _substitutions++;
-      if (length <= longestCommonPasswordRunes) _folded.write(letter);
+      _node = _node?.follow(letter);
       return;
     }
     if (!char.isLetter) {
@@ -543,7 +596,7 @@ class _Word {
       _uppers++;
       if (length == 1) _firstUpper = true;
     }
-    if (length <= longestCommonPasswordRunes) _folded.write(char.lower);
+    _node = _node?.follow(char.lower);
   }
 
   /// The cheapest word reading: 0 bits of case for lower case, 1 for upper
@@ -559,11 +612,9 @@ class _Word {
         ? 1.0
         : null;
     double? cheapest;
-    if (length <= longestCommonPasswordRunes) {
-      final common = _commonBits(_folded.toString());
-      if (common != null) {
-        cheapest = common + (caseBits ?? _log2(length) + 1) + leetBits;
-      }
+    final common = _node?.bits;
+    if (common != null) {
+      cheapest = common + (caseBits ?? _log2(length) + 1) + leetBits;
     }
     if (wordRuns &&
         caseBits != null &&
@@ -576,15 +627,44 @@ class _Word {
   }
 }
 
-/// log2 of the rank of a common word plus one, read forwards or (one bit
-/// more) backwards.
-double? _commonBits(String text) {
-  final forwards = commonPasswordRanks[text];
-  if (forwards != null) return _log2(forwards + 1);
-  final backwards =
-      commonPasswordRanks[String.fromCharCodes(text.runes.toList().reversed)];
-  return backwards == null ? null : _log2(backwards + 1) + 1;
+/// The common words, folded to lower case, as a trie of UTF-16 code units:
+/// a node's [bits] is log2 of the rank plus one of the word ending there,
+/// read forwards, or one bit more read backwards.
+class _TrieNode {
+  final _children = <int, _TrieNode>{};
+  double? bits;
+
+  /// The node after [text], or null when no word goes on with it.
+  _TrieNode? follow(String text) {
+    _TrieNode? node = this;
+    for (final unit in text.codeUnits) {
+      node = node?._children[unit];
+    }
+    return node;
+  }
+
+  void add(String word, double wordBits) {
+    var node = this;
+    for (final unit in word.codeUnits) {
+      node = node._children[unit] ??= _TrieNode();
+    }
+    final known = node.bits;
+    node.bits = known == null ? wordBits : math.min(known, wordBits);
+  }
 }
+
+final _TrieNode _commonTrie = () {
+  final root = _TrieNode();
+  for (final MapEntry(key: word, value: rank) in commonPasswordRanks.entries) {
+    root
+      ..add(word, _log2(rank + 1))
+      ..add(
+        String.fromCharCodes(word.runes.toList().reversed),
+        _log2(rank + 1) + 1,
+      );
+  }
+  return root;
+}();
 
 /// Six or eight digits, or three groups of digits with one separator, that
 /// read as a date in a common order.
