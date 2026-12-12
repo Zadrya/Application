@@ -29,7 +29,7 @@ The Journal tab is a "list view (experiences, newest first, favorites pinned on 
 - An ingestion whose zone was read as `UTC` (`ZoneReadAsUtc`), or whose zone the time zone database does not know, shows its time as UTC marked "time zone unknown" (the calendar's wording, ADR 0032), never as a UTC fact. `DeviationDropped` is not reported here: the list shows no dose.
 - When the dataset cannot be read, a notice says that substances are searched by their stored names only.
 - The list never waits for the dataset (amended 2026-12-12): until it is read, the list is built without its aliases, with no notice, since loading is not a failure, and it is built again with them once the dataset arrives. Only a failed read shows the notice.
-- When the custom substances cannot be read at all, the list stays: their names show as unavailable (as in the calendar), a notice says so, and the search cannot find them. Only a failed read of the experiences or the ingestions replaces the list with the failure.
+- When the custom substances cannot be read at all, the list stays: their names show as unavailable (as in the calendar), a notice says so, and the search cannot find them. The notice has a "Try again" button that reads them again (amended 2026-12-12), so a passing failure does not last until the app restarts. Only a failed read of the experiences or the ingestions replaces the list with the failure.
 - The failure is checked before the data: in Riverpod 3 an error that follows data keeps the old value, and an outdated list must not hide a failed read.
 
 ### Cards
