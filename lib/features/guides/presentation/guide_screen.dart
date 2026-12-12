@@ -3,9 +3,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/platform/external_link.dart';
 import 'package:zadrya/features/guides/application/guide_providers.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
-import 'package:zadrya/features/substances/application/external_link.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// One guide in the app language: its title, its blocks in order, then its
