@@ -65,37 +65,15 @@ tz.Location? locateZone(String zoneId) {
   );
 }
 
-/// The companions' names by the one consumer name rule
-/// (docs/adr/0038-consumer-names.md): blank names left out, white space
-/// trimmed and collapsed, and names that differ only in case shown once,
-/// with the spelling `normalizeConsumerName` picks for them; sorted. [also]
-/// are more stored names (the consumers of ingestions) to fold with.
-List<String> foldCompanionNames(
-  Iterable<String> stored, {
-  Iterable<String> also = const [],
-}) {
-  // Each spelling counts once, as in the companion list logging folds
-  // against, so the stats show the spelling logging stores.
-  final known = {
-    ...cleanConsumerNames([...stored, ...also]),
-  };
-  return ({for (final name in stored) ?normalizeConsumerName(name, known)}
-      .toList()
-    ..sort());
-}
-
-/// [names] with white space trimmed and collapsed, blank ones left out.
-List<String> cleanConsumerNames(Iterable<String> names) => [
-  for (final name in names) ?cleanConsumerName(name),
-];
-
 /// The journal and the dataset the stats screens read, loaded together so
 /// that the screens show either all of it or a read error, never a part.
 @immutable
 final class StatsJournal {
-  /// Creates the journal view. Each ingestion's companion name is folded
-  /// as logging folds it (`normalizeConsumerName`), so the consumer filter
-  /// and the companions list agree with what logging stores.
+  /// Creates the journal view. [companions] is the journal's companions
+  /// list, one spelling per person counted over every row
+  /// (docs/adr/0038-consumer-names.md); each ingestion's companion name is
+  /// shown with that spelling, so the consumer filter, the companions list
+  /// and what logging stores agree.
   new({
     required this.ingestions,
     required this.customSubstances,
@@ -103,10 +81,9 @@ final class StatsJournal {
     required List<String> companions,
     required this.catalog,
   }) : companions = List.unmodifiable(
-         foldCompanionNames(
-           companions,
-           also: [for (final i in ingestions.items) ?i.consumerName],
-         ),
+         companionsWith(companions, [
+           for (final i in ingestions.items) i.consumerName,
+         ]),
        ),
        tolerance = ToleranceCatalog.of(catalog.dataset),
        items = List.unmodifiable(_folded(ingestions.items, companions));
@@ -159,15 +136,17 @@ final class StatsJournal {
     List<Ingestion> ingestions,
     List<String> companions,
   ) sync* {
-    final known = {
-      ...cleanConsumerNames({
-        ...companions,
-        for (final i in ingestions) ?i.consumerName,
-      }),
-    };
+    // The journal's spelling of each person; a person the list lacks gets
+    // the spelling most of these rows use.
+    final spellings = canonicalSpellings([
+      for (final i in ingestions) i.consumerName,
+    ])..addAll(canonicalSpellings(companions));
     final folded = {
       for (final name in {for (final i in ingestions) ?i.consumerName})
-        name: normalizeConsumerName(name, known),
+        name: switch (consumerKey(name)) {
+          null => null,
+          final key => spellings[key],
+        },
     };
     for (final i in ingestions) {
       final name = i.consumerName;
