@@ -373,6 +373,8 @@
   "statsChartEstimateBars": "{count, plural, =1{1 barra incluye dosis estimadas.} other{{count} barras incluyen dosis estimadas.}}",
   "statsMarkerUnknown": "? bajo una barra: tiene además dosis de cantidad desconocida, no sumadas.",
   "statsMarkerEstimate": "≈ bajo una barra: incluye dosis estimadas.",
+  "statsChartUnknownOnlyBars": "{count, plural, =1{1 barra solo tiene dosis de cantidad desconocida: se dibuja como un trazo corto sin relleno, no como cero.} other{{count} barras solo tienen dosis de cantidad desconocida: se dibujan como trazos cortos sin relleno, no como cero.}}",
+  "statsMarkerUnknownOnly": "Un trazo corto sin relleno con ? debajo: solo dosis de cantidad desconocida, así que el total es desconocido, no cero.",
   "statsToleranceNowClass": "Ahora: {percent} sin recuperar (estimación)",
   "statsToleranceNowNoneClass": "Ahora: sin tolerancia estimada por las dosis de esta clase. Esto no hace segura ninguna dosis.",
   "statsToleranceNowCross": "Con tolerancia cruzada de sus clases: {percent} sin recuperar (estimación)",

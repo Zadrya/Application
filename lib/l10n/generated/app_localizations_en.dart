@@ -1680,6 +1680,26 @@ class AppLocalizationsEn extends AppLocalizations {
       '≈ under a bar: it includes estimated doses.';
 
   @override
+  String statsChartUnknownOnlyBars(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString bars have only doses of unknown amount: they are drawn as outlined stubs, not as zero.',
+      one: '1 bar has only doses of unknown amount: it is drawn as an outlined stub, not as zero.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsMarkerUnknownOnly =>
+      'An outlined stub with ? under it: only doses of unknown amount, so the total is unknown, not zero.';
+
+  @override
   String statsToleranceNowClass(String percent) {
     return 'Now: $percent not yet recovered (estimate)';
   }

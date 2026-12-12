@@ -358,6 +358,48 @@ void main() {
       expect(find.textContaining('? under a bar'), findsOneWidget);
     });
 
+    testWidgets('a bar of unknown doses only is drawn apart from zero', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await openStats(
+        tester,
+        ingestions: [
+          statsIngestion(90, 'MDMA', DateTime.utc(2026, 12, 8, 20)),
+          statsIngestion(91, 'MDMA', DateTime.utc(2026, 12, 9, 21), dose: 50),
+        ],
+      );
+      // The frequency chart comes first; the total chart in mg is next.
+      final chart = tester.widget<BarChart>(find.byType(BarChart).at(1));
+      final rods = [
+        for (final group in chart.data.barGroups) group.barRods.single,
+      ];
+      // Outlined and solid; the bar in progress is outlined and dashed.
+      final unknownOnly = rods
+          .where((r) => r.borderSide.width > 0 && r.borderDashArray == null)
+          .toList();
+      expect(unknownOnly, hasLength(1), reason: 'only Dec 8 is unknown only');
+      expect(unknownOnly.single.toY, greaterThan(0));
+      // The empty days stay at zero, unlike the unknown-only bar.
+      expect(rods.where((r) => r.toY == 0), isNotEmpty);
+      expect(find.text('?'), findsOneWidget);
+      expect(
+        find.textContaining('An outlined stub with ? under it'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('? under a bar: it also has'), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(
+            r'Highest bar: 50 mg\. 1 bar has only doses of unknown amount: '
+            r'it is drawn as an outlined stub, not as zero\.$',
+          ),
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
     testWidgets('a large total keeps its axis label whole at 200 % text', (
       tester,
     ) async {
