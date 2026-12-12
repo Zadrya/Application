@@ -86,8 +86,8 @@ PasswordStrength strengthForBits(double bits) {
 /// year or a date, a common word (case and leetspeak folded, also reversed), a
 /// word-like run of letters, a separator, characters spaced by a separator
 /// unit of 1 or 2 runes, or a repeated unit. The estimate is the cheapest way
-/// to cut the whole password, or to deal it into alternate blocks estimated
-/// apart, so it is never more than any one reading.
+/// to cut the whole password, or to deal it into alternate blocks or three
+/// ways, estimated apart, so it is never more than any one reading.
 ///
 /// A lone surrogate counts as U+FFFD, the character UTF-8 encodes it as: the
 /// key is derived from those bytes (ADR 0039), so different lone surrogates
@@ -97,7 +97,11 @@ double estimatePasswordBits(String password) {
     for (final rune in password.runes.take(analyzedRunes))
       _Char(rune >= 0xd800 && rune <= 0xdfff ? 0xfffd : rune),
   ];
-  return _Estimator(_poolBits(chars)).bits(chars, 0, wordRuns: true);
+  final estimator = _Estimator(_poolBits(chars));
+  return math.min(
+    estimator.bits(chars, 0, wordRuns: true),
+    estimator._thirdsBits(chars),
+  );
 }
 
 /// The classes a rune can count in. A combining mark, a variation selector, a
@@ -332,6 +336,22 @@ class _Estimator {
     if (known != null) return known;
     final cut = _cuts(chars, depth, wordRuns: wordRuns).last;
     return _known[key] = math.min(cut, _dealBits(chars, depth));
+  }
+
+  /// The whole password dealt three ways, one character at a time
+  /// (`Qq1Ww2Ee3`): each third estimated apart like the halves of a deal,
+  /// plus log2(3) for the deal. Tried on the whole password only.
+  double _thirdsBits(List<_Char> chars) {
+    if (chars.length < 6) return double.infinity;
+    var cost = _log2(3);
+    for (var offset = 0; offset < 3; offset++) {
+      cost += bits(
+        [for (var i = offset; i < chars.length; i += 3) chars[i]],
+        1,
+        wordRuns: false,
+      );
+    }
+    return cost;
   }
 
   /// The cheapest deal of [chars] into alternate blocks, each half estimated
