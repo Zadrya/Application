@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/core/platform/platform_locales.dart';
 import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
@@ -29,11 +31,12 @@ String substanceName(
 /// The first day of the week of the device's locale (its language and
 /// region), as `DateTime.monday` to `DateTime.sunday`: Monday in en-GB,
 /// Sunday in en-US and es-MX, even though the app shows only English or
-/// Spanish (docs/adr/0032-calendar-screen.md, Week start).
-int firstWeekdayOf(BuildContext context) {
-  // Rebuild when the app's locale follows a change of the device's.
+/// Spanish (docs/adr/0032-calendar-screen.md, Week start). It watches the
+/// device's locales through [platformLocalesProvider], so a change of
+/// region within one language (en-US to en-GB) rebuilds the caller.
+int firstWeekdayOf(BuildContext context, WidgetRef ref) {
   final appLocale = Localizations.localeOf(context);
-  final locales = View.of(context).platformDispatcher.locales;
+  final locales = ref.watch(platformLocalesProvider);
   return firstWeekdayForLocale(
     locales.isEmpty ? appLocale.toLanguageTag() : locales.first.toLanguageTag(),
   );
