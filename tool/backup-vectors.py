@@ -264,10 +264,15 @@ def container_vectors(samples):
     two_members = compress(minimal) + compress("")
     bad = [
         ("an empty file", b"", "truncated", "shorter than the header and the tag"),
+        ("the first two bytes of the magic", b"ZD", "truncated",
+         "a prefix of ZDRY that is shorter than the header and the tag"),
+        ("a short JSON document", b"{}", "notZadrya",
+         "the first min(4, length) bytes are checked against ZDRY before the length"),
         ("the header alone", file[:HEADER.size], "truncated", "shorter than the header and the tag"),
         ("one byte short of a header and a tag", file[:HEADER.size + TAG_LENGTH - 1], "truncated",
          "shorter than the header and the tag"),
-        ("another magic", b"ZDRX" + file[4:], "notZadrya", "the magic is ZDRY"),
+        ("another magic", b"ZDRX" + file[4:], "notZadrya",
+         "the first min(4, length) bytes are checked against ZDRY before the length"),
         ("a newer container version", with_header(version=2), "newerContainer",
          "a newer container version is refused before any key derivation"),
         ("container version zero", with_header(version=0), "unsupportedHeader",
