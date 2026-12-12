@@ -155,6 +155,42 @@ void main() {
       });
     }
 
+    final failing = casesOf(
+      vectors,
+      'invalid',
+    ).where((c) => c['expect'] == 'authenticationFailed').toList();
+
+    test('there are eight files that fail authentication', () {
+      expect(failing, hasLength(8));
+    });
+
+    for (final c in failing) {
+      test('refuses to open: ${c['name']}', () async {
+        final file = base64.decode(c['fileBase64']! as String);
+        final header = Uint8List.sublistView(file, 0, headerLength);
+        final view = ByteData.sublistView(header);
+        final kdf = DartArgon2id(
+          memory: view.getUint32(7),
+          iterations: view.getUint32(11),
+          parallelism: header[15],
+          hashLength: 32,
+        );
+        final key = await kdf.deriveKey(
+          secretKey: SecretKey(utf8.encode(c['password']! as String)),
+          nonce: header.sublist(17, 33),
+        );
+        final box = SecretBox(
+          file.sublist(headerLength, file.length - tagLength),
+          nonce: header.sublist(33, 45),
+          mac: Mac(file.sublist(file.length - tagLength)),
+        );
+        await expectLater(
+          DartAesGcm.with256bits().decrypt(box, secretKey: key, aad: header),
+          throwsA(isA<SecretBoxAuthenticationError>()),
+        );
+      });
+    }
+
     test('every invalid file names a known refusal and its source', () {
       const refusals = {
         'truncated',
