@@ -22,6 +22,10 @@ void main() {
   final valid = (index['valid']! as List<Object?>).cast<Map<String, Object?>>();
   final invalid = (index['invalid']! as List<Object?>)
       .cast<Map<String, Object?>>();
+  // Refused by a rule of ADR 0040 that the schema cannot state, so the
+  // schema itself accepts them (test/features/backup/domain/ checks the rule).
+  final refused = (index['refused']! as List<Object?>)
+      .cast<Map<String, Object?>>();
 
   Set<String> filesIn(String directory) => {
     for (final file in Directory('$samples/$directory').listSync())
@@ -37,7 +41,8 @@ void main() {
   test('every sample file is listed once, with its source', () {
     expect(valid.map((c) => c['file']).toSet(), filesIn('valid'));
     expect(invalid.map((c) => c['file']).toSet(), filesIn('invalid'));
-    for (final entry in [...valid, ...invalid]) {
+    expect(refused.map((c) => c['file']).toSet(), filesIn('refused'));
+    for (final entry in [...valid, ...invalid, ...refused]) {
       expect(
         entry['source'],
         isA<String>().having((s) => s, 'source', isNotEmpty),
@@ -45,7 +50,7 @@ void main() {
     }
   });
 
-  for (final entry in valid) {
+  for (final entry in [...valid, ...refused]) {
     test('accepts ${entry['name']}', () {
       final found = schema.validate(read('$samples/${entry['file']}'));
       expect(found, isEmpty, reason: found.join('\n'));

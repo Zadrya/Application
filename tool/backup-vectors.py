@@ -16,8 +16,9 @@ It first checks the published vectors (RFC 9106 section 5.3 and the 256-bit
 cases of the McGrew-Viega GCM specification) against both libraries, then
 writes the container vectors and the sample exports, and checks every sample
 against docs/export/zadrya-export-v1.schema.json with the `jsonschema`
-package: each valid sample must pass and each invalid one must give exactly
-its one expected violation. Every salt and nonce here is fixed so that the
+package: each valid sample must pass, each invalid one must give exactly
+its one expected violation, and each refused one must pass the schema (it
+breaks a rule of ADR 0040 that a schema cannot state). Every salt and nonce here is fixed so that the
 output is the same on every run; the app draws fresh ones for every export.
 The full Argon2id parameters are used throughout (about 0.1 s each here).
 """
@@ -555,6 +556,74 @@ INVALID = [
 ]
 
 
+def append(path, value):
+    def apply(document):
+        parent, key = at(document, path)
+        parent[key].append(value)
+    return apply
+
+
+def both(*mutations):
+    def apply(document):
+        for mutate in mutations:
+            mutate(document)
+    return apply
+
+
+# Documents the schema accepts but the import refuses, each breaking one rule
+# a JSON Schema cannot state (ADR 0040, The document): 'expect' is the refusal
+# and 'path' where the reader finds it.
+CROSS = ADR_LAYOUT + ", The document"
+REFUSED = [
+    ("duplicate-experience-id", "two experiences with one id",
+     append("experiences", {
+         "id": uuid(0xE1), "title": "", "locationText": "", "notes": "", "isFavorite": False,
+         "createdAt": 1764540900000, "sortAt": 1764540900000,
+         "ingestions": [], "ratings": [], "timedNotes": [],
+     }),
+     "duplicateId", "$.experiences[1].id", CROSS + ": every identifier is unique within its table"),
+    ("duplicate-ingestion-id", "two ingestions with one id", change("experiences|0|ingestions|1|id", uuid(1)),
+     "duplicateId", "$.experiences[0].ingestions[1].id",
+     CROSS + ": every identifier is unique within its table"),
+    ("duplicate-custom-substance-id", "two custom substances with one id",
+     append("customSubstances", {"id": uuid(0xC5), "name": "Other", "units": "ml", "description": ""}),
+     "duplicateId", "$.customSubstances[1].id", CROSS + ": every identifier is unique within its table"),
+    ("unknown-custom-unit", "an ingestion counted in a custom unit the file does not have",
+     change("experiences|0|ingestions|1|customUnitId", uuid(0xC1)),
+     "unknownCustomUnit", "$.experiences[0].ingestions[1].customUnitId",
+     CROSS + ": customUnitId names an exported custom unit"),
+    ("unknown-custom-substance", "an ingestion of a custom substance the file does not have",
+     change("experiences|0|ingestions|1|substanceRef", uuid(0xC6)),
+     "unknownCustomSubstance", "$.experiences[0].ingestions[1].substanceRef",
+     CROSS + ": a substanceRef shaped as a UUIDv7 names an exported custom substance"),
+    ("unknown-custom-substance-of-unit", "a custom unit of a custom substance the file does not have",
+     change("customUnits|0|substanceRef", uuid(0xC6)),
+     "unknownCustomSubstance", "$.customUnits[0].substanceRef",
+     CROSS + ": a substanceRef shaped as a UUIDv7 names an exported custom substance"),
+    ("unknown-custom-substance-color", "a color of a custom substance the file does not have",
+     change("substanceColors|1|substanceRef", uuid(0xC6)),
+     "unknownCustomSubstance", "$.substanceColors[1].substanceRef",
+     CROSS + ": a substanceRef shaped as a UUIDv7 names an exported custom substance"),
+    ("duplicate-substance-color", "two colors for one substance",
+     append("substanceColors", {"substanceRef": "MDMA", "colorArgb": 1}),
+     "duplicateSubstanceColor", "$.substanceColors[2].substanceRef",
+     CROSS + ": substanceColors has one entry per substanceRef"),
+    ("ingestion-end-before-start", "an ingestion that ends before it starts",
+     change("experiences|0|ingestions|1|endAt", 1764544499999),
+     "invalidRecord", "$.experiences[0].ingestions[1]",
+     CROSS + ": every record builds its journal value type (endAt not before startAt)"),
+    ("ingestion-deviation-without-estimate", "a deviation without the estimate flag",
+     change(I + "isEstimate", False),
+     "invalidRecord", S, CROSS + ": every record builds its journal value type (a deviation only with an estimated dose)"),
+    ("ingestion-deviation-without-dose", "a deviation of an unknown dose",
+     change(I + "dose", None),
+     "invalidRecord", S, CROSS + ": every record builds its journal value type (a deviation only with an estimated dose)"),
+    ("ingestion-dataset-route-in-other-case", "a dataset route written in another case",
+     change(I + "route", "Oral"),
+     "invalidRecord", S, CROSS + ": every record builds its journal value type (the route rule)"),
+]
+
+
 def dart_path(parts):
     """A JSON path as the app's JsonSchema writes it."""
     out = "$"
@@ -575,7 +644,7 @@ def samples():
         schema, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
     validator.check_schema(schema)
     builders = {"minimal": minimal, "every-table": every_table, "boundaries": boundaries}
-    index = {"valid": [], "invalid": []}
+    index = {"valid": [], "invalid": [], "refused": []}
     texts = {}
     for name, what, _, source in VALID:
         document = builders[name]()
@@ -593,10 +662,19 @@ def samples():
         write_json(f"samples/invalid/{name}.json", document)
         index["invalid"].append({"name": what, "file": f"invalid/{name}.json",
                                  "path": path, "keyword": keyword, "source": source})
+    for name, what, mutate, expect, path, source in REFUSED:
+        document = every_table()
+        mutate(document)
+        errors = list(validator.iter_errors(document))
+        assert not errors, f"{name}: {[e.message for e in errors]}"
+        write_json(f"samples/refused/{name}.json", document)
+        index["refused"].append({"name": what, "file": f"refused/{name}.json",
+                                 "expect": expect, "path": path, "source": source})
     write_json("samples/samples.json", {
-        "$comment": "Sample exports for docs/export/zadrya-export-v1.schema.json, written and checked by tool/backup-vectors.py with the jsonschema package. Each valid file passes. Each invalid file is valid/every-table.json with one change, and breaks exactly one rule: 'path' (as the app's JsonSchema writes it) and 'keyword' are the one violation expected.",
+        "$comment": "Sample exports for docs/export/zadrya-export-v1.schema.json, written and checked by tool/backup-vectors.py with the jsonschema package. Each valid file passes. Each invalid file is valid/every-table.json with one change, and breaks exactly one rule: 'path' (as the app's JsonSchema writes it) and 'keyword' are the one violation expected. Each refused file is valid/every-table.json with one change that the schema accepts but a rule of ADR 0040 it cannot state refuses: 'expect' is the import's refusal (duplicateId, unknownCustomUnit, unknownCustomSubstance, duplicateSubstanceColor or invalidRecord) and 'path' the first place it is found, in document order.",
         "valid": index["valid"],
         "invalid": index["invalid"],
+        "refused": index["refused"],
     })
     return texts
 
