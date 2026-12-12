@@ -1,0 +1,67 @@
+# 47. Export password strength meter
+
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-11)
+- Date: 2026-12-12
+
+## Context
+
+The spec asks for a "minimum password of 10 characters with a strength meter" on the export (docs/SPEC.md, Non-functional requirements; UC-11). ADR 0039 counts the minimum in runes as typed, with no normalization, trimming or case folding, and leaves the meter to the export screen. The spec does not say how the meter estimates strength, what its levels are, or whether it may block an export.
+
+The usual estimator, zxcvbn, is not in the spec stack (`tool/dependencies.allowed`), and its Dart ports bundle dictionaries of several hundred kilobytes. The meter must work offline, like the rest of the app, and it must never tell someone that a weak password is strong: an export file can be copied anywhere, and its password is the only thing that protects the journal.
+
+## Decision
+
+The rule and the meter are pure Dart in `lib/features/backup/domain/password_strength.dart`, with no new dependency.
+
+### The minimum blocks, the meter advises
+
+- `passwordMeetsMinimum` is the only check that blocks an export: at least 10 runes as typed (ADR 0039).
+- `estimatePasswordStrength` returns a level, never a score or a percentage. The export screen (UC-11) shows it as advice and lets the user export at any level once the minimum is met. A meter that blocked would push people to add the predictable padding it penalizes ("Password1!").
+- Below the minimum the level is always `tooShort`, whatever the variety of the characters.
+
+### Levels and thresholds
+
+The estimate is log2 of the guesses an attacker needs, in bits:
+
+| Level | Estimate |
+| --- | --- |
+| `tooShort` | fewer than 10 runes |
+| `weak` | under 40 bits |
+| `fair` | 40 to under 60 bits |
+| `strong` | 60 to under 80 bits |
+| `veryStrong` | 80 bits or more |
+
+The estimate is compared with the thresholds after rounding to 15 significant digits. The thresholds ignore the slowness of Argon2id (ADR 0039) on purpose: a level does not become wrong if an attacker's hardware gets faster.
+
+### The estimate
+
+The password is cut into pieces; each piece costs the cheapest reading that fits it, and the estimate is the cheapest cut of the whole password (a dynamic program over its runes). The readings, in bits:
+
+- **A character:** log2 of the pool of the classes the whole password uses: lower case 26, upper case 26, digits 10, ASCII symbols and space 33, characters with no case outside ASCII (emoji, CJK, Arabic) 33. Letters outside ASCII ("ñ", Cyrillic, Greek) count as letters of their case and add nothing to the pool. A combining mark, a variation selector, a joiner or a skin tone modifier costs 1 bit and adds nothing: it follows the character before it.
+- **A run of one character** (3 or more, case folded): the character plus log2 of the length.
+- **A sequence or keyboard walk** (3 or more, case folded, forwards or backwards): 6 bits plus log2 of the length. Sequences step the code point by one (`abc`, `987`); walks are rows and columns of QWERTY, AZERTY, QWERTZ, the Spanish row with "ñ" and the Russian ЙЦУКЕН rows, plus the digit and shifted digit rows.
+- **A year** from 1900 to 2099: log2(200). **A date** of 6 or 8 digits, or three groups with one separator, in day-month-year, month-day-year or year-month-day order: log2(36600).
+- **A common word**: log2 of its rank plus one, plus 1 bit for upper case or a capital first letter (log2 of the length plus 1 for any other mix of case), plus 1 bit for leetspeak, plus 1 bit when it is read backwards. Leetspeak is folded two ways (`1` as `i` or `l`, `|` as `i` or `l`, `9` as `g` or `q`). The list (`common_passwords.dart`) is hand-written for Zadrya, copies no published list, and has under 200 entries: passwords that every public study of leaks ranks near the top, in English and Spanish, a few Russian ones, and words of the app's context (its name, the export, drug slang).
+- **A word-like run of letters**: 4 or more letters, all lower case, all upper case or with only a capital first letter, after folding leetspeak that stands for fewer letters than it leaves, costs 2 bits a letter, plus 1 bit for the case and 1 bit for leetspeak.
+- **A separator** (space, `-`, `_`, `.`, `,`, `/`, `+`, `:`, `;`): 2 bits.
+- **A repeated unit** of 2 or more runes repeated 2 or more times: the unit's own estimate plus log2 of the number of repeats.
+
+Only the first 64 runes are credited; the rest earns nothing, which keeps the estimate fast enough to run on every keystroke.
+
+### Why the estimate is conservative
+
+- The cheapest cut is never more than any one reading, so a pattern the rules know always lowers the estimate and never raises it.
+- A word-like run costs 2 bits a letter whether or not it is a real word. That is about the information of English text per letter and a little less than a random word from a diceware list (12.9 bits for about 5 letters), so an unknown word, or a passphrase of words the list does not hold, is not credited as random letters. The price is that random lower case letters, which really are worth 4.7 bits each, are understated: 10 of them are `weak`. Mixing cases breaks the word reading, so a generated password of mixed classes gets its full credit.
+- Letters outside ASCII get no larger pool than their ASCII case, and characters with no case get 33, as if they were symbols, even though a script has many more: nothing in the estimate depends on Unicode tables that the stack does not provide.
+- The levels ask for 60 bits for `strong` and 80 bits for `veryStrong`: a passphrase of five random words is `strong` and six are `veryStrong`, in line with diceware advice.
+
+### On the device only
+
+The estimate runs on the device, on the password as typed, and nothing about the password or its level is stored, logged or sent anywhere: the export has no network access (docs/SPEC.md, Privacy) and the meter needs none.
+
+## Consequences
+
+- The cases are in `test/fixtures/backup/password_strength.json`: the 9 and 10 rune boundary, emoji and joiners, NFC against NFD spellings, common passwords padded to 10 runes, keyboard walks, dates, random passwords and passphrases, and the thresholds; `test/features/backup/domain/password_strength_test.dart` checks them with hand calculations for a few exact estimates.
+- The meter understates some good passwords (random lower case letters, long words not in the list but read as letters). That is accepted: it is advice, and erring low only asks for a longer password.
+- The export screen (UC-11) shows the level with text, not color alone, and explains that the minimum blocks and the meter does not; its strings go through the ARB files in that slice.
+- Changing a threshold, a reading or the list changes the cases and this ADR in the same pull request.
