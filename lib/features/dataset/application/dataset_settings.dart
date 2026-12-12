@@ -4,6 +4,7 @@ import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/dataset/application/dataset_update.dart';
 import 'package:zadrya/features/dataset/data/dataset_repository.dart';
 import 'package:zadrya/features/dataset/domain/dataset_fallback.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
@@ -152,16 +153,35 @@ class DatasetSettings extends _$DatasetSettings {
   }
 
   /// Makes the bundled dataset active again and deletes downloaded ones,
-  /// then refreshes the catalog and these details. The fallback notice is
-  /// cleared only when the restore succeeded; a failure propagates.
+  /// then puts it in use and refreshes these details. The fallback notice
+  /// is cleared only when the restore succeeded; a failure propagates.
   Future<void> restoreBundled() async {
     try {
-      await ref.read(datasetRepositoryProvider).restoreBundled();
-      ref.read(_fallbackShownProvider.notifier).clear();
+      final active = await ref.read(datasetRepositoryProvider).restoreBundled();
+      ref.read(chosenDatasetProvider.notifier).inUse = active;
+      ref.read(_fallbackShownProvider.notifier).reason = null;
+      ref.read(datasetUpdateProvider.notifier).clearReady();
     } finally {
       ref
         ..invalidate(activeDatasetProvider)
         ..invalidateSelf();
+    }
+  }
+
+  /// Starts using the dataset an update check installed: `loadActive`
+  /// verifies the stored files again and its result becomes the dataset in
+  /// use (docs/adr/0046-dataset-update-flow.md). False when it set the
+  /// download aside: the bundled dataset is then in use, and the fallback
+  /// notice says why. A failure propagates and changes nothing.
+  Future<bool> useInstalled() async {
+    try {
+      final active = await ref.read(datasetRepositoryProvider).loadActive();
+      ref.read(chosenDatasetProvider.notifier).inUse = active;
+      ref.read(_fallbackShownProvider.notifier).reason = active.fallbackReason;
+      ref.read(datasetUpdateProvider.notifier).clearReady();
+      return active.fallbackReason == null;
+    } finally {
+      ref.invalidateSelf();
     }
   }
 }
@@ -173,5 +193,7 @@ class _FallbackShown extends _$FallbackShown {
   @override
   DatasetRejectedException? build() => ref.watch(startFallbackReasonProvider);
 
-  void clear() => state = null;
+  DatasetRejectedException? get reason => state;
+
+  set reason(DatasetRejectedException? reason) => state = reason;
 }

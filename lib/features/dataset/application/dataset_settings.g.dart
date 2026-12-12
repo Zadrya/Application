@@ -153,7 +153,7 @@ final class DatasetSettingsProvider
   DatasetSettings create() => DatasetSettings();
 }
 
-String _$datasetSettingsHash() => r'07233bbc0388723afa2d7237fb05c414f36dfc17';
+String _$datasetSettingsHash() => r'7ff72e5c64b3dff063a0578e1da90406eade76af';
 
 /// The "Substance data" section's details, and the restore action
 /// (docs/adr/0046-dataset-update-flow.md).
@@ -215,7 +215,7 @@ final class _FallbackShownProvider
   }
 }
 
-String _$_fallbackShownHash() => r'b43e16ece09d21d41d12e1ca0c8afa9f8c9b6eb5';
+String _$_fallbackShownHash() => r'5b242527904df1c3e8a01adc9a832bfbe8f22eec';
 
 /// The fallback reason the section still shows: the start's, until a
 /// restore clears it.
