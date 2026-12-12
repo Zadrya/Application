@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the one consumer name rule (lib/features/journal/domain/consumer_names.dart; docs/adr/0038-consumer-names.md). 'key': 'name' is a stored or typed consumer name (null for me); 'expect' is who it means, null for me. 'same': 'a' and 'b' are two names; 'expect' is whether they are the same consumer. 'normalize': 'input' is the name typed (null for me) and 'known' the names already stored (null and blank ones included, as an import may store them); 'expect' is the one spelling stored (null for me). 'companions': 'stored' are the names as stored; 'expect' is the companions listed, one spelling per person, sorted.",
+  "$comment": "Reference cases of the one consumer name rule (lib/features/journal/domain/consumer_names.dart; docs/adr/0038-consumer-names.md). 'key': 'name' is a stored or typed consumer name (null for me); 'expect' is who it means, null for me. 'same': 'a' and 'b' are two names; 'expect' is whether they are the same consumer. 'normalize': 'input' is the name typed (null for me) and 'known' the names already stored, one entry per row (null and blank ones included, as an import may store them); 'expect' is the one spelling stored (null for me). 'companions': 'stored' are the names as stored, one entry per row; 'expect' is the companions listed, one spelling per person, sorted.",
   "key": {
     "cases": [
       {
@@ -124,14 +124,14 @@
         "source": "docs/adr/0038-consumer-names.md: the canonical spelling is a stored one, trimmed and collapsed"
       },
       {
-        "name": "several stored spellings: the smallest, whatever their order",
+        "name": "several stored spellings used as often: the smallest, whatever their order",
         "input": "ALEX",
         "known": [
           "alex",
           "Alex"
         ],
         "expect": "Alex",
-        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: the smallest cleaned stored spelling"
+        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: on a tie, the smallest cleaned stored spelling"
       },
       {
         "name": "the same with the order reversed",
@@ -141,7 +141,29 @@
           "alex"
         ],
         "expect": "Alex",
-        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: the smallest cleaned stored spelling"
+        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: on a tie, the smallest cleaned stored spelling"
+      },
+      {
+        "name": "the most used stored spelling wins over a smaller one",
+        "input": "ALEX",
+        "known": [
+          "Alex",
+          "alex",
+          "alex"
+        ],
+        "expect": "alex",
+        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: the most used cleaned stored spelling, the smallest on a tie"
+      },
+      {
+        "name": "spellings that clean to the same text count together",
+        "input": "alex",
+        "known": [
+          "Alex",
+          " Alex ",
+          "alex"
+        ],
+        "expect": "Alex",
+        "source": "docs/adr/0038-consumer-names.md: spellings are counted after cleaning"
       },
       {
         "name": "blank and null stored names are ignored",
@@ -185,7 +207,22 @@
           "ALEX",
           "Sam"
         ],
-        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: the smallest cleaned stored spelling (\"ALEX\" sorts before \"Alex\" and \"alex\")"
+        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: on a tie, the smallest cleaned stored spelling (\"ALEX\" sorts before \"Alex\" and \"alex\")"
+      },
+      {
+        "name": "the most used spelling is listed",
+        "stored": [
+          "Alex",
+          "Alex",
+          "alex",
+          "ALEX",
+          "Sam"
+        ],
+        "expect": [
+          "Alex",
+          "Sam"
+        ],
+        "source": "docs/adr/0038-consumer-names.md: one canonical spelling per person: the most used cleaned stored spelling, the smallest on a tie"
       },
       {
         "name": "blank stored names are not companions",

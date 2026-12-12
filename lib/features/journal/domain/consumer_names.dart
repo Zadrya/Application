@@ -26,20 +26,34 @@ String? consumerKey(String? name) => cleanConsumerName(name)?.toLowerCase();
 bool sameConsumer(String? a, String? b) => consumerKey(a) == consumerKey(b);
 
 /// The one spelling of each person among [names], by [consumerKey]: the
-/// smallest of their cleaned spellings. Built in one pass; blank names (the
+/// cleaned spelling used most often, the smallest one on a tie, so it does
+/// not depend on the order of [names]. Built in one pass; blank names (the
 /// user) are left out.
 Map<String, String> canonicalSpellings(Iterable<String?> names) {
-  final spellings = <String, String>{};
+  final counts = <String, Map<String, int>>{};
   for (final name in names) {
     final spelling = cleanConsumerName(name);
     if (spelling == null) continue;
-    final key = spelling.toLowerCase();
-    final current = spellings[key];
-    if (current == null || spelling.compareTo(current) < 0) {
-      spellings[key] = spelling;
+    final ofPerson = counts[spelling.toLowerCase()] ??= {};
+    ofPerson[spelling] = (ofPerson[spelling] ?? 0) + 1;
+  }
+  return {
+    for (final MapEntry(:key, :value) in counts.entries) key: _mostUsed(value),
+  };
+}
+
+/// The spelling with the highest count in [counts], the smallest on a tie.
+String _mostUsed(Map<String, int> counts) {
+  String? best;
+  var bestCount = 0;
+  for (final MapEntry(key: spelling, value: count) in counts.entries) {
+    if (count > bestCount ||
+        (count == bestCount && spelling.compareTo(best!) < 0)) {
+      best = spelling;
+      bestCount = count;
     }
   }
-  return spellings;
+  return best!;
 }
 
 /// The one spelling of [input]'s person, given the [known] names already
