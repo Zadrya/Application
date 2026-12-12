@@ -1,0 +1,500 @@
+{
+  "$comment": "Reference cases of the one dose parser and formatter (lib/features/substances/domain/dose/dose_text.dart; docs/adr/0027-logging-an-ingestion.md, docs/adr/0029-settings-screen.md). The logging form (dose and deviation) and the custom unit form (dose per unit) both read and show doses with it. 'parse': 'text' is what the user typed, in any language (the rule does not depend on it); 'expect' is 'empty' (nothing typed: no dose, never zero), the number read, or {invalid: reason} with a DoseTextError name (notANumber, ambiguous, tooPrecise, outOfRange, zero). 'format': 'value' is a stored dose and 'separator' the decimal separator of the language; 'expect' is the text shown.",
+  "parse": {
+    "cases": [
+      {
+        "name": "a whole number",
+        "text": "120",
+        "expect": 120,
+        "source": "docs/SPEC.md, Logging an ingestion: dose or \"unknown\""
+      },
+      {
+        "name": "a decimal with the English separator",
+        "text": "0.25",
+        "expect": 0.25,
+        "source": "docs/SPEC.md, Non-functional requirements: dates, numbers and units by locale"
+      },
+      {
+        "name": "a decimal with the Spanish separator",
+        "text": "0,25",
+        "expect": 0.25,
+        "source": "docs/SPEC.md, Non-functional requirements: dates, numbers and units by locale"
+      },
+      {
+        "name": "spaces around are ignored",
+        "text": "  15 ",
+        "expect": 15,
+        "source": "docs/adr/0027-logging-an-ingestion.md: white space around the number is ignored"
+      },
+      {
+        "name": "a leading separator",
+        "text": ".5",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: digits on both sides of the separator"
+      },
+      {
+        "name": "a trailing separator while typing",
+        "text": "5,",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: digits on both sides of the separator"
+      },
+      {
+        "name": "zero",
+        "text": "0",
+        "expect": {
+          "invalid": "zero"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: zero is not an ingestion or a dose per unit; an unknown dose is left empty or switched on"
+      },
+      {
+        "name": "nothing typed",
+        "text": "",
+        "expect": "empty",
+        "source": "docs/adr/0027-logging-an-ingestion.md: an empty field is no dose yet, never zero"
+      },
+      {
+        "name": "only spaces",
+        "text": "   ",
+        "expect": "empty",
+        "source": "docs/adr/0027-logging-an-ingestion.md: an empty field is no dose yet, never zero"
+      },
+      {
+        "name": "the other separator in English: could be a thousands separator",
+        "text": "1,000",
+        "expect": {
+          "invalid": "ambiguous"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: a separator followed by exactly three digits could group thousands in either language, so it is refused unless the whole part is zero"
+      },
+      {
+        "name": "the other separator in Spanish: could be a thousands separator",
+        "text": "1.000",
+        "expect": {
+          "invalid": "ambiguous"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: a separator followed by exactly three digits could group thousands in either language, so it is refused unless the whole part is zero"
+      },
+      {
+        "name": "two separators",
+        "text": "1.2.3",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator"
+      },
+      {
+        "name": "a minus sign",
+        "text": "-5",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "schema v1: dose >= 0"
+      },
+      {
+        "name": "a plus sign",
+        "text": "+5",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator, nothing else"
+      },
+      {
+        "name": "an exponent",
+        "text": "1e3",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator, nothing else"
+      },
+      {
+        "name": "a unit typed in the number",
+        "text": "10mg",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator, nothing else"
+      },
+      {
+        "name": "a space inside",
+        "text": "1 000",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: digits with at most one decimal separator, nothing else"
+      },
+      {
+        "name": "only a separator",
+        "text": ".",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: at least one digit"
+      },
+      {
+        "name": "non-ASCII digits",
+        "text": "١٢",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: ASCII digits only"
+      },
+      {
+        "name": "a comma in English when it cannot group thousands",
+        "text": "1,5",
+        "expect": 1.5,
+        "source": "docs/adr/0027-logging-an-ingestion.md: a decimal keypad follows the device region, so either separator is read as the decimal one"
+      },
+      {
+        "name": "the language's own separator before three digits",
+        "text": "1.500",
+        "expect": {
+          "invalid": "ambiguous"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: a separator followed by exactly three digits could group thousands in either language, so it is refused unless the whole part is zero (1.500 is fifteen hundred to a European habit)"
+      },
+      {
+        "name": "fifteen hundred with a comma in English",
+        "text": "1,500",
+        "expect": {
+          "invalid": "ambiguous"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: a separator followed by exactly three digits could group thousands in either language, so it is refused unless the whole part is zero"
+      },
+      {
+        "name": "two different separators",
+        "text": "1,000.5",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: at most one separator"
+      },
+      {
+        "name": "the smallest dose",
+        "text": "0.000001",
+        "expect": 1e-06,
+        "source": "docs/adr/0027-logging-an-ingestion.md: from 0.000001 to 1000000"
+      },
+      {
+        "name": "below the smallest dose",
+        "text": "0.0000009",
+        "expect": {
+          "invalid": "outOfRange"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: from 0.000001 to 1000000, so a dose never shows with an exponent"
+      },
+      {
+        "name": "the largest dose",
+        "text": "1000000",
+        "expect": 1000000,
+        "source": "docs/adr/0027-logging-an-ingestion.md: from 0.000001 to 1000000"
+      },
+      {
+        "name": "above the largest dose",
+        "text": "1000000.5",
+        "expect": {
+          "invalid": "outOfRange"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: from 0.000001 to 1000000"
+      },
+      {
+        "name": "fifteen significant digits",
+        "text": "123.456789012345",
+        "expect": 123.456789012345,
+        "source": "docs/adr/0027-logging-an-ingestion.md: at most 15 significant digits, which read back from a double unchanged"
+      },
+      {
+        "name": "sixteen significant digits",
+        "text": "123.4567890123456",
+        "expect": {
+          "invalid": "tooPrecise"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: storing more than 15 significant digits would round them"
+      },
+      {
+        "name": "zeros around the digits are not significant",
+        "text": "000150.2000000000000",
+        "expect": 150.2,
+        "source": "docs/adr/0027-logging-an-ingestion.md: leading and trailing zeros are not significant digits"
+      },
+      {
+        "name": "twelve thousand five hundred with a point in English",
+        "text": "12.500",
+        "expect": {
+          "invalid": "ambiguous"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: a separator followed by exactly three digits could group thousands in either language, so it is refused unless the whole part is zero"
+      },
+      {
+        "name": "twelve thousand five hundred with a comma in English",
+        "text": "12,500",
+        "expect": {
+          "invalid": "ambiguous"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md: a separator followed by exactly three digits could group thousands in either language, so it is refused unless the whole part is zero"
+      },
+      {
+        "name": "three decimals after zero with a point",
+        "text": "0.125",
+        "expect": 0.125,
+        "source": "docs/adr/0027-logging-an-ingestion.md: a whole part of zero groups nothing, so three decimals are read as decimals"
+      },
+      {
+        "name": "three decimals after zero with a comma",
+        "text": "0,125",
+        "expect": 0.125,
+        "source": "docs/adr/0027-logging-an-ingestion.md: a whole part of zero groups nothing, so three decimals are read as decimals"
+      },
+      {
+        "name": "three decimals after zero in the other separator",
+        "text": "0,250",
+        "expect": 0.25,
+        "source": "docs/adr/0027-logging-an-ingestion.md: a whole part of zero groups nothing, whatever the separator"
+      },
+      {
+        "name": "two decimals",
+        "text": "1.25",
+        "expect": 1.25,
+        "source": "docs/adr/0027-logging-an-ingestion.md: only exactly three digits after the separator could group thousands"
+      },
+      {
+        "name": "two decimals with a comma in Spanish",
+        "text": "1,25",
+        "expect": 1.25,
+        "source": "docs/adr/0027-logging-an-ingestion.md: only exactly three digits after the separator could group thousands"
+      },
+      {
+        "name": "four decimals",
+        "text": "1.2500",
+        "expect": 1.25,
+        "source": "docs/adr/0027-logging-an-ingestion.md: only exactly three digits after the separator could group thousands"
+      },
+      {
+        "name": "a whole number",
+        "text": "10",
+        "expect": 10,
+        "source": "docs/SPEC.md, Substances: custom units per substance"
+      },
+      {
+        "name": "a decimal with a point in English",
+        "text": "0.5",
+        "expect": 0.5,
+        "source": "docs/SPEC.md, Quality: dates, numbers and units by locale"
+      },
+      {
+        "name": "a decimal with a comma in Spanish",
+        "text": "0,5",
+        "expect": 0.5,
+        "source": "docs/SPEC.md, Quality: dates, numbers and units by locale"
+      },
+      {
+        "name": "spaces around the number",
+        "text": " 2.5 ",
+        "expect": 2.5,
+        "source": "docs/adr/0029-settings-screen.md: white space around the number is ignored"
+      },
+      {
+        "name": "zero with decimals",
+        "text": "0,00",
+        "expect": {
+          "invalid": "zero"
+        },
+        "source": "docs/adr/0029-settings-screen.md: a dose per unit of zero would understate every dose"
+      },
+      {
+        "name": "a word",
+        "text": "ten",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0029-settings-screen.md: digits and one decimal separator only"
+      },
+      {
+        "name": "a separator without digits after it",
+        "text": "5.",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0029-settings-screen.md: digits and one decimal separator only"
+      },
+      {
+        "name": "a number of 401 digits",
+        "text": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "expect": {
+          "invalid": "tooPrecise"
+        },
+        "source": "docs/adr/0029-settings-screen.md: at most 15 significant digits, so a typed dose is never rounded"
+      },
+      {
+        "name": "two separators",
+        "text": "1.000,5",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0029-settings-screen.md: more than one separator is refused rather than guessed"
+      },
+      {
+        "name": "the same separator twice",
+        "text": "1.5.0",
+        "expect": {
+          "invalid": "notANumber"
+        },
+        "source": "docs/adr/0029-settings-screen.md: more than one separator is refused"
+      },
+      {
+        "name": "a decimal that has no exact binary form",
+        "text": "150.2",
+        "expect": 150.2,
+        "source": "docs/adr/0029-settings-screen.md: the number typed is stored as the nearest double, whose shortest form is the same text"
+      },
+      {
+        "name": "another decimal that has no exact binary form",
+        "text": "8,03",
+        "expect": 8.03,
+        "source": "docs/adr/0029-settings-screen.md: the number typed is stored as the nearest double"
+      },
+      {
+        "name": "15 significant digits",
+        "text": "1.23456789012345",
+        "expect": 1.23456789012345,
+        "source": "docs/adr/0029-settings-screen.md: at most 15 significant digits"
+      },
+      {
+        "name": "16 significant digits",
+        "text": "1.234567890123456",
+        "expect": {
+          "invalid": "tooPrecise"
+        },
+        "source": "docs/adr/0029-settings-screen.md: more than 15 significant digits would be rounded when stored"
+      },
+      {
+        "name": "leading and trailing zeros are not significant",
+        "text": "0.000123456789012340",
+        "expect": 0.00012345678901234,
+        "source": "docs/adr/0029-settings-screen.md: zeros before the first digit and after the last decimal digit do not count"
+      },
+      {
+        "name": "above the largest dose per unit",
+        "text": "1000000,5",
+        "expect": {
+          "invalid": "outOfRange"
+        },
+        "source": "docs/adr/0029-settings-screen.md: above 1000000 a dose is not a sane amount of one unit"
+      },
+      {
+        "name": "zero with decimals and a point",
+        "text": "0.000",
+        "expect": {
+          "invalid": "zero"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: zero is refused before the three-digit rule, whatever the decimals"
+      },
+      {
+        "name": "just below the smallest dose with fifteen digits",
+        "text": "0.000000999999999999999",
+        "expect": {
+          "invalid": "outOfRange"
+        },
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: from 0.000001 to 1000000"
+      }
+    ]
+  },
+  "format": {
+    "cases": [
+      {
+        "name": "a decimal without an exact binary form",
+        "value": 150.2,
+        "separator": ".",
+        "expect": "150.2",
+        "source": "docs/adr/0029-settings-screen.md: the shortest text that reads back as the stored number, never a rounding artifact"
+      },
+      {
+        "name": "the same in Spanish",
+        "value": 150.2,
+        "separator": ",",
+        "expect": "150,2",
+        "source": "docs/adr/0029-settings-screen.md: the language's decimal separator"
+      },
+      {
+        "name": "hundredths",
+        "value": 8.03,
+        "separator": ",",
+        "expect": "8,03",
+        "source": "docs/adr/0029-settings-screen.md: the shortest text that reads back as the stored number"
+      },
+      {
+        "name": "a whole number has no decimals",
+        "value": 100.0,
+        "separator": ".",
+        "expect": "100",
+        "source": "docs/adr/0029-settings-screen.md: a whole number is shown without a decimal part"
+      },
+      {
+        "name": "the smallest dose per unit",
+        "value": 1e-06,
+        "separator": ".",
+        "expect": "0.000001",
+        "source": "docs/adr/0029-settings-screen.md: no digit of the stored number is lost"
+      },
+      {
+        "name": "the largest dose per unit",
+        "value": 1000000.0,
+        "separator": ",",
+        "expect": "1000000",
+        "source": "docs/adr/0029-settings-screen.md: no grouping separator, which could read as a decimal one"
+      },
+      {
+        "name": "an imported tiny value keeps its exponent",
+        "value": 1e-20,
+        "separator": ",",
+        "expect": "0,00000000000000000001",
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: plain digits, never an exponent, which reads as a dose of 1 at a glance"
+      },
+      {
+        "name": "an imported huge value keeps its exponent",
+        "value": 1e+21,
+        "separator": ".",
+        "expect": "1000000000000000000000",
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: plain digits, never an exponent"
+      },
+      {
+        "name": "a sum with binary noise is shown rounded to 15 significant digits",
+        "value": 0.30000000000000004,
+        "separator": ".",
+        "expect": "0.3",
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: the value rounded to 15 significant digits like every dose (ADR 0016), then its shortest round-trip text"
+      },
+      {
+        "name": "a tiny value in plain digits",
+        "value": 1.5e-12,
+        "separator": ".",
+        "expect": "0.0000000000015",
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: plain digits, never an exponent"
+      },
+      {
+        "name": "a huge value in plain digits",
+        "value": 1.25e+22,
+        "separator": ".",
+        "expect": "12500000000000000000000",
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: plain digits, never an exponent"
+      },
+      {
+        "name": "fifteen digits times a power of ten",
+        "value": 1.23456789012345e+24,
+        "separator": ".",
+        "expect": "1234567890123450000000000",
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: plain digits, never an exponent"
+      },
+      {
+        "name": "a tiny value in Spanish",
+        "value": 2.5e-07,
+        "separator": ",",
+        "expect": "0,00000025",
+        "source": "docs/adr/0027-logging-an-ingestion.md and docs/adr/0029-settings-screen.md, one dose parser: the language decimal separator, plain digits"
+      }
+    ]
+  }
+}
