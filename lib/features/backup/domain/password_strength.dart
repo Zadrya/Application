@@ -166,15 +166,6 @@ final Map<String, String> _leetSecond = {
   '9': 'q',
 };
 
-final _commonRanks = <String, int>{
-  for (final (index, word) in commonPasswords.indexed) word: index + 1,
-};
-
-final int _longestCommonRunes = commonPasswords.fold<int>(
-  0,
-  (longest, word) => math.max(longest, word.runes.length),
-);
-
 double _log2(num value) => math.log(value) / math.ln2;
 
 double _poolBits(List<_Char> chars) {
@@ -370,12 +361,12 @@ double? _caseBits(List<_Char> letters) {
 /// log2 of the rank of a common word, read forwards or (one bit more)
 /// backwards.
 double? _commonBits(List<_Char> letters) {
-  if (letters.length > _longestCommonRunes) return null;
+  if (letters.length > longestCommonPasswordRunes) return null;
   final text = letters.map((char) => char.lower).join();
-  final forwards = _commonRanks[text];
+  final forwards = commonPasswordRanks[text];
   if (forwards != null) return _log2(forwards + 1);
   final backwards =
-      _commonRanks[String.fromCharCodes(text.runes.toList().reversed)];
+      commonPasswordRanks[String.fromCharCodes(text.runes.toList().reversed)];
   return backwards == null ? null : _log2(backwards + 1) + 1;
 }
 

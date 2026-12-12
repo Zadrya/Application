@@ -17,6 +17,8 @@
 /// catch them. Keep it under about 200 entries.
 library;
 
+import 'dart:math' as math;
+
 /// The entries, most common first.
 const commonPasswords = <String>[
   'password',
@@ -204,3 +206,15 @@ const commonPasswords = <String>[
   'blazeit',
   'highlife',
 ];
+
+/// The rank of each entry of [commonPasswords], from 1 for the most common.
+final Map<String, int> commonPasswordRanks = {
+  for (final (index, word) in commonPasswords.indexed) word: index + 1,
+};
+
+/// The length in runes of the longest entry: a longer piece is never looked
+/// up.
+final int longestCommonPasswordRunes = commonPasswords.fold<int>(
+  0,
+  (longest, word) => math.max(longest, word.runes.length),
+);
