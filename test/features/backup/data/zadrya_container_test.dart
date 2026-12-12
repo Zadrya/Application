@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/backup/data/zadrya_container.dart';
 import 'package:zadrya/features/backup/domain/container_header.dart';
+import 'package:zadrya/features/backup/domain/export_document_codec.dart';
+import 'package:zadrya/features/dataset/domain/json_schema.dart';
 import 'package:zadrya/features/dataset/domain/strict_json.dart';
 
 import 'deflate_writer.dart';
@@ -58,6 +60,11 @@ void main() {
     }
   }
 
+  final exportSchema = JsonSchema.fromJson(
+    parseStrictJson(
+      File('docs/export/zadrya-export-v1.schema.json').readAsBytesSync(),
+    ),
+  );
   final first = casesOf('valid').first;
   final firstFile = b64(first['fileBase64']);
   final firstPassword = first['password']! as String;
@@ -126,15 +133,16 @@ void main() {
         final password = c['password']! as String;
         if (documentRefusals.contains(expected)) {
           final json = await containerWith().open(file, password);
-          if (expected == 'invalidJson') {
-            expect(
-              () => parseStrictJson(json),
-              throwsA(isA<StrictJsonException>()),
-            );
-          } else {
-            final document = parseStrictJson(json)! as Map<String, Object?>;
-            expect(document['formatVersion']! as int, greaterThan(1));
-          }
+          expect(
+            () => decodeExportDocument(json, schema: exportSchema),
+            throwsA(
+              isA<ExportDocumentException>().having(
+                (e) => e.refusal,
+                'refusal',
+                ExportRefusal.values.byName(expected),
+              ),
+            ),
+          );
         } else {
           expect(
             await refusalOf(() => containerWith().open(file, password)),
