@@ -95,6 +95,10 @@ final class PlatformInitializationPorts implements InitializationPorts {
   /// dataset screens tell the user (UC-13).
   DatasetRejectedException? fallbackReason;
 
+  /// The dataset this start chose, once it did: the dataset in use until a
+  /// confirmed download or a restore replaces it (ADR 0046).
+  ActiveDataset? activeDataset;
+
   /// The dataset repository this start chose the active dataset with, once
   /// it did; the dataset settings use the same one (ADR 0046).
   DatasetRepository? get datasetRepository => _repository;
@@ -332,6 +336,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   Future<void> recordDatasetState() async {
     try {
       final active = await (await _repositoryOrCreate()).loadActive();
+      activeDataset = active;
       fallbackReason = active.fallbackReason;
     } on InitializationFailure {
       rethrow;
