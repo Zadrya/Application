@@ -46,6 +46,8 @@ The password is cut into pieces; each piece costs the cheapest reading that fits
 - **A separator** (space, `-`, `_`, `.`, `,`, `/`, `+`, `:`, `;`): 2 bits.
 - **A repeated unit** of 2 or more runes repeated 2 or more times: the unit's own estimate plus log2 of the number of repeats.
 
+A lone surrogate (half of a UTF-16 pair with no partner, which only a pasted string can hold) counts as U+FFFD before any reading: UTF-8 encodes every lone surrogate as the bytes of U+FFFD, and the key is derived from those bytes (ADR 0039), so different lone surrogates give the same key and are one character to an attacker. The minimum still counts them as the runes typed.
+
 Only the first 64 runes are credited; the rest earns nothing, which keeps the estimate fast enough to run on every keystroke.
 
 ### Why the estimate is conservative
