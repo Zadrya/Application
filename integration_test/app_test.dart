@@ -12,12 +12,19 @@ import 'package:zadrya/app.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
 import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
+import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
+import 'package:zadrya/features/journal/presentation/experience_body.dart';
+import 'package:zadrya/features/journal/presentation/experience_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/journal/presentation/log_labels.dart';
 import 'package:zadrya/features/journal/presentation/substance_picker.dart';
+import 'package:zadrya/features/journal/presentation/timeline/experience_timeline.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
+import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Pumps until [finder] finds something: the initialization runs real I/O
@@ -51,6 +58,94 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
+  await tester.pump();
+}
+
+/// Pumps until [condition] holds, without settling: a snackbar lasts 5 s of
+/// real time, and pumpAndSettle can outlast it.
+Future<void> pollUntil(
+  WidgetTester tester,
+  bool Function() condition, {
+  required String description,
+  Duration timeout = const Duration(seconds: 60),
+}) async {
+  final end = DateTime.now().add(timeout);
+  while (!condition()) {
+    if (DateTime.now().isAfter(end)) {
+      throw TestFailure('timed out waiting for $description');
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Pumps until [finder] finds something, without settling.
+Future<void> pollUntilFound(WidgetTester tester, Finder finder) => pollUntil(
+  tester,
+  () => finder.evaluate().isNotEmpty,
+  description: '$finder',
+);
+
+/// Pumps until no snackbar says [message] any more (its 5 s and its exit
+/// animation), so that it cannot take the next tap.
+Future<void> pollUntilSnackBarGone(WidgetTester tester, String message) =>
+    pollUntil(
+      tester,
+      () => find
+          .descendant(of: find.byType(SnackBar), matching: find.text(message))
+          .evaluate()
+          .isEmpty,
+      description: 'the snackbar "$message" to close',
+    );
+
+/// Scrolls the first Scrollable of [screen] (down, or up with a negative
+/// [delta]) until [finder] is built and visible: a lazy list builds only
+/// what is near the screen.
+Future<void> scrollToIn(
+  WidgetTester tester,
+  Finder finder, {
+  required Finder screen,
+  double delta = 200,
+}) async {
+  await tester.scrollUntilVisible(
+    finder,
+    delta,
+    scrollable: find
+        .descendant(of: screen, matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.pumpAndSettle();
+}
+
+/// From the journal list, logs [dose] in the default unit of the catalog
+/// substance [substance] by its default route, and taps Save without
+/// settling, so that the caller can still reach the undo snackbar.
+Future<void> logCatalogDose(
+  WidgetTester tester,
+  AppLocalizations l10n, {
+  required String substance,
+  required String dose,
+}) async {
+  await tapVisible(tester, find.byTooltip(l10n.logIngestionTitle));
+  await pumpUntilFound(tester, find.byType(LogIngestionScreen));
+  await tapVisible(tester, find.text(l10n.logSubstanceChoose));
+  await pumpUntilFound(tester, find.byType(SubstancePickerScreen));
+  await tester.enterText(find.byType(TextField), substance);
+  await tester.pumpAndSettle();
+  await tapVisible(tester, find.widgetWithText(ListTile, substance).last);
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.widgetWithText(TextField, l10n.logDoseLabel),
+    dose,
+  );
+  await tester.pumpAndSettle();
+  // Close the keyboard first, so it cannot cover the snackbar later.
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  // The form is a lazy list: on a phone the Save button is built only once
+  // it is scrolled into view.
+  final save = find.widgetWithText(FilledButton, l10n.logSave);
+  await scrollToIn(tester, save, screen: find.byType(LogIngestionScreen));
+  await tester.tap(save);
   await tester.pump();
 }
 
@@ -121,38 +216,7 @@ void main() {
         tester.element(find.byType(JournalScreen)),
       );
 
-      await tapVisible(tester, find.byTooltip(l10n.logIngestionTitle));
-      await pumpUntilFound(tester, find.byType(LogIngestionScreen));
-      await tapVisible(tester, find.text(l10n.logSubstanceChoose));
-      await pumpUntilFound(tester, find.byType(SubstancePickerScreen));
-      await tester.enterText(find.byType(TextField), 'Caffeine');
-      await tester.pumpAndSettle();
-      await tapVisible(tester, find.widgetWithText(ListTile, 'Caffeine').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, l10n.logDoseLabel),
-        '100',
-      );
-      await tester.pumpAndSettle();
-      // The form is a lazy list: on a phone the Save button is built only
-      // once it is scrolled into view.
-      final save = find.widgetWithText(FilledButton, l10n.logSave);
-      // Close the keyboard first, so it cannot cover the snackbar later.
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        save,
-        200,
-        scrollable: find
-            .descendant(
-              of: find.byType(LogIngestionScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(save);
-      await tester.pump();
+      await logCatalogDose(tester, l10n, substance: 'Caffeine', dose: '100');
 
       // Undo deletes it through the real database and says so. The snackbar
       // lasts 5 s of real time, so its action is tapped as soon as it can be
@@ -161,18 +225,241 @@ void main() {
       final undo = find
           .widgetWithText(SnackBarAction, l10n.logUndo)
           .hitTestable();
-      final end = DateTime.now().add(const Duration(seconds: 60));
-      while (undo.evaluate().isEmpty) {
-        if (DateTime.now().isAfter(end)) {
-          throw TestFailure('timed out waiting for $undo');
-        }
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await pollUntilFound(tester, undo);
       expect(find.text(l10n.logSaved), findsOneWidget);
       await tester.tap(undo);
       await tester.pump();
       await pumpUntilFound(tester, find.text(l10n.logUndone));
       expect(find.byType(LogIngestionScreen), findsNothing);
+    });
+
+    // UC-02, UC-03, UC-04 and UC-07 end to end, and the Stats tab: one
+    // experience from the log to its deletion, through the real database.
+    testWidgets('the journal flow, from logging to deleting', (tester) async {
+      // A catalog name from the bundled dataset, not a string of the app.
+      const substance = 'Caffeine';
+      // What the user types: not a string of the app either.
+      const title = 'End to end check';
+      await launchApp(tester);
+      await pumpUntilFound(tester, find.byType(JournalScreen));
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(JournalScreen)),
+      );
+      final journal = find.byType(JournalScreen);
+      final experienceScreen = find.byType(ExperienceBody);
+      final navigation = find.byType(NavigationBar);
+      // The unit is the dataset's, stored with the dose: not a string of the
+      // app.
+      String mg(num amount) =>
+          l10n.experienceDose(formatDose(l10n, amount), 'mg');
+      // The previous test's Undo removed its experience, so the journal
+      // starts empty and every card below is this test's.
+      await pollUntilFound(tester, find.text(l10n.journalListEmpty));
+
+      // 1. Log 100 mg; its experience is a card in the list.
+      await logCatalogDose(tester, l10n, substance: substance, dose: '100');
+      await pollUntilFound(
+        tester,
+        find.widgetWithText(SnackBarAction, l10n.logUndo).hitTestable(),
+      );
+      final card = find.descendant(of: journal, matching: find.text(substance));
+      await pollUntilFound(tester, card);
+      expect(card, findsOneWidget);
+
+      // 2. Search for it, then for something absent, then clear the search.
+      final search = find.widgetWithText(TextField, l10n.journalListSearch);
+      // Lower case and a prefix: the search folds case.
+      await tester.enterText(search, 'caff');
+      await pollUntilFound(tester, find.text(l10n.journalListResults(1)));
+      expect(card, findsOneWidget);
+      await tester.enterText(search, 'zzzz');
+      await pollUntilFound(tester, find.text(l10n.journalListNoResults));
+      expect(card, findsNothing);
+      await tapVisible(tester, find.byTooltip(l10n.journalListClearSearch));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(card, findsOneWidget);
+      expect(find.text(l10n.journalListNoResults), findsNothing);
+
+      // 3. Open it: the timeline and the dose.
+      await tapVisible(tester, card);
+      await pumpUntilFound(tester, find.byType(ExperienceTimeline));
+      expect(find.textContaining(mg(100)), findsWidgets);
+      final total = find.text(l10n.experienceTotalLine(substance, mg(100)));
+      await scrollToIn(tester, total, screen: experienceScreen);
+      expect(total, findsOneWidget);
+
+      // 4. Edit the title; the edit offers its undo.
+      await scrollToIn(
+        tester,
+        find.text(l10n.experienceEditDetails),
+        screen: experienceScreen,
+        delta: -200,
+      );
+      await tapVisible(tester, find.text(l10n.experienceEditDetails));
+      await pumpUntilFound(tester, find.byType(AlertDialog));
+      await tester.enterText(
+        find.widgetWithText(TextField, l10n.experienceTitleLabel),
+        title,
+      );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(FilledButton, l10n.experienceSave),
+        ),
+      );
+      await tester.pump();
+      await pollUntilFound(
+        tester,
+        find.widgetWithText(SnackBarAction, l10n.experienceUndo).hitTestable(),
+      );
+      expect(find.text(l10n.experienceSaved), findsOneWidget);
+      await pollUntilFound(
+        tester,
+        find.descendant(of: experienceScreen, matching: find.text(title)),
+      );
+
+      // 5. Plan a redose of 50 mg at the suggested time: it is planned and
+      // not counted in the totals.
+      await pollUntilSnackBarGone(tester, l10n.experienceSaved);
+      final planAction = find.text(l10n.redosePlanAction);
+      await scrollToIn(tester, planAction, screen: experienceScreen);
+      await tapVisible(tester, planAction);
+      await pumpUntilFound(tester, find.byType(LogIngestionScreen));
+      await tester.enterText(
+        find.widgetWithText(TextField, l10n.logDoseLabel),
+        '50',
+      );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(FilledButton, l10n.logSave);
+      await scrollToIn(tester, save, screen: find.byType(LogIngestionScreen));
+      // Save waits for the suggested time, computed once the catalog and
+      // the journal are read (Caffeine by mouth has the durations it needs).
+      await pollUntil(
+        tester,
+        () => tester.widget<FilledButton>(save).onPressed != null,
+        description: 'the redose to be ready to save',
+      );
+      // The form may have moved while the suggestion was read.
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pump();
+      await pollUntilFound(tester, find.text(l10n.redosePlanned));
+      // The experience stays built under the closing form: wait until it is
+      // on top again.
+      await pollUntilFound(tester, experienceScreen.hitTestable());
+      final planned = find.text(l10n.experiencePlanned);
+      await scrollToIn(tester, planned, screen: experienceScreen);
+      expect(planned, findsOneWidget);
+      expect(
+        find.text(l10n.experienceTotalLine(substance, mg(100))),
+        findsOneWidget,
+      );
+
+      // 6. Mark it as taken: no longer planned, and counted in the totals.
+      final markTaken = find.widgetWithText(
+        OutlinedButton,
+        l10n.redoseMarkTaken,
+      );
+      await pollUntilSnackBarGone(tester, l10n.redosePlanned);
+      await scrollToIn(tester, markTaken, screen: experienceScreen);
+      await tester.tap(markTaken);
+      await tester.pump();
+      await pollUntilFound(
+        tester,
+        find.widgetWithText(SnackBarAction, l10n.experienceUndo).hitTestable(),
+      );
+      final newTotal = find.text(l10n.experienceTotalLine(substance, mg(150)));
+      await pollUntilFound(tester, newTotal);
+      expect(planned, findsNothing);
+      expect(markTaken, findsNothing);
+
+      // 7. The calendar marks today; Back returns to the list.
+      await tester.pageBack();
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: journal, matching: find.text(title)),
+      );
+      await tapVisible(tester, find.byTooltip(l10n.calendarOpen));
+      await pumpUntilFound(tester, find.byType(CalendarScreen));
+      // Today in the month shown (adjacent months are built too, and may
+      // show today among their trailing days). A run that crosses midnight
+      // still finds it: the dose marked as taken is at the current time.
+      final today = find.byWidgetPredicate(
+        (w) =>
+            w is CalendarDayCell &&
+            w.isToday &&
+            w.day.isInMonth &&
+            w.day.substances.contains(substance),
+      );
+      await pumpUntilFound(tester, today);
+      expect(today, findsOneWidget);
+      await tester.pageBack();
+      await pumpUntilFound(tester, journal);
+      expect(find.byType(CalendarScreen), findsNothing);
+
+      // 8. The Stats tab counts both doses of the substance.
+      await tapVisible(
+        tester,
+        find.descendant(of: navigation, matching: find.text(l10n.statsTab)),
+      );
+      final stats = find.byType(StatsScreen);
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: stats, matching: find.text(substance)),
+      );
+      expect(
+        find.descendant(of: stats, matching: find.text(l10n.statsDoseCount(2))),
+        findsOneWidget,
+      );
+
+      // 9. Back to Journal: delete both ingestions; the last one asks first,
+      // then deletes the experience and returns to the list.
+      await tapVisible(
+        tester,
+        find.descendant(of: navigation, matching: find.text(l10n.journalTab)),
+      );
+      final titled = find.descendant(of: journal, matching: find.text(title));
+      await pumpUntilFound(tester, titled);
+      await tapVisible(tester, titled);
+      await pumpUntilFound(tester, experienceScreen);
+      final menus = find.byTooltip(l10n.experienceItemActions(substance));
+      await scrollToIn(tester, menus.first, screen: experienceScreen);
+      expect(menus, findsNWidgets(2));
+
+      await tapVisible(tester, menus.first);
+      await pumpUntilFound(tester, find.text(l10n.experienceDelete));
+      await tester.tap(find.text(l10n.experienceDelete));
+      await tester.pump();
+      await pollUntilFound(tester, find.text(l10n.experienceDeleted));
+      await pollUntil(
+        tester,
+        () => menus.evaluate().length == 1,
+        description: 'one ingestion left',
+      );
+      await pollUntilSnackBarGone(tester, l10n.experienceDeleted);
+
+      await tapVisible(tester, menus);
+      await pumpUntilFound(tester, find.text(l10n.experienceDelete));
+      await tester.tap(find.text(l10n.experienceDelete));
+      await tester.pump();
+      await pumpUntilFound(tester, find.text(l10n.experienceDeleteLastTitle));
+      await tester.tap(
+        find.widgetWithText(FilledButton, l10n.experienceDeleteLastConfirm),
+      );
+      await tester.pump();
+      await pollUntilFound(tester, find.text(l10n.experienceDeletedWhole));
+      await pollUntilFound(tester, journal.hitTestable());
+      expect(find.byType(ExperienceScreen), findsNothing);
+      await pollUntil(
+        tester,
+        () => titled.evaluate().isEmpty,
+        description: 'the card to leave the list',
+      );
     });
   });
 
