@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
+import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+
+import '../fake_initialization_ports.dart';
+
+InitializationFailure failureNamed(String kind) => switch (kind) {
+  'keyStoreUnavailable' => const KeyStoreUnavailable('injected'),
+  'storageFailed' => const StorageFailed('injected'),
+  _ => throw ArgumentError.value(kind, 'kind'),
+};
+
+Map<PortOp, InitializationFailure> failuresOf(Object? json) => {
+  for (final MapEntry(:key, :value)
+      in ((json as Map<String, Object?>?) ?? {}).entries)
+    PortOp.values.byName(key): failureNamed(value! as String),
+};
+
+void main() {
+  final fixture = jsonDecode(
+    File('test/fixtures/onboarding/wipe_cases.json').readAsStringSync(),
+  ) as Map<String, Object?>;
+
+  group('reference cases (test/fixtures/onboarding/wipe_cases.json)', () {
+    final cases = (fixture['cases']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+
+    test('cover every step and every outcome', () {
+      final expects = cases.map((c) => c['expect']! as Map<String, Object?>);
+      expect(
+        {for (final e in expects) e['outcome']},
+        {'completed', 'cancelled', 'unfinished'},
+      );
+      expect(
+        {for (final e in expects) e['step']}..remove(null),
+        WipeStep.values.map((s) => s.name).toSet(),
+      );
+    });
+
+    for (final c in cases) {
+      test(c['name']! as String, () async {
+        final given = c['given']! as Map<String, Object?>;
+        final want = c['expect']! as Map<String, Object?>;
+        final key = given['key']! as String;
+        final device = FakeDevice(
+          hasKey: key != 'absent',
+          keyMalformed: key == 'malformed',
+          hasDatabase: given['database']! as bool,
+          onboardingDone: given['onboardingDone']! as bool,
+          onboardingPending: given['onboardingPending'] as bool? ?? false,
+          privateFiles: given['privateFiles'] as bool? ?? false,
+          keyKeptOnDelete: given['keyKeptOnDelete'] as bool? ?? false,
+        );
+        final ports = FakeInitializationPorts(
+          device,
+          failures: failuresOf(c['fail']),
+          failuresAfter: failuresOf(c['failAfter']),
+        );
+        final steps = <String>[];
+
+        final outcome = await DataWipe(ports)
+            .wipe(onStep: (s) => steps.add(s.name));
+
+        expect(steps, want['steps']);
+        switch (want['outcome']) {
+          case 'completed':
+            expect(outcome, const WipeCompleted());
+          case 'cancelled':
+            expect(
+              outcome,
+              WipeCancelled(
+                WipeStep.values.byName(want['step']! as String),
+                failureNamed(want['failure']! as String),
+              ),
+            );
+          case _:
+            expect(
+              outcome,
+              WipeUnfinished(
+                WipeStep.values.byName(want['step']! as String),
+                failureNamed(want['failure']! as String),
+              ),
+            );
+        }
+        expect(device.hasKey, want['key']);
+        expect(device.hasDatabase, want['database']);
+        expect(device.privateFiles, want['privateFiles']);
+        expect(device.wipePending, want['wipePending']);
+        expect(device.onboardingPending, want['onboardingPending']);
+      });
+    }
+  });
+
+  group('wipeConfirmationMatches '
+      '(test/fixtures/onboarding/wipe_cases.json, confirmation)', () {
+    final cases = (fixture['confirmation']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    for (final c in cases) {
+      test(c['name']! as String, () {
+        expect(
+          wipeConfirmationMatches(
+            c['input']! as String,
+            c['expected']! as String,
+          ),
+          c['matches'],
+        );
+      });
+    }
+  });
+
+  group('wipe', () {
+    test('deletes the key before any file and removes the markers last, in '
+        'one call each', () async {
+      final ports = FakeInitializationPorts(
+        FakeDevice.onboarded()..privateFiles = true,
+      );
+
+      await DataWipe(ports).wipe();
+
+      expect(ports.calls, [
+        PortOp.closeDatabase,
+        PortOp.markWipePending,
+        PortOp.deleteKey,
+        PortOp.storedKeyState,
+        PortOp.deletePrivateFiles,
+        PortOp.clearWipeMarkers,
+      ]);
+    });
+
+    test('a cancelled wipe can be run again, and then completes', () async {
+      final device = FakeDevice.onboarded();
+      final ports = FakeInitializationPorts(
+        device,
+        failures: {PortOp.deleteKey: const KeyStoreUnavailable('locked')},
+      );
+      final wipe = DataWipe(ports);
+
+      expect(await wipe.wipe(), isA<WipeCancelled>());
+      ports.failures.clear();
+      expect(await wipe.wipe(), const WipeCompleted());
+      expect(device.hasKey || device.hasDatabase || device.wipePending, false);
+    });
+  });
+
+  group('finishPending', () {
+    test('does nothing without the marker', () async {
+      final device = FakeDevice.onboarded();
+      final ports = FakeInitializationPorts(device);
+      var started = false;
+
+      await DataWipe(ports).finishPending(onStart: () => started = true);
+
+      expect(started, isFalse);
+      expect(ports.calls, [PortOp.isWipePending]);
+      expect(device.hasKey && device.hasDatabase, isTrue);
+    });
+
+    test('finishes a wipe left part way, the key first', () async {
+      final device = FakeDevice.onboarded()
+        ..wipePending = true
+        ..privateFiles = true;
+      final ports = FakeInitializationPorts(device);
+      var started = false;
+
+      await DataWipe(ports).finishPending(onStart: () => started = true);
+
+      expect(started, isTrue);
+      expect(ports.calls, [
+        PortOp.isWipePending,
+        PortOp.closeDatabase,
+        PortOp.deleteKey,
+        PortOp.storedKeyState,
+        PortOp.deletePrivateFiles,
+        PortOp.clearWipeMarkers,
+      ]);
+      expect(device.hasKey || device.hasDatabase, isFalse);
+      expect(device.privateFiles || device.wipePending, isFalse);
+    });
+
+    test('throws when the key is still stored, and keeps the marker and '
+        'every file', () async {
+      final device = FakeDevice.onboarded()
+        ..wipePending = true
+        ..keyKeptOnDelete = true;
+
+      await expectLater(
+        DataWipe(FakeInitializationPorts(device)).finishPending(),
+        throwsA(isA<KeyStoreUnavailable>()),
+      );
+      expect(device.hasKey && device.hasDatabase && device.wipePending, isTrue);
+    });
+
+    test(
+      'throws the failure of a file deletion, and keeps the marker',
+      () async {
+        final device = FakeDevice.onboarded()..wipePending = true;
+        final ports = FakeInitializationPorts(
+          device,
+          failures: {PortOp.deletePrivateFiles: const StorageFailed('busy')},
+        );
+
+        await expectLater(
+          DataWipe(ports).finishPending(),
+          throwsA(isA<StorageFailed>()),
+        );
+        expect(device.hasKey, isFalse);
+        expect(device.hasDatabase && device.wipePending, isTrue);
+      },
+    );
+  });
+
+  group('a wipe killed after any operation is finished by the next start', () {
+    for (final crash in PortOp.values) {
+      test('killed after ${crash.name}', () async {
+        final device = FakeDevice.onboarded()..privateFiles = true;
+        try {
+          await DataWipe(FakeInitializationPorts(device, crashAfter: crash))
+              .wipe();
+        }
+        // The simulated crash is an Error on purpose; only the test catches
+        // it, as the process death it stands for.
+        // ignore: avoid_catching_errors
+        on SimulatedCrash catch (crashed) {
+          expect(crashed.op, crash);
+        }
+
+        // The key goes first: once a file is gone, so is the key.
+        if (!device.hasDatabase || !device.privateFiles) {
+          expect(device.hasKey, isFalse);
+        }
+        await DataWipe(FakeInitializationPorts(device)).finishPending();
+
+        final wiped = !device.hasKey && !device.hasDatabase;
+        if (wiped) {
+          expect(device.privateFiles || device.onboardingPending, isFalse);
+        } else {
+          // Killed before the marker: nothing happened.
+          expect(device.hasKey && device.hasDatabase, isTrue);
+          expect(device.privateFiles, isTrue);
+        }
+        expect(device.wipePending, isFalse);
+      });
+    }
+  });
+
+  group('outcomes', () {
+    test('compare by step and failure kind, and print them', () {
+      const cancelled = WipeCancelled(WipeStep.key, StorageFailed('a'));
+      const unfinished = WipeUnfinished(WipeStep.files, StorageFailed('a'));
+
+      expect(cancelled, const WipeCancelled(WipeStep.key, StorageFailed('b')));
+      expect(
+        cancelled.hashCode,
+        const WipeCancelled(WipeStep.key, StorageFailed('b')).hashCode,
+      );
+      expect(
+        unfinished.hashCode,
+        const WipeUnfinished(WipeStep.files, StorageFailed('b')).hashCode,
+      );
+      expect(const WipeCompleted().hashCode, const WipeCompleted().hashCode);
+      expect(cancelled == unfinished, isFalse);
+      expect('$cancelled', startsWith('WipeCancelled(key, '));
+      expect('$unfinished', startsWith('WipeUnfinished(files, '));
+      expect('${const WipeCompleted()}', 'WipeCompleted()');
+    });
+  });
+}

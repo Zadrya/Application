@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:meta/meta.dart';
+import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
+export 'package:zadrya/features/onboarding/domain/data_wipe.dart'
+    show StoredKeyState;
 export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
 /// The operations the first-launch initialization is made of, implemented on
@@ -66,18 +69,6 @@ abstract interface class InitializationPorts {
 
   /// Records in `setting` that the onboarding was completed.
   Future<void> markOnboardingDone();
-}
-
-/// What the key store holds.
-enum StoredKeyState {
-  /// No key is stored.
-  absent,
-
-  /// A value that parses as a key is stored.
-  valid,
-
-  /// A value is stored, but it is not a key (a corrupted item).
-  malformed,
 }
 
 /// The steps of the first-launch initialization, in the order they run
