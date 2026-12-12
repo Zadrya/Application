@@ -543,8 +543,14 @@ void main() {
       );
       await tester.pump();
       await pollUntilFound(tester, find.text(l10n.experienceDeletedWhole));
+      // The iOS pop transition keeps the experience route in the tree until
+      // it finishes, while the list below is already hit-testable.
+      await pollUntil(
+        tester,
+        () => find.byType(ExperienceScreen).evaluate().isEmpty,
+        description: 'the experience screen to close',
+      );
       await pollUntilFound(tester, journal.hitTestable());
-      expect(find.byType(ExperienceScreen), findsNothing);
       await pollUntil(
         tester,
         () => titled.evaluate().isEmpty,
