@@ -173,6 +173,12 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
     final units = unitsRead.hasError
         ? const <CustomUnit>[]
         : unitsRead.value?.items ?? const <CustomUnit>[];
+    // The journal's spelling of each companion; while it cannot be read,
+    // the totals spell each person as most of this experience's rows do.
+    final companionsRead = ref.watch(companionNamesProvider);
+    final companions = companionsRead.hasError
+        ? const <String>[]
+        : companionsRead.value ?? const <String>[];
     final names = {for (final s in custom) s.id: s.name};
     // A custom substance that cannot be named is never shown by its raw
     // identifier.
@@ -296,6 +302,7 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
               ingestions: widget.ingestions,
               nameOf: nameOf,
               unitNames: unitNames,
+              companions: companions,
             ),
             ExperienceSection(title: l10n.experienceRatingsTitle),
             if (widget.ratings.isEmpty) Text(l10n.experienceNoRatings),

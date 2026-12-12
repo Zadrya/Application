@@ -632,4 +632,39 @@ void main() {
     expect(find.textContaining(RegExp(r'^Taken by\s*$')), findsNothing);
     await closeApp(tester);
   });
+
+  testWidgets("the totals show a companion with the journal's spelling, "
+      'counted over every row (ADR 0038)', (tester) async {
+    const opened = '019ad2a0-0000-7000-8000-0000000000e3';
+    const other = '019ad2a0-0000-7000-8000-0000000000e4';
+    final startAt = logNow
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
+    await tester.runAsync(() async {
+      await insertRawExperience(db, opened);
+      await insertRawExperience(db, other);
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-0000000002a0',
+        experienceId: opened,
+        substanceRef: 'MDMA',
+        startAt: startAt,
+        consumerName: 'ALEX',
+      );
+      // Ten rows of "Alex" elsewhere in the journal.
+      for (var i = 0; i < 10; i++) {
+        await insertRawIngestion(
+          db,
+          id: '019ad2a0-0000-7000-8000-0000000002b$i',
+          experienceId: other,
+          substanceRef: 'MDMA',
+          startAt: startAt - Duration.millisecondsPerDay * 30,
+          consumerName: 'Alex',
+        );
+      }
+    });
+    await open(tester, db, opened);
+    expect(find.text('Taken by Alex'), findsWidgets);
+    await closeApp(tester);
+  });
 }

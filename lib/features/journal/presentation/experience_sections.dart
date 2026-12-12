@@ -303,11 +303,16 @@ class DoseTotalsView extends StatelessWidget {
     required this.ingestions,
     required this.nameOf,
     required this.unitNames,
+    this.companions = const [],
     super.key,
   });
 
   /// The experience's ingestions; planned ones are left out.
   final List<Ingestion> ingestions;
+
+  /// The journal's companions list, whose spelling each header shows
+  /// (docs/adr/0038-consumer-names.md).
+  final List<String> companions;
 
   /// The name of a substance reference.
   final String Function(String) nameOf;
@@ -319,7 +324,7 @@ class DoseTotalsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final totals = doseTotals(ingestions);
+    final totals = doseTotals(ingestions, companions: companions);
     if (totals.isEmpty) {
       return Text(ingestions.isEmpty ? '' : l10n.experienceTotalsNone);
     }
