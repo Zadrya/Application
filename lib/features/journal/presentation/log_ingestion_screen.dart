@@ -257,9 +257,11 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     // A value read before an error is stale: none is used.
     final dataset = datasetRead.hasError ? null : datasetRead.value;
     final customRead = ref.watch(customSubstancesProvider);
-    final custom =
-        (customRead.hasError ? null : customRead.value?.items) ??
-        const <CustomSubstance>[];
+    // The interaction check resolves a custom substance by its name: one
+    // named like a catalog substance is checked as that substance. Without
+    // the custom substances nothing is saved (ADR 0019, fail closed).
+    final customList = customRead.hasError ? null : customRead.value?.items;
+    final custom = customList ?? const <CustomSubstance>[];
     final unitsRead = ref.watch(customUnitsProvider);
     final units =
         (unitsRead.hasError ? null : unitsRead.value?.items) ??
@@ -430,6 +432,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
 
     final canSave =
         dataset != null &&
+        customList != null &&
         journalRead != null &&
         companions != null &&
         zone != null &&
@@ -788,6 +791,8 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
             ),
             if (journalFailed)
               _Notice(text: l10n.logJournalUnavailable, isError: true),
+            if (customRead.hasError)
+              _Notice(text: l10n.logCustomSubstancesUnavailable, isError: true),
             if (skippedRows > 0)
               _Notice(text: l10n.logJournalSkippedRows(skippedRows)),
             if (_error case final error?) _Notice(text: error, isError: true),

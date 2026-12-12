@@ -490,6 +490,12 @@ abstract class AppLocalizations {
   /// **'Your journal could not be read, so interactions cannot be checked. Nothing can be saved until it can be read.'**
   String get logJournalUnavailable;
 
+  /// Error on the logging form (log, edit, plan and mark as taken) when the custom substances cannot be read: saving is disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Your custom substances could not be read, so interactions cannot be checked: a custom substance may be named like a catalog one. Nothing can be saved until they can be read.'**
+  String get logCustomSubstancesUnavailable;
+
   /// Notice on the logging form when stored ingestions were skipped while reading: the interaction check cannot include them.
   ///
   /// In en, this message translates to:

@@ -331,6 +331,10 @@
   "@logJournalUnavailable": {
     "description": "Error on the logging form when the journal or the companions' names cannot be read: saving is disabled."
   },
+  "logCustomSubstancesUnavailable": "Your custom substances could not be read, so interactions cannot be checked: a custom substance may be named like a catalog one. Nothing can be saved until they can be read.",
+  "@logCustomSubstancesUnavailable": {
+    "description": "Error on the logging form (log, edit, plan and mark as taken) when the custom substances cannot be read: saving is disabled."
+  },
   "logJournalSkippedRows": "{count, plural, =1{1 journal entry could not be read, so it is not checked for interactions.} other{{count} journal entries could not be read, so they are not checked for interactions.}}",
   "@logJournalSkippedRows": {
     "description": "Notice on the logging form when stored ingestions were skipped while reading: the interaction check cannot include them.",
