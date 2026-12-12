@@ -476,8 +476,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets("the consumer filter lists a companion with the journal's "
-        'spelling, counted over every row', (tester) async {
+    testWidgets('the day sheet and the consumer filter show a companion '
+        "with the journal's spelling, counted over every row", (tester) async {
       final db = calendarDatabase();
       final shown = await addExperience(db, 10);
       await addIngestion(
@@ -501,6 +501,16 @@ void main() {
         );
       }
       await pumpCalendar(tester, db);
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 3,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Taken by Alex'), findsOneWidget);
+      expect(find.text('Taken by ALEX'), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Filter'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(FilterChip, 'Alex'), findsOneWidget);

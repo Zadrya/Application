@@ -728,4 +728,53 @@ void main() {
     );
     await closeApp(tester);
   });
+
+  testWidgets("a redose choice shows a companion with the journal's "
+      'spelling, counted over every row', (tester) async {
+    const experienceId = '019ad2a0-0000-7000-8000-0000000004e0';
+    const other = '019ad2a0-0000-7000-8000-0000000004e1';
+    final startAt = logNow
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
+    await tester.runAsync(() async {
+      await insertRawExperience(db, experienceId);
+      await insertRawExperience(db, other);
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-0000000004a0',
+        experienceId: experienceId,
+        substanceRef: 'MDMA',
+        startAt: startAt,
+      );
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-0000000004a1',
+        experienceId: experienceId,
+        substanceRef: 'MDMA',
+        startAt: startAt,
+        consumerName: 'ALEX',
+      );
+      for (var i = 0; i < 10; i++) {
+        await insertRawIngestion(
+          db,
+          id: '019ad2a0-0000-7000-8000-0000000004b$i',
+          experienceId: other,
+          substanceRef: 'MDMA',
+          startAt: startAt - Duration.millisecondsPerDay * 30,
+          consumerName: 'Alex',
+        );
+      }
+    });
+    await open(tester, db, experienceId);
+    final button = find.text('Plan a redose');
+    await scrollTo(tester, button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(RedoseChoiceSheet);
+    expect(
+      find.descendant(of: sheet, matching: find.text('Taken by Alex · Oral')),
+      findsOneWidget,
+    );
+    await closeApp(tester);
+  });
 }

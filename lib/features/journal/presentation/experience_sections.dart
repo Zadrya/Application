@@ -100,11 +100,16 @@ class IngestionTile extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.onMarkTaken,
+    this.companions = const [],
     super.key,
   });
 
   /// The ingestion.
   final Ingestion ingestion;
+
+  /// The journal's companions list, whose spelling the consumer is shown
+  /// with (docs/adr/0038-consumer-names.md).
+  final List<String> companions;
 
   /// The substance's name.
   final String name;
@@ -151,8 +156,9 @@ class IngestionTile extends StatelessWidget {
     final time = ingestion.endAt == null
         ? at(ingestion.startAt)
         : l10n.experienceTimeRange(at(ingestion.startAt), at(ingestion.endAt!));
-    // A blank stored name is the user (docs/adr/0038-consumer-names.md).
-    final consumer = cleanConsumerName(ingestion.consumerName);
+    // A blank stored name is the user; a companion is shown with the
+    // journal's spelling (docs/adr/0038-consumer-names.md).
+    final consumer = journalSpelling(companions, ingestion.consumerName);
     final figures = FigureStyles.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),

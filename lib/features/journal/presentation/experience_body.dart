@@ -287,6 +287,7 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
                 onEdit: () => editIngestion(ingestion),
                 onDelete: () => deleteIngestion(ingestion),
                 onMarkTaken: () => markIngestionTaken(ingestion),
+                companions: companions,
               ),
             if (widget.ingestions.isNotEmpty)
               Align(
@@ -294,7 +295,8 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
                 child: TextButton.icon(
                   icon: const Icon(Icons.more_time),
                   label: Text(l10n.redosePlanAction),
-                  onPressed: () => planRedose(widget.ingestions, nameOf),
+                  onPressed: () =>
+                      planRedose(widget.ingestions, nameOf, companions),
                 ),
               ),
             ExperienceSection(title: l10n.experienceTotalsTitle),

@@ -110,6 +110,7 @@ class CalendarDaySheet extends ConsumerWidget {
                       i,
                 ],
                 zoneUnreadable: source.zoneUnreadable,
+                companions: source.companions,
                 name: (ref) => substanceName(l10n, customNames, ref),
                 colors: colors,
               ),
@@ -138,9 +139,14 @@ class _ExperienceCard extends StatelessWidget {
     required this.isFiltered,
     required this.ingestions,
     required this.zoneUnreadable,
+    required this.companions,
     required this.name,
     required this.colors,
   });
+
+  /// The journal's companions, whose spelling each consumer is shown with
+  /// (docs/adr/0038-consumer-names.md).
+  final List<String> companions;
 
   final DateTime day;
   final String title;
@@ -246,7 +252,10 @@ class _ExperienceCard extends StatelessWidget {
                             ),
                             style: FigureStyles.tabular(secondary),
                           ),
-                          if (cleanConsumerName(ingestion.consumerName)
+                          if (journalSpelling(
+                                companions,
+                                ingestion.consumerName,
+                              )
                               case final consumer?)
                             Text(
                               l10n.calendarTakenBy(consumer),
