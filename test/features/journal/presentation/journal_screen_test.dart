@@ -12,6 +12,7 @@ import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_list_providers.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
@@ -290,6 +291,43 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(cardTitles(tester), hasLength(4));
+    });
+
+    testWidgets('a read that fails after data shows the failure, not the '
+        'outdated list', (tester) async {
+      final db = calendarDatabase();
+      final reads = StreamController<JournalRead<Experience>>();
+      addTearDown(reads.close);
+      await pumpJournal(
+        tester,
+        db,
+        settle: false,
+        overrides: [experiencesProvider.overrideWith((ref) => reads.stream)],
+      );
+      reads.add(
+        JournalRead([
+          Experience(
+            id: testId('e', 1),
+            createdAt: DateTime.utc(2026),
+            sortAt: DateTime.utc(2026, 12, 5, 21),
+            title: 'Night out',
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      expect(cardTitles(tester), ['Night out']);
+
+      reads.addError(StateError('locked'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Your journal could not be read, so it is not shown. '
+          'It may not be empty.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Night out'), findsNothing);
     });
 
     testWidgets('rows that cannot be read are counted, an unreadable zone '

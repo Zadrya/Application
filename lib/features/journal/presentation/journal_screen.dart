@@ -73,14 +73,16 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
         child: const Icon(Icons.add),
       ),
       body: SafeArea(
+        // The error first: in Riverpod 3 an error after data keeps the old
+        // value, and an outdated list must not hide a failed read.
         child: switch (source) {
+          AsyncValue(hasError: true) => _ReadFailure(
+            onRetry: () => retryJournalListReads(ref),
+          ),
           AsyncValue(value: final source?) => _List(
             source: source,
             query: _query,
             onOpenExperience: widget.onOpenExperience,
-          ),
-          AsyncValue(hasError: true) => _ReadFailure(
-            onRetry: () => retryJournalListReads(ref),
           ),
           _ => Center(
             child: CircularProgressIndicator(
