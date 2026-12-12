@@ -56,8 +56,7 @@ enum LanguagePreference {
 /// A preference stored in `setting` under [name], with its default and its
 /// JSON form (docs/adr/0026-journal-data-layer.md, "Settings").
 @immutable
-// Not an enum: each key has its own value type.
-// ignore: use_enums
+// Not an enum: each key has its own value type, listed in [values].
 final class SettingKey<T extends Object> {
   const new _(this.name, this.defaultValue, this._decode, this._encode);
 
@@ -121,6 +120,18 @@ final class SettingKey<T extends Object> {
     _decodeBool,
     _identity,
   );
+
+  /// Every key, in declaration order: the preferences an export carries
+  /// (docs/adr/0040-export-file-layout-and-versioning.md, The document).
+  static const List<SettingKey<Object>> values = [
+    groupingWindow,
+    hideSubstanceNames,
+    timelineTimeMode,
+    journalView,
+    themePreference,
+    languagePreference,
+    datasetUpdatesEnabled,
+  ];
 
   /// The largest grouping window.
   static const Duration maxGroupingWindow = window_rules.maxGroupingWindow;

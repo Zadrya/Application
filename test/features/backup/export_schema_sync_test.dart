@@ -72,28 +72,21 @@ void main() {
   }
 
   group('settings', () {
-    // SettingKey has no list of its keys, so the source is read to count
-    // them: a new key fails here until it is listed below.
+    // The source is read to count the declared keys: a new key fails here
+    // until SettingKey.values lists it.
     final declared = RegExp(r'static const \w+ = SettingKey<')
         .allMatches(
           File('lib/features/settings/data/settings_repository.dart')
               .readAsStringSync(),
         )
         .length;
-    final keys = <SettingKey<Object>>[
-      SettingKey.groupingWindow,
-      SettingKey.hideSubstanceNames,
-      SettingKey.timelineTimeMode,
-      SettingKey.journalView,
-      SettingKey.themePreference,
-      SettingKey.languagePreference,
-      SettingKey.datasetUpdatesEnabled,
-    ];
+    const keys = SettingKey.values;
     final settings = defs['settings']! as Map<String, Object?>;
     final properties = settings['properties']! as Map<String, Object?>;
 
     test('the schema has exactly the keys of SettingKey', () {
       expect(keys, hasLength(declared));
+      expect(keys.toSet(), hasLength(declared));
       expect(properties.keys.toSet(), {for (final k in keys) k.name});
     });
 
