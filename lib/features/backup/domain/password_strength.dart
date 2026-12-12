@@ -81,10 +81,12 @@ PasswordStrength strengthForBits(double bits) {
 ///
 /// The password is cut into pieces, and each piece costs the cheapest of the
 /// readings that fit it: a character guessed from the pool of the classes the
-/// password uses, a run of one character, a sequence, keyboard walk or numpad
-/// line, a year or a date, a common word (case and leetspeak folded, also
-/// reversed), a word-like run of letters, a separator, or a repeated unit. The
-/// estimate is the cheapest way to cut the whole password, so it is never more
+/// password uses, a character and its case or shift partner, a run of one
+/// character, a sequence, keyboard walk or numpad line, a year or a date, a
+/// common word (case and leetspeak folded, also reversed), a word-like run of
+/// letters, a separator, characters spaced by one repeated separator, or a
+/// repeated unit. The estimate is the cheapest way to cut the whole password,
+/// or to deal it into alternate blocks estimated apart, so it is never more
 /// than any one reading.
 ///
 /// A lone surrogate counts as U+FFFD, the character UTF-8 encodes it as: the
@@ -95,7 +97,7 @@ double estimatePasswordBits(String password) {
     for (final rune in password.runes.take(analyzedRunes))
       _Char(rune >= 0xd800 && rune <= 0xdfff ? 0xfffd : rune),
   ];
-  return _Estimator(_poolBits(chars)).bits(chars);
+  return _Estimator(_poolBits(chars)).bits(chars, 0, wordRuns: true);
 }
 
 /// The classes a rune can count in. A combining mark, a variation selector, a
@@ -120,6 +122,11 @@ const _markBits = 1.0;
 /// What a separator between words costs (a few common choices).
 const _separatorBits = 2.0;
 
+/// What a character's case or shift partner costs after it, and what spacing
+/// characters with one separator or dealing a password into alternate blocks
+/// adds to the estimates of its parts.
+const _patternBits = 1.0;
+
 /// What a letter of a word-like run costs: about the information of English
 /// text per letter, and less than a random diceware word per letter.
 const _wordLetterBits = 2.0;
@@ -130,6 +137,12 @@ const _wordRunMinimum = 4;
 /// What choosing a sequence, keyboard walk or numpad line costs, before its
 /// length: about 26 starting points, two directions and a few rows.
 const _sequenceBits = 6.0;
+
+/// How many times a password is dealt into alternate blocks, and the block
+/// sizes tried: enough for "Aa1!Bb2@" (dealt twice), cheap enough for every
+/// keystroke.
+const _dealDepth = 2;
+const _dealBlocks = [1, 2, 3];
 
 /// A year from 1900 to 2099.
 final double _yearBits = _log2(200);
@@ -171,6 +184,13 @@ final int _longestWalkRunes = _keyboardWalks.fold<int>(
 const _numpadKeys = <String, (int, int)>{
   '7': (0, 0), '8': (0, 1), '9': (0, 2), '4': (1, 0), '5': (1, 1), //
   '6': (1, 2), '1': (2, 0), '2': (2, 1), '3': (2, 2), '0': (3, 0),
+};
+
+/// The US shifted key of each digit and symbol key.
+const _shifted = <String, String>{
+  '1': '!', '2': '@', '3': '#', '4': r'$', '5': '%', '6': '^', '7': '&', //
+  '8': '*', '9': '(', '0': ')', '-': '_', '=': '+', '[': '{', ']': '}',
+  r'\': '|', ';': ':', "'": '"', ',': '<', '.': '>', '/': '?', '`': '~',
 };
 
 /// Leetspeak, read two ways where a character stands for two letters.
@@ -224,6 +244,13 @@ class _Char {
     final runes = lower.runes;
     return runes.length == 1 ? runes.single : null;
   }
+
+  /// Whether [other] is this character in the other case, or the other
+  /// character of its key on a US keyboard.
+  bool isPartnerOf(_Char other) =>
+      (rune != other.rune && lower == other.lower && isLetter) ||
+      _shifted[text] == other.text ||
+      _shifted[other.text] == text;
 }
 
 _Class _classOf(int rune) {
@@ -250,21 +277,45 @@ bool _isMark(int rune) =>
     rune == 0x200d || // zero width joiner (emoji sequences)
     (rune >= 0x1f3fb && rune <= 0x1f3ff); // skin tone modifiers
 
-/// The estimate of one password, with every repeated unit's own estimate
-/// remembered.
+/// The estimates of one password and of the parts it is read as, each part
+/// estimated once.
 class _Estimator {
   new(this.poolBits);
 
   final double poolBits;
   final _known = <String, double>{};
 
-  /// The cheapest cut of [chars], by a dynamic program over the cuts: every
-  /// piece from each start is read as it grows, so no piece is copied.
-  double bits(List<_Char> chars) {
+  /// The cheaper of the cheapest cut of [chars] and, at most [_dealDepth]
+  /// deals deep, of dealing it into alternate blocks. Dealing breaks natural
+  /// words apart, so the parts of a deal are not read as word-like runs
+  /// ([wordRuns]), which would rate their letters 2 bits each.
+  double bits(List<_Char> chars, int depth, {required bool wordRuns}) {
     if (chars.isEmpty) return 0;
     final text = String.fromCharCodes([for (final c in chars) c.rune]);
-    final known = _known[text];
+    final key = '$depth $wordRuns $text';
+    final known = _known[key];
     if (known != null) return known;
+    var cheapest = _cheapestCut(chars, depth, wordRuns: wordRuns);
+    if (depth < _dealDepth) {
+      for (final block in _dealBlocks) {
+        if (chars.length < 4 * block) break;
+        final (even, odd) = _deal(chars, block);
+        final cost =
+            bits(even, depth + 1, wordRuns: false) +
+            bits(odd, depth + 1, wordRuns: false) +
+            _patternBits;
+        if (cost < cheapest) cheapest = cost;
+      }
+    }
+    return _known[key] = cheapest;
+  }
+
+  double _charBits(_Char char) =>
+      char.type == _Class.mark ? _markBits : poolBits;
+
+  /// The dynamic program over the cuts: every piece from each start is read
+  /// as it grows, so no piece is copied.
+  double _cheapestCut(List<_Char> chars, int depth, {required bool wordRuns}) {
     final n = chars.length;
     final common = _commonLengths(chars);
     final best = List<double>.filled(n + 1, double.infinity)..[0] = 0;
@@ -272,7 +323,7 @@ class _Estimator {
       final scan = _Scan(chars, start);
       for (var end = start + 1; end <= n; end++) {
         scan.add(chars[end - 1]);
-        var cost = scan.cost(this);
+        var cost = scan.cost(this, wordRuns: wordRuns);
         final length = end - start;
         // A unit of at least two runes repeated: the unit's estimate plus
         // the number of repeats.
@@ -280,18 +331,34 @@ class _Estimator {
           if (length % unit != 0) continue;
           if (common[start * (n + 1) + start + unit] < length - unit) continue;
           final repeat =
-              bits(chars.sublist(start, start + unit)) + _log2(length ~/ unit);
+              bits(
+                chars.sublist(start, start + unit),
+                depth,
+                wordRuns: wordRuns,
+              ) +
+              _log2(length ~/ unit);
           if (repeat < cost) cost = repeat;
           break;
+        }
+        // Characters spaced by one repeated separator ("p.a.s.s"): their own
+        // estimate, the separator and the pattern.
+        if (scan.spacedLength == length && length >= 5 && length.isOdd) {
+          final spaced = scan.spacedAllowed
+              ? bits(
+                      [for (var i = start; i < end; i += 2) chars[i]],
+                      depth,
+                      wordRuns: true,
+                    ) +
+                    _separatorBits +
+                    _patternBits
+              : double.infinity;
+          if (spaced < cost) cost = spaced;
         }
         if (best[start] + cost < best[end]) best[end] = best[start] + cost;
       }
     }
-    return _known[text] = best[n];
+    return best[n];
   }
-
-  double _charBits(_Char char) =>
-      char.type == _Class.mark ? _markBits : poolBits;
 }
 
 /// For each pair of positions i < j, how many characters match from there:
@@ -310,13 +377,32 @@ List<int> _commonLengths(List<_Char> chars) {
   return lengths;
 }
 
+/// [chars] dealt into blocks of [block]: the first, third, fifth blocks, and
+/// the second, fourth, sixth.
+(List<_Char>, List<_Char>) _deal(List<_Char> chars, int block) {
+  final even = <_Char>[];
+  final odd = <_Char>[];
+  for (var i = 0; i < chars.length; i++) {
+    ((i ~/ block).isEven ? even : odd).add(chars[i]);
+  }
+  return (even, odd);
+}
+
 /// What the rules know about a piece that grows one character at a time from
 /// its start. Each pattern, once broken, stays broken for longer pieces.
 class _Scan {
-  new(List<_Char> chars, int start) : _first = chars[start];
+  new(List<_Char> chars, int start)
+    : _first = chars[start],
+      _spacedAllowed =
+          start < 1 ||
+          !(chars[start - 1].isSeparator &&
+              start + 1 < chars.length &&
+              chars[start - 1].rune == chars[start + 1].rune);
 
   final _Char _first;
+  final bool _spacedAllowed;
   int length = 0;
+  late final _Char _second;
   _Char? _previous;
 
   bool _run = true;
@@ -328,11 +414,16 @@ class _Scan {
   bool _isWalk = true;
   bool _digits = true;
   final _text = StringBuffer();
+  int spacedLength = 0;
   final _words = [_Word(), _Word()];
+
+  /// Whether a spaced piece may start here: not in the middle of one.
+  bool get spacedAllowed => _spacedAllowed;
 
   void add(_Char char) {
     length++;
     final previous = _previous;
+    if (length == 2) _second = char;
     if (previous != null) {
       _run = _run && char.lower == previous.lower;
       final (a, b) = (previous.lowerRune, char.lowerRune);
@@ -367,15 +458,19 @@ class _Scan {
     }
     _digits = _digits && char.type == _Class.digit;
     if (length <= 10) _text.write(char.text);
+    final spacedNext = length.isOdd
+        ? !char.isSeparator
+        : char.isSeparator && (length == 2 || char.rune == _second.rune);
+    if (spacedLength == length - 1 && spacedNext) spacedLength = length;
     for (final (index, word) in _words.indexed) {
       word.add(char, _leetReadings[index], length);
     }
     _previous = char;
   }
 
-  /// The cheapest reading of the piece read so far, other than a repeat,
-  /// which needs the whole password.
-  double cost(_Estimator estimator) {
+  /// The cheapest reading of the piece read so far, other than a repeat or a
+  /// spaced piece, which need the whole password.
+  double cost(_Estimator estimator, {required bool wordRuns}) {
     var cheapest = double.infinity;
     void consider(double cost) {
       if (cost < cheapest) cheapest = cost;
@@ -385,6 +480,9 @@ class _Scan {
       consider(estimator._charBits(_first));
       if (_first.isSeparator) consider(_separatorBits);
     }
+    if (length == 2 && _first.isPartnerOf(_second)) {
+      consider(estimator._charBits(_first) + _patternBits);
+    }
     if (length >= 3) {
       if (_run) consider(estimator._charBits(_first) + _log2(length));
       if (_sequence || _numpad || (_isWalk && _isKeyboardWalk())) {
@@ -393,7 +491,7 @@ class _Scan {
         _isWalk = false;
       }
       for (final word in _words) {
-        final bits = word.bits(length);
+        final bits = word.bits(length, wordRuns: wordRuns);
         if (bits != null) consider(bits);
       }
     }
@@ -449,8 +547,9 @@ class _Word {
 
   /// The cheapest word reading: 0 bits of case for lower case, 1 for upper
   /// case or a capital first letter (a leetspeak character counts as lower
-  /// case), log2 of the length plus 1 for any other mix.
-  double? bits(int length) {
+  /// case), log2 of the length plus 1 for any other mix. A word-like run is
+  /// read only when [wordRuns].
+  double? bits(int length, {required bool wordRuns}) {
     if (!_letters) return null;
     final leetBits = _substitutions > 0 ? 1.0 : 0.0;
     final caseBits = _uppers == 0
@@ -465,7 +564,8 @@ class _Word {
         cheapest = common + (caseBits ?? _log2(length) + 1) + leetBits;
       }
     }
-    if (caseBits != null &&
+    if (wordRuns &&
+        caseBits != null &&
         length >= _wordRunMinimum &&
         _substitutions * 2 < length) {
       final run = _wordLetterBits * length + caseBits + leetBits;
