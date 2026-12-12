@@ -76,11 +76,18 @@ final class CalendarSource {
 
 /// The calendar's ingestions. Fails when the journal cannot be read, so the
 /// screen never shows an empty month for a read that failed; a dataset that
-/// cannot be read only shortens activity, and says so.
+/// cannot be read only shortens activity, and says so. A companions list
+/// that cannot be read never hides the month: the filter then lists the
+/// spellings of the calendar's own rows (docs/adr/0038-consumer-names.md).
 @riverpod
 Future<CalendarSource> calendarSource(Ref ref) async {
   final read = await ref.watch(allIngestionsProvider.future);
-  final companions = await ref.watch(companionNamesProvider.future);
+  List<String> companions;
+  try {
+    companions = await ref.watch(companionNamesProvider.future);
+  } on Object {
+    companions = const [];
+  }
   SubstanceCatalog? catalog;
   var durationsUnavailable = false;
   try {
