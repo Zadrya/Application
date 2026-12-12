@@ -116,6 +116,14 @@ Future<void> scrollToIn(
       .map((e) => (e as StatefulElement).state as ScrollableState)
       .firstWhere((s) => s.position.axis == Axis.vertical);
   final position = list.position;
+  // Start from the end the search moves away from, so an item above (or
+  // below) the current position is not skipped.
+  if (finder.evaluate().isEmpty) {
+    position.jumpTo(
+      delta > 0 ? position.minScrollExtent : position.maxScrollExtent,
+    );
+    await tester.pump();
+  }
   while (finder.evaluate().isEmpty) {
     final atEnd = delta > 0
         ? position.pixels >= position.maxScrollExtent
@@ -458,7 +466,23 @@ void main() {
             w.day.isInMonth &&
             w.day.substances.contains(substance),
       );
-      await pumpUntilFound(tester, today);
+      try {
+        await pumpUntilFound(tester, today);
+      } catch (_) {
+        final cells = find
+            .byType(CalendarDayCell)
+            .evaluate()
+            .map((e) => e.widget as CalendarDayCell)
+            .where((c) => c.isToday || c.day.substances.isNotEmpty)
+            .map(
+              (c) =>
+                  '${c.day.date} today=${c.isToday} '
+                  'inMonth=${c.day.isInMonth} ${c.day.substances}',
+            )
+            .toList();
+        debugPrint('Calendar cells: $cells');
+        rethrow;
+      }
       expect(today, findsOneWidget);
       await tester.pageBack();
       await pumpUntilFound(tester, journal);
