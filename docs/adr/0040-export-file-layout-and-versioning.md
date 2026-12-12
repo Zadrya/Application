@@ -1,0 +1,83 @@
+# 40. Export file layout and versioning
+
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-11)
+- Date: 2026-12-12
+
+## Context
+
+docs/SPEC.md (Import and export) describes the `.zadrya` file as a "binary header with magic `ZDRY`, format version, Argon2id parameters, 16-byte salt and 12-byte nonce; AES-256-GCM body over the gzip-compressed Zadrya JSON", with the header as AAD, and the Zadrya JSON as `{ formatVersion, exportedAt, appVersion, datasetVersion, experiences[], customSubstances[], customUnits[], substanceColors[], reminders[], settings{} }`, "described by a JSON Schema published in `Application/docs/`". The import detects the format by magic or JSON shape, caps files at 50 MB, validates fully against the schema, and must handle "corrupt or truncated file, future schema version" (UC-12). The spec leaves open the byte layout, the field types, the shape of each record, the compression limits and how versions evolve. ADR 0039 fixes the key derivation and the cipher.
+
+## Decision
+
+### Container layout
+
+All integers are big-endian. The header is **45 bytes**: the layout first proposed for this slice was counted as 50, but its fields add up to 45, and no padding is added.
+
+| Offset | Size | Field | Value in version 1 |
+| --- | --- | --- | --- |
+| 0 | 4 | magic | `ZDRY` (`5a 44 52 59`) |
+| 4 | 1 | container version | 1 |
+| 5 | 1 | KDF id | 1: Argon2id v1.3, 32-byte key (ADR 0039) |
+| 6 | 1 | cipher id | 1: AES-256-GCM, 12-byte nonce, 16-byte tag (ADR 0039) |
+| 7 | 4 | m, KiB | u32 |
+| 11 | 4 | t | u32 |
+| 15 | 1 | p | u8 |
+| 16 | 1 | reserved | 0 |
+| 17 | 16 | salt | random |
+| 33 | 12 | nonce | random |
+| 45 | n | ciphertext | |
+| 45 + n | 16 | tag | |
+
+The whole 45-byte header is the AAD, so a change to any header byte fails the tag check. In container version 1 the only valid ids are 1 and 1 and the reserved byte is 0; anything else is refused, and a new KDF, cipher or use of the reserved byte is a new container version.
+
+### Plaintext
+
+- The plaintext is exactly one gzip member (RFC 1952) of the UTF-8 Zadrya JSON. Writers set the modification time to 0 and write no file name or comment, so the header leaks nothing; a writer's exact compressed bytes are not part of the format.
+- Readers refuse a second member or any byte after the first, check the CRC and the length in the trailer, and decompress with a streaming decoder that stops and refuses past **256 MiB** (268,435,456 bytes) of output, so a small file cannot expand without bound.
+- Compression uses `dart:io`'s gzip codec in the data layer: the domain may not import `dart:io` (ADR 0014), and the platforms' zlib is already in the app. The domain receives the decompressed bytes.
+- The JSON is read with `parseStrictJson` (ADR 0011): UTF-8, no byte order mark, no repeated key, no `NaN`, no integer beyond 2^53 - 1.
+- The plain JSON export (`.json`, after the warning of UC-11) is the same document, uncompressed.
+
+### The document
+
+The schema is `docs/export/zadrya-export-v1.schema.json`, draft 2020-12, written only with the keywords the app's `JsonSchema` implements (ADR 0011), so the app validates imports with it as published.
+
+- It mirrors the user tables of database schema v1 field for field, in camelCase: `experiences` (each with its `ingestions`, `ratings` and `timedNotes` nested, without repeating the experience id), `customSubstances`, `customUnits`, `substanceColors`, `reminders`, and `settings`.
+- Instants are integer UTC milliseconds since the Unix epoch, as in the database, within the range of a Dart `DateTime` (±8.64 × 10^15 ms); the ingestion's zone is its `tz`. `exportedAt` is one too.
+- Every field is required, and a nullable column is written as `null`, never left out, so a missing field is never read as "unknown". Unknown keys are refused everywhere (`additionalProperties: false`).
+- `appVersion` and `datasetVersion` are `x.y.z`. Identifiers are canonical lowercase UUIDv7. Text that the value types refuse when blank (substance, route, names, units, a companion, the stomach) must have a character that Dart's `String.trim` keeps; other text may be empty.
+- `settings` holds only the preferences of `SettingKey` (`lib/features/settings/data/settings_repository.dart`) that are stored, with their JSON values; an absent key keeps the importing app's default. Device state is not exported: `onboarding.completed`, and `dataset_state` (only its version, as `datasetVersion`).
+- `reminders` mirrors its table. Nothing writes reminders yet; `schedule` and `params` are JSON objects until the reminders slice (Phase 6) defines them. If that happens after a release whose exports may hold reminders, it is a new `formatVersion`.
+
+Rules a JSON Schema cannot state are checked by the import after the schema, before the preview, and refuse the whole file: every identifier is unique within its table; `customUnitId` names an exported custom unit; a `substanceRef` shaped as a UUIDv7 names an exported custom substance; `substanceColors` has one entry per `substanceRef`; and every record must build its journal value type (ADR 0014: `endAt` not before `startAt`, a deviation only with an estimated dose, the route rule). The import recomputes `sortAt` from the ingestions (ADR 0018). An exporter never writes a file its own reader would refuse: it validates its document against the schema before sealing it.
+
+### Versions
+
+The container version (byte 4) describes the binary layout and the ids; `formatVersion`, an integer starting at 1, describes the document. They change independently.
+
+- **Newer.** A container version above 1, or a `formatVersion` above the newest the app knows, is refused with "made by a newer Zadrya", and nothing of the file is read beyond what is needed to know it: the container version is checked before any key derivation, and `formatVersion` is read from the parsed top-level object before the schema is applied.
+- **Older.** Each released `formatVersion` keeps its schema, frozen, as `docs/export/zadrya-export-v<N>.schema.json`. An older document is validated against its own schema and migrated in the domain, one pure step per version, to the current one, then validated again. Each released container version keeps its reader.
+- `formatVersion` changes for anything an older reader would refuse or misread: a new key (every object is closed), a new setting, a changed meaning. The container version changes for any change of layout, KDF, cipher or limits that older readers cannot apply.
+
+### Reading order and refusals
+
+A reader of `.zadrya` stops at the first refusal, in this order (`test/fixtures/backup/container_vectors.json`, `invalid`), after the import's size cap (50 MB, UC-12) has been checked without reading the file:
+
+1. `truncated`: shorter than the header and the tag (61 bytes).
+2. `notZadrya`: the magic is not `ZDRY` (format detection then tries JSON).
+3. `newerContainer`: container version above 1.
+4. `unsupportedHeader`: container version 0, another KDF or cipher id, or a reserved byte that is not 0.
+5. `parametersOutOfRange`: Argon2id parameters outside the bounds of ADR 0039.
+6. `authenticationFailed`: the tag does not verify (wrong password, or any changed byte).
+7. `corruptPlaintext`: not exactly one valid gzip member.
+8. `tooLarge`: more than 256 MiB once decompressed.
+9. `invalidJson`: refused by `parseStrictJson`.
+10. `newerFormat`: `formatVersion` above the newest known.
+11. Schema violations, then the cross-record rules above.
+
+## Consequences
+
+- `test/fixtures/backup/` holds sample exports (valid, and invalid with one expected violation each) and complete `.zadrya` files, valid and invalid, written by `tool/backup-vectors.py` with Python libraries independent of the app. `test/features/backup/export_schema_test.dart` holds the app's validator to the same verdicts as Python's `jsonschema`, and `crypto_vectors_test.dart` opens every valid file by hand with this layout and rebuilds it byte for byte.
+- The refusals of the invalid container files are pinned as data; the reader of the import slice gets its test against them. `tooLarge` has no file in the fixtures (it would need a 256 MiB plaintext); the reader's test builds one in memory.
+- The import slice bundles a copy of the schema as an asset, pinned byte for byte to `docs/export/` by a test, as the dataset schemas are (ADR 0011).
+- A database migration that changes a user table also changes this schema, as a new `formatVersion` with its migration step, in the same pull request.
