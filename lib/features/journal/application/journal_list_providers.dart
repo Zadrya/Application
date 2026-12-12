@@ -109,3 +109,8 @@ void retryJournalListReads(WidgetRef ref) {
     ..invalidate(customSubstancesProvider)
     ..invalidate(journalListSourceProvider);
 }
+
+/// Reads the custom substances again for the list, after their names could
+/// not be read; the list is rebuilt with them when they can.
+void retryCustomSubstanceNames(WidgetRef ref) =>
+    ref.invalidate(customSubstancesProvider);

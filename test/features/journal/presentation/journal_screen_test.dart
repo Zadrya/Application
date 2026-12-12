@@ -12,6 +12,7 @@ import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_list_providers.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/experience_screen.dart';
@@ -459,6 +460,38 @@ void main() {
       catalog.complete(SubstanceCatalog(screenDataset));
       await tester.pumpAndSettle();
       expect(cardTitles(tester), ['Night out']);
+    });
+
+    testWidgets('custom substance names that cannot be read can be read '
+        'again from the notice', (tester) async {
+      final handle = tester.ensureSemantics();
+      final db = calendarDatabase();
+      await seedJournal(db);
+      var reads = 0;
+      await pumpJournal(
+        tester,
+        db,
+        overrides: [
+          customSubstancesProvider.overrideWith(
+            (ref) => ++reads == 1
+                ? Stream.error(StateError('locked'))
+                : Stream.value(JournalRead<CustomSubstance>(const [])),
+          ),
+        ],
+      );
+      final notice = find.textContaining(
+        'The names of your custom substances could not be read',
+      );
+      expect(notice, findsOneWidget);
+      final retry = find.widgetWithText(TextButton, 'Try again');
+      expect(tester.getSize(retry).height, greaterThanOrEqualTo(48));
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(reads, 2);
+      expect(notice, findsNothing);
+      expect(find.widgetWithText(TextButton, 'Try again'), findsNothing);
+      expect(cardTitles(tester), hasLength(4));
+      handle.dispose();
     });
 
     testWidgets('a dataset that cannot be read loses only the aliases', (
