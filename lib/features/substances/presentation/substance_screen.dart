@@ -3,9 +3,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/platform/external_link.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
-import 'package:zadrya/features/substances/application/external_link.dart';
+import 'package:zadrya/features/substances/application/psychonautwiki_article.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
 import 'package:zadrya/features/substances/domain/dose/dose_classification.dart';
 import 'package:zadrya/features/substances/domain/dose/dose_table.dart';

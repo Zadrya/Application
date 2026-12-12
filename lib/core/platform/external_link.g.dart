@@ -10,14 +10,16 @@ part of 'external_link.dart';
 // ignore_for_file: type=lint, type=warning
 /// Opens an address in the external browser, never in an in-app web view
 /// (docs/adr/0025-catalog-search-and-substance-screens.md). The browser makes
-/// the connection; the app sends nothing. Widget tests override it.
+/// the connection; the app sends nothing. The substance page and the guides
+/// use it; widget tests override it.
 
 @ProviderFor(externalLinkOpener)
 final externalLinkOpenerProvider = ExternalLinkOpenerProvider._();
 
 /// Opens an address in the external browser, never in an in-app web view
 /// (docs/adr/0025-catalog-search-and-substance-screens.md). The browser makes
-/// the connection; the app sends nothing. Widget tests override it.
+/// the connection; the app sends nothing. The substance page and the guides
+/// use it; widget tests override it.
 
 final class ExternalLinkOpenerProvider
     extends
@@ -29,7 +31,8 @@ final class ExternalLinkOpenerProvider
     with $Provider<ExternalLinkOpener> {
   /// Opens an address in the external browser, never in an in-app web view
   /// (docs/adr/0025-catalog-search-and-substance-screens.md). The browser makes
-  /// the connection; the app sends nothing. Widget tests override it.
+  /// the connection; the app sends nothing. The substance page and the guides
+  /// use it; widget tests override it.
   ExternalLinkOpenerProvider._()
     : super(
         from: null,
