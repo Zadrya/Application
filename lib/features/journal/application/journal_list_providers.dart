@@ -54,8 +54,15 @@ final class JournalListSource {
 /// read, so the screen never shows an empty journal for a read that failed;
 /// a dataset or custom substances that cannot be read only lose the aliases
 /// or the custom names, and the screen says so (as the calendar does).
+///
+/// The dataset is never waited for: until it is read, the list is built
+/// without its aliases, and it is built again once the dataset arrives
+/// (docs/adr/0035-journal-list.md, Failing closed).
 @riverpod
 Future<JournalListSource> journalListSource(Ref ref) async {
+  // The error first: in Riverpod 3 an error after data keeps the old value.
+  final catalogRead = ref.watch(substanceCatalogProvider);
+  final catalog = catalogRead.hasError ? null : catalogRead.value;
   final experiences = await ref.watch(experiencesProvider.future);
   final ingestions = await ref.watch(allIngestionsProvider.future);
   JournalRead<CustomSubstance>? customs;
@@ -63,12 +70,6 @@ Future<JournalListSource> journalListSource(Ref ref) async {
     customs = await ref.watch(customSubstancesProvider.future);
   } on Object {
     customs = null;
-  }
-  SubstanceCatalog? catalog;
-  try {
-    catalog = await ref.watch(substanceCatalogProvider.future);
-  } on Object {
-    catalog = null;
   }
   final customNames = {
     for (final s in customs?.items ?? const <CustomSubstance>[]) s.id: s.name,
@@ -95,7 +96,7 @@ Future<JournalListSource> journalListSource(Ref ref) async {
       for (final p in problems.whereType<ZoneReadAsUtc>()) p.rowId,
     },
     customNames: customNames,
-    aliasesUnavailable: catalog == null,
+    aliasesUnavailable: catalogRead.hasError,
     namesUnavailable: customs == null,
   );
 }
