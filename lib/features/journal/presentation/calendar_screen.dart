@@ -220,7 +220,7 @@ class _MonthPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final firstWeekday = firstWeekdayOf(context);
+    final firstWeekday = firstWeekdayOf(context, ref);
     final source = ref.watch(calendarSourceProvider);
     Widget failure() => _ReadFailure(
       timeZonesMissing: !tz.timeZoneDatabase.isInitialized,

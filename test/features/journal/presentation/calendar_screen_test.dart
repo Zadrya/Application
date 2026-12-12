@@ -151,6 +151,24 @@ void main() {
         expect(cell.day.date.weekday, weekday);
       });
     }
+
+    // The app's language stays English, so only the device's locales say
+    // that the region changed.
+    testWidgets('the week start follows a change of region within one '
+        'language (en-US to en-GB)', (tester) async {
+      final db = calendarDatabase();
+      await pumpCalendar(tester, db);
+      DateTime firstCell() => tester
+          .widget<CalendarDayCell>(find.byType(CalendarDayCell).first)
+          .day
+          .date;
+      expect(firstCell().weekday, DateTime.sunday);
+
+      tester.platformDispatcher.localesTestValue = [const Locale('en', 'GB')];
+      await tester.pumpAndSettle();
+      expect(firstCell(), DateTime.utc(2026, 11, 30));
+      expect(firstCell().weekday, DateTime.monday);
+    });
   });
 
   testWidgets('the Journal tab opens the calendar, and Back returns', (
