@@ -427,6 +427,30 @@ void main() {
       expect(find.text('?'), findsOneWidget);
     });
 
+    testWidgets('a total chart of unknown doses only shows no axis amount', (
+      tester,
+    ) async {
+      await openStats(
+        tester,
+        ingestions: [statsIngestion(90, 'MDMA', DateTime.utc(2026, 12, 9, 20))],
+      );
+      final chart = find.byType(BarChart).at(1);
+      final rods = [
+        for (final group in tester.widget<BarChart>(chart).data.barGroups)
+          group.barRods.single,
+      ];
+      expect(rods.where((r) => r.toY > 0 && r.borderDashArray == null), [
+        isA<BarChartRodData>(),
+      ]);
+      final labels = [
+        for (final text in tester.widgetList<Text>(
+          find.descendant(of: chart, matching: find.byType(Text)),
+        ))
+          ?text.data,
+      ].where((t) => t.isNotEmpty && t != '?').toList();
+      expect(labels, ['0'], reason: 'only the zero line is labelled');
+    });
+
     testWidgets('a bar of unknown doses only is drawn apart from zero', (
       tester,
     ) async {
