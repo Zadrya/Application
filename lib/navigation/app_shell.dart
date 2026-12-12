@@ -10,7 +10,9 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 /// Each destination has its localized label (also its screen reader label and
 /// tooltip), and the selected one has a filled icon and an indicator besides
 /// its color, so color is never the only cue. Destinations are at least 48 dp
-/// in both directions.
+/// in both directions. A label stays on one line: when it does not fit at a
+/// large text size it ends in an ellipsis, and screen readers and the
+/// tooltip still give the whole label.
 ///
 /// System Back on the root of any tab but Journal shows Journal, the start
 /// destination, instead of leaving the app; Back on Journal leaves it (ADR
@@ -47,31 +49,27 @@ class AppShell extends StatelessWidget {
             selectedIndex: navigationShell.currentIndex,
             onDestinationSelected: navigationShell.goBranch,
             destinations: [
-              NavigationDestination(
-                icon: const Icon(Icons.event_note_outlined),
-                selectedIcon: const Icon(Icons.event_note),
-                label: l10n.journalTab,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.science_outlined),
-                selectedIcon: const Icon(Icons.science),
-                label: l10n.substancesTab,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.insert_chart_outlined),
-                selectedIcon: const Icon(Icons.insert_chart),
-                label: l10n.statsTab,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.menu_book_outlined),
-                selectedIcon: const Icon(Icons.menu_book),
-                label: l10n.guidesTab,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.settings_outlined),
-                selectedIcon: const Icon(Icons.settings),
-                label: l10n.settingsTab,
-              ),
+              for (final (icon, selectedIcon, label) in [
+                (Icons.event_note_outlined, Icons.event_note, l10n.journalTab),
+                (Icons.science_outlined, Icons.science, l10n.substancesTab),
+                (
+                  Icons.insert_chart_outlined,
+                  Icons.insert_chart,
+                  l10n.statsTab,
+                ),
+                (Icons.menu_book_outlined, Icons.menu_book, l10n.guidesTab),
+                (Icons.settings_outlined, Icons.settings, l10n.settingsTab),
+              ])
+                DefaultTextStyle.merge(
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  child: NavigationDestination(
+                    icon: Icon(icon),
+                    selectedIcon: Icon(selectedIcon),
+                    label: label,
+                  ),
+                ),
             ],
           ),
         ),
