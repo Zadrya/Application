@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -231,6 +232,54 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
+  }
+
+  // The labels stay on one line at 200 %; one too wide for its destination
+  // ends in an ellipsis, and screen readers still read the whole label.
+  for (final locale in [const Locale('en', 'US'), const Locale('es', 'ES')]) {
+    for (final width in [320.0, 412.0]) {
+      testWidgets('keeps every tab label on one line with text at 200 % '
+          '(${locale.languageCode}, $width dp)', (tester) async {
+        tester.view
+          ..physicalSize = Size(width, 800)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await withSemantics(tester, () async {
+          await pumpApp(tester, locale: locale, textScale: 2);
+
+          final spanish = locale.languageCode == 'es';
+          final labels = [
+            for (final (en, es, _, _) in tabs)
+              if (spanish) es else en,
+          ];
+          final paragraphs = {
+            for (final label in labels)
+              label: tester.renderObject<RenderParagraph>(
+                find.descendant(
+                  of: find.byType(NavigationBar),
+                  matching: find.text(label),
+                ),
+              ),
+          };
+          final oneLine = paragraphs.values.first.getFullHeightForCaret(
+            const TextPosition(offset: 0),
+          );
+          for (final label in labels) {
+            expect(
+              paragraphs[label]!.size.height,
+              lessThan(oneLine * 1.5),
+              reason: '$label is on one line',
+            );
+            expect(
+              tester.getSemantics(destination(label)).label,
+              startsWith('$label\n'),
+              reason: 'screen readers read the whole label',
+            );
+          }
+          expect(tester.takeException(), isNull);
+        });
+      });
+    }
   }
 
   test('the router is disposed with its ProviderScope', () {
