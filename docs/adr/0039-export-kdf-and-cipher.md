@@ -49,11 +49,13 @@ The password and key are kept only for the call that needs them and are not logg
 
 ### Protecting the password screen
 
-Screenshots and the app switcher are not hidden anywhere else (docs/SPEC.md, Non-functional requirements). On the screen where the export password is typed, and on the import's password prompt (it is the same secret), the app:
+Screenshots and the app switcher are not hidden anywhere else (docs/SPEC.md, Non-functional requirements: "except on the export password screen"). On the screen where the export password is typed, and only there, the app:
 
 - on Android, sets `FLAG_SECURE` on the activity's window when the screen appears and clears it when the screen leaves, whether it is popped, replaced or disposed: no screenshots, no screen recording, and a blank thumbnail in Recents;
 - on iOS, covers the window with an opaque view when the app resigns active (the app switcher snapshot) and removes it when it becomes active again, only while that screen is shown. iOS has no API to block a screenshot, so the password field is obscured as everywhere;
 - turns off autocorrect, suggestions and personalized keyboard learning on the password fields.
+
+Whether the import's password prompt, which takes the same secret, should be protected too is an open question for the owner: the spec names only the export screen, so it is not protected until the owner decides.
 
 The protection goes on before the first frame of the screen and off only after it is gone, through a platform channel of the export slice; a failure to set it is logged by type and does not block the export, since the field is obscured anyway.
 
