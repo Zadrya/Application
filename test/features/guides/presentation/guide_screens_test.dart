@@ -8,12 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
+import 'package:zadrya/core/platform/external_link.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
 import 'package:zadrya/features/guides/application/guide_providers.dart';
 import 'package:zadrya/features/guides/data/guide_repository.dart';
 import 'package:zadrya/features/guides/presentation/guide_screen.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
-import 'package:zadrya/features/substances/application/external_link.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 import '../../../goldens.dart';
