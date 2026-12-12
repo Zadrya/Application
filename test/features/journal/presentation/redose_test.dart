@@ -237,6 +237,42 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('rows that could not be read, appearing after the user picked '
+      'a time, keep that time', (tester) async {
+    final seeded = await seedExperience(tester, db, withExtras: false);
+    await open(tester, db, seeded.experienceId);
+    await plan(tester, choice: 'Me');
+    expect(find.textContaining('Suggested time'), findsOneWidget);
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(
+      () => insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-00000000000a',
+        experienceId: seeded.experienceId,
+        substanceRef: ' ',
+        startAt: logNow.millisecondsSinceEpoch,
+      ),
+    );
+    final notice = find.text(
+      'No suggested time: 1 journal entry could not be read and may be an '
+      'earlier dose. Choose the time.',
+    );
+    await pumpUntil(tester, () => notice.evaluate().isNotEmpty);
+    expect(find.text('Choose a time'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextField, 'Dose'), '50');
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await scrollTo(tester, save);
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    await closeApp(tester);
+  });
+
   testWidgets('a redose is planned into the experience at the suggested time, '
       'a second one follows it, and the undo removes it (UC-04)', (
     tester,
