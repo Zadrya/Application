@@ -14,6 +14,7 @@ import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_series.dart';
+import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
 import 'package:zadrya/features/journal/presentation/experience_actions.dart';
 import 'package:zadrya/features/journal/presentation/experience_dialogs.dart';
 import 'package:zadrya/features/journal/presentation/experience_screen.dart';
@@ -149,7 +150,9 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
         ? const <CustomUnit>[]
         : unitsRead.value?.items ?? const <CustomUnit>[];
     final names = {for (final s in custom) s.id: s.name};
-    String nameOf(String ref) => names[ref] ?? ref;
+    // A custom substance that cannot be named is never shown by its raw
+    // identifier.
+    String nameOf(String ref) => substanceName(l10n, names, ref);
     final unitNames = {for (final u in units) u.id: u.name};
     final now = ref.watch(clockProvider).now();
     final dataset = widget.dataset;
