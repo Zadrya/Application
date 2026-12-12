@@ -69,6 +69,55 @@ void main() {
     }
   });
 
+  group('spellingsOf reference cases', () {
+    for (final entry in casesOf('counted')) {
+      test('${entry['name']} (${entry['source']})', () {
+        expect(
+          spellingsOf([
+            for (final raw in entry['stored']! as List<Object?>)
+              if (raw case {'name': final String? name, 'rows': final int rows})
+                (name: name, rows: rows),
+          ]),
+          entry['expect'],
+        );
+      });
+    }
+  });
+
+  group('journalSpelling reference cases', () {
+    for (final entry in casesOf('journal')) {
+      test('${entry['name']} (${entry['source']})', () {
+        expect(
+          journalSpelling([
+            for (final name in entry['journal']! as List<Object?>)
+              name! as String,
+          ], entry['name_'] as String?),
+          entry['expect'],
+        );
+      });
+    }
+  });
+
+  group('companionsWith reference cases', () {
+    for (final entry in casesOf('with')) {
+      test('${entry['name']} (${entry['source']})', () {
+        expect(
+          companionsWith(
+            [
+              for (final name in entry['journal']! as List<Object?>)
+                name! as String,
+            ],
+            [
+              for (final name in entry['more']! as List<Object?>)
+                name as String?,
+            ],
+          ),
+          entry['expect'],
+        );
+      });
+    }
+  });
+
   test('the canonical spelling of every stored name is the same person', () {
     const stored = ['alex', 'Alex', ' ALEX ', 'Sam'];
     for (final name in stored) {

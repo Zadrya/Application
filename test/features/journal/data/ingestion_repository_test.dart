@@ -253,6 +253,30 @@ void main() {
       },
     );
 
+    test('a companion is spelled as most rows of the journal spell them, '
+        'counted per row', () async {
+      final logged = await repository.log(draft(consumerName: 'Alex'));
+      final experienceId = logged.ingestion.experienceId;
+      for (var i = 0; i < 9; i++) {
+        await insertRawIngestion(
+          db,
+          id: '019ad2a0-0000-7000-8000-0000000001a$i',
+          experienceId: experienceId,
+          consumerName: 'Alex',
+        );
+      }
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-0000000001b0',
+        experienceId: experienceId,
+        consumerName: 'ALEX',
+      );
+      // Ten rows of "Alex" and one of "ALEX": "Alex", not the smallest.
+      expect(await repository.watchCompanionNames().first, ['Alex']);
+      final next = await repository.log(draft(consumerName: 'alex'));
+      expect(next.ingestion.consumerName, 'Alex');
+    });
+
     test('a custom substance must exist', () async {
       final missing = UuidV7().next();
       await expectLater(
