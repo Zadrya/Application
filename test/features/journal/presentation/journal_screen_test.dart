@@ -494,6 +494,40 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a dataset read that fails after data loses the aliases and '
+        'says so, never keeping the old ones', (tester) async {
+      final db = calendarDatabase();
+      await seedJournal(db);
+      var reads = 0;
+      await pumpJournal(
+        tester,
+        db,
+        overrides: [
+          substanceCatalogProvider.overrideWith(
+            (ref) async => ++reads == 1
+                ? SubstanceCatalog(screenDataset)
+                : throw StateError('unreadable'),
+          ),
+        ],
+      );
+      await search(tester, 'molly');
+      expect(cardTitles(tester), ['Night out']);
+
+      // In Riverpod 3 the error keeps the old catalog as its value.
+      ProviderScope.containerOf(tester.element(find.byType(JournalScreen)))
+          .invalidate(substanceCatalogProvider);
+      await tester.pumpAndSettle();
+      expect(reads, 2);
+      expect(
+        find.textContaining('The substance data could not be read'),
+        findsOneWidget,
+      );
+      await search(tester, 'molly');
+      expect(cardTitles(tester), isEmpty);
+      await search(tester, 'mdma');
+      expect(cardTitles(tester), ['Night out']);
+    });
+
     testWidgets('a dataset that cannot be read loses only the aliases', (
       tester,
     ) async {
