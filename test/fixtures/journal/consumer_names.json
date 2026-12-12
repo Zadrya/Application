@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the one consumer name rule (lib/features/journal/domain/consumer_names.dart; docs/adr/0038-consumer-names.md). 'key': 'name' is a stored or typed consumer name (null for me); 'expect' is who it means, null for me. 'same': 'a' and 'b' are two names; 'expect' is whether they are the same consumer. 'normalize': 'input' is the name typed (null for me) and 'known' the names already stored, one entry per row (null and blank ones included, as an import may store them); 'expect' is the one spelling stored (null for me). 'companions': 'stored' are the names as stored, one entry per row; 'expect' is the companions listed, one spelling per person, sorted.",
+  "$comment": "Reference cases of the one consumer name rule (lib/features/journal/domain/consumer_names.dart; docs/adr/0038-consumer-names.md). 'key': 'name' is a stored or typed consumer name (null for me); 'expect' is who it means, null for me. 'same': 'a' and 'b' are two names; 'expect' is whether they are the same consumer. 'normalize': 'input' is the name typed (null for me) and 'known' the names already stored, one entry per row (null and blank ones included, as an import may store them); 'expect' is the one spelling stored (null for me). 'companions': 'stored' are the names as stored, one entry per row; 'expect' is the companions listed, one spelling per person, sorted. 'counted': 'stored' are the spellings as stored with their row counts ('rows'); 'expect' maps each person's key to their spelling. 'journal': 'journal' is the journal's companions list (one spelling per person), 'name' a stored name; 'expect' is the spelling shown (null for me). 'with': 'journal' is the journal's companions list and 'more' further stored names; 'expect' is the companions listed.",
   "key": {
     "cases": [
       {
@@ -246,6 +246,157 @@
           "Sam Lee"
         ],
         "source": "docs/adr/0038-consumer-names.md: trim and collapse white space"
+      }
+    ]
+  },
+  "counted": {
+    "cases": [
+      {
+        "name": "ten rows outweigh one",
+        "stored": [
+          {
+            "name": "Alex",
+            "rows": 10
+          },
+          {
+            "name": "ALEX",
+            "rows": 1
+          }
+        ],
+        "expect": {
+          "alex": "Alex"
+        },
+        "source": "docs/adr/0038-consumer-names.md: one journal-wide spelling per person, counted per row: the most rows, the smallest on a tie"
+      },
+      {
+        "name": "one row each: the smallest",
+        "stored": [
+          {
+            "name": "Alex",
+            "rows": 1
+          },
+          {
+            "name": "ALEX",
+            "rows": 1
+          }
+        ],
+        "expect": {
+          "alex": "ALEX"
+        },
+        "source": "docs/adr/0038-consumer-names.md: one journal-wide spelling per person, counted per row: the most rows, the smallest on a tie"
+      },
+      {
+        "name": "stored spellings that clean to the same text add up",
+        "stored": [
+          {
+            "name": "ALEX",
+            "rows": 3
+          },
+          {
+            "name": "Alex",
+            "rows": 2
+          },
+          {
+            "name": " Alex ",
+            "rows": 2
+          }
+        ],
+        "expect": {
+          "alex": "Alex"
+        },
+        "source": "docs/adr/0038-consumer-names.md: spellings are counted after cleaning"
+      },
+      {
+        "name": "blank names and empty counts are left out",
+        "stored": [
+          {
+            "name": null,
+            "rows": 4
+          },
+          {
+            "name": "  ",
+            "rows": 2
+          },
+          {
+            "name": "Sam",
+            "rows": 0
+          },
+          {
+            "name": "Bo",
+            "rows": 1
+          }
+        ],
+        "expect": {
+          "bo": "Bo"
+        },
+        "source": "docs/adr/0038-consumer-names.md: blank means the user"
+      }
+    ]
+  },
+  "journal": {
+    "cases": [
+      {
+        "name": "another spelling shows the journal's",
+        "journal": [
+          "Alex",
+          "Sam"
+        ],
+        "name_": "ALEX",
+        "expect": "Alex",
+        "source": "docs/adr/0038-consumer-names.md: one journal-wide spelling per person, counted per row: the most rows, the smallest on a tie"
+      },
+      {
+        "name": "a person the list lacks keeps their own spelling, cleaned",
+        "journal": [
+          "Sam"
+        ],
+        "name_": "  Bo ",
+        "expect": "Bo",
+        "source": "docs/adr/0038-consumer-names.md: a name nobody has stored yet keeps its own cleaned spelling"
+      },
+      {
+        "name": "a blank name is me",
+        "journal": [
+          "Sam"
+        ],
+        "name_": " ",
+        "expect": null,
+        "source": "docs/adr/0038-consumer-names.md: blank means the user"
+      }
+    ]
+  },
+  "with": {
+    "cases": [
+      {
+        "name": "the journal's spelling wins over the rows at hand",
+        "journal": [
+          "Alex"
+        ],
+        "more": [
+          "ALEX",
+          "ALEX",
+          "ALEX"
+        ],
+        "expect": [
+          "Alex"
+        ],
+        "source": "docs/adr/0038-consumer-names.md: one journal-wide spelling per person, counted per row: the most rows, the smallest on a tie"
+      },
+      {
+        "name": "a person the list lacks is added",
+        "journal": [
+          "Alex"
+        ],
+        "more": [
+          "bo",
+          "Bo",
+          "bo"
+        ],
+        "expect": [
+          "Alex",
+          "bo"
+        ],
+        "source": "docs/adr/0038-consumer-names.md: companions come from the stored names"
       }
     ]
   }

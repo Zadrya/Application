@@ -198,19 +198,11 @@ final class IngestionRepository {
                 .isBiggerOrEqualValue(from.millisecondsSinceEpoch),
       );
 
-  /// The companions' names as stored, sorted.
-  Stream<List<String>> watchCompanionNames() {
-    final name = _table.consumerName;
-    final query = _database.selectOnly(_table, distinct: true)
-      ..addColumns([name])
-      ..where(name.isNotNull())
-      ..orderBy([OrderingTerm.asc(name)]);
-    return journalStream(
-      query.watch().map(
-        (rows) => companionsOf([for (final row in rows) row.read(name)]),
-      ),
-    );
-  }
+  /// The companions, one spelling per person: the one most rows of the
+  /// journal use ([spellingsOf], docs/adr/0038-consumer-names.md); sorted.
+  /// Every screen reads companions from here, so they all show it.
+  Stream<List<String>> watchCompanionNames() =>
+      journalStream(_storedNamesQuery().watch().map(_companionsFrom));
 
   /// The stable color of each substance, by substance reference.
   Stream<Map<String, int>> watchSubstanceColors() => journalStream(
@@ -417,15 +409,25 @@ final class IngestionRepository {
     return row;
   }
 
-  Future<List<String>> _companionNames() async {
+  /// The companions as [watchCompanionNames] lists them.
+  Future<List<String>> _companionNames() async =>
+      _companionsFrom(await _storedNamesQuery().get());
+
+  /// Each stored consumer name with the number of rows that carry it.
+  JoinedSelectStatement<$IngestionsTable, IngestionRow> _storedNamesQuery() {
     final name = _table.consumerName;
-    final rows =
-        await (_database.selectOnly(_table, distinct: true)
-              ..addColumns([name])
-              ..where(name.isNotNull()))
-            .get();
-    return [for (final row in rows) row.read(name)!];
+    return _database.selectOnly(_table)
+      ..addColumns([name, _rowCount])
+      ..where(name.isNotNull())
+      ..groupBy([name]);
   }
+
+  static final Expression<int> _rowCount = countAll();
+
+  List<String> _companionsFrom(List<TypedResult> rows) => spellingsOf([
+    for (final row in rows)
+      (name: row.read(_table.consumerName), rows: row.read(_rowCount)!),
+  ]).values.toList()..sort();
 
   /// The readable ingestions that may be within [window] of [ingestion]; the
   /// domain decides which are.

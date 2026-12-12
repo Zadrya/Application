@@ -25,17 +25,27 @@ String? consumerKey(String? name) => cleanConsumerName(name)?.toLowerCase();
 /// and null are both the user.
 bool sameConsumer(String? a, String? b) => consumerKey(a) == consumerKey(b);
 
-/// The one spelling of each person among [names], by [consumerKey]: the
-/// cleaned spelling used most often, the smallest one on a tie, so it does
-/// not depend on the order of [names]. Built in one pass; blank names (the
-/// user) are left out.
-Map<String, String> canonicalSpellings(Iterable<String?> names) {
+/// A consumer name as stored and the number of rows stored with it.
+typedef StoredName = ({String? name, int rows});
+
+/// The one spelling of each person among [names], one entry per row
+/// ([spellingsOf]).
+Map<String, String> canonicalSpellings(Iterable<String?> names) =>
+    spellingsOf([for (final name in names) (name: name, rows: 1)]);
+
+/// The one spelling of each person among [stored], by [consumerKey]: the
+/// cleaned spelling with the most rows, the smallest one on a tie, so it
+/// does not depend on the order of [stored]. Stored spellings that clean to
+/// the same text add up. Built in one pass; blank names (the user) are left
+/// out. The journal counts its rows this way, so every screen shows the
+/// same spelling (docs/adr/0038-consumer-names.md).
+Map<String, String> spellingsOf(Iterable<StoredName> stored) {
   final counts = <String, Map<String, int>>{};
-  for (final name in names) {
+  for (final (:name, :rows) in stored) {
     final spelling = cleanConsumerName(name);
-    if (spelling == null) continue;
+    if (spelling == null || rows <= 0) continue;
     final ofPerson = counts[spelling.toLowerCase()] ??= {};
-    ofPerson[spelling] = (ofPerson[spelling] ?? 0) + 1;
+    ofPerson[spelling] = (ofPerson[spelling] ?? 0) + rows;
   }
   return {
     for (final MapEntry(:key, :value) in counts.entries) key: _mostUsed(value),
@@ -72,3 +82,18 @@ String? normalizeConsumerName(String? input, Iterable<String?> known) {
 /// sorted.
 List<String> companionsOf(Iterable<String?> stored) =>
     canonicalSpellings(stored).values.toList()..sort();
+
+/// The spelling [name] is shown with: the one of its person in [journal]
+/// (the companions list, one spelling per person), or [name] cleaned when
+/// the list lacks that person; null for the user.
+String? journalSpelling(Iterable<String> journal, String? name) =>
+    normalizeConsumerName(name, journal);
+
+/// The companions to list: [journal] (one spelling per person, as the
+/// journal's companions list gives) and, for any person of [more] it lacks,
+/// their spelling among [more]; sorted.
+List<String> companionsWith(Iterable<String> journal, Iterable<String?> more) {
+  final spellings = canonicalSpellings(more)
+    ..addAll(canonicalSpellings(journal));
+  return spellings.values.toList()..sort();
+}
