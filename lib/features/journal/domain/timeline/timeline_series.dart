@@ -2,6 +2,8 @@
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/logging_inputs.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
@@ -63,18 +65,86 @@ final class TimelineSeries {
       [actual, withPlanned].whereType<IntensityCurve>();
 }
 
+/// [ingestion] with its dose as the timeline reads it
+/// (docs/adr/0031-timeline-painter.md, Custom units).
+///
+/// A dose counted in a custom unit becomes the amount in the base unit
+/// ([resolveCustomUnitDose]), with its estimate and deviation, and no
+/// longer names the unit, when [unit] is that custom unit, belongs to the
+/// ingestion's substance and has a dose per unit, and [baseUnit], the
+/// substance's custom unit base unit ([customUnitBaseUnit]), is the unit
+/// the ingestion was stored in. Otherwise the ingestion is returned as it
+/// is: the curve reads a dose in a custom unit as unknown, never the count
+/// as the dose. Any other ingestion is returned as it is.
+Ingestion timelineDose(
+  Ingestion ingestion, {
+  required CustomUnit? unit,
+  required String? baseUnit,
+}) {
+  final count = ingestion.dose;
+  if (ingestion.customUnitId == null ||
+      count == null ||
+      unit == null ||
+      unit.id != ingestion.customUnitId ||
+      unit.substanceRef != ingestion.substanceRef ||
+      baseUnit == null ||
+      baseUnit != ingestion.units) {
+    return ingestion;
+  }
+  final resolved = resolveCustomUnitDose(
+    count: count,
+    unit: unit,
+    countIsEstimate: ingestion.isEstimate,
+    countDeviation: ingestion.estimateDeviation,
+  );
+  final amount = resolved.amount;
+  if (amount == null) return ingestion;
+  return Ingestion(
+    id: ingestion.id,
+    experienceId: ingestion.experienceId,
+    substanceRef: ingestion.substanceRef,
+    route: ingestion.route,
+    units: ingestion.units,
+    startAt: ingestion.startAt,
+    zoneId: ingestion.zoneId,
+    dose: amount,
+    isEstimate: resolved.isEstimate,
+    estimateDeviation: resolved.deviation,
+    endAt: ingestion.endAt,
+    stomach: ingestion.stomach,
+    consumerName: ingestion.consumerName,
+    notes: ingestion.notes,
+    isPlanned: ingestion.isPlanned,
+  );
+}
+
 /// The series of [ingestions], one per substance and route, in the order of
 /// their earliest start, then by substance and route; the ingestions of each
 /// by start, then by id. [roaOf] gives the dataset entry of a substance and
 /// route, or null when the dataset has none.
 ///
-/// Build once when the ingestions or the dataset change, never per frame.
+/// A dose counted in a custom unit is read with [timelineDose], from the
+/// unit of [customUnits] (by identifier) and the base unit [baseUnitOf]
+/// gives for the substance; without them it stays unknown. The series hold
+/// the ingestions as read.
+///
+/// Build once when the ingestions, the custom units or the dataset change,
+/// never per frame.
 List<TimelineSeries> buildTimelineSeries(
   Iterable<Ingestion> ingestions,
-  Roa? Function(String substanceRef, IngestionRoute route) roaOf,
-) {
+  Roa? Function(String substanceRef, IngestionRoute route) roaOf, {
+  Map<String, CustomUnit> customUnits = const {},
+  String? Function(String substanceRef)? baseUnitOf,
+}) {
   final groups = <(String, IngestionRoute), List<Ingestion>>{};
-  for (final ingestion in ingestions) {
+  for (final stored in ingestions) {
+    final ingestion = stored.customUnitId == null
+        ? stored
+        : timelineDose(
+            stored,
+            unit: customUnits[stored.customUnitId],
+            baseUnit: baseUnitOf?.call(stored.substanceRef),
+          );
     groups
         .putIfAbsent((ingestion.substanceRef, ingestion.route), () => [])
         .add(ingestion);
