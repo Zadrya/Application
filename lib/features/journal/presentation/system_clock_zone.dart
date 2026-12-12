@@ -28,18 +28,23 @@ String zoneLabelAt(tz.Location zone, DateTime instant) =>
 (String, tz.Location)? _cached;
 
 /// [systemClockZone] over [instants] with [name], built again only when the
-/// set of instants or [name] changes, not at every build of a screen.
+/// set of instants, [name] or the system's current offset ([offsetAt] at
+/// [now]) changes, not at every build of a screen: a change of the system's
+/// zone or of its rules while the app runs builds it again.
 tz.Location cachedSystemClockZone(
   Iterable<DateTime> instants, {
   required String name,
+  DateTime? now,
+  Duration Function(DateTime instant) offsetAt = systemOffsetAt,
 }) {
   final millis = {for (final at in instants) at.millisecondsSinceEpoch}.toList()
     ..sort();
-  final key = '$name|${millis.join(',')}';
+  final offset = offsetAt(now ?? DateTime.now());
+  final key = '$name|${offset.inMinutes}|${millis.join(',')}';
   if (_cached case (final cachedKey, final zone) when cachedKey == key) {
     return zone;
   }
-  final zone = systemClockZone(instants, name: name);
+  final zone = systemClockZone(instants, name: name, offsetAt: offsetAt);
   _cached = (key, zone);
   return zone;
 }

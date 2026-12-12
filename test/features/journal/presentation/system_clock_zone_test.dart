@@ -102,4 +102,30 @@ void main() {
       isNot(same(cachedSystemClockZone([a], name: 'local'))),
     );
   });
+
+  test('the zone is built again when the system offset changes', () {
+    final a = DateTime.utc(2026, 7, 1, 12);
+    var offset = const Duration(hours: 2);
+    Duration offsetAt(DateTime _) => offset;
+    final first = cachedSystemClockZone(
+      [a],
+      name: 'x',
+      now: a,
+      offsetAt: offsetAt,
+    );
+
+    expect(
+      cachedSystemClockZone([a], name: 'x', now: a, offsetAt: offsetAt),
+      same(first),
+    );
+    offset = const Duration(hours: 1);
+    final second = cachedSystemClockZone(
+      [a],
+      name: 'x',
+      now: a,
+      offsetAt: offsetAt,
+    );
+    expect(second, isNot(same(first)));
+    expect(tz.TZDateTime.from(a, second).timeZoneOffset, offset);
+  });
 }
