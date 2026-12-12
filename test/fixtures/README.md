@@ -7,6 +7,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `argon2id_vectors.json`: RFC 9106 section 5.3 (Argon2id) and the export parameters, including an NFC and an NFD spelling of one password;
   - `aes_gcm_vectors.json`: the AES-256 test cases 13 to 18 of the McGrew and Viega GCM specification;
   - `container_vectors.json`: complete `.zadrya` files, valid (password, salt, nonce, parameters, key, JSON, gzip bytes and file) and invalid (one change each, with the refusal a reader gives);
+  - `password_strength.json`: the export password minimum and the strength meter's levels, a few exact estimates and the thresholds (ADR 0039, ADR 0047); written by hand, not by the script;
   - `samples/`: sample exports for `docs/export/zadrya-export-v1.schema.json`, valid and invalid; `samples.json` lists each with its `source`, and for an invalid one the `path` and `keyword` of its one violation.
 
   Run the script again after a change to the schema or the format, and commit its output with the change.
