@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -265,6 +267,40 @@ void main() {
           (e) => e.method,
           'method',
           'disable',
+        ),
+      );
+    });
+
+    testWidgets('an enable that fails after the scope left is reported', (
+      tester,
+    ) async {
+      final enableAnswered = Completer<void>();
+      calls = mock((call) async {
+        if (call.method == 'enable') {
+          await enableAnswered.future;
+          throw PlatformException(code: 'x');
+        }
+        return null;
+      });
+      final errors = <SecureScreenException>[];
+
+      await pump(
+        tester,
+        SecureScreenScope(onError: errors.add, child: const Text('password')),
+      );
+      await pump(tester, const SizedBox());
+      expect(calls, ['enable', 'disable']);
+
+      enableAnswered.complete();
+      await tester.pump();
+
+      expect(errors, isEmpty);
+      expect(
+        tester.takeException(),
+        isA<SecureScreenException>().having(
+          (e) => e.method,
+          'method',
+          'enable',
         ),
       );
     });
