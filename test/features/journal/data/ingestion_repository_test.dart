@@ -233,6 +233,26 @@ void main() {
       expect(await repository.watchCompanionNames().first, ['Alex']);
     });
 
+    test(
+      'companions are listed once per person, whatever was stored',
+      () async {
+        final logged = await repository.log(draft(consumerName: 'Sam'));
+        final experienceId = logged.ingestion.experienceId;
+        // Rows from before names were normalized, or from an import.
+        for (final (index, name) in ['alex', ' Alex ', '   ', 'ALEX'].indexed) {
+          await insertRawIngestion(
+            db,
+            id: '019ad2a0-0000-7000-8000-00000000009$index',
+            experienceId: experienceId,
+            consumerName: name,
+          );
+        }
+        expect(await repository.watchCompanionNames().first, ['ALEX', 'Sam']);
+        final next = await repository.log(draft(consumerName: 'aLeX'));
+        expect(next.ingestion.consumerName, 'ALEX');
+      },
+    );
+
     test('a custom substance must exist', () async {
       final missing = UuidV7().next();
       await expectLater(

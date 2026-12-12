@@ -206,7 +206,9 @@ final class IngestionRepository {
       ..where(name.isNotNull())
       ..orderBy([OrderingTerm.asc(name)]);
     return journalStream(
-      query.watch().map((rows) => [for (final row in rows) row.read(name)!]),
+      query.watch().map(
+        (rows) => companionsOf([for (final row in rows) row.read(name)]),
+      ),
     );
   }
 
