@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -537,5 +538,64 @@ void main() {
     expect(row.customUnitId, unitId);
     expect(row.dose, 2);
     await closeApp(tester);
+  });
+
+  group('a dose in a custom unit on the timeline', () {
+    Future<void> openWithUnit(WidgetTester tester, double? dosePerUnit) async {
+      await tester.runAsync(() async {
+        final units = CustomSubstanceRepository(db, clock: FixedClock(logNow));
+        final unit = await units.createUnit(
+          substanceRef: 'MDMA',
+          name: 'blue pill',
+          unit: 'pill',
+          dosePerUnit: dosePerUnit,
+        );
+        await IngestionRepository(database: db, clock: FixedClock(logNow)).log(
+          IngestionDraft(
+            substanceRef: 'MDMA',
+            route: const DatasetRoute(AdministrationRoute.oral),
+            units: 'mg',
+            dose: 2,
+            customUnitId: unit.id,
+            startAt: logNow.subtract(const Duration(hours: 2)),
+            zoneId: 'Europe/Madrid',
+          ),
+        );
+      });
+      final experienceId = (await tester.runAsync(
+        () => db.select(db.experiences).map((row) => row.id).getSingle(),
+      ))!;
+      await open(tester, db, experienceId);
+    }
+
+    /// The timeline's readout one step after now.
+    Future<String> readout(WidgetTester tester) async {
+      final plot = find.semantics.byAction(SemanticsAction.increase);
+      tester.semantics.increase(plot);
+      await tester.pump();
+      return plot.evaluate().single.value;
+    }
+
+    testWidgets('is read through its dose per unit', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await openWithUnit(tester, 50);
+        expect(await readout(tester), contains('Equivalent dose: 100 mg'));
+      } finally {
+        handle.dispose();
+      }
+      await closeApp(tester);
+    });
+
+    testWidgets('stays unknown without a dose per unit', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await openWithUnit(tester, null);
+        expect(await readout(tester), contains('Equivalent dose: unknown'));
+      } finally {
+        handle.dispose();
+      }
+      await closeApp(tester);
+    });
   });
 }

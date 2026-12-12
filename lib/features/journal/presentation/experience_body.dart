@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/logging_inputs.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
@@ -110,22 +111,42 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
   @override
   VoidCallback get onLeave => widget.onLeave;
 
-  /// The timeline series, built again only when the ingestions or the
-  /// catalog change (docs/adr/0031-timeline-painter.md).
-  List<TimelineSeries> _seriesFor(SubstanceDataset dataset) {
-    final key = (widget.ingestions, dataset);
+  /// The timeline series, built again only when the ingestions, the
+  /// catalog or the custom units and substances change
+  /// (docs/adr/0031-timeline-painter.md). A dose in a custom unit is read
+  /// through its dose per unit in the substance's base unit, and stays
+  /// unknown when either cannot be read.
+  List<TimelineSeries> _seriesFor(
+    SubstanceDataset dataset,
+    List<CustomUnit> units,
+    List<CustomSubstance> custom,
+  ) {
+    final key = (widget.ingestions, dataset, units, custom);
     if (_series == null || _seriesOf != key) {
       _seriesOf = key;
-      _series = buildTimelineSeries(widget.ingestions, (substance, route) {
-        if (route is! DatasetRoute) return null;
-        for (final entry in dataset.substances) {
-          if (entry.name != substance) continue;
-          for (final roa in entry.roas) {
+      Substance? catalogEntry(String name) =>
+          dataset.substances.where((s) => s.name == name).firstOrNull;
+      _series = buildTimelineSeries(
+        widget.ingestions,
+        (substance, route) {
+          if (route is! DatasetRoute) return null;
+          for (final roa in catalogEntry(substance)?.roas ?? const <Roa>[]) {
             if (roa.route == route.route) return roa;
           }
-        }
-        return null;
-      });
+          return null;
+        },
+        customUnits: {for (final unit in units) unit.id: unit},
+        baseUnitOf: (substance) => customUnitBaseUnit(
+          customSubstanceUnits: custom
+              .where((s) => s.id == substance)
+              .firstOrNull
+              ?.units,
+          catalogDoseUnits: [
+            for (final roa in catalogEntry(substance)?.roas ?? const <Roa>[])
+              ?roa.dose?.units,
+          ],
+        ),
+      );
     }
     return _series!;
   }
@@ -242,7 +263,7 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
               const Center(child: CircularProgressIndicator())
             else if (widget.ingestions.isNotEmpty)
               ExperienceTimeline(
-                series: _seriesFor(dataset),
+                series: _seriesFor(dataset, units, custom),
                 now: now,
                 zone: widget.zone,
                 notes: widget.notes,
