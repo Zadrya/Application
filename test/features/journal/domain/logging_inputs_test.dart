@@ -21,37 +21,6 @@ List<Map<String, Object?>> casesOf(String section) => [
 double? number(Object? json) => (json as num?)?.toDouble();
 
 void main() {
-  group('parseDoseInput reference cases', () {
-    for (final entry in casesOf('doseInput')) {
-      test('${entry['name']} (${entry['source']})', () {
-        final result = parseDoseInput(
-          entry['text']! as String,
-          decimalSeparator: entry['decimalSeparator']! as String,
-        );
-        switch (entry['expect']) {
-          case 'empty':
-            expect(result, const DoseInputEmpty());
-          case {'invalid': final String reason}:
-            expect(
-              result,
-              DoseInputInvalid(DoseInputError.values.byName(reason)),
-            );
-          case final num value:
-            expect(result, DoseInputValue(value.toDouble()));
-          default:
-            fail('unknown expectation ${entry['expect']}');
-        }
-      });
-    }
-  });
-
-  test('a decimal separator other than a point or a comma is refused', () {
-    expect(
-      () => parseDoseInput('1', decimalSeparator: '٫'),
-      throwsArgumentError,
-    );
-  });
-
   group('unitChoices reference cases', () {
     for (final entry in casesOf('unitChoices')) {
       test('${entry['name']} (${entry['source']})', () {

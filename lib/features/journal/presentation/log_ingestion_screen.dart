@@ -22,6 +22,7 @@ import 'package:zadrya/features/journal/presentation/log_labels.dart';
 import 'package:zadrya/features/journal/presentation/substance_picker.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/substances/domain/dose/dose_classification.dart';
+import 'package:zadrya/features/substances/domain/dose/dose_text.dart';
 import 'package:zadrya/features/substances/domain/interactions/interaction_index.dart';
 import 'package:zadrya/features/substances/domain/interactions/logging_check.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -1017,7 +1018,6 @@ final class _DoseState {
     double? storedDose,
     double? storedDeviation,
   }) {
-    final separator = l10n.logDecimalSeparator;
     if (unknown) {
       return const _DoseState(
         typed: null,
@@ -1030,21 +1030,21 @@ final class _DoseState {
     }
     // A stored value whose text is unchanged is kept as stored.
     final input = storedDose != null
-        ? DoseInputValue(storedDose)
-        : parseDoseInput(doseText, decimalSeparator: separator);
+        ? DoseTextValue(storedDose)
+        : parseDoseText(doseText);
     final deviationInput = !estimate
-        ? const DoseInputEmpty()
+        ? const DoseTextEmpty()
         : storedDeviation != null
-        ? DoseInputValue(storedDeviation)
-        : parseDoseInput(deviationText, decimalSeparator: separator);
-    final deviationError = deviationInput is DoseInputInvalid
+        ? DoseTextValue(storedDeviation)
+        : parseDoseText(deviationText);
+    final deviationError = deviationInput is DoseTextInvalid
         ? _inputError(l10n, deviationInput.error)
         : null;
-    final typedDeviation = deviationInput is DoseInputValue
+    final typedDeviation = deviationInput is DoseTextValue
         ? deviationInput.value
         : null;
     switch (input) {
-      case DoseInputEmpty():
+      case DoseTextEmpty():
         return _DoseState(
           typed: null,
           typedDeviation: null,
@@ -1054,7 +1054,7 @@ final class _DoseState {
           isComplete: false,
           deviationError: deviationError,
         );
-      case DoseInputInvalid(:final error):
+      case DoseTextInvalid(:final error):
         return _DoseState(
           typed: null,
           typedDeviation: null,
@@ -1065,7 +1065,7 @@ final class _DoseState {
           doseError: _inputError(l10n, error),
           deviationError: deviationError,
         );
-      case DoseInputValue(:final value):
+      case DoseTextValue(:final value):
         final resolved = customUnit == null
             ? CustomUnitDose(amount: value, deviation: typedDeviation)
             : resolveCustomUnitDose(
@@ -1087,15 +1087,15 @@ final class _DoseState {
   }
 
   /// Why a typed number is refused, in words.
-  static String _inputError(AppLocalizations l10n, DoseInputError error) {
+  static String _inputError(AppLocalizations l10n, DoseTextError error) {
     final separator = l10n.logDecimalSeparator;
     return switch (error) {
-      DoseInputError.notANumber => l10n.logDoseInvalid(separator),
-      DoseInputError.ambiguous => l10n.logDoseAmbiguous(separator),
-      DoseInputError.tooPrecise => l10n.logDoseTooPrecise(
+      DoseTextError.notANumber => l10n.logDoseInvalid(separator),
+      DoseTextError.ambiguous => l10n.logDoseAmbiguous(separator),
+      DoseTextError.tooPrecise => l10n.logDoseTooPrecise(
         maxDoseSignificantDigits,
       ),
-      DoseInputError.outOfRange => l10n.logDoseOutOfRange(
+      DoseTextError.outOfRange || DoseTextError.zero => l10n.logDoseOutOfRange(
         formatDose(l10n, minTypedDose),
         formatDose(l10n, maxTypedDose),
       ),
