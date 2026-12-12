@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_layout.dart';
@@ -27,32 +28,74 @@ DateTime at(num minutes) =>
 double minutesOf(DateTime instant) =>
     instant.difference(origin).inMilliseconds / 60000;
 
+/// The identifier of the custom unit called [name] in a case.
+String unitId(String name) {
+  final hex = [
+    for (final c in name.codeUnits.take(6)) c.toRadixString(16).padLeft(2, '0'),
+  ].join();
+  return '019ad2a0-0000-7000-8000-${hex.padRight(12, '0')}';
+}
+
+Ingestion ingestionOf(int index, Map<String, Object?> json) => Ingestion(
+  id: '019ad2a0-0000-7000-8000-${(index + 1).toString().padLeft(12, '0')}',
+  experienceId: '019ad2a0-0000-7000-8000-0000000000e1',
+  substanceRef: json['substance'] as String? ?? 'A',
+  route: IngestionRoute.parse(json['route'] as String? ?? 'oral'),
+  dose: (json['dose'] as num?)?.toDouble(),
+  units: json['units'] as String? ?? 'mg',
+  isEstimate: json['estimate'] as bool? ?? false,
+  estimateDeviation: (json['deviation'] as num?)?.toDouble(),
+  startAt: at(json['at']! as num),
+  endAt: json['end'] == null ? null : at(json['end']! as num),
+  zoneId: 'Europe/Madrid',
+  isPlanned: json['planned'] as bool? ?? false,
+  customUnitId: switch (json['customUnit']) {
+    final String name => unitId(name),
+    _ => null,
+  },
+);
+
 List<Ingestion> ingestionsOf(Map<String, Object?> entry) => [
   for (final (i, raw) in (entry['ingestions']! as List<Object?>).indexed)
-    if (raw case final Map<String, Object?> json)
-      Ingestion(
-        id: '019ad2a0-0000-7000-8000-${(i + 1).toString().padLeft(12, '0')}',
-        experienceId: '019ad2a0-0000-7000-8000-0000000000e1',
-        substanceRef: json['substance'] as String? ?? 'A',
-        route: IngestionRoute.parse(json['route'] as String? ?? 'oral'),
-        dose: (json['dose'] as num?)?.toDouble(),
-        units: json['units'] as String? ?? 'mg',
-        startAt: at(json['at']! as num),
-        endAt: json['end'] == null ? null : at(json['end']! as num),
-        zoneId: 'Europe/Madrid',
-        isPlanned: json['planned'] as bool? ?? false,
-      ),
+    if (raw case final Map<String, Object?> json) ingestionOf(i, json),
 ];
+
+/// The case's custom units, by identifier.
+Map<String, CustomUnit> customUnitsOf(Map<String, Object?> entry) => {
+  for (final MapEntry(key: name, value: raw)
+      in ((entry['customUnits'] as Map<String, Object?>?) ?? const {}).entries)
+    if (raw case final Map<String, Object?> json)
+      unitId(name): CustomUnit(
+        id: unitId(name),
+        substanceRef: json['substance'] as String? ?? 'A',
+        name: name,
+        unit: name,
+        createdAt: origin,
+        dosePerUnit: (json['dosePerUnit'] as num?)?.toDouble(),
+        isEstimate: json['isEstimate'] as bool? ?? false,
+      ),
+};
+
+/// The case's custom unit base unit of a substance: 'mg' unless given.
+String? baseUnitIn(Map<String, Object?> entry, String substance) {
+  final units = (entry['baseUnits'] as Map<String, Object?>?) ?? const {};
+  return units.containsKey(substance) ? units[substance] as String? : 'mg';
+}
 
 List<TimelineSeries> seriesOf(Map<String, Object?> entry) {
   final routes = fixture['routes']! as Map<String, Object?>;
   final names = (entry['roas'] as Map<String, Object?>?) ?? const {};
-  return buildTimelineSeries(ingestionsOf(entry), (substance, route) {
-    final name = names.containsKey(substance) ? names[substance] : 'base';
-    if (name == null) return null;
-    final roa = Roa.fromJson(routes[name as String]);
-    return route == DatasetRoute(roa.route) ? roa : null;
-  });
+  return buildTimelineSeries(
+    ingestionsOf(entry),
+    (substance, route) {
+      final name = names.containsKey(substance) ? names[substance] : 'base';
+      if (name == null) return null;
+      final roa = Roa.fromJson(routes[name as String]);
+      return route == DatasetRoute(roa.route) ? roa : null;
+    },
+    customUnits: customUnitsOf(entry),
+    baseUnitOf: (substance) => baseUnitIn(entry, substance),
+  );
 }
 
 Iterable<Map<String, Object?>> casesOf(String section) =>
@@ -216,6 +259,35 @@ void main() {
         expect(reading.missing, isNull);
         expectValue(reading.actual, expected['actual'], tolerance);
         expectValue(reading.planned, expected['planned'], tolerance);
+      });
+    }
+  });
+
+  group('timelineDose', () {
+    for (final entry in casesOf('customUnitDoses')) {
+      test(testName(entry), () {
+        final ingestion = ingestionOf(
+          0,
+          entry['ingestion']! as Map<String, Object?>,
+        );
+        final read = timelineDose(
+          ingestion,
+          unit: customUnitsOf(entry)[ingestion.customUnitId],
+          baseUnit: baseUnitIn(entry, ingestion.substanceRef),
+        );
+        final expected = entry['expect']! as Map<String, Object?>;
+        expect(read.dose, (expected['dose'] as num?)?.toDouble());
+        expect(read.units, expected['units']);
+        expect(read.isEstimate, expected['estimate']);
+        expect(
+          read.estimateDeviation,
+          (expected['deviation'] as num?)?.toDouble(),
+        );
+        expect(read.customUnitId != null, expected['customUnit']);
+        // Everything else is the ingestion's own.
+        expect(read.id, ingestion.id);
+        expect(read.startAt, ingestion.startAt);
+        expect(read.isPlanned, ingestion.isPlanned);
       });
     }
   });
