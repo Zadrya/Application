@@ -49,6 +49,7 @@ The user picks two or more substances from the catalog search, or types a name t
 
 - A query of one to three characters finds nothing through typos; a user who mistypes a short name sees an empty list and the hint to check the spelling.
 - A letter outside the folding table (a precomposed Vietnamese letter, for example) is not folded; such a name is still found through its other letters or a typo.
+- The summary is shown as PsychonautWiki writes it, with a fixed notice next to it that no substance, dose or combination is known to be safe (docs/adr/0037-substance-safety-notice.md).
 - The substance page computes its interactions from every substance of the dataset, once per page; this is cheap (292 substances) and pinned by reference cases.
 - A dataset downloaded through UC-13 is not shown until the provider reads `loadActive`; UC-13 owns that change.
 - Selecting the current tab still does nothing (ADR 0008): the Substances tab now has detail screens, and the back button leaves them. Returning to the root on reselect is left to the journal screens, so all tabs change together.

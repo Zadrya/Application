@@ -2299,6 +2299,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The dataset has no summary for this substance.';
 
   @override
+  String get substanceSafetyNotice =>
+      'No substance, dose or combination is known to be safe. The summary is PsychonautWiki\'s text, shown as written there.';
+
+  @override
   String get substanceRouteHeading => 'Route of administration';
 
   @override
