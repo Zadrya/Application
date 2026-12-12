@@ -70,7 +70,6 @@ Future<JournalListSource> journalListSource(Ref ref) async {
   } on Object {
     catalog = null;
   }
-  journalIndexBuilds++;
   final customNames = {
     for (final s in customs?.items ?? const <CustomSubstance>[]) s.id: s.name,
   };
@@ -100,11 +99,6 @@ Future<JournalListSource> journalListSource(Ref ref) async {
     namesUnavailable: customs == null,
   );
 }
-
-/// How many times the index was built, for the test that typing a query
-/// builds nothing again.
-@visibleForTesting
-int journalIndexBuilds = 0;
 
 /// Reads the journal again for the list after a failure.
 void retryJournalListReads(WidgetRef ref) {
