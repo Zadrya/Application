@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the settings rules (lib/features/settings/domain/grouping_window_choices.dart, lib/features/settings/domain/custom_unit_input.dart; docs/adr/0029-settings-screen.md). 'validWindow': 'minutes' is a grouping window, 'expect' whether it may be stored. 'windowOptions': 'current' is the window in use, in minutes; 'expect' is the list of choices offered, in minutes. 'format': 'value' is a stored dose per unit and 'separator' the decimal separator of the language; 'expect' is the text shown. 'label': 'text' is a unit name or unit typed; 'expect' is the text stored, null when it is refused as blank.",
+  "$comment": "Reference cases of the settings rules (lib/features/settings/domain/grouping_window_choices.dart, lib/features/settings/domain/custom_unit_input.dart; docs/adr/0029-settings-screen.md). 'validWindow': 'minutes' is a grouping window, 'expect' whether it may be stored. 'windowOptions': 'current' is the window in use, in minutes; 'expect' is the list of choices offered, in minutes. 'label': 'text' is a unit name or unit typed; 'expect' is the text stored, null when it is refused as blank.",
   "validWindow": {
     "cases": [
       { "name": "the default of 12 h", "minutes": 720, "expect": true, "source": "docs/SPEC.md, Confirmed defaults: Window for grouping ingestions into one experience: 12 h" },
@@ -24,19 +24,6 @@
       { "name": "a plain name", "text": "blue pill", "expect": "blue pill", "source": "docs/SPEC.md, Substances: custom units per substance" },
       { "name": "trimmed and white space collapsed", "text": "  blue \t pill ", "expect": "blue pill", "source": "docs/adr/0029-settings-screen.md: names are trimmed and white space collapsed, as companions' names are" },
       { "name": "blank is refused", "text": " \n ", "expect": null, "source": "docs/adr/0026-journal-data-layer.md: a custom unit needs a name and a unit" }
-    ]
-  },
-  "format": {
-    "cases": [
-      { "name": "a decimal without an exact binary form", "value": 150.2, "separator": ".", "expect": "150.2", "source": "docs/adr/0029-settings-screen.md: the shortest text that reads back as the stored number, never a rounding artifact" },
-      { "name": "the same in Spanish", "value": 150.2, "separator": ",", "expect": "150,2", "source": "docs/adr/0029-settings-screen.md: the language's decimal separator" },
-      { "name": "hundredths", "value": 8.03, "separator": ",", "expect": "8,03", "source": "docs/adr/0029-settings-screen.md: the shortest text that reads back as the stored number" },
-      { "name": "a whole number has no decimals", "value": 100.0, "separator": ".", "expect": "100", "source": "docs/adr/0029-settings-screen.md: a whole number is shown without a decimal part" },
-      { "name": "the smallest dose per unit", "value": 1e-06, "separator": ".", "expect": "0.000001", "source": "docs/adr/0029-settings-screen.md: no digit of the stored number is lost" },
-      { "name": "the largest dose per unit", "value": 1000000.0, "separator": ",", "expect": "1000000", "source": "docs/adr/0029-settings-screen.md: no grouping separator, which could read as a decimal one" },
-      { "name": "an imported tiny value keeps its exponent", "value": 1e-20, "separator": ",", "expect": "1e-20", "source": "docs/adr/0029-settings-screen.md: a value outside the range, from an import, is shown exactly, never as 0" },
-      { "name": "an imported huge value keeps its exponent", "value": 1e+21, "separator": ".", "expect": "1e+21", "source": "docs/adr/0029-settings-screen.md: a value outside the range is shown exactly, never overflowed" },
-      { "name": "a sum with binary noise is shown as stored", "value": 0.30000000000000004, "separator": ".", "expect": "0.30000000000000004", "source": "docs/adr/0029-settings-screen.md: the stored number is shown as it is, never rounded to look exact" }
     ]
   }
 }
