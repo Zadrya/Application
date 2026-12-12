@@ -74,7 +74,11 @@ List<String> foldCompanionNames(
   Iterable<String> stored, {
   Iterable<String> also = const [],
 }) {
-  final known = cleanConsumerNames([...stored, ...also]);
+  // Each spelling counts once, as in the companion list logging folds
+  // against, so the stats show the spelling logging stores.
+  final known = {
+    ...cleanConsumerNames([...stored, ...also]),
+  };
   return ({for (final name in stored) ?normalizeConsumerName(name, known)}
       .toList()
     ..sort());
@@ -155,10 +159,12 @@ final class StatsJournal {
     List<Ingestion> ingestions,
     List<String> companions,
   ) sync* {
-    final known = cleanConsumerNames({
-      ...companions,
-      for (final i in ingestions) ?i.consumerName,
-    });
+    final known = {
+      ...cleanConsumerNames({
+        ...companions,
+        for (final i in ingestions) ?i.consumerName,
+      }),
+    };
     final folded = {
       for (final name in {for (final i in ingestions) ?i.consumerName})
         name: normalizeConsumerName(name, known),
