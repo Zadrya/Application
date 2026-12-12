@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
 import '../fake_initialization_ports.dart';

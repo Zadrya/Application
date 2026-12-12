@@ -12,6 +12,7 @@ import 'package:zadrya/core/security/key_store.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
 import 'package:zadrya/features/dataset/data/dataset_repository.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
+import 'package:zadrya/features/onboarding/data/data_wiper.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
 /// The `setting` key that records a completed onboarding; its value is the
@@ -75,7 +76,8 @@ Future<AppDirectories> appDirectories() async {
 /// Support and the bundled dataset (ADR 0013).
 ///
 /// Every platform error becomes an [InitializationFailure]. After a
-/// successful initialization [database] is open; [close] closes it.
+/// successful initialization [database] is open; [close] closes it. The
+/// operations of the wipe (ADR 0043) are a [DataWiper]'s.
 final class PlatformInitializationPorts implements InitializationPorts {
   /// Creates the ports. The defaults are the app's; tests replace them.
   new({
@@ -84,6 +86,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     Future<AppDirectories> Function()? directories,
     Future<DatasetRepository> Function(AppDatabase database, Directory dir)?
     datasetRepository,
+    this._scratchDirectories,
     this._inBackground = true,
   }) : _directories = directories ?? appDirectories,
        _datasetRepository = datasetRepository ?? _productionRepository;
@@ -94,6 +97,13 @@ final class PlatformInitializationPorts implements InitializationPorts {
   final Future<DatasetRepository> Function(AppDatabase, Directory)
   _datasetRepository;
   final bool _inBackground;
+  final Future<List<Directory>> Function()? _scratchDirectories;
+
+  late final DataWiper _wiper = DataWiper(
+    keys: _keys,
+    directories: _dirs,
+    scratchDirectories: _scratchDirectories,
+  );
 
   AppDirectories? _resolved;
   AppDatabase? _database;
@@ -153,6 +163,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
 
   @override
   Future<void> markOnboardingPending() async {
+    await _refuseWhileWiping('the onboarding marker is written');
     final dirs = await _dirs();
     // The last guard: a marker next to an existing database would make a
     // completed journal deletable (ADR 0015). The machine only calls this
@@ -267,6 +278,9 @@ final class PlatformInitializationPorts implements InitializationPorts {
 
   @override
   Future<void> createKey() async {
+    // The last guard: a new key never meets a database a wipe left behind
+    // (ADR 0043).
+    await _refuseWhileWiping('a key is created');
     try {
       await _keys.createKey();
     } on KeyStoreException catch (error) {
@@ -303,6 +317,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   @override
   Future<void> openDatabase() async {
     if (_database != null) return;
+    await _refuseWhileWiping('the database is opened');
     final file = (await _dirs()).databaseFile;
     try {
       _database = await openAppDatabase(
@@ -393,7 +408,56 @@ final class PlatformInitializationPorts implements InitializationPorts {
     final db = _database;
     _database = null;
     _repository = null;
+    fallbackReason = null;
     await db?.close();
+  }
+
+  @override
+  Future<void> closeDatabase() async {
+    try {
+      await close();
+    } on Exception catch (error) {
+      // Only the type, as in openDatabase.
+      throw StorageFailed(
+        'the database could not be closed (${error.runtimeType})',
+      );
+    }
+  }
+
+  @override
+  Future<bool> isWipePending() => _wiper.isWipePending();
+
+  @override
+  Future<void> markWipePending() async {
+    _requireClosed();
+    await _wiper.markWipePending();
+  }
+
+  @override
+  Future<void> deleteKey() => _wiper.deleteKey();
+
+  @override
+  Future<void> deletePrivateFiles() async {
+    _requireClosed();
+    await _wiper.deletePrivateFiles();
+  }
+
+  @override
+  Future<void> clearWipeMarkers() => _wiper.clearWipeMarkers();
+
+  @override
+  Future<void> abandonWipe() => _wiper.abandonWipe();
+
+  void _requireClosed() {
+    if (_database != null) {
+      throw StateError('the wipe needs the database closed first');
+    }
+  }
+
+  Future<void> _refuseWhileWiping(String what) async {
+    if (await _wiper.isWipePending()) {
+      throw StateError('$what while a wipe is pending');
+    }
   }
 
   AppDatabase _openDatabase() {

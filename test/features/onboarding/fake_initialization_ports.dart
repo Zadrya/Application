@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
 /// What a fake device holds between runs of the app: it outlives every
@@ -141,7 +140,7 @@ final class SimulatedCrash extends Error {
 /// private file is left; a wipe is abandoned after its key was deleted; a
 /// key is created, a database opened or the onboarding marker written while
 /// the wipe marker exists.
-final class FakeInitializationPorts implements InitializationPorts, WipePorts {
+final class FakeInitializationPorts implements InitializationPorts {
   /// Creates the ports of one run of the app on [device].
   new(
     this.device, {
