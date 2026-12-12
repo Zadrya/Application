@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/security/database_key.dart';
+import 'package:zadrya/core/security/database_key_manager.dart';
+import 'package:zadrya/features/dataset/data/dataset_assets.dart';
+import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
+import 'package:zadrya/features/settings/application/settings_providers.dart';
+
+import '../../../core/security/fake_key_store.dart';
+
+/// Serves the files of the working tree under their asset keys.
+final class _DiskBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async =>
+      ByteData.sublistView(Uint8List.fromList(File(key).readAsBytesSync()));
+}
+
+/// A [FakeBackupExclusion] that also creates the directory, as both real
+/// implementations do (ADR 0012).
+final class _CreatingBackupExclusion extends FakeBackupExclusion {
+  @override
+  Future<void> ensureExcluded(Directory directory) async {
+    await super.ensureExcluded(directory);
+    directory.createSync(recursive: true);
+  }
+}
+
+/// The wipe of UC-14 from the tabs, over the real ports, database and files
+/// (docs/adr/0043-wiping-all-data.md, Afterwards).
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory temp;
+  late AppDirectories dirs;
+  late Directory cache;
+  late FakeKeyStore store;
+  late PlatformInitializationPorts ports;
+  late ProviderContainer container;
+
+  setUp(() {
+    temp = Directory.systemTemp.createTempSync('zadrya_wipe_app_');
+    dirs = AppDirectories(
+      database: Directory('${temp.path}/support/database'),
+      dataset: Directory('${temp.path}/support/dataset'),
+    );
+    cache = Directory('${temp.path}/cache')..createSync();
+    store = FakeKeyStore();
+    ports = PlatformInitializationPorts(
+      keys: DatabaseKeyManager(store),
+      backup: _CreatingBackupExclusion(),
+      directories: () async => dirs,
+      scratchDirectories: () async => [cache],
+      datasetRepository: (db, dir) => createDatasetRepository(
+        db,
+        bundle: _DiskBundle(),
+        directory: () async => dir,
+      ),
+      inBackground: false,
+    );
+    container = ProviderContainer(
+      overrides: [initializationPortsProvider.overrideWithValue(ports)],
+    );
+  });
+
+  tearDown(() async {
+    container.dispose();
+    await ports.close();
+    temp.deleteSync(recursive: true);
+  });
+
+  LaunchController controller() =>
+      container.read(launchControllerProvider.notifier);
+
+  LaunchState state() => container.read(launchControllerProvider);
+
+  Future<LaunchState> settled() async {
+    for (var i = 0; i < 200; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    return state();
+  }
+
+  /// A first launch through the welcome and choice screens, then a setting
+  /// stored and files left where the wipe must find them.
+  Future<DatabaseKey> onboard() async {
+    container.listen(launchControllerProvider, (_, _) {});
+    expect(await settled(), isA<LaunchWelcome>());
+    await controller().confirmWelcome();
+    await controller().startFresh();
+    expect(container.read(launchControllerProvider), isA<LaunchReady>());
+    final db = container.read(appDatabaseProvider);
+    await db.write(
+      () => db
+          .into(db.settings)
+          .insert(SettingsCompanion.insert(key: 'test.secret', value: '1')),
+    );
+    File('${dirs.dataset.path}/abc/substances.json')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{}');
+    File('${cache.path}/export.zadrya').writeAsStringSync('export');
+    return store.storedKey!;
+  }
+
+  test('closes the database, wipes everything and returns to the welcome '
+      'screen; the next onboarding gets a new key and an empty '
+      'database', () async {
+    final oldKey = await onboard();
+    final oldDatabase = container.read(appDatabaseProvider);
+    final setting = container.listen(groupingWindowSettingProvider, (_, _) {});
+    await settled();
+    final states = <LaunchState>[];
+    container.listen(launchControllerProvider, (_, next) => states.add(next));
+
+    expect(await controller().wipeAllData(), const WipeCompleted());
+
+    expect(states.first, isA<LaunchInitializing>());
+    expect(container.read(launchControllerProvider), isA<LaunchWelcome>());
+    expect(
+      () => container.read(appDatabaseProvider),
+      throwsA(predicate((error) => '$error'.contains('is not open'))),
+    );
+    expect(setting.read().hasError, isTrue);
+    expect(ports.database, isNull);
+    await expectLater(
+      oldDatabase.customSelect('SELECT 1').get(),
+      throwsA(anything),
+      reason: 'the old connection is closed',
+    );
+    expect(store.storedKey, isNull);
+    expect(dirs.databaseFile.existsSync(), isFalse);
+    expect(dirs.dataset.existsSync(), isFalse);
+    expect(cache.listSync(), isEmpty);
+    expect(dirs.wipeMarker.existsSync(), isFalse);
+
+    await controller().confirmWelcome();
+    await controller().startFresh();
+    expect(container.read(launchControllerProvider), isA<LaunchReady>());
+    expect(store.storedKey, isNot(oldKey));
+    final db = container.read(appDatabaseProvider);
+    expect(
+      await (db.select(
+        db.settings,
+      )..where((s) => s.key.equals('test.secret'))).get(),
+      isEmpty,
+    );
+  });
+
+  test('a key that cannot be deleted leaves everything intact and goes back '
+      'to the tabs', () async {
+    final oldKey = await onboard();
+    store.fault = FakeKeyStoreFault.failDelete;
+
+    expect(await controller().wipeAllData(), isA<WipeCancelled>());
+
+    expect(container.read(launchControllerProvider), isA<LaunchReady>());
+    expect(store.storedKey, oldKey);
+    expect(dirs.wipeMarker.existsSync(), isFalse);
+    expect(File('${cache.path}/export.zadrya').existsSync(), isTrue);
+    final db = container.read(appDatabaseProvider);
+    expect(
+      await (db.select(
+        db.settings,
+      )..where((s) => s.key.equals('test.secret'))).get(),
+      hasLength(1),
+    );
+  });
+}
