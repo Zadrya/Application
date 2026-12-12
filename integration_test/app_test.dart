@@ -54,6 +54,72 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pump();
 }
 
+/// Pumps until [finder] finds something, without settling: a snackbar lasts
+/// 5 s of real time, and pumpAndSettle can outlast it.
+Future<void> pollUntilFound(
+  WidgetTester tester,
+  Finder finder, {
+  Duration timeout = const Duration(seconds: 60),
+}) async {
+  final end = DateTime.now().add(timeout);
+  while (finder.evaluate().isEmpty) {
+    if (DateTime.now().isAfter(end)) {
+      throw TestFailure('timed out waiting for $finder');
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Scrolls the first Scrollable of [screen] down until [finder] is built
+/// and visible: a lazy list builds only what is near the screen.
+Future<void> scrollToIn(
+  WidgetTester tester,
+  Finder finder, {
+  required Finder screen,
+}) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find
+        .descendant(of: screen, matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.pumpAndSettle();
+}
+
+/// From the journal list, logs [dose] in the default unit of the catalog
+/// substance [substance] by its default route, and taps Save without
+/// settling, so that the caller can still reach the undo snackbar.
+Future<void> logCatalogDose(
+  WidgetTester tester,
+  AppLocalizations l10n, {
+  required String substance,
+  required String dose,
+}) async {
+  await tapVisible(tester, find.byTooltip(l10n.logIngestionTitle));
+  await pumpUntilFound(tester, find.byType(LogIngestionScreen));
+  await tapVisible(tester, find.text(l10n.logSubstanceChoose));
+  await pumpUntilFound(tester, find.byType(SubstancePickerScreen));
+  await tester.enterText(find.byType(TextField), substance);
+  await tester.pumpAndSettle();
+  await tapVisible(tester, find.widgetWithText(ListTile, substance).last);
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.widgetWithText(TextField, l10n.logDoseLabel),
+    dose,
+  );
+  await tester.pumpAndSettle();
+  // Close the keyboard first, so it cannot cover the snackbar later.
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  // The form is a lazy list: on a phone the Save button is built only once
+  // it is scrolled into view.
+  final save = find.widgetWithText(FilledButton, l10n.logSave);
+  await scrollToIn(tester, save, screen: find.byType(LogIngestionScreen));
+  await tester.tap(save);
+  await tester.pump();
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -121,38 +187,7 @@ void main() {
         tester.element(find.byType(JournalScreen)),
       );
 
-      await tapVisible(tester, find.byTooltip(l10n.logIngestionTitle));
-      await pumpUntilFound(tester, find.byType(LogIngestionScreen));
-      await tapVisible(tester, find.text(l10n.logSubstanceChoose));
-      await pumpUntilFound(tester, find.byType(SubstancePickerScreen));
-      await tester.enterText(find.byType(TextField), 'Caffeine');
-      await tester.pumpAndSettle();
-      await tapVisible(tester, find.widgetWithText(ListTile, 'Caffeine').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, l10n.logDoseLabel),
-        '100',
-      );
-      await tester.pumpAndSettle();
-      // The form is a lazy list: on a phone the Save button is built only
-      // once it is scrolled into view.
-      final save = find.widgetWithText(FilledButton, l10n.logSave);
-      // Close the keyboard first, so it cannot cover the snackbar later.
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        save,
-        200,
-        scrollable: find
-            .descendant(
-              of: find.byType(LogIngestionScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(save);
-      await tester.pump();
+      await logCatalogDose(tester, l10n, substance: 'Caffeine', dose: '100');
 
       // Undo deletes it through the real database and says so. The snackbar
       // lasts 5 s of real time, so its action is tapped as soon as it can be
@@ -161,13 +196,7 @@ void main() {
       final undo = find
           .widgetWithText(SnackBarAction, l10n.logUndo)
           .hitTestable();
-      final end = DateTime.now().add(const Duration(seconds: 60));
-      while (undo.evaluate().isEmpty) {
-        if (DateTime.now().isAfter(end)) {
-          throw TestFailure('timed out waiting for $undo');
-        }
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await pollUntilFound(tester, undo);
       expect(find.text(l10n.logSaved), findsOneWidget);
       await tester.tap(undo);
       await tester.pump();
