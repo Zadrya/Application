@@ -97,6 +97,7 @@ class IngestionTile extends StatelessWidget {
     required this.editable,
     required this.onEdit,
     required this.onDelete,
+    this.onMarkTaken,
     super.key,
   });
 
@@ -123,6 +124,10 @@ class IngestionTile extends StatelessWidget {
 
   /// Deletes it.
   final VoidCallback onDelete;
+
+  /// Turns a planned ingestion into a real one (UC-04); offered only when
+  /// it is planned and [editable].
+  final VoidCallback? onMarkTaken;
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +181,18 @@ class IngestionTile extends StatelessWidget {
                       const SizedBox(width: 4),
                       Flexible(child: Text(l10n.experiencePlanned)),
                     ],
+                  ),
+                if (ingestion.isPlanned && editable && onMarkTaken != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: Text(
+                        l10n.redoseMarkTaken,
+                        semanticsLabel: l10n.redoseMarkTakenHint(name),
+                      ),
+                      onPressed: onMarkTaken,
+                    ),
                   ),
                 if (!editable)
                   Text(

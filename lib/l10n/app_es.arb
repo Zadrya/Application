@@ -243,6 +243,8 @@
   "redoseMarkTakenHint": "Marcar como tomada ahora la dosis planificada de {name}",
   "redoseMarkedTaken": "Marcada como tomada a las {time}. Si la tomaste antes, edita la hora.",
   "redoseMarkTakenUnavailable": "Ahora no se pueden comprobar las interacciones, así que la dosis no se ha marcado como tomada. Vuelve a intentarlo en un momento.",
+  "redoseMarkTakenRangeNotice": "¿Cuándo empezaste y terminaste de tomarla en realidad? Indica las dos horas; el final no puede ser en el futuro.",
+  "redoseMarkedTakenRange": "Marcada como tomada.",
   "calendarTitle": "Calendario",
   "calendarOpen": "Abrir el calendario",
   "calendarGoToToday": "Ir a hoy",

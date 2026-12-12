@@ -973,6 +973,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The interactions cannot be checked right now, so the dose was not marked as taken. Try again in a moment.';
 
   @override
+  String get redoseMarkTakenRangeNotice =>
+      'When did you really start and finish taking it? Set both times; the end cannot be in the future.';
+
+  @override
+  String get redoseMarkedTakenRange => 'Marked as taken.';
+
+  @override
   String get calendarTitle => 'Calendar';
 
   @override
