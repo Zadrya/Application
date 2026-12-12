@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -283,6 +284,27 @@ void main() {
       find.textContaining('Its custom substance is missing'),
       findsOneWidget,
     );
+  });
+
+  appTest('an imported dose per unit outside the range is shown in plain '
+      'digits, like every dose', (tester) async {
+    await tester.runAsync(
+      () => db
+          .into(db.customUnits)
+          .insert(
+            CustomUnitsCompanion.insert(
+              id: '019ad2a0-0000-7000-8000-0000000000a2',
+              substanceRef: 'MDMA',
+              name: 'speck',
+              unit: 'speck',
+              dosePerUnit: const Value(1e-20),
+              createdAt: 0,
+            ),
+          ),
+    );
+    await openUnits(tester, db);
+    expect(find.textContaining('0.00000000000000000001'), findsOneWidget);
+    expect(find.textContaining('e-20'), findsNothing);
   });
 
   appTest('a failed archive is reported and changes nothing', (tester) async {

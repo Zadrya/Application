@@ -9,9 +9,9 @@ import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
-import 'package:zadrya/features/settings/domain/custom_unit_input.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
+import 'package:zadrya/features/substances/domain/dose/dose_text.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The custom units of every substance: active ones by substance, then the
@@ -214,10 +214,10 @@ String decimalSeparatorOf(BuildContext context) =>
     ? ','
     : '.';
 
-/// [value] as its shortest exact text, in the reading language
-/// ([formatDosePerUnit]).
+/// [value] as every dose is shown, in the reading language
+/// ([formatDoseText]).
 String formatDose(BuildContext context, double value) =>
-    formatDosePerUnit(value, decimalSeparator: decimalSeparatorOf(context));
+    formatDoseText(value, decimalSeparator: decimalSeparatorOf(context));
 
 class _UnitTile extends ConsumerWidget {
   const new({required this.unit, required this.names});

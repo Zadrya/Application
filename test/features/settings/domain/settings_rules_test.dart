@@ -46,20 +46,6 @@ void main() {
     });
   });
 
-  group('formatDosePerUnit reference cases', () {
-    for (final entry in casesOf('format')) {
-      test('${entry['name']} (${entry['source']})', () {
-        expect(
-          formatDosePerUnit(
-            (entry['value']! as num).toDouble(),
-            decimalSeparator: entry['separator']! as String,
-          ),
-          entry['expect'],
-        );
-      });
-    }
-  });
-
   group('cleanUnitLabel reference cases', () {
     for (final entry in casesOf('label')) {
       test('${entry['name']} (${entry['source']})', () {
