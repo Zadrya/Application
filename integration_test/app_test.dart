@@ -98,8 +98,9 @@ Future<void> pollUntilSnackBarGone(WidgetTester tester, String message) =>
     );
 
 /// Scrolls the vertical list of [screen] (down, or up with a negative
-/// [delta]) until [finder] is built, then brings it into view: a lazy list
-/// builds only what is near the screen. It moves the scroll position
+/// [delta]) until [finder] is built, then brings its first match into view
+/// (pass the finder itself: `.first` of a finder with no match throws). A
+/// lazy list builds only what is near the screen. It moves the scroll position
 /// directly rather than dragging, because a drag starts at the list's
 /// center, which on a phone can be a chart with its own gestures.
 Future<void> scrollToIn(
@@ -129,7 +130,7 @@ Future<void> scrollToIn(
     );
     await tester.pump();
   }
-  await tester.ensureVisible(finder);
+  await tester.ensureVisible(finder.first);
   await tester.pumpAndSettle();
 }
 
@@ -320,7 +321,7 @@ void main() {
       // timeline fills it: scroll to the dose before looking for it.
       final dose = find.textContaining(mg(100));
       try {
-        await scrollToIn(tester, dose.first, screen: experienceScreen);
+        await scrollToIn(tester, dose, screen: experienceScreen);
       } catch (_) {
         printTexts(experienceScreen);
         rethrow;
@@ -472,7 +473,7 @@ void main() {
       await tapVisible(tester, titled);
       await pumpUntilFound(tester, experienceScreen);
       final menus = find.byTooltip(l10n.experienceItemActions(substance));
-      await scrollToIn(tester, menus.first, screen: experienceScreen);
+      await scrollToIn(tester, menus, screen: experienceScreen);
       expect(menus, findsNWidgets(2));
 
       await tapVisible(tester, menus.first);
