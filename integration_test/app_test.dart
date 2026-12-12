@@ -85,6 +85,18 @@ Future<void> pollUntilFound(WidgetTester tester, Finder finder) => pollUntil(
   description: '$finder',
 );
 
+/// Pumps until no snackbar says [message] any more (its 5 s and its exit
+/// animation), so that it cannot take the next tap.
+Future<void> pollUntilSnackBarGone(WidgetTester tester, String message) =>
+    pollUntil(
+      tester,
+      () => find
+          .descendant(of: find.byType(SnackBar), matching: find.text(message))
+          .evaluate()
+          .isEmpty,
+      description: 'the snackbar "$message" to close',
+    );
+
 /// Scrolls the first Scrollable of [screen] (down, or up with a negative
 /// [delta]) until [finder] is built and visible: a lazy list builds only
 /// what is near the screen.
@@ -240,6 +252,9 @@ void main() {
       // app.
       String mg(num amount) =>
           l10n.experienceDose(formatDose(l10n, amount), 'mg');
+      // The previous test's Undo removed its experience, so the journal
+      // starts empty and every card below is this test's.
+      await pollUntilFound(tester, find.text(l10n.journalListEmpty));
 
       // 1. Log 100 mg; its experience is a card in the list.
       await logCatalogDose(tester, l10n, substance: substance, dose: '100');
@@ -308,6 +323,7 @@ void main() {
 
       // 5. Plan a redose of 50 mg at the suggested time: it is planned and
       // not counted in the totals.
+      await pollUntilSnackBarGone(tester, l10n.experienceSaved);
       final planAction = find.text(l10n.redosePlanAction);
       await scrollToIn(tester, planAction, screen: experienceScreen);
       await tapVisible(tester, planAction);
@@ -327,10 +343,15 @@ void main() {
         () => tester.widget<FilledButton>(save).onPressed != null,
         description: 'the redose to be ready to save',
       );
+      // The form may have moved while the suggestion was read.
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pump();
       await pollUntilFound(tester, find.text(l10n.redosePlanned));
-      await pollUntilFound(tester, experienceScreen);
+      // The experience stays built under the closing form: wait until it is
+      // on top again.
+      await pollUntilFound(tester, experienceScreen.hitTestable());
       final planned = find.text(l10n.experiencePlanned);
       await scrollToIn(tester, planned, screen: experienceScreen);
       expect(planned, findsOneWidget);
@@ -344,6 +365,7 @@ void main() {
         OutlinedButton,
         l10n.redoseMarkTaken,
       );
+      await pollUntilSnackBarGone(tester, l10n.redosePlanned);
       await scrollToIn(tester, markTaken, screen: experienceScreen);
       await tester.tap(markTaken);
       await tester.pump();
@@ -392,7 +414,7 @@ void main() {
       );
       expect(
         find.descendant(of: stats, matching: find.text(l10n.statsDoseCount(2))),
-        findsWidgets,
+        findsOneWidget,
       );
 
       // 9. Back to Journal: delete both ingestions; the last one asks first,
@@ -419,6 +441,7 @@ void main() {
         () => menus.evaluate().length == 1,
         description: 'one ingestion left',
       );
+      await pollUntilSnackBarGone(tester, l10n.experienceDeleted);
 
       await tapVisible(tester, menus);
       await pumpUntilFound(tester, find.text(l10n.experienceDelete));
