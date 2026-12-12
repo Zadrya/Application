@@ -1649,6 +1649,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String statsTotalChartSummaryUnknownOnly(
+    String unit,
+    String bars,
+    String from,
+    String to,
+  ) {
+    return 'Gráfico de barras del total en $unit, $bars barras del $from al $to. Ninguna barra tiene una cantidad conocida.';
+  }
+
+  @override
   String statsChartUnknownBars(int count) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
