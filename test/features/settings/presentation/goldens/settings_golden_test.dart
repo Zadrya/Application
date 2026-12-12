@@ -8,12 +8,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/features/dataset/application/dataset_settings.dart';
 import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/app_shell.dart';
 
 import '../../../../goldens.dart';
+import '../../../dataset/application/fake_dataset_settings.dart';
 import '../../../journal/data/journal_test_support.dart';
 import '../../settings_test_support.dart';
 
@@ -58,7 +60,19 @@ Future<void> seedUnits(AppDatabase db) async {
   );
 }
 
-/// The settings screen and the custom units screen, in English and Spanish,
+/// The substance data section after a start that set a download aside:
+/// the bundled dataset, checked before, with the reason.
+final fallbackDetails = DatasetDetails(
+  version: '1.0.0',
+  origin: DatasetOrigin.bundled,
+  installedAt: DateTime.utc(2026, 12, 3, 9),
+  lastCheckAt: DateTime.utc(2026, 12, 3, 9, 30),
+  recorded: true,
+  fallback: FallbackNotice.notVerified,
+);
+
+/// The settings screen (also with the substance data section's fallback
+/// notice) and the custom units screen, in English and Spanish,
 /// dark and light, at 100 % and 200 % text. Each surface is tall enough for
 /// the whole screen: the test checks that nothing is left to scroll.
 void main() {
@@ -70,6 +84,7 @@ void main() {
   const screens = [
     // name, location, height at 100 %, height at 200 %
     ('settings', '/settings', 2060.0, 5220.0),
+    ('settings_dataset', '/settings', 2140.0, 5480.0),
     ('custom_units', '/settings/custom-units', 1000.0, 1900.0),
   ];
 
@@ -94,6 +109,9 @@ void main() {
               locale: locale,
               brightness: brightness,
               textScale: scale,
+              datasetSettings: FakeDatasetState(
+                screen == 'settings_dataset' ? fallbackDetails : null,
+              ),
             );
             GoRouter.of(tester.element(find.byType(NavigationBar)))
                 .go(location);
