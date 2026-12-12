@@ -472,6 +472,29 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a known dose of 0 next to unknown doses is a known amount: '
+        'the highest bar is named and the axis keeps its top', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openStats(
+        tester,
+        ingestions: [
+          statsIngestion(90, 'MDMA', DateTime.utc(2026, 12, 8, 20)),
+          statsIngestion(91, 'MDMA', DateTime.utc(2026, 12, 9, 21), dose: 0),
+        ],
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('Bar chart of the total.*Highest bar')),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('No bar has a known amount')),
+        findsNothing,
+      );
+      final data = tester.widget<BarChart>(find.byType(BarChart).at(1)).data;
+      expect(data.gridData.checkToShowHorizontalLine(data.maxY), isTrue);
+      handle.dispose();
+    });
+
     testWidgets('a total chart with a known amount still names its highest '
         'bar and draws its top grid line', (tester) async {
       final handle = tester.ensureSemantics();
