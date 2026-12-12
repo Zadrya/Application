@@ -12,7 +12,10 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 /// its color, so color is never the only cue. Destinations are at least 48 dp
 /// in both directions. A label stays on one line: when it does not fit at a
 /// large text size it ends in an ellipsis, and screen readers and the
-/// tooltip still give the whole label.
+/// tooltip still give the whole label. This is accepted: at 200 % text
+/// (labels grow only to 130 %, Material's cap) on a 320 dp phone, and even
+/// at about 400 dp, the long Spanish labels "Sustancias" and "Estadísticas"
+/// are cut short, rather than wrapping onto a second line.
 ///
 /// System Back on the root of any tab but Journal shows Journal, the start
 /// destination, instead of leaving the app; Back on Journal leaves it (ADR
