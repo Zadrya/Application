@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Zadrya/Application/blob/main/docs/export/zadrya-export-v1.schema.json",
+  "$comment": "Zadrya JSON, formatVersion 1: the plain export document (docs/SPEC.md, Import and export; docs/adr/0040-export-file-layout-and-versioning.md). It mirrors the user tables of database schema v1 (lib/core/database/tables.dart), field for field, in camelCase; ingestions, ratings and timed notes are nested in their experience. Instants are integer UTC milliseconds since the Unix epoch. Every field is required, and null is written out where a column is nullable. Only the keywords of the app's JsonSchema validator are used (lib/features/dataset/domain/json_schema.dart), and patterns are written to mean the same in ECMA 262 and Python re. Rules a JSON Schema cannot state (unique identifiers, references between records, end after start, a deviation only with an estimated dose) are checked by the import, listed in ADR 0040.",
+  "title": "Zadrya export, formatVersion 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "formatVersion",
+    "exportedAt",
+    "appVersion",
+    "datasetVersion",
+    "experiences",
+    "customSubstances",
+    "customUnits",
+    "substanceColors",
+    "reminders",
+    "settings"
+  ],
+  "properties": {
+    "formatVersion": {
+      "description": "The version of this document format. A reader refuses a newer one before validating (ADR 0040).",
+      "type": "integer",
+      "const": 1
+    },
+    "exportedAt": {
+      "description": "When the export was made.",
+      "$ref": "#/$defs/instant"
+    },
+    "appVersion": {
+      "description": "The version of the app that made the export.",
+      "$ref": "#/$defs/semver"
+    },
+    "datasetVersion": {
+      "description": "The version of the substance dataset active at export time.",
+      "$ref": "#/$defs/semver"
+    },
+    "experiences": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/experience" }
+    },
+    "customSubstances": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/customSubstance" }
+    },
+    "customUnits": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/customUnit" }
+    },
+    "substanceColors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/substanceColor" }
+    },
+    "reminders": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/reminder" }
+    },
+    "settings": { "$ref": "#/$defs/settings" }
+  },
+  "$defs": {
+    "uuidV7": {
+      "description": "A canonical lowercase UUIDv7 with the RFC 9562 variant, as the database stores it.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])"
+    },
+    "instant": {
+      "description": "UTC milliseconds since the Unix epoch, within the range of a Dart DateTime.",
+      "type": "integer",
+      "minimum": -8640000000000000,
+      "maximum": 8640000000000000
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$(?![\\s\\S])"
+    },
+    "text": {
+      "description": "Free text, possibly empty.",
+      "type": "string"
+    },
+    "notBlank": {
+      "description": "Text with at least one character that Dart's String.trim does not remove.",
+      "type": "string",
+      "pattern": "[^\\t\\n\\u000b\\f\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"
+    },
+    "notBlankOrNull": {
+      "description": "Text as notBlank, or null.",
+      "type": ["string", "null"],
+      "pattern": "[^\\t\\n\\u000b\\f\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"
+    },
+    "instantOrNull": {
+      "description": "An instant, or null.",
+      "type": ["integer", "null"],
+      "minimum": -8640000000000000,
+      "maximum": 8640000000000000
+    },
+    "uuidV7OrNull": {
+      "description": "A UUIDv7, or null.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])"
+    },
+    "amount": {
+      "description": "A dose or a deviation: a finite number of at least zero, or null when unknown.",
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "color": {
+      "description": "A color as 0xAARRGGBB.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "zoneId": {
+      "description": "An IANA time zone identifier, such as Europe/Madrid.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$(?![\\s\\S])"
+    },
+    "experience": {
+      "description": "The experience table, with its ingestions, ratings and timed notes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "locationText",
+        "notes",
+        "isFavorite",
+        "createdAt",
+        "sortAt",
+        "ingestions",
+        "ratings",
+        "timedNotes"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuidV7" },
+        "title": { "$ref": "#/$defs/text" },
+        "locationText": { "$ref": "#/$defs/text" },
+        "notes": { "$ref": "#/$defs/text" },
+        "isFavorite": { "type": "boolean" },
+        "createdAt": { "$ref": "#/$defs/instant" },
+        "sortAt": { "$ref": "#/$defs/instant" },
+        "ingestions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ingestion" }
+        },
+        "ratings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/rating" }
+        },
+        "timedNotes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/timedNote" }
+        }
+      }
+    },
+    "ingestion": {
+      "description": "The ingestion table; its experience is the one it is nested in.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "substanceRef",
+        "route",
+        "dose",
+        "units",
+        "isEstimate",
+        "estimateDeviation",
+        "startAt",
+        "endAt",
+        "tz",
+        "stomach",
+        "consumerName",
+        "notes",
+        "isPlanned",
+        "customUnitId"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuidV7" },
+        "substanceRef": {
+          "description": "A canonical dataset name, or the id of a custom substance.",
+          "$ref": "#/$defs/notBlank"
+        },
+        "route": { "$ref": "#/$defs/notBlank" },
+        "dose": { "$ref": "#/$defs/amount" },
+        "units": { "$ref": "#/$defs/text" },
+        "isEstimate": { "type": "boolean" },
+        "estimateDeviation": { "$ref": "#/$defs/amount" },
+        "startAt": { "$ref": "#/$defs/instant" },
+        "endAt": { "$ref": "#/$defs/instantOrNull" },
+        "tz": { "$ref": "#/$defs/zoneId" },
+        "stomach": { "$ref": "#/$defs/notBlankOrNull" },
+        "consumerName": {
+          "description": "A named companion, or null for the user.",
+          "$ref": "#/$defs/notBlankOrNull"
+        },
+        "notes": { "$ref": "#/$defs/text" },
+        "isPlanned": { "type": "boolean" },
+        "customUnitId": { "$ref": "#/$defs/uuidV7OrNull" }
+      }
+    },
+    "rating": {
+      "description": "The shulgin_rating table.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "at", "option"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuidV7" },
+        "at": { "$ref": "#/$defs/instant" },
+        "option": {
+          "enum": [
+            "minus",
+            "plus_minus",
+            "plus",
+            "two_plus",
+            "three_plus",
+            "four_plus"
+          ]
+        }
+      }
+    },
+    "timedNote": {
+      "description": "The timed_note table.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "at", "text", "colorArgb", "showInTimeline"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuidV7" },
+        "at": { "$ref": "#/$defs/instant" },
+        "text": { "$ref": "#/$defs/text" },
+        "colorArgb": { "$ref": "#/$defs/color" },
+        "showInTimeline": { "type": "boolean" }
+      }
+    },
+    "customSubstance": {
+      "description": "The custom_substance table.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "units", "description"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuidV7" },
+        "name": { "$ref": "#/$defs/notBlank" },
+        "units": { "$ref": "#/$defs/notBlank" },
+        "description": { "$ref": "#/$defs/text" }
+      }
+    },
+    "customUnit": {
+      "description": "The custom_unit table.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "substanceRef",
+        "name",
+        "unit",
+        "dosePerUnit",
+        "isEstimate",
+        "archived",
+        "createdAt"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuidV7" },
+        "substanceRef": { "$ref": "#/$defs/notBlank" },
+        "name": { "$ref": "#/$defs/notBlank" },
+        "unit": { "$ref": "#/$defs/notBlank" },
+        "dosePerUnit": { "$ref": "#/$defs/amount" },
+        "isEstimate": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "$ref": "#/$defs/instant" }
+      }
+    },
+    "substanceColor": {
+      "description": "The substance_color table.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["substanceRef", "colorArgb"],
+      "properties": {
+        "substanceRef": { "$ref": "#/$defs/notBlank" },
+        "colorArgb": { "$ref": "#/$defs/color" }
+      }
+    },
+    "reminder": {
+      "description": "The reminder table. The shape of schedule and params is set by the reminders slice (Phase 6); until then they are JSON objects (ADR 0040).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "enabled", "schedule", "params"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuidV7" },
+        "kind": { "enum": ["hydration", "supplement", "redose", "frequency"] },
+        "enabled": { "type": "boolean" },
+        "schedule": { "type": "object" },
+        "params": { "type": "object" }
+      }
+    },
+    "settings": {
+      "description": "The known preferences of the setting table (SettingKey in lib/features/settings/data/settings_repository.dart), each only when stored; an absent key keeps the app's default. Internal state such as onboarding.completed is never exported.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "journal.groupingWindowMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4320
+        },
+        "privacy.hideSubstanceNames": { "type": "boolean" },
+        "timeline.timeMode": { "enum": ["clock", "relative"] },
+        "journal.view": { "enum": ["list", "calendar"] },
+        "appearance.themeMode": { "enum": ["system", "light", "dark"] },
+        "appearance.language": { "enum": ["system", "en", "es"] }
+      }
+    }
+  }
+}
