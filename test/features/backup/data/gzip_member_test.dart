@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -266,6 +267,51 @@ void main() {
       });
       expect(refusalOf(m), corrupt);
     });
+  });
+
+  test('a seeded differential fuzz against dart:io', () {
+    // Members from zlib at several levels and sizes, with 1 to 4 bits
+    // flipped after the gzip header. The scan must refuse, or accept with
+    // the length dart:io decodes (unless dart:io refuses it, for a CRC the
+    // scan leaves to it). A scan that accepts what zlib reads differently
+    // would hand the document a wrong length.
+    final random = Random(20261212);
+    final seeds = [
+      for (final level in [0, 1, 6, 9])
+        for (final size in [0, 1, 50, 2000, 20000])
+          GZipCodec(level: level).encode(
+            List.generate(
+              size,
+              (i) =>
+                  random.nextInt(4) == 0 ? random.nextInt(256) : 0x61 + i % 7,
+            ),
+          ),
+    ];
+    var accepted = 0;
+    var refused = 0;
+    for (var round = 0; round < 2000; round++) {
+      final bytes = Uint8List.fromList(seeds[random.nextInt(seeds.length)]);
+      final flips = 1 + random.nextInt(4);
+      for (var k = 0; k < flips; k++) {
+        final at = 10 + random.nextInt(max(1, bytes.length - 10));
+        if (at < bytes.length) bytes[at] ^= 1 << random.nextInt(8);
+      }
+      final int length;
+      try {
+        length = scanGzipMember(bytes, cap: 1 << 20);
+      } on GzipMemberException {
+        refused++;
+        continue;
+      }
+      accepted++;
+      try {
+        expect(gzip.decode(bytes), hasLength(length), reason: 'round $round');
+      } on FormatException {
+        // A CRC the scan does not check: dart:io refuses it.
+      }
+    }
+    expect(accepted + refused, 2000);
+    expect(refused, greaterThan(0));
   });
 
   test('the exception names only the refusal', () {
