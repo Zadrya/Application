@@ -503,8 +503,9 @@ class _ChartBlock extends StatelessWidget {
 /// dashed instead of filled, and visible even at 0. The bars in
 /// [unknownOnly] (every dose of unknown amount, so an unknown total) are
 /// a short outline, never an empty bar that reads as zero: solid, or
-/// dashed when it is also the bar in progress. [markers] are drawn under
-/// each bar, top to bottom.
+/// dashed when it is also the bar in progress. When no bar has a known
+/// amount, the axis shows no top value, so a stub never reads as one.
+/// [markers] are drawn under each bar, top to bottom.
 class StatsBarChart extends StatelessWidget {
   /// Creates the chart.
   const new({
@@ -553,6 +554,8 @@ class StatsBarChart extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final highest = values.fold<double>(0, (a, v) => v > a ? v : a);
     final top = highest <= 0 ? 1.0 : highest;
+    // Only unknown amounts: the axis has no scale, only its zero line.
+    final noKnownAmount = highest <= 0 && unknownOnly.isNotEmpty;
     final width = values.length > 13 ? 6.0 : 14.0;
     final markers = this.markers;
     final markerRows = markers == null
@@ -636,7 +639,7 @@ class StatsBarChart extends StatelessWidget {
                 getTitlesWidget: (value, meta) => SideTitleWidget(
                   meta: meta,
                   child: Text(
-                    axisLabel(value),
+                    noKnownAmount && value > 0 ? '' : axisLabel(value),
                     style: figures,
                     maxLines: 1,
                     softWrap: false,
