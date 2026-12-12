@@ -466,6 +466,28 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('an edit stores the one spelling of a companion already '
+      'stored (ADR 0038)', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    await open(tester, db, seeded.experienceId);
+
+    await menu(tester, 'MDMA', 'Edit');
+    final consumer = find.widgetWithText(TextField, 'Taken by');
+    await tester.ensureVisible(consumer);
+    await tester.enterText(consumer, '  alex  ');
+    await tester.pump();
+    await saveForm(tester);
+    expect(find.byType(LogIngestionScreen), findsNothing);
+    final stored = await tester.runAsync(
+      () =>
+          (db.select(db.ingestions)..where((t) => t.id.equals(seeded.firstId)))
+              .map((row) => row.consumerName)
+              .getSingle(),
+    );
+    expect(stored, 'Alex');
+    await closeApp(tester);
+  });
+
   testWidgets('editing an ingestion in an archived custom unit keeps the '
       'unit, so the dose keeps its meaning', (tester) async {
     final unitId = await tester.runAsync(() async {
