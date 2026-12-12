@@ -6,6 +6,7 @@ import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
 import 'package:zadrya/features/journal/data/experience_repository.dart';
 import 'package:zadrya/features/journal/data/ingestion_repository.dart';
 import 'package:zadrya/features/journal/data/journal_read.dart';
+import 'package:zadrya/features/journal/data/journal_undo.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
@@ -20,6 +21,7 @@ export 'package:zadrya/features/journal/data/experience_repository.dart';
 export 'package:zadrya/features/journal/data/ingestion_repository.dart';
 export 'package:zadrya/features/journal/data/journal_exception.dart';
 export 'package:zadrya/features/journal/data/journal_read.dart';
+export 'package:zadrya/features/journal/data/journal_undo.dart';
 
 part 'journal_providers.g.dart';
 
@@ -36,6 +38,13 @@ IngestionRepository ingestionRepository(Ref ref) => IngestionRepository(
 @Riverpod(keepAlive: true)
 ExperienceRepository experienceRepository(Ref ref) =>
     ExperienceRepository(ref.watch(appDatabaseProvider));
+
+/// The deletes the experience screen can undo (UC-03).
+@Riverpod(keepAlive: true)
+JournalUndo journalUndo(Ref ref) => JournalUndo(
+  ref.watch(appDatabaseProvider),
+  ref.watch(ingestionRepositoryProvider),
+);
 
 /// Custom substances and custom units.
 @Riverpod(keepAlive: true)
