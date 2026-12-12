@@ -224,7 +224,10 @@ class CalendarRoute extends GoRouteData with $CalendarRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return const CalendarScreen();
+    return CalendarScreen(
+      // Pushed, so that leaving the form returns to the calendar.
+      onLog: () => unawaited(const LogIngestionRoute().push<void>(context)),
+    );
   }
 }
 
