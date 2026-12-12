@@ -45,7 +45,7 @@ The password is cut into pieces; each piece costs the cheapest reading that fits
 - **A word-like run of letters**: 4 or more letters, all lower case, all upper case or with only a capital first letter, after folding leetspeak that stands for fewer letters than it leaves, costs 2 bits a letter, plus 1 bit for the case and 1 bit for leetspeak.
 - **A separator** (space, `-`, `_`, `.`, `,`, `/`, `+`, `:`, `;`): 2 bits.
 - **A character and its partner** (2 runes, in either order): the character followed by itself in the other case (`aA`) or by the other character of its key on a US keyboard (`1!`, `/?`): the character plus 1 bit.
-- **Characters spaced by one separator** (3 or more characters, the same separator between every two of them, `p.a.s.s`): the estimate of the characters alone, plus the separator's 2 bits, plus 1 bit.
+- **Characters spaced by one separator unit** (3 or more characters, the same unit of 1 or 2 separators between every two of them, `p.a.s.s`, `p..a..s`, `p. a. s`): the estimate of the characters alone, plus 2 bits for each separator of the unit, plus 1 bit.
 - **A run of partner pairs** (2 or more consecutive pairs, `Qq1!Ww2@`): the estimate of the first character of each pair, read as the halves of a deal are (dealt, but not as word-like runs), plus 1 bit. Like every other reading, it is found anywhere in the password, so a word in front (`Summer!Qq1!Ww2@`) does not hide it.
 - **A repeated unit** of 2 or more runes repeated 2 or more times: the unit's own estimate plus log2 of the number of repeats.
 
@@ -67,7 +67,7 @@ Only the first 64 runes are credited; the rest earns nothing, which keeps the es
 ### Known limits
 
 - The readings find only the patterns they know. A password built from the user's own details (a name, a pet, a birthday written another way), a word in a language the list does not cover, or a keyboard layout not listed (Dvorak, Colemak, national layouts other than those named) is credited as if its characters were chosen at random within the rules above, so the meter can still overrate it. That is one reason it is advice: the 10-rune minimum and Argon2id hold whatever the meter says.
-- Dealing into alternate blocks is tried on the whole password, its halves, and the whole of a spaced stretch or a run of pairs, not on any other part of it. A run of pairs is found anywhere, but another interleaving that fills only part of a longer password (`Monkey` followed by `Ab12Cd34Ef56`) is read piece by piece, which credits it more.
+- Dealing into alternate blocks is tried on the whole password, its halves, and the whole of a spaced stretch or a run of pairs, not on any other part of it. A run of pairs is found anywhere, but another interleaving that fills only part of a longer password (`Monkey` followed by `Ab12Cd34Ef56`) is read piece by piece, which credits it more. Spaced characters accept a unit of 1 or 2 separators, not longer ones or units that change along the password.
 - The word list is small on purpose (under 200 entries). A common password that is not on it is read by the other rules: as a word-like run if it is letters, otherwise character by character.
 - Only the first 64 runes are credited, and everything from 80 bits up is the same `veryStrong`.
 - The estimate is a sum of costs, not a count of the guesses a real cracking tool would make in its order: it ranks passwords and promises no cracking time, and the meter shows none.

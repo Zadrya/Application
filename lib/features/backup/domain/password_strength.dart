@@ -84,8 +84,8 @@ PasswordStrength strengthForBits(double bits) {
 /// password uses, a character and its case or shift partner, a run of such
 /// pairs, a run of one character, a sequence, keyboard walk or numpad line, a
 /// year or a date, a common word (case and leetspeak folded, also reversed), a
-/// word-like run of letters, a separator, characters spaced by one repeated
-/// separator, or a repeated unit. The estimate is the cheapest way
+/// word-like run of letters, a separator, characters spaced by a separator
+/// unit of 1 or 2 runes, or a repeated unit. The estimate is the cheapest way
 /// to cut the whole password, or to deal it into alternate blocks estimated
 /// apart, so it is never more than any one reading.
 ///
@@ -376,7 +376,7 @@ class _Estimator {
       // Characters spaced by a separator unit of 1 or 2 runes, and partner
       // pairs, each read once from the start of its stretch.
       final spaced = [
-        for (final unit in const [1])
+        for (final unit in const [1, 2])
           if (_spacedPicks(chars, start, unit) case final picks?)
             _stretch(picks, depth, wordRuns: true)
           else
