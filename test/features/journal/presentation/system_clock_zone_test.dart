@@ -66,4 +66,40 @@ void main() {
 
     expect(offsetIn(zone, at), at.toLocal().timeZoneOffset);
   });
+
+  test('each offset keeps the abbreviation the system clock had then', () {
+    final before = change.subtract(const Duration(hours: 3));
+    final after = change.add(const Duration(hours: 3));
+    final zone = systemClockZone(
+      [before, after],
+      name: 'CET',
+      offsetAt: clockChangingAt(change),
+      nameAt: (at) => at.isBefore(change) ? 'CET' : 'CEST',
+    );
+
+    expect(zone.name, 'CET');
+    expect(zoneLabelAt(zone, before), 'CET');
+    expect(zoneLabelAt(zone, after), 'CEST');
+  });
+
+  test('another zone is labelled by its name', () {
+    final zone = tz.Location('Europe/Somewhere', [tz.minTime], [0], [
+      const tz.TimeZone(Duration.zero, isDst: false, abbreviation: 'X'),
+    ]);
+
+    expect(zoneLabelAt(zone, change), 'Europe/Somewhere');
+  });
+
+  test('the zone is built once per set of instants', () {
+    final a = DateTime.utc(2026, 7, 1, 12);
+    final b = DateTime.utc(2026, 7, 1, 14);
+    final first = cachedSystemClockZone([a, b], name: 'local');
+
+    expect(cachedSystemClockZone([b, a, a], name: 'local'), same(first));
+    expect(cachedSystemClockZone([a], name: 'local'), isNot(same(first)));
+    expect(
+      cachedSystemClockZone([a], name: 'other'),
+      isNot(same(cachedSystemClockZone([a], name: 'local'))),
+    );
+  });
 }

@@ -7,6 +7,7 @@ import 'package:zadrya/features/journal/domain/dose_totals.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/presentation/experience_dialogs.dart';
 import 'package:zadrya/features/journal/presentation/log_labels.dart';
+import 'package:zadrya/features/journal/presentation/system_clock_zone.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// A section heading.
@@ -140,7 +141,7 @@ class IngestionTile extends StatelessWidget {
     String at(DateTime instant) => own == null
         ? l10n.experienceTimeZoneUnknown(
             formatInZone(context, instant, zone),
-            zone.name,
+            zoneLabelAt(zone, instant),
           )
         : l10n.experienceTimeInZone(
             formatInZone(context, instant, own),
@@ -276,7 +277,7 @@ class ItemTile extends StatelessWidget {
                 Text(
                   l10n.experienceTimeInZone(
                     formatInZone(context, time, zone),
-                    zone.name,
+                    zoneLabelAt(zone, time),
                   ),
                   style: FigureStyles.of(context).time,
                 ),
