@@ -1,0 +1,590 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+/// Maps a PsychonautWiki Journal v11.11 export into Zadrya's journal records
+/// (UC-01, UC-12; docs/SPEC.md, Import flow, step 4), field by field as
+/// docs/adr/0042-pwj-import-mapping.md decides. Pure: it writes nothing; the
+/// merge or replace and the preview come later (S8, S9).
+library;
+
+import 'package:meta/meta.dart';
+import 'package:zadrya/features/backup/domain/pwj/pwj_export.dart';
+import 'package:zadrya/features/backup/domain/pwj/pwj_ids.dart';
+import 'package:zadrya/features/backup/domain/pwj/pwj_reader.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
+import 'package:zadrya/features/journal/domain/experience_grouping.dart';
+import 'package:zadrya/features/journal/domain/logging_inputs.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/journal/domain/models/experience.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
+import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+
+/// What the mapping needs from the active substance catalog.
+abstract interface class PwjCatalog {
+  /// The catalog's canonical name for a substance v11.11 named [name], or
+  /// null when the catalog has none.
+  String? canonicalName(String name);
+
+  /// The dose units of every route of the catalog substance
+  /// [canonicalName] that has doses, as `customUnitBaseUnit` takes them.
+  Iterable<String> doseUnits(String canonicalName);
+}
+
+/// Something the mapping changed or could not keep as is, for the preview
+/// and the tests. `PwjIssue.path` points into the file as the reader names it.
+enum PwjIssueKind {
+  /// The file has no time zone: every ingestion gets the zone the mapping
+  /// was given. Reported once, when there is an ingestion.
+  zoneAssumed,
+
+  /// A dose of zero, stored as unknown; the value goes to the notes.
+  zeroDose,
+
+  /// A negative dose, stored as unknown; the value goes to the notes.
+  negativeDose,
+
+  /// A deviation without a dose, or a negative one: dropped, the value goes
+  /// to the notes.
+  deviationDropped,
+
+  /// A deviation without the estimate flag: the dose is marked an estimate.
+  deviationMadeEstimate,
+
+  /// A time range ending before it starts: start and end are swapped.
+  endBeforeStart,
+
+  /// An ingestion after the moment of import: stored as planned (ADR 0026).
+  futureIngestion,
+
+  /// A custom unit id that matches no unit: the unit text is kept, the link
+  /// dropped.
+  staleCustomUnit,
+
+  /// A custom unit of another substance: the unit text is kept, the link
+  /// dropped.
+  customUnitOfAnotherSubstance,
+
+  /// A custom unit whose dose per unit is not in its substance's base unit,
+  /// or is zero or negative: the dose per unit is unknown.
+  customUnitDoseUnknown,
+
+  /// A second custom unit with an id already seen: left out.
+  customUnitRepeated,
+
+  /// A custom unit's note: Zadrya's custom unit has no notes, so it is not
+  /// kept; the preview names it.
+  customUnitNoteDropped,
+
+  /// A second custom substance with a name already seen: left out.
+  customSubstanceRepeated,
+
+  /// A custom substance named like a catalog substance: its ingestions
+  /// refer to the catalog substance.
+  customSubstanceShadowed,
+
+  /// A second color for a substance, or a color of a blank name: left out.
+  substanceColorSkipped,
+
+  /// An experience without ingestions: it sorts by its v11.11 sort date.
+  emptyExperience,
+
+  /// An overall rating (no time): it goes to the experience's notes.
+  overallRating,
+}
+
+/// One issue.
+@immutable
+final class PwjIssue {
+  /// Creates the issue.
+  const new(this.kind, this.path);
+
+  /// What happened.
+  final PwjIssueKind kind;
+
+  /// Where in the file; empty for the whole file.
+  final String path;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PwjIssue && other.kind == kind && other.path == path;
+
+  @override
+  int get hashCode => Object.hash(kind, path);
+
+  @override
+  String toString() => 'PwjIssue(${kind.name}, $path)';
+}
+
+/// A value Zadrya has no field for, to append to the notes of a record
+/// (docs/SPEC.md, Import flow, step 4: "fields without an equivalent are
+/// appended to the notes"). The writer words it through the localizations;
+/// the domain has no user-visible text.
+@immutable
+sealed class PwjNoteAddition {
+  const new();
+}
+
+/// The coordinates of an experience's location.
+final class PwjCoordinates extends PwjNoteAddition {
+  /// Creates the addition.
+  const new({this.latitude, this.longitude});
+
+  /// Latitude, null when not set.
+  final double? latitude;
+
+  /// Longitude, null when not set.
+  final double? longitude;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PwjCoordinates &&
+      other.latitude == latitude &&
+      other.longitude == longitude;
+
+  @override
+  int get hashCode => Object.hash(latitude, longitude);
+}
+
+/// An overall rating of an experience, which has no time.
+final class PwjOverallRating extends PwjNoteAddition {
+  /// Creates the addition.
+  const new(this.option);
+
+  /// The rating.
+  final ShulginOption option;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PwjOverallRating && other.option == option;
+
+  @override
+  int get hashCode => option.hashCode;
+}
+
+/// A dose of an ingestion that is stored as unknown (zero or negative).
+final class PwjOriginalDose extends PwjNoteAddition {
+  /// Creates the addition.
+  const new(this.dose, this.units);
+
+  /// The value in the file.
+  final double dose;
+
+  /// Its unit as the file gives it, empty when none.
+  final String units;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PwjOriginalDose && other.dose == dose && other.units == units;
+
+  @override
+  int get hashCode => Object.hash(dose, units);
+}
+
+/// A deviation of an ingestion that is not stored.
+final class PwjOriginalDeviation extends PwjNoteAddition {
+  /// Creates the addition.
+  const new(this.deviation, this.units);
+
+  /// The value in the file.
+  final double deviation;
+
+  /// Its unit as the file gives it, empty when none.
+  final String units;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PwjOriginalDeviation &&
+      other.deviation == deviation &&
+      other.units == units;
+
+  @override
+  int get hashCode => Object.hash(deviation, units);
+}
+
+/// The records of one export, ready for the merge or replace.
+@immutable
+final class PwjMappedJournal {
+  /// Creates the result.
+  const new({
+    this.experiences = const [],
+    this.ingestions = const [],
+    this.ratings = const [],
+    this.timedNotes = const [],
+    this.customSubstances = const [],
+    this.customUnits = const [],
+    this.substanceColors = const {},
+    this.noteAdditions = const {},
+    this.issues = const [],
+  });
+
+  /// Experiences, in file order.
+  final List<Experience> experiences;
+
+  /// Ingestions, by experience in file order.
+  final List<Ingestion> ingestions;
+
+  /// Timed ratings.
+  final List<ShulginRating> ratings;
+
+  /// Timed notes.
+  final List<TimedNote> timedNotes;
+
+  /// Custom substances.
+  final List<CustomSubstance> customSubstances;
+
+  /// Custom units.
+  final List<CustomUnit> customUnits;
+
+  /// Substance ref to color, 0xAARRGGBB.
+  final Map<String, int> substanceColors;
+
+  /// Experience or ingestion id to what to append to its notes, in order.
+  final Map<String, List<PwjNoteAddition>> noteAdditions;
+
+  /// What the mapping changed, in file order.
+  final List<PwjIssue> issues;
+}
+
+/// The result of [mapPwjFile].
+sealed class PwjImport {
+  const new();
+}
+
+/// The file mapped.
+final class PwjMapped extends PwjImport {
+  /// Wraps [journal].
+  const new(this.journal);
+
+  /// The records.
+  final PwjMappedJournal journal;
+}
+
+/// The file is refused by the reader.
+final class PwjNotImported extends PwjImport {
+  /// Wraps [refused].
+  const new(this.refused);
+
+  /// The refusal.
+  final PwjRefused refused;
+}
+
+/// Reads [bytes] ([readPwjExport]) and maps them with ids seeded by the
+/// file ([PwjIds.forFile]).
+PwjImport mapPwjFile(
+  List<int> bytes, {
+  required String zoneId,
+  required DateTime importedAt,
+  required PwjCatalog catalog,
+}) => switch (readPwjExport(bytes)) {
+  PwjRefused refused => PwjNotImported(refused),
+  PwjRead(:final export) => PwjMapped(
+    mapPwjExport(
+      export,
+      zoneId: zoneId,
+      importedAt: importedAt,
+      ids: PwjIds.forFile(bytes),
+      catalog: catalog,
+    ),
+  ),
+};
+
+final _epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+/// Maps [export]. [zoneId] is the zone every ingestion gets (the device's
+/// zone at import; the file has none), [importedAt] the moment of import
+/// (UTC, whole milliseconds), [ids] the id generator and [catalog] the
+/// active catalog.
+PwjMappedJournal mapPwjExport(
+  PwjExport export, {
+  required String zoneId,
+  required DateTime importedAt,
+  required PwjIds ids,
+  required PwjCatalog catalog,
+}) => _Mapper(zoneId, importedAt, ids, catalog).map(export);
+
+final class _Mapper {
+  new(this._zoneId, this._importedAt, this._ids, this._catalog);
+
+  final String _zoneId;
+  final DateTime _importedAt;
+  final PwjIds _ids;
+  final PwjCatalog _catalog;
+
+  final _issues = <PwjIssue>[];
+  final _additions = <String, List<PwjNoteAddition>>{};
+  final _customByName = <String, CustomSubstance>{};
+  final _unitsByPwjId = <int, (PwjCustomUnit, CustomUnit)>{};
+
+  void _issue(PwjIssueKind kind, String path) =>
+      _issues.add(PwjIssue(kind, path));
+
+  void _add(String id, PwjNoteAddition addition) =>
+      (_additions[id] ??= []).add(addition);
+
+  /// The substance ref of [name]: the catalog's name first (a custom
+  /// substance never hides the catalog's interactions), then a custom
+  /// substance's id, else the name as written ("no data", UC-13).
+  String _ref(String name) =>
+      _catalog.canonicalName(name) ?? _customByName[name]?.id ?? name;
+
+  PwjMappedJournal map(PwjExport export) {
+    _customSubstances(export);
+    final customUnits = _customUnits(export);
+    final experiences = <Experience>[];
+    final ingestions = <Ingestion>[];
+    final ratings = <ShulginRating>[];
+    final notes = <TimedNote>[];
+    for (var i = 0; i < export.experiences.length; i++) {
+      _experience(
+        export.experiences[i],
+        'experiences[$i]',
+        experiences,
+        ingestions,
+        ratings,
+        notes,
+      );
+    }
+    if (ingestions.isNotEmpty) {
+      _issues.insert(0, const PwjIssue(PwjIssueKind.zoneAssumed, ''));
+    }
+    return PwjMappedJournal(
+      experiences: experiences,
+      ingestions: ingestions,
+      ratings: ratings,
+      timedNotes: notes,
+      customSubstances: _customByName.values.toList(),
+      customUnits: customUnits,
+      substanceColors: _colors(export),
+      noteAdditions: _additions,
+      issues: _issues,
+    );
+  }
+
+  void _customSubstances(PwjExport export) {
+    final firstUse = <String, DateTime>{};
+    for (final experience in export.experiences) {
+      for (final ingestion in experience.ingestions) {
+        final seen = firstUse[ingestion.substanceName];
+        if (seen == null || ingestion.time.isBefore(seen)) {
+          firstUse[ingestion.substanceName] = ingestion.time;
+        }
+      }
+    }
+    for (var i = 0; i < export.customSubstances.length; i++) {
+      final substance = export.customSubstances[i];
+      final path = 'customSubstances[$i]';
+      if (_customByName.containsKey(substance.name)) {
+        _issue(PwjIssueKind.customSubstanceRepeated, path);
+        continue;
+      }
+      if (_catalog.canonicalName(substance.name) != null) {
+        _issue(PwjIssueKind.customSubstanceShadowed, path);
+      }
+      _customByName[substance.name] = CustomSubstance(
+        id: _ids.id(
+          'customSubstance/${substance.name}',
+          firstUse[substance.name] ?? _epoch,
+        ),
+        name: substance.name,
+        units: substance.units,
+        description: substance.description,
+      );
+    }
+  }
+
+  List<CustomUnit> _customUnits(PwjExport export) {
+    final mapped = <CustomUnit>[];
+    for (var i = 0; i < export.customUnits.length; i++) {
+      final unit = export.customUnits[i];
+      final path = 'customUnits[$i]';
+      if (_unitsByPwjId.containsKey(unit.id)) {
+        _issue(PwjIssueKind.customUnitRepeated, path);
+        continue;
+      }
+      final ref = _ref(unit.substanceName);
+      final custom = _customByName[unit.substanceName];
+      final canonical = _catalog.canonicalName(unit.substanceName);
+      final base = customUnitBaseUnit(
+        customSubstanceUnits: canonical == null ? custom?.units : null,
+        catalogDoseUnits: canonical == null
+            ? const []
+            : _catalog.doseUnits(canonical),
+      );
+      var perUnit = unit.dose;
+      if (perUnit != null && (perUnit <= 0 || base != unit.originalUnit)) {
+        _issue(PwjIssueKind.customUnitDoseUnknown, path);
+        perUnit = null;
+      }
+      final value = CustomUnit(
+        id: _ids.id('customUnit/${unit.id}', unit.creationDate ?? _epoch),
+        substanceRef: ref,
+        name: unit.name,
+        unit: unit.unit,
+        createdAt: unit.creationDate ?? _importedAt,
+        dosePerUnit: perUnit,
+        isEstimate:
+            unit.isEstimate || unit.estimatedDoseStandardDeviation != null,
+        archived: unit.isArchived,
+      );
+      if (unit.note.trim().isNotEmpty) {
+        _issue(PwjIssueKind.customUnitNoteDropped, path);
+      }
+      _unitsByPwjId[unit.id] = (unit, value);
+      mapped.add(value);
+    }
+    return mapped;
+  }
+
+  void _experience(
+    PwjExperience source,
+    String path,
+    List<Experience> experiences,
+    List<Ingestion> ingestions,
+    List<ShulginRating> ratings,
+    List<TimedNote> notes,
+  ) {
+    final createdAt = source.creationDate ?? source.sortDate;
+    final id = _ids.id(path, createdAt);
+    final mine = [
+      for (var j = 0; j < source.ingestions.length; j++)
+        _ingestion(source.ingestions[j], '$path.ingestions[$j]', id),
+    ];
+    var sortAt = experienceSortAt(mine);
+    if (sortAt == null) {
+      _issue(PwjIssueKind.emptyExperience, path);
+      sortAt = source.sortDate;
+    }
+    if (source.location case PwjLocation(:final latitude, :final longitude)
+        when latitude != null || longitude != null) {
+      _add(id, PwjCoordinates(latitude: latitude, longitude: longitude));
+    }
+    for (var j = 0; j < source.ratings.length; j++) {
+      final rating = source.ratings[j];
+      final at = rating.time;
+      if (at == null) {
+        _issue(PwjIssueKind.overallRating, '$path.ratings[$j]');
+        _add(id, PwjOverallRating(rating.option));
+        continue;
+      }
+      ratings.add(
+        ShulginRating(
+          id: _ids.id('$path.ratings[$j]', at),
+          experienceId: id,
+          at: at,
+          option: rating.option,
+        ),
+      );
+    }
+    for (var j = 0; j < source.timedNotes.length; j++) {
+      final note = source.timedNotes[j];
+      notes.add(
+        TimedNote(
+          id: _ids.id('$path.timedNotes[$j]', note.time),
+          experienceId: id,
+          at: note.time,
+          text: note.note,
+          colorArgb: note.color.argb,
+          showInTimeline: note.isPartOfTimeline,
+        ),
+      );
+    }
+    experiences.add(
+      Experience(
+        id: id,
+        createdAt: createdAt,
+        sortAt: sortAt,
+        title: source.title,
+        locationText: source.location?.name ?? '',
+        notes: source.text,
+        isFavorite: source.isFavorite,
+      ),
+    );
+    ingestions.addAll(mine);
+  }
+
+  Ingestion _ingestion(PwjIngestion source, String path, String experienceId) {
+    var start = source.time;
+    var end = source.endTime;
+    if (end != null && end.isBefore(start)) {
+      _issue(PwjIssueKind.endBeforeStart, path);
+      (start, end) = (end, start);
+    }
+    final id = _ids.id(path, start);
+
+    var units = source.units ?? '';
+    String? customUnitId;
+    if (source.customUnitId case final pwjId?) {
+      switch (_unitsByPwjId[pwjId]) {
+        case null:
+          _issue(PwjIssueKind.staleCustomUnit, path);
+        case (final unit, _) when unit.substanceName != source.substanceName:
+          _issue(PwjIssueKind.customUnitOfAnotherSubstance, path);
+        case (final unit, final mapped):
+          units = unit.originalUnit;
+          customUnitId = mapped.id;
+      }
+    }
+    // The dose and the deviation in the file's own unit, for the notes.
+    final fileUnits = source.units ?? '';
+
+    var dose = source.dose;
+    var isEstimate = source.isDoseAnEstimate;
+    if (dose != null && dose <= 0) {
+      _issue(
+        dose == 0 ? PwjIssueKind.zeroDose : PwjIssueKind.negativeDose,
+        path,
+      );
+      _add(id, PwjOriginalDose(dose, fileUnits));
+      dose = null;
+    }
+    var deviation = source.estimatedDoseStandardDeviation;
+    if (deviation != null) {
+      if (deviation < 0 || dose == null) {
+        _issue(PwjIssueKind.deviationDropped, path);
+        _add(id, PwjOriginalDeviation(deviation, fileUnits));
+        deviation = null;
+      } else if (!isEstimate) {
+        _issue(PwjIssueKind.deviationMadeEstimate, path);
+        isEstimate = true;
+      }
+    }
+    final isPlanned = start.isAfter(_importedAt);
+    if (isPlanned) _issue(PwjIssueKind.futureIngestion, path);
+
+    return Ingestion(
+      id: id,
+      experienceId: experienceId,
+      substanceRef: _ref(source.substanceName),
+      route: DatasetRoute(source.administrationRoute),
+      units: units,
+      startAt: start,
+      endAt: end,
+      zoneId: _zoneId,
+      dose: dose,
+      isEstimate: isEstimate,
+      estimateDeviation: deviation,
+      stomach: source.stomachFullness?.storedName,
+      consumerName: cleanConsumerName(source.consumerName),
+      notes: source.notes ?? '',
+      isPlanned: isPlanned,
+      customUnitId: customUnitId,
+    );
+  }
+
+  Map<String, int> _colors(PwjExport export) {
+    final colors = <String, int>{};
+    for (var i = 0; i < export.substanceCompanions.length; i++) {
+      final companion = export.substanceCompanions[i];
+      final name = companion.substanceName;
+      final ref = name.trim().isEmpty ? null : _ref(name);
+      if (ref == null || colors.containsKey(ref)) {
+        _issue(PwjIssueKind.substanceColorSkipped, 'substanceCompanions[$i]');
+        continue;
+      }
+      colors[ref] = companion.color.argb;
+    }
+    return colors;
+  }
+}
