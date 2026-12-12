@@ -103,6 +103,20 @@
       "source": "docs/adr/0040-export-file-layout-and-versioning.md: shorter than the header and the tag"
     },
     {
+      "name": "the first two bytes of the magic",
+      "password": "correct horse battery",
+      "fileBase64": "WkQ=",
+      "expect": "truncated",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: a prefix of ZDRY that is shorter than the header and the tag"
+    },
+    {
+      "name": "a short JSON document",
+      "password": "correct horse battery",
+      "fileBase64": "e30=",
+      "expect": "notZadrya",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the first min(4, length) bytes are checked against ZDRY before the length"
+    },
+    {
       "name": "the header alone",
       "password": "correct horse battery",
       "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYH",
@@ -121,7 +135,7 @@
       "password": "correct horse battery",
       "fileBase64": "WkRSWAEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
       "expect": "notZadrya",
-      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the magic is ZDRY"
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the first min(4, length) bytes are checked against ZDRY before the length"
     },
     {
       "name": "a newer container version",
