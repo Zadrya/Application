@@ -372,9 +372,12 @@ void main() {
         find.widgetWithText(SnackBarAction, l10n.experienceUndo),
         findsOneWidget,
       );
-      await pollUntilFound(
+      // The title heads the list, above what a phone may still have built.
+      await scrollToIn(
         tester,
         find.descendant(of: experienceScreen, matching: find.text(title)),
+        screen: experienceScreen,
+        delta: -200,
       );
 
       // 5. Plan a redose of 50 mg at the suggested time: it is planned and
