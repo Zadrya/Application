@@ -43,11 +43,22 @@ final class AppDirectories {
   /// database in the directory excluded from backups.
   File get onboardingMarker => File('${database.path}/$onboardingMarkerName');
 
+  /// The marker of a wipe in progress (docs/adr/0043-wiping-all-data.md):
+  /// empty, next to the database.
+  File get wipeMarker => File('${database.path}/$wipeMarkerName');
+
+  /// Application Support, which holds [database] and [dataset]; the wipe
+  /// deletes everything in it but the markers.
+  Directory get support => database.parent;
+
   /// The name of the database file.
   static const databaseFileName = 'zadrya.db';
 
   /// The name of the marker file.
   static const onboardingMarkerName = 'onboarding-pending';
+
+  /// The name of the wipe marker.
+  static const wipeMarkerName = 'wipe-pending';
 }
 
 /// The app's directories: `database/` and `dataset/` in Application Support.
