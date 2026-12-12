@@ -1,147 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// How the logging form reads a typed dose, which units it offers, and how a
-/// dose counted in a custom unit becomes a dose in the substance's unit
-/// (docs/adr/0027-logging-an-ingestion.md).
+/// Which units the logging form offers, and how a dose counted in a custom
+/// unit becomes a dose in the substance's unit
+/// (docs/adr/0027-logging-an-ingestion.md). A typed dose is read with
+/// `parseDoseText` (`substances/domain/dose/dose_text.dart`).
 library;
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
-
-/// Why a typed dose is refused (docs/adr/0027-logging-an-ingestion.md).
-enum DoseInputError {
-  /// Not digits with at most one decimal separator between digits.
-  notANumber,
-
-  /// A separator followed by exactly three digits after a whole part that
-  /// is not zero, such as `1.500` or `1,500` in either language: it could
-  /// mean one and a half or fifteen hundred.
-  ambiguous,
-
-  /// More than [maxDoseSignificantDigits] significant digits: storing it
-  /// would round it.
-  tooPrecise,
-
-  /// Outside [minTypedDose] to [maxTypedDose], zero included.
-  outOfRange,
-}
-
-/// What the dose field holds.
-@immutable
-sealed class DoseInput {
-  const new();
-}
-
-/// Nothing typed yet: no dose, never zero.
-final class DoseInputEmpty extends DoseInput {
-  /// Creates the result.
-  const new();
-
-  @override
-  bool operator ==(Object other) => other is DoseInputEmpty;
-
-  @override
-  int get hashCode => (DoseInputEmpty).hashCode;
-}
-
-/// Text that is not a dose the form can read.
-final class DoseInputInvalid extends DoseInput {
-  /// Creates the result.
-  const new(this.error);
-
-  /// Why.
-  final DoseInputError error;
-
-  @override
-  bool operator ==(Object other) =>
-      other is DoseInputInvalid && other.error == error;
-
-  @override
-  int get hashCode => Object.hash(DoseInputInvalid, error);
-
-  @override
-  String toString() => 'DoseInputInvalid(${error.name})';
-}
-
-/// A dose from [minTypedDose] to [maxTypedDose].
-final class DoseInputValue extends DoseInput {
-  /// Creates the result.
-  const new(this.value);
-
-  /// The number typed.
-  final double value;
-
-  @override
-  bool operator ==(Object other) =>
-      other is DoseInputValue && other.value == value;
-
-  @override
-  int get hashCode => value.hashCode;
-
-  @override
-  String toString() => 'DoseInputValue($value)';
-}
-
-/// The smallest dose (or deviation) the form accepts, in any unit.
-const minTypedDose = 0.000001;
-
-/// The largest dose (or deviation) the form accepts, in any unit.
-const maxTypedDose = 1000000.0;
-
-/// The most significant digits a typed dose may have. Any decimal with at
-/// most 15 significant digits reads back from the nearest double as the
-/// same text, so a dose is never rounded when it is stored.
-const maxDoseSignificantDigits = 15;
-
-/// Reads [text] as a dose typed in a language whose decimal separator is
-/// [decimalSeparator] (`.` or `,`), the rule of the custom units of the
-/// Settings slice (ADR 0029):
-///
-/// - empty (or white space) is no dose yet, never zero;
-/// - otherwise ASCII digits with at most one separator, `.` or `,`, with
-///   digits on both sides: a decimal keypad follows the device region, not
-///   the app's language, so either is read as the decimal separator;
-/// - a separator followed by exactly three digits could group thousands in
-///   either language (`1.000` is one thousand to a European habit, one to
-///   an English one), so it is refused rather than guessed, whatever the
-///   language, unless the whole part is zero (`0.125` groups nothing);
-/// - more than [maxDoseSignificantDigits] significant digits are refused
-///   because storing them would round them, and so is a value outside
-///   [minTypedDose] to [maxTypedDose] (zero included: an unknown dose is
-///   switched on instead).
-DoseInput parseDoseInput(String text, {required String decimalSeparator}) {
-  if (decimalSeparator != '.' && decimalSeparator != ',') {
-    throw ArgumentError.value(
-      decimalSeparator,
-      'decimalSeparator',
-      'not a point or a comma',
-    );
-  }
-  final trimmed = text.trim();
-  if (trimmed.isEmpty) return const DoseInputEmpty();
-  final match = RegExp(r'^([0-9]+)(?:([.,])([0-9]+))?$').firstMatch(trimmed);
-  if (match == null) return const DoseInputInvalid(DoseInputError.notANumber);
-  final whole = match.group(1)!;
-  final separator = match.group(2);
-  final fraction = match.group(3) ?? '';
-  if (separator != null &&
-      fraction.length == 3 &&
-      !RegExp(r'^0+$').hasMatch(whole)) {
-    return const DoseInputInvalid(DoseInputError.ambiguous);
-  }
-  final significant = '$whole${fraction.replaceFirst(RegExp(r'0+$'), '')}'
-      .replaceFirst(RegExp('^0+'), '');
-  if (significant.length > maxDoseSignificantDigits) {
-    return const DoseInputInvalid(DoseInputError.tooPrecise);
-  }
-  final value = double.parse(fraction.isEmpty ? whole : '$whole.$fraction');
-  if (value < minTypedDose || value > maxTypedDose) {
-    return const DoseInputInvalid(DoseInputError.outOfRange);
-  }
-  return DoseInputValue(value);
-}
 
 const _massUnits = ['µg', 'mg', 'g'];
 
