@@ -898,9 +898,385 @@
       }
     }
   },
+  "experienceTitle": "Experience",
+  "@experienceTitle": {
+    "description": "Title of the experience screen."
+  },
+  "experienceUntitled": "Untitled experience",
+  "@experienceUntitled": {
+    "description": "Shown instead of the title of an experience that has none."
+  },
+  "experienceNotFound": "This experience is not in the journal. It may have been deleted.",
+  "@experienceNotFound": {
+    "description": "Shown when the experience opened does not exist."
+  },
+  "experienceReadFailed": "The experience could not be read. Nothing is shown rather than part of it.",
+  "@experienceReadFailed": {
+    "description": "Shown when reading the experience failed."
+  },
+  "experienceReadProblems": "{count, plural, =1{1 entry of this experience could not be read as stored: what it held may be missing or changed here.} other{{count} entries of this experience could not be read as stored: what they held may be missing or changed here.}}",
+  "@experienceReadProblems": {
+    "description": "Notice of rows skipped or changed while reading the experience.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "experienceCustomReadProblems": "Your custom substances or units could not all be read: some names may show as an identifier, and some doses in their base unit.",
+  "@experienceCustomReadProblems": {
+    "description": "Notice when the custom substances or units could not be read completely."
+  },
+  "experienceFavoriteAdd": "Mark as favorite",
+  "@experienceFavoriteAdd": {
+    "description": "Tooltip of the favorite toggle when the experience is not a favorite."
+  },
+  "experienceFavoriteRemove": "Remove from favorites",
+  "@experienceFavoriteRemove": {
+    "description": "Tooltip of the favorite toggle when the experience is a favorite."
+  },
+  "experienceFavorite": "Favorite",
+  "@experienceFavorite": {
+    "description": "Label next to the filled star of a favorite experience."
+  },
+  "experienceEditDetails": "Edit title, location and notes",
+  "@experienceEditDetails": {
+    "description": "Button and dialog title to edit the experience details."
+  },
+  "experienceTitleLabel": "Title",
+  "@experienceTitleLabel": {
+    "description": "Field label of the experience title."
+  },
+  "experienceLocationLabel": "Location",
+  "@experienceLocationLabel": {
+    "description": "Field label of the free text location."
+  },
+  "experienceNotesLabel": "Notes",
+  "@experienceNotesLabel": {
+    "description": "Field label of the experience notes."
+  },
+  "experienceIngestionsTitle": "Ingestions",
+  "@experienceIngestionsTitle": {
+    "description": "Section heading of the ingestions."
+  },
+  "experienceTotalsTitle": "Total doses",
+  "@experienceTotalsTitle": {
+    "description": "Section heading of the dose totals."
+  },
+  "experienceTotalsNone": "No ingestion has happened yet, so there is no total.",
+  "@experienceTotalsNone": {
+    "description": "Shown when every ingestion is planned."
+  },
+  "experienceRatingsTitle": "Ratings",
+  "@experienceRatingsTitle": {
+    "description": "Section heading of the Shulgin ratings."
+  },
+  "experienceTimedNotesTitle": "Timed notes",
+  "@experienceTimedNotesTitle": {
+    "description": "Section heading of the timed notes."
+  },
+  "experienceNoRatings": "No ratings yet.",
+  "@experienceNoRatings": {
+    "description": "Shown when the experience has no rating."
+  },
+  "experienceNoTimedNotes": "No timed notes yet.",
+  "@experienceNoTimedNotes": {
+    "description": "Shown when the experience has no timed note."
+  },
+  "experienceAddRating": "Add rating",
+  "@experienceAddRating": {
+    "description": "Button that adds a Shulgin rating."
+  },
+  "experienceAddTimedNote": "Add timed note",
+  "@experienceAddTimedNote": {
+    "description": "Button that adds a timed note."
+  },
+  "experienceEditTimedNote": "Edit timed note",
+  "@experienceEditTimedNote": {
+    "description": "Title of the dialog that edits a timed note."
+  },
+  "experienceEdit": "Edit",
+  "@experienceEdit": {
+    "description": "Menu item that edits an item."
+  },
+  "experienceDelete": "Delete",
+  "@experienceDelete": {
+    "description": "Menu item that deletes an item."
+  },
   "experienceSave": "Save",
   "@experienceSave": {
     "description": "Button that saves a dialog."
+  },
+  "experienceItemActions": "Actions for {item}",
+  "@experienceItemActions": {
+    "description": "Tooltip of the menu button of one item.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceTimeInZone": "{time} ({zone})",
+  "@experienceTimeInZone": {
+    "description": "A time with the zone it is shown in.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceTimeZoneUnknown": "{time} ({zone}; the zone where it was logged is unknown)",
+  "@experienceTimeZoneUnknown": {
+    "description": "A time of an ingestion whose stored zone could not be read, shown in the experience zone.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceTimeRange": "{start} to {end}",
+  "@experienceTimeRange": {
+    "description": "The time range of an ingestion taken over a period.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceZoneDevice": "No zone of this experience could be read: times are shown in this device's zone, {zone}.",
+  "@experienceZoneDevice": {
+    "description": "Notice when the experience zone falls back to the device zone.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceZoneSystem": "Neither a zone of this experience nor this device's zone could be read: times are shown on this device's clock ({zone}), with its daylight saving changes.",
+  "@experienceZoneSystem": {
+    "description": "Notice when no zone is known and times are shown on the system's local time.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceUnknownDose": "Unknown dose",
+  "@experienceUnknownDose": {
+    "description": "Dose of an ingestion whose dose is unknown."
+  },
+  "experienceDose": "{amount} {units}",
+  "@experienceDose": {
+    "description": "A dose with its unit.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceCustomUnitDose": "{count} × {unit}",
+  "@experienceCustomUnitDose": {
+    "description": "A dose counted in a custom unit, such as 2 × Pill.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceDoseRoute": "{dose} · {route}",
+  "@experienceDoseRoute": {
+    "description": "The dose and route of an ingestion on one line.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceEstimate": "{dose}, estimate",
+  "@experienceEstimate": {
+    "description": "A dose marked as an estimate.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceEstimateDeviation": "{dose}, estimate ± {deviation}",
+  "@experienceEstimateDeviation": {
+    "description": "A dose marked as an estimate with its deviation.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "deviation": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceConsumerMe": "Me",
+  "@experienceConsumerMe": {
+    "description": "Consumer of an ingestion taken by the user."
+  },
+  "experienceConsumer": "Taken by {name}",
+  "@experienceConsumer": {
+    "description": "Consumer of an ingestion taken by a companion.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "experiencePlanned": "Planned, not taken yet",
+  "@experiencePlanned": {
+    "description": "Marks a planned ingestion, which is drawn dashed on the timeline."
+  },
+  "experienceTotalsFor": "Taken by {name}",
+  "@experienceTotalsFor": {
+    "description": "Heading of a companion's dose totals.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceTotalsMine": "Taken by me",
+  "@experienceTotalsMine": {
+    "description": "Heading of the user's dose totals."
+  },
+  "experienceTotalLine": "{substance}: {total}",
+  "@experienceTotalLine": {
+    "description": "One dose total of a substance.",
+    "placeholders": {
+      "substance": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceTotalNoKnownDose": "no known dose",
+  "@experienceTotalNoKnownDose": {
+    "description": "A total whose doses are all unknown."
+  },
+  "experienceTotalUnknown": "{count, plural, =1{plus 1 ingestion of unknown dose, not added} other{plus {count} ingestions of unknown dose, not added}}",
+  "@experienceTotalUnknown": {
+    "description": "Ingestions of unknown dose counted next to a total.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "experienceTotalEstimate": "includes estimated doses",
+  "@experienceTotalEstimate": {
+    "description": "Flag of a total that includes an estimate."
+  },
+  "experienceRatingMinus": "− (no effect)",
+  "@experienceRatingMinus": {
+    "description": "Shulgin rating minus."
+  },
+  "experienceRatingPlusMinus": "± (a change that may not be the substance)",
+  "@experienceRatingPlusMinus": {
+    "description": "Shulgin rating plus minus."
+  },
+  "experienceRatingPlus": "+ (a noticeable effect)",
+  "@experienceRatingPlus": {
+    "description": "Shulgin rating plus."
+  },
+  "experienceRatingTwoPlus": "++ (a clear effect)",
+  "@experienceRatingTwoPlus": {
+    "description": "Shulgin rating two plus."
+  },
+  "experienceRatingThreePlus": "+++ (the full effect)",
+  "@experienceRatingThreePlus": {
+    "description": "Shulgin rating three plus."
+  },
+  "experienceRatingFourPlus": "++++ (a rare, transcendent state)",
+  "@experienceRatingFourPlus": {
+    "description": "Shulgin rating four plus."
+  },
+  "experienceRatingLabel": "Rating",
+  "@experienceRatingLabel": {
+    "description": "Title of the rating dialog and label of its choice."
+  },
+  "experienceTimeLabel": "Time",
+  "@experienceTimeLabel": {
+    "description": "Label of the time of a rating or timed note."
+  },
+  "experienceNoteTextLabel": "Note",
+  "@experienceNoteTextLabel": {
+    "description": "Field label of the text of a timed note."
+  },
+  "experienceNoteShowInTimeline": "Show on the timeline",
+  "@experienceNoteShowInTimeline": {
+    "description": "Switch that shows a timed note on the timeline."
+  },
+  "experienceNoteHidden": "Not shown on the timeline",
+  "@experienceNoteHidden": {
+    "description": "Marks a timed note hidden from the timeline."
+  },
+  "experienceSaved": "Saved",
+  "@experienceSaved": {
+    "description": "Snackbar after a change was saved."
+  },
+  "experienceDeleted": "Deleted",
+  "@experienceDeleted": {
+    "description": "Snackbar after an item was deleted."
+  },
+  "experienceDeletedWhole": "Experience deleted",
+  "@experienceDeletedWhole": {
+    "description": "Snackbar after the last ingestion and its experience were deleted."
+  },
+  "experienceUndo": "Undo",
+  "@experienceUndo": {
+    "description": "Snackbar action that undoes the last change."
+  },
+  "experienceUndone": "Undone",
+  "@experienceUndone": {
+    "description": "Snackbar after an undo."
+  },
+  "experienceUndoFailed": "Could not undo. The journal shows what is stored.",
+  "@experienceUndoFailed": {
+    "description": "Snackbar when an undo failed; nothing was changed by it."
+  },
+  "experienceSaveFailed": "Could not save. Nothing was changed.",
+  "@experienceSaveFailed": {
+    "description": "Shown when a change could not be written."
+  },
+  "experienceDeleteFailed": "Could not delete. Nothing was deleted.",
+  "@experienceDeleteFailed": {
+    "description": "Shown when a delete could not be written."
+  },
+  "experienceDeleteLastTitle": "Delete the experience?",
+  "@experienceDeleteLastTitle": {
+    "description": "Title of the confirmation before deleting the last ingestion."
+  },
+  "experienceDeleteLastBody": "This is the last ingestion of the experience. Deleting it also deletes the experience, with its ratings and timed notes.",
+  "@experienceDeleteLastBody": {
+    "description": "Body of the confirmation before deleting the last ingestion."
+  },
+  "experienceDeleteLastConfirm": "Delete experience",
+  "@experienceDeleteLastConfirm": {
+    "description": "Button that confirms deleting the last ingestion and its experience."
   },
   "experienceEditIngestionTitle": "Edit ingestion",
   "@experienceEditIngestionTitle": {
@@ -926,6 +1302,10 @@
         "type": "String"
       }
     }
+  },
+  "experienceEditUnreadable": "This ingestion could not be read exactly as stored, so editing it could change it without notice. It can only be deleted.",
+  "@experienceEditUnreadable": {
+    "description": "Shown for an ingestion with a read problem, which cannot be edited."
   },
   "experienceEditCustomUnitMissing": "The custom unit of this dose is not available, so saving would change what the dose means. Nothing can be saved.",
   "@experienceEditCustomUnitMissing": {

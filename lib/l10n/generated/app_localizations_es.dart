@@ -604,7 +604,263 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get experienceTitle => 'Experiencia';
+
+  @override
+  String get experienceUntitled => 'Experiencia sin título';
+
+  @override
+  String get experienceNotFound =>
+      'Esta experiencia no está en el diario. Puede que se haya borrado.';
+
+  @override
+  String get experienceReadFailed =>
+      'No se pudo leer la experiencia. No se muestra nada en lugar de mostrar solo una parte.';
+
+  @override
+  String experienceReadProblems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entradas de esta experiencia no se pudieron leer tal como están guardadas: lo que contenían puede faltar o aparecer cambiado aquí.',
+      one: '1 entrada de esta experiencia no se pudo leer tal como está guardada: lo que contenía puede faltar o aparecer cambiado aquí.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get experienceCustomReadProblems =>
+      'No se pudieron leer todas tus sustancias o unidades personalizadas: algunos nombres pueden mostrarse como un identificador, y algunas dosis en su unidad base.';
+
+  @override
+  String get experienceFavoriteAdd => 'Marcar como favorita';
+
+  @override
+  String get experienceFavoriteRemove => 'Quitar de favoritas';
+
+  @override
+  String get experienceFavorite => 'Favorita';
+
+  @override
+  String get experienceEditDetails => 'Editar título, lugar y notas';
+
+  @override
+  String get experienceTitleLabel => 'Título';
+
+  @override
+  String get experienceLocationLabel => 'Lugar';
+
+  @override
+  String get experienceNotesLabel => 'Notas';
+
+  @override
+  String get experienceIngestionsTitle => 'Tomas';
+
+  @override
+  String get experienceTotalsTitle => 'Dosis totales';
+
+  @override
+  String get experienceTotalsNone =>
+      'Aún no ha ocurrido ninguna toma, así que no hay total.';
+
+  @override
+  String get experienceRatingsTitle => 'Valoraciones';
+
+  @override
+  String get experienceTimedNotesTitle => 'Notas con hora';
+
+  @override
+  String get experienceNoRatings => 'Aún no hay valoraciones.';
+
+  @override
+  String get experienceNoTimedNotes => 'Aún no hay notas con hora.';
+
+  @override
+  String get experienceAddRating => 'Añadir valoración';
+
+  @override
+  String get experienceAddTimedNote => 'Añadir nota con hora';
+
+  @override
+  String get experienceEditTimedNote => 'Editar nota con hora';
+
+  @override
+  String get experienceEdit => 'Editar';
+
+  @override
+  String get experienceDelete => 'Borrar';
+
+  @override
   String get experienceSave => 'Guardar';
+
+  @override
+  String experienceItemActions(String item) {
+    return 'Acciones de $item';
+  }
+
+  @override
+  String experienceTimeInZone(String time, String zone) {
+    return '$time ($zone)';
+  }
+
+  @override
+  String experienceTimeZoneUnknown(String time, String zone) {
+    return '$time ($zone; se desconoce la zona donde se registró)';
+  }
+
+  @override
+  String experienceTimeRange(String start, String end) {
+    return '$start a $end';
+  }
+
+  @override
+  String experienceZoneDevice(String zone) {
+    return 'No se pudo leer ninguna zona de esta experiencia: las horas se muestran en la zona de este dispositivo, $zone.';
+  }
+
+  @override
+  String experienceZoneSystem(String zone) {
+    return 'No se pudo leer ninguna zona de esta experiencia ni la de este dispositivo: las horas se muestran en el reloj de este dispositivo ($zone), con sus cambios de horario de verano.';
+  }
+
+  @override
+  String get experienceUnknownDose => 'Dosis desconocida';
+
+  @override
+  String experienceDose(String amount, String units) {
+    return '$amount $units';
+  }
+
+  @override
+  String experienceCustomUnitDose(String count, String unit) {
+    return '$count × $unit';
+  }
+
+  @override
+  String experienceDoseRoute(String dose, String route) {
+    return '$dose · $route';
+  }
+
+  @override
+  String experienceEstimate(String dose) {
+    return '$dose, estimada';
+  }
+
+  @override
+  String experienceEstimateDeviation(String dose, String deviation) {
+    return '$dose, estimada ± $deviation';
+  }
+
+  @override
+  String get experienceConsumerMe => 'Yo';
+
+  @override
+  String experienceConsumer(String name) {
+    return 'La tomó $name';
+  }
+
+  @override
+  String get experiencePlanned => 'Planeada, aún no tomada';
+
+  @override
+  String experienceTotalsFor(String name) {
+    return 'Tomado por $name';
+  }
+
+  @override
+  String get experienceTotalsMine => 'Tomado por mí';
+
+  @override
+  String experienceTotalLine(String substance, String total) {
+    return '$substance: $total';
+  }
+
+  @override
+  String get experienceTotalNoKnownDose => 'ninguna dosis conocida';
+
+  @override
+  String experienceTotalUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'más $count tomas de dosis desconocida, no sumadas',
+      one: 'más 1 toma de dosis desconocida, no sumada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get experienceTotalEstimate => 'incluye dosis estimadas';
+
+  @override
+  String get experienceRatingMinus => '− (sin efecto)';
+
+  @override
+  String get experienceRatingPlusMinus =>
+      '± (un cambio que puede no deberse a la sustancia)';
+
+  @override
+  String get experienceRatingPlus => '+ (un efecto perceptible)';
+
+  @override
+  String get experienceRatingTwoPlus => '++ (un efecto claro)';
+
+  @override
+  String get experienceRatingThreePlus => '+++ (el efecto completo)';
+
+  @override
+  String get experienceRatingFourPlus => '++++ (un estado raro y trascendente)';
+
+  @override
+  String get experienceRatingLabel => 'Valoración';
+
+  @override
+  String get experienceTimeLabel => 'Hora';
+
+  @override
+  String get experienceNoteTextLabel => 'Nota';
+
+  @override
+  String get experienceNoteShowInTimeline => 'Mostrar en la línea de tiempo';
+
+  @override
+  String get experienceNoteHidden => 'No se muestra en la línea de tiempo';
+
+  @override
+  String get experienceSaved => 'Guardado';
+
+  @override
+  String get experienceDeleted => 'Borrado';
+
+  @override
+  String get experienceDeletedWhole => 'Experiencia borrada';
+
+  @override
+  String get experienceUndo => 'Deshacer';
+
+  @override
+  String get experienceUndone => 'Deshecho';
+
+  @override
+  String get experienceUndoFailed =>
+      'No se pudo deshacer. El diario muestra lo que está guardado.';
+
+  @override
+  String get experienceSaveFailed => 'No se pudo guardar. No se cambió nada.';
+
+  @override
+  String get experienceDeleteFailed => 'No se pudo borrar. No se borró nada.';
+
+  @override
+  String get experienceDeleteLastTitle => '¿Borrar la experiencia?';
+
+  @override
+  String get experienceDeleteLastBody =>
+      'Esta es la última toma de la experiencia. Al borrarla también se borra la experiencia, con sus valoraciones y notas con hora.';
+
+  @override
+  String get experienceDeleteLastConfirm => 'Borrar experiencia';
 
   @override
   String get experienceEditIngestionTitle => 'Editar toma';
@@ -618,6 +874,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String experienceEditZoneFallback(String zone) {
     return 'No se pudo leer tu zona horaria: las horas de este formulario están en el reloj de este dispositivo. La toma conserva la zona en la que se registró, $zone.';
   }
+
+  @override
+  String get experienceEditUnreadable =>
+      'Esta toma no se pudo leer exactamente tal como está guardada, así que editarla podría cambiarla sin avisar. Solo se puede borrar.';
 
   @override
   String get experienceEditCustomUnitMissing =>

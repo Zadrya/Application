@@ -987,11 +987,419 @@ abstract class AppLocalizations {
   /// **'{name}: if the planned dose is taken, its effects can last past the drawn curve, until {end}.'**
   String timelineSummaryUndrawnPlanned(String name, String end);
 
+  /// Title of the experience screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience'**
+  String get experienceTitle;
+
+  /// Shown instead of the title of an experience that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled experience'**
+  String get experienceUntitled;
+
+  /// Shown when the experience opened does not exist.
+  ///
+  /// In en, this message translates to:
+  /// **'This experience is not in the journal. It may have been deleted.'**
+  String get experienceNotFound;
+
+  /// Shown when reading the experience failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The experience could not be read. Nothing is shown rather than part of it.'**
+  String get experienceReadFailed;
+
+  /// Notice of rows skipped or changed while reading the experience.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry of this experience could not be read as stored: what it held may be missing or changed here.} other{{count} entries of this experience could not be read as stored: what they held may be missing or changed here.}}'**
+  String experienceReadProblems(int count);
+
+  /// Notice when the custom substances or units could not be read completely.
+  ///
+  /// In en, this message translates to:
+  /// **'Your custom substances or units could not all be read: some names may show as an identifier, and some doses in their base unit.'**
+  String get experienceCustomReadProblems;
+
+  /// Tooltip of the favorite toggle when the experience is not a favorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as favorite'**
+  String get experienceFavoriteAdd;
+
+  /// Tooltip of the favorite toggle when the experience is a favorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get experienceFavoriteRemove;
+
+  /// Label next to the filled star of a favorite experience.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get experienceFavorite;
+
+  /// Button and dialog title to edit the experience details.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit title, location and notes'**
+  String get experienceEditDetails;
+
+  /// Field label of the experience title.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get experienceTitleLabel;
+
+  /// Field label of the free text location.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get experienceLocationLabel;
+
+  /// Field label of the experience notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get experienceNotesLabel;
+
+  /// Section heading of the ingestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingestions'**
+  String get experienceIngestionsTitle;
+
+  /// Section heading of the dose totals.
+  ///
+  /// In en, this message translates to:
+  /// **'Total doses'**
+  String get experienceTotalsTitle;
+
+  /// Shown when every ingestion is planned.
+  ///
+  /// In en, this message translates to:
+  /// **'No ingestion has happened yet, so there is no total.'**
+  String get experienceTotalsNone;
+
+  /// Section heading of the Shulgin ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings'**
+  String get experienceRatingsTitle;
+
+  /// Section heading of the timed notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed notes'**
+  String get experienceTimedNotesTitle;
+
+  /// Shown when the experience has no rating.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet.'**
+  String get experienceNoRatings;
+
+  /// Shown when the experience has no timed note.
+  ///
+  /// In en, this message translates to:
+  /// **'No timed notes yet.'**
+  String get experienceNoTimedNotes;
+
+  /// Button that adds a Shulgin rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rating'**
+  String get experienceAddRating;
+
+  /// Button that adds a timed note.
+  ///
+  /// In en, this message translates to:
+  /// **'Add timed note'**
+  String get experienceAddTimedNote;
+
+  /// Title of the dialog that edits a timed note.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit timed note'**
+  String get experienceEditTimedNote;
+
+  /// Menu item that edits an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get experienceEdit;
+
+  /// Menu item that deletes an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get experienceDelete;
+
   /// Button that saves a dialog.
   ///
   /// In en, this message translates to:
   /// **'Save'**
   String get experienceSave;
+
+  /// Tooltip of the menu button of one item.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for {item}'**
+  String experienceItemActions(String item);
+
+  /// A time with the zone it is shown in.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} ({zone})'**
+  String experienceTimeInZone(String time, String zone);
+
+  /// A time of an ingestion whose stored zone could not be read, shown in the experience zone.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} ({zone}; the zone where it was logged is unknown)'**
+  String experienceTimeZoneUnknown(String time, String zone);
+
+  /// The time range of an ingestion taken over a period.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String experienceTimeRange(String start, String end);
+
+  /// Notice when the experience zone falls back to the device zone.
+  ///
+  /// In en, this message translates to:
+  /// **'No zone of this experience could be read: times are shown in this device\'s zone, {zone}.'**
+  String experienceZoneDevice(String zone);
+
+  /// Notice when no zone is known and times are shown on the system's local time.
+  ///
+  /// In en, this message translates to:
+  /// **'Neither a zone of this experience nor this device\'s zone could be read: times are shown on this device\'s clock ({zone}), with its daylight saving changes.'**
+  String experienceZoneSystem(String zone);
+
+  /// Dose of an ingestion whose dose is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown dose'**
+  String get experienceUnknownDose;
+
+  /// A dose with its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} {units}'**
+  String experienceDose(String amount, String units);
+
+  /// A dose counted in a custom unit, such as 2 × Pill.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} × {unit}'**
+  String experienceCustomUnitDose(String count, String unit);
+
+  /// The dose and route of an ingestion on one line.
+  ///
+  /// In en, this message translates to:
+  /// **'{dose} · {route}'**
+  String experienceDoseRoute(String dose, String route);
+
+  /// A dose marked as an estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'{dose}, estimate'**
+  String experienceEstimate(String dose);
+
+  /// A dose marked as an estimate with its deviation.
+  ///
+  /// In en, this message translates to:
+  /// **'{dose}, estimate ± {deviation}'**
+  String experienceEstimateDeviation(String dose, String deviation);
+
+  /// Consumer of an ingestion taken by the user.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get experienceConsumerMe;
+
+  /// Consumer of an ingestion taken by a companion.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken by {name}'**
+  String experienceConsumer(String name);
+
+  /// Marks a planned ingestion, which is drawn dashed on the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned, not taken yet'**
+  String get experiencePlanned;
+
+  /// Heading of a companion's dose totals.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken by {name}'**
+  String experienceTotalsFor(String name);
+
+  /// Heading of the user's dose totals.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken by me'**
+  String get experienceTotalsMine;
+
+  /// One dose total of a substance.
+  ///
+  /// In en, this message translates to:
+  /// **'{substance}: {total}'**
+  String experienceTotalLine(String substance, String total);
+
+  /// A total whose doses are all unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'no known dose'**
+  String get experienceTotalNoKnownDose;
+
+  /// Ingestions of unknown dose counted next to a total.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{plus 1 ingestion of unknown dose, not added} other{plus {count} ingestions of unknown dose, not added}}'**
+  String experienceTotalUnknown(int count);
+
+  /// Flag of a total that includes an estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'includes estimated doses'**
+  String get experienceTotalEstimate;
+
+  /// Shulgin rating minus.
+  ///
+  /// In en, this message translates to:
+  /// **'− (no effect)'**
+  String get experienceRatingMinus;
+
+  /// Shulgin rating plus minus.
+  ///
+  /// In en, this message translates to:
+  /// **'± (a change that may not be the substance)'**
+  String get experienceRatingPlusMinus;
+
+  /// Shulgin rating plus.
+  ///
+  /// In en, this message translates to:
+  /// **'+ (a noticeable effect)'**
+  String get experienceRatingPlus;
+
+  /// Shulgin rating two plus.
+  ///
+  /// In en, this message translates to:
+  /// **'++ (a clear effect)'**
+  String get experienceRatingTwoPlus;
+
+  /// Shulgin rating three plus.
+  ///
+  /// In en, this message translates to:
+  /// **'+++ (the full effect)'**
+  String get experienceRatingThreePlus;
+
+  /// Shulgin rating four plus.
+  ///
+  /// In en, this message translates to:
+  /// **'++++ (a rare, transcendent state)'**
+  String get experienceRatingFourPlus;
+
+  /// Title of the rating dialog and label of its choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get experienceRatingLabel;
+
+  /// Label of the time of a rating or timed note.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get experienceTimeLabel;
+
+  /// Field label of the text of a timed note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get experienceNoteTextLabel;
+
+  /// Switch that shows a timed note on the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the timeline'**
+  String get experienceNoteShowInTimeline;
+
+  /// Marks a timed note hidden from the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shown on the timeline'**
+  String get experienceNoteHidden;
+
+  /// Snackbar after a change was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get experienceSaved;
+
+  /// Snackbar after an item was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get experienceDeleted;
+
+  /// Snackbar after the last ingestion and its experience were deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience deleted'**
+  String get experienceDeletedWhole;
+
+  /// Snackbar action that undoes the last change.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get experienceUndo;
+
+  /// Snackbar after an undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get experienceUndone;
+
+  /// Snackbar when an undo failed; nothing was changed by it.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not undo. The journal shows what is stored.'**
+  String get experienceUndoFailed;
+
+  /// Shown when a change could not be written.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Nothing was changed.'**
+  String get experienceSaveFailed;
+
+  /// Shown when a delete could not be written.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete. Nothing was deleted.'**
+  String get experienceDeleteFailed;
+
+  /// Title of the confirmation before deleting the last ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the experience?'**
+  String get experienceDeleteLastTitle;
+
+  /// Body of the confirmation before deleting the last ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last ingestion of the experience. Deleting it also deletes the experience, with its ratings and timed notes.'**
+  String get experienceDeleteLastBody;
+
+  /// Button that confirms deleting the last ingestion and its experience.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete experience'**
+  String get experienceDeleteLastConfirm;
 
   /// Title of the form that edits an ingestion.
   ///
@@ -1010,6 +1418,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your time zone could not be read: times in this form are on this device\'s clock. The ingestion keeps the zone where it was logged, {zone}.'**
   String experienceEditZoneFallback(String zone);
+
+  /// Shown for an ingestion with a read problem, which cannot be edited.
+  ///
+  /// In en, this message translates to:
+  /// **'This ingestion could not be read exactly as stored, so editing it could change it without notice. It can only be deleted.'**
+  String get experienceEditUnreadable;
 
   /// Shown in the edit form when the ingestion custom unit cannot be offered.
   ///

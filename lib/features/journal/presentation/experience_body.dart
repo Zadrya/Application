@@ -1,0 +1,306 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/journal/domain/models/experience.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
+import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/journal/domain/timeline/timeline_series.dart';
+import 'package:zadrya/features/journal/presentation/experience_actions.dart';
+import 'package:zadrya/features/journal/presentation/experience_dialogs.dart';
+import 'package:zadrya/features/journal/presentation/experience_screen.dart';
+import 'package:zadrya/features/journal/presentation/experience_sections.dart';
+import 'package:zadrya/features/journal/presentation/timeline/experience_timeline.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+/// Where the zone of the clock times comes from.
+enum ZoneSource {
+  /// An ingestion of the experience.
+  experience,
+
+  /// The device, because no ingestion has a zone that can be read.
+  device,
+
+  /// The system's local time at its current offset, because neither the
+  /// experience nor the device has a known zone.
+  system,
+}
+
+/// The experience once read: header, timeline, ingestions, dose totals,
+/// ratings and timed notes, each editable with a 5 s undo.
+class ExperienceBody extends ConsumerStatefulWidget {
+  /// Creates the body.
+  const new({
+    required this.experience,
+    required this.ingestions,
+    required this.ratings,
+    required this.notes,
+    required this.problemCount,
+    required this.unknownZones,
+    required this.uneditable,
+    required this.zone,
+    required this.zoneSource,
+    required this.dataset,
+    required this.datasetFailed,
+    required this.onLeave,
+    super.key,
+  });
+
+  /// The experience.
+  final Experience experience;
+
+  /// Its readable ingestions, oldest first.
+  final List<Ingestion> ingestions;
+
+  /// Its readable ratings, in time order.
+  final List<ShulginRating> ratings;
+
+  /// Its readable timed notes, in time order.
+  final List<TimedNote> notes;
+
+  /// How many rows were skipped or changed while reading.
+  final int problemCount;
+
+  /// The ingestions whose stored zone could not be read.
+  final Set<String> unknownZones;
+
+  /// The ingestions that were not read exactly as stored: editing them
+  /// would write the changed value, so they can only be deleted.
+  final Set<String> uneditable;
+
+  /// The zone of the clock times.
+  final tz.Location zone;
+
+  /// Where [zone] comes from.
+  final ZoneSource zoneSource;
+
+  /// The catalog, null until read or when it failed.
+  final SubstanceDataset? dataset;
+
+  /// Whether reading the catalog failed.
+  final bool datasetFailed;
+
+  /// Leaves the screen.
+  final VoidCallback onLeave;
+
+  @override
+  ConsumerState<ExperienceBody> createState() => _ExperienceBodyState();
+}
+
+class _ExperienceBodyState extends ConsumerState<ExperienceBody>
+    with ExperienceActions {
+  List<TimelineSeries>? _series;
+  Object? _seriesOf;
+
+  @override
+  Experience get experience => widget.experience;
+
+  @override
+  tz.Location get zone => widget.zone;
+
+  @override
+  VoidCallback get onLeave => widget.onLeave;
+
+  /// The timeline series, built again only when the ingestions or the
+  /// catalog change (docs/adr/0031-timeline-painter.md).
+  List<TimelineSeries> _seriesFor(SubstanceDataset dataset) {
+    final key = (widget.ingestions, dataset);
+    if (_series == null || _seriesOf != key) {
+      _seriesOf = key;
+      _series = buildTimelineSeries(widget.ingestions, (substance, route) {
+        if (route is! DatasetRoute) return null;
+        for (final entry in dataset.substances) {
+          if (entry.name != substance) continue;
+          for (final roa in entry.roas) {
+            if (roa.route == route.route) return roa;
+          }
+        }
+        return null;
+      });
+    }
+    return _series!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final customRead = ref.watch(customSubstancesProvider);
+    final unitsRead = ref.watch(customUnitsProvider);
+    // A failed or partial read is said, so that a custom substance's
+    // identifier or a dose's base unit is never shown without a reason.
+    final customProblems =
+        customRead.hasError ||
+        unitsRead.hasError ||
+        (customRead.value?.problems.isNotEmpty ?? false) ||
+        (unitsRead.value?.problems.isNotEmpty ?? false);
+    final custom = customRead.hasError
+        ? const <CustomSubstance>[]
+        : customRead.value?.items ?? const <CustomSubstance>[];
+    final units = unitsRead.hasError
+        ? const <CustomUnit>[]
+        : unitsRead.value?.items ?? const <CustomUnit>[];
+    final names = {for (final s in custom) s.id: s.name};
+    String nameOf(String ref) => names[ref] ?? ref;
+    final unitNames = {for (final u in units) u.id: u.name};
+    final now = ref.watch(clockProvider).now();
+    final dataset = widget.dataset;
+    final e = widget.experience;
+    final title = e.title.trim().isEmpty ? l10n.experienceUntitled : e.title;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Semantics(header: true, child: Text(l10n.experienceTitle)),
+        actions: [
+          IconButton(
+            tooltip: e.isFavorite
+                ? l10n.experienceFavoriteRemove
+                : l10n.experienceFavoriteAdd,
+            isSelected: e.isFavorite,
+            icon: const Icon(Icons.star_border),
+            selectedIcon: const Icon(Icons.star),
+            onPressed: toggleFavorite,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title, style: theme.textTheme.headlineSmall),
+            ),
+            if (e.isFavorite)
+              Row(
+                children: [
+                  const Icon(Icons.star, size: 18),
+                  const SizedBox(width: 4),
+                  Text(l10n.experienceFavorite),
+                ],
+              ),
+            if (e.locationText.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.place_outlined,
+                      semanticLabel: l10n.experienceLocationLabel,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(e.locationText)),
+                  ],
+                ),
+              ),
+            if (e.notes.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(e.notes),
+              ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(l10n.experienceEditDetails),
+                onPressed: editDetails,
+              ),
+            ),
+            if (widget.problemCount > 0)
+              ExperienceNotice(
+                text: l10n.experienceReadProblems(widget.problemCount),
+              ),
+            if (customProblems)
+              ExperienceNotice(text: l10n.experienceCustomReadProblems),
+            switch (widget.zoneSource) {
+              ZoneSource.experience => const SizedBox.shrink(),
+              ZoneSource.device => ExperienceNotice(
+                text: l10n.experienceZoneDevice(widget.zone.name),
+              ),
+              ZoneSource.system => ExperienceNotice(
+                text: l10n.experienceZoneSystem(widget.zone.name),
+              ),
+            },
+            if (widget.datasetFailed)
+              ExperienceNotice(text: l10n.logDatasetUnavailable, isError: true)
+            else if (dataset == null)
+              const Center(child: CircularProgressIndicator())
+            else if (widget.ingestions.isNotEmpty)
+              ExperienceTimeline(
+                series: _seriesFor(dataset),
+                now: now,
+                zone: widget.zone,
+                notes: widget.notes,
+                nameOf: nameOf,
+              ),
+            ExperienceSection(title: l10n.experienceIngestionsTitle),
+            for (final ingestion in widget.ingestions)
+              IngestionTile(
+                ingestion: ingestion,
+                name: nameOf(ingestion.substanceRef),
+                customUnitName: unitNames[ingestion.customUnitId],
+                zone: widget.zone,
+                zoneKnown: !widget.unknownZones.contains(ingestion.id),
+                editable: !widget.uneditable.contains(ingestion.id),
+                onEdit: () => editIngestion(ingestion),
+                onDelete: () => deleteIngestion(ingestion),
+              ),
+            ExperienceSection(title: l10n.experienceTotalsTitle),
+            DoseTotalsView(
+              ingestions: widget.ingestions,
+              nameOf: nameOf,
+              unitNames: unitNames,
+            ),
+            ExperienceSection(title: l10n.experienceRatingsTitle),
+            if (widget.ratings.isEmpty) Text(l10n.experienceNoRatings),
+            for (final rating in widget.ratings)
+              ItemTile(
+                title: ratingLabel(l10n, rating.option),
+                time: rating.at,
+                zone: widget.zone,
+                onEdit: () => editRating(rating),
+                onDelete: () => deleteRating(rating),
+              ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Icons.add),
+                label: Text(l10n.experienceAddRating),
+                onPressed: addRating,
+              ),
+            ),
+            ExperienceSection(title: l10n.experienceTimedNotesTitle),
+            if (widget.notes.isEmpty) Text(l10n.experienceNoTimedNotes),
+            for (final note in widget.notes)
+              ItemTile(
+                title: note.text,
+                time: note.at,
+                zone: widget.zone,
+                isNote: true,
+                detail: note.showInTimeline ? null : l10n.experienceNoteHidden,
+                onEdit: () => editNote(note),
+                onDelete: () => deleteNote(note),
+              ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Icons.add),
+                label: Text(l10n.experienceAddTimedNote),
+                onPressed: addNote,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

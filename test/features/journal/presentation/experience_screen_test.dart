@@ -1,0 +1,493 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/presentation/experience_screen.dart';
+import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+import '../../../goldens.dart';
+import '../data/journal_test_support.dart';
+import 'experience_test_support.dart';
+import 'log_test_support.dart';
+
+AppLocalizations l10nOf(WidgetTester tester) =>
+    AppLocalizations.of(tester.element(find.byType(Scaffold).last));
+
+Future<void> scrollTo(WidgetTester tester, Finder finder) => tester
+    .scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+
+/// Opens the menu of the item named [name] and taps [action].
+Future<void> menu(WidgetTester tester, String name, String action) async {
+  final button = find.byTooltip('Actions for $name').first;
+  await scrollTo(tester, button);
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(action).last);
+  await tester.pumpAndSettle();
+}
+
+/// Lets the database finish a write the screen started: drift completes it
+/// outside the test's fake time.
+/// Pumps until [done] holds. A write started from the screen completes
+/// outside fake time, so real time passes between tries; fails after about
+/// two seconds rather than hanging.
+Future<void> pumpUntil(WidgetTester tester, bool Function() done) async {
+  for (var tries = 0; tries < 200; tries++) {
+    await tester.pumpAndSettle();
+    if (done()) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+  }
+  fail('the screen never reached the expected state');
+}
+
+/// Taps Undo and waits for its outcome to be said.
+Future<void> tapUndo(WidgetTester tester) async {
+  await tester.tap(find.text('Undo'));
+  final outcome = find.textContaining(RegExp('^(Undone|Could not undo)'));
+  await pumpUntil(tester, () => outcome.evaluate().isNotEmpty);
+}
+
+/// Saves the logging form, going through the interaction warning when the
+/// other ingestions of the experience raise one.
+Future<void> saveForm(WidgetTester tester) async {
+  final save = find.widgetWithText(FilledButton, 'Save');
+  await scrollTo(tester, save);
+  await tester.tap(save);
+  await tester.pumpAndSettle();
+  final proceed = find.textContaining(RegExp(r'^(Continue|Log anyway)$'));
+  if (proceed.evaluate().isNotEmpty) {
+    await tester.tap(proceed.first);
+    await tester.pumpAndSettle();
+  }
+  // The form closes once its save has landed.
+  await pumpUntil(
+    tester,
+    () => find.byType(LogIngestionScreen).evaluate().isEmpty,
+  );
+}
+
+Future<int> count(WidgetTester tester, AppDatabase db, String table) async =>
+    (await tester.runAsync(() => countRows(db, table)))!;
+
+/// Opens the experience on a surface tall enough that every section is
+/// built (the list builds lazily).
+Future<void> open(
+  WidgetTester tester,
+  AppDatabase db,
+  String id, {
+  DeviceTimeZone? zone,
+  List<Override> overrides = const [],
+}) async {
+  setGoldenSurface(tester, height: 4000);
+  await openExperience(tester, db, id, zone: zone, overrides: overrides);
+}
+
+final class _FallbackZone implements DeviceTimeZone {
+  @override
+  Future<DeviceZone> current() async => DeviceZone.utcFallback;
+}
+
+void main() {
+  late AppDatabase db;
+  setUpAll(initializeTimeZoneDatabase);
+  setUp(() => db = openTestDatabase());
+  tearDown(() => db.close());
+
+  testWidgets('shows the header, every ingestion with its zone, the totals, '
+      'ratings and notes (UC-03)', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    await open(tester, db, seeded.experienceId);
+
+    expect(find.text('Night at home'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Calm evening.'), findsOneWidget);
+    expect(find.textContaining('(Europe/Madrid)'), findsWidgets);
+    expect(find.textContaining('120 mg'), findsWidgets);
+    expect(find.text('Unknown dose · Oral'), findsOneWidget);
+    expect(find.text('60 mg, estimate ± 10 · Oral'), findsOneWidget);
+    expect(find.text('Taken by Alex'), findsWidgets);
+    expect(find.text('Planned, not taken yet'), findsOneWidget);
+    // Totals: the planned 40 mg is left out, the unknown dose counted, the
+    // companion apart and flagged as an estimate.
+    await scrollTo(tester, find.text('Total doses'));
+    expect(find.text('MDMA: 120 mg'), findsOneWidget);
+    expect(
+      find.text('plus 1 ingestion of unknown dose, not added'),
+      findsOneWidget,
+    );
+    expect(find.text('MDMA: 60 mg'), findsOneWidget);
+    expect(find.text('includes estimated doses'), findsOneWidget);
+    await scrollTo(tester, find.text('Drank water'));
+    expect(find.text('++ (a clear effect)'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('an experience that does not exist says so', (tester) async {
+    await open(tester, db, '019ad2a0-0000-7000-8000-0000000000e9');
+    expect(
+      find.text(
+        'This experience is not in the journal. It may have been deleted.',
+      ),
+      findsOneWidget,
+    );
+    await closeApp(tester);
+  });
+
+  testWidgets('read problems are shown, an unreadable zone is never shown as '
+      'UTC, and such an ingestion can only be deleted', (tester) async {
+    final seeded = await seedExperience(tester, db, withExtras: false);
+    await tester.runAsync(() async {
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-000000000008',
+        experienceId: seeded.experienceId,
+        substanceRef: 'Ketamine',
+        route: 'insufflated',
+        startAt: logNow.millisecondsSinceEpoch,
+        tz: 'not a zone',
+      );
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-000000000009',
+        experienceId: seeded.experienceId,
+        substanceRef: ' ',
+        startAt: logNow.millisecondsSinceEpoch,
+      );
+    });
+    await open(tester, db, seeded.experienceId);
+
+    expect(
+      find.textContaining('2 entries of this experience could not be read'),
+      findsOneWidget,
+    );
+    final ketamine = find.text('Ketamine');
+    await scrollTo(tester, ketamine);
+    expect(
+      find.textContaining('the zone where it was logged is unknown'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('(UTC)'), findsNothing);
+    await tester.tap(find.byTooltip('Actions for Ketamine'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Delete'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('the favorite saves at once and its undo restores it', (
+    tester,
+  ) async {
+    final seeded = await seedExperience(tester, db);
+    await open(tester, db, seeded.experienceId);
+
+    await tester.tap(find.byTooltip('Mark as favorite'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remove from favorites'), findsOneWidget);
+    expect(find.text('Saved'), findsOneWidget);
+    await tapUndo(tester);
+    expect(find.byTooltip('Mark as favorite'), findsOneWidget);
+    expect(find.text('Undone'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('a rating is added, deleted and brought back by the undo', (
+    tester,
+  ) async {
+    final seeded = await seedExperience(tester, db, withExtras: false);
+    await open(tester, db, seeded.experienceId);
+    await scrollTo(tester, find.text('No ratings yet.'));
+
+    await scrollTo(tester, find.text('Add rating'));
+    await tester.tap(find.text('Add rating'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+++ (the full effect)'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('+++ (the full effect)'), findsOneWidget);
+    expect(await count(tester, db, 'shulgin_rating'), 1);
+
+    await menu(tester, '+++ (the full effect)', 'Delete');
+    expect(await count(tester, db, 'shulgin_rating'), 0);
+    expect(find.text('Deleted'), findsOneWidget);
+    await tapUndo(tester);
+    expect(await count(tester, db, 'shulgin_rating'), 1);
+    await closeApp(tester);
+  });
+
+  testWidgets('a timed note is added and its undo removes it', (tester) async {
+    final seeded = await seedExperience(tester, db, withExtras: false);
+    await open(tester, db, seeded.experienceId);
+
+    await scrollTo(tester, find.text('Add timed note'));
+    await tester.tap(find.text('Add timed note'));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text('Add timed note')),
+      findsOneWidget,
+    );
+    // A note says something: an empty one, or one of spaces, is refused.
+    FilledButton save() =>
+        tester.widget(find.widgetWithText(FilledButton, 'Save'));
+    expect(save().onPressed, isNull);
+    final text = find.widgetWithText(TextField, 'Note');
+    await tester.enterText(text, '   ');
+    await tester.pump();
+    expect(save().onPressed, isNull);
+    // No color is offered: notes are marked as the timeline marks them.
+    expect(find.text('Marker color'), findsNothing);
+    await tester.enterText(text, 'Music');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(await count(tester, db, 'timed_note'), 1);
+    await tapUndo(tester);
+    expect(await count(tester, db, 'timed_note'), 0);
+    await closeApp(tester);
+  });
+
+  testWidgets('a timed note is edited under its own title and keeps its '
+      'stored color, which is not drawn', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    await open(tester, db, seeded.experienceId);
+    Future<TimedNoteRow> stored() async =>
+        (await tester.runAsync(() => db.select(db.timedNotes).getSingle()))!;
+    final before = await stored();
+
+    await menu(tester, 'Drank water', 'Edit');
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Edit timed note'),
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Note'),
+      'Drank a glass of water',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await pumpUntil(
+      tester,
+      () => find.text('Drank a glass of water').evaluate().isNotEmpty,
+    );
+
+    final after = await stored();
+    expect(after.noteText, 'Drank a glass of water');
+    expect(after.colorArgb, before.colorArgb);
+    // The marker is drawn in onSurfaceVariant, never in the stored color.
+    final marker = tester.widget<Icon>(
+      find.byIcon(Icons.sticky_note_2_outlined),
+    );
+    final context = tester.element(find.byIcon(Icons.sticky_note_2_outlined));
+    expect(marker.color, Theme.of(context).colorScheme.onSurfaceVariant);
+    expect(marker.color, isNot(Color(before.colorArgb)));
+    await closeApp(tester);
+  });
+
+  testWidgets('custom substances or units that cannot be read are said', (
+    tester,
+  ) async {
+    final seeded = await seedExperience(tester, db, withExtras: false);
+    await open(
+      tester,
+      db,
+      seeded.experienceId,
+      overrides: [
+        customUnitsProvider.overrideWith(
+          (ref) => Stream.error(StateError('unreadable')),
+        ),
+      ],
+    );
+
+    expect(
+      find.textContaining('custom substances or units could not all be read'),
+      findsOneWidget,
+    );
+    await closeApp(tester);
+  });
+
+  testWidgets('without any known zone, times follow the system clock and a '
+      'fallback device zone is not used', (tester) async {
+    const experienceId = '019ad2a0-0000-7000-8000-000000000001';
+    await tester.runAsync(() async {
+      await insertRawExperience(db, experienceId);
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-000000000002',
+        experienceId: experienceId,
+        substanceRef: 'MDMA',
+        startAt: logNow.millisecondsSinceEpoch,
+        tz: 'not a zone',
+      );
+    });
+    await open(tester, db, experienceId, zone: _FallbackZone());
+
+    final name = logNow.toLocal().timeZoneName;
+    expect(
+      find.text(
+        'Neither a zone of this experience nor this '
+        "device's zone could be read: times are shown on this device's clock "
+        '($name), with its daylight saving changes.',
+      ),
+      findsOneWidget,
+    );
+    await closeApp(tester);
+  });
+
+  testWidgets('deleting one ingestion is undone with its identifier', (
+    tester,
+  ) async {
+    final seeded = await seedExperience(tester, db);
+    await open(tester, db, seeded.experienceId);
+
+    await menu(tester, 'MDMA', 'Delete');
+    expect(await count(tester, db, 'ingestion'), 3);
+    await tapUndo(tester);
+    expect(await count(tester, db, 'ingestion'), 4);
+    final ids = await tester.runAsync(
+      () => db.select(db.ingestions).map((row) => row.id).get(),
+    );
+    expect(ids, contains(seeded.firstId));
+    await closeApp(tester);
+  });
+
+  testWidgets('deleting the last ingestion asks, deletes the experience, '
+      'leaves the screen, and the undo restores everything', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    await tester.runAsync(
+      () => (db.delete(
+        db.ingestions,
+      )..where((t) => t.id.equals(seeded.firstId).not())).go(),
+    );
+    await open(tester, db, seeded.experienceId);
+
+    await menu(tester, 'MDMA', 'Delete');
+    expect(find.text('Delete the experience?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await count(tester, db, 'experience'), 1);
+
+    await menu(tester, 'MDMA', 'Delete');
+    await tester.tap(find.text('Delete experience'));
+    await tester.pumpAndSettle();
+    expect(await count(tester, db, 'experience'), 0);
+    expect(find.byType(ExperienceScreen), findsNothing);
+    expect(find.text('Experience deleted'), findsOneWidget);
+
+    await tapUndo(tester);
+    expect(await count(tester, db, 'experience'), 1);
+    expect(await count(tester, db, 'ingestion'), 1);
+    expect(await count(tester, db, 'shulgin_rating'), 1);
+    expect(await count(tester, db, 'timed_note'), 1);
+    await closeApp(tester);
+  });
+
+  testWidgets('a write that fails says so and changes nothing', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    await tester.runAsync(
+      () => db.customStatement(
+        'CREATE TRIGGER refuse BEFORE UPDATE ON experience '
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      ),
+    );
+    await open(tester, db, seeded.experienceId);
+
+    await tester.tap(find.byTooltip('Mark as favorite'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not save. Nothing was changed.'), findsOneWidget);
+    expect(find.byTooltip('Mark as favorite'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('an ingestion is edited in the logging form, which keeps its '
+      'values, and the undo writes them back', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    await open(tester, db, seeded.experienceId);
+
+    await menu(tester, 'MDMA', 'Edit');
+    expect(find.byType(LogIngestionScreen), findsOneWidget);
+    expect(find.text('Edit ingestion'), findsOneWidget);
+    final dose = find.widgetWithText(TextField, 'Dose');
+    expect(tester.widget<TextField>(dose).controller!.text, '120');
+    await tester.enterText(dose, '100');
+    await tester.pump();
+    await saveForm(tester);
+    expect(find.byType(LogIngestionScreen), findsNothing);
+    Future<double?> storedDose() => tester.runAsync<double?>(
+      () =>
+          (db.select(db.ingestions)..where((t) => t.id.equals(seeded.firstId)))
+              .map<double?>((row) => row.dose)
+              .getSingle(),
+    );
+    expect(await storedDose(), 100);
+    await tapUndo(tester);
+    expect(await storedDose(), 120);
+    await closeApp(tester);
+  });
+
+  testWidgets('editing an ingestion in an archived custom unit keeps the '
+      'unit, so the dose keeps its meaning', (tester) async {
+    final unitId = await tester.runAsync(() async {
+      final units = CustomSubstanceRepository(db, clock: FixedClock(logNow));
+      final unit = await units.createUnit(
+        substanceRef: 'MDMA',
+        name: 'blue pill',
+        unit: 'pill',
+        dosePerUnit: 100,
+      );
+      await IngestionRepository(database: db, clock: FixedClock(logNow)).log(
+        IngestionDraft(
+          substanceRef: 'MDMA',
+          route: const DatasetRoute(AdministrationRoute.oral),
+          units: 'mg',
+          dose: 2,
+          customUnitId: unit.id,
+          startAt: logNow.subtract(const Duration(hours: 1)),
+          zoneId: 'Europe/Madrid',
+        ),
+      );
+      await units.updateUnit(
+        CustomUnit(
+          id: unit.id,
+          substanceRef: unit.substanceRef,
+          name: unit.name,
+          unit: unit.unit,
+          dosePerUnit: unit.dosePerUnit,
+          createdAt: unit.createdAt,
+          archived: true,
+        ),
+      );
+      return unit.id;
+    });
+    final experienceId = (await tester.runAsync(
+      () => db.select(db.experiences).map((row) => row.id).getSingle(),
+    ))!;
+    await open(tester, db, experienceId);
+    expect(find.text('2 × blue pill · Oral'), findsOneWidget);
+
+    await menu(tester, 'MDMA', 'Edit');
+    expect(find.text('blue pill'), findsOneWidget);
+    await saveForm(tester);
+    final row = (await tester.runAsync(
+      () => db.select(db.ingestions).getSingle(),
+    ))!;
+    expect(row.customUnitId, unitId);
+    expect(row.dose, 2);
+    await closeApp(tester);
+  });
+}

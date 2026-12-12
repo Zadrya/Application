@@ -111,6 +111,11 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               hasOverriddenOnExit: false,
               factory: $CalendarRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'experience/:id',
+              hasOverriddenOnExit: false,
+              factory: $ExperienceRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -249,6 +254,31 @@ mixin $CalendarRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/journal/calendar');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $ExperienceRoute on GoRouteData {
+  static ExperienceRoute _fromState(GoRouterState state) =>
+      ExperienceRoute(id: state.pathParameters['id']!);
+
+  ExperienceRoute get _self => this as ExperienceRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/journal/experience/${Uri.encodeComponent(_self.id)}',
+  );
 
   @override
   void go(BuildContext context) => context.go(location);
