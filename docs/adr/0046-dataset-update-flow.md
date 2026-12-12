@@ -44,7 +44,7 @@ The spec does not say how the 7 days are counted when the clock changes, when a 
 
 ## Consequences
 
-- `dataset.updates.enabled` joins the settings keys: export (UC-11), import (UC-12) and wipe (UC-14) must include it like the others.
+- `dataset.updates.enabled` joins the settings keys: export (UC-11), import (UC-12) and wipe (UC-14) must include it like the others. The export schema lists it in `settings` as a boolean. ADR 0040 makes a new setting a new `formatVersion`, but no export format has shipped in any release yet, so formatVersion 1 is extended in place instead of bumped.
 - `isCheckDue` and `fallbackNoticeOf` have reference cases in `test/fixtures/dataset/`. A new `DatasetRejectedException` subtype does not compile until `fallbackNoticeOf` maps it.
 - No network code, no permission and no request exists after this slice; the network slice adds "Check now", the start-up check, the confirmation prompt, the spied client test and the switch of `activeDatasetProvider`, and must follow this ADR.
 - The fallback notice is only seen in Settings. A start-up message for a fallback, if wanted, comes with the network slice.
