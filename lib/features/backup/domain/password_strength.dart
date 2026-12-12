@@ -81,11 +81,11 @@ PasswordStrength strengthForBits(double bits) {
 ///
 /// The password is cut into pieces, and each piece costs the cheapest of the
 /// readings that fit it: a character guessed from the pool of the classes the
-/// password uses, a run of one character, a sequence or keyboard walk, a year
-/// or a date, a common word (case and leetspeak folded, also reversed), a
-/// word-like run of letters, a separator, or a repeated unit. The estimate is
-/// the cheapest way to cut the whole password, so it is never more than any
-/// one reading.
+/// password uses, a run of one character, a sequence, keyboard walk or numpad
+/// line, a year or a date, a common word (case and leetspeak folded, also
+/// reversed), a word-like run of letters, a separator, or a repeated unit. The
+/// estimate is the cheapest way to cut the whole password, so it is never more
+/// than any one reading.
 ///
 /// A lone surrogate counts as U+FFFD, the character UTF-8 encodes it as: the
 /// key is derived from those bytes (ADR 0039), so different lone surrogates
@@ -127,8 +127,8 @@ const _wordLetterBits = 2.0;
 /// The shortest run of letters read as a word.
 const _wordRunMinimum = 4;
 
-/// What choosing a sequence or keyboard walk costs, before its length: about
-/// 26 starting points, two directions and a few rows.
+/// What choosing a sequence, keyboard walk or numpad line costs, before its
+/// length: about 26 starting points, two directions and a few rows.
 const _sequenceBits = 6.0;
 
 /// A year from 1900 to 2099.
@@ -154,6 +154,8 @@ const _keyboardWalks = [
   r'!@#$%^&*()',
   'qazwsxedcrfvtgbyhnujmikolp',
   '1qaz2wsx3edc4rfv5tgb6yhn7ujm8ik9ol0p',
+  r'!qaz@wsx#edc$rfv%tgb^yhn&ujm*ik(ol)p',
+  '1q2w3e4r5t6y7u8i9o0p',
   'йцукенгшщзхъ',
   'фывапролджэ',
   'ячсмитьбю',
@@ -163,6 +165,13 @@ final int _longestWalkRunes = _keyboardWalks.fold<int>(
   0,
   (longest, walk) => math.max(longest, walk.runes.length),
 );
+
+/// The numpad, as row and column: 7 8 9 / 4 5 6 / 1 2 3 / 0. A phone keypad
+/// is the same grid upside down, so it has the same straight lines.
+const _numpadKeys = <String, (int, int)>{
+  '7': (0, 0), '8': (0, 1), '9': (0, 2), '4': (1, 0), '5': (1, 1), //
+  '6': (1, 2), '1': (2, 0), '2': (2, 1), '3': (2, 2), '0': (3, 0),
+};
 
 /// Leetspeak, read two ways where a character stands for two letters.
 const _leetFirst = <String, String>{
@@ -313,6 +322,8 @@ class _Scan {
   bool _run = true;
   bool _sequence = true;
   int? _step;
+  bool _numpad = true;
+  (int, int)? _numpadStep;
   final _walk = StringBuffer();
   bool _isWalk = true;
   bool _digits = true;
@@ -332,6 +343,20 @@ class _Scan {
       } else {
         _sequence = false;
       }
+      final (p, q) = (_numpadKeys[previous.text], _numpadKeys[char.text]);
+      if (_numpad && p != null && q != null) {
+        final step = (q.$1 - p.$1, q.$2 - p.$2);
+        _numpad =
+            step.$1.abs() <= 1 &&
+            step.$2.abs() <= 1 &&
+            step != (0, 0) &&
+            (_numpadStep ?? step) == step;
+        _numpadStep = step;
+      } else {
+        _numpad = false;
+      }
+    } else {
+      _numpad = _numpadKeys.containsKey(char.text);
     }
     if (_isWalk) {
       if (length > _longestWalkRunes || char.lowerRune == null) {
@@ -362,7 +387,7 @@ class _Scan {
     }
     if (length >= 3) {
       if (_run) consider(estimator._charBits(_first) + _log2(length));
-      if (_sequence || (_isWalk && _isKeyboardWalk())) {
+      if (_sequence || _numpad || (_isWalk && _isKeyboardWalk())) {
         consider(_sequenceBits + _log2(length));
       } else if (_isWalk) {
         _isWalk = false;
