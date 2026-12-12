@@ -255,6 +255,7 @@ final class SecureScreenTests: XCTestCase {
   private var window: UIWindow!
 
   override func setUp() {
+    super.setUp()
     center = NotificationCenter()
     screen = SecureScreen(center: center)
     window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
@@ -262,6 +263,7 @@ final class SecureScreenTests: XCTestCase {
 
   override func tearDown() {
     screen.disable()
+    super.tearDown()
   }
 
   private func respond(_ method: String) -> Any? {
