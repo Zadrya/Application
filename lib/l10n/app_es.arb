@@ -392,6 +392,7 @@
   "guideSourcesTitle": "Fuentes y licencias",
   "guideSourcesNote": "Adaptada y traducida por los colaboradores de Zadrya a partir de las fuentes siguientes, bajo sus licencias.",
   "guideSourceCredit": "Autoría: {creator}. Licencia: {license} ({licenseUrl})",
+  "guideSourceCreditWithoutAddress": "Autoría: {creator}. Licencia: {license}",
   "settingsTab": "Ajustes",
   "settingsAppearanceSection": "Apariencia",
   "settingsThemeTitle": "Tema",
