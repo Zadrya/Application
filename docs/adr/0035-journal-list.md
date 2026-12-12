@@ -28,10 +28,12 @@ The Journal tab is a "list view (experiences, newest first, favorites pinned on 
 - Rows the data layer skipped (experiences, ingestions and custom substances, `SkippedRow`) are counted in a notice above the list: they are not shown and the search cannot find them. While searching, an empty result with skipped rows says that nothing readable matches, not that nothing matches. A custom substance whose name cannot be read is never matched by the search.
 - An ingestion whose zone was read as `UTC` (`ZoneReadAsUtc`), or whose zone the time zone database does not know, shows its time as UTC marked "time zone unknown" (the calendar's wording, ADR 0032), never as a UTC fact. `DeviationDropped` is not reported here: the list shows no dose.
 - When the dataset cannot be read, a notice says that substances are searched by their stored names only.
+- When the custom substances cannot be read at all, the list stays: their names show as unavailable (as in the calendar), a notice says so, and the search cannot find them. Only a failed read of the experiences or the ingestions replaces the list with the failure.
+- The failure is checked before the data: in Riverpod 3 an error that follows data keeps the old value, and an outdated list must not hide a failed read.
 
 ### Cards
 
-- One card per experience: the title, or "Untitled experience"; the date and time of its first ingestion taken (the sort time, a planned one only when all are planned) in the zone it was logged in, with that zone; its substances, each once in the order first taken, a substance whose every dose is planned marked "(planned)", and a line with the number of planned doses when there are any; a star and the word "Favorite" in its label for a favorite. An experience none of whose ingestions could be read shows "No readable doses" and no time, never a made-up one.
+- One card per experience: the title, or "Untitled experience"; the date and time of its first ingestion taken (the sort time, a planned one only when all are planned) in the zone it was logged in, with that zone; its substances, each once in the order first taken, a substance whose every dose is planned marked "(planned)", and a line with the number of planned doses when there are any; a star and the word "Favorite" in its label for a favorite. An experience none of whose ingestions could be read shows "No readable doses" and no time, never a made-up one. The time shown is that of the first readable dose taken, so when the data layer skipped an earlier ingestion it can be later than the experience's `sort_at`, by which the list is ordered; the notice of skipped rows says that something is missing.
 - Every mark is a word or a shape as well as a color; each card reads as one sentence to a screen reader. Text at 200 % wraps inside the card.
 - **Opening an experience.** The list takes an `onOpenExperience` callback. While the experience screen (UC-03) is not on `main`, the route passes none and cards are not tappable; the experience slice connects it.
 
@@ -47,5 +49,6 @@ The Journal tab is a "list view (experiences, newest first, favorites pinned on 
 ## Consequences
 
 - The experience slice passes a navigation call for `onOpenExperience` in `routes.dart`.
+- This amends ADR 0032 (Entry point) and ADR 0026 (`journal.view`), whose notes point here.
 - A follow-up adds the "+" button to the calendar.
 - If timed notes or companions should be searched, a journal-wide read of timed notes is needed first.

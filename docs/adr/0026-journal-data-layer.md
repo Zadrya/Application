@@ -2,6 +2,7 @@
 
 - Status: accepted (decided on 2026-12-11 by delegation from the owner)
 - Date: 2026-12-11
+- Amended: 2026-12-12 by ADR 0035 (`journal.view`)
 
 ## Context
 
@@ -22,7 +23,7 @@ Phase 4 builds the journal screens on a data layer that reads and writes experie
   - `journal.groupingWindowMinutes`: whole minutes from 0 to 4320 (72 h), default 720 (12 h). A new value only affects new assignments (ADR 0018, Consequences);
   - `privacy.hideSubstanceNames`: `false` by default ("Substance names visible by default");
   - `timeline.timeMode`: `"clock"` (default) or `"relative"` ("Timeline": clock time or relative time mode);
-  - `journal.view`: `"list"` (default) or `"calendar"` ("Journal": list view and calendar view, switchable).
+  - `journal.view`: `"list"` (default) or `"calendar"` ("Journal": list view and calendar view, switchable). Amended by ADR 0035: the journal list is always the tab's root and the calendar a screen pushed from its app bar, so no screen reads this key; it stays in the schema for a later toggle.
 
 ### Time
 

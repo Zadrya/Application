@@ -2,6 +2,7 @@
 
 - Status: accepted (decided under the owner's delegated autonomy, 2026-12-11)
 - Date: 2026-12-11
+- Amended: 2026-12-12 by ADR 0035 (the entry point below)
 
 ## Context
 
@@ -45,7 +46,7 @@ The calendar is a "monthly grid with dots per substance (up to 3 plus "+N"), int
 
 ### Entry point
 
-- The calendar is the route `/journal/calendar`, above the Journal tab. Until the journal list (with its list and calendar switch and the `journal.view` setting of ADR 0026) exists, the Journal tab's placeholder has an app bar button that opens it.
+- The calendar is the route `/journal/calendar`, above the Journal tab. Until the journal list (with its list and calendar switch and the `journal.view` setting of ADR 0026) exists, the Journal tab's placeholder has an app bar button that opens it. Amended by ADR 0035: the journal list keeps that app bar button as the switch to the calendar, which stays a pushed screen, and does not read `journal.view`.
 
 ## Consequences
 
