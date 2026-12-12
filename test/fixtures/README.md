@@ -10,7 +10,8 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `experience_zone.json`: the zone an experience's clock times are shown in (ADR 0034);
   - `calendar.json`: the month grid, time zones, midnight crossings and DST changes (ADR 0021);
   - `calendar_screen.json`: the end of activity the calendar screen passes to the aggregation, and the dots of a day (ADR 0021, ADR 0032);
-  - `logging_rules.json`: a future time only as planned, and the normalization of a companion's name (ADR 0026);
+  - `logging_rules.json`: a future time only as planned (ADR 0026);
+  - `consumer_names.json`: the one consumer name rule: who a name means, its one spelling and the companions list (ADR 0038);
   - `logging_inputs.json`: the logging form's dose field, units offered and custom unit conversion (ADR 0027);
   - `redose_plan.json`: the redose choices of an experience, the suggested time of a planned redose, and marking a planned dose as taken (ADR 0036);
   - `row_mapping.json`: reading schema v1 rows into the value types, and the problems reported (ADR 0014, ADR 0026).

@@ -8,7 +8,7 @@ library;
 import 'package:meta/meta.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/features/journal/data/journal_read.dart';
-import 'package:zadrya/features/journal/domain/logging_rules.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';

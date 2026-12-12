@@ -9,6 +9,7 @@ import 'package:zadrya/features/journal/data/journal_exception.dart';
 import 'package:zadrya/features/journal/data/journal_read.dart';
 import 'package:zadrya/features/journal/data/journal_store.dart';
 import 'package:zadrya/features/journal/data/row_mapping.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/experience_grouping.dart';
 import 'package:zadrya/features/journal/domain/logging_rules.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
