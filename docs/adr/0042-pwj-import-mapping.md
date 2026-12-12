@@ -37,11 +37,12 @@ Records get UUIDv7s derived from their content. The first 48 bits are the record
 | custom unit | `id`, `creationDate` |
 | custom substance | `name` |
 
-The occurrence counts the earlier records of the file with the same kind and key fields, so keys stay unique within a file. Substance colors have no id: their key is the substance ref (`substance_color`'s primary key). These fields are the ones v11.11 never changes after creating a record (`sortDate` is set once; creation dates are stored, not recomputed), so:
+The occurrence counts the earlier records of the file with the same kind and key fields, so keys stay unique within a file. Substance colors have no id: their key is the substance ref (`substance_color`'s primary key). Creation dates and `sortDate` never change once v11.11 has stored them (`sortDate` is set once; creation dates are stored, not recomputed). An ingestion's time and substance, and the time and option of a rating without a creation date, can be edited in PsychonautWiki Journal. So:
 
 - the same file always maps to the same ids;
 - a newer export of the same journal keeps the ids of the records it still has, whatever was added before or after them;
-- a record edited in PsychonautWiki Journal (a dose, a note, a title) keeps its id while its key fields are unchanged; an edited time or substance gives a new id.
+- a record edited in PsychonautWiki Journal keeps its id while its key fields are unchanged: an experience, a timed note, a custom unit and a rating with a creation date always do, and an ingestion does when only its dose, units, notes or other non-key fields change;
+- an ingestion whose time or substance was edited, or a rating without a creation date whose time or option was edited, gets a new id, so a merge sees it as a new record. For ingestions, the merge's second rule (same substance, time and dose, docs/SPEC.md, UC-12) is the only other match, and it does not match an edited time or substance either; ratings have no second rule. Such a record is imported next to the old one, and S8's preview counts it as new.
 
 What a merge does with a record whose id already exists (keep, replace, or ask) is S8's decision. Two different records share an id only with negligible probability (74 bits of SHA-256), and ids still sort roughly by time.
 
