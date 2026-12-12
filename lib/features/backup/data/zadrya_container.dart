@@ -51,8 +51,9 @@ final class ZadryaContainer {
 
   /// Compresses [json] as one gzip member and seals it with [password],
   /// using the export parameters, a fresh 16-byte salt and a fresh 12-byte
-  /// nonce. Refuses ([ContainerRefusal.tooLarge]) a document its own reader
-  /// would refuse.
+  /// nonce. Refuses ([ContainerRefusal.tooLarge]) what its own reader would
+  /// refuse: a document over [maxPlaintextLength], or a sealed file over
+  /// [maxContainerFileLength], checked before any key derivation.
   Future<Uint8List> seal(Uint8List json, String password) async {
     if (json.length > maxPlaintextLength) {
       throw const ContainerException(ContainerRefusal.tooLarge);
@@ -79,6 +80,11 @@ final class ZadryaContainer {
   /// [ContainerRefusal.authenticationFailed], then
   /// [ContainerRefusal.corruptPlaintext] or [ContainerRefusal.tooLarge].
   /// The document inside is not parsed here.
+  ///
+  /// The caller must already have refused a file over
+  /// [maxContainerFileLength] without reading it (docs/SPEC.md, Import
+  /// flow, step 1; docs/adr/0044-export-and-import-files.md): this method
+  /// trusts the length of [file].
   Future<Uint8List> open(Uint8List file, String password) async {
     final header = switch (ContainerHeader.decode(file)) {
       HeaderRefused(:final refusal) => throw ContainerException(refusal),
@@ -133,6 +139,10 @@ Future<Uint8List> _seal(
   Uint8List plaintext,
   String password,
 ) async {
+  if (ContainerHeader.minimumFileLength + plaintext.length >
+      maxContainerFileLength) {
+    throw const ContainerException(ContainerRefusal.tooLarge);
+  }
   final aad = header.encode();
   final key = await _deriveKey(header, password);
   try {

@@ -39,6 +39,12 @@ enum ContainerRefusal {
 /// The most bytes the gzip member may decompress to (ADR 0040, Plaintext).
 const int maxPlaintextLength = 1 << 28;
 
+/// The largest file the import reads: 50 MB (docs/SPEC.md, Import flow,
+/// step 1; docs/adr/0044-export-and-import-files.md), counted in decimal
+/// megabytes, the smaller reading, so an export never exceeds the cap
+/// whichever way it is read.
+const int maxContainerFileLength = 50 * 1000 * 1000;
+
 /// The result of [ContainerHeader.decode].
 sealed class HeaderDecoding {
   /// Base constructor.

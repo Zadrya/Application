@@ -304,6 +304,21 @@ void main() {
       );
     });
 
+    test('a sealed file over the import cap of 50 MB', () async {
+      final header = ContainerHeader.forExport(
+        salt: Uint8List(16),
+        nonce: Uint8List(12),
+      );
+      // 45 + 16 bytes of header and tag make it one byte over.
+      final plaintext = Uint8List(maxContainerFileLength - 60);
+      expect(
+        await refusalOf(
+          () => containerWith().sealPlaintext(header, plaintext, 'pw'),
+        ),
+        ContainerRefusal.tooLarge,
+      );
+    });
+
     test('a damaged gzip member that dart:io would accept', () {
       final member = compressJson(firstJson);
       ContainerRefusal? refusalFor(List<int> plaintext) {
