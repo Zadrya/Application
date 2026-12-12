@@ -72,6 +72,7 @@ Future<void> pollUntil(
   final end = DateTime.now().add(timeout);
   while (!condition()) {
     if (DateTime.now().isAfter(end)) {
+      printTexts(find.byType(MaterialApp));
       throw TestFailure('timed out waiting for $description');
     }
     await tester.pump(const Duration(milliseconds: 100));
@@ -331,7 +332,14 @@ void main() {
       await scrollToIn(tester, total, screen: experienceScreen);
       expect(total, findsOneWidget);
 
-      // 4. Edit the title; the edit offers its undo.
+      // 4. Edit the title; the edit offers its undo. The log's snackbar has
+      // an "Undo" too: wait until it is gone, so the one found below is the
+      // edit's.
+      await pollUntil(
+        tester,
+        () => find.byType(SnackBar).evaluate().isEmpty,
+        description: 'no snackbar on screen',
+      );
       await scrollToIn(
         tester,
         find.text(l10n.experienceEditDetails),
@@ -355,9 +363,15 @@ void main() {
       await tester.pump();
       await pollUntilFound(
         tester,
-        find.widgetWithText(SnackBarAction, l10n.experienceUndo).hitTestable(),
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(l10n.experienceSaved),
+        ),
       );
-      expect(find.text(l10n.experienceSaved), findsOneWidget);
+      expect(
+        find.widgetWithText(SnackBarAction, l10n.experienceUndo),
+        findsOneWidget,
+      );
       await pollUntilFound(
         tester,
         find.descendant(of: experienceScreen, matching: find.text(title)),
