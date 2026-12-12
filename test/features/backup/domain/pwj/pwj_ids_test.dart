@@ -21,13 +21,11 @@ void main() {
     });
   }
 
-  test('the file seed is the SHA-256 of its bytes', () {
-    // SHA-256 of the empty input.
-    final ids = PwjIds.forFile(const []);
-    final seeded = PwjIds(
-      base64.decode('47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='),
-    );
+  test('the import generator is seeded with the namespace', () {
     final at = DateTime.utc(2024);
-    expect(ids.id('k', at), seeded.id('k', at));
+    expect(
+      PwjIds.import().id('k', at),
+      PwjIds(utf8.encode('zadrya/pwj-import/v1')).id('k', at),
+    );
   });
 }
