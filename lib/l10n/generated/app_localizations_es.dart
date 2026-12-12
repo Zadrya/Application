@@ -232,14 +232,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logRunningRange =>
-      'Este intervalo aún no ha terminado. Termínalo ahora o se registrará como planificado.';
+      'Este intervalo aún no ha terminado. Termínalo ahora o se registrará como planeado.';
 
   @override
   String get logFutureOnlyPlanned =>
-      'Esta hora es futura, así que solo puede registrarse como planificada.';
+      'Esta hora es futura, así que solo puede registrarse como planeada.';
 
   @override
-  String get logPlanned => 'Planificada';
+  String get logPlanned => 'Planeada';
 
   @override
   String get logZoneFallback =>
@@ -888,13 +888,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Una dosis que ya se tomó no puede pasar al futuro. Elige una hora hasta ahora.';
 
   @override
-  String get redosePlanAction => 'Planificar una redosis';
+  String get redosePlanAction => 'Planear una redosis';
 
   @override
-  String get redosePlanTitle => 'Planificar una redosis';
+  String get redosePlanTitle => 'Planear una redosis';
 
   @override
-  String get redoseChooseTitle => 'Planificar una redosis de';
+  String get redoseChooseTitle => 'Planear una redosis de';
 
   @override
   String redoseChoiceDetail(String consumer, String route) {
@@ -953,22 +953,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get redoseSameExperience =>
-      'La redosis se añade a esta experiencia como planificada, hasta que la marques como tomada.';
+      'La redosis se añade a esta experiencia como planeada, hasta que la marques como tomada.';
 
   @override
-  String get redosePlanned => 'Redosis planificada';
+  String get redosePlanned => 'Redosis planeada';
 
   @override
   String get redoseMarkTaken => 'Marcar como tomada';
 
   @override
   String redoseMarkTakenHint(String name) {
-    return 'Marcar como tomada ahora la dosis planificada de $name';
+    return 'Marcar como tomada ahora la dosis planeada de $name';
   }
 
   @override
   String redoseMarkedTaken(String time) {
-    return 'Marcada como tomada a las $time. Si la tomaste antes, edita la hora.';
+    return 'Marcada como tomada: $time. Si la tomaste antes, edita la hora.';
   }
 
   @override
@@ -1307,7 +1307,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String journalListPlannedSubstance(String name) {
-    return '$name (planificada)';
+    return '$name (planeada)';
   }
 
   @override
@@ -1315,8 +1315,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count dosis planificadas',
-      one: '1 dosis planificada',
+      other: '$count dosis planeadas',
+      one: '1 dosis planeada',
     );
     return '$_temp0';
   }
