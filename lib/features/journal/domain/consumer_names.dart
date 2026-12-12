@@ -25,31 +25,36 @@ String? consumerKey(String? name) => cleanConsumerName(name)?.toLowerCase();
 /// and null are both the user.
 bool sameConsumer(String? a, String? b) => consumerKey(a) == consumerKey(b);
 
+/// The one spelling of each person among [names], by [consumerKey]: the
+/// smallest of their cleaned spellings. Built in one pass; blank names (the
+/// user) are left out.
+Map<String, String> canonicalSpellings(Iterable<String?> names) {
+  final spellings = <String, String>{};
+  for (final name in names) {
+    final spelling = cleanConsumerName(name);
+    if (spelling == null) continue;
+    final key = spelling.toLowerCase();
+    final current = spellings[key];
+    if (current == null || spelling.compareTo(current) < 0) {
+      spellings[key] = spelling;
+    }
+  }
+  return spellings;
+}
+
 /// The one spelling of [input]'s person, given the [known] names already
-/// stored: the smallest cleaned spelling among the known names of the same
-/// person ([sameConsumer]), or [input] cleaned when none is known; null for
-/// the user. The same person always gets the same spelling, whatever the
-/// order of [known], so "alex " joins "Alex" instead of making a second
-/// person.
+/// stored: their spelling among the known names ([canonicalSpellings]), or
+/// [input] cleaned when none is known; null for the user. The same person
+/// always gets the same spelling, whatever the order of [known], so "alex "
+/// joins "Alex" instead of making a second person.
 String? normalizeConsumerName(String? input, Iterable<String?> known) {
   final cleaned = cleanConsumerName(input);
   if (cleaned == null) return null;
-  final key = cleaned.toLowerCase();
-  String? match;
-  for (final stored in known) {
-    final spelling = cleanConsumerName(stored);
-    if (spelling == null || spelling.toLowerCase() != key) continue;
-    if (match == null || spelling.compareTo(match) < 0) match = spelling;
-  }
-  return match ?? cleaned;
+  return canonicalSpellings(known)[cleaned.toLowerCase()] ?? cleaned;
 }
 
 /// The companions among [stored] names: one canonical spelling
-/// ([normalizeConsumerName]) per person, blank names (the user) left out,
+/// ([canonicalSpellings]) per person, blank names (the user) left out,
 /// sorted.
-List<String> companionsOf(Iterable<String?> stored) {
-  final names = [...stored];
-  return {for (final name in names) ?normalizeConsumerName(name, names)}
-      .toList()
-    ..sort();
-}
+List<String> companionsOf(Iterable<String?> stored) =>
+    canonicalSpellings(stored).values.toList()..sort();
