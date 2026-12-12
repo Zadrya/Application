@@ -1,5 +1,6 @@
 package io.github.zadrya.app
 
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -19,9 +20,29 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        // Only the export password screen turns this on
+        // (docs/adr/0039-export-kdf-and-cipher.md, "Protecting the password
+        // screen"): FLAG_SECURE blocks screenshots and recordings and blanks
+        // the Recents thumbnail. Dart counts the users, so each call simply
+        // sets or clears the flag, on the UI thread.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SECURE_SCREEN_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "enable" -> runOnUiThread {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        result.success(null)
+                    }
+                    "disable" -> runOnUiThread {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     private companion object {
         const val TIME_ZONE_CHANNEL = "io.github.zadrya.app/time_zone"
+        const val SECURE_SCREEN_CHANNEL = "io.github.zadrya.app/secure_screen"
     }
 }
