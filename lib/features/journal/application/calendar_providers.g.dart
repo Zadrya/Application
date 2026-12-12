@@ -56,7 +56,7 @@ final class CalendarSourceProvider
   }
 }
 
-String _$calendarSourceHash() => r'5729bb6266989e81622dabae7696960e6f9bd064';
+String _$calendarSourceHash() => r'6993c43223d656cfe6def84f52bbbfdbd2c5c572';
 
 /// The grid of one month, computed once per month, week start and filter,
 /// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
@@ -144,7 +144,7 @@ final class CalendarMonthGridProvider
   }
 }
 
-String _$calendarMonthGridHash() => r'927b940c0dc386ed2a977f2d9fbc243bf71070bc';
+String _$calendarMonthGridHash() => r'e7e0fb49c4505dcbac3051463e97fee8d9b21c10';
 
 /// The grid of one month, computed once per month, week start and filter,
 /// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
