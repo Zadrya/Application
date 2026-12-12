@@ -250,6 +250,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo leer tu diario, así que no se pueden comprobar las interacciones. No se puede guardar nada hasta que se pueda leer.';
 
   @override
+  String get logCustomSubstancesUnavailable =>
+      'No se pudieron leer tus sustancias personalizadas, así que no se pueden comprobar las interacciones: una sustancia personalizada puede llamarse como una del catálogo. No se puede guardar nada hasta que se puedan leer.';
+
+  @override
   String logJournalSkippedRows(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

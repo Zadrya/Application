@@ -249,6 +249,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your journal could not be read, so interactions cannot be checked. Nothing can be saved until it can be read.';
 
   @override
+  String get logCustomSubstancesUnavailable =>
+      'Your custom substances could not be read, so interactions cannot be checked: a custom substance may be named like a catalog one. Nothing can be saved until they can be read.';
+
+  @override
   String logJournalSkippedRows(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

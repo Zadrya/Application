@@ -12,6 +12,7 @@ import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
@@ -322,6 +323,90 @@ void main() {
         findsOneWidget,
       );
       expect(await stored(tester, db), hasLength(1));
+    });
+  });
+
+  group('when the custom substances cannot be read nothing is saved', () {
+    final broken = customSubstancesProvider.overrideWith(
+      (ref) => Stream<JournalRead<CustomSubstance>>.error(StateError('x')),
+    );
+
+    Future<Ingestion> storedIngestion(
+      WidgetTester tester, {
+      bool planned = false,
+    }) async => (await tester.runAsync(
+      () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
+        IngestionDraft(
+          substanceRef: 'MDMA',
+          route: const DatasetRoute(AdministrationRoute.oral),
+          units: 'mg',
+          dose: 100,
+          startAt: logNow.subtract(const Duration(hours: 2)),
+          endAt: planned ? logNow.subtract(const Duration(hours: 1)) : null,
+          zoneId: 'Europe/Madrid',
+          isPlanned: planned,
+        ),
+      ),
+    ))!.ingestion;
+
+    Future<void> openMode(WidgetTester tester, LogIngestionScreen form) async {
+      await pumpApp(
+        tester,
+        dataset: logDataset,
+        overrides: [broken, ...logOverrides(db)],
+      );
+      Navigator.of(tester.element(find.byType(NavigationBar)))
+          .push(MaterialPageRoute<void>(builder: (_) => form));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> expectBlocked(WidgetTester tester) async {
+      final notice = find.text(
+        'Your custom substances could not be read, so interactions cannot '
+        'be checked: a custom substance may be named like a catalog one. '
+        'Nothing can be saved until they can be read.',
+      );
+      await scrollTo(tester, notice);
+      expect(notice, findsOneWidget);
+      final save = find.descendant(
+        of: find.byType(LogIngestionScreen),
+        matching: find.byType(FilledButton),
+      );
+      await scrollTo(tester, save);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    }
+
+    logTest('when logging', (tester) async {
+      await openForm(tester, db, overrides: [broken]);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '120');
+      await tester.pumpAndSettle();
+      await expectBlocked(tester);
+      expect(await stored(tester, db), isEmpty);
+    });
+
+    logTest('when editing', (tester) async {
+      final ingestion = await storedIngestion(tester);
+      await openMode(tester, LogIngestionScreen(editing: ingestion));
+      await expectBlocked(tester);
+    });
+
+    logTest('when planning a redose', (tester) async {
+      final ingestion = await storedIngestion(tester);
+      await openMode(tester, LogIngestionScreen(redoseOf: ingestion));
+      // A plan starts without a dose: with one, only the read blocks it.
+      await tester.enterText(field('Dose'), '50');
+      await tester.pumpAndSettle();
+      await expectBlocked(tester);
+    });
+
+    logTest('when marking a planned time range as taken', (tester) async {
+      final ingestion = await storedIngestion(tester, planned: true);
+      await openMode(
+        tester,
+        LogIngestionScreen(editing: ingestion, markingTaken: true),
+      );
+      await expectBlocked(tester);
     });
   });
 
