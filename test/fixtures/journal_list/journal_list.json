@@ -1,0 +1,170 @@
+{
+  "$comment": "Reference cases of the journal list and its search (lib/features/journal/domain/journal_list.dart; docs/adr/0035-journal-list.md). Short identifiers: 'e<n>' an experience, 'i<n>' an ingestion, 'c<n>' a custom substance (as a substance reference it stands for the custom substance's UUIDv7); the test turns each into a canonical UUIDv7 in which a larger n gives a larger identifier. An experience has 'id' and 'sortAt' (UTC) and may have 'favorite', 'title', 'location' and 'notes' (missing: false or empty). An ingestion has 'id', 'experience', 'substance' and 'startAt' and may have 'planned', 'notes' and 'zone' (missing: false, empty, Europe/Madrid); its route is oral and its units mg. 'sort': 'expect' is the order of the list. 'entries': what one card shows of an experience: its substances in the order they were first taken (each once), the ones every ingestion of which is planned, the number of planned ingestions, and 'first', the ingestion whose time and zone the card shows (null: none could be read). 'search': each case runs 'query' over the shared 'journal' and expects the matching experiences in list order; 'customNames' are the readable names of custom substances (c2 is a custom substance whose name could not be read), 'aliases' the dataset aliases by canonical name (2C-B has none, as when the dataset could not be read).",
+  "sort": {
+    "cases": [
+      {
+        "name": "newest first by sort time",
+        "experiences": [
+          { "id": "e1", "sortAt": "2026-12-01T20:00:00.000Z" },
+          { "id": "e2", "sortAt": "2026-12-05T20:00:00.000Z" },
+          { "id": "e3", "sortAt": "2026-12-03T20:00:00.000Z" }
+        ],
+        "expect": ["e2", "e3", "e1"],
+        "source": "docs/SPEC.md, Journal: List view (experiences, newest first, favorites pinned on top)"
+      },
+      {
+        "name": "favorites pinned on top, each group newest first",
+        "experiences": [
+          { "id": "e1", "sortAt": "2026-12-01T20:00:00.000Z", "favorite": true },
+          { "id": "e2", "sortAt": "2026-12-05T20:00:00.000Z" },
+          { "id": "e3", "sortAt": "2026-12-03T20:00:00.000Z", "favorite": true },
+          { "id": "e4", "sortAt": "2026-12-04T20:00:00.000Z" }
+        ],
+        "expect": ["e3", "e1", "e2", "e4"],
+        "source": "docs/SPEC.md, Journal: List view (experiences, newest first, favorites pinned on top)"
+      },
+      {
+        "name": "the same sort time: the larger identifier first",
+        "experiences": [
+          { "id": "e1", "sortAt": "2026-12-05T20:00:00.000Z" },
+          { "id": "e3", "sortAt": "2026-12-05T20:00:00.000Z" },
+          { "id": "e2", "sortAt": "2026-12-05T20:00:00.000Z" }
+        ],
+        "expect": ["e3", "e2", "e1"],
+        "source": "docs/adr/0035-journal-list.md, Sort: ties by identifier, descending (UUIDv7: the one created later first), as the data layer orders them (docs/adr/0026-journal-data-layer.md)"
+      },
+      {
+        "name": "the same sort time among favorites: the larger identifier first",
+        "experiences": [
+          { "id": "e2", "sortAt": "2026-12-05T20:00:00.000Z", "favorite": true },
+          { "id": "e1", "sortAt": "2026-12-05T20:00:00.000Z" },
+          { "id": "e3", "sortAt": "2026-12-05T20:00:00.000Z", "favorite": true }
+        ],
+        "expect": ["e3", "e2", "e1"],
+        "source": "docs/adr/0035-journal-list.md, Sort: ties by identifier, descending"
+      },
+      {
+        "name": "an empty journal is an empty list",
+        "experiences": [],
+        "expect": [],
+        "source": "docs/adr/0035-journal-list.md, Sort"
+      }
+    ]
+  },
+  "entries": {
+    "cases": [
+      {
+        "name": "substances in the order first taken, each once",
+        "ingestions": [
+          { "id": "i3", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-05T23:00:00.000Z" },
+          { "id": "i1", "experience": "e1", "substance": "Caffeine", "startAt": "2026-12-05T21:00:00.000Z" },
+          { "id": "i2", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-05T21:30:00.000Z" }
+        ],
+        "expect": { "substances": ["Caffeine", "MDMA"], "plannedOnly": [], "planned": 0, "first": "i1" },
+        "source": "docs/adr/0035-journal-list.md, Cards: substances by their first ingestion"
+      },
+      {
+        "name": "a planned redose of a substance already taken is counted, not marked on the substance",
+        "ingestions": [
+          { "id": "i1", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-05T21:30:00.000Z" },
+          { "id": "i2", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-06T00:00:00.000Z", "planned": true }
+        ],
+        "expect": { "substances": ["MDMA"], "plannedOnly": [], "planned": 1, "first": "i1" },
+        "source": "docs/adr/0035-journal-list.md, Cards: planned doses marked"
+      },
+      {
+        "name": "a substance with only planned doses is marked as planned",
+        "ingestions": [
+          { "id": "i1", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-05T21:30:00.000Z" },
+          { "id": "i2", "experience": "e1", "substance": "Ketamine", "startAt": "2026-12-05T23:00:00.000Z", "planned": true }
+        ],
+        "expect": { "substances": ["MDMA", "Ketamine"], "plannedOnly": ["Ketamine"], "planned": 1, "first": "i1" },
+        "source": "docs/adr/0035-journal-list.md, Cards: planned doses marked"
+      },
+      {
+        "name": "the time shown is the first dose taken, not an earlier planned one",
+        "ingestions": [
+          { "id": "i1", "experience": "e1", "substance": "Ketamine", "startAt": "2026-12-05T20:00:00.000Z", "planned": true },
+          { "id": "i2", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-05T21:30:00.000Z", "zone": "America/New_York" }
+        ],
+        "expect": { "substances": ["Ketamine", "MDMA"], "plannedOnly": ["Ketamine"], "planned": 1, "first": "i2" },
+        "source": "docs/adr/0018-experience-grouping.md (sort time: the first ingestion that is not planned); docs/adr/0035-journal-list.md, Cards: the time and zone of that ingestion"
+      },
+      {
+        "name": "only planned doses: the first planned one gives the time",
+        "ingestions": [
+          { "id": "i2", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-06T21:30:00.000Z", "planned": true },
+          { "id": "i1", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-05T21:30:00.000Z", "planned": true }
+        ],
+        "expect": { "substances": ["MDMA"], "plannedOnly": ["MDMA"], "planned": 2, "first": "i1" },
+        "source": "docs/adr/0018-experience-grouping.md (sort time: the first ingestion when all are planned)"
+      },
+      {
+        "name": "two doses at the same time: the smaller identifier first",
+        "ingestions": [
+          { "id": "i2", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-05T21:30:00.000Z" },
+          { "id": "i1", "experience": "e1", "substance": "Caffeine", "startAt": "2026-12-05T21:30:00.000Z" }
+        ],
+        "expect": { "substances": ["Caffeine", "MDMA"], "plannedOnly": [], "planned": 0, "first": "i1" },
+        "source": "docs/adr/0035-journal-list.md, Cards: ingestions by start, then identifier"
+      },
+      {
+        "name": "no readable ingestion: no substance and no time",
+        "ingestions": [
+          { "id": "i1", "experience": "e2", "substance": "MDMA", "startAt": "2026-12-05T21:30:00.000Z" }
+        ],
+        "expect": { "substances": [], "plannedOnly": [], "planned": 0, "first": null },
+        "source": "docs/adr/0035-journal-list.md, Cards: an experience whose ingestions could not be read shows no time, never a made-up one"
+      }
+    ]
+  },
+  "search": {
+    "journal": {
+      "experiences": [
+        { "id": "e1", "sortAt": "2026-12-05T21:00:00.000Z", "title": "Night out", "location": "Café Sur", "notes": "Met friends, had tea" },
+        { "id": "e2", "sortAt": "2026-12-04T21:00:00.000Z" },
+        { "id": "e3", "sortAt": "2026-11-20T18:00:00.000Z", "favorite": true, "title": "Ayahuasca ceremony", "notes": "Ñandú retreat" },
+        { "id": "e4", "sortAt": "2026-12-03T21:00:00.000Z" },
+        { "id": "e5", "sortAt": "2026-12-02T21:00:00.000Z", "title": "Quiet evening" }
+      ],
+      "ingestions": [
+        { "id": "i1", "experience": "e1", "substance": "Caffeine", "startAt": "2026-12-05T21:00:00.000Z" },
+        { "id": "i2", "experience": "e1", "substance": "MDMA", "startAt": "2026-12-05T21:30:00.000Z" },
+        { "id": "i3", "experience": "e2", "substance": "Ketamine", "startAt": "2026-12-04T21:00:00.000Z", "planned": true },
+        { "id": "i4", "experience": "e3", "substance": "c1", "startAt": "2026-11-20T18:00:00.000Z" },
+        { "id": "i5", "experience": "e4", "substance": "c2", "startAt": "2026-12-03T21:00:00.000Z" },
+        { "id": "i6", "experience": "e5", "substance": "2C-B", "startAt": "2026-12-02T21:00:00.000Z", "notes": "Felt sick at first" }
+      ],
+      "customNames": { "c1": "Blue Lotus tea" },
+      "aliases": { "MDMA": ["Molly", "Ecstasy"], "Caffeine": ["Coffee"] }
+    },
+    "cases": [
+      { "name": "an empty query lists everything in list order", "query": "", "expect": ["e3", "e1", "e2", "e4", "e5"], "source": "docs/adr/0035-journal-list.md, Search: a query with no word lists the whole journal" },
+      { "name": "spaces only list everything", "query": "   ", "expect": ["e3", "e1", "e2", "e4", "e5"], "source": "docs/adr/0035-journal-list.md, Search: a query with no word lists the whole journal" },
+      { "name": "punctuation only lists everything", "query": " -- / ", "expect": ["e3", "e1", "e2", "e4", "e5"], "source": "docs/adr/0035-journal-list.md, Search: words fold as in the catalog search; a word that folds to nothing is dropped" },
+      { "name": "a title, in any case", "query": "NIGHT", "expect": ["e1"], "source": "docs/SPEC.md, Journal: Search by title; docs/adr/0035-journal-list.md, Search: case-insensitive" },
+      { "name": "a location without its accent", "query": "cafe", "expect": ["e1"], "source": "docs/SPEC.md, Journal: Search by location; docs/adr/0035-journal-list.md, Search: accent-insensitive" },
+      { "name": "a location with its accent in capitals", "query": "CAFÉ", "expect": ["e1"], "source": "docs/adr/0035-journal-list.md, Search: accent- and case-insensitive" },
+      { "name": "notes with a tilde and accents typed plain", "query": "nandu", "expect": ["e3"], "source": "docs/SPEC.md, Journal: Search by notes; docs/adr/0035-journal-list.md, Search: accent-insensitive" },
+      { "name": "an ingestion's notes", "query": "sick", "expect": ["e5"], "source": "docs/adr/0035-journal-list.md, Search: notes are the experience's and its ingestions'" },
+      { "name": "a dataset substance by its name", "query": "mdma", "expect": ["e1"], "source": "docs/SPEC.md, Journal: Search by substance" },
+      { "name": "a dataset substance by an alias", "query": "molly", "expect": ["e1"], "source": "docs/adr/0035-journal-list.md, Search: dataset names and aliases" },
+      { "name": "a custom substance by its name", "query": "lotus", "expect": ["e3"], "source": "docs/adr/0035-journal-list.md, Search: custom substances by name" },
+      { "name": "a substance of a planned dose", "query": "ketamine", "expect": ["e2"], "source": "docs/adr/0035-journal-list.md, Search: planned ingestions count" },
+      { "name": "a name with a hyphen typed without it", "query": "2cb", "expect": ["e5"], "source": "docs/adr/0035-journal-list.md, Search: words fold as in the catalog search (only letters and digits kept)" },
+      { "name": "a name with a hyphen typed with it", "query": "2C-B", "expect": ["e5"], "source": "docs/adr/0035-journal-list.md, Search: words fold as in the catalog search" },
+      { "name": "a stored name without its dataset entry still matches", "query": "2c", "expect": ["e5"], "source": "docs/adr/0035-journal-list.md, Search: the stored canonical name is always searched, with or without the dataset" },
+      { "name": "part of a word", "query": "feine", "expect": ["e1"], "source": "docs/adr/0035-journal-list.md, Search: a word matches anywhere inside a field" },
+      { "name": "every word must match (AND)", "query": "night ketamine", "expect": [], "source": "docs/adr/0035-journal-list.md, Search: words combine with AND" },
+      { "name": "words may match different fields", "query": "cafe molly", "expect": ["e1"], "source": "docs/adr/0035-journal-list.md, Search: words combine with AND, each in any field" },
+      { "name": "word order does not matter", "query": "out night", "expect": ["e1"], "source": "docs/adr/0035-journal-list.md, Search: words combine with AND" },
+      { "name": "a repeated word changes nothing", "query": "mdma MDMA", "expect": ["e1"], "source": "docs/adr/0035-journal-list.md, Search: words combine with AND" },
+      { "name": "a word does not span two words of a field", "query": "tout", "expect": [], "source": "docs/adr/0035-journal-list.md, Search: a word matches inside one word of a field" },
+      { "name": "a word does not span two fields", "query": "outcafe", "expect": [], "source": "docs/adr/0035-journal-list.md, Search: a word matches inside one field" },
+      { "name": "results keep favorites on top", "query": "tea", "expect": ["e3", "e1"], "source": "docs/SPEC.md, Journal: favorites pinned on top; docs/adr/0035-journal-list.md, Search: results in list order" },
+      { "name": "a blank title is not the word shown for it", "query": "untitled", "expect": [], "source": "docs/adr/0035-journal-list.md, Search: blank fields match nothing, and the words shown in their place are not searched" },
+      { "name": "a custom substance whose name could not be read is not matched by the placeholder", "query": "custom", "expect": [], "source": "docs/adr/0035-journal-list.md, Search: an unreadable name is never matched; the screen counts it in a notice" },
+      { "name": "nothing matches", "query": "zebra", "expect": [], "source": "docs/adr/0035-journal-list.md, Search" }
+    ]
+  }
+}
