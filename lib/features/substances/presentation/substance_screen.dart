@@ -95,6 +95,8 @@ class _SubstanceScreenState extends ConsumerState<SubstanceScreen> {
           Text(summary)
         else
           NoteText(l10n.substanceNoSummary),
+        const SizedBox(height: 12),
+        const SafetyNotice(),
         SectionHeading(l10n.substanceRouteHeading),
         if (roa == null)
           NoteText(l10n.substanceNoRoutes)
@@ -448,6 +450,45 @@ class _InteractionTile extends StatelessWidget {
       subtitle: subtitle == null ? null : ExpandableText(subtitle),
       trailing: canOpen ? const Icon(Icons.chevron_right) : null,
       onTap: canOpen ? () => onOpenSubstance!(opens) : null,
+    );
+  }
+}
+
+/// The fixed notice next to the summary of every substance page (ADR
+/// 0037): the summary is PsychonautWiki's text as written, and some
+/// summaries call a substance safe, so the page says that nothing is known
+/// to be safe. Framed by an outline and an icon, read as one sentence.
+class SafetyNotice extends StatelessWidget {
+  /// Creates the notice.
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(color: colors.outline),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: Icon(Icons.info_outline, color: colors.onSurface),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context).substanceSafetyNotice,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
