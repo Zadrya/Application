@@ -86,9 +86,14 @@ PasswordStrength strengthForBits(double bits) {
 /// word-like run of letters, a separator, or a repeated unit. The estimate is
 /// the cheapest way to cut the whole password, so it is never more than any
 /// one reading.
+///
+/// A lone surrogate counts as U+FFFD, the character UTF-8 encodes it as: the
+/// key is derived from those bytes (ADR 0039), so different lone surrogates
+/// are one character to an attacker.
 double estimatePasswordBits(String password) {
   final chars = [
-    for (final rune in password.runes.take(analyzedRunes)) _Char(rune),
+    for (final rune in password.runes.take(analyzedRunes))
+      _Char(rune >= 0xd800 && rune <= 0xdfff ? 0xfffd : rune),
   ];
   return _Estimator(_poolBits(chars)).bits(chars);
 }
