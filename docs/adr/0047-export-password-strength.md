@@ -45,8 +45,11 @@ The password is cut into pieces; each piece costs the cheapest reading that fits
 - **A word-like run of letters**: 4 or more letters, all lower case, all upper case or with only a capital first letter, after folding leetspeak that stands for fewer letters than it leaves, costs 2 bits a letter, plus 1 bit for the case and 1 bit for leetspeak.
 - **A separator** (space, `-`, `_`, `.`, `,`, `/`, `+`, `:`, `;`): 2 bits.
 - **A character and its partner** (2 runes, in either order): the character followed by itself in the other case (`aA`) or by the other character of its key on a US keyboard (`1!`, `/?`): the character plus 1 bit.
-- **Characters spaced by one separator** (5 or more runes, the same separator between every two characters, `p.a.s.s`): the estimate of the characters alone, plus the separator's 2 bits, plus 1 bit.
+- **Characters spaced by one separator** (3 or more characters, the same separator between every two of them, `p.a.s.s`): the estimate of the characters alone, plus the separator's 2 bits, plus 1 bit.
+- **A run of partner pairs** (2 or more consecutive pairs, `Qq1!Ww2@`): the estimate of the first character of each pair, read as the halves of a deal are (dealt, but not as word-like runs), plus 1 bit. Like every other reading, it is found anywhere in the password, so a word in front (`Summer!Qq1!Ww2@`) does not hide it.
 - **A repeated unit** of 2 or more runes repeated 2 or more times: the unit's own estimate plus log2 of the number of repeats.
+
+A spaced stretch or a run of pairs is read from where it starts: the cut of its characters is computed once, every shorter piece of it reads its prefix from that cut, and only the whole stretch is also dealt. A piece that starts inside a stretch is not read as one, since the piece from the stretch's start always reads it at least as cheaply.
 
 The whole password is also **dealt into alternate blocks** of 1, 2 or 3 characters: the first, third and fifth blocks make one half, the second, fourth and sixth the other. Each half is estimated on its own (with the pool of the whole password) and 1 bit is added for the deal; the estimate is the cheaper of the cut and the deals. The halves are dealt again once, one character at a time, so `Aa1!Bb2@Cc3#` reads as `AaBbCc` (`ABC` and `abc`) and `1!2@3#` (`123` and `!@#`). The halves of a deal are not read as word-like runs: dealing breaks words apart, and a half of random characters is often in one case, which that reading would rate at 2 bits a letter.
 
@@ -64,7 +67,7 @@ Only the first 64 runes are credited; the rest earns nothing, which keeps the es
 ### Known limits
 
 - The readings find only the patterns they know. A password built from the user's own details (a name, a pet, a birthday written another way), a word in a language the list does not cover, or a keyboard layout not listed (Dvorak, Colemak, national layouts other than those named) is credited as if its characters were chosen at random within the rules above, so the meter can still overrate it. That is one reason it is advice: the 10-rune minimum and Argon2id hold whatever the meter says.
-- Dealing into alternate blocks is tried on the whole password and on its halves only, not on any part of it: a pattern of pairs that fills only part of a longer password (`Monkey` followed by `Qq1!Ww2@`) is read piece by piece, which credits it more.
+- Dealing into alternate blocks is tried on the whole password, its halves, and the whole of a spaced stretch or a run of pairs, not on any other part of it. A run of pairs is found anywhere, but another interleaving that fills only part of a longer password (`Monkey` followed by `Ab12Cd34Ef56`) is read piece by piece, which credits it more.
 - The word list is small on purpose (under 200 entries). A common password that is not on it is read by the other rules: as a word-like run if it is letters, otherwise character by character.
 - Only the first 64 runes are credited, and everything from 80 bits up is the same `veryStrong`.
 - The estimate is a sum of costs, not a count of the guesses a real cracking tool would make in its order: it ranks passwords and promises no cracking time, and the meter shows none.
