@@ -179,6 +179,10 @@ class JournalRoute extends GoRouteData with $JournalRoute {
     return JournalScreen(
       onLog: () => const LogIngestionRoute().go(context),
       onOpenCalendar: () => const CalendarRoute().go(context),
+      // Pushed, so that leaving the experience pops back to the list where
+      // it was opened.
+      onOpenExperience: (id) =>
+          unawaited(ExperienceRoute(id: id).push<void>(context)),
     );
   }
 }
