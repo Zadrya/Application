@@ -502,8 +502,9 @@ class _ChartBlock extends StatelessWidget {
 /// Bars of [values] from 0, the [partialBar] (in progress) outlined and
 /// dashed instead of filled, and visible even at 0. The bars in
 /// [unknownOnly] (every dose of unknown amount, so an unknown total) are
-/// a short solid outline, never an empty bar that reads as zero. [markers]
-/// are drawn under each bar, top to bottom.
+/// a short outline, never an empty bar that reads as zero: solid, or
+/// dashed when it is also the bar in progress. [markers] are drawn under
+/// each bar, top to bottom.
 class StatsBarChart extends StatelessWidget {
   /// Creates the chart.
   const new({
@@ -652,7 +653,11 @@ class StatsBarChart extends StatelessWidget {
                 barRods: [
                   if (index == partialBar)
                     BarChartRodData(
-                      toY: value > 0 ? value : top * emptyPartialHeight,
+                      toY: unknownOnly.contains(index)
+                          ? top * unknownOnlyHeight
+                          : value > 0
+                          ? value
+                          : top * emptyPartialHeight,
                       width: width,
                       color: colors.surface,
                       borderSide: BorderSide(color: colors.primary, width: 2),
