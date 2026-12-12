@@ -481,6 +481,7 @@ void main() {
             )
             .toList();
         debugPrint('Calendar cells: $cells');
+        printTexts(find.byType(CalendarScreen));
         rethrow;
       }
       expect(today, findsOneWidget);
