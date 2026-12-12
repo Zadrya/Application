@@ -319,6 +319,27 @@ void main() {
       );
     });
 
+    test('a wrong gzip header CRC', () {
+      final member = compressJson(firstJson);
+      final withHeaderCrc = Uint8List.fromList([
+        ...member.sublist(0, 3),
+        member[3] | 0x02, // FHCRC
+        ...member.sublist(4, 10),
+        0x12, 0x34, // not the CRC of the header
+        ...member.sublist(10),
+      ]);
+      expect(
+        () => decompressMember(withHeaderCrc),
+        throwsA(
+          isA<ContainerException>().having(
+            (e) => e.refusal,
+            'refusal',
+            ContainerRefusal.corruptPlaintext,
+          ),
+        ),
+      );
+    });
+
     test('a damaged gzip member that dart:io would accept', () {
       final member = compressJson(firstJson);
       ContainerRefusal? refusalFor(List<int> plaintext) {
