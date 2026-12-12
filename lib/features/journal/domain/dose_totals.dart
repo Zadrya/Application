@@ -110,12 +110,18 @@ List<DoseTotal> doseTotals(Iterable<Ingestion> ingestions) {
     );
     (groups[key] ??= []).add(ingestion);
   }
+  // One spelling per person, from every row that happened, so all the
+  // totals of a person carry it (docs/adr/0038-consumer-names.md).
+  final spellings = canonicalSpellings([
+    for (final ingestion in happened) ingestion.consumerName,
+  ]);
   final consumers = groups.keys.map((key) => key.$1).toSet().toList()
     ..sort((a, b) => a == null ? -1 : (b == null ? 1 : a.compareTo(b)));
   return [
     for (final consumer in consumers)
       for (final MapEntry(:key, :value) in groups.entries)
-        if (key.$1 == consumer) _total(value),
+        if (key.$1 == consumer)
+          _total(value, consumer == null ? null : spellings[consumer]),
   ];
 }
 
@@ -123,7 +129,7 @@ List<DoseTotal> doseTotals(Iterable<Ingestion> ingestions) {
 /// matched exactly, or (both null) any mass unit.
 typedef _UnitKey = ({String? customUnitId, String? exactUnits});
 
-DoseTotal _total(List<Ingestion> group) {
+DoseTotal _total(List<Ingestion> group, String? consumerName) {
   final known = group.where((ingestion) => ingestion.dose != null).toList();
   final first = known.isEmpty ? group.first : known.first;
   // Every unit of a group converts to the first one: the same unit, or two
@@ -131,10 +137,7 @@ DoseTotal _total(List<Ingestion> group) {
   double inFirstUnit(Ingestion ingestion) =>
       convertDose(ingestion.dose!, from: ingestion.units, to: first.units)!;
   return DoseTotal(
-    // One spelling per person (docs/adr/0038-consumer-names.md).
-    consumerName: normalizeConsumerName(first.consumerName, [
-      for (final ingestion in group) ingestion.consumerName,
-    ]),
+    consumerName: consumerName,
     substanceRef: first.substanceRef,
     units: first.units,
     customUnitId: first.customUnitId,
