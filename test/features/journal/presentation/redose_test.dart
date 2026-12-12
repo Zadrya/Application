@@ -650,4 +650,46 @@ void main() {
     expect(find.text('Planned, not taken yet'), findsOneWidget);
     await closeApp(tester);
   });
+
+  testWidgets("a redose choice stored under a blank name is the user's, and a "
+      'stored name is shown cleaned', (tester) async {
+    const experienceId = '019ad2a0-0000-7000-8000-0000000000e2';
+    final startAt = logNow
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
+    await tester.runAsync(() async {
+      await insertRawExperience(db, experienceId);
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-0000000000a2',
+        experienceId: experienceId,
+        substanceRef: 'MDMA',
+        startAt: startAt,
+        consumerName: ' ',
+      );
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-0000000000a3',
+        experienceId: experienceId,
+        substanceRef: 'MDMA',
+        startAt: startAt,
+        consumerName: '  Alex ',
+      );
+    });
+    await open(tester, db, experienceId);
+    final button = find.text('Plan a redose');
+    await scrollTo(tester, button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(RedoseChoiceSheet);
+    expect(
+      find.descendant(of: sheet, matching: find.text('Me · Oral')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: sheet, matching: find.text('Taken by Alex · Oral')),
+      findsOneWidget,
+    );
+    await closeApp(tester);
+  });
 }

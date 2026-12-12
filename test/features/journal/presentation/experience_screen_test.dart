@@ -598,4 +598,38 @@ void main() {
       await closeApp(tester);
     });
   });
+
+  testWidgets('a blank stored name is the user, never a companion, and a '
+      'stored name is shown cleaned (ADR 0038)', (tester) async {
+    const experienceId = '019ad2a0-0000-7000-8000-0000000000e1';
+    await tester.runAsync(() async {
+      await insertRawExperience(db, experienceId);
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-0000000000a1',
+        experienceId: experienceId,
+        substanceRef: 'MDMA',
+        startAt: logNow
+            .subtract(const Duration(hours: 1))
+            .millisecondsSinceEpoch,
+        consumerName: '   ',
+      );
+      await insertRawIngestion(
+        db,
+        id: '019ad2a0-0000-7000-8000-0000000000a4',
+        experienceId: experienceId,
+        substanceRef: 'MDMA',
+        startAt: logNow
+            .subtract(const Duration(hours: 1))
+            .millisecondsSinceEpoch,
+        consumerName: '  Alex   ',
+      );
+    });
+    await open(tester, db, experienceId);
+    expect(find.text('Me'), findsOneWidget);
+    // The ingestion and the totals header.
+    expect(find.text('Taken by Alex'), findsNWidgets(2));
+    expect(find.textContaining(RegExp(r'^Taken by\s*$')), findsNothing);
+    await closeApp(tester);
+  });
 }
