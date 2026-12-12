@@ -7,6 +7,7 @@
 library;
 
 import 'package:meta/meta.dart';
+import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_export.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_ids.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_reader.dart';
@@ -203,33 +204,27 @@ final class PwjOriginalDeviation extends PwjNoteAddition {
   int get hashCode => Object.hash(deviation, units);
 }
 
-/// The records of one export, ready for the merge or replace.
+/// The records of one export, ready for the merge or replace, in the
+/// record types of the Zadrya export document (`ExportedExperience`,
+/// `ExportedSubstanceColor`), so one import plan takes both formats. Not an
+/// `ExportDocument`: a PsychonautWiki Journal file has no export time, app
+/// or dataset version, reminders or settings to fill it with
+/// (docs/adr/0042-pwj-import-mapping.md, Result).
 @immutable
 final class PwjMappedJournal {
   /// Creates the result.
   const new({
     this.experiences = const [],
-    this.ingestions = const [],
-    this.ratings = const [],
-    this.timedNotes = const [],
     this.customSubstances = const [],
     this.customUnits = const [],
-    this.substanceColors = const {},
+    this.substanceColors = const [],
     this.noteAdditions = const {},
     this.issues = const [],
   });
 
-  /// Experiences, in file order.
-  final List<Experience> experiences;
-
-  /// Ingestions, by experience in file order.
-  final List<Ingestion> ingestions;
-
-  /// Timed ratings.
-  final List<ShulginRating> ratings;
-
-  /// Timed notes.
-  final List<TimedNote> timedNotes;
+  /// Experiences with their ingestions, timed ratings and timed notes, in
+  /// file order.
+  final List<ExportedExperience> experiences;
 
   /// Custom substances.
   final List<CustomSubstance> customSubstances;
@@ -237,8 +232,20 @@ final class PwjMappedJournal {
   /// Custom units.
   final List<CustomUnit> customUnits;
 
-  /// Substance ref to color, 0xAARRGGBB.
-  final Map<String, int> substanceColors;
+  /// Substance colors, one per substance ref, in file order.
+  final List<ExportedSubstanceColor> substanceColors;
+
+  /// Every ingestion, by experience in file order.
+  Iterable<Ingestion> get ingestions =>
+      experiences.expand((record) => record.ingestions);
+
+  /// Every timed rating.
+  Iterable<ShulginRating> get ratings =>
+      experiences.expand((record) => record.ratings);
+
+  /// Every timed note.
+  Iterable<TimedNote> get timedNotes =>
+      experiences.expand((record) => record.timedNotes);
 
   /// Experience or ingestion id to what to append to its notes, in order.
   final Map<String, List<PwjNoteAddition>> noteAdditions;
@@ -332,28 +339,15 @@ final class _Mapper {
   PwjMappedJournal map(PwjExport export) {
     _customSubstances(export);
     final customUnits = _customUnits(export);
-    final experiences = <Experience>[];
-    final ingestions = <Ingestion>[];
-    final ratings = <ShulginRating>[];
-    final notes = <TimedNote>[];
-    for (var i = 0; i < export.experiences.length; i++) {
-      _experience(
-        export.experiences[i],
-        'experiences[$i]',
-        experiences,
-        ingestions,
-        ratings,
-        notes,
-      );
-    }
-    if (ingestions.isNotEmpty) {
+    final experiences = [
+      for (var i = 0; i < export.experiences.length; i++)
+        _experience(export.experiences[i], 'experiences[$i]'),
+    ];
+    if (experiences.any((record) => record.ingestions.isNotEmpty)) {
       _issues.insert(0, const PwjIssue(PwjIssueKind.zoneAssumed, ''));
     }
     return PwjMappedJournal(
       experiences: experiences,
-      ingestions: ingestions,
-      ratings: ratings,
-      timedNotes: notes,
       customSubstances: _customByName.values.toList(),
       customUnits: customUnits,
       substanceColors: _colors(export),
@@ -437,14 +431,7 @@ final class _Mapper {
     return mapped;
   }
 
-  void _experience(
-    PwjExperience source,
-    String path,
-    List<Experience> experiences,
-    List<Ingestion> ingestions,
-    List<ShulginRating> ratings,
-    List<TimedNote> notes,
-  ) {
+  ExportedExperience _experience(PwjExperience source, String path) {
     final createdAt = source.creationDate ?? source.sortDate;
     final id = _ids.id(path, createdAt);
     final mine = [
@@ -460,6 +447,8 @@ final class _Mapper {
         when latitude != null || longitude != null) {
       _add(id, PwjCoordinates(latitude: latitude, longitude: longitude));
     }
+    final ratings = <ShulginRating>[];
+    final notes = <TimedNote>[];
     for (var j = 0; j < source.ratings.length; j++) {
       final rating = source.ratings[j];
       final at = rating.time;
@@ -490,7 +479,7 @@ final class _Mapper {
         ),
       );
     }
-    experiences.add(
+    return ExportedExperience(
       Experience(
         id: id,
         createdAt: createdAt,
@@ -500,8 +489,10 @@ final class _Mapper {
         notes: source.text,
         isFavorite: source.isFavorite,
       ),
+      ingestions: mine,
+      ratings: ratings,
+      timedNotes: notes,
     );
-    ingestions.addAll(mine);
   }
 
   Ingestion _ingestion(PwjIngestion source, String path, String experienceId) {
@@ -573,7 +564,7 @@ final class _Mapper {
     );
   }
 
-  Map<String, int> _colors(PwjExport export) {
+  List<ExportedSubstanceColor> _colors(PwjExport export) {
     final colors = <String, int>{};
     for (var i = 0; i < export.substanceCompanions.length; i++) {
       final companion = export.substanceCompanions[i];
@@ -585,6 +576,9 @@ final class _Mapper {
       }
       colors[ref] = companion.color.argb;
     }
-    return colors;
+    return [
+      for (final MapEntry(:key, :value) in colors.entries)
+        ExportedSubstanceColor(substanceRef: key, colorArgb: value),
+    ];
   }
 }

@@ -74,11 +74,14 @@ void main() {
       ids: PwjIds(utf8.encode('another seed')),
       catalog: catalog,
     );
-    expect(other.experiences.first.id, isNot(first.experiences.first.id));
+    expect(
+      other.experiences.first.experience.id,
+      isNot(first.experiences.first.experience.id),
+    );
     // Same time prefix: the id's first 48 bits are the record's instant.
     expect(
-      other.experiences.first.id.substring(0, 13),
-      first.experiences.first.id.substring(0, 13),
+      other.experiences.first.experience.id.substring(0, 13),
+      first.experiences.first.experience.id.substring(0, 13),
     );
   });
 
@@ -209,7 +212,8 @@ Map<String, Object?> _view(PwjMappedJournal journal) {
     for (final unit in journal.customUnits) unit.id: unit.name,
   };
   final experienceIndex = {
-    for (final (i, experience) in journal.experiences.indexed) experience.id: i,
+    for (final (i, record) in journal.experiences.indexed)
+      record.experience.id: i,
   };
   final ingestionIndex = {
     for (final (i, ingestion) in journal.ingestions.indexed) ingestion.id: i,
@@ -231,7 +235,7 @@ Map<String, Object?> _view(PwjMappedJournal journal) {
   };
   return {
     'experiences': [
-      for (final e in journal.experiences)
+      for (final e in journal.experiences.map((record) => record.experience))
         {
           'title': e.title,
           'locationText': e.locationText,
@@ -299,8 +303,8 @@ Map<String, Object?> _view(PwjMappedJournal journal) {
         },
     ],
     'substanceColors': {
-      for (final MapEntry(:key, :value) in journal.substanceColors.entries)
-        ref(key): color(value),
+      for (final c in journal.substanceColors)
+        ref(c.substanceRef): color(c.colorArgb),
     },
     'noteAdditions': [
       for (final MapEntry(:key, :value) in journal.noteAdditions.entries)

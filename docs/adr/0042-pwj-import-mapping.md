@@ -73,7 +73,7 @@ Records get UUIDv7s derived from the input: the first 48 bits are the record's o
 
 **Catalog.** The mapping takes a `PwjCatalog` (a canonical name for a v11.11 name, and the dose units of a catalog substance), so it stays pure and the caller passes the active dataset.
 
-**Result.** `PwjMappedJournal` holds the journal value types (`Experience`, `Ingestion`, `ShulginRating`, `TimedNote`, `CustomSubstance`, `CustomUnit`), the substance colors, the notes additions and the issues. The S3 export document types were not on main when this slice started; S8 and S9 turn this value into the merge or replace.
+**Result.** `PwjMappedJournal` holds the records in the types of the Zadrya export document (ADR 0040, `lib/features/backup/domain/export_document.dart`): `ExportedExperience` (an experience with its ingestions, timed ratings and timed notes), `CustomSubstance`, `CustomUnit` and `ExportedSubstanceColor`, plus the notes additions and the issues. S8 and S9 therefore merge or replace both import formats through one plan. It is not an `ExportDocument`: that needs an export time, an app and dataset version, reminders and settings, which a PsychonautWiki Journal file does not have, and filling them in would invent data (a dataset version the file never named, empty settings that a replace would read as "reset").
 
 ## Consequences
 
