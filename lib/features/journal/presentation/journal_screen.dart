@@ -121,6 +121,7 @@ class _List extends StatelessWidget {
         _Notice(l10n.journalListSkippedRows(source.unreadable)),
       if (source.aliasesUnavailable)
         _Notice(l10n.journalListAliasesUnavailable),
+      if (source.namesUnavailable) _Notice(l10n.journalListNamesUnavailable),
       if (searching)
         Semantics(
           liveRegion: true,

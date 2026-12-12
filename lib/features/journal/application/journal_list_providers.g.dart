@@ -8,16 +8,18 @@ part of 'journal_list_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The journal list. Fails when the journal cannot be read, so the screen
-/// never shows an empty journal for a read that failed; a dataset that
-/// cannot be read only loses the aliases, and says so.
+/// The journal list. Fails when the experiences or the ingestions cannot be
+/// read, so the screen never shows an empty journal for a read that failed;
+/// a dataset or custom substances that cannot be read only lose the aliases
+/// or the custom names, and the screen says so (as the calendar does).
 
 @ProviderFor(journalListSource)
 final journalListSourceProvider = JournalListSourceProvider._();
 
-/// The journal list. Fails when the journal cannot be read, so the screen
-/// never shows an empty journal for a read that failed; a dataset that
-/// cannot be read only loses the aliases, and says so.
+/// The journal list. Fails when the experiences or the ingestions cannot be
+/// read, so the screen never shows an empty journal for a read that failed;
+/// a dataset or custom substances that cannot be read only lose the aliases
+/// or the custom names, and the screen says so (as the calendar does).
 
 final class JournalListSourceProvider
     extends
@@ -29,9 +31,10 @@ final class JournalListSourceProvider
     with
         $FutureModifier<JournalListSource>,
         $FutureProvider<JournalListSource> {
-  /// The journal list. Fails when the journal cannot be read, so the screen
-  /// never shows an empty journal for a read that failed; a dataset that
-  /// cannot be read only loses the aliases, and says so.
+  /// The journal list. Fails when the experiences or the ingestions cannot be
+  /// read, so the screen never shows an empty journal for a read that failed;
+  /// a dataset or custom substances that cannot be read only lose the aliases
+  /// or the custom names, and the screen says so (as the calendar does).
   JournalListSourceProvider._()
     : super(
         from: null,
@@ -58,4 +61,4 @@ final class JournalListSourceProvider
   }
 }
 
-String _$journalListSourceHash() => r'92c147ea380e4316574c454c4d6eb3da1d717c63';
+String _$journalListSourceHash() => r'd5dec12ce43b3bee114f483fc5b8c15bc755addd';

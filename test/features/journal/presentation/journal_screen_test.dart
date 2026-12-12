@@ -364,6 +364,37 @@ void main() {
       );
     });
 
+    testWidgets('custom substances that cannot be read keep the list, '
+        'named as unavailable', (tester) async {
+      final db = calendarDatabase();
+      await seedJournal(db);
+      await pumpJournal(
+        tester,
+        db,
+        overrides: [
+          customSubstancesProvider.overrideWith(
+            (ref) => Stream.error(StateError('locked')),
+          ),
+        ],
+      );
+      expect(cardTitles(tester), hasLength(4));
+      expect(
+        find.text(
+          'The names of your custom substances could not be read, so they '
+          'are not shown and the search cannot find them.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Ayahuasca, Custom substance …0001 (name unavailable)'),
+        findsOneWidget,
+      );
+      await search(tester, 'lotus');
+      expect(cardTitles(tester), isEmpty);
+      await search(tester, 'ayahuasca');
+      expect(cardTitles(tester), ['Ayahuasca ceremony']);
+    });
+
     testWidgets('a dataset that cannot be read loses only the aliases', (
       tester,
     ) async {

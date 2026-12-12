@@ -1290,6 +1290,10 @@
   "@journalListAliasesUnavailable": {
     "description": "Notice above the journal list when the dataset cannot be read."
   },
+  "journalListNamesUnavailable": "The names of your custom substances could not be read, so they are not shown and the search cannot find them.",
+  "@journalListNamesUnavailable": {
+    "description": "Notice above the journal list when the custom substances cannot be read."
+  },
   "journalListFavorite": "Favorite",
   "@journalListFavorite": {
     "description": "Label of the star on a favorite experience's card."

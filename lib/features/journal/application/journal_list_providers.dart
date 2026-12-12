@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/journal_list.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
 
 export 'package:zadrya/features/journal/domain/journal_list.dart';
@@ -23,6 +24,7 @@ final class JournalListSource {
     required Set<String> zoneUnreadable,
     required Map<String, String> customNames,
     required this.aliasesUnavailable,
+    required this.namesUnavailable,
   }) : zoneUnreadable = Set.unmodifiable(zoneUnreadable),
        customNames = Map.unmodifiable(customNames);
 
@@ -42,16 +44,26 @@ final class JournalListSource {
   /// Whether the dataset could not be read, so substances are searched by
   /// their stored names only, without aliases.
   final bool aliasesUnavailable;
+
+  /// Whether the custom substances could not be read at all, so their names
+  /// are shown as unavailable and the search cannot find them.
+  final bool namesUnavailable;
 }
 
-/// The journal list. Fails when the journal cannot be read, so the screen
-/// never shows an empty journal for a read that failed; a dataset that
-/// cannot be read only loses the aliases, and says so.
+/// The journal list. Fails when the experiences or the ingestions cannot be
+/// read, so the screen never shows an empty journal for a read that failed;
+/// a dataset or custom substances that cannot be read only lose the aliases
+/// or the custom names, and the screen says so (as the calendar does).
 @riverpod
 Future<JournalListSource> journalListSource(Ref ref) async {
   final experiences = await ref.watch(experiencesProvider.future);
   final ingestions = await ref.watch(allIngestionsProvider.future);
-  final customs = await ref.watch(customSubstancesProvider.future);
+  JournalRead<CustomSubstance>? customs;
+  try {
+    customs = await ref.watch(customSubstancesProvider.future);
+  } on Object {
+    customs = null;
+  }
   SubstanceCatalog? catalog;
   try {
     catalog = await ref.watch(substanceCatalogProvider.future);
@@ -59,11 +71,13 @@ Future<JournalListSource> journalListSource(Ref ref) async {
     catalog = null;
   }
   journalIndexBuilds++;
-  final customNames = {for (final s in customs.items) s.id: s.name};
+  final customNames = {
+    for (final s in customs?.items ?? const <CustomSubstance>[]) s.id: s.name,
+  };
   final problems = [
     ...experiences.problems,
     ...ingestions.problems,
-    ...customs.problems,
+    ...?customs?.problems,
   ];
   return JournalListSource(
     index: JournalIndex(
@@ -83,6 +97,7 @@ Future<JournalListSource> journalListSource(Ref ref) async {
     },
     customNames: customNames,
     aliasesUnavailable: catalog == null,
+    namesUnavailable: customs == null,
   );
 }
 

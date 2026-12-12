@@ -1401,6 +1401,12 @@ abstract class AppLocalizations {
   /// **'The substance data could not be read, so the search finds substances only by the names stored in your journal, not by their other names.'**
   String get journalListAliasesUnavailable;
 
+  /// Notice above the journal list when the custom substances cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The names of your custom substances could not be read, so they are not shown and the search cannot find them.'**
+  String get journalListNamesUnavailable;
+
   /// Label of the star on a favorite experience's card.
   ///
   /// In en, this message translates to:
