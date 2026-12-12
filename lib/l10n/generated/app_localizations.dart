@@ -3351,6 +3351,12 @@ abstract class AppLocalizations {
   /// **'The dataset has no summary for this substance.'**
   String get substanceNoSummary;
 
+  /// Fixed notice next to the summary of every substance page (ADR 0037): the PsychonautWiki text is shown as written, and may call a substance safe.
+  ///
+  /// In en, this message translates to:
+  /// **'No substance, dose or combination is known to be safe. The summary is PsychonautWiki\'s text, shown as written there.'**
+  String get substanceSafetyNotice;
+
   /// Heading above the route choice on a substance page.
   ///
   /// In en, this message translates to:

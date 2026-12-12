@@ -2403,6 +2403,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El conjunto de datos no tiene resumen de esta sustancia.';
 
   @override
+  String get substanceSafetyNotice =>
+      'No se sabe de ninguna sustancia, dosis ni combinación que sea segura. El resumen es el texto de PsychonautWiki, tal como está escrito allí.';
+
+  @override
   String get substanceRouteHeading => 'Vía de administración';
 
   @override

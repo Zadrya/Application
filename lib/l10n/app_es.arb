@@ -540,6 +540,7 @@
   "substanceClasses": "Clases: {classes}",
   "substanceSummaryHeading": "Resumen",
   "substanceNoSummary": "El conjunto de datos no tiene resumen de esta sustancia.",
+  "substanceSafetyNotice": "No se sabe de ninguna sustancia, dosis ni combinación que sea segura. El resumen es el texto de PsychonautWiki, tal como está escrito allí.",
   "substanceRouteHeading": "Vía de administración",
   "substanceNoRoutes": "El conjunto de datos no indica ninguna vía de administración para esta sustancia, así que no hay dosis ni duraciones que mostrar.",
   "routeName": "{route, select, oral{Oral} sublingual{Sublingual} buccal{Bucal} insufflated{Insuflada} rectal{Rectal} transdermal{Transdérmica} subcutaneous{Subcutánea} intramuscular{Intramuscular} intravenous{Intravenosa} smoked{Fumada} inhaled{Inhalada} other{{route}}}",

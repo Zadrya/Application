@@ -23,7 +23,7 @@ void main() {
   const screens = [
     // name, location, height at 100 %, height at 200 %
     ('catalog', '/substances', 800.0, 1050.0),
-    ('substance_mdma', '/substances/substance/MDMA', 2250.0, 4700.0),
+    ('substance_mdma', '/substances/substance/MDMA', 2350.0, 4900.0),
     ('checker', '/substances/checker?substance=MDMA', 1500.0, 3300.0),
   ];
 

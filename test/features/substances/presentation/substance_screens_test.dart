@@ -380,6 +380,42 @@ void main() {
       });
     }
 
+    testWidgets('says next to every summary that nothing is known to be '
+        'safe (ADR 0037)', (tester) async {
+      const notice =
+          'No substance, dose or combination is known to be safe. The '
+          "summary is PsychonautWiki's text, shown as written there.";
+      await pumpTall(tester);
+      await goTo(tester, '/substances/substance/MDMA');
+      expect(find.text(notice), findsOneWidget);
+      // Read as one sentence, the icon left out.
+      expect(find.bySemanticsLabel(notice), findsOneWidget);
+
+      // A page without a summary still says it.
+      await goTo(tester, '/substances/substance/Ketamine');
+      expect(
+        find.text('The dataset has no summary for this substance.'),
+        findsOne,
+      );
+      expect(find.text(notice), findsOneWidget);
+    });
+
+    testWidgets('says it in Spanish', (tester) async {
+      tester.view
+        ..physicalSize = const Size(800, 4000)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester, locale: const Locale('es'));
+      await goTo(tester, '/substances/substance/MDMA');
+      expect(
+        find.textContaining(
+          'No se sabe de ninguna sustancia, dosis ni '
+          'combinación que sea segura.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a substance without routes says so', (tester) async {
       await pumpTall(tester);
       await goTo(tester, '/substances/substance/Ketamine');
