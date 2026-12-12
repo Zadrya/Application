@@ -8,8 +8,8 @@
 #
 # Today they all come from the Flutter SDK packages (flutter, flutter_test,
 # integration_test) and from material_ui, plus the packages marked "app"
-# (pulled into the app by Riverpod, go_router, flutter_secure_storage and
-# drift), "build" (pulled by build_runner, drift_dev, riverpod_generator and
+# (pulled into the app by Riverpod, go_router, flutter_secure_storage,
+# drift, share_plus and file_picker), "build" (pulled by build_runner, drift_dev, riverpod_generator and
 # go_router_builder, dev dependencies that run on the developer's machine and
 # in CI and never ship in the app) and "hook" (the sqlite3 build hook, which
 # downloads and checks the native SQLite3MultipleCiphers library at build
@@ -25,6 +25,18 @@
 # Android implementation declares a non-exported WebViewActivity for the
 # in-app web view mode, which Zadrya never uses: it always launches the
 # external browser (docs/adr/0025-catalog-search-and-substance-screens.md).
+#
+# The share_plus and file_picker packages (app) hand a file to the system
+# share sheet and open the system document picker
+# (docs/adr/0044-export-and-import-files.md). Their Dart, Kotlin, Swift and
+# Objective-C sources were read: no network call, no analytics, and their
+# privacy manifests declare no tracking and no collected data. The iOS
+# implementations use only Apple frameworks (no DKImagePickerController, no
+# SDWebImage); neither adds a permission or an Info.plist key. share_plus's
+# Linux, Windows and web implementations use url_launcher for mailto links.
+# dbus (MPL-2.0) and its xml and petitparser dependencies serve only
+# file_picker_linux, which talks to the desktop portal over the local session
+# bus; none of them is compiled into the Android or iOS app.
 #
 # Not a pub package, so not listed below: flutter_secure_storage's Android
 # build.gradle still declares com.google.crypto.tink:tink-android 1.23.0, which
@@ -44,6 +56,7 @@
 # retaining paths).
 analyzer                      # build: code generation
 analyzer_buffer               # build: code generation
+android_file_picker           # app: from file_picker (Android system document picker, no permission)
 args                          # build: code generation; app: from flutter_secure_storage (jni)
 async
 boolean_selector
@@ -60,15 +73,21 @@ clock
 code_assets                   # app: from flutter_secure_storage (build hook of objective_c)
 collection
 convert                       # build: code generation; app: from drift
+cross_file                    # app: from share_plus and file_picker (the XFile type)
 crypto                        # app: from uuid
 cupertino_ui
 dart_style                    # build: code generation
+dbus                          # app: from file_picker (file_picker_linux, Linux only, local session bus)
 equatable                     # app: from fl_chart (value equality, no networking)
 fake_async
 _fe_analyzer_shared           # build: code generation
-ffi                           # app: from flutter_secure_storage (FFI of its platform packages)
+ffi                           # app: from flutter_secure_storage (FFI of its platform packages); also from share_plus (Windows)
 ffi_leak_tracker              # app: from flutter_secure_storage (from win32, Windows only)
-file
+file                          # Flutter SDK; app: also from share_plus (its platform interface, file abstraction)
+file_picker_darwin            # app: from file_picker (iOS document picker, Apple frameworks only)
+file_picker_linux             # app: from file_picker (Linux only)
+file_picker_platform_interface # app: from file_picker
+file_picker_web               # app: from file_picker (web only)
 fixnum                        # app: from uuid
 flutter_driver
 flutter_secure_storage_darwin # app: from flutter_secure_storage (iOS Keychain)
@@ -96,7 +115,7 @@ listen
 logging                       # app: from go_router
 matcher
 material_color_utilities
-mime                          # build: code generation
+mime                          # build: code generation; app: from share_plus (MIME type of a shared file)
 native_toolchain_c            # hook: sqlite3 build hook, runs at build time, not in the app
 objective_c                   # app: from flutter_secure_storage (from path_provider_foundation)
 package_config                # build: code generation; app: from flutter_secure_storage (jni)
@@ -106,6 +125,7 @@ path_provider_foundation      # app: from flutter_secure_storage (path_provider)
 path_provider_linux           # app: from flutter_secure_storage (path_provider)
 path_provider_platform_interface # app: from flutter_secure_storage (path_provider)
 path_provider_windows         # app: from flutter_secure_storage (path_provider)
+petitparser                   # app: from file_picker (from dbus via xml, Linux only)
 platform
 plugin_platform_interface     # app: from flutter_secure_storage
 pool                          # build: code generation
@@ -116,6 +136,7 @@ recase                        # build: code generation (drift_dev)
 record_use                    # app: from flutter_secure_storage (from hooks)
 riverpod                      # app: Riverpod core, from flutter_riverpod and riverpod_annotation
 riverpod_analyzer_utils       # build: code generation
+share_plus_platform_interface # app: from share_plus
 shelf                         # build: code generation
 shelf_web_socket              # build: code generation
 sky_engine
@@ -134,20 +155,22 @@ test_api
 typed_data                    # build: code generation; app: from drift
 url_launcher_android          # app: from url_launcher (its platform implementations; the system opens the address)
 url_launcher_ios              # app: from url_launcher (its platform implementations; the system opens the address)
-url_launcher_linux            # app: from url_launcher (its platform implementations; the system opens the address)
+url_launcher_linux            # app: from url_launcher (its platform implementations; the system opens the address); also from share_plus (mailto on Linux)
 url_launcher_macos            # app: from url_launcher (its platform implementations; the system opens the address)
 url_launcher_platform_interface # app: from url_launcher (its platform implementations; the system opens the address)
-url_launcher_web              # app: from url_launcher (its platform implementations; the system opens the address)
-url_launcher_windows          # app: from url_launcher (its platform implementations; the system opens the address)
-uuid                          # app: from riverpod (ids for its devtools, offline, Random.secure)
+url_launcher_web              # app: from url_launcher (its platform implementations; the system opens the address); also from share_plus (mailto on the web)
+url_launcher_windows          # app: from url_launcher (its platform implementations; the system opens the address); also from share_plus (mailto on Windows)
+uuid                          # app: from riverpod (ids for its devtools, offline, Random.secure); also from share_plus (temporary file names)
 vector_math
 vm_service
 watcher                       # build: code generation
-web
+web                           # Flutter SDK; app: also from share_plus and file_picker (web implementations, not compiled into the mobile apps)
 web_socket                    # build: code generation
 web_socket_channel            # build: code generation
 webdriver
-win32                         # app: from flutter_secure_storage (Windows only)
+win32                         # app: from flutter_secure_storage (Windows only); also from share_plus (Windows only)
+windows_file_picker           # app: from file_picker (Windows only)
 xdg_directories               # app: from flutter_secure_storage (from path_provider_linux)
+xml                           # app: from file_picker (from dbus, Linux only)
 yaml                          # build: code generation; app: from flutter_secure_storage (hooks)
 yaml_edit                     # build: code generation (drift_dev)
