@@ -370,6 +370,30 @@ void main() {
       );
     });
 
+    testWidgets('a zone the time zone database does not know is not shown '
+        'as UTC fact', (tester) async {
+      final db = calendarDatabase();
+      final e = await addListExperience(
+        db,
+        1,
+        sortAt: '2026-12-10T12:00:00Z',
+        title: 'Far away',
+      );
+      await addListIngestion(
+        db,
+        e,
+        'Kava',
+        '2026-12-10T12:00:00Z',
+        zone: 'Mars/Olympus_Mons',
+      );
+      await pumpJournal(tester, db);
+      expect(
+        find.text('Thu, Dec 10, 2026, 12:00 PM UTC (time zone unknown)'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Mars/Olympus_Mons'), findsNothing);
+    });
+
     testWidgets('custom substances that cannot be read keep the list, '
         'named as unavailable', (tester) async {
       final db = calendarDatabase();
