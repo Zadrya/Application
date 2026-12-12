@@ -9,6 +9,7 @@ import 'package:zadrya/features/settings/domain/custom_unit_input.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
+import 'package:zadrya/features/substances/domain/dose/dose_text.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// A substance a unit can belong to.
@@ -63,8 +64,7 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
 
   String get _separator => decimalSeparatorOf(context);
 
-  DosePerUnitInput get _doseInput =>
-      parseDosePerUnit(_dose.text, decimalSeparator: _separator);
+  DoseText get _doseInput => parseDoseText(_dose.text);
 
   String? _labelError(TextEditingController controller) =>
       _submitted && cleanUnitLabel(controller.text) == null
@@ -74,18 +74,17 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
   String? get _doseError {
     final l10n = AppLocalizations.of(context);
     return switch (_doseInput) {
-      InvalidDosePerUnit(error: DosePerUnitError.notANumber) =>
+      DoseTextInvalid(error: DoseTextError.notANumber) =>
         l10n.settingsUnitDoseNotANumber('2${_separator}5'),
-      InvalidDosePerUnit(error: DosePerUnitError.ambiguous) =>
+      DoseTextInvalid(error: DoseTextError.ambiguous) =>
         l10n.settingsUnitDoseAmbiguous('1${_separator}5', '1500'),
-      InvalidDosePerUnit(error: DosePerUnitError.zero) =>
-        l10n.settingsUnitDoseZero,
-      InvalidDosePerUnit(error: DosePerUnitError.tooPrecise) =>
+      DoseTextInvalid(error: DoseTextError.zero) => l10n.settingsUnitDoseZero,
+      DoseTextInvalid(error: DoseTextError.tooPrecise) =>
         l10n.settingsUnitDoseTooPrecise,
-      InvalidDosePerUnit(error: DosePerUnitError.outOfRange) =>
+      DoseTextInvalid(error: DoseTextError.outOfRange) =>
         l10n.settingsUnitDoseOutOfRange(
-          formatDose(context, minDosePerUnit),
-          formatDose(context, maxDosePerUnit),
+          formatDose(context, minTypedDose),
+          formatDose(context, maxTypedDose),
         ),
       _ => null,
     };
@@ -111,7 +110,7 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
         substance.units == null ||
         name == null ||
         unit == null ||
-        dose is InvalidDosePerUnit) {
+        dose is DoseTextInvalid) {
       return;
     }
     final l10n = AppLocalizations.of(context);
@@ -124,7 +123,7 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
             substanceRef: substance.ref,
             name: name,
             unit: unit,
-            dosePerUnit: dose is KnownDosePerUnit ? dose.value : null,
+            dosePerUnit: dose is DoseTextValue ? dose.value : null,
             isEstimate: _estimate,
           );
       if (mounted) context.pop();
