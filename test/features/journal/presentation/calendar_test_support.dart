@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderObserver, ProviderObserverContext;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,7 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 
 import '../../../pump_app.dart';
@@ -166,6 +169,7 @@ Future<void> pumpCalendar(
   Brightness brightness = Brightness.dark,
   double textScale = 1,
   List<Override> overrides = const [],
+  List<ProviderObserver> observers = const [],
 }) async {
   if (tester.view.physicalSize == const Size(2400, 1800)) {
     tester.view.physicalSize = const Size(1200, 2400);
@@ -176,6 +180,7 @@ Future<void> pumpCalendar(
     locale: locale,
     brightness: brightness,
     textScale: textScale,
+    observers: observers,
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       clockProvider.overrideWithValue(FixedClock(calendarNow)),
@@ -206,4 +211,50 @@ final class _Madrid implements DeviceTimeZone {
 
   @override
   Future<DeviceZone> current() async => const DeviceZone('Europe/Madrid');
+}
+
+/// Counts how many times the calendar gathered the journal
+/// ([calendarSourceProvider]) and computed a month grid
+/// ([calendarMonthGridProvider]), from the providers' own events, so the
+/// app keeps no test counters. A provider is built when it is added, and
+/// built again after each dispose that does not unmount it (a rebuild or an
+/// invalidation), whether or not its new value differs.
+final class CalendarBuilds extends ProviderObserver {
+  int _sourceAdds = 0;
+  int _sourceDisposes = 0;
+  int _sourceUnmounts = 0;
+  int _monthAdds = 0;
+  int _monthDisposes = 0;
+  int _monthUnmounts = 0;
+
+  /// The builds of the source.
+  int get sources => _sourceAdds + _sourceDisposes - _sourceUnmounts;
+
+  /// The builds of month grids, each month the first time and again
+  /// whenever it is rebuilt or built anew after being dropped.
+  int get months => _monthAdds + _monthDisposes - _monthUnmounts;
+
+  bool _isMonth(ProviderObserverContext context) =>
+      context.provider.from == calendarMonthGridProvider;
+
+  bool _isSource(ProviderObserverContext context) =>
+      context.provider == calendarSourceProvider;
+
+  @override
+  void didAddProvider(ProviderObserverContext context, Object? value) {
+    if (_isMonth(context)) _monthAdds++;
+    if (_isSource(context)) _sourceAdds++;
+  }
+
+  @override
+  void didDisposeProvider(ProviderObserverContext context) {
+    if (_isMonth(context)) _monthDisposes++;
+    if (_isSource(context)) _sourceDisposes++;
+  }
+
+  @override
+  void didUnmountProvider(ProviderObserverContext context) {
+    if (_isMonth(context)) _monthUnmounts++;
+    if (_isSource(context)) _sourceUnmounts++;
+  }
 }

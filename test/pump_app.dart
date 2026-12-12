@@ -21,7 +21,7 @@ import 'features/substances/presentation/screen_dataset.dart';
 ///
 /// The substance screens read [dataset], by default the small
 /// [screenDataset], so that tests never wait on the bundled asset;
-/// [overrides] are added after these.
+/// [overrides] are added after these, and [observers] watch the providers.
 Future<void> pumpApp(
   WidgetTester tester, {
   Locale locale = const Locale('en', 'US'),
@@ -31,6 +31,7 @@ Future<void> pumpApp(
   bool settle = true,
   SubstanceDataset? dataset,
   List<Override> overrides = const [],
+  List<ProviderObserver> observers = const [],
 }) async {
   final dispatcher = tester.platformDispatcher
     ..localesTestValue = [locale]
@@ -39,6 +40,7 @@ Future<void> pumpApp(
   addTearDown(dispatcher.clearAllTestValues);
   await tester.pumpWidget(
     ProviderScope(
+      observers: observers,
       overrides: [
         initializationPortsProvider.overrideWithValue(
           ports ?? FakeInitializationPorts(FakeDevice.onboarded()),
