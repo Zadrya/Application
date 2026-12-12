@@ -240,3 +240,80 @@ class _ChoiceDialog<T extends Object> extends StatelessWidget {
     );
   }
 }
+
+/// A setting that is on or off, with a switch. It follows the rules of
+/// [SettingChoiceTile] (docs/adr/0029-settings-screen.md, "Read failures
+/// fail closed and visibly"): disabled while it loads and when it cannot be
+/// read, showing the value in use; an invalid stored value shows the
+/// default with a note; a failed write is reported and changes nothing.
+class SettingSwitchTile extends ConsumerWidget {
+  /// Creates the tile.
+  const new({
+    required this.settingKey,
+    required this.provider,
+    required this.title,
+    this.subtitle,
+    super.key,
+  });
+
+  /// The stored key.
+  final SettingKey<bool> settingKey;
+
+  /// The watched value of [settingKey].
+  final ProviderListenable<AsyncValue<SettingRead<bool>>> provider;
+
+  /// The localized name of the setting.
+  final String title;
+
+  /// A localized explanation under the title.
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(provider);
+    final read = state.value;
+    final failed = state.hasError;
+    final ready = read != null && !failed;
+    return SwitchListTile(
+      value: read?.value ?? settingKey.defaultValue,
+      onChanged: ready ? (value) => _write(context, ref, value) : null,
+      // The thumb shows a mark too, so the state never depends on color.
+      thumbIcon: WidgetStateProperty.resolveWith(
+        (states) => Icon(
+          states.contains(WidgetState.selected) ? Icons.check : Icons.close,
+        ),
+      ),
+      title: Text(title),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (subtitle case final subtitle?) Text(subtitle),
+          if (failed)
+            SettingsStatusLine(text: l10n.settingsReadFailed)
+          else if (read?.source == SettingSource.invalid)
+            SettingsStatusLine(
+              text: l10n.settingsInvalidValue,
+              icon: Icons.warning_amber_outlined,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _write(BuildContext context, WidgetRef ref, bool value) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = AppLocalizations.of(context).settingsSaveFailed;
+    // Write only over a value read successfully just now.
+    final latest = ref.read(provider);
+    if (latest.hasError || latest.value == null) {
+      messenger.showSnackBar(SnackBar(content: Text(failure)));
+      return;
+    }
+    try {
+      await ref.read(settingsRepositoryProvider).write(settingKey, value);
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(failure)));
+    }
+  }
+}

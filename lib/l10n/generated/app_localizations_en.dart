@@ -1901,6 +1901,89 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get datasetSettingsSection => 'Substance data';
+
+  @override
+  String get datasetSettingsVersion => 'Version';
+
+  @override
+  String get datasetSettingsSource => 'Source';
+
+  @override
+  String get datasetSettingsSourceBundled => 'Bundled with the app';
+
+  @override
+  String get datasetSettingsSourceDownloaded => 'Downloaded';
+
+  @override
+  String get datasetSettingsUnknown => 'Unknown';
+
+  @override
+  String get datasetSettingsInstalled => 'In use since';
+
+  @override
+  String get datasetSettingsLastCheck => 'Last update check';
+
+  @override
+  String get datasetSettingsNever => 'Never';
+
+  @override
+  String get datasetSettingsReadFailed =>
+      'The details of the substance data could not be read. Restoring the bundled dataset still works.';
+
+  @override
+  String get datasetSettingsAutoTitle => 'Automatic update checks';
+
+  @override
+  String get datasetSettingsAutoSubtitle =>
+      'Off by default. Only while this is on, the app looks for new signed substance data, at most once a week, when it opens. A check sends nothing about you or your journal.';
+
+  @override
+  String get datasetSettingsRestoreTitle => 'Restore bundled dataset';
+
+  @override
+  String get datasetSettingsRestoreSubtitle =>
+      'Use the substance data that came with the app and delete downloaded data.';
+
+  @override
+  String get datasetSettingsRestoreDialogTitle =>
+      'Restore the bundled dataset?';
+
+  @override
+  String get datasetSettingsRestoreDialogBody =>
+      'The app will use the substance data that came with it, and downloaded substance data will be deleted. Your journal does not change.';
+
+  @override
+  String get datasetSettingsRestoreConfirm => 'Restore';
+
+  @override
+  String get datasetSettingsRestoreDone => 'The bundled dataset is in use.';
+
+  @override
+  String get datasetSettingsRestoreFailed =>
+      'The bundled dataset could not be restored. Try again.';
+
+  @override
+  String get datasetSettingsNewerBundled =>
+      'This app update came with newer substance data, which is now in use instead of the downloaded data.';
+
+  @override
+  String get datasetSettingsFallbackMissing =>
+      'The downloaded substance data is missing, so the data that came with the app is in use. Your journal did not change.';
+
+  @override
+  String get datasetSettingsFallbackNotVerified =>
+      'The downloaded substance data could not be verified, so the data that came with the app is in use. Your journal did not change.';
+
+  @override
+  String get datasetSettingsFallbackIncompatible =>
+      'This version of the app cannot read the downloaded substance data, so the data that came with the app is in use. Your journal did not change.';
+
+  @override
+  String get datasetSettingsFallbackUnreadable =>
+      'The downloaded substance data could not be read, so the data that came with the app is in use. Your journal did not change.';
+
+  @override
   String get settingsTab => 'Settings';
 
   @override

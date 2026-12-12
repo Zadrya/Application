@@ -5,12 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/domain/grouping_window_choices.dart';
+import 'package:zadrya/features/settings/presentation/dataset_section.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
-/// The root of the Settings tab, in sections: appearance, journal, data and
-/// about (docs/SPEC.md, "MVP functional scope": Settings;
-/// docs/adr/0029-settings-screen.md).
+/// The root of the Settings tab, in sections: appearance, journal, data,
+/// substance data (ADR 0046) and about (docs/SPEC.md, "MVP functional
+/// scope": Settings; docs/adr/0029-settings-screen.md).
 class SettingsScreen extends StatelessWidget {
   /// Creates the screen.
   const new({super.key});
@@ -78,6 +79,7 @@ class SettingsScreen extends StatelessWidget {
                 title: Text(title),
                 subtitle: Text(l10n.settingsAvailableLater),
               ),
+            const DatasetSettingsSection(),
             SettingsSectionHeading(l10n.settingsAboutSection),
             const _AboutSection(),
           ],
