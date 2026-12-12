@@ -27,7 +27,13 @@ void main() {
               ...raw! as Map<String, Object?>,
             }, id: 'i${index + 1}'),
         ];
-        final totals = doseTotals(ingestions);
+        final totals = doseTotals(
+          ingestions,
+          companions: [
+            for (final name in entry['companions'] as List<Object?>? ?? [])
+              name! as String,
+          ],
+        );
         final expected = (entry['expect']! as List<Object?>)
             .cast<Map<String, Object?>>();
         expect(totals, hasLength(expected.length));

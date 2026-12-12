@@ -87,7 +87,14 @@ final class DoseTotal {
 /// first, then companions by name, each in the order of the first ingestion
 /// of every group. Mass units add up after conversion, shown in the unit of
 /// the group's first known dose; other units and custom units never mix.
-List<DoseTotal> doseTotals(Iterable<Ingestion> ingestions) {
+/// Each companion's totals carry the spelling of [companions], the
+/// journal's list (one spelling per person, counted over every row); a
+/// person the list lacks gets the spelling most of the experience's rows
+/// that happened use (docs/adr/0038-consumer-names.md).
+List<DoseTotal> doseTotals(
+  Iterable<Ingestion> ingestions, {
+  Iterable<String> companions = const [],
+}) {
   final happened =
       ingestions.where((ingestion) => !ingestion.isPlanned).toList()
         ..sort((a, b) {
@@ -110,11 +117,10 @@ List<DoseTotal> doseTotals(Iterable<Ingestion> ingestions) {
     );
     (groups[key] ??= []).add(ingestion);
   }
-  // One spelling per person, from every row that happened, so all the
-  // totals of a person carry it (docs/adr/0038-consumer-names.md).
+  // One spelling per person, so all the totals of a person carry it.
   final spellings = canonicalSpellings([
     for (final ingestion in happened) ingestion.consumerName,
-  ]);
+  ])..addAll(canonicalSpellings(companions));
   final consumers = groups.keys.map((key) => key.$1).toSet().toList()
     ..sort((a, b) => a == null ? -1 : (b == null ? 1 : a.compareTo(b)));
   return [
