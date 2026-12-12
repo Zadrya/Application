@@ -1,0 +1,605 @@
+{
+  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read.",
+  "looksLike": [
+    {
+      "name": "an empty object",
+      "input": {},
+      "expect": true,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape (an object without formatVersion, empty or with a key of JournalExport); docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    },
+    {
+      "name": "an object with one export key",
+      "input": {
+        "customUnits": []
+      },
+      "expect": true,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape (an object without formatVersion, empty or with a key of JournalExport); docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    },
+    {
+      "name": "a fork's object with extra keys",
+      "input": {
+        "experiences": [],
+        "appName": "fork"
+      },
+      "expect": true,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape (an object without formatVersion, empty or with a key of JournalExport); docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    },
+    {
+      "name": "an export key with a value of the wrong type",
+      "input": {
+        "experiences": 5
+      },
+      "expect": true,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape (an object without formatVersion, empty or with a key of JournalExport); docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    },
+    {
+      "name": "an object without any export key",
+      "input": {
+        "journal": []
+      },
+      "expect": false,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape (an object without formatVersion, empty or with a key of JournalExport); docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    },
+    {
+      "name": "a Zadrya export",
+      "input": {
+        "formatVersion": 1,
+        "experiences": []
+      },
+      "expect": false,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape (an object without formatVersion, empty or with a key of JournalExport); docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    },
+    {
+      "name": "an array",
+      "input": [],
+      "expect": false,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape (an object without formatVersion, empty or with a key of JournalExport); docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    },
+    {
+      "name": "null",
+      "input": null,
+      "expect": false,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape (an object without formatVersion, empty or with a key of JournalExport); docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    },
+    {
+      "name": "a string",
+      "input": "{}",
+      "expect": false,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape (an object without formatVersion, empty or with a key of JournalExport); docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    }
+  ],
+  "reading": [
+    {
+      "name": "bytes that are not JSON",
+      "inputText": "{",
+      "expect": {
+        "refusal": "invalidJson"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the bytes are read with parseStrictJson"
+    },
+    {
+      "name": "a byte order mark",
+      "inputText": "﻿{}",
+      "expect": {
+        "refusal": "invalidJson"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: stricter than v11.11 on the bytes"
+    },
+    {
+      "name": "a repeated key",
+      "inputText": "{\"experiences\":[],\"experiences\":[]}",
+      "expect": {
+        "refusal": "invalidJson"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: stricter than v11.11 on the bytes"
+    },
+    {
+      "name": "a JSON array",
+      "input": [],
+      "expect": {
+        "refusal": "notPwjExport"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape"
+    },
+    {
+      "name": "an object without any export key",
+      "input": {
+        "journal": []
+      },
+      "expect": {
+        "refusal": "notPwjExport"
+      },
+      "source": "docs/SPEC.md, Import flow, step 3: \"a JSON that does not match is rejected (this fixes the original app's bug, which accepted it as an empty journal and wiped the data)\""
+    },
+    {
+      "name": "a Zadrya export",
+      "input": {
+        "formatVersion": 1,
+        "experiences": []
+      },
+      "expect": {
+        "refusal": "notPwjExport"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape"
+    },
+    {
+      "name": "an empty object, the export of an empty journal",
+      "input": {},
+      "expect": {
+        "experiences": 0
+      },
+      "source": "docs/pwj-export-format.md, JournalExport: \"An empty journal exports as {}\""
+    },
+    {
+      "name": "unknown keys everywhere",
+      "file": "fork-unknown-keys.json",
+      "expect": {
+        "experiences": 1
+      },
+      "source": "docs/pwj-export-format.md, Writing and reading: ignoreUnknownKeys = true when reading"
+    },
+    {
+      "name": "a missing title",
+      "input": {
+        "experiences": [
+          {
+            "text": "",
+            "sortDate": 0
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "missingField",
+        "path": "experiences[0].title"
+      },
+      "source": "docs/pwj-export-format.md, ExperienceSerializable: title has no default"
+    },
+    {
+      "name": "a missing endTime, nullable but without a default",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "missingField",
+        "path": "experiences[0].ingestions[0].endTime"
+      },
+      "source": "docs/pwj-export-format.md, Writing and reading: \"its absence fails the import, even if the field is nullable (endTime, unitPlural)\""
+    },
+    {
+      "name": "a missing unitPlural",
+      "input": {
+        "customUnits": [
+          {
+            "id": 1,
+            "substanceName": "MDMA",
+            "name": "n",
+            "creationDate": 0,
+            "administrationRoute": "ORAL",
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "pill",
+            "originalUnit": "mg",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "missingField",
+        "path": "customUnits[0].unitPlural"
+      },
+      "source": "docs/pwj-export-format.md, CustomUnitSerializable: unitPlural is required when reading"
+    },
+    {
+      "name": "a null sortDate",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "sortDate": null
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "unexpectedNull",
+        "path": "experiences[0].sortDate"
+      },
+      "source": "docs/pwj-export-format.md, Writing and reading: null only where nullable"
+    },
+    {
+      "name": "a null list",
+      "input": {
+        "experiences": null
+      },
+      "expect": {
+        "refusal": "unexpectedNull",
+        "path": "experiences"
+      },
+      "source": "docs/pwj-export-format.md, JournalExport: experiences is not nullable"
+    },
+    {
+      "name": "a null item in a list",
+      "input": {
+        "experiences": [
+          null
+        ]
+      },
+      "expect": {
+        "refusal": "unexpectedNull",
+        "path": "experiences[0]"
+      },
+      "source": "docs/pwj-export-format.md, JournalExport: a list of ExperienceSerializable"
+    },
+    {
+      "name": "a list that is an object",
+      "input": {
+        "experiences": {}
+      },
+      "expect": {
+        "refusal": "wrongType",
+        "path": "experiences"
+      },
+      "source": "docs/pwj-export-format.md, JournalExport: experiences is a list"
+    },
+    {
+      "name": "an experience that is a string",
+      "input": {
+        "experiences": [
+          "x"
+        ]
+      },
+      "expect": {
+        "refusal": "wrongType",
+        "path": "experiences[0]"
+      },
+      "source": "docs/pwj-export-format.md, JournalExport: a list of ExperienceSerializable"
+    },
+    {
+      "name": "a quoted instant",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": "1717275600000",
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "wrongType",
+        "path": "experiences[0].ingestions[0].time"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: a quoted number or boolean is refused, which v11.11 never writes"
+    },
+    {
+      "name": "a quoted boolean",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": "false"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "wrongType",
+        "path": "experiences[0].ingestions[0].isDoseAnEstimate"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: a quoted number or boolean is refused"
+    },
+    {
+      "name": "a decimal custom unit id",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "customUnitId": 1.5
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "wrongType",
+        "path": "experiences[0].ingestions[0].customUnitId"
+      },
+      "source": "docs/pwj-export-format.md, IngestionSerializable: customUnitId is an Int"
+    },
+    {
+      "name": "a custom unit id beyond 32 bits",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "customUnitId": 2147483648
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "wrongType",
+        "path": "experiences[0].ingestions[0].customUnitId"
+      },
+      "source": "docs/pwj-export-format.md, IngestionSerializable: customUnitId is a Kotlin Int (32 bits)"
+    },
+    {
+      "name": "a dose written as text",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "dose": "10"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "wrongType",
+        "path": "experiences[0].ingestions[0].dose"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: a quoted number is refused"
+    },
+    {
+      "name": "a title that is a number",
+      "input": {
+        "experiences": [
+          {
+            "title": 1,
+            "text": "",
+            "sortDate": 0
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "wrongType",
+        "path": "experiences[0].title"
+      },
+      "source": "docs/pwj-export-format.md, ExperienceSerializable: title is a String"
+    },
+    {
+      "name": "an unknown route",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "NASAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "unknownValue",
+        "path": "experiences[0].ingestions[0].administrationRoute"
+      },
+      "source": "docs/pwj-export-format.md, Enums: coerceInputValues = false, an unknown enum name fails the whole import"
+    },
+    {
+      "name": "a route in lower case",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "oral",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "unknownValue",
+        "path": "experiences[0].ingestions[0].administrationRoute"
+      },
+      "source": "docs/pwj-export-format.md, Enums: AdministrationRoute is written as the constant name"
+    },
+    {
+      "name": "an unknown color",
+      "input": {
+        "substanceCompanions": [
+          {
+            "substanceName": "MDMA",
+            "color": "BEIGE"
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "unknownValue",
+        "path": "substanceCompanions[0].color"
+      },
+      "source": "docs/pwj-export-format.md, Enums: AdaptiveColor by constant name"
+    },
+    {
+      "name": "a stomach fullness in lower case",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false,
+                "stomachFullness": "empty"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "unknownValue",
+        "path": "experiences[0].ingestions[0].stomachFullness"
+      },
+      "source": "PsychonautWiki Journal v11.11, data/room/experiences/entities/StomachFullness.kt (StomachFullnessSerializer: entries.find { it.serialized == value }, else IllegalArgumentException)"
+    },
+    {
+      "name": "an instant beyond a DateTime",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1e+17,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "instantOutOfRange",
+        "path": "experiences[0].ingestions[0].time"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: an instant outside a Dart DateTime is refused"
+    },
+    {
+      "name": "a blank substance name",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275600000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "  ",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "blankText",
+        "path": "experiences[0].ingestions[0].substanceName"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: blank text where Zadrya needs a name refuses the file; schema v1 and docs/adr/0014-domain-layout-and-purity.md (a blank substance is refused)"
+    },
+    {
+      "name": "a blank custom unit",
+      "input": {
+        "customUnits": [
+          {
+            "id": 1,
+            "substanceName": "MDMA",
+            "name": "n",
+            "creationDate": 0,
+            "administrationRoute": "ORAL",
+            "isEstimate": false,
+            "isArchived": false,
+            "unit": "",
+            "unitPlural": null,
+            "originalUnit": "mg",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "refusal": "blankText",
+        "path": "customUnits[0].unit"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: blank text where Zadrya needs a name; lib/features/journal/domain/models/custom_unit.dart (a blank unit is refused)"
+    }
+  ]
+}
