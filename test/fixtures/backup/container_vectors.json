@@ -1,0 +1,309 @@
+{
+  "$comment": "Complete .zadrya files made by tool/backup-vectors.py, independently of the app. 'valid': the password (and its exact UTF-8 bytes), the fixed salt and nonce, the Argon2id parameters, the derived key, the exact JSON text, its gzip bytes (compresslevel 9, mtime 0: a writer's gzip bytes are not part of the format, so a writer test passes plaintextGzipBase64 to the encryption) and the whole file. 'invalid': files a reader refuses, each derived from the first valid case with one change, and 'expect', the refusal (ADR 0040, Reading): truncated, notZadrya, newerContainer, unsupportedHeader, parametersOutOfRange, authenticationFailed, corruptPlaintext, invalidJson or newerFormat.",
+  "headerLength": 45,
+  "tagLength": 16,
+  "valid": [
+    {
+      "name": "the export parameters, an ASCII password",
+      "password": "correct horse battery",
+      "passwordUtf8": "636f727265637420686f7273652062617474657279",
+      "salt": "20202020202020200001020304050607",
+      "nonce": "404040400001020304050607",
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 1,
+      "key": "29c435ddb41b7e293da7345a251dfbaf5157c00c4cb2863ddf60d51c33ee947f",
+      "json": "{\n  \"formatVersion\": 1,\n  \"exportedAt\": 1765497600000,\n  \"appVersion\": \"0.1.0\",\n  \"datasetVersion\": \"1.0.0\",\n  \"experiences\": [],\n  \"customSubstances\": [],\n  \"customUnits\": [],\n  \"substanceColors\": [],\n  \"reminders\": [],\n  \"settings\": {}\n}\n",
+      "plaintextGzipBase64": "H4sIAAAAAAACE23OwQrCMAyA4XufovQsowPd0Jv4CKIX8VC3KAXblCYDYezdbQvDHszx/9qQWUipnhid4StEsujVQbabXOETMDKMR86p73bbfd/pPIVNCL8fSjdto1WB0bAhqNapRCumpRAt+AEoye1e4jARoztPD2LzTy7echVpfXjCN8YKIjjrR6hTOoStf+UyL2IRXxr0KYPwAAAA",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 and pyca/cryptography 46.0.3; docs/adr/0039-export-kdf-and-cipher.md; docs/adr/0040-export-file-layout-and-versioning.md"
+    },
+    {
+      "name": "the export parameters, a password with an accent (NFC)",
+      "password": "contraseña segura",
+      "passwordUtf8": "636f6e7472617365c3b16120736567757261",
+      "salt": "21212121212121210001020304050607",
+      "nonce": "414141410001020304050607",
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 1,
+      "key": "37fa15baf15097e952dbf514af0871c47da373deb3a30a3d9724d55849675c28",
+      "json": "{\n  \"formatVersion\": 1,\n  \"exportedAt\": 1765497600000,\n  \"appVersion\": \"0.1.0\",\n  \"datasetVersion\": \"1.0.0\",\n  \"experiences\": [],\n  \"customSubstances\": [],\n  \"customUnits\": [],\n  \"substanceColors\": [],\n  \"reminders\": [],\n  \"settings\": {}\n}\n",
+      "plaintextGzipBase64": "H4sIAAAAAAACE23OwQrCMAyA4XufovQsowPd0Jv4CKIX8VC3KAXblCYDYezdbQvDHszx/9qQWUipnhid4StEsujVQbabXOETMDKMR86p73bbfd/pPIVNCL8fSjdto1WB0bAhqNapRCumpRAt+AEoye1e4jARoztPD2LzTy7echVpfXjCN8YKIjjrR6hTOoStf+UyL2IRXxr0KYPwAAAA",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAhISEhISEhIQABAgMEBQYHQUFBQQABAgMEBQYH9fjx8hTtCvDITTIjMA9Yx8kQrjv1+K8SkRqTgGs58aJW6kpZicq/EcHZTiJHBT8bl8c85wLacnulq7H3QpVQyqcQlGmNW3LaFqK0JCLDuKtl1bx6aO9CHMZw9p/zNTpqLPKxfjkw7Fdv4O7w+QnRp7BvklCjtPzfl1p3XGhbikkAdwvibndUDhDIItAIdBQwu+LikEyWijE/TO/I0vHZZ8speWcwnE1A9kr7Tcmj6A==",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 and pyca/cryptography 46.0.3; docs/adr/0039-export-kdf-and-cipher.md; docs/adr/0040-export-file-layout-and-versioning.md"
+    },
+    {
+      "name": "the same password decomposed (NFD) gives another file",
+      "password": "contraseña segura",
+      "passwordUtf8": "636f6e74726173656ecc836120736567757261",
+      "salt": "22222222222222220001020304050607",
+      "nonce": "424242420001020304050607",
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 1,
+      "key": "530117c9ade44acbfa7299a4157949e4753252055f239bd10047ec0aeb47670d",
+      "json": "{\n  \"formatVersion\": 1,\n  \"exportedAt\": 1765497600000,\n  \"appVersion\": \"0.1.0\",\n  \"datasetVersion\": \"1.0.0\",\n  \"experiences\": [],\n  \"customSubstances\": [],\n  \"customUnits\": [],\n  \"substanceColors\": [],\n  \"reminders\": [],\n  \"settings\": {}\n}\n",
+      "plaintextGzipBase64": "H4sIAAAAAAACE23OwQrCMAyA4XufovQsowPd0Jv4CKIX8VC3KAXblCYDYezdbQvDHszx/9qQWUipnhid4StEsujVQbabXOETMDKMR86p73bbfd/pPIVNCL8fSjdto1WB0bAhqNapRCumpRAt+AEoye1e4jARoztPD2LzTy7echVpfXjCN8YKIjjrR6hTOoStf+UyL2IRXxr0KYPwAAAA",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAiIiIiIiIiIgABAgMEBQYHQkJCQgABAgMEBQYHeDodXKPlN6x+Ag1YBqmA6Vu4H8wejf6v41RX9VudGAfbWoYT++DuxOPOaTfF1BehEbzFcASCy2bIJWl2odhLPZqicFKePHpszxElozoNgiigWlQB4W1IHmdPLIelGn9xrVoPSz+tXJRsL07+wkGdBVg2IsKTewHdST49hIdWI58XmyvUMf8XfkQQqPPzjDWNsYIowkA37xNsGU4A4kXsNVHTbYRta3rzgTx+u7g0cw==",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 and pyca/cryptography 46.0.3; docs/adr/0039-export-kdf-and-cipher.md; docs/adr/0040-export-file-layout-and-versioning.md"
+    },
+    {
+      "name": "a password with an emoji and every table",
+      "password": "tortuga 🐢 lenta",
+      "passwordUtf8": "746f727475676120f09f90a2206c656e7461",
+      "salt": "23232323232323230001020304050607",
+      "nonce": "434343430001020304050607",
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 1,
+      "key": "d4cf13d3e6b19ed180073205f17752ff70d7f6f3ef6fec86e484edfd867d12dd",
+      "json": "{\n  \"formatVersion\": 1,\n  \"exportedAt\": 1765497600000,\n  \"appVersion\": \"0.1.0\",\n  \"datasetVersion\": \"1.0.0\",\n  \"experiences\": [\n    {\n      \"id\": \"019ad2a0-0000-7000-8000-0000000000e1\",\n      \"title\": \"Festival night\",\n      \"locationText\": \"Valencia\",\n      \"notes\": \"Water every hour.\",\n      \"isFavorite\": true,\n      \"createdAt\": 1764540900000,\n      \"sortAt\": 1764540900000,\n      \"ingestions\": [\n        {\n          \"id\": \"019ad2a0-0000-7000-8000-000000000001\",\n          \"substanceRef\": \"MDMA\",\n          \"route\": \"oral\",\n          \"dose\": 100,\n          \"units\": \"mg\",\n          \"isEstimate\": true,\n          \"estimateDeviation\": 10.5,\n          \"startAt\": 1764540900000,\n          \"endAt\": null,\n          \"tz\": \"Europe/Madrid\",\n          \"stomach\": \"empty\",\n          \"consumerName\": null,\n          \"notes\": \"\",\n          \"isPlanned\": false,\n          \"customUnitId\": null\n        },\n        {\n          \"id\": \"019ad2a0-0000-7000-8000-000000000002\",\n          \"substanceRef\": \"019ad2a0-0000-7000-8000-0000000000c5\",\n          \"route\": \"nasal spray\",\n          \"dose\": 2,\n          \"units\": \"spray\",\n          \"isEstimate\": false,\n          \"estimateDeviation\": null,\n          \"startAt\": 1764544500000,\n          \"endAt\": 1764545400000,\n          \"tz\": \"America/Argentina/Buenos_Aires\",\n          \"stomach\": null,\n          \"consumerName\": \"Álex\",\n          \"notes\": \"Shared bottle.\",\n          \"isPlanned\": false,\n          \"customUnitId\": \"019ad2a0-0000-7000-8000-0000000000c0\"\n        },\n        {\n          \"id\": \"019ad2a0-0000-7000-8000-000000000003\",\n          \"substanceRef\": \"MDMA\",\n          \"route\": \"oral\",\n          \"dose\": null,\n          \"units\": \"mg\",\n          \"isEstimate\": false,\n          \"estimateDeviation\": null,\n          \"startAt\": 1764555300000,\n          \"endAt\": null,\n          \"tz\": \"UTC\",\n          \"stomach\": null,\n          \"consumerName\": null,\n          \"notes\": \"\",\n          \"isPlanned\": true,\n          \"customUnitId\": null\n        }\n      ],\n      \"ratings\": [\n        {\n          \"id\": \"019ad2a0-0000-7000-8000-0000000000a1\",\n          \"at\": 1764548100000,\n          \"option\": \"two_plus\"\n        }\n      ],\n      \"timedNotes\": [\n        {\n          \"id\": \"019ad2a0-0000-7000-8000-0000000000b1\",\n          \"at\": 1764546300000,\n          \"text\": \"Felt warm 🌡\",\n          \"colorArgb\": 4294198070,\n          \"showInTimeline\": true\n        }\n      ]\n    }\n  ],\n  \"customSubstances\": [\n    {\n      \"id\": \"019ad2a0-0000-7000-8000-0000000000c5\",\n      \"name\": \"Saline\",\n      \"units\": \"spray\",\n      \"description\": \"Not a drug: a placeholder.\"\n    }\n  ],\n  \"customUnits\": [\n    {\n      \"id\": \"019ad2a0-0000-7000-8000-0000000000c0\",\n      \"substanceRef\": \"019ad2a0-0000-7000-8000-0000000000c5\",\n      \"name\": \"one spray\",\n      \"unit\": \"spray\",\n      \"dosePerUnit\": null,\n      \"isEstimate\": false,\n      \"archived\": false,\n      \"createdAt\": 1764540000000\n    }\n  ],\n  \"substanceColors\": [\n    {\n      \"substanceRef\": \"MDMA\",\n      \"colorArgb\": 4294940672\n    },\n    {\n      \"substanceRef\": \"019ad2a0-0000-7000-8000-0000000000c5\",\n      \"colorArgb\": 0\n    }\n  ],\n  \"reminders\": [\n    {\n      \"id\": \"019ad2a0-0000-7000-8000-0000000000d1\",\n      \"kind\": \"hydration\",\n      \"enabled\": false,\n      \"schedule\": {},\n      \"params\": {}\n    }\n  ],\n  \"settings\": {\n    \"journal.groupingWindowMinutes\": 720,\n    \"privacy.hideSubstanceNames\": true,\n    \"timeline.timeMode\": \"relative\",\n    \"journal.view\": \"calendar\",\n    \"appearance.themeMode\": \"dark\",\n    \"appearance.language\": \"es\"\n  }\n}\n",
+      "plaintextGzipBase64": "H4sIAAAAAAACE61XzXLbNhC+6yk4PCcypUiWlZuaxDM5KJOp7eSQ6WRW5JpEAwIcAJSsenzove/Q6bP0hfoIWYAUKf5ITSzxQMvYxWL32w8fwMeB5/n3UqVgPqHSTAr/tTd6YUfxIZPKYLQwdmh2OZ3MZ5eBfZwZsqye4QfD0TDwnSECAxr3wvlk2hkpKCqGIkRNli805HmP7k1GFrlQozlEYwhe2qVezuzryr6C6sGRC+bmGGY42mnXqA1bA/cEixNTO3AZgqFEbvHBFuJ/Ak7LM6g9hDQuG/8zGFQerlFtvUTmalj7MH0Na6mYsWsZlWNlCRXCHkqT6SSYVyg5D00wHjEzEdvUpagR2Uflp5AJamSKpfOVNkBo/4r3NsLy7XLR9FAydzX5UgFvmiKprWVU5+qGc8GMgyuNm/5Mv6M6iEltjJwVS9tbXDPXEBd6OG3ma+AYVkUgUYAtcs4bBvOHzepdrmSGF0uIFKHWii5TCBPrhWlmtk1rSB3IU1QfIMW+8BVN2lV/5CAE2g7dA9fNqsPcLnpHkL2PyqCV+enFic0eH2/2/0cIpwfIIEDTTtKZgm0vJ8b9jOiZ0CBFF58+VnSQb7NiMj3MisKDmNPxKOixoA6zEC4WKkZhmICLX3IUUn9dMEXtPcCXTkotsvj//snxwe/ny00CCiNvJQ1J1fAE9vxIRwP/fPx6dX4x6QD5Y2pyHuJMp69+Wk7ubt88lxTPUZCObB4VkPLXb9VZoggKEZ/hIIHWQQL13roadUGUWdkC32zk14zn2j+SJXUOow8lGCcmujqc6GVPt015C7hGbrwNqNT77++//mkfBFwq0ocVOU7G88lofhXMmmF0IjfvxS3VwZnYHXfdige7/1ztZS9vdtvohBvQnnCTVhcSdAMul2r8gCr7EepQsaph1AcPvEjl8Wv6m3EIMZE8Qrr99KZ/V4Z9buZBnclJB1ZVtxTYOqlc6X2VkwZ9RHVXWPe35xG18UGFCVt3Fbrv5lc8LdyqMt9YYvVgd1RYO3ScT4LL2Xiwp/CP5wF0f6F2DQpTJogUJ3Q+2ru1f6NgdlayjVSh3pUJBax4D9o6TDDK3V3/sTrZ/AwUpNqNtVFHs9PCIlX/d7rSC+DDmI6pjEyfKQm5WTKRF0o0G5eb3M8UfUmE22HCIqy2q1V13ZBoJ2R20w3tj6WMHB8VcippvduJ1bJrhhtrD+0HSARqZ6cPKaQqaIWhSbCOQy7fenzoqIhziJ0LOpl9GjwNvgNAmjJPyA0AAA==",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAjIyMjIyMjIwABAgMEBQYHQ0NDQwABAgMEBQYHcG1MXAthjvCxSOy8nwhno6BYjlGcFCN0npEtblAjygq9N58GL1VrbDd79VdecbAFTIBPv79Bl/yh9F1fRlJGyvWysx5gDPn783VK8YSfKyz+lX7DDe1x05iBYs74gzbxlyqIjBxUrHXHeAavQSfjFzyfUm0CeryoKvYILndDP2DWibREMTZKuNAFmBiq7zZouqd+SSTzg1aZcbUoPkhWTWsllo1IMPkAbNUVLefSnQMy9ikxQ3TZ/Zw/4FUG1rQIrtXGlJ3a1x6z/px8/QAwnpDC7DO4ijGohEkcf98cUpT+cEp3iEkYX1YOEMOSWdQCyI0/hOexQz7lhYIEA+kRLOBIrYAKZ6CDZ82Ztx8vhoV6Zh09oAsE3womiHYLlOUQNudSJBt+tZPItZp0z2uOFouHBQpNiLX8tRUKxis1ZUI7P88YnIsfKBxIzhh/n2utYLYwSU8HbdoI4Pu56VN1YAtGrLDjp74+j5P4s2xLJzAqZ8t1d/UyUs5CFbhxoLUI5EdmgPnC+L8x1/8BgnA9iZ9INm+/JIGxieGT5LAtVvUSkfOqWdSHmDG/Tz9GESoCK9chmQ+2ifLZja/Cc7sypPeQTBUTt53XAbzodYokjUYFDcm/+yBgJGke52KUXTybWfvSOyPTaGR7516XOMLQ8tfHYCYrFN1/xk/7i4hv6MsShWgliK+3DM8ukhVVg8r9CL/+jQlHpX5zrhdx8Ew/qJoW60oEQxN3ZpuC7J2MwjhfYLKyzRZrDIOSjm1iKfFy8j2PyZJgbq/NHbZDOq6HX6VkwRs8mBJNA8GkYIfnw0IZeTaNIyK9S5Ta1tXbEc3oelHRidU/KVJFq81nXl9RV6CLipfg5LZbAC4sgOWitbUu67gyqxLr8YknKO6UpF0zd00AP2MDOjQyKnqrpDjTpC6r/YrKzKlj0Y6M2G0a8d2m/shYVm49XS7ZkGKZ+kKnuaszOmGKKWo3SkzQdSCcxS/6JHsS+iTt0/xGrjhwNI2xP3BUPoeppa7ouKXcWraBF1Y/yf9UzdpI19IsBSDoN011V2HGdzhF3E9+UiVb2NO4jEi9YLa2BfvefYuOp2JKpJDVeNlDMjaOHXEXtgbhx3HNbQ5imz1qjyU3PDZxCczX8nhNE6OaZCziqiUd8C0G5Huq22PE+4JKDsYl1po2FOIUP+5UEkatQ1f+UA6MKEQYOWT+A3vAYq7BNw+HO69D+LTB9f9hoMBBitb6PTUdiVmbJDAvO7If6ZBTAvq1tzcV3T/wtfVP9yZvwYW6ubKA7oVaZF6J6Ew=",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 and pyca/cryptography 46.0.3; docs/adr/0039-export-kdf-and-cipher.md; docs/adr/0040-export-file-layout-and-versioning.md"
+    },
+    {
+      "name": "the largest memory and lanes a reader accepts",
+      "password": "correct horse battery",
+      "passwordUtf8": "636f727265637420686f7273652062617474657279",
+      "salt": "24242424242424240001020304050607",
+      "nonce": "444444440001020304050607",
+      "memoryKiB": 262144,
+      "iterations": 3,
+      "parallelism": 4,
+      "key": "49f3041304f4ed62413ff6cc9ad9461dd0b8ed1dba6e470bc717739a230299b8",
+      "json": "{\n  \"formatVersion\": 1,\n  \"exportedAt\": 1765497600000,\n  \"appVersion\": \"0.1.0\",\n  \"datasetVersion\": \"1.0.0\",\n  \"experiences\": [],\n  \"customSubstances\": [],\n  \"customUnits\": [],\n  \"substanceColors\": [],\n  \"reminders\": [],\n  \"settings\": {}\n}\n",
+      "plaintextGzipBase64": "H4sIAAAAAAACE23OwQrCMAyA4XufovQsowPd0Jv4CKIX8VC3KAXblCYDYezdbQvDHszx/9qQWUipnhid4StEsujVQbabXOETMDKMR86p73bbfd/pPIVNCL8fSjdto1WB0bAhqNapRCumpRAt+AEoye1e4jARoztPD2LzTy7echVpfXjCN8YKIjjrR6hTOoStf+UyL2IRXxr0KYPwAAAA",
+      "fileBase64": "WkRSWQEBAQAEAAAAAAADBAAkJCQkJCQkJAABAgMEBQYHRERERAABAgMEBQYH+kb2U9SnXF0OTmIABj1TpSFMzGMUO9T0l7WPZEGcpygB0d8HowI6ill5Saaph9AGNhVq1FsmUxJMIAtte0VmqUNhCcRA4fzpXjpZUW8mzLxHI9Vxuovtvo/HfbCcXvGL972SxCjxehZVoNb3zXwYRrF11sUrIW6464IyRgxuWPo73yE+loIKAfuRpEhBw/KjXajbW8jDGtCcHTJfB+4nm/nrDyAkY/pFOSamZp8XJw==",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 and pyca/cryptography 46.0.3; docs/adr/0039-export-kdf-and-cipher.md; docs/adr/0040-export-file-layout-and-versioning.md"
+    },
+    {
+      "name": "the most iterations a reader accepts",
+      "password": "correct horse battery",
+      "passwordUtf8": "636f727265637420686f7273652062617474657279",
+      "salt": "25252525252525250001020304050607",
+      "nonce": "454545450001020304050607",
+      "memoryKiB": 65536,
+      "iterations": 10,
+      "parallelism": 1,
+      "key": "5b6007ba3c4a1c89bc639fb0c74e19430bb8a81cad30ddfeb3e3a920f3e5a288",
+      "json": "{\n  \"formatVersion\": 1,\n  \"exportedAt\": 1765497600000,\n  \"appVersion\": \"0.1.0\",\n  \"datasetVersion\": \"1.0.0\",\n  \"experiences\": [],\n  \"customSubstances\": [],\n  \"customUnits\": [],\n  \"substanceColors\": [],\n  \"reminders\": [],\n  \"settings\": {}\n}\n",
+      "plaintextGzipBase64": "H4sIAAAAAAACE23OwQrCMAyA4XufovQsowPd0Jv4CKIX8VC3KAXblCYDYezdbQvDHszx/9qQWUipnhid4StEsujVQbabXOETMDKMR86p73bbfd/pPIVNCL8fSjdto1WB0bAhqNapRCumpRAt+AEoye1e4jARoztPD2LzTy7echVpfXjCN8YKIjjrR6hTOoStf+UyL2IRXxr0KYPwAAAA",
+      "fileBase64": "WkRSWQEBAQABAAAAAAAKAQAlJSUlJSUlJQABAgMEBQYHRUVFRQABAgMEBQYHjXQU8BiyxlHcOxrWw4AAd45/DdeenTrymfciIGvj8745APxeZ94SAIhLWYJDIJBsf6PmWYw53AUSr1LjCNoKlTM8iEdHSiNsa+ZypYid7NLbJ3W5K5PaGSaLxbk+JO9vdaTtMCf2OPNjdHeeINeRTp9X0kn1uB1R9BuoI9/wtcrMmWqn+iQ1FHkfXLVKll7puAcWTLEd8SytoGw6SVEq3xNhQLjvAcFG2zynBW6meA==",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 and pyca/cryptography 46.0.3; docs/adr/0039-export-kdf-and-cipher.md; docs/adr/0040-export-file-layout-and-versioning.md"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "an empty file",
+      "password": "correct horse battery",
+      "fileBase64": "",
+      "expect": "truncated",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: shorter than the header and the tag"
+    },
+    {
+      "name": "the header alone",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYH",
+      "expect": "truncated",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: shorter than the header and the tag"
+    },
+    {
+      "name": "one byte short of a header and a tag",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsat",
+      "expect": "truncated",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: shorter than the header and the tag"
+    },
+    {
+      "name": "another magic",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWAEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "notZadrya",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the magic is ZDRY"
+    },
+    {
+      "name": "a newer container version",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQIBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "newerContainer",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: a newer container version is refused before any key derivation"
+    },
+    {
+      "name": "container version zero",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQABAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "unsupportedHeader",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: no container version below 1 exists"
+    },
+    {
+      "name": "an unknown KDF",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQECAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "unsupportedHeader",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: KDF id 1 is Argon2id v1.3"
+    },
+    {
+      "name": "an unknown cipher",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAgABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "unsupportedHeader",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: cipher id 1 is AES-256-GCM"
+    },
+    {
+      "name": "a reserved byte that is not zero",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQEgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "unsupportedHeader",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the reserved byte is 0"
+    },
+    {
+      "name": "memory below 64 MiB",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQAA//8AAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "parametersOutOfRange",
+      "source": "docs/adr/0039-export-kdf-and-cipher.md: on read, m from 65536 to 262144 KiB"
+    },
+    {
+      "name": "memory above 256 MiB",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQAEAAEAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "parametersOutOfRange",
+      "source": "docs/adr/0039-export-kdf-and-cipher.md: on read, m from 65536 to 262144 KiB"
+    },
+    {
+      "name": "memory of 4 GiB",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQBAAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "parametersOutOfRange",
+      "source": "docs/adr/0039-export-kdf-and-cipher.md: on read, m from 65536 to 262144 KiB"
+    },
+    {
+      "name": "two iterations",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAACAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "parametersOutOfRange",
+      "source": "docs/adr/0039-export-kdf-and-cipher.md: on read, t from 3 to 10"
+    },
+    {
+      "name": "eleven iterations",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAALAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "parametersOutOfRange",
+      "source": "docs/adr/0039-export-kdf-and-cipher.md: on read, t from 3 to 10"
+    },
+    {
+      "name": "no lanes",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAAAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "parametersOutOfRange",
+      "source": "docs/adr/0039-export-kdf-and-cipher.md: on read, p from 1 to 4"
+    },
+    {
+      "name": "five lanes",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADBQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "parametersOutOfRange",
+      "source": "docs/adr/0039-export-kdf-and-cipher.md: on read, p from 1 to 4"
+    },
+    {
+      "name": "a changed salt byte",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAhICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "authenticationFailed",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the header is the AAD"
+    },
+    {
+      "name": "a changed nonce byte",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgIEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "authenticationFailed",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the header is the AAD"
+    },
+    {
+      "name": "a changed memory parameter inside the range",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAEAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "authenticationFailed",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the header is the AAD"
+    },
+    {
+      "name": "a changed ciphertext byte",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSJgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "authenticationFailed",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: AES-256-GCM authenticates the ciphertext"
+    },
+    {
+      "name": "a changed tag byte",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWA==",
+      "expect": "authenticationFailed",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: AES-256-GCM authenticates the ciphertext"
+    },
+    {
+      "name": "a missing last byte",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqn",
+      "expect": "authenticationFailed",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the tag is the last 16 bytes"
+    },
+    {
+      "name": "a byte appended",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQA=",
+      "expect": "authenticationFailed",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the tag is the last 16 bytes"
+    },
+    {
+      "name": "the wrong password",
+      "password": "correct horse batterz",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMFm83m6J1GQvNuMcGnCqnWQ==",
+      "expect": "authenticationFailed",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the key comes from the password"
+    },
+    {
+      "name": "a plaintext that is not gzip",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHLRkK4TzEUHsN9M4pxr4ceGY/CVqn6NTuWUCPLSTpd546yGpATlFF/wTVCjAWbw6qxfz43asEjsa+9EAvdCc4RA31mMgCmqS/Wtm8KAZxmZUB2x7USgchJJSu2dcDWIAxFou1p9FLCzaltnrffsFjtkivUwrsxKYqtfLXrV0dzuybTH1GVIuFUzied/JCZUCf9V7XZtO857uwMqpU7fruUOXUnP1yjsUssdwaynEsod0gR8w/O61G/8l3yxgWjEUOIpbpiU0tUJaio6M4IR+T8qe0l1pya8WPzSuowblGfPd5j/wHhDc2RyhbubbsBobQKKTiN4uZycImVY3oqpixXg==",
+      "expect": "corruptPlaintext",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the plaintext is gzip"
+    },
+    {
+      "name": "two gzip members",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMLBuv6JIf26tH1qw48FF3/PEqZ+wgClcqvnCmYSXBjZr+c1b9",
+      "expect": "corruptPlaintext",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the plaintext is exactly one gzip member"
+    },
+    {
+      "name": "a gzip member with bytes after it",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoEfRgWuzdrMM4C88b1kgQV6d8sc+KXTNKs=",
+      "expect": "corruptPlaintext",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the plaintext is exactly one gzip member"
+    },
+    {
+      "name": "a gzip member with a wrong CRC",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsatIQXRyhsYewzI2mNwmMdhEE5ZXF62EnakSxPhXen/OzJf6wA5EkG43a43SDnC5VoZhJZJthC7/GWOWsUBQfj6Wun6huNZF/YNX07FxYUciLzfqRmuLyXTYS0tI0jejOBrXcCJwV+PDvgL2fVXwEnj56TeOyWkQS76AnQaXQlkPbdG69WGLMKPgoAfRgWuzdrMTB9YtSvReKcAN5WXNRY+fg==",
+      "expect": "corruptPlaintext",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the gzip trailer is checked"
+    },
+    {
+      "name": "JSON that is not strict",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihhEp6QdA20R9Iiuq8zYotjMfGmxNSSxaBgsBAs4WUh3iPAUdXKS+YHh56XBH/sesWqGA",
+      "expect": "invalidJson",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: the JSON is read with parseStrictJson"
+    },
+    {
+      "name": "a newer formatVersion",
+      "password": "correct horse battery",
+      "fileBase64": "WkRSWQEBAQABAAAAAAADAQAgICAgICAgIAABAgMEBQYHQEBAQAABAgMEBQYHSZgiwR6iPwlihtexYsZtMBnRytvI+GaHCMPb4Qd1O6gTD42saXuWV/ugjOmZ8fsOciowkqHkSN6JmS0J1WQfApZYZskXGUZaCdddIXz6WCTcFezHGTwhsgw1CCI88KEPOILdllkPB9cB73H3d4/HDMmhDB4Cj2J5mRjsZfhhCRCdgKiH9of8NUhB3MifVAlvGEtRMY/yvMRQTsEzPdrMM73eb/To+GI72vjp5gLqUlE=",
+      "expect": "newerFormat",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: a newer formatVersion is refused before the schema"
+    }
+  ]
+}

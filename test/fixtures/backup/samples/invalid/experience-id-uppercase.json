@@ -1,0 +1,133 @@
+{
+  "formatVersion": 1,
+  "exportedAt": 1765497600000,
+  "appVersion": "0.1.0",
+  "datasetVersion": "1.0.0",
+  "experiences": [
+    {
+      "id": "019AD2A0-0000-7000-8000-0000000000E1",
+      "title": "Festival night",
+      "locationText": "Valencia",
+      "notes": "Water every hour.",
+      "isFavorite": true,
+      "createdAt": 1764540900000,
+      "sortAt": 1764540900000,
+      "ingestions": [
+        {
+          "id": "019ad2a0-0000-7000-8000-000000000001",
+          "substanceRef": "MDMA",
+          "route": "oral",
+          "dose": 100,
+          "units": "mg",
+          "isEstimate": true,
+          "estimateDeviation": 10.5,
+          "startAt": 1764540900000,
+          "endAt": null,
+          "tz": "Europe/Madrid",
+          "stomach": "empty",
+          "consumerName": null,
+          "notes": "",
+          "isPlanned": false,
+          "customUnitId": null
+        },
+        {
+          "id": "019ad2a0-0000-7000-8000-000000000002",
+          "substanceRef": "019ad2a0-0000-7000-8000-0000000000c5",
+          "route": "nasal spray",
+          "dose": 2,
+          "units": "spray",
+          "isEstimate": false,
+          "estimateDeviation": null,
+          "startAt": 1764544500000,
+          "endAt": 1764545400000,
+          "tz": "America/Argentina/Buenos_Aires",
+          "stomach": null,
+          "consumerName": "Álex",
+          "notes": "Shared bottle.",
+          "isPlanned": false,
+          "customUnitId": "019ad2a0-0000-7000-8000-0000000000c0"
+        },
+        {
+          "id": "019ad2a0-0000-7000-8000-000000000003",
+          "substanceRef": "MDMA",
+          "route": "oral",
+          "dose": null,
+          "units": "mg",
+          "isEstimate": false,
+          "estimateDeviation": null,
+          "startAt": 1764555300000,
+          "endAt": null,
+          "tz": "UTC",
+          "stomach": null,
+          "consumerName": null,
+          "notes": "",
+          "isPlanned": true,
+          "customUnitId": null
+        }
+      ],
+      "ratings": [
+        {
+          "id": "019ad2a0-0000-7000-8000-0000000000a1",
+          "at": 1764548100000,
+          "option": "two_plus"
+        }
+      ],
+      "timedNotes": [
+        {
+          "id": "019ad2a0-0000-7000-8000-0000000000b1",
+          "at": 1764546300000,
+          "text": "Felt warm 🌡",
+          "colorArgb": 4294198070,
+          "showInTimeline": true
+        }
+      ]
+    }
+  ],
+  "customSubstances": [
+    {
+      "id": "019ad2a0-0000-7000-8000-0000000000c5",
+      "name": "Saline",
+      "units": "spray",
+      "description": "Not a drug: a placeholder."
+    }
+  ],
+  "customUnits": [
+    {
+      "id": "019ad2a0-0000-7000-8000-0000000000c0",
+      "substanceRef": "019ad2a0-0000-7000-8000-0000000000c5",
+      "name": "one spray",
+      "unit": "spray",
+      "dosePerUnit": null,
+      "isEstimate": false,
+      "archived": false,
+      "createdAt": 1764540000000
+    }
+  ],
+  "substanceColors": [
+    {
+      "substanceRef": "MDMA",
+      "colorArgb": 4294940672
+    },
+    {
+      "substanceRef": "019ad2a0-0000-7000-8000-0000000000c5",
+      "colorArgb": 0
+    }
+  ],
+  "reminders": [
+    {
+      "id": "019ad2a0-0000-7000-8000-0000000000d1",
+      "kind": "hydration",
+      "enabled": false,
+      "schedule": {},
+      "params": {}
+    }
+  ],
+  "settings": {
+    "journal.groupingWindowMinutes": 720,
+    "privacy.hideSubstanceNames": true,
+    "timeline.timeMode": "relative",
+    "journal.view": "calendar",
+    "appearance.themeMode": "dark",
+    "appearance.language": "es"
+  }
+}

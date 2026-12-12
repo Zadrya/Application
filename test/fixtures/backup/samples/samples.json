@@ -1,0 +1,288 @@
+{
+  "$comment": "Sample exports for docs/export/zadrya-export-v1.schema.json, written and checked by tool/backup-vectors.py with the jsonschema package. Each valid file passes. Each invalid file is valid/every-table.json with one change, and breaks exactly one rule: 'path' (as the app's JsonSchema writes it) and 'keyword' are the one violation expected.",
+  "valid": [
+    {
+      "name": "an export of an empty journal",
+      "file": "valid/minimal.json",
+      "source": "docs/SPEC.md, Import and export: Zadrya JSON { formatVersion, exportedAt, appVersion, datasetVersion, experiences[], customSubstances[], customUnits[], substanceColors[], reminders[], settings{} }"
+    },
+    {
+      "name": "every user table of schema v1 and every known setting",
+      "file": "valid/every-table.json",
+      "source": "docs/SPEC.md, Local data model; docs/adr/0040-export-file-layout-and-versioning.md: the document mirrors the user tables"
+    },
+    {
+      "name": "the limits of every number",
+      "file": "valid/boundaries.json",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: instants within a Dart DateTime, colors 0xAARRGGBB, window 0 to 72 h"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "a newer formatVersion",
+      "file": "invalid/newer-format-version.json",
+      "path": "$.formatVersion",
+      "keyword": "const",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: formatVersion 1"
+    },
+    {
+      "name": "no formatVersion",
+      "file": "invalid/missing-format-version.json",
+      "path": "$",
+      "keyword": "required",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: every document names its formatVersion"
+    },
+    {
+      "name": "no settings object",
+      "file": "invalid/missing-settings.json",
+      "path": "$",
+      "keyword": "required",
+      "source": "docs/SPEC.md, Import and export: settings{}"
+    },
+    {
+      "name": "a key the format does not have",
+      "file": "invalid/unknown-top-level-key.json",
+      "path": "$",
+      "keyword": "additionalProperties",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: unknown keys are refused"
+    },
+    {
+      "name": "an app version that is not x.y.z",
+      "file": "invalid/app-version-not-semver.json",
+      "path": "$.appVersion",
+      "keyword": "pattern",
+      "source": "docs/export/zadrya-export-v1.schema.json: semver"
+    },
+    {
+      "name": "a version with a newline after it",
+      "file": "invalid/app-version-trailing-newline.json",
+      "path": "$.appVersion",
+      "keyword": "pattern",
+      "source": "docs/export/zadrya-export-v1.schema.json: patterns end with $(?![\\s\\S])"
+    },
+    {
+      "name": "an instant written as ISO 8601 text",
+      "file": "invalid/exported-at-iso-text.json",
+      "path": "$.exportedAt",
+      "keyword": "type",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: instants are integer UTC milliseconds"
+    },
+    {
+      "name": "an instant past a Dart DateTime",
+      "file": "invalid/exported-at-beyond-datetime.json",
+      "path": "$.exportedAt",
+      "keyword": "maximum",
+      "source": "docs/export/zadrya-export-v1.schema.json: instants within the range of a Dart DateTime"
+    },
+    {
+      "name": "an uppercase UUIDv7",
+      "file": "invalid/experience-id-uppercase.json",
+      "path": "$.experiences[0].id",
+      "keyword": "pattern",
+      "source": "docs/adr/0014-domain-layout-and-purity.md: canonical lowercase UUIDv7"
+    },
+    {
+      "name": "a UUIDv4 identifier",
+      "file": "invalid/experience-id-uuid-v4.json",
+      "path": "$.experiences[0].id",
+      "keyword": "pattern",
+      "source": "schema v1: CHECK (... substr(id, 15, 1) = '7' ...)"
+    },
+    {
+      "name": "an experience without its ingestions list",
+      "file": "invalid/experience-missing-ingestions.json",
+      "path": "$.experiences[0]",
+      "keyword": "required",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: every field is required"
+    },
+    {
+      "name": "a favorite flag written as 1",
+      "file": "invalid/experience-favorite-as-number.json",
+      "path": "$.experiences[0].isFavorite",
+      "keyword": "type",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: booleans are JSON booleans"
+    },
+    {
+      "name": "an ingestion that repeats its experience id",
+      "file": "invalid/ingestion-experience-id.json",
+      "path": "$.experiences[0].ingestions[0]",
+      "keyword": "additionalProperties",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: an ingestion belongs to the experience it is nested in"
+    },
+    {
+      "name": "a negative dose",
+      "file": "invalid/ingestion-negative-dose.json",
+      "path": "$.experiences[0].ingestions[0].dose",
+      "keyword": "minimum",
+      "source": "schema v1: CHECK (dose IS NULL OR dose >= 0)"
+    },
+    {
+      "name": "a dose written as text",
+      "file": "invalid/ingestion-dose-as-text.json",
+      "path": "$.experiences[0].ingestions[0].dose",
+      "keyword": "type",
+      "source": "schema v1: dose REAL"
+    },
+    {
+      "name": "a negative deviation",
+      "file": "invalid/ingestion-negative-deviation.json",
+      "path": "$.experiences[0].ingestions[0].estimateDeviation",
+      "keyword": "minimum",
+      "source": "schema v1: CHECK (estimate_deviation IS NULL OR estimate_deviation >= 0)"
+    },
+    {
+      "name": "an unknown dose left out instead of null",
+      "file": "invalid/ingestion-missing-dose.json",
+      "path": "$.experiences[0].ingestions[0]",
+      "keyword": "required",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: null is written out, never left out"
+    },
+    {
+      "name": "an end written as text",
+      "file": "invalid/ingestion-end-as-text.json",
+      "path": "$.experiences[0].ingestions[0].endAt",
+      "keyword": "type",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: instants are integer UTC milliseconds"
+    },
+    {
+      "name": "a start with a fraction of a millisecond",
+      "file": "invalid/ingestion-fractional-start.json",
+      "path": "$.experiences[0].ingestions[0].startAt",
+      "keyword": "type",
+      "source": "docs/adr/0014-domain-layout-and-purity.md: no part below a millisecond"
+    },
+    {
+      "name": "an empty zone",
+      "file": "invalid/ingestion-empty-zone.json",
+      "path": "$.experiences[0].ingestions[0].tz",
+      "keyword": "pattern",
+      "source": "schema v1: CHECK (length(tz) > 0)"
+    },
+    {
+      "name": "a zone that is not an IANA identifier",
+      "file": "invalid/ingestion-zone-with-space.json",
+      "path": "$.experiences[0].ingestions[0].tz",
+      "keyword": "pattern",
+      "source": "lib/core/domain/time_zone_id.dart: an IANA zone identifier"
+    },
+    {
+      "name": "a substance of spaces only",
+      "file": "invalid/ingestion-blank-substance.json",
+      "path": "$.experiences[0].ingestions[0].substanceRef",
+      "keyword": "pattern",
+      "source": "docs/adr/0014-domain-layout-and-purity.md: an empty substance is refused"
+    },
+    {
+      "name": "an empty route",
+      "file": "invalid/ingestion-blank-route.json",
+      "path": "$.experiences[0].ingestions[0].route",
+      "keyword": "pattern",
+      "source": "docs/adr/0014-domain-layout-and-purity.md: an empty route is refused"
+    },
+    {
+      "name": "a companion name of spaces only",
+      "file": "invalid/ingestion-blank-companion.json",
+      "path": "$.experiences[0].ingestions[0].consumerName",
+      "keyword": "pattern",
+      "source": "docs/adr/0014-domain-layout-and-purity.md: no blank companion"
+    },
+    {
+      "name": "a companion name of U+0085 only, blank for String.trim",
+      "file": "invalid/ingestion-companion-next-line.json",
+      "path": "$.experiences[0].ingestions[0].consumerName",
+      "keyword": "pattern",
+      "source": "docs/adr/0014-domain-layout-and-purity.md: no blank companion"
+    },
+    {
+      "name": "an empty stomach fullness",
+      "file": "invalid/ingestion-blank-stomach.json",
+      "path": "$.experiences[0].ingestions[0].stomach",
+      "keyword": "pattern",
+      "source": "docs/adr/0014-domain-layout-and-purity.md: no blank stomach"
+    },
+    {
+      "name": "an ingestion without the planned flag",
+      "file": "invalid/ingestion-planned-missing.json",
+      "path": "$.experiences[0].ingestions[0]",
+      "keyword": "required",
+      "source": "docs/SPEC.md, Local data model: is_planned INTEGER NOT NULL"
+    },
+    {
+      "name": "a custom unit id that is not a UUIDv7",
+      "file": "invalid/ingestion-custom-unit-not-uuid.json",
+      "path": "$.experiences[0].ingestions[0].customUnitId",
+      "keyword": "pattern",
+      "source": "schema v1: custom_unit.id is a UUIDv7"
+    },
+    {
+      "name": "a rating outside the Shulgin scale",
+      "file": "invalid/rating-unknown-option.json",
+      "path": "$.experiences[0].ratings[0].option",
+      "keyword": "enum",
+      "source": "schema v1: CHECK (option IN ('minus', ..., 'four_plus'))"
+    },
+    {
+      "name": "a color above 32 bits",
+      "file": "invalid/timed-note-color-above-32-bits.json",
+      "path": "$.experiences[0].timedNotes[0].colorArgb",
+      "keyword": "maximum",
+      "source": "schema v1: CHECK (color_argb BETWEEN 0 AND 0xFFFFFFFF)"
+    },
+    {
+      "name": "a custom substance without a name",
+      "file": "invalid/custom-substance-blank-name.json",
+      "path": "$.customSubstances[0].name",
+      "keyword": "pattern",
+      "source": "docs/adr/0026-journal-data-layer.md: custom substances need a name"
+    },
+    {
+      "name": "a negative dose per unit",
+      "file": "invalid/custom-unit-negative-dose.json",
+      "path": "$.customUnits[0].dosePerUnit",
+      "keyword": "minimum",
+      "source": "docs/adr/0026-journal-data-layer.md: a non-negative dose per unit"
+    },
+    {
+      "name": "a negative color",
+      "file": "invalid/substance-color-negative.json",
+      "path": "$.substanceColors[0].colorArgb",
+      "keyword": "minimum",
+      "source": "schema v1: CHECK (color_argb BETWEEN 0 AND 0xFFFFFFFF)"
+    },
+    {
+      "name": "a reminder kind the schema does not close over",
+      "file": "invalid/reminder-unknown-kind.json",
+      "path": "$.reminders[0].kind",
+      "keyword": "enum",
+      "source": "schema v1: CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency'))"
+    },
+    {
+      "name": "a schedule written as JSON text",
+      "file": "invalid/reminder-schedule-as-text.json",
+      "path": "$.reminders[0].schedule",
+      "keyword": "type",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: schedule and params are JSON objects, not text"
+    },
+    {
+      "name": "a setting the app does not know",
+      "file": "invalid/setting-unknown-key.json",
+      "path": "$.settings",
+      "keyword": "additionalProperties",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: only known preferences, never internal state"
+    },
+    {
+      "name": "a grouping window above 72 h",
+      "file": "invalid/setting-window-above-72-hours.json",
+      "path": "$.settings['journal.groupingWindowMinutes']",
+      "keyword": "maximum",
+      "source": "docs/adr/0029-settings-screen.md: 0 to 72 h"
+    },
+    {
+      "name": "a language the app does not have",
+      "file": "invalid/setting-unknown-language.json",
+      "path": "$.settings['appearance.language']",
+      "keyword": "enum",
+      "source": "docs/SPEC.md, Non-functional requirements: English and Spanish"
+    }
+  ]
+}

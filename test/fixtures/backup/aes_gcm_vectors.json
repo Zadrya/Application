@@ -1,0 +1,71 @@
+{
+  "$comment": "AES-256-GCM vectors for DartAesGcm with a 16-byte tag. Bytes are lowercase hexadecimal. Only the 12-byte nonce is used by the export format (nonceUsedByFormat); test cases 17 and 18 (8 and 60 bytes, hashed into the counter by GHASH) are kept to show the cipher is the standard one.",
+  "cases": [
+    {
+      "name": "test case 13",
+      "key": "0000000000000000000000000000000000000000000000000000000000000000",
+      "nonce": "000000000000000000000000",
+      "plaintext": "",
+      "associatedData": "",
+      "ciphertext": "",
+      "tag": "530f8afbc74536b9a963b4f1c4cb738b",
+      "nonceUsedByFormat": true,
+      "source": "McGrew and Viega, The Galois/Counter Mode of Operation (GCM), revised 2005, Appendix B, Test Case 13 (AES-256)"
+    },
+    {
+      "name": "test case 14",
+      "key": "0000000000000000000000000000000000000000000000000000000000000000",
+      "nonce": "000000000000000000000000",
+      "plaintext": "00000000000000000000000000000000",
+      "associatedData": "",
+      "ciphertext": "cea7403d4d606b6e074ec5d3baf39d18",
+      "tag": "d0d1c8a799996bf0265b98b5d48ab919",
+      "nonceUsedByFormat": true,
+      "source": "McGrew and Viega, The Galois/Counter Mode of Operation (GCM), revised 2005, Appendix B, Test Case 14 (AES-256)"
+    },
+    {
+      "name": "test case 15",
+      "key": "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
+      "nonce": "cafebabefacedbaddecaf888",
+      "plaintext": "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255",
+      "associatedData": "",
+      "ciphertext": "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662898015ad",
+      "tag": "b094dac5d93471bdec1a502270e3cc6c",
+      "nonceUsedByFormat": true,
+      "source": "McGrew and Viega, The Galois/Counter Mode of Operation (GCM), revised 2005, Appendix B, Test Case 15 (AES-256)"
+    },
+    {
+      "name": "test case 16",
+      "key": "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
+      "nonce": "cafebabefacedbaddecaf888",
+      "plaintext": "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "associatedData": "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "ciphertext": "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662",
+      "tag": "76fc6ece0f4e1768cddf8853bb2d551b",
+      "nonceUsedByFormat": true,
+      "source": "McGrew and Viega, The Galois/Counter Mode of Operation (GCM), revised 2005, Appendix B, Test Case 16 (AES-256)"
+    },
+    {
+      "name": "test case 17",
+      "key": "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
+      "nonce": "cafebabefacedbad",
+      "plaintext": "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "associatedData": "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "ciphertext": "c3762df1ca787d32ae47c13bf19844cbaf1ae14d0b976afac52ff7d79bba9de0feb582d33934a4f0954cc2363bc73f7862ac430e64abe499f47c9b1f",
+      "tag": "3a337dbf46a792c45e454913fe2ea8f2",
+      "nonceUsedByFormat": false,
+      "source": "McGrew and Viega, The Galois/Counter Mode of Operation (GCM), revised 2005, Appendix B, Test Case 17 (AES-256)"
+    },
+    {
+      "name": "test case 18",
+      "key": "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
+      "nonce": "9313225df88406e555909c5aff5269aa6a7a9538534f7da1e4c303d2a318a728c3c0c95156809539fcf0e2429a6b525416aedbf5a0de6a57a637b39b",
+      "plaintext": "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "associatedData": "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "ciphertext": "5a8def2f0c9e53f1f75d7853659e2a20eeb2b22aafde6419a058ab4f6f746bf40fc0c3b780f244452da3ebf1c5d82cdea2418997200ef82e44ae7e3f",
+      "tag": "a44a8266ee1c8eb0c8b5d4cf5ae9f19a",
+      "nonceUsedByFormat": false,
+      "source": "McGrew and Viega, The Galois/Counter Mode of Operation (GCM), revised 2005, Appendix B, Test Case 18 (AES-256)"
+    }
+  ]
+}

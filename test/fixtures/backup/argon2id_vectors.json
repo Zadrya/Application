@@ -1,0 +1,83 @@
+{
+  "$comment": "Argon2id v1.3 (type 2, version 0x13) vectors for DartArgon2id. Bytes are lowercase hexadecimal; memoryKiB is the m parameter in 1 KiB blocks. 'secret' and 'associatedData' are Argon2's K and X inputs, empty in the export format. The NFC and NFD cases show that the password is not normalized (ADR 0039).",
+  "cases": [
+    {
+      "name": "RFC 9106 section 5.3, Argon2id",
+      "password": "0101010101010101010101010101010101010101010101010101010101010101",
+      "salt": "02020202020202020202020202020202",
+      "secret": "0303030303030303",
+      "associatedData": "040404040404040404040404",
+      "memoryKiB": 32,
+      "iterations": 3,
+      "parallelism": 4,
+      "tagLength": 32,
+      "tag": "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659",
+      "source": "RFC 9106 (Argon2), section 5.3: the Argon2id test vector, version 0x13"
+    },
+    {
+      "name": "the export parameters, an ASCII password",
+      "password": "636f727265637420686f7273652062617474657279",
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "secret": "",
+      "associatedData": "",
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 1,
+      "tagLength": 32,
+      "tag": "1ef7e1ab3d473191e4ca45c23d6f366a4d6160e5f61fca3e05ee9103946f5205",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 (the reference C library); docs/adr/0039-export-kdf-and-cipher.md: Argon2id v1.3, the password as its UTF-8 bytes"
+    },
+    {
+      "name": "the export parameters, a password with an accent (NFC)",
+      "password": "636f6e7472617365c3b16120736567757261",
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "secret": "",
+      "associatedData": "",
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 1,
+      "tagLength": 32,
+      "tag": "ae964f9ae6500fe3fbbca573437f55a91d24335daa8834ca78e877042bfa2506",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 (the reference C library); docs/adr/0039-export-kdf-and-cipher.md: Argon2id v1.3, the password as its UTF-8 bytes"
+    },
+    {
+      "name": "the export parameters, the same password decomposed (NFD)",
+      "password": "636f6e74726173656ecc836120736567757261",
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "secret": "",
+      "associatedData": "",
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 1,
+      "tagLength": 32,
+      "tag": "add562a6cf58f4a948c742c513333f832ba55d5555373fc944c4856b241c2b8b",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 (the reference C library); docs/adr/0039-export-kdf-and-cipher.md: Argon2id v1.3, the password as its UTF-8 bytes"
+    },
+    {
+      "name": "the largest memory and lanes a reader accepts",
+      "password": "636f727265637420686f7273652062617474657279",
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "secret": "",
+      "associatedData": "",
+      "memoryKiB": 262144,
+      "iterations": 3,
+      "parallelism": 4,
+      "tagLength": 32,
+      "tag": "6def6c570e4503d32f46f7d8f066dc40ae259e60ecd0e5d87e48355d6e0da9ca",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 (the reference C library); docs/adr/0039-export-kdf-and-cipher.md: Argon2id v1.3, the password as its UTF-8 bytes"
+    },
+    {
+      "name": "the most iterations a reader accepts",
+      "password": "636f727265637420686f7273652062617474657279",
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "secret": "",
+      "associatedData": "",
+      "memoryKiB": 65536,
+      "iterations": 10,
+      "parallelism": 1,
+      "tagLength": 32,
+      "tag": "31b24951378b208e297ae580a341c1ea505101cda75ddd7d75ccbff07d2c7941",
+      "source": "tool/backup-vectors.py: argon2-cffi 25.1.0 (the reference C library); docs/adr/0039-export-kdf-and-cipher.md: Argon2id v1.3, the password as its UTF-8 bytes"
+    }
+  ]
+}
