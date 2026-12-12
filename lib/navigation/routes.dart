@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/guides/presentation/guide_screen.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
+import 'package:zadrya/features/journal/presentation/experience_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
@@ -74,6 +75,7 @@ class ChoiceRoute extends GoRouteData with $ChoiceRoute {
           routes: [
             TypedGoRoute<LogIngestionRoute>(path: 'log'),
             TypedGoRoute<CalendarRoute>(path: 'calendar'),
+            TypedGoRoute<ExperienceRoute>(path: 'experience/:id'),
           ],
         ),
       ],
@@ -177,6 +179,25 @@ class JournalRoute extends GoRouteData with $JournalRoute {
     return JournalScreen(
       onLog: () => const LogIngestionRoute().go(context),
       onOpenCalendar: () => const CalendarRoute().go(context),
+    );
+  }
+}
+
+/// One experience (UC-03), above the Journal tab, so the journal list and
+/// the calendar can open it.
+class ExperienceRoute extends GoRouteData with $ExperienceRoute {
+  /// Creates the route of the experience [id].
+  const new({required this.id});
+
+  /// The experience's identifier.
+  final String id;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return ExperienceScreen(
+      experienceId: id,
+      onLeave: () =>
+          context.canPop() ? context.pop() : const JournalRoute().go(context),
     );
   }
 }
