@@ -660,6 +660,31 @@ void main() {
       expect(find.text('1 dose'), findsOneWidget);
     });
 
+    testWidgets("the consumer picker shows the journal's spelling, not the "
+        "rows' own", (tester) async {
+      await openStats(
+        tester,
+        overrides: statsOverrides(
+          // The default list is the journal's: as for ten rows of "Alex"
+          // and one of "ALEX".
+          ingestions: [
+            statsIngestion(
+              95,
+              'MDMA',
+              DateTime.utc(2026, 12, 9, 20),
+              consumer: 'ALEX',
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.byType(DropdownMenu<String?>));
+      await tester.pumpAndSettle();
+      expect(find.text('ALEX'), findsNothing);
+      await tester.tap(find.text('Alex').last);
+      await tester.pumpAndSettle();
+      expect(find.text('1 dose'), findsOneWidget);
+    });
+
     testWidgets('many doses still build', (tester) async {
       await openStats(
         tester,

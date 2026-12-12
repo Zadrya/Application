@@ -585,6 +585,34 @@ void main() {
       expect(find.text('Dangerous'), findsOneWidget);
     });
 
+    logTest("a companion is stored with the journal's spelling, counted "
+        'over every row (ADR 0038)', (tester) async {
+      const other = '019ad2a0-0000-7000-8000-0000000003e0';
+      await tester.runAsync(() async {
+        await insertRawExperience(db, other);
+        for (var i = 0; i < 11; i++) {
+          await insertRawIngestion(
+            db,
+            id: '019ad2a0-0000-7000-8000-0000000003a${i.toRadixString(16)}',
+            experienceId: other,
+            consumerName: i == 0 ? 'ALEX' : 'Alex',
+          );
+        }
+      });
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '100');
+      await scrollTo(tester, field('Taken by'));
+      await tester.enterText(field('Taken by'), 'alex');
+      await tapSave(tester);
+
+      final logged = (await stored(
+        tester,
+        db,
+      )).where((row) => row.substanceRef == 'MDMA');
+      expect(logged.single.consumerName, 'Alex');
+    });
+
     logTest('an empty window shows no warning', (tester) async {
       await seed(tester, db, 'Phenelzine', ago: const Duration(days: 3));
       await openForm(tester, db);
