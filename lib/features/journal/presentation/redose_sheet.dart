@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/presentation/log_labels.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -55,12 +56,12 @@ class RedoseChoiceSheet extends StatelessWidget {
             leading: const Icon(Icons.more_time),
             title: Text(nameOf(choice.substanceRef)),
             subtitle: Text(
-              l10n.redoseChoiceDetail(
-                choice.consumerName == null
-                    ? l10n.experienceConsumerMe
-                    : l10n.experienceConsumer(choice.consumerName!),
-                routeLabel(l10n, choice.route),
-              ),
+              l10n.redoseChoiceDetail(switch (cleanConsumerName(
+                choice.consumerName,
+              )) {
+                null => l10n.experienceConsumerMe,
+                final name => l10n.experienceConsumer(name),
+              }, routeLabel(l10n, choice.route)),
             ),
             onTap: () => Navigator.of(context).pop(choice),
           ),

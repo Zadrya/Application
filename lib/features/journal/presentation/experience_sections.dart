@@ -151,7 +151,8 @@ class IngestionTile extends StatelessWidget {
     final time = ingestion.endAt == null
         ? at(ingestion.startAt)
         : l10n.experienceTimeRange(at(ingestion.startAt), at(ingestion.endAt!));
-    final consumer = ingestion.consumerName;
+    // A blank stored name is the user (docs/adr/0038-consumer-names.md).
+    final consumer = cleanConsumerName(ingestion.consumerName);
     final figures = FigureStyles.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),

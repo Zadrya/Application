@@ -282,6 +282,39 @@ void main() {
       expect(find.text('100 mg'), findsOneWidget);
     });
 
+    testWidgets('a blank stored name is the user, never a companion, and a '
+        'stored name is shown cleaned', (tester) async {
+      final db = calendarDatabase();
+      final experience = await addExperience(db, 9);
+      await addIngestion(
+        db,
+        experience,
+        'Caffeine',
+        '2026-12-03T08:00:00Z',
+        dose: 80,
+        consumer: '  ',
+      );
+      await addIngestion(
+        db,
+        experience,
+        'Caffeine',
+        '2026-12-03T09:00:00Z',
+        dose: 40,
+        consumer: '  Alex ',
+      );
+      await pumpCalendar(tester, db);
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 3,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Thursday, December 3, 2026'), findsOneWidget);
+      expect(find.text('80 mg'), findsOneWidget);
+      expect(find.text('Taken by Alex'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Taken by\s*$')), findsNothing);
+    });
+
     testWidgets('names unknown doses and estimates', (tester) async {
       final db = calendarDatabase();
       await seedDecember(db);

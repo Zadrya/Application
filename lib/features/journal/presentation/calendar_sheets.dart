@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -245,7 +246,8 @@ class _ExperienceCard extends StatelessWidget {
                             ),
                             style: FigureStyles.tabular(secondary),
                           ),
-                          if (ingestion.consumerName case final consumer?)
+                          if (cleanConsumerName(ingestion.consumerName)
+                              case final consumer?)
                             Text(
                               l10n.calendarTakenBy(consumer),
                               style: secondary,
