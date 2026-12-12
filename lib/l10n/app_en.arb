@@ -898,6 +898,43 @@
       }
     }
   },
+  "experienceSave": "Save",
+  "@experienceSave": {
+    "description": "Button that saves a dialog."
+  },
+  "experienceEditIngestionTitle": "Edit ingestion",
+  "@experienceEditIngestionTitle": {
+    "description": "Title of the form that edits an ingestion."
+  },
+  "experienceEditDeviceZone": "Times in this form are on this device's clock ({device}). The ingestion keeps the zone where it was logged, {zone}.",
+  "@experienceEditDeviceZone": {
+    "description": "Notice in the edit form when the device zone differs from the ingestion zone.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceEditZoneFallback": "Your time zone could not be read: times in this form are on this device's clock. The ingestion keeps the zone where it was logged, {zone}.",
+  "@experienceEditZoneFallback": {
+    "description": "Notice in the edit form when the device zone could not be read.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceEditCustomUnitMissing": "The custom unit of this dose is not available, so saving would change what the dose means. Nothing can be saved.",
+  "@experienceEditCustomUnitMissing": {
+    "description": "Shown in the edit form when the ingestion custom unit cannot be offered."
+  },
+  "experienceEditFutureTaken": "A dose that was taken cannot move to the future. Pick a time up to now.",
+  "@experienceEditFutureTaken": {
+    "description": "Error in the edit form when a taken ingestion is moved to a future time."
+  },
   "calendarTitle": "Calendar",
   "@calendarTitle": {
     "description": "Title of the calendar screen."

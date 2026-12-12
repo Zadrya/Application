@@ -29,10 +29,16 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 const undoDuration = Duration(seconds: 5);
 
 /// The form that logs an ingestion (UC-02,
-/// docs/adr/0027-logging-an-ingestion.md).
+/// docs/adr/0027-logging-an-ingestion.md), or edits [editing] (UC-03,
+/// docs/adr/0034-experience-screen.md): then it is filled in with the
+/// ingestion, which stays in its experience and keeps its zone and planned
+/// state, and it closes with the [IngestionChange] written.
 class LogIngestionScreen extends ConsumerStatefulWidget {
   /// Creates the form.
-  const new({super.key});
+  const new({this.editing, super.key});
+
+  /// The ingestion to edit; null to log a new one.
+  final Ingestion? editing;
 
   @override
   ConsumerState<LogIngestionScreen> createState() => _LogIngestionState();
@@ -60,13 +66,67 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
   bool _saving = false;
   String? _error;
 
+  /// The custom unit of the ingestion edited, until the user picks a unit.
+  String? _editedCustomUnitId;
+  bool _filledDoses = false;
+
+  /// The dose and deviation of the ingestion edited as first written in the
+  /// fields: while a field still reads so, its stored value is kept as is,
+  /// never parsed again (a stored 1.125 or a deviation of 0 stays).
+  String? _storedDoseText;
+  String? _storedDeviationText;
+
   @override
   void initState() {
     super.initState();
     _start = ref.read(clockProvider).now().toLocal();
+    if (widget.editing case final editing?) {
+      _start = editing.startAt.toLocal();
+      _end = editing.endAt?.toLocal();
+      _planned = editing.isPlanned;
+      _route = editing.route;
+      _unit = editing.units;
+      _unknownDose = editing.dose == null;
+      _estimate = editing.isEstimate;
+      _editedCustomUnitId = editing.customUnitId;
+      _consumer.text = editing.consumerName ?? '';
+      _notes.text = editing.notes;
+    }
     for (final controller in [_dose, _deviation]) {
       controller.addListener(() => setState(() {}));
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The doses are written in the language's decimal separator.
+    final editing = widget.editing;
+    if (editing == null || _filledDoses) return;
+    _filledDoses = true;
+    final l10n = AppLocalizations.of(context);
+    if (editing.dose case final dose?) {
+      _dose.text = _storedDoseText = formatDose(l10n, dose);
+    }
+    if (editing.estimateDeviation case final deviation?) {
+      _deviation.text = _storedDeviationText = formatDose(l10n, deviation);
+    }
+  }
+
+  /// The substance of the ingestion edited, once the catalog is read.
+  LogSubstance? _editedSubstance(
+    SubstanceDataset? dataset,
+    List<CustomSubstance> custom,
+  ) {
+    final ref = widget.editing?.substanceRef;
+    if (ref == null || dataset == null) return null;
+    for (final substance in dataset.substances) {
+      if (substance.name == ref) return LogSubstance.catalog(substance);
+    }
+    for (final substance in custom) {
+      if (substance.id == ref) return LogSubstance.custom(substance);
+    }
+    return LogSubstance.unlisted(ref);
   }
 
   @override
@@ -180,11 +240,22 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     // said so when it cannot be.
     final windowRead = ref.watch(groupingWindowSettingProvider);
     final windowSetting = windowRead.hasError ? null : windowRead.value;
-    final zone = ref.watch(currentDeviceZoneProvider).value;
+    final zoneRead = ref.watch(currentDeviceZoneProvider);
+    // A zone read before an error is stale: none is used.
+    final zone = zoneRead.hasError ? null : zoneRead.value;
     final now = ref.watch(clockProvider).now();
+    final editing = widget.editing;
 
-    final substance = _substance;
+    final substance = _substance ?? _editedSubstance(dataset, custom);
     final route = _route;
+    // An edited ingestion keeps its route and unit even when the catalog
+    // no longer offers them: nothing changes unless the user changes it.
+    final routes = substance == null
+        ? const <IngestionRoute>[]
+        : [
+            ..._routesOf(substance),
+            if (route != null && !_routesOf(substance).contains(route)) route,
+          ];
     final ranges = _rangesOf(substance, route);
     final baseUnit = customUnitBaseUnit(
       customSubstanceUnits: substance?.custom?.units,
@@ -195,16 +266,29 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     );
     // Plain units follow the chosen route; custom units count in the
     // substance-wide base unit.
-    final choices = unitChoices(substance?.custom?.units ?? ranges?.units);
+    final offered = unitChoices(substance?.custom?.units ?? ranges?.units);
+    final choices = [
+      ...offered,
+      if (_unit != null && !offered.contains(_unit)) _unit!,
+    ];
     final unit = choices.contains(_unit) ? _unit! : choices.first;
     final offeredUnits = [
       if (substance != null && baseUnit != null)
         for (final u in units)
-          if (u.substanceRef == substance.ref && !u.archived) u,
+          if (u.substanceRef == substance.ref &&
+              (!u.archived || u.id == _editedCustomUnitId))
+            u,
     ];
-    final customUnit = !_unknownDose && offeredUnits.contains(_customUnit)
-        ? _customUnit
+    final chosenUnit =
+        _customUnit ??
+        offeredUnits.where((u) => u.id == _editedCustomUnitId).firstOrNull;
+    final customUnit = !_unknownDose && offeredUnits.contains(chosenUnit)
+        ? chosenUnit
         : null;
+    // Saving the edited dose without its custom unit would change what the
+    // dose means: the form refuses rather than guess.
+    final customUnitMissing =
+        _editedCustomUnitId != null && customUnit == null && !_unknownDose;
     final dose = _DoseState.of(
       l10n: l10n,
       doseText: _dose.text,
@@ -212,6 +296,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
       unknown: _unknownDose,
       estimate: _estimate,
       customUnit: customUnit,
+      storedDose: _dose.text == _storedDoseText ? editing?.dose : null,
+      storedDeviation: _deviation.text == _storedDeviationText
+          ? editing?.estimateDeviation
+          : null,
     );
     final doseUnits = customUnit == null ? unit : baseUnit!;
     final classification = dose.showsClass
@@ -227,7 +315,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     final endUtc = _end?.toUtc();
     final future = startUtc.isAfter(now) || (endUtc?.isAfter(now) ?? false);
     final running = future && !startUtc.isAfter(now);
-    final planned = _planned || future;
+    // An edited ingestion keeps its planned state: a dose that was taken
+    // never moves to the future, and is never turned planned silently.
+    final futureTaken = editing != null && !editing.isPlanned && future;
+    final planned = editing?.isPlanned ?? (_planned || future);
     final endBeforeStart = endUtc != null && endUtc.isBefore(startUtc);
 
     final override = switch (_experienceChoice) {
@@ -266,11 +357,20 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
         route != null &&
         dose.isComplete &&
         !endBeforeStart &&
+        !customUnitMissing &&
+        !futureTaken &&
         !_saving;
 
     return Scaffold(
       appBar: AppBar(
-        title: Semantics(header: true, child: Text(l10n.logIngestionTitle)),
+        title: Semantics(
+          header: true,
+          child: Text(
+            editing == null
+                ? l10n.logIngestionTitle
+                : l10n.experienceEditIngestionTitle,
+          ),
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -297,7 +397,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                 isExpanded: true,
                 decoration: InputDecoration(labelText: l10n.logRouteLabel),
                 items: [
-                  for (final option in _routesOf(substance))
+                  for (final option in routes)
                     DropdownMenuItem(
                       value: option,
                       child: Text(routeLabel(l10n, option)),
@@ -317,7 +417,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                 // cleared, so it is never stored with a null dose.
                 onChanged: (value) => setState(() {
                   _unknownDose = value;
-                  if (value) _customUnit = null;
+                  if (value) {
+                    _customUnit = null;
+                    _editedCustomUnitId = null;
+                  }
                 }),
               ),
               if (!_unknownDose) ...[
@@ -360,6 +463,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                             ),
                         ],
                         onChanged: (value) => setState(() {
+                          _editedCustomUnitId = null;
                           if (value is CustomUnit) {
                             _customUnit = value;
                           } else {
@@ -371,6 +475,11 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                     ),
                   ],
                 ),
+                if (customUnitMissing)
+                  _Notice(
+                    text: l10n.experienceEditCustomUnitMissing,
+                    isError: true,
+                  ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.logEstimate),
@@ -470,64 +579,86 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
             ],
             if (endBeforeStart)
               _Notice(text: l10n.logEndBeforeStart, isError: true),
-            if (running) _Notice(text: l10n.logRunningRange),
-            if (future && !running) _Notice(text: l10n.logFutureOnlyPlanned),
+            if (futureTaken)
+              _Notice(text: l10n.experienceEditFutureTaken, isError: true)
+            else ...[
+              if (running) _Notice(text: l10n.logRunningRange),
+              if (future && !running) _Notice(text: l10n.logFutureOnlyPlanned),
+            ],
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.logPlanned),
               value: planned,
-              onChanged: future
+              // Turning a planned dose into a real one is UC-04's.
+              onChanged: future || editing != null
                   ? null
                   : (value) => setState(() => _planned = value),
             ),
-            if (zone?.isFallback ?? false) _Notice(text: l10n.logZoneFallback),
-            _Section(title: l10n.logExperienceTitle),
-            if (assignment != null)
-              Semantics(
-                liveRegion: true,
-                child: Text(switch (assignment) {
-                  ExistingExperience(:final experienceId) =>
-                    l10n.logJoinsExperience(
-                      [
-                            for (final e in experiences)
-                              if (e.id == experienceId)
-                                _experienceLabel(material, l10n, e),
-                          ].firstOrNull ??
-                          l10n.logExperienceUnnamed,
-                    ),
-                  NewExperience() => l10n.logNewExperience,
-                }, style: theme.textTheme.bodyLarge),
+            if (zone?.isFallback ?? false)
+              _Notice(
+                text: editing == null
+                    ? l10n.logZoneFallback
+                    : l10n.experienceEditZoneFallback(editing.zoneId),
               ),
-            if (windowRead.hasError)
-              _Notice(text: l10n.logGroupingUnavailable, isError: true)
-            else if (windowSetting?.source == SettingSource.invalid)
-              _Notice(text: l10n.logGroupingDefault),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _experienceChoice,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.logExperienceChoose),
-              items: [
-                DropdownMenuItem(
-                  value: _automatic,
-                  child: Text(l10n.logExperienceAutomatic),
+            // A fallback zone is not the device's: the notice above covers it.
+            if (editing != null &&
+                zone != null &&
+                !zone.isFallback &&
+                zone.id != editing.zoneId)
+              _Notice(
+                text: l10n.experienceEditDeviceZone(zone.id, editing.zoneId),
+              ),
+            if (editing == null) ...[
+              _Section(title: l10n.logExperienceTitle),
+              if (assignment != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(switch (assignment) {
+                    ExistingExperience(:final experienceId) =>
+                      l10n.logJoinsExperience(
+                        [
+                              for (final e in experiences)
+                                if (e.id == experienceId)
+                                  _experienceLabel(material, l10n, e),
+                            ].firstOrNull ??
+                            l10n.logExperienceUnnamed,
+                      ),
+                    NewExperience() => l10n.logNewExperience,
+                  }, style: theme.textTheme.bodyLarge),
                 ),
-                DropdownMenuItem(
-                  value: _forceNew,
-                  child: Text(l10n.logExperienceForceNew),
+              if (windowRead.hasError)
+                _Notice(text: l10n.logGroupingUnavailable, isError: true)
+              else if (windowSetting?.source == SettingSource.invalid)
+                _Notice(text: l10n.logGroupingDefault),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _experienceChoice,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l10n.logExperienceChoose,
                 ),
-                for (final experience in pickable)
+                items: [
                   DropdownMenuItem(
-                    value: experience.id,
-                    child: Text(
-                      _experienceLabel(material, l10n, experience),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    value: _automatic,
+                    child: Text(l10n.logExperienceAutomatic),
                   ),
-              ],
-              onChanged: (value) =>
-                  setState(() => _experienceChoice = value ?? _automatic),
-            ),
+                  DropdownMenuItem(
+                    value: _forceNew,
+                    child: Text(l10n.logExperienceForceNew),
+                  ),
+                  for (final experience in pickable)
+                    DropdownMenuItem(
+                      value: experience.id,
+                      child: Text(
+                        _experienceLabel(material, l10n, experience),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) =>
+                    setState(() => _experienceChoice = value ?? _automatic),
+              ),
+            ],
             _Section(title: l10n.logDetailsTitle),
             TextField(
               controller: _consumer,
@@ -554,6 +685,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
               onPressed: canSave
                   ? () => _save(
                       dataset: dataset,
+                      substance: substance,
                       custom: custom,
                       ingestions: ingestions,
                       companions: companions,
@@ -565,7 +697,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                       override: override,
                     )
                   : null,
-              child: Text(l10n.logSave),
+              child: Text(editing == null ? l10n.logSave : l10n.experienceSave),
             ),
           ],
         ),
@@ -575,6 +707,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
 
   Future<void> _save({
     required SubstanceDataset dataset,
+    required LogSubstance substance,
     required List<CustomSubstance> custom,
     required List<Ingestion> ingestions,
     required List<String> companions,
@@ -586,7 +719,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     required GroupingOverride? override,
   }) async {
     final l10n = AppLocalizations.of(context);
-    final substance = _substance!;
+    final editing = widget.editing;
     final names = {for (final s in custom) s.id: s.name};
     String nameOf(String ref) => names[ref] ?? ref;
     final startAt = _whole(_start.toUtc());
@@ -594,7 +727,11 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
       index: InteractionIndex(dataset, customNames: names),
       substanceRef: substance.ref,
       at: startAt,
-      ingestions: ingestions,
+      // An edited ingestion is checked against the others, not itself.
+      ingestions: [
+        for (final other in ingestions)
+          if (other.id != editing?.id) other,
+      ],
       consumerName: normalizeConsumerName(_consumer.text, companions),
     );
     if (check.entries.isNotEmpty) {
@@ -615,6 +752,31 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     try {
+      if (editing != null) {
+        final consumer = _consumer.text.trim();
+        final change = await repository.edit(
+          Ingestion(
+            id: editing.id,
+            experienceId: editing.experienceId,
+            substanceRef: substance.ref,
+            route: _route!,
+            units: doseUnits,
+            startAt: startAt,
+            endAt: _end == null ? null : _whole(_end!.toUtc()),
+            zoneId: editing.zoneId,
+            dose: dose.typed,
+            isEstimate: dose.typed != null && _estimate,
+            estimateDeviation: dose.typed == null ? null : dose.typedDeviation,
+            stomach: editing.stomach,
+            consumerName: consumer.isEmpty ? null : _consumer.text,
+            notes: _notes.text,
+            isPlanned: planned,
+            customUnitId: customUnit?.id,
+          ),
+        );
+        navigator.pop(change);
+        return;
+      }
       final logged = await repository.log(
         IngestionDraft(
           substanceRef: substance.ref,
@@ -718,6 +880,8 @@ final class _DoseState {
     required bool unknown,
     required bool estimate,
     required CustomUnit? customUnit,
+    double? storedDose,
+    double? storedDeviation,
   }) {
     final separator = l10n.logDecimalSeparator;
     if (unknown) {
@@ -730,10 +894,15 @@ final class _DoseState {
         isComplete: true,
       );
     }
-    final input = parseDoseInput(doseText, decimalSeparator: separator);
-    final deviationInput = estimate
-        ? parseDoseInput(deviationText, decimalSeparator: separator)
-        : const DoseInputEmpty();
+    // A stored value whose text is unchanged is kept as stored.
+    final input = storedDose != null
+        ? DoseInputValue(storedDose)
+        : parseDoseInput(doseText, decimalSeparator: separator);
+    final deviationInput = !estimate
+        ? const DoseInputEmpty()
+        : storedDeviation != null
+        ? DoseInputValue(storedDeviation)
+        : parseDoseInput(deviationText, decimalSeparator: separator);
     final deviationError = deviationInput is DoseInputInvalid
         ? _inputError(l10n, deviationInput.error)
         : null;

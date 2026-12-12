@@ -7,13 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 
@@ -812,4 +816,377 @@ void main() {
       expect(row.isPlanned, isFalse);
     });
   });
+
+  group('edit', () {
+    /// Logs an ingestion through the repository and returns it.
+    Future<Ingestion> seedEdited(
+      WidgetTester tester, {
+      String substance = 'MDMA',
+      AdministrationRoute route = AdministrationRoute.oral,
+      String units = 'mg',
+      double? dose = 10,
+      bool isEstimate = false,
+      double? deviation,
+      Duration ago = const Duration(hours: 1),
+      String zoneId = 'Europe/Madrid',
+      String? stomach,
+      String? consumer,
+      bool isPlanned = false,
+      String? customUnitId,
+    }) async => (await tester.runAsync(
+      () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
+        IngestionDraft(
+          substanceRef: substance,
+          route: DatasetRoute(route),
+          units: units,
+          dose: dose,
+          isEstimate: isEstimate,
+          estimateDeviation: deviation,
+          startAt: logNow.subtract(ago),
+          zoneId: zoneId,
+          stomach: stomach,
+          consumerName: consumer,
+          isPlanned: isPlanned,
+          customUnitId: customUnitId,
+        ),
+      ),
+    ))!.ingestion;
+
+    /// Opens the form on [editing], over a page that stays below it, with
+    /// [zone] as the device's zone.
+    Future<void> openEdit(
+      WidgetTester tester,
+      Ingestion editing, {
+      DeviceTimeZone? zone,
+      List<Override> overrides = const [],
+    }) async {
+      await pumpApp(
+        tester,
+        dataset: logDataset,
+        overrides: [
+          ...overrides,
+          appDatabaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(FixedClock(logNow)),
+          deviceTimeZoneProvider.overrideWithValue(zone ?? MadridZone()),
+        ],
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => LogIngestionScreen(editing: editing),
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(find.text('Edit ingestion'), findsOneWidget);
+    }
+
+    /// Taps Save, scrolled fully into view.
+    Future<void> saveEdit(WidgetTester tester) async {
+      final save = find.widgetWithText(FilledButton, 'Save');
+      await scrollTo(tester, save);
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+    }
+
+    FilledButton saveButton(WidgetTester tester) =>
+        tester.widget(find.widgetWithText(FilledButton, 'Save'));
+
+    SwitchListTile plannedSwitch(WidgetTester tester) =>
+        tester.widget(find.widgetWithText(SwitchListTile, 'Planned'));
+
+    /// The stored row of [id], once a save started from the form landed.
+    Future<IngestionRow> storedRow(
+      WidgetTester tester,
+      String id,
+      bool Function(IngestionRow row) landed,
+    ) async {
+      for (var tries = 0; tries < 50; tries++) {
+        final row = (await stored(tester, db)).singleWhere((r) => r.id == id);
+        if (landed(row)) return row;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pumpAndSettle();
+      }
+      fail('the save of $id did not land');
+    }
+
+    /// Adds an end time one day after the start, through the pickers.
+    Future<void> endNextDay(WidgetTester tester) async {
+      await scrollTo(tester, find.text('Add an end time'));
+      await tester.tap(find.text('Add an end time'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'End'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('12'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    logTest('the check leaves out the ingestion edited', (tester) async {
+      // Stored as MDMA: were it checked against itself, Phenelzine would
+      // warn of a dangerous combination.
+      final edited = await seedEdited(tester);
+      await openEdit(tester, edited);
+      await tester.tap(find.text('MDMA'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Phenelzine');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pumpAndSettle();
+      await tester.enterText(field('Dose'), '15');
+      await tester.pumpAndSettle();
+      await saveEdit(tester);
+
+      expect(find.byType(InteractionWarningScreen), findsNothing);
+      final row = await storedRow(
+        tester,
+        edited.id,
+        (r) => r.substanceRef == 'Phenelzine',
+      );
+      expect(row.dose, 15);
+      expect(await stored(tester, db), hasLength(1));
+    });
+
+    logTest('the check still covers the other ingestions', (tester) async {
+      await seedEdited(tester, ago: const Duration(hours: 2));
+      final edited = await seedEdited(
+        tester,
+        substance: 'Ketamine',
+        route: AdministrationRoute.insufflated,
+      );
+      await openEdit(tester, edited);
+      await tester.tap(find.text('Ketamine'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Phenelzine');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pumpAndSettle();
+      await saveEdit(tester);
+
+      expect(find.byType(InteractionWarningScreen), findsOneWidget);
+    });
+
+    logTest("a companion's name is matched as when logging", (tester) async {
+      await seedEdited(tester, consumer: 'Alex', ago: const Duration(hours: 3));
+      final edited = await seedEdited(tester);
+      await openEdit(tester, edited);
+      await scrollTo(tester, field('Taken by'));
+      await tester.enterText(field('Taken by'), '  alex ');
+      await tester.pumpAndSettle();
+      await saveEdit(tester);
+
+      final row = await storedRow(
+        tester,
+        edited.id,
+        (r) => r.consumerName != null,
+      );
+      expect(row.consumerName, 'Alex');
+    });
+
+    logTest('a route and unit the catalog no longer offers are kept', (
+      tester,
+    ) async {
+      // Ketamine is only insufflated in the catalog.
+      final edited = await seedEdited(
+        tester,
+        substance: 'Ketamine',
+        units: 'g',
+        dose: 1,
+      );
+      await openEdit(tester, edited);
+      expect(find.text('Oral'), findsWidgets);
+      await scrollTo(tester, field('Notes'));
+      await tester.enterText(field('Notes'), 'edited');
+      await tester.pumpAndSettle();
+      await saveEdit(tester);
+
+      final row = await storedRow(
+        tester,
+        edited.id,
+        (r) => r.notes == 'edited',
+      );
+      expect(row.route, 'oral');
+      expect(row.units, 'g');
+      expect(row.dose, 1);
+    });
+
+    logTest('a substance missing from the catalog is kept by its name', (
+      tester,
+    ) async {
+      final edited = await seedEdited(tester, substance: 'Mescaline');
+      await openEdit(tester, edited);
+      expect(find.text('Mescaline'), findsOneWidget);
+      await tester.enterText(field('Dose'), '20');
+      await tester.pumpAndSettle();
+      await saveEdit(tester);
+
+      final row = await storedRow(tester, edited.id, (r) => r.dose == 20);
+      expect(row.substanceRef, 'Mescaline');
+    });
+
+    logTest('a custom unit that cannot be read allows no save', (tester) async {
+      final unit = (await tester.runAsync(
+        () =>
+            CustomSubstanceRepository(db, clock: FixedClock(logNow)).createUnit(
+              substanceRef: 'MDMA',
+              name: 'blue pill',
+              unit: 'pill',
+              dosePerUnit: 100,
+            ),
+      ))!;
+      final edited = await seedEdited(tester, dose: 2, customUnitId: unit.id);
+      await openEdit(
+        tester,
+        edited,
+        overrides: [
+          customUnitsProvider.overrideWith(
+            (ref) => Stream.value(JournalRead<CustomUnit>(const [])),
+          ),
+        ],
+      );
+
+      final notice = find.text(
+        'The custom unit of this dose is not available, so saving would '
+        'change what the dose means. Nothing can be saved.',
+      );
+      await scrollTo(tester, notice);
+      expect(notice, findsOneWidget);
+      await scrollTo(tester, find.widgetWithText(FilledButton, 'Save'));
+      expect(saveButton(tester).onPressed, isNull);
+    });
+
+    logTest('the zone and stomach are kept, and the device zone is named', (
+      tester,
+    ) async {
+      final edited = await seedEdited(
+        tester,
+        zoneId: 'America/New_York',
+        stomach: 'full',
+      );
+      await openEdit(tester, edited);
+      await tester.enterText(field('Dose'), '12');
+      await tester.pumpAndSettle();
+      final notice = find.text(
+        "Times in this form are on this device's clock (Europe/Madrid). The "
+        'ingestion keeps the zone where it was logged, America/New_York.',
+      );
+      await scrollTo(tester, notice);
+      expect(notice, findsOneWidget);
+      await saveEdit(tester);
+
+      final row = await storedRow(tester, edited.id, (r) => r.dose == 12);
+      expect(row.tz, 'America/New_York');
+      expect(row.stomach, 'full');
+      expect(row.startAt, edited.startAt.millisecondsSinceEpoch);
+    });
+
+    logTest('the same zone needs no notice', (tester) async {
+      final edited = await seedEdited(tester);
+      await openEdit(tester, edited);
+
+      expect(find.textContaining("this device's clock"), findsNothing);
+    });
+
+    logTest('a fallback zone is not named as the device zone', (tester) async {
+      final edited = await seedEdited(tester);
+      await openEdit(tester, edited, zone: _FallbackZone());
+
+      final fallback = find.text(
+        'Your time zone could not be read: times in this form are on this '
+        "device's clock. The ingestion keeps the zone where it was logged, "
+        'Europe/Madrid.',
+      );
+      await scrollTo(tester, fallback);
+      expect(fallback, findsOneWidget);
+      expect(find.textContaining('(UTC)'), findsNothing);
+      expect(find.textContaining('stored in UTC'), findsNothing);
+    });
+
+    logTest('the planned switch is locked either way', (tester) async {
+      final taken = await seedEdited(tester);
+      await openEdit(tester, taken);
+      await scrollTo(tester, find.widgetWithText(SwitchListTile, 'Planned'));
+      expect(plannedSwitch(tester).value, isFalse);
+      expect(plannedSwitch(tester).onChanged, isNull);
+      await closeApp(tester);
+
+      final planned = await seedEdited(
+        tester,
+        ago: const Duration(hours: -2),
+        isPlanned: true,
+      );
+      await openEdit(tester, planned);
+      await scrollTo(tester, find.widgetWithText(SwitchListTile, 'Planned'));
+      expect(plannedSwitch(tester).value, isTrue);
+      expect(plannedSwitch(tester).onChanged, isNull);
+    });
+
+    logTest('a taken dose cannot move to the future', (tester) async {
+      final edited = await seedEdited(tester);
+      await openEdit(tester, edited);
+      await endNextDay(tester);
+
+      final error = find.text(
+        'A dose that was taken cannot move to the future. Pick a time up to '
+        'now.',
+      );
+      await scrollTo(tester, error);
+      expect(error, findsOneWidget);
+      expect(find.textContaining('logged as planned'), findsNothing);
+      expect(plannedSwitch(tester).value, isFalse);
+      await scrollTo(tester, find.widgetWithText(FilledButton, 'Save'));
+      expect(saveButton(tester).onPressed, isNull);
+    });
+
+    logTest('a planned dose stays planned', (tester) async {
+      final edited = await seedEdited(
+        tester,
+        ago: const Duration(hours: -2),
+        isPlanned: true,
+      );
+      await openEdit(tester, edited);
+      await endNextDay(tester);
+
+      expect(find.textContaining('cannot move to the future'), findsNothing);
+      await saveEdit(tester);
+      final row = await storedRow(tester, edited.id, (r) => r.endAt != null);
+      expect(row.isPlanned, isTrue);
+    });
+
+    logTest('an unchanged dose and deviation are kept as stored', (
+      tester,
+    ) async {
+      final edited = await seedEdited(
+        tester,
+        dose: 1.125,
+        isEstimate: true,
+        deviation: 0,
+      );
+      await openEdit(tester, edited);
+      await scrollTo(tester, field('Notes'));
+      await tester.enterText(field('Notes'), 'edited');
+      await tester.pumpAndSettle();
+      await saveEdit(tester);
+
+      final row = await storedRow(
+        tester,
+        edited.id,
+        (r) => r.notes == 'edited',
+      );
+      expect(row.dose, 1.125);
+      expect(row.isEstimate, isTrue);
+      expect(row.estimateDeviation, 0);
+    });
+  });
+}
+
+final class _FallbackZone implements DeviceTimeZone {
+  @override
+  Future<DeviceZone> current() async => DeviceZone.utcFallback;
 }

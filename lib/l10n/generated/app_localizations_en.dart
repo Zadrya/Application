@@ -600,6 +600,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get experienceSave => 'Save';
+
+  @override
+  String get experienceEditIngestionTitle => 'Edit ingestion';
+
+  @override
+  String experienceEditDeviceZone(String device, String zone) {
+    return 'Times in this form are on this device\'s clock ($device). The ingestion keeps the zone where it was logged, $zone.';
+  }
+
+  @override
+  String experienceEditZoneFallback(String zone) {
+    return 'Your time zone could not be read: times in this form are on this device\'s clock. The ingestion keeps the zone where it was logged, $zone.';
+  }
+
+  @override
+  String get experienceEditCustomUnitMissing =>
+      'The custom unit of this dose is not available, so saving would change what the dose means. Nothing can be saved.';
+
+  @override
+  String get experienceEditFutureTaken =>
+      'A dose that was taken cannot move to the future. Pick a time up to now.';
+
+  @override
   String get calendarTitle => 'Calendar';
 
   @override
