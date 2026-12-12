@@ -28,6 +28,7 @@ final class CalendarSource {
     required Map<String, DateTime> activeUntil,
     required List<ReadProblem> problems,
     required this.durationsUnavailable,
+    List<String> journalCompanions = const [],
   }) : ingestions = List.unmodifiable(ingestions),
        zoneUnreadable = Set.unmodifiable({
          for (final p in problems.whereType<ZoneReadAsUtc>()) p.rowId,
@@ -38,7 +39,9 @@ final class CalendarSource {
          {for (final i in ingestions) i.substanceRef}.toList()..sort(),
        ),
        companions = List.unmodifiable(
-         companionsOf([for (final i in ingestions) i.consumerName]),
+         companionsWith(journalCompanions, [
+           for (final i in ingestions) i.consumerName,
+         ]),
        );
 
   /// The ingestions that could be read, oldest first.
@@ -61,7 +64,9 @@ final class CalendarSource {
   /// Every substance in the journal, by reference, for the filter.
   final List<String> substances;
 
-  /// Every companion in the journal, for the filter.
+  /// Every companion in the journal, for the filter: the journal's
+  /// companions list (one spelling per person, counted over every row,
+  /// docs/adr/0038-consumer-names.md), and any person it lacks.
   final List<String> companions;
 
   /// The end of activity of [ingestion] (`calendarActiveUntil`).
@@ -75,6 +80,7 @@ final class CalendarSource {
 @riverpod
 Future<CalendarSource> calendarSource(Ref ref) async {
   final read = await ref.watch(allIngestionsProvider.future);
+  final companions = await ref.watch(companionNamesProvider.future);
   SubstanceCatalog? catalog;
   var durationsUnavailable = false;
   try {
@@ -93,6 +99,7 @@ Future<CalendarSource> calendarSource(Ref ref) async {
     },
     problems: read.problems,
     durationsUnavailable: durationsUnavailable,
+    journalCompanions: companions,
   );
 }
 

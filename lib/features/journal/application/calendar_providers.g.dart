@@ -56,7 +56,7 @@ final class CalendarSourceProvider
   }
 }
 
-String _$calendarSourceHash() => r'6993c43223d656cfe6def84f52bbbfdbd2c5c572';
+String _$calendarSourceHash() => r'11686b852a6e9d48ffa00cea0a3fbce647b50e28';
 
 /// The grid of one month, computed once per month, week start and filter,
 /// not in `build` (docs/SPEC.md, Non-functional requirements: 120 Hz). It
