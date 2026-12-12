@@ -1,0 +1,22 @@
+{
+  "$comment": "Reference cases of the notice shown when a start set a downloaded dataset aside for the bundled one (lib/features/dataset/domain/dataset_fallback.dart, fallbackNoticeOf; docs/adr/0046-dataset-update-flow.md). 'reason' is the type of the DatasetRejectedException that loadActive returned; 'expect' is the notice: 'newerBundled' (an app update brought a newer bundled dataset: expected, said calmly), 'missing' (the files are gone), 'notVerified' (signature, hash or pinned keys), 'incompatible' (this app cannot read it) or 'unreadable' (anything else).",
+  "cases": [
+    { "name": "an app update brought a newer bundled dataset", "reason": "DatasetDowngradeException", "expect": "newerBundled", "source": "docs/adr/0011-dataset-loading.md, Consequences: UC-13 must not present DatasetDowngradeException after an app update as an error" },
+    { "name": "the stored files are gone", "reason": "StoredDatasetMissingException", "expect": "missing", "source": "docs/adr/0046-dataset-update-flow.md: a missing download is said as missing" },
+    { "name": "the stored file changed after the download", "reason": "HashMismatchException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a failed signature, hash or key check is said as not verified" },
+    { "name": "the signature no longer matches", "reason": "SignatureMismatchException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a failed signature, hash or key check is said as not verified" },
+    { "name": "the signature file is malformed", "reason": "SignatureFormatException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a failed signature, hash or key check is said as not verified" },
+    { "name": "no key is pinned", "reason": "NoPinnedKeysException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a failed signature, hash or key check is said as not verified" },
+    { "name": "too many keys are pinned", "reason": "TooManyPinnedKeysException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a failed signature, hash or key check is said as not verified" },
+    { "name": "a pinned key is refused", "reason": "PinnedKeyRejectedException", "expect": "notVerified", "source": "docs/adr/0046-dataset-update-flow.md: a failed signature, hash or key check is said as not verified" },
+    { "name": "a schema major this app cannot read", "reason": "SchemaMajorUnsupportedException", "expect": "incompatible", "source": "docs/SPEC.md, UC-13: Edge cases: incompatible schema" },
+    { "name": "a newer schema minor", "reason": "SchemaMinorTooNewException", "expect": "incompatible", "source": "docs/SPEC.md, UC-13: Edge cases: incompatible schema" },
+    { "name": "the manifest asks for a newer app", "reason": "AppTooOldException", "expect": "incompatible", "source": "docs/adr/0011-dataset-loading.md: the app version is at least the manifest's minAppVersion" },
+    { "name": "the manifest is not strict JSON", "reason": "ManifestFormatException", "expect": "unreadable", "source": "docs/adr/0046-dataset-update-flow.md: any other refusal is said as unreadable" },
+    { "name": "the dataset is not strict JSON", "reason": "DatasetFormatException", "expect": "unreadable", "source": "docs/adr/0046-dataset-update-flow.md: any other refusal is said as unreadable" },
+    { "name": "a document breaks its schema", "reason": "SchemaViolationException", "expect": "unreadable", "source": "docs/adr/0046-dataset-update-flow.md: any other refusal is said as unreadable" },
+    { "name": "the manifest and the dataset disagree", "reason": "ManifestMismatchException", "expect": "unreadable", "source": "docs/adr/0046-dataset-update-flow.md: any other refusal is said as unreadable" },
+    { "name": "the release tag names another version", "reason": "ReleaseTagMismatchException", "expect": "unreadable", "source": "docs/adr/0046-dataset-update-flow.md: any other refusal is said as unreadable" },
+    { "name": "an unexpected failure while checking", "reason": "StoredDatasetUnreadableException", "expect": "unreadable", "source": "docs/adr/0011-dataset-loading.md: an untyped failure is reported as StoredDatasetUnreadableException" }
+  ]
+}
