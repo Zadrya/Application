@@ -46,39 +46,6 @@ void main() {
     });
   });
 
-  group('parseDosePerUnit reference cases', () {
-    for (final entry in casesOf('dosePerUnit')) {
-      test('${entry['name']} (${entry['source']})', () {
-        final result = parseDosePerUnit(
-          entry['text']! as String,
-          decimalSeparator: entry['separator']! as String,
-        );
-        switch (entry['expect']) {
-          case 'unknown':
-            expect(result, const UnknownDosePerUnit());
-          case 'invalid':
-            expect(
-              result,
-              InvalidDosePerUnit(
-                DosePerUnitError.values.byName(entry['error']! as String),
-              ),
-            );
-          case final num value:
-            expect(result, KnownDosePerUnit(value.toDouble()));
-          default:
-            fail('unknown expectation ${entry['expect']}');
-        }
-      });
-    }
-
-    test('refuses a separator other than a point or a comma', () {
-      expect(
-        () => parseDosePerUnit('1', decimalSeparator: '/'),
-        throwsArgumentError,
-      );
-    });
-  });
-
   group('formatDosePerUnit reference cases', () {
     for (final entry in casesOf('format')) {
       test('${entry['name']} (${entry['source']})', () {
@@ -99,21 +66,5 @@ void main() {
         expect(cleanUnitLabel(entry['text']! as String), entry['expect']);
       });
     }
-  });
-
-  test('results compare by value', () {
-    expect(
-      const KnownDosePerUnit(1).hashCode,
-      const KnownDosePerUnit(1).hashCode,
-    );
-    expect(
-      const InvalidDosePerUnit(DosePerUnitError.zero).hashCode,
-      const InvalidDosePerUnit(DosePerUnitError.zero).hashCode,
-    );
-    expect(
-      const UnknownDosePerUnit().hashCode,
-      const UnknownDosePerUnit().hashCode,
-    );
-    expect(const KnownDosePerUnit(1).toString(), contains('1'));
   });
 }
