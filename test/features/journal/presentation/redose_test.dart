@@ -7,8 +7,10 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
-import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
-import 'package:zadrya/features/journal/data/ingestion_repository.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/experience_grouping.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/journal/presentation/redose_sheet.dart';
@@ -107,6 +109,16 @@ Future<String> logOne(
 ) async => (await tester.runAsync(
   () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(draft),
 ))!.ingestion.experienceId;
+
+/// A dangerous companion of MDMA, taken ten minutes ago.
+final phenelzine = IngestionDraft(
+  substanceRef: 'Phenelzine',
+  route: const DatasetRoute(AdministrationRoute.oral),
+  units: 'mg',
+  dose: 15,
+  startAt: logNow.subtract(const Duration(minutes: 10)),
+  zoneId: 'Europe/Madrid',
+);
 
 void main() {
   late AppDatabase db;
@@ -340,6 +352,242 @@ void main() {
     expect(
       planned.startAt,
       logNow.add(const Duration(hours: 3)).millisecondsSinceEpoch,
+    );
+    await closeApp(tester);
+  });
+
+  testWidgets('"Mark as taken" takes the planned dose now, adds it to the '
+      'totals, and the undo plans it again', (tester) async {
+    final seeded = await seedExperience(tester, db, withExtras: false);
+    await open(tester, db, seeded.experienceId);
+
+    expect(find.text('Planned, not taken yet'), findsOneWidget);
+    expect(find.text('MDMA: 120 mg'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Mark the planned dose of MDMA as taken now'),
+      findsOneWidget,
+    );
+    final original = (await rows(
+      tester,
+      db,
+    )).singleWhere((r) => r.id == seeded.plannedId);
+    await tester.tap(find.text('Mark as taken'));
+    await pumpUntil(
+      tester,
+      () => find.textContaining('Marked as taken at').evaluate().isNotEmpty,
+    );
+    var row = (await rows(
+      tester,
+      db,
+    )).singleWhere((r) => r.id == seeded.plannedId);
+    expect(row.isPlanned, isFalse);
+    expect(row.startAt, logNow.millisecondsSinceEpoch);
+    expect(find.text('Planned, not taken yet'), findsNothing);
+    expect(find.text('MDMA: 160 mg'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await pumpUntil(tester, () => find.text('Undone').evaluate().isNotEmpty);
+    row = (await rows(tester, db)).singleWhere((r) => r.id == seeded.plannedId);
+    // The undo writes back the row exactly as it was stored.
+    expect(row, original);
+    expect(find.text('MDMA: 120 mg'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('"Mark as taken" warns of a dangerous combination first, and '
+      'Back changes nothing', (tester) async {
+    final seeded = await seedExperience(tester, db, withExtras: false);
+    await logOne(tester, db, phenelzine);
+    await open(tester, db, seeded.experienceId);
+
+    await scrollTo(tester, find.text('Mark as taken'));
+    await tester.tap(find.text('Mark as taken'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Phenelzine'), findsWidgets);
+    expect(find.text('Log anyway'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    final row = (await rows(
+      tester,
+      db,
+    )).singleWhere((r) => r.id == seeded.plannedId);
+    expect(row.isPlanned, isTrue);
+    await closeApp(tester);
+  });
+
+  testWidgets('"Mark as taken" of a dangerous combination needs the '
+      'confirmation, then takes the dose', (tester) async {
+    final seeded = await seedExperience(tester, db, withExtras: false);
+    await logOne(tester, db, phenelzine);
+    await open(tester, db, seeded.experienceId);
+
+    await scrollTo(tester, find.text('Mark as taken'));
+    await tester.tap(find.text('Mark as taken'));
+    await tester.pumpAndSettle();
+    final logAnyway = find.widgetWithText(FilledButton, 'Log anyway');
+    expect(tester.widget<FilledButton>(logAnyway).onPressed, isNull);
+    await tester.tap(find.text('I understand this combination is dangerous'));
+    await tester.pumpAndSettle();
+    await tester.tap(logAnyway);
+    await pumpUntil(
+      tester,
+      () => find.textContaining('Marked as taken at').evaluate().isNotEmpty,
+    );
+    final row = (await rows(
+      tester,
+      db,
+    )).singleWhere((r) => r.id == seeded.plannedId);
+    expect(row.isPlanned, isFalse);
+    expect(row.startAt, logNow.millisecondsSinceEpoch);
+    await closeApp(tester);
+  });
+
+  for (final (what, override) in [
+    (
+      'the journal',
+      allIngestionsProvider.overrideWith((ref) async* {
+        yield JournalRead<Ingestion>(const []);
+        throw StateError('unreadable');
+      }),
+    ),
+    (
+      'the custom substances',
+      customSubstancesProvider.overrideWith((ref) async* {
+        yield JournalRead<CustomSubstance>(const []);
+        throw StateError('unreadable');
+      }),
+    ),
+  ]) {
+    testWidgets('"Mark as taken" changes nothing when $what fails after '
+        'it was read', (tester) async {
+      final seeded = await seedExperience(tester, db, withExtras: false);
+      setGoldenSurface(tester, height: 4000);
+      await openExperience(
+        tester,
+        db,
+        seeded.experienceId,
+        overrides: [override],
+      );
+
+      await scrollTo(tester, find.text('Mark as taken'));
+      await tester.tap(find.text('Mark as taken'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'The interactions cannot be checked right now, so the dose was not '
+          'marked as taken. Try again in a moment.',
+        ),
+        findsOneWidget,
+      );
+      final row = (await rows(
+        tester,
+        db,
+      )).singleWhere((r) => r.id == seeded.plannedId);
+      expect(row.isPlanned, isTrue);
+      await closeApp(tester);
+    });
+  }
+
+  testWidgets('a planned time range is marked as taken in the form, at the '
+      'times given, never in the future', (tester) async {
+    final experienceId = await logOne(
+      tester,
+      db,
+      IngestionDraft(
+        substanceRef: 'MDMA',
+        route: const DatasetRoute(AdministrationRoute.oral),
+        units: 'mg',
+        dose: 100,
+        startAt: logNow.subtract(const Duration(hours: 4)),
+        zoneId: 'Europe/Madrid',
+      ),
+    );
+    final past = (await tester.runAsync(
+      () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
+        IngestionDraft(
+          substanceRef: 'MDMA',
+          route: const DatasetRoute(AdministrationRoute.oral),
+          units: 'mg',
+          dose: 40,
+          startAt: logNow.subtract(const Duration(hours: 2)),
+          endAt: logNow.subtract(const Duration(hours: 1)),
+          zoneId: 'Europe/Madrid',
+          isPlanned: true,
+        ),
+        override: ChooseExperience(experienceId),
+      ),
+    ))!.ingestion;
+    final original = (await rows(
+      tester,
+      db,
+    )).singleWhere((r) => r.id == past.id);
+    await open(tester, db, experienceId);
+
+    await scrollTo(tester, find.text('Mark as taken'));
+    await tester.tap(find.text('Mark as taken'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LogIngestionScreen), findsOneWidget);
+    expect(
+      find.text(
+        'When did you really start and finish taking it? Set both times; '
+        'the end cannot be in the future.',
+      ),
+      findsOneWidget,
+    );
+    final planned = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, 'Planned'),
+    );
+    expect(planned.value, isFalse);
+    expect(planned.onChanged, isNull);
+    await save(tester);
+    expect(find.text('Marked as taken.'), findsOneWidget);
+    var row = (await rows(tester, db)).singleWhere((r) => r.id == past.id);
+    expect(row.isPlanned, isFalse);
+    expect(row.startAt, original.startAt);
+    expect(row.endAt, original.endAt);
+
+    await tester.tap(find.text('Undo'));
+    await pumpUntil(tester, () => find.text('Undone').evaluate().isNotEmpty);
+    row = (await rows(tester, db)).singleWhere((r) => r.id == past.id);
+    expect(row, original);
+    await closeApp(tester);
+  });
+
+  testWidgets('a planned time range that ends in the future cannot be saved '
+      'as taken', (tester) async {
+    final experienceId = await logOne(
+      tester,
+      db,
+      IngestionDraft(
+        substanceRef: 'MDMA',
+        route: const DatasetRoute(AdministrationRoute.oral),
+        units: 'mg',
+        dose: 40,
+        startAt: logNow.subtract(const Duration(hours: 1)),
+        endAt: logNow.add(const Duration(hours: 1)),
+        zoneId: 'Europe/Madrid',
+        isPlanned: true,
+      ),
+    );
+    await open(tester, db, experienceId);
+
+    await scrollTo(tester, find.text('Mark as taken'));
+    await tester.tap(find.text('Mark as taken'));
+    await pumpUntil(
+      tester,
+      () => find
+          .text(
+            'A dose that was taken cannot move to the future. Pick a time '
+            'up to now.',
+          )
+          .evaluate()
+          .isNotEmpty,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+          .onPressed,
+      isNull,
     );
     await closeApp(tester);
   });

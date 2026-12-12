@@ -976,6 +976,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ahora no se pueden comprobar las interacciones, así que la dosis no se ha marcado como tomada. Vuelve a intentarlo en un momento.';
 
   @override
+  String get redoseMarkTakenRangeNotice =>
+      '¿Cuándo empezaste y terminaste de tomarla en realidad? Indica las dos horas; el final no puede ser en el futuro.';
+
+  @override
+  String get redoseMarkedTakenRange => 'Marcada como tomada.';
+
+  @override
   String get calendarTitle => 'Calendario';
 
   @override

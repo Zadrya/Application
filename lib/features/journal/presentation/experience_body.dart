@@ -136,6 +136,9 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
     final theme = Theme.of(context);
     final customRead = ref.watch(customSubstancesProvider);
     final unitsRead = ref.watch(customUnitsProvider);
+    // Read here so that "Mark as taken" finds the journal for its
+    // interaction check.
+    ref.watch(allIngestionsProvider);
     // A failed or partial read is said, so that a custom substance's
     // identifier or a dose's base unit is never shown without a reason.
     final customProblems =
@@ -256,6 +259,7 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
                 editable: !widget.uneditable.contains(ingestion.id),
                 onEdit: () => editIngestion(ingestion),
                 onDelete: () => deleteIngestion(ingestion),
+                onMarkTaken: () => markIngestionTaken(ingestion),
               ),
             if (widget.ingestions.isNotEmpty)
               Align(

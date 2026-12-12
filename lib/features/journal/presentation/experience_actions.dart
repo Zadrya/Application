@@ -4,15 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/journal/domain/redose_plan.dart';
+import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
 import 'package:zadrya/features/journal/presentation/experience_dialogs.dart';
+import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/journal/presentation/redose_sheet.dart';
+import 'package:zadrya/features/substances/domain/interactions/interaction_index.dart';
+import 'package:zadrya/features/substances/domain/interactions/logging_check.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The edits of the experience screen. Each one writes, then offers a 5 s
@@ -251,15 +256,26 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   }
 
   /// Edits [ingestion] in the logging form; the undo writes it back.
-  Future<void> editIngestion(Ingestion ingestion) async {
+  /// With [markingTaken], the planned [ingestion] (a time range) is turned
+  /// into a real one at the times the user gives (docs/adr/0036-plan-redose.md).
+  Future<void> editIngestion(
+    Ingestion ingestion, {
+    bool markingTaken = false,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final change = await Navigator.of(context).push<IngestionChange>(
-      MaterialPageRoute(builder: (_) => LogIngestionScreen(editing: ingestion)),
+      MaterialPageRoute(
+        builder: (_) =>
+            LogIngestionScreen(editing: ingestion, markingTaken: markingTaken),
+      ),
     );
     if (change is! IngestionChangeApplied) return;
     final repository = ref.read(ingestionRepositoryProvider);
-    showUndo(messenger, l10n, l10n.experienceSaved, () async {
+    final done = markingTaken
+        ? l10n.redoseMarkedTakenRange
+        : l10n.experienceSaved;
+    showUndo(messenger, l10n, done, () async {
       final undone = await repository.edit(ingestion);
       if (undone is! IngestionChangeApplied) {
         throw StateError('the undo would move the ingestion');
@@ -287,6 +303,77 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     if (template == null || !mounted) return;
     await Navigator.of(context).push<LoggedIngestion>(
       MaterialPageRoute(builder: (_) => LogIngestionScreen(redoseOf: template)),
+    );
+  }
+
+  /// Marks the planned [ingestion] as taken now (`markTaken`, UC-04,
+  /// docs/adr/0036-plan-redose.md). The interaction check runs again at the
+  /// new time, and its warning comes first; when the catalog or the journal
+  /// cannot be read, nothing changes and the snackbar says so. The undo
+  /// writes the planned ingestion back.
+  Future<void> markIngestionTaken(Ingestion ingestion) async {
+    // A time range is not marked in one tap: the form asks when it really
+    // started and ended.
+    if (ingestion.endAt != null) {
+      await editIngestion(ingestion, markingTaken: true);
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final dataset = ref.read(activeDatasetProvider);
+    final journal = ref.read(allIngestionsProvider);
+    final custom = ref.read(customSubstancesProvider);
+    // A value read before an error is stale: none is used. The custom
+    // substances name what the check resolves, so they are needed too.
+    final catalog = dataset.hasError ? null : dataset.value;
+    final stored = journal.hasError ? null : journal.value;
+    final customs = custom.hasError ? null : custom.value;
+    if (catalog == null || stored == null || customs == null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(l10n.redoseMarkTakenUnavailable),
+            persist: false,
+          ),
+        );
+      return;
+    }
+    final names = {for (final s in customs.items) s.id: s.name};
+    final taken = markTaken(ingestion, _now);
+    final check = LoggingCheck.run(
+      index: InteractionIndex(catalog, customNames: names),
+      substanceRef: taken.substanceRef,
+      at: taken.startAt,
+      ingestions: [
+        for (final other in stored.items)
+          if (other.id != ingestion.id) other,
+      ],
+      consumerName: taken.consumerName,
+    );
+    if (check.entries.isNotEmpty) {
+      final proceed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => InteractionWarningScreen(
+            check: check,
+            nameOf: (ref) => substanceName(l10n, names, ref),
+          ),
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+    final time = formatInZone(context, taken.endAt ?? taken.startAt, zone);
+    final repository = ref.read(ingestionRepositoryProvider);
+    await _write(
+      () => repository.edit(taken),
+      done: (l) => l.redoseMarkedTaken(time),
+      undo: (_) async {
+        final undone = await repository.edit(ingestion);
+        if (undone is! IngestionChangeApplied) {
+          throw StateError('the undo would move the ingestion');
+        }
+      },
     );
   }
 

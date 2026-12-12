@@ -1422,6 +1422,14 @@
   "@redoseMarkTakenUnavailable": {
     "description": "Snackbar when the catalog or the journal cannot be read to check interactions before marking a dose as taken."
   },
+  "redoseMarkTakenRangeNotice": "When did you really start and finish taking it? Set both times; the end cannot be in the future.",
+  "@redoseMarkTakenRangeNotice": {
+    "description": "Notice of the form that marks a planned time range as taken."
+  },
+  "redoseMarkedTakenRange": "Marked as taken.",
+  "@redoseMarkedTakenRange": {
+    "description": "Snackbar after a planned time range is marked as taken in the form."
+  },
   "calendarTitle": "Calendar",
   "@calendarTitle": {
     "description": "Title of the calendar screen."

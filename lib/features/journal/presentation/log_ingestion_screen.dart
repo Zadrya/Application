@@ -38,15 +38,25 @@ const undoDuration = Duration(seconds: 5);
 /// starts from that ingestion's substance, consumer, route and unit, at the
 /// suggested time, and logs a planned ingestion into its experience.
 class LogIngestionScreen extends ConsumerStatefulWidget {
-  /// Creates the form. At most one of [editing] and [redoseOf] is given.
-  const new({this.editing, this.redoseOf, super.key})
-    : assert(editing == null || redoseOf == null, 'edit or plan, not both');
+  /// Creates the form. At most one of [editing] and [redoseOf] is given;
+  /// [markingTaken] needs a planned [editing].
+  const new({this.editing, this.redoseOf, this.markingTaken = false, super.key})
+    : assert(editing == null || redoseOf == null, 'edit or plan, not both'),
+      assert(
+        !markingTaken || editing != null,
+        'only a planned ingestion is marked as taken',
+      );
 
   /// The ingestion to edit; null to log a new one.
   final Ingestion? editing;
 
   /// The ingestion a planned redose starts from; null when not planning.
   final Ingestion? redoseOf;
+
+  /// Whether [editing], a planned time range, is being marked as taken: it
+  /// is saved as taken, at times that cannot be in the future
+  /// (docs/adr/0036-plan-redose.md, Mark as taken).
+  final bool markingTaken;
 
   @override
   ConsumerState<LogIngestionScreen> createState() => _LogIngestionState();
@@ -382,9 +392,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     final running = future && !startUtc.isAfter(now);
     // An edited ingestion keeps its planned state: a dose that was taken
     // never moves to the future, and is never turned planned silently.
-    final futureTaken = editing != null && !editing.isPlanned && future;
     final planned =
-        editing?.isPlanned ?? (redoseOf != null || _planned || future);
+        !widget.markingTaken &&
+        (editing?.isPlanned ?? (redoseOf != null || _planned || future));
+    final futureTaken = editing != null && !planned && future;
     final endBeforeStart = endUtc != null && endUtc.isBefore(startUtc);
 
     final override = redoseOf != null
@@ -435,7 +446,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
         title: Semantics(
           header: true,
           child: Text(
-            redoseOf != null
+            widget.markingTaken
+                ? l10n.redoseMarkTaken
+                : redoseOf != null
                 ? l10n.redosePlanTitle
                 : editing == null
                 ? l10n.logIngestionTitle
@@ -613,6 +626,8 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
                 }
               },
             ),
+            if (widget.markingTaken)
+              _Notice(text: l10n.redoseMarkTakenRangeNotice),
             if (suggestionBlocked)
               _Notice(text: l10n.redoseNoTimeSkippedRows(skippedRows)),
             if (redoseOf != null && suggestion != null) ...[

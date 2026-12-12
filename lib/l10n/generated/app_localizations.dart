@@ -1563,6 +1563,18 @@ abstract class AppLocalizations {
   /// **'The interactions cannot be checked right now, so the dose was not marked as taken. Try again in a moment.'**
   String get redoseMarkTakenUnavailable;
 
+  /// Notice of the form that marks a planned time range as taken.
+  ///
+  /// In en, this message translates to:
+  /// **'When did you really start and finish taking it? Set both times; the end cannot be in the future.'**
+  String get redoseMarkTakenRangeNotice;
+
+  /// Snackbar after a planned time range is marked as taken in the form.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as taken.'**
+  String get redoseMarkedTakenRange;
+
   /// Title of the calendar screen.
   ///
   /// In en, this message translates to:
