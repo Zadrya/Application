@@ -399,10 +399,12 @@ class _TotalBars extends StatelessWidget {
         if ((t?.unknownCount ?? 0) > 0 && !unknownOnly.contains(index)) index,
     ].length;
     final estimateBars = bars.where((t) => t?.includesEstimate ?? false).length;
+    // No dose of a known amount in any bar: there is no highest bar to name,
+    // and "0" would read as an amount. A known dose of 0 is an amount, so
+    // this counts known doses rather than comparing the highest value.
+    final noKnownAmount = !bars.any((t) => (t?.knownCount ?? 0) > 0);
     final summary = [
-      // Only unknown amounts: there is no highest bar to name, and "0"
-      // would read as an amount.
-      if (highest <= 0 && unknownOnly.isNotEmpty)
+      if (noKnownAmount)
         l10n.statsTotalChartSummaryUnknownOnly(
           unit,
           number.format(values.length),
@@ -437,6 +439,7 @@ class _TotalBars extends StatelessWidget {
             values: values,
             partialBar: overview.partialBar,
             unknownOnly: unknownOnly,
+            noKnownAmount: noKnownAmount,
             axisLabel: (value) => formatAmount(context, value),
             markers: [
               for (final t in bars)
@@ -524,6 +527,7 @@ class StatsBarChart extends StatelessWidget {
     required this.partialBar,
     required this.axisLabel,
     this.unknownOnly = const {},
+    this.noKnownAmount = false,
     this.markers,
     super.key,
   });
@@ -540,6 +544,10 @@ class StatsBarChart extends StatelessWidget {
   /// The bars whose total is unknown because every dose in them is of
   /// unknown amount.
   final Set<int> unknownOnly;
+
+  /// Whether no bar has a dose of known amount: the axis then shows only
+  /// its zero line, with no top value or top grid line.
+  final bool noKnownAmount;
 
   /// The markers under each bar, or null for none.
   final List<List<String>>? markers;
@@ -565,8 +573,6 @@ class StatsBarChart extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final highest = values.fold<double>(0, (a, v) => v > a ? v : a);
     final top = highest <= 0 ? 1.0 : highest;
-    // Only unknown amounts: the axis has no scale, only its zero line.
-    final noKnownAmount = highest <= 0 && unknownOnly.isNotEmpty;
     final width = values.length > 13 ? 6.0 : 14.0;
     final markers = this.markers;
     final markerRows = markers == null
