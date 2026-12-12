@@ -1335,6 +1335,96 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get calendarFilterDone;
 
+  /// Progress label while the journal list loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your journal'**
+  String get journalListLoading;
+
+  /// Journal list when the journal has no experience.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet. Tap + to log an ingestion.'**
+  String get journalListEmpty;
+
+  /// Journal list when every stored experience could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing readable is in your journal. Some entries could not be read (see above).'**
+  String get journalListNothingReadable;
+
+  /// Journal list when the journal cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal could not be read, so it is not shown. It may not be empty.'**
+  String get journalListReadError;
+
+  /// Label of the journal search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by title, notes, substance or place'**
+  String get journalListSearch;
+
+  /// Button that empties the journal search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search'**
+  String get journalListClearSearch;
+
+  /// How many experiences match the search, announced as it changes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 experience matches} other{{count} experiences match}}'**
+  String journalListResults(int count);
+
+  /// Journal list when the search matches nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No experience matches your search.'**
+  String get journalListNoResults;
+
+  /// Journal list when the search matches nothing and some entries could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable experience matches your search. Some entries could not be read (see above).'**
+  String get journalListNoResultsWithProblems;
+
+  /// Notice above the journal list when some stored rows could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry could not be read. It is not shown and the search cannot find it.} other{{count} entries could not be read. They are not shown and the search cannot find them.}}'**
+  String journalListSkippedRows(int count);
+
+  /// Notice above the journal list when the dataset cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The substance data could not be read, so the search finds substances only by the names stored in your journal, not by their other names.'**
+  String get journalListAliasesUnavailable;
+
+  /// Label of the star on a favorite experience's card.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get journalListFavorite;
+
+  /// A substance on a card whose every dose in the experience is planned.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (planned)'**
+  String journalListPlannedSubstance(String name);
+
+  /// Line on a card with the number of planned doses of the experience.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 planned dose} other{{count} planned doses}}'**
+  String journalListPlannedDoses(int count);
+
+  /// Shown on a card instead of the time when none of the experience's doses could be read.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable doses'**
+  String get journalListNoReadableDoses;
+
   /// Name of the Substances tab and title of its screen.
   ///
   /// In en, this message translates to:

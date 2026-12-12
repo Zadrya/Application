@@ -860,6 +860,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarFilterDone => 'Done';
 
   @override
+  String get journalListLoading => 'Loading your journal';
+
+  @override
+  String get journalListEmpty =>
+      'Nothing logged yet. Tap + to log an ingestion.';
+
+  @override
+  String get journalListNothingReadable =>
+      'Nothing readable is in your journal. Some entries could not be read (see above).';
+
+  @override
+  String get journalListReadError =>
+      'Your journal could not be read, so it is not shown. It may not be empty.';
+
+  @override
+  String get journalListSearch => 'Search by title, notes, substance or place';
+
+  @override
+  String get journalListClearSearch => 'Clear the search';
+
+  @override
+  String journalListResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count experiences match',
+      one: '1 experience matches',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get journalListNoResults => 'No experience matches your search.';
+
+  @override
+  String get journalListNoResultsWithProblems =>
+      'No readable experience matches your search. Some entries could not be read (see above).';
+
+  @override
+  String journalListSkippedRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entries could not be read. They are not shown and the search cannot find them.',
+      one: '1 entry could not be read. It is not shown and the search cannot find it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get journalListAliasesUnavailable =>
+      'The substance data could not be read, so the search finds substances only by the names stored in your journal, not by their other names.';
+
+  @override
+  String get journalListFavorite => 'Favorite';
+
+  @override
+  String journalListPlannedSubstance(String name) {
+    return '$name (planned)';
+  }
+
+  @override
+  String journalListPlannedDoses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned doses',
+      one: '1 planned dose',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get journalListNoReadableDoses => 'No readable doses';
+
+  @override
   String get substancesTab => 'Substances';
 
   @override

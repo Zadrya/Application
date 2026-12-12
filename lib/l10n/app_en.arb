@@ -1236,6 +1236,86 @@
   "@calendarFilterDone": {
     "description": "Button that closes the filter sheet."
   },
+  "journalListLoading": "Loading your journal",
+  "@journalListLoading": {
+    "description": "Progress label while the journal list loads."
+  },
+  "journalListEmpty": "Nothing logged yet. Tap + to log an ingestion.",
+  "@journalListEmpty": {
+    "description": "Journal list when the journal has no experience."
+  },
+  "journalListNothingReadable": "Nothing readable is in your journal. Some entries could not be read (see above).",
+  "@journalListNothingReadable": {
+    "description": "Journal list when every stored experience could not be read."
+  },
+  "journalListReadError": "Your journal could not be read, so it is not shown. It may not be empty.",
+  "@journalListReadError": {
+    "description": "Journal list when the journal cannot be read."
+  },
+  "journalListSearch": "Search by title, notes, substance or place",
+  "@journalListSearch": {
+    "description": "Label of the journal search field."
+  },
+  "journalListClearSearch": "Clear the search",
+  "@journalListClearSearch": {
+    "description": "Button that empties the journal search field."
+  },
+  "journalListResults": "{count, plural, =1{1 experience matches} other{{count} experiences match}}",
+  "@journalListResults": {
+    "description": "How many experiences match the search, announced as it changes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalListNoResults": "No experience matches your search.",
+  "@journalListNoResults": {
+    "description": "Journal list when the search matches nothing."
+  },
+  "journalListNoResultsWithProblems": "No readable experience matches your search. Some entries could not be read (see above).",
+  "@journalListNoResultsWithProblems": {
+    "description": "Journal list when the search matches nothing and some entries could not be read."
+  },
+  "journalListSkippedRows": "{count, plural, =1{1 entry could not be read. It is not shown and the search cannot find it.} other{{count} entries could not be read. They are not shown and the search cannot find them.}}",
+  "@journalListSkippedRows": {
+    "description": "Notice above the journal list when some stored rows could not be read.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalListAliasesUnavailable": "The substance data could not be read, so the search finds substances only by the names stored in your journal, not by their other names.",
+  "@journalListAliasesUnavailable": {
+    "description": "Notice above the journal list when the dataset cannot be read."
+  },
+  "journalListFavorite": "Favorite",
+  "@journalListFavorite": {
+    "description": "Label of the star on a favorite experience's card."
+  },
+  "journalListPlannedSubstance": "{name} (planned)",
+  "@journalListPlannedSubstance": {
+    "description": "A substance on a card whose every dose in the experience is planned.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalListPlannedDoses": "{count, plural, =1{1 planned dose} other{{count} planned doses}}",
+  "@journalListPlannedDoses": {
+    "description": "Line on a card with the number of planned doses of the experience.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalListNoReadableDoses": "No readable doses",
+  "@journalListNoReadableDoses": {
+    "description": "Shown on a card instead of the time when none of the experience's doses could be read."
+  },
   "substancesTab": "Substances",
   "@substancesTab": {
     "description": "Name of the Substances tab and title of its screen."
