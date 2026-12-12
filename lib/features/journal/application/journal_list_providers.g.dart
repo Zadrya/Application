@@ -61,4 +61,4 @@ final class JournalListSourceProvider
   }
 }
 
-String _$journalListSourceHash() => r'd5dec12ce43b3bee114f483fc5b8c15bc755addd';
+String _$journalListSourceHash() => r'15380f22d3d886676c3a11dc5851631c5135f9c3';

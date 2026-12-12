@@ -226,7 +226,12 @@ void main() {
         }
       });
       await pumpJournal(tester, db);
-      final builds = journalIndexBuilds;
+      JournalListSource? source() =>
+          ProviderScope.containerOf(tester.element(find.byType(JournalScreen)))
+              .read(journalListSourceProvider)
+              .value;
+      final before = source();
+      expect(before, isNotNull);
       expect(cardTitles(tester).first, 'Evening 0');
 
       for (final query in ['m', 'mo', 'mol', 'moll', 'molly', 'molly 1999']) {
@@ -237,7 +242,8 @@ void main() {
       expect(cardTitles(tester), ['Evening 1999']);
       await search(tester, 'molly 1998');
       expect(cardTitles(tester), isEmpty);
-      expect(journalIndexBuilds, builds);
+      // The same source: typing built no index again.
+      expect(identical(source(), before), isTrue);
     });
   });
 
