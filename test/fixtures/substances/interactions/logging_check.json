@@ -169,6 +169,17 @@
       "source": "docs/adr/0019-interaction-engine.md: the same consumer by default"
     },
     {
+      "name": "a companion's other spellings are the same person",
+      "options": {"consumer": "Alex"},
+      "ingestions": [
+        {"substance": "Long", "at": -10, "consumer": "alex"},
+        {"substance": "Short", "at": -20, "consumer": "ALEX  smith"},
+        {"substance": "Short", "at": -30, "consumer": "ALEX"}
+      ],
+      "expect": {"entries": [{"substance": "Long", "level": "dangerous", "ingestions": [0], "stillActive": true}, {"substance": "Short", "level": "unsafe", "ingestions": [2], "stillActive": true}], "requiresConfirmation": true},
+      "source": "docs/adr/0038-consumer-names.md: the same consumer ignoring case and white space, so an older spelling never hides an ingestion from the check; \"Alex Smith\" is another person"
+    },
+    {
       "name": "every consumer when asked",
       "options": {"allConsumers": true},
       "ingestions": [{"substance": "Long", "at": -10, "consumer": "Alex"}],

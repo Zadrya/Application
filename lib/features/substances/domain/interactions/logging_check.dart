@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:meta/meta.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/substances/domain/interactions/active_window.dart';
 import 'package:zadrya/features/substances/domain/interactions/interaction_index.dart';
@@ -40,7 +41,8 @@ final class LoggingCheck {
   /// Checks [substanceRef], being logged at [at], against [ingestions].
   ///
   /// Only real ingestions of other substances by the same consumer
-  /// ([consumerName], null for the user; every consumer when [allConsumers])
+  /// ([consumerName], null for the user, compared by [sameConsumer]; every
+  /// consumer when [allConsumers])
   /// count. One is in the window when:
   /// - it was taken (from its start to its end, for a time range) within
   ///   [window] before or after [at], bounds included;
@@ -78,7 +80,8 @@ final class LoggingCheck {
       if (ingestion.isPlanned ||
           ingestion.substanceRef == substanceRef ||
           (other != null && identical(other, logged)) ||
-          (!allConsumers && ingestion.consumerName != consumerName)) {
+          (!allConsumers &&
+              !sameConsumer(ingestion.consumerName, consumerName))) {
         continue;
       }
       final start = ingestion.startAt;

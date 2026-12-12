@@ -6,6 +6,7 @@
 library;
 
 import 'package:meta/meta.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/stats/domain/stats_period.dart';
 import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
@@ -22,8 +23,8 @@ final class StatsFilter {
   /// Creates a filter for one consumer and, optionally, one substance.
   const new({this.consumerName, this.substanceRef});
 
-  /// The consumer: null for the user, or one companion's name, compared
-  /// exactly (the data layer normalizes names when they are entered).
+  /// The consumer: null for the user, or one companion's name, compared by
+  /// [sameConsumer] (docs/adr/0038-consumer-names.md).
   final String? consumerName;
 
   /// The one substance to keep, or null for every substance.
@@ -32,7 +33,7 @@ final class StatsFilter {
   /// Whether [ingestion] counts.
   bool keeps(Ingestion ingestion) =>
       !ingestion.isPlanned &&
-      ingestion.consumerName == consumerName &&
+      sameConsumer(ingestion.consumerName, consumerName) &&
       (substanceRef == null || ingestion.substanceRef == substanceRef);
 }
 

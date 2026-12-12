@@ -2,6 +2,7 @@
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/substances/domain/tolerance/tolerance_estimate.dart';
 
@@ -76,12 +77,13 @@ ToleranceContribution _contribute(
 }
 
 /// The ingestions that count: not planned, and taken by [consumer] (null is
-/// the user). Names are compared exactly: the data layer normalizes them when
-/// they are entered (docs/adr/0020-tolerance-model.md).
+/// the user), compared by [sameConsumer] (docs/adr/0038-consumer-names.md).
 Iterable<Ingestion> _counted(
   Iterable<Ingestion> ingestions,
   String? consumer,
-) => ingestions.where((i) => !i.isPlanned && i.consumerName == consumer);
+) => ingestions.where(
+  (i) => !i.isPlanned && sameConsumer(i.consumerName, consumer),
+);
 
 /// Counts each ingestion of [members] with its own substance's times, or as
 /// uncounted when it has none; [isCross] tells which are cross.

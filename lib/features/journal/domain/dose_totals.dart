@@ -5,6 +5,7 @@
 library;
 
 import 'package:meta/meta.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
 
@@ -102,7 +103,11 @@ List<DoseTotal> doseTotals(Iterable<Ingestion> ingestions) {
       customUnitId: ingestion.customUnitId,
       exactUnits: isMass ? null : ingestion.units,
     );
-    final key = (ingestion.consumerName, ingestion.substanceRef, unit);
+    final key = (
+      consumerKey(ingestion.consumerName),
+      ingestion.substanceRef,
+      unit,
+    );
     (groups[key] ??= []).add(ingestion);
   }
   final consumers = groups.keys.map((key) => key.$1).toSet().toList()
@@ -126,7 +131,10 @@ DoseTotal _total(List<Ingestion> group) {
   double inFirstUnit(Ingestion ingestion) =>
       convertDose(ingestion.dose!, from: ingestion.units, to: first.units)!;
   return DoseTotal(
-    consumerName: first.consumerName,
+    // One spelling per person (docs/adr/0038-consumer-names.md).
+    consumerName: normalizeConsumerName(first.consumerName, [
+      for (final ingestion in group) ingestion.consumerName,
+    ]),
     substanceRef: first.substanceRef,
     units: first.units,
     customUnitId: first.customUnitId,

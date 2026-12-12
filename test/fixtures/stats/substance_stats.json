@@ -207,7 +207,7 @@
       "source": "docs/SPEC.md, Stats: consumer filter; docs/adr/0022-stats.md: planned ingestions never count, the consumer is me unless one companion is chosen"
     },
     {
-      "name": "a companion's ingestions only, by exact name",
+      "name": "a companion's ingestions only, under any of their spellings",
       "period": { "kind": "last30Days", "today": "2026-12-02" },
       "filter": { "consumer": "Alex" },
       "ingestions": [
@@ -217,12 +217,12 @@
       ],
       "expect": [
         {
-          "substance": "MDMA", "ingestions": 1, "days": 1, "experiences": 1,
-          "totals": [{ "units": "mg", "mass": true, "amount": 70, "known": 1 }],
-          "buckets": [{ "index": 17, "ingestions": 1, "totals": [{ "units": "mg", "mass": true, "amount": 70, "known": 1 }] }]
+          "substance": "MDMA", "ingestions": 2, "days": 1, "experiences": 1,
+          "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 2 }],
+          "buckets": [{ "index": 17, "ingestions": 2, "totals": [{ "units": "mg", "mass": true, "amount": 100, "known": 2 }] }]
         }
       ],
-      "source": "docs/adr/0020-tolerance-model.md: names are compared exactly, the data layer normalizes them when entered; docs/adr/0022-stats.md: the same rule"
+      "source": "docs/adr/0038-consumer-names.md: the same consumer ignoring case and white space; docs/adr/0022-stats.md: one consumer at a time"
     },
     {
       "name": "the substance filter keeps one substance",

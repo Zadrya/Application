@@ -28,7 +28,7 @@ The last bar of the first three periods, and the current month of the current ye
 
 ### What counts
 
-- **Filters.** Planned ingestions never count: they have not happened. One consumer at a time: `null` for the user (the default) or one companion's name, compared exactly, the rule of docs/adr/0020-tolerance-model.md (the data layer normalizes names when they are entered). There is no "everyone": a frequency over several bodies describes nobody. An optional substance keeps one substance (UC-08).
+- **Filters.** Planned ingestions never count: they have not happened. One consumer at a time: `null` for the user (the default) or one companion's name, compared by the one consumer name rule (docs/adr/0038-consumer-names.md), as tolerance compares them (docs/adr/0020-tolerance-model.md). There is no "everyone": a frequency over several bodies describes nobody. An optional substance keeps one substance (UC-08).
 - **Frequency** is the number of ingestions, a redose in the same experience included, since each is a dose taken. Each substance also has `dayCount` (distinct local dates) and `experienceCount` (distinct experiences), which are cheap and read differently: five ingestions in one night are not five nights.
 - **Totals.** One total per unit, for the period and for each bar:
   - every mass unit adds up into one total, in the smallest mass unit the substance uses in the period, so all bars of a substance share one unit. Doses go through `convertDose` and the sum through `roundDose` of `mass_unit.dart` (docs/adr/0016-dose-classification-and-units.md), so 0.1 g + 0.2 g is 0.3 g. Micrograms are written with the micro sign, as the dataset writes them;
