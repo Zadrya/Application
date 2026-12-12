@@ -77,6 +77,14 @@ class MethodChannelSecureScreen implements SecureScreen {
   @visibleForTesting
   int get users => _users;
 
+  /// Turns the protection off whatever the count, and sets the count to
+  /// zero. Only for a new port (see [secureScreenProvider]); screens use
+  /// [disable].
+  Future<void> reset() async {
+    _users = 0;
+    await _call('disable');
+  }
+
   @override
   Future<void> enable() async {
     _users++;
@@ -106,8 +114,29 @@ class MethodChannelSecureScreen implements SecureScreen {
 
 /// The app's [SecureScreen]. It is kept alive: the count of users must
 /// outlive every screen that uses it.
+///
+/// A new port starts at zero users, but the native side may still be
+/// protecting the screen: a hot restart in debug, while the password screen
+/// was shown, keeps the native state and drops the Dart one. So the port
+/// first sends one [MethodChannelSecureScreen.reset], best effort: its
+/// failure is reported and ignored. It goes out before any `enable`, since
+/// the port does not exist before, and the channel keeps the order.
 @Riverpod(keepAlive: true)
-SecureScreen secureScreen(Ref ref) => MethodChannelSecureScreen();
+SecureScreen secureScreen(Ref ref) {
+  final port = MethodChannelSecureScreen();
+  unawaited(port.reset().catchError(_reportSecureScreenError));
+  return port;
+}
+
+void _reportSecureScreenError(Object error, StackTrace stack) {
+  FlutterError.reportError(
+    FlutterErrorDetails(
+      exception: error,
+      stack: stack,
+      library: 'secure screen',
+    ),
+  );
+}
 
 /// Keeps [SecureScreen] on while this widget is in the tree.
 ///
@@ -150,7 +179,7 @@ class _SecureScreenScopeState extends ConsumerState<SecureScreenScope> {
         if (mounted && onError != null && error is SecureScreenException) {
           onError(error);
         } else {
-          _report(error, stack);
+          _reportSecureScreenError(error, stack);
         }
       }),
     );
@@ -158,18 +187,8 @@ class _SecureScreenScopeState extends ConsumerState<SecureScreenScope> {
 
   @override
   void dispose() {
-    unawaited(_port.disable().catchError(_report));
+    unawaited(_port.disable().catchError(_reportSecureScreenError));
     super.dispose();
-  }
-
-  static void _report(Object error, StackTrace stack) {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stack,
-        library: 'secure screen',
-      ),
-    );
   }
 
   @override
