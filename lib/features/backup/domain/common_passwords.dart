@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /// The small list of common passwords and words the strength meter penalizes
-/// (docs/adr/0047-export-password-strength.md, "Penalties").
+/// (docs/adr/0047-export-password-strength.md, "The estimate").
 ///
 /// Hand-written for Zadrya and covered by the repository's license: it copies
 /// no published list. It holds passwords and words that every public study of
