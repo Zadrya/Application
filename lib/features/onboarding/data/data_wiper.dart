@@ -161,12 +161,16 @@ final class DataWiper {
     }
   }
 
-  /// Writes the retired content durably over the marker, if there is one,
-  /// then removes it. Only the write has to succeed: a retired marker that
-  /// stays, or that a power loss brings back, deletes nothing.
+  /// Writes the retired content durably over the marker, if there is a
+  /// pending one, then removes it. Only the write has to succeed: a marker
+  /// that is not pending and stays, or that a power loss brings back, deletes
+  /// nothing. One that was never pending (created, but not written because
+  /// the disk is full) needs no write, which would fail again.
   void _retireMarker(AppDirectories dirs) {
     if (!_listed(dirs.database, dirs.wipeMarker)) return;
-    _overwriteMarker(dirs.wipeMarker, retiredWipeMarker);
+    if (isPendingWipeMarker(dirs.wipeMarker.readAsBytesSync())) {
+      _overwriteMarker(dirs.wipeMarker, retiredWipeMarker);
+    }
     try {
       _deleteEntity(dirs.wipeMarker);
     } on FileSystemException {
@@ -230,8 +234,8 @@ final class DataWiper {
       for (final entity in dirs.database.listSync(followLinks: false))
         if (!markers.contains(entity.path) && entity.path != database.path)
           entity,
-    ].forEach(_delete);
-    if (database.existsSync()) database.deleteSync();
+    ].forEach(_deleteEntity);
+    if (database.existsSync()) _deleteEntity(database);
   }
 
   /// Deletes every entry of [directory] except [keep] and the directories
@@ -241,15 +245,7 @@ final class DataWiper {
     for (final entity in directory.listSync(followLinks: false)) {
       final path = entity.path;
       if (path == keep.path || keep.path.startsWith('$path/')) continue;
-      _delete(entity);
-    }
-  }
-
-  void _delete(FileSystemEntity entity) {
-    if (entity is Directory) {
-      entity.deleteSync(recursive: true);
-    } else {
-      entity.deleteSync();
+      _deleteEntity(entity);
     }
   }
 }
