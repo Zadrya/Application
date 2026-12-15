@@ -261,5 +261,6 @@ These rules of `docs/SPEC.md` have no domain code and no reference case yet. Eac
 - Phase 4 (time zone of an ingestion): picking a zone other than the device's when logging (`docs/SPEC.md`, UC-02 edge cases: retroactive ingestion in another time zone): the form logs in the device's zone and says when it is the UTC fallback (`docs/adr/0027-logging-an-ingestion.md`, Time); a zone picker is left to a later slice.
 - Phase 5 (import): duplicates when merging an import: same id, or same substance, time and dose (`docs/SPEC.md`, UC-12).
 - Phase 5 (export): a minimum password of 10 characters (`docs/SPEC.md`, Non-functional requirements), counted in runes (`docs/adr/0039-export-kdf-and-cipher.md`); the Argon2id parameters are pinned in the Backup section above.
+- Phase 5 (wipe): the key is destroyed first, so a failure part way leaves the data unreadable (`docs/SPEC.md`, UC-14).
 - Phase 6 (alerts): frequency alert, a threshold of uses per substance within a window of days (`docs/SPEC.md`, Reminders and alerts).
 - Phase 6 (reminders and Live Activity): hydration reminder during an active experience, and the end of a Live Activity when the last ingestion's offset ends (`docs/SPEC.md`, Reminders and alerts; UC-10): the curve gives the times (`offsetStartAt`, `effectsEndAt`), but no case pins the rule that reads them.
