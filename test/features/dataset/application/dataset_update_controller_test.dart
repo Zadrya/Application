@@ -22,10 +22,9 @@ import 'package:zadrya/features/settings/application/settings_providers.dart';
 
 import '../../journal/data/journal_test_support.dart';
 import '../../onboarding/fake_initialization_ports.dart';
-import '../data/dataset_download_client_test.dart' show FakeGitHub;
+import '../data/fake_github.dart';
 import '../domain/release_builder.dart';
 import '../domain/signing_helpers.dart';
-import 'dataset_update_test.dart' show serveLatest;
 
 void main() {
   final schemas = vendoredSchemas();
