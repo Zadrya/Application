@@ -120,6 +120,9 @@ final class _CrashingPorts implements InitializationPorts {
       _run(PortOp.clearWipeMarkers, inner.clearWipeMarkers);
   @override
   Future<void> abandonWipe() => _run(PortOp.abandonWipe, inner.abandonWipe);
+  @override
+  Future<void> discardRetiredMarker() =>
+      _run(PortOp.discardRetiredMarker, inner.discardRetiredMarker);
 }
 
 /// The operations a start without a pending wipe calls: the others only
@@ -171,12 +174,14 @@ void main() {
   PlatformInitializationPorts portsFor({
     Map<String, List<int>> assets = const {},
     Future<AppDirectories> Function()? directories,
+    void Function(FileSystemEntity entity)? deleteEntity,
   }) {
     final ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
       backup: backup,
       directories: directories ?? () async => dirs,
       scratchDirectories: () async => [scratch],
+      deleteEntity: deleteEntity,
       datasetRepository: (db, dir) => createDatasetRepository(
         db,
         bundle: _DiskBundle(assets),
@@ -965,6 +970,72 @@ void main() {
         );
         expect(store.storedKey, oldKey);
         expect(await secrets(), hasLength(1));
+      });
+
+      /// Runs [act] on ports that remember what the wipe marker held when it
+      /// was unlinked, then puts it back, as a power loss that undoes the
+      /// unlink would.
+      Future<void> losingTheUnlink(
+        Future<void> Function(PlatformInitializationPorts ports) act, {
+        Future<void> Function()? thenLive,
+      }) async {
+        List<int>? onDisk;
+        final ports = portsFor(
+          deleteEntity: (entity) {
+            if (entity.path == dirs.wipeMarker.path) {
+              onDisk = dirs.wipeMarker.readAsBytesSync();
+            }
+            entity.deleteSync();
+          },
+        );
+        await act(ports);
+        await ports.close();
+        await thenLive?.call();
+        dirs.wipeMarker.writeAsBytesSync(onDisk!);
+      }
+
+      test('whose marker comes back after a new onboarding deletes nothing '
+          'of the new journal', () async {
+        await onboarded();
+        late DatabaseKey newKey;
+        await losingTheUnlink(
+          (ports) async =>
+              expect(await DataWipe(ports).wipe(), const WipeCompleted()),
+          thenLive: () async {
+            await launch(portsFor());
+            final db = opened.last.database!;
+            await db.write(
+              () => db
+                  .into(db.settings)
+                  .insert(
+                    SettingsCompanion.insert(key: 'test.secret', value: '2'),
+                  ),
+            );
+            await opened.last.close();
+            newKey = store.storedKey!;
+          },
+        );
+
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(store.storedKey, newKey);
+        expect(await secrets(), hasLength(1));
+        expect(dirs.wipeMarker.existsSync(), isFalse);
+      });
+
+      test('that was cancelled and whose marker comes back deletes '
+          'nothing', () async {
+        final key = await onboarded();
+        store.fault = FakeKeyStoreFault.failDelete;
+        await losingTheUnlink(
+          (ports) async =>
+              expect(await DataWipe(ports).wipe(), isA<WipeCancelled>()),
+        );
+        store.fault = FakeKeyStoreFault.none;
+
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(store.storedKey, key);
+        expect(await secrets(), hasLength(1));
+        expect(dirs.wipeMarker.existsSync(), isFalse);
       });
 
       test('never opens the database or creates a key while its marker '

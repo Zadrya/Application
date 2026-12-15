@@ -95,7 +95,11 @@ void main() {
 
     expect(app.state, isA<LaunchChecking>());
     expect(await app.settled(), isA<LaunchWelcome>());
-    expect(app.ports.calls, [PortOp.isWipePending, PortOp.databaseExists]);
+    expect(app.ports.calls, [
+      PortOp.isWipePending,
+      PortOp.discardRetiredMarker,
+      PortOp.databaseExists,
+    ]);
     expect(device.keyWrites, 0);
 
     await app.controller.confirmWelcome();
