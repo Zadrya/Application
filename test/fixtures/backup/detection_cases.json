@@ -1,0 +1,442 @@
+{
+  "$comment": "Reference cases of the import's detection and reading (docs/adr/0048-import-detection-and-reading.md), written by hand. `detection`: the whole file as `text` (UTF-8), `base64`, `json` (encoded by the test) or `file` (a path from the repository root). `detected` is what `detectImportFormat` answers: the `format`, or the `refusal` with its `reason`. `opened` is what `ImportReader.open` then answers for a detected file: the number of `experiences` read, `needsPassword`, or the `refusal` with its `reason` and `path`; a case without it is refused by the reader as it was detected. `attempts`: the passwords tried in order on a file of container_vectors.json (`container`, by name), the answer to each (`wrongPassword` with the attempts left, `experiences`, or a `refusal`), and the attempts left at the end.",
+  "detection": [
+    {
+      "name": "empty input",
+      "base64": "",
+      "detected": {
+        "refusal": "damaged",
+        "reason": "truncated"
+      },
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, Reading order and refusals: an empty file is truncated"
+    },
+    {
+      "name": "a container cut after its version byte",
+      "base64": "WkRSWQE=",
+      "detected": {
+        "refusal": "damaged",
+        "reason": "truncated"
+      },
+      "source": "docs/SPEC.md, UC-12: corrupt or truncated file; docs/adr/0040-export-file-layout-and-versioning.md, truncated below 61 bytes"
+    },
+    {
+      "name": "a container one byte short of a header and a tag",
+      "base64": "WkRSWQEBAQABAAAAAAADAQAAAQIDBAUGBwgJCgsMDQ4PAAECAwQFBgcICQoLAAAAAAAAAAAAAAAAAAAA",
+      "detected": {
+        "refusal": "damaged",
+        "reason": "truncated"
+      },
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, Reading order and refusals: shorter than the header and the tag (61 bytes)"
+    },
+    {
+      "name": "the shortest container",
+      "base64": "WkRSWQEBAQABAAAAAAADAQAAAQIDBAUGBwgJCgsMDQ4PAAECAwQFBgcICQoLAAAAAAAAAAAAAAAAAAAAAA==",
+      "detected": {
+        "format": "zadryaEncrypted"
+      },
+      "opened": {
+        "needsPassword": true
+      },
+      "source": "docs/SPEC.md, Import flow, step 1: detection by magic"
+    },
+    {
+      "name": "a container of a future version",
+      "base64": "WkRSWQIBAQABAAAAAAADAQAAAQIDBAUGBwgJCgsMDQ4PAAECAwQFBgcICQoLAAAAAAAAAAAAAAAAAAAAAA==",
+      "detected": {
+        "refusal": "newerZadrya",
+        "reason": "newerContainer"
+      },
+      "source": "docs/SPEC.md, UC-12: future schema version; docs/adr/0040-export-file-layout-and-versioning.md, Versions: refused before any key derivation"
+    },
+    {
+      "name": "a container with an unknown cipher",
+      "base64": "WkRSWQEBAgABAAAAAAADAQAAAQIDBAUGBwgJCgsMDQ4PAAECAwQFBgcICQoLAAAAAAAAAAAAAAAAAAAAAA==",
+      "detected": {
+        "refusal": "damaged",
+        "reason": "unsupportedHeader"
+      },
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, Container layout: a new cipher is a new container version, so in version 1 it is damage"
+    },
+    {
+      "name": "a container with more memory than this app accepts",
+      "base64": "WkRSWQEBAQAIAAAAAAADAQAAAQIDBAUGBwgJCgsMDQ4PAAECAwQFBgcICQoLAAAAAAAAAAAAAAAAAAAAAA==",
+      "detected": {
+        "refusal": "newerZadrya",
+        "reason": "parametersOutOfRange"
+      },
+      "source": "docs/adr/0039-export-kdf-and-cipher.md, Consequences: worded as made by a newer Zadrya"
+    },
+    {
+      "name": "a Zadrya JSON",
+      "json": {
+        "formatVersion": 1,
+        "exportedAt": 1765000000000,
+        "appVersion": "1.0.0",
+        "datasetVersion": "1.0.0",
+        "experiences": [],
+        "customSubstances": [],
+        "customUnits": [],
+        "substanceColors": [],
+        "reminders": [],
+        "settings": {}
+      },
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "experiences": 0
+      },
+      "source": "docs/SPEC.md, Import flow, step 1: detection by JSON shape"
+    },
+    {
+      "name": "a Zadrya JSON of a future version with keys this app does not know",
+      "json": {
+        "formatVersion": 2,
+        "sessions": []
+      },
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "refusal": "newerZadrya",
+        "reason": "newerFormat",
+        "path": "$.formatVersion"
+      },
+      "source": "docs/SPEC.md, UC-12: future schema version; docs/adr/0040-export-file-layout-and-versioning.md, Versions: formatVersion is read before the schema"
+    },
+    {
+      "name": "a Zadrya JSON with a formatVersion that is text",
+      "json": {
+        "formatVersion": "1",
+        "exportedAt": 1765000000000,
+        "appVersion": "1.0.0",
+        "datasetVersion": "1.0.0",
+        "experiences": [],
+        "customSubstances": [],
+        "customUnits": [],
+        "substanceColors": [],
+        "reminders": [],
+        "settings": {}
+      },
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "refusal": "damaged",
+        "reason": "schemaInvalid",
+        "path": "$.formatVersion"
+      },
+      "source": "docs/SPEC.md, Import flow, step 3: full validation against the schema"
+    },
+    {
+      "name": "a Zadrya JSON with the version alone",
+      "json": {
+        "formatVersion": 1
+      },
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "refusal": "damaged",
+        "reason": "schemaInvalid",
+        "path": "$"
+      },
+      "source": "docs/SPEC.md, Import flow, step 3: full validation against the schema; never an empty journal"
+    },
+    {
+      "name": "an empty object, the export of an empty PsychonautWiki Journal",
+      "text": "{}",
+      "detected": {
+        "format": "pwjJson"
+      },
+      "opened": {
+        "experiences": 0
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: an empty journal exports as {}"
+    },
+    {
+      "name": "a PsychonautWiki Journal export with a foreign key",
+      "json": {
+        "experiences": [],
+        "appName": "fork"
+      },
+      "detected": {
+        "format": "pwjJson"
+      },
+      "opened": {
+        "experiences": 0
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape; unknown keys are ignored"
+    },
+    {
+      "name": "a PsychonautWiki key with a value of another kind",
+      "json": {
+        "experiences": 5
+      },
+      "detected": {
+        "format": "pwjJson"
+      },
+      "opened": {
+        "refusal": "damaged",
+        "reason": "wrongType",
+        "path": "experiences"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Reading: the shape reads no value, the reader refuses it"
+    },
+    {
+      "name": "a PsychonautWiki Journal export without a field v11.11 requires",
+      "json": {
+        "experiences": [
+          {
+            "text": "",
+            "sortDate": 0
+          }
+        ]
+      },
+      "detected": {
+        "format": "pwjJson"
+      },
+      "opened": {
+        "refusal": "damaged",
+        "reason": "missingField",
+        "path": "experiences[0].title"
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Scope: a refusal names the missing field"
+    },
+    {
+      "name": "an empty list",
+      "text": "[]",
+      "detected": {
+        "refusal": "unknownFormat"
+      },
+      "source": "docs/SPEC.md, Import flow, step 3: a JSON that does not match is rejected (this fixes the original app's bug, which accepted it as an empty journal)"
+    },
+    {
+      "name": "null",
+      "text": "null",
+      "detected": {
+        "refusal": "unknownFormat"
+      },
+      "source": "docs/SPEC.md, Import flow, step 3: a JSON that does not match is rejected (this fixes the original app's bug, which accepted it as an empty journal)"
+    },
+    {
+      "name": "an unrelated object, which the original app read as an empty journal",
+      "json": {
+        "journal": []
+      },
+      "detected": {
+        "refusal": "unknownFormat"
+      },
+      "source": "docs/SPEC.md, Import flow, step 3: a JSON that does not match is rejected (this fixes the original app's bug, which accepted it as an empty journal)"
+    },
+    {
+      "name": "the substance dataset",
+      "file": "assets/dataset/substances.json",
+      "detected": {
+        "refusal": "unknownFormat"
+      },
+      "source": "docs/SPEC.md, Import flow, step 3: a JSON that does not match is rejected (this fixes the original app's bug, which accepted it as an empty journal)"
+    },
+    {
+      "name": "a byte order mark before a valid export",
+      "base64": "77u/eyJmb3JtYXRWZXJzaW9uIjogMSwgImV4cG9ydGVkQXQiOiAxNzY1MDAwMDAwMDAwLCAiYXBwVmVyc2lvbiI6ICIxLjAuMCIsICJkYXRhc2V0VmVyc2lvbiI6ICIxLjAuMCIsICJleHBlcmllbmNlcyI6IFtdLCAiY3VzdG9tU3Vic3RhbmNlcyI6IFtdLCAiY3VzdG9tVW5pdHMiOiBbXSwgInN1YnN0YW5jZUNvbG9ycyI6IFtdLCAicmVtaW5kZXJzIjogW10sICJzZXR0aW5ncyI6IHt9fQ==",
+      "detected": {
+        "refusal": "damaged",
+        "reason": "invalidJson"
+      },
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, Plaintext: no byte order mark; docs/adr/0048-import-detection-and-reading.md, Damaged or unknown"
+    },
+    {
+      "name": "an export cut in the middle",
+      "text": "{\"formatVersion\": 1, \"exportedAt\": 17",
+      "detected": {
+        "refusal": "damaged",
+        "reason": "invalidJson"
+      },
+      "source": "docs/SPEC.md, UC-12: corrupt or truncated file; docs/adr/0048-import-detection-and-reading.md, Damaged or unknown"
+    },
+    {
+      "name": "an export cut after its first brace",
+      "text": " \n{ ",
+      "detected": {
+        "refusal": "damaged",
+        "reason": "invalidJson"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Damaged or unknown"
+    },
+    {
+      "name": "a repeated key",
+      "text": "{\"experiences\": [], \"experiences\": []}",
+      "detected": {
+        "refusal": "damaged",
+        "reason": "invalidJson"
+      },
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, Plaintext: no repeated key; docs/adr/0048-import-detection-and-reading.md, Damaged or unknown"
+    },
+    {
+      "name": "a text file",
+      "text": "Dear diary",
+      "detected": {
+        "refusal": "unknownFormat",
+        "reason": "invalidJson"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Damaged or unknown"
+    },
+    {
+      "name": "white space only",
+      "text": " \n",
+      "detected": {
+        "refusal": "unknownFormat",
+        "reason": "invalidJson"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Damaged or unknown"
+    },
+    {
+      "name": "a rich text file, which starts with a brace",
+      "text": "{\\rtf1 Dear diary}",
+      "detected": {
+        "refusal": "unknownFormat",
+        "reason": "invalidJson"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Damaged or unknown"
+    },
+    {
+      "name": "a picture",
+      "base64": "iVBORw0KGgo=",
+      "detected": {
+        "refusal": "unknownFormat",
+        "reason": "invalidJson"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Damaged or unknown"
+    }
+  ],
+  "attempts": [
+    {
+      "name": "the right password at once",
+      "container": "the export parameters, an ASCII password",
+      "passwords": [
+        "correct horse battery"
+      ],
+      "expect": [
+        {
+          "experiences": 0
+        }
+      ],
+      "attemptsLeft": 3,
+      "source": "docs/adr/0048-import-detection-and-reading.md, Password attempts: only a wrong password uses one"
+    },
+    {
+      "name": "the right password on the third attempt",
+      "container": "the export parameters, an ASCII password",
+      "passwords": [
+        "the wrong password",
+        "the wrong password",
+        "correct horse battery"
+      ],
+      "expect": [
+        {
+          "wrongPassword": 2
+        },
+        {
+          "wrongPassword": 1
+        },
+        {
+          "experiences": 0
+        }
+      ],
+      "attemptsLeft": 1,
+      "source": "docs/SPEC.md, Import flow, step 2: three password attempts before going back to file selection"
+    },
+    {
+      "name": "three wrong passwords",
+      "container": "the export parameters, an ASCII password",
+      "passwords": [
+        "the wrong password",
+        "the wrong password",
+        "the wrong password"
+      ],
+      "expect": [
+        {
+          "wrongPassword": 2
+        },
+        {
+          "wrongPassword": 1
+        },
+        {
+          "refusal": "wrongPassword",
+          "reason": "authenticationFailed"
+        }
+      ],
+      "attemptsLeft": 0,
+      "source": "docs/SPEC.md, Import flow, step 2: three password attempts before going back to file selection"
+    },
+    {
+      "name": "the same wrong password counts each time, an empty one too",
+      "container": "the export parameters, an ASCII password",
+      "passwords": [
+        "",
+        ""
+      ],
+      "expect": [
+        {
+          "wrongPassword": 2
+        },
+        {
+          "wrongPassword": 1
+        }
+      ],
+      "attemptsLeft": 1,
+      "source": "docs/adr/0048-import-detection-and-reading.md, Password attempts: only a wrong password uses one"
+    },
+    {
+      "name": "a damaged plaintext after a wrong password",
+      "container": "two gzip members",
+      "passwords": [
+        "the wrong password",
+        "correct horse battery"
+      ],
+      "expect": [
+        {
+          "wrongPassword": 2
+        },
+        {
+          "refusal": "damaged",
+          "reason": "corruptPlaintext"
+        }
+      ],
+      "attemptsLeft": 2,
+      "source": "docs/adr/0048-import-detection-and-reading.md, Password attempts: only a wrong password uses one"
+    },
+    {
+      "name": "a newer document inside",
+      "container": "a newer formatVersion",
+      "passwords": [
+        "correct horse battery"
+      ],
+      "expect": [
+        {
+          "refusal": "newerZadrya",
+          "reason": "newerFormat",
+          "path": "$.formatVersion"
+        }
+      ],
+      "attemptsLeft": 3,
+      "source": "docs/adr/0048-import-detection-and-reading.md, Password attempts: only a wrong password uses one"
+    },
+    {
+      "name": "a plaintext that is not strict JSON",
+      "container": "JSON that is not strict",
+      "passwords": [
+        "correct horse battery"
+      ],
+      "expect": [
+        {
+          "refusal": "damaged",
+          "reason": "invalidJson"
+        }
+      ],
+      "attemptsLeft": 3,
+      "source": "docs/adr/0048-import-detection-and-reading.md, Password attempts: only a wrong password uses one"
+    }
+  ]
+}
