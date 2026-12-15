@@ -10,34 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:zadrya/features/dataset/data/dataset_download_client.dart';
 
-/// A fake GitHub: answers by URL, and records every request so the tests can
-/// prove which hosts were contacted (docs/SPEC.md, "Non-functional
-/// requirements": a spied HTTP client).
-final class FakeGitHub {
-  final requests = <http.BaseRequest>[];
-  final routes = <String, Future<http.StreamedResponse> Function()>{};
-
-  MockClient get client => MockClient.streaming((request, body) async {
-    requests.add(request);
-    final route = routes[request.url.toString()];
-    if (route == null) return http.StreamedResponse(const Stream.empty(), 404);
-    return await route();
-  });
-
-  void redirect(String from, String to, {int status = 302}) =>
-      routes[from] = () async => http.StreamedResponse(
-        const Stream.empty(),
-        status,
-        headers: {'location': to},
-      );
-
-  void serve(String url, List<int> bytes, {bool declareLength = true}) =>
-      routes[url] = () async => http.StreamedResponse(
-        Stream.fromIterable([bytes]),
-        200,
-        contentLength: declareLength ? bytes.length : null,
-      );
-}
+import 'fake_github.dart';
 
 void main() {
   const releases = 'https://github.com/Zadrya/Data/releases';
