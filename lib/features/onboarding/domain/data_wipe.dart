@@ -74,8 +74,8 @@ abstract interface class WipePorts {
   /// is no failure ([discardRetiredMarker]).
   Future<void> clearWipeMarkers();
 
-  /// Retires and removes the `wipe-pending` marker alone, when the key
-  /// could not be deleted and is still stored: nothing was wiped. Called only
+  /// Retires and removes the `wipe-pending` marker alone, if there is one,
+  /// when a valid key is still stored: nothing was wiped. Called only
   /// then. Throws when the marker could not be retired, so it may still be
   /// pending.
   Future<void> abandonWipe();
@@ -124,9 +124,9 @@ final class WipeCompleted extends WipeOutcome {
   String toString() => 'WipeCompleted()';
 }
 
-/// The wipe stopped at [step] before the key was deleted, and the key is
-/// still stored: nothing was deleted and the `wipe-pending` marker was
-/// removed again, so the data is intact and readable.
+/// The wipe stopped at [step] before the key was deleted, and a valid key
+/// was read back: nothing was deleted and the `wipe-pending` marker was
+/// retired, so the data is intact and readable.
 final class WipeCancelled extends WipeOutcome {
   /// Creates the outcome.
   const new(this.step, this.failure);
@@ -150,9 +150,12 @@ final class WipeCancelled extends WipeOutcome {
   String toString() => 'WipeCancelled(${step.name}, $failure)';
 }
 
-/// The wipe stopped at [step] and the `wipe-pending` marker stays, so the
-/// next start finishes it. Once [step] is past [WipeStep.key], the key is
-/// gone and the data is unreadable.
+/// The wipe stopped at [step], and the data cannot be called intact: part of
+/// it may be gone, or the next start may delete it. If the `wipe-pending`
+/// marker was written it stays, and the next start finishes the wipe; if it
+/// could not be, on a device whose key was already lost, the start stops at
+/// [KeyMissingForExistingDatabase], which offers the wipe again. Once [step]
+/// is past [WipeStep.key], the key is gone and the data is unreadable.
 final class WipeUnfinished extends WipeOutcome {
   /// Creates the outcome.
   const new(this.step, this.failure);
@@ -193,10 +196,11 @@ final class DataWipe {
   /// Wipes everything, at the user's confirmed request. [onStep] is told
   /// when each step starts.
   ///
-  /// Until the key is deleted, a failure cancels the wipe and leaves the
-  /// data intact ([WipeCancelled]), unless the key store can no longer tell
-  /// whether the key is still there; from then on a failure leaves the
-  /// marker for the next start ([WipeUnfinished]).
+  /// A wipe an earlier run left pending is only finished: its marker is not
+  /// written again and it is never cancelled, since its key may be gone.
+  /// Otherwise a failure cancels the wipe ([WipeCancelled]) as long as a
+  /// valid key is read back and no pending marker can remain; in any other
+  /// case it is [WipeUnfinished].
   Future<WipeOutcome> wipe({void Function(WipeStep step)? onStep}) async {
     var step = WipeStep.closeDatabase;
     void start(WipeStep next) {
@@ -204,27 +208,26 @@ final class DataWipe {
       onStep?.call(next);
     }
 
+    final bool resumed;
+    try {
+      resumed = await _ports.isWipePending();
+    } on InitializationFailure catch (failure) {
+      return WipeUnfinished(WipeStep.marker, failure);
+    }
     try {
       start(WipeStep.closeDatabase);
       await _ports.closeDatabase();
-    } on InitializationFailure catch (failure) {
-      // Nothing was written yet.
-      return WipeCancelled(step, failure);
-    }
-    try {
-      start(WipeStep.marker);
-      await _ports.markWipePending();
+      if (!resumed) {
+        start(WipeStep.marker);
+        await _ports.markWipePending();
+      }
       start(WipeStep.key);
       final kept = await _deleteKey();
-      if (kept != null) return await _abandon(WipeStep.key, kept);
+      if (kept != null) throw kept;
     } on InitializationFailure catch (failure) {
-      // A marker that may be half written is removed again, since the key
-      // was not touched. After a key store failure whose result cannot be
-      // read back, the key may be gone: the marker stays, so that the next
-      // start finishes the wipe instead of finding a database without its
-      // key and without a marker.
-      if (step == WipeStep.marker) return await _abandon(step, failure);
-      return WipeUnfinished(step, failure);
+      return resumed
+          ? WipeUnfinished(step, failure)
+          : await _cancel(step, failure);
     }
     try {
       start(WipeStep.files);
@@ -277,14 +280,21 @@ final class DataWipe {
         const KeyStoreUnavailable('the key is still stored after deleting it');
   }
 
-  /// Nothing was deleted and the key is still stored: retires the marker.
-  /// If that fails, a pending marker may remain, so the data is not safe from
-  /// the next start and the outcome is never [WipeCancelled].
-  Future<WipeOutcome> _abandon(
+  /// The outcome of a wipe that stopped at [step] before it deleted any
+  /// file. It is [WipeCancelled] only when a valid key is read back, so the
+  /// data is readable, and the marker was retired, so no start wipes it.
+  ///
+  /// Without a valid key, or when that cannot be read, the marker is left as
+  /// it is: there may be nothing to save, and the next start finishes the
+  /// wipe if the marker was written.
+  Future<WipeOutcome> _cancel(
     WipeStep step,
     InitializationFailure failure,
   ) async {
     try {
+      if (await _ports.storedKeyState() != StoredKeyState.valid) {
+        return WipeUnfinished(step, failure);
+      }
       await _ports.abandonWipe();
     } on InitializationFailure {
       return WipeUnfinished(step, failure);

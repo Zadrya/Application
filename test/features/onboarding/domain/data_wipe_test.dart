@@ -54,6 +54,7 @@ void main() {
           onboardingPending: given['onboardingPending'] as bool? ?? false,
           privateFiles: given['privateFiles'] as bool? ?? false,
           keyKeptOnDelete: given['keyKeptOnDelete'] as bool? ?? false,
+          wipePending: given['wipePending'] as bool? ?? false,
         );
         final ports = FakeInitializationPorts(
           device,
@@ -141,6 +142,7 @@ void main() {
       await DataWipe(ports).wipe();
 
       expect(ports.calls, [
+        PortOp.isWipePending,
         PortOp.closeDatabase,
         PortOp.markWipePending,
         PortOp.deleteKey,

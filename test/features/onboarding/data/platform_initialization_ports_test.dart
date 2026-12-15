@@ -140,6 +140,13 @@ final List<PortOp> startOps = [
       op,
 ];
 
+/// Root ignores file permissions, so the tests that rely on them say why
+/// they are skipped.
+final Object asRoot =
+    (Process.runSync('id', ['-u']).stdout as String).trim() == '0'
+    ? 'root ignores file permissions'
+    : false;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -985,7 +992,7 @@ void main() {
             if (entity.path == dirs.wipeMarker.path) {
               onDisk = dirs.wipeMarker.readAsBytesSync();
             }
-            entity.deleteSync();
+            entity.deleteSync(recursive: true);
           },
         );
         await act(ports);
@@ -1037,6 +1044,36 @@ void main() {
         expect(await secrets(), hasLength(1));
         expect(dirs.wipeMarker.existsSync(), isFalse);
       });
+
+      test('started again after it failed on a file, with a marker that '
+          'cannot be written, leaves nothing behind', () async {
+        await onboarded();
+        final export = File('${scratch.path}/export.zadrya');
+        final failing = portsFor(
+          deleteEntity: (entity) => entity.path == dirs.databaseFile.path
+              ? throw FileSystemException('busy', entity.path)
+              : entity.deleteSync(recursive: true),
+        );
+        expect(
+          await DataWipe(failing).wipe(),
+          const WipeUnfinished(WipeStep.files, StorageFailed('x')),
+        );
+        expect(store.storedKey, isNull);
+        export.writeAsStringSync('plain');
+        // Readable and removable, but not writable.
+        Process.runSync('chmod', ['444', dirs.wipeMarker.path]);
+
+        expect(
+          await DataWipe(portsFor()).wipe(),
+          const WipeUnfinished(WipeStep.markers, StorageFailed('x')),
+          reason: 'never cancelled: the key is gone',
+        );
+        expect(export.existsSync() || dirs.databaseFile.existsSync(), isFalse);
+
+        Process.runSync('chmod', ['644', dirs.wipeMarker.path]);
+        expect(await DataWipe(portsFor()).wipe(), const WipeCompleted());
+        expect(dirs.wipeMarker.existsSync(), isFalse);
+      }, skip: asRoot);
 
       test('never opens the database or creates a key while its marker '
           'exists', () async {

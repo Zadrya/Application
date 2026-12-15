@@ -231,6 +231,16 @@ void main() {
       },
     );
 
+    test('that was created but never written is abandoned without a '
+        'write', () async {
+      dirs.wipeMarker.writeAsBytesSync(const []);
+      Process.runSync('chmod', ['444', dirs.wipeMarker.path]);
+
+      await wiper().abandonWipe();
+
+      expect(dirs.wipeMarker.existsSync(), isFalse);
+    });
+
     test('that is pending is never discarded', () async {
       final wipe = wiper();
       await wipe.markWipePending();
