@@ -192,6 +192,16 @@ ExportDocument decodeExportDocument(
   } on StrictJsonException {
     throw const ExportDocumentException(ExportRefusal.invalidJson);
   }
+  return decodeExportDocumentJson(json, schema: schema);
+}
+
+/// Reads [json], already parsed with `parseStrictJson`, as
+/// [decodeExportDocument] does after its first step: the import has parsed
+/// the file to detect its format, and up to 50 MB are not parsed twice.
+ExportDocument decodeExportDocumentJson(
+  Object? json, {
+  required JsonSchema schema,
+}) {
   if (json case {'formatVersion': final int version}
       when version > currentExportFormatVersion) {
     throw const ExportDocumentException(
