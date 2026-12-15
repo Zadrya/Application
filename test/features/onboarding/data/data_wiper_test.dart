@@ -7,6 +7,7 @@ import 'package:zadrya/core/security/database_key.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/features/onboarding/data/data_wiper.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
+import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
 import '../../../core/security/fake_key_store.dart';
@@ -38,12 +39,15 @@ void main() {
 
   tearDown(() => temp.deleteSync(recursive: true));
 
-  DataWiper wiper({Future<List<Directory>> Function()? scratchDirectories}) =>
-      DataWiper(
-        keys: DatabaseKeyManager(store),
-        directories: () async => dirs,
-        scratchDirectories: scratchDirectories ?? () async => [cache, scratch],
-      );
+  DataWiper wiper({
+    Future<List<Directory>> Function()? scratchDirectories,
+    void Function(FileSystemEntity entity)? deleteEntity,
+  }) => DataWiper(
+    keys: DatabaseKeyManager(store),
+    directories: () async => dirs,
+    scratchDirectories: scratchDirectories ?? () async => [cache, scratch],
+    deleteEntity: deleteEntity,
+  );
 
   /// A device after a normal life: the database and its side files, the
   /// onboarding marker if [onboardingPending], a downloaded dataset, another
@@ -117,7 +121,7 @@ void main() {
     await wiper().markWipePending();
 
     expect(dirs.wipeMarker.existsSync(), isTrue);
-    expect(dirs.wipeMarker.lengthSync(), 0);
+    expect(dirs.wipeMarker.readAsStringSync(), pendingWipeMarker);
   });
 
   test('a link is deleted, never followed', () async {
@@ -163,6 +167,96 @@ void main() {
     await wipe.deletePrivateFiles();
 
     expect(dirs.databaseFile.existsSync(), isFalse);
+  });
+
+  group('the wipe marker (ADR 0043)', () {
+    setUp(() => dirs.database.createSync(recursive: true));
+
+    test('that is not exactly pending authorizes nothing, and is only '
+        'removed', () async {
+      for (final content in ['', 'pend', retiredWipeMarker, 'retding']) {
+        dirs.wipeMarker.writeAsStringSync(content);
+        final wipe = wiper();
+
+        expect(await wipe.isWipePending(), isFalse, reason: content);
+        await expectLater(wipe.deleteKey(), throwsStateError);
+        await wipe.discardRetiredMarker();
+        expect(dirs.wipeMarker.existsSync(), isFalse, reason: content);
+      }
+      expect(store.storedKey, isNotNull);
+    });
+
+    test('is written over whatever an earlier one left', () async {
+      for (final content in ['', retiredWipeMarker, 'something longer']) {
+        dirs.wipeMarker.writeAsStringSync(content);
+
+        await wiper().markWipePending();
+
+        expect(dirs.wipeMarker.readAsStringSync(), pendingWipeMarker);
+      }
+    });
+
+    test('is retired before it is removed, by both ends of a wipe, and a '
+        'removal that fails then changes nothing', () async {
+      final wipe = wiper(
+        deleteEntity: (entity) =>
+            throw FileSystemException('read-only', entity.path),
+      );
+
+      await wipe.markWipePending();
+      await wipe.abandonWipe();
+      expect(dirs.wipeMarker.readAsStringSync(), retiredWipeMarker);
+
+      await store.delete();
+      await wipe.markWipePending();
+      await wipe.clearWipeMarkers();
+      expect(dirs.wipeMarker.readAsStringSync(), retiredWipeMarker);
+    });
+
+    test(
+      'that cannot be retired stays pending, and is not removed',
+      skip: asRoot,
+      () async {
+        final wipe = wiper();
+        await wipe.markWipePending();
+        Process.runSync('chmod', ['444', dirs.wipeMarker.path]);
+
+        await expectLater(wipe.abandonWipe(), throwsA(isA<StorageFailed>()));
+        await store.delete();
+        await expectLater(
+          wipe.clearWipeMarkers(),
+          throwsA(isA<StorageFailed>()),
+        );
+        expect(dirs.wipeMarker.readAsStringSync(), pendingWipeMarker);
+      },
+    );
+
+    test('that is pending is never discarded', () async {
+      final wipe = wiper();
+      await wipe.markWipePending();
+
+      await expectLater(wipe.discardRetiredMarker(), throwsStateError);
+      expect(dirs.wipeMarker.existsSync(), isTrue);
+    });
+
+    test(
+      'that cannot be checked is a storage failure, never "no wipe '
+      'pending"',
+      skip: asRoot,
+      () async {
+        final wipe = wiper();
+        await wipe.markWipePending();
+        for (final locked in [dirs.wipeMarker.path, dirs.database.path]) {
+          Process.runSync('chmod', ['000', locked]);
+          await expectLater(
+            wipe.isWipePending(),
+            throwsA(isA<StorageFailed>()),
+          );
+          Process.runSync('chmod', ['755', locked]);
+        }
+        expect(await wipe.isWipePending(), isTrue);
+      },
+    );
   });
 
   group('the last guards', () {
@@ -271,15 +365,17 @@ void main() {
       expect(dirs.wipeMarker.existsSync(), isTrue);
     });
 
-    test('markers that cannot be removed', () async {
+    test('an onboarding marker that cannot be removed, which keeps the wipe '
+        'pending', () async {
       final wipe = wiper();
       await wipe.markWipePending();
+      dirs.onboardingMarker.writeAsBytesSync(const []);
       await store.delete();
       Process.runSync('chmod', ['555', dirs.database.path]);
       addTearDown(() => Process.runSync('chmod', ['755', dirs.database.path]));
 
       await expectLater(wipe.clearWipeMarkers(), throwsA(isA<StorageFailed>()));
-      await expectLater(wipe.abandonWipe(), throwsA(isA<StorageFailed>()));
+      expect(dirs.wipeMarker.readAsStringSync(), pendingWipeMarker);
     }, skip: asRoot);
   });
 

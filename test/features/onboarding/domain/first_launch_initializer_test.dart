@@ -112,6 +112,7 @@ void main() {
           onboardingDone: given['onboardingDone']! as bool,
           onboardingPending: given['onboardingPending'] as bool? ?? false,
           wipePending: given['wipePending'] as bool? ?? false,
+          wipeRetired: given['wipeRetired'] as bool? ?? false,
         );
         final fail = (given['fail'] as Map<String, Object?>?) ?? {};
         final ports = FakeInitializationPorts(
@@ -142,6 +143,9 @@ void main() {
         }
         if (want['wipePending'] case final bool pending) {
           expect(device.wipePending, pending);
+        }
+        if (want['wipeRetired'] case final bool retired) {
+          expect(device.wipeRetired, retired);
         }
         if (want['result'] == 'ready') {
           expect(
@@ -344,6 +348,51 @@ void main() {
         }
       });
     }
+  });
+
+  group('a wipe marker whose removal a power loss undid (ADR 0043)', () {
+    test('after a completed wipe and a new onboarding, deletes nothing of '
+        'the new journal', () async {
+      final device = FakeDevice.onboarded();
+      expect(
+        await DataWipe(FakeInitializationPorts(device)).wipe(),
+        const WipeCompleted(),
+      );
+      await launch(device);
+      device.losePower();
+      expect(device.wipeRetired, isTrue, reason: 'the marker is back');
+
+      expect(
+        await launch(device),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.existing,
+          onboardingDone: true,
+        ),
+      );
+      expect(device.keyWrites, 1, reason: 'the new key, kept');
+      expect(device.wipeMarker, FakeWipeMarker.absent);
+    });
+
+    test('after a cancelled wipe, deletes nothing of the journal', () async {
+      final device = FakeDevice.onboarded();
+      final ports = FakeInitializationPorts(
+        device,
+        failures: {PortOp.deleteKey: const KeyStoreUnavailable('locked')},
+      );
+      expect(await DataWipe(ports).wipe(), isA<WipeCancelled>());
+      device.losePower();
+      expect(device.wipeRetired, isTrue, reason: 'the marker is back');
+
+      expect(
+        await launch(device),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.existing,
+          onboardingDone: true,
+        ),
+      );
+      expect(device.keyWrites, 0);
+      expect(device.wipeMarker, FakeWipeMarker.absent);
+    });
   });
 
   group('initialize', () {

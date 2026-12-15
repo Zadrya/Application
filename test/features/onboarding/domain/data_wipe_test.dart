@@ -95,6 +95,25 @@ void main() {
     }
   });
 
+  group('isPendingWipeMarker '
+      '(test/fixtures/onboarding/wipe_cases.json, marker)', () {
+    final cases = (fixture['marker']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    for (final c in cases) {
+      test(c['name']! as String, () {
+        expect(
+          isPendingWipeMarker((c['content']! as String).codeUnits),
+          c['pending'],
+        );
+      });
+    }
+
+    test('both contents have one length, so one overwrites the other in '
+        'place', () {
+      expect(retiredWipeMarker, hasLength(pendingWipeMarker.length));
+    });
+  });
+
   group('wipeConfirmationMatches '
       '(test/fixtures/onboarding/wipe_cases.json, confirmation)', () {
     final cases = (fixture['confirmation']! as List<Object?>)
@@ -155,7 +174,7 @@ void main() {
       await DataWipe(ports).finishPending(onStart: () => started = true);
 
       expect(started, isFalse);
-      expect(ports.calls, [PortOp.isWipePending]);
+      expect(ports.calls, [PortOp.isWipePending, PortOp.discardRetiredMarker]);
       expect(device.hasKey && device.hasDatabase, isTrue);
     });
 

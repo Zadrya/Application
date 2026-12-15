@@ -15,6 +15,27 @@ enum StoredKeyState {
   malformed,
 }
 
+/// What the `wipe-pending` marker holds while the wipe is under way. Only
+/// exactly this authorizes a wipe ([isPendingWipeMarker]).
+const pendingWipeMarker = 'pending';
+
+/// What the marker holds once the wipe is over, completed or cancelled. It
+/// is written over [pendingWipeMarker], durably, before the file is removed:
+/// a power loss can undo the removal, and the marker that comes back must
+/// not wipe the journal written since (ADR 0043). Both have one length, so
+/// that one overwrites the other in place and the file is never truncated.
+const retiredWipeMarker = 'retired';
+
+/// Whether a marker that holds [bytes] authorizes a wipe: only the exact
+/// [pendingWipeMarker] does.
+///
+/// Every other content is a write cut short by a power loss, and not pending
+/// is the right side for each: the first write is durable before the key is
+/// touched, so if it was cut short nothing had been deleted yet, and a
+/// retirement only starts once the wipe is over.
+bool isPendingWipeMarker(List<int> bytes) =>
+    String.fromCharCodes(bytes) == pendingWipeMarker;
+
 /// The operations the UC-14 wipe is made of (docs/adr/0043-wiping-all-data.md),
 /// implemented on the platform in the data layer and by fakes in tests.
 ///
@@ -27,11 +48,13 @@ abstract interface class WipePorts {
   /// any more and its files can be deleted.
   Future<void> closeDatabase();
 
-  /// Whether the `wipe-pending` marker exists. Creates nothing.
+  /// Whether the `wipe-pending` marker exists and holds exactly
+  /// [pendingWipeMarker]. Creates nothing. Throws when that cannot be read:
+  /// an unknown state is never "no wipe pending".
   Future<bool> isWipePending();
 
-  /// Writes the `wipe-pending` marker next to the database, durably. Called
-  /// only with the database closed.
+  /// Writes the `wipe-pending` marker, holding [pendingWipeMarker], next to
+  /// the database, durably. Called only with the database closed.
   Future<void> markWipePending();
 
   /// Deletes the stored key, whatever it holds. Called only while the
@@ -44,13 +67,22 @@ abstract interface class WipePorts {
   /// database is closed.
   Future<void> deletePrivateFiles();
 
-  /// Removes the `onboarding-pending` marker, then the `wipe-pending`
-  /// marker, last. Called only once no key and no database file are left.
+  /// Removes the `onboarding-pending` marker, then retires the
+  /// `wipe-pending` marker ([retiredWipeMarker], durably) and removes it.
+  /// Called only once no key and no database file are left. Throws when the
+  /// marker could not be retired; a retired marker that could not be removed
+  /// is no failure ([discardRetiredMarker]).
   Future<void> clearWipeMarkers();
 
-  /// Removes the `wipe-pending` marker alone, when the key could not be
-  /// deleted and is still stored: nothing was wiped. Called only then.
+  /// Retires and removes the `wipe-pending` marker alone, when the key
+  /// could not be deleted and is still stored: nothing was wiped. Called only
+  /// then. Throws when the marker could not be retired, so it may still be
+  /// pending.
   Future<void> abandonWipe();
+
+  /// Removes a marker that is not pending, left by a removal that failed or
+  /// that a power loss undid. Never called while a wipe is pending.
+  Future<void> discardRetiredMarker();
 }
 
 /// The steps of the wipe, in the order they run (ADR 0043).
@@ -205,13 +237,22 @@ final class DataWipe {
     return const WipeCompleted();
   }
 
-  /// Finishes a wipe an earlier run left part way: does nothing without the
-  /// `wipe-pending` marker. [onStart] is told when a pending wipe is found.
+  /// Finishes a wipe an earlier run left part way. Without a pending one it
+  /// only removes a retired marker, if there is one; that marker is harmless,
+  /// so failing to remove it is ignored and the next start tries again.
+  /// [onStart] is told when a pending wipe is found.
   ///
   /// Throws the [InitializationFailure] of the step that failed; the marker
   /// then stays, and the caller must not create a key or open the database.
   Future<void> finishPending({void Function()? onStart}) async {
-    if (!await _ports.isWipePending()) return;
+    if (!await _ports.isWipePending()) {
+      try {
+        await _ports.discardRetiredMarker();
+      } on InitializationFailure {
+        // See above.
+      }
+      return;
+    }
     onStart?.call();
     await _ports.closeDatabase();
     final kept = await _deleteKey();
@@ -236,9 +277,9 @@ final class DataWipe {
         const KeyStoreUnavailable('the key is still stored after deleting it');
   }
 
-  /// Nothing was deleted and the key is still stored: removes the marker
-  /// again. If that fails too, the marker stays and the next start finishes
-  /// the wipe the user confirmed.
+  /// Nothing was deleted and the key is still stored: retires the marker.
+  /// If that fails, a pending marker may remain, so the data is not safe from
+  /// the next start and the outcome is never [WipeCancelled].
   Future<WipeOutcome> _abandon(
     WipeStep step,
     InitializationFailure failure,

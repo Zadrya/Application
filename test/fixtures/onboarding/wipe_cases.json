@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', 'cancelled' or 'unfinished', with the step and the failure); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
+  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', 'cancelled' or 'unfinished', with the step and the failure); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
   "cases": [
     {
       "name": "a wipe closes the database, writes the marker, deletes the key, then the files, then the markers",
@@ -65,7 +65,7 @@
     },
     {
       "name": "a marker written with an error that cannot be removed again is left for the next start",
-      "source": "docs/adr/0043-wiping-all-data.md: WipeUnfinished: ... the marker could not be removed again after a failed key delete. In those cases the key may still be stored, and the next start finishes the wipe anyway",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeUnfinished: ... the marker could not be retired after a failed key delete. In those cases the key may still be stored, and the next start finishes the wipe anyway",
       "given": { "key": "valid", "database": true, "onboardingDone": true },
       "failAfter": { "markWipePending": "storageFailed" },
       "fail": { "abandonWipe": "storageFailed" },
@@ -77,7 +77,7 @@
     },
     {
       "name": "a key that cannot be deleted cancels the wipe: nothing is deleted and the marker is removed",
-      "source": "docs/adr/0043-wiping-all-data.md: Nothing else was deleted and the wipe-pending marker was removed again, so the data is intact and readable",
+      "source": "docs/adr/0043-wiping-all-data.md: Nothing else was deleted and the wipe-pending marker was retired, so the data is intact and readable",
       "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true },
       "fail": { "deleteKey": "keyStoreUnavailable" },
       "expect": {
@@ -120,7 +120,7 @@
     },
     {
       "name": "a failed delete whose marker cannot be removed again keeps it for the next start",
-      "source": "docs/adr/0043-wiping-all-data.md: WipeUnfinished: ... the marker could not be removed again after a failed key delete",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeUnfinished: ... the marker could not be retired after a failed key delete",
       "given": { "key": "valid", "database": true, "onboardingDone": true },
       "fail": { "deleteKey": "keyStoreUnavailable", "abandonWipe": "storageFailed" },
       "expect": {
@@ -150,6 +150,48 @@
         "outcome": "unfinished", "step": "markers", "failure": "storageFailed",
         "key": false, "database": false, "privateFiles": false, "wipePending": true, "onboardingPending": true
       }
+    }
+  ],
+  "marker": [
+    {
+      "name": "the pending content",
+      "source": "docs/adr/0043-wiping-all-data.md: Only a marker that holds exactly `pending` authorizes a wipe",
+      "content": "pending", "pending": true
+    },
+    {
+      "name": "the retired content",
+      "source": "docs/adr/0043-wiping-all-data.md: A retired marker never authorizes a wipe",
+      "content": "retired", "pending": false
+    },
+    {
+      "name": "an empty file: a first write cut short before its bytes",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "", "pending": false
+    },
+    {
+      "name": "a first write cut short part way",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "pend", "pending": false
+    },
+    {
+      "name": "a file extended without its bytes",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000", "pending": false
+    },
+    {
+      "name": "a retirement cut short part way",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "retding", "pending": false
+    },
+    {
+      "name": "the pending content with something after it",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "pending\n", "pending": false
+    },
+    {
+      "name": "the pending content in another case",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "PENDING", "pending": false
     }
   ],
   "confirmation": [
