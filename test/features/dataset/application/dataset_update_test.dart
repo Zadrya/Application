@@ -16,27 +16,9 @@ import 'package:zadrya/features/dataset/domain/release_verifier.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 
 import '../../journal/data/journal_test_support.dart';
-import '../data/dataset_download_client_test.dart' show FakeGitHub;
+import '../data/fake_github.dart';
 import '../domain/release_builder.dart';
 import '../domain/signing_helpers.dart';
-
-const releases = 'https://github.com/Zadrya/Data/releases';
-const assets = 'https://release-assets.githubusercontent.com/files';
-
-/// Serves [files] as the latest release tagged [tag], each through one
-/// redirect to the asset host, as GitHub does.
-void serveLatest(FakeGitHub github, String tag, ReleaseFiles files) {
-  github.redirect('$releases/latest', '$releases/tag/$tag');
-  for (final (name, bytes) in [
-    ('substances.json', files.substances),
-    ('substances.json.sig', files.signature),
-    ('manifest.json', files.manifest),
-  ]) {
-    github
-      ..redirect('$releases/download/$tag/$name', '$assets/$tag/$name')
-      ..serve('$assets/$tag/$name', bytes);
-  }
-}
 
 void main() {
   final schemas = vendoredSchemas();
