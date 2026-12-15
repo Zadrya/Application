@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/key_store.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
+import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
 /// The directories whose contents the wipe deletes besides Application
@@ -35,31 +36,40 @@ final class DataWiper {
     required this._keys,
     required this._directories,
     Future<List<Directory>> Function()? scratchDirectories,
-  }) : _scratchDirectories = scratchDirectories ?? appScratchDirectories;
+    void Function(FileSystemEntity entity)? deleteEntity,
+  }) : _scratchDirectories = scratchDirectories ?? appScratchDirectories,
+       _deleteEntity = deleteEntity ?? _deleteFromDisk;
 
   final DatabaseKeyManager _keys;
   final Future<AppDirectories> Function() _directories;
   final Future<List<Directory>> Function() _scratchDirectories;
 
-  /// Whether the `wipe-pending` marker exists.
+  /// Deletes one entry; tests replace it to fail, stop or watch a deletion.
+  final void Function(FileSystemEntity entity) _deleteEntity;
+
+  static void _deleteFromDisk(FileSystemEntity entity) =>
+      entity.deleteSync(recursive: entity is Directory);
+
+  /// Whether the `wipe-pending` marker exists and holds the pending content.
   Future<bool> isWipePending() async {
-    final marker = (await _directories()).wipeMarker;
+    final dirs = await _directories();
     try {
-      return marker.existsSync();
+      return _listed(dirs.database, dirs.wipeMarker) &&
+          isPendingWipeMarker(dirs.wipeMarker.readAsBytesSync());
     } on FileSystemException catch (error) {
       throw StorageFailed('the wipe marker cannot be checked: $error');
     }
   }
 
   /// Writes the `wipe-pending` marker next to the database, creating its
-  /// directory if needed. The marker is empty: it holds nothing private.
+  /// directory if needed. Its content says nothing private.
   Future<void> markWipePending() async {
     final dirs = await _directories();
     try {
       dirs.database.createSync(recursive: true);
       // As for the onboarding marker (ADR 0015), `flush` does not sync the
       // directory entry; ADR 0043 (Consequences) covers a power loss.
-      dirs.wipeMarker.writeAsBytesSync(const [], flush: true);
+      _overwriteMarker(dirs.wipeMarker, pendingWipeMarker);
     } on FileSystemException catch (error) {
       throw StorageFailed('the wipe marker could not be written: $error');
     }
@@ -105,8 +115,8 @@ final class DataWiper {
     }
   }
 
-  /// Removes the `onboarding-pending` marker, then the `wipe-pending`
-  /// marker, last.
+  /// Removes the `onboarding-pending` marker, then retires and removes the
+  /// `wipe-pending` marker, last.
   Future<void> clearWipeMarkers() async {
     final dirs = await _directories();
     if (await _keyStored()) {
@@ -116,22 +126,82 @@ final class DataWiper {
       if (dirs.databaseFile.existsSync()) {
         throw StateError('the wipe markers stay while the database exists');
       }
-      for (final marker in [dirs.onboardingMarker, dirs.wipeMarker]) {
-        if (marker.existsSync()) marker.deleteSync();
+      if (_listed(dirs.database, dirs.onboardingMarker)) {
+        _deleteEntity(dirs.onboardingMarker);
       }
+      _retireMarker(dirs);
     } on FileSystemException catch (error) {
       throw StorageFailed('the wipe markers could not be removed: $error');
     }
   }
 
-  /// Removes the `wipe-pending` marker alone: the key could not be deleted,
-  /// so nothing was wiped.
+  /// Retires and removes the `wipe-pending` marker alone: the key could not
+  /// be deleted, so nothing was wiped.
   Future<void> abandonWipe() async {
-    final marker = (await _directories()).wipeMarker;
+    final dirs = await _directories();
     try {
-      if (marker.existsSync()) marker.deleteSync();
+      _retireMarker(dirs);
     } on FileSystemException catch (error) {
-      throw StorageFailed('the wipe marker could not be removed: $error');
+      throw StorageFailed('the wipe marker could not be retired: $error');
+    }
+  }
+
+  /// Removes a marker that is not pending.
+  Future<void> discardRetiredMarker() async {
+    final dirs = await _directories();
+    if (await isWipePending()) {
+      throw StateError('a pending wipe is finished, never forgotten');
+    }
+    try {
+      if (_listed(dirs.database, dirs.wipeMarker)) {
+        _deleteEntity(dirs.wipeMarker);
+      }
+    } on FileSystemException catch (error) {
+      throw StorageFailed('the retired marker could not be removed: $error');
+    }
+  }
+
+  /// Writes the retired content durably over the marker, if there is one,
+  /// then removes it. Only the write has to succeed: a retired marker that
+  /// stays, or that a power loss brings back, deletes nothing.
+  void _retireMarker(AppDirectories dirs) {
+    if (!_listed(dirs.database, dirs.wipeMarker)) return;
+    _overwriteMarker(dirs.wipeMarker, retiredWipeMarker);
+    try {
+      _deleteEntity(dirs.wipeMarker);
+    } on FileSystemException {
+      // The next start removes it (discardRetiredMarker).
+    }
+  }
+
+  /// Writes [content] over [marker] in place and syncs it. The file is not
+  /// truncated first (`FileMode.append` opens it without), so a write cut
+  /// short leaves the old content, the new one or a mix, never a mix that
+  /// reads as pending.
+  static void _overwriteMarker(File marker, String content) {
+    final file = marker.openSync(mode: FileMode.append);
+    try {
+      file
+        ..setPositionSync(0)
+        ..writeStringSync(content)
+        ..truncateSync(content.length)
+        ..flushSync();
+    } finally {
+      file.closeSync();
+    }
+  }
+
+  /// Whether the listing of [directory] holds [entity]. Unlike `existsSync`,
+  /// which answers false on any error, only a directory that does not exist
+  /// counts as empty: any other error is thrown.
+  static bool _listed(Directory directory, FileSystemEntity entity) =>
+      _list(directory).any((entry) => entry.path == entity.path);
+
+  static List<FileSystemEntity> _list(Directory directory) {
+    try {
+      return directory.listSync(followLinks: false);
+    } on PathNotFoundException {
+      return const [];
     }
   }
 

@@ -44,8 +44,8 @@ final class AppDirectories {
   /// database in the directory excluded from backups.
   File get onboardingMarker => File('${database.path}/$onboardingMarkerName');
 
-  /// The marker of a wipe in progress (docs/adr/0043-wiping-all-data.md):
-  /// empty, next to the database.
+  /// The marker of a wipe in progress (docs/adr/0043-wiping-all-data.md),
+  /// next to the database; it counts only while it holds `pendingWipeMarker`.
   File get wipeMarker => File('${database.path}/$wipeMarkerName');
 
   /// Application Support, which holds [database] and [dataset]; the wipe
@@ -87,6 +87,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     Future<DatasetRepository> Function(AppDatabase database, Directory dir)?
     datasetRepository,
     this._scratchDirectories,
+    this._deleteEntity,
     this._inBackground = true,
   }) : _directories = directories ?? appDirectories,
        _datasetRepository = datasetRepository ?? _productionRepository;
@@ -98,11 +99,13 @@ final class PlatformInitializationPorts implements InitializationPorts {
   _datasetRepository;
   final bool _inBackground;
   final Future<List<Directory>> Function()? _scratchDirectories;
+  final void Function(FileSystemEntity entity)? _deleteEntity;
 
   late final DataWiper _wiper = DataWiper(
     keys: _keys,
     directories: _dirs,
     scratchDirectories: _scratchDirectories,
+    deleteEntity: _deleteEntity,
   );
 
   AppDirectories? _resolved;
@@ -447,6 +450,9 @@ final class PlatformInitializationPorts implements InitializationPorts {
 
   @override
   Future<void> abandonWipe() => _wiper.abandonWipe();
+
+  @override
+  Future<void> discardRetiredMarker() => _wiper.discardRetiredMarker();
 
   void _requireClosed() {
     if (_database != null) {

@@ -13,10 +13,15 @@ final class FakeDevice {
     this.hasDatabase = false,
     this.onboardingDone = false,
     this.onboardingPending = false,
-    this.wipePending = false,
+    bool wipePending = false,
+    bool wipeRetired = false,
     this.privateFiles = false,
     this.keyKeptOnDelete = false,
-  });
+  }) : wipeMarker = wipePending
+           ? FakeWipeMarker.pending
+           : wipeRetired
+           ? FakeWipeMarker.retired
+           : FakeWipeMarker.absent;
 
   /// A device on which onboarding is complete, as after a normal first
   /// launch.
@@ -48,7 +53,31 @@ final class FakeDevice {
   bool onboardingPending;
 
   /// Whether the marker of a wipe in progress exists (ADR 0043).
-  bool wipePending;
+  FakeWipeMarker wipeMarker;
+
+  /// Whether [wipeMarker] authorizes a wipe.
+  bool get wipePending => wipeMarker == FakeWipeMarker.pending;
+  set wipePending(bool pending) =>
+      wipeMarker = pending ? FakeWipeMarker.pending : FakeWipeMarker.absent;
+
+  /// Whether the marker exists but was retired.
+  bool get wipeRetired => wipeMarker == FakeWipeMarker.retired;
+
+  /// What the marker held when it was last unlinked.
+  FakeWipeMarker _unlinked = FakeWipeMarker.absent;
+
+  /// Unlinks the marker. The unlink is not durable: [losePower] undoes it.
+  void unlinkWipeMarker() {
+    if (wipeMarker == FakeWipeMarker.absent) return;
+    _unlinked = wipeMarker;
+    wipeMarker = FakeWipeMarker.absent;
+  }
+
+  /// A power loss that undoes the last unlink of the marker, which comes
+  /// back with the content it had on disk.
+  void losePower() {
+    if (wipeMarker == FakeWipeMarker.absent) wipeMarker = _unlinked;
+  }
 
   /// Whether private files other than the database exist: downloaded
   /// datasets, temporary and cache files.
@@ -80,6 +109,9 @@ final class FakeDevice {
   int databaseOpens = 0;
 }
 
+/// The wipe marker file of a [FakeDevice] (ADR 0043).
+enum FakeWipeMarker { absent, pending, retired }
+
 /// The operations of [InitializationPorts], to inject faults by name.
 enum PortOp {
   storedKeyState,
@@ -104,6 +136,7 @@ enum PortOp {
   deletePrivateFiles,
   clearWipeMarkers,
   abandonWipe,
+  discardRetiredMarker,
 }
 
 /// The app process dying right after an operation took effect. An [Error],
@@ -428,7 +461,8 @@ final class FakeInitializationPorts implements InitializationPorts {
     }
     device
       ..onboardingPending = false
-      ..wipePending = false
+      ..wipeMarker = FakeWipeMarker.retired
+      ..unlinkWipeMarker()
       ..keyDeletedByWipe = false;
     _leave(PortOp.clearWipeMarkers);
   }
@@ -439,7 +473,16 @@ final class FakeInitializationPorts implements InitializationPorts {
     if (device.keyDeletedByWipe) {
       throw StateError('a wipe abandoned after its key was deleted');
     }
-    device.wipePending = false;
+    if (device.wipePending) device.wipeMarker = FakeWipeMarker.retired;
+    device.unlinkWipeMarker();
     _leave(PortOp.abandonWipe);
+  }
+
+  @override
+  Future<void> discardRetiredMarker() async {
+    await _enter(PortOp.discardRetiredMarker);
+    if (device.wipePending) throw StateError('a pending wipe forgotten');
+    device.unlinkWipeMarker();
+    _leave(PortOp.discardRetiredMarker);
   }
 }

@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key; 'onboardingPending', false when absent, says the marker of an unfinished onboarding of ADR 0015 exists; 'wipePending', false when absent, says the marker of a wipe in progress of ADR 0043 exists), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseDiscarded' (false when absent) whether an unfinished database was deleted, 'onboardingPending' (checked when present) whether the marker exists afterwards, 'wipePending' (checked when present) whether the wipe marker exists afterwards, 'databaseOpened' whether the database was created or opened. 'source' is the spec line or ADR decision the case pins, quoted.",
+  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key; 'onboardingPending', false when absent, says the marker of an unfinished onboarding of ADR 0015 exists; 'wipePending', false when absent, says the marker of a wipe in progress of ADR 0043 exists, and 'wipeRetired', false when absent, that the marker exists but was retired), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseDiscarded' (false when absent) whether an unfinished database was deleted, 'onboardingPending' (checked when present) whether the marker exists afterwards, 'wipePending' and 'wipeRetired' (checked when present) whether the wipe marker exists afterwards, pending or retired, 'databaseOpened' whether the database was created or opened. 'source' is the spec line or ADR decision the case pins, quoted.",
   "cases": [
     {
       "name": "a fresh install creates the key and everything after it, and the marker before the database",
@@ -414,6 +414,36 @@
         "wipePending": true,
         "keyWritten": false,
         "databaseOpened": false
+      }
+    },
+    {
+      "name": "a retired wipe marker that came back deletes nothing and is removed",
+      "source": "docs/adr/0043-wiping-all-data.md: A retired marker never authorizes a wipe: the next start only removes it, and a removal that fails does not stop the start",
+      "given": { "key": true, "database": true, "onboardingDone": true, "wipeRetired": true },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "existing",
+        "onboardingDone": true,
+        "wipePending": false,
+        "wipeRetired": false,
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "a retired wipe marker that cannot be removed does not stop the start",
+      "source": "docs/adr/0043-wiping-all-data.md: A retired marker never authorizes a wipe: the next start only removes it, and a removal that fails does not stop the start",
+      "given": { "key": true, "database": true, "onboardingDone": true, "wipeRetired": true, "fail": { "discardRetiredMarker": "storageFailed" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "existing",
+        "onboardingDone": true,
+        "wipePending": false,
+        "wipeRetired": true,
+        "keyWritten": false,
+        "databaseOpened": true
       }
     }
   ]
