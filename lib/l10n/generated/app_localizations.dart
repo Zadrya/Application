@@ -3026,7 +3026,7 @@ abstract class AppLocalizations {
   /// **'Your data'**
   String get settingsDataSection;
 
-  /// Settings entry to export the journal; disabled until it is built.
+  /// Settings entry that opens the export (UC-11).
   ///
   /// In en, this message translates to:
   /// **'Export data'**
@@ -3049,6 +3049,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Available in a later version.'**
   String get settingsAvailableLater;
+
+  /// Title of the export screen (UC-11).
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get exportTitle;
+
+  /// Under the Export entry in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy of your journal in a file.'**
+  String get exportSubtitle;
+
+  /// First text of the export screen.
+  ///
+  /// In en, this message translates to:
+  /// **'An export is the only backup of your journal: Zadrya keeps no copy anywhere else. You choose where the file goes.'**
+  String get exportIntro;
+
+  /// Heading of the encrypted export, the default.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted file'**
+  String get exportEncryptedTitle;
+
+  /// What the encrypted export is.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected with a password you choose. Only someone with the password can open it.'**
+  String get exportEncryptedBody;
+
+  /// Main button of the export: to the password screen, and on it, to make the file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export encrypted'**
+  String get exportEncryptedAction;
+
+  /// Heading of the plain JSON export.
+  ///
+  /// In en, this message translates to:
+  /// **'Unencrypted file'**
+  String get exportPlainTitle;
+
+  /// What the plain JSON export is.
+  ///
+  /// In en, this message translates to:
+  /// **'A plain JSON file, without a password. Anyone who gets it can read your whole journal.'**
+  String get exportPlainBody;
+
+  /// Secondary button that opens the warning before a plain export.
+  ///
+  /// In en, this message translates to:
+  /// **'Export without encryption'**
+  String get exportPlainAction;
+
+  /// Title of the warning shown before every plain export.
+  ///
+  /// In en, this message translates to:
+  /// **'Export without encryption?'**
+  String get exportWarningTitle;
+
+  /// Body of the warning before a plain export.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who gets this file, and any app you share it with, can read your whole journal: substances, doses, dates, notes and the people you named. Zadrya cannot protect it or delete it once it is shared.'**
+  String get exportWarningBody;
+
+  /// Checkbox that enables the plain export.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand that anyone can read this file'**
+  String get exportWarningUnderstand;
+
+  /// Button of the warning that makes the plain file; disabled until the box is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Export unencrypted'**
+  String get exportWarningConfirm;
+
+  /// Main button of the warning: goes to the encrypted export.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypt instead'**
+  String get exportWarningEncrypt;
+
+  /// Title of the export password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Export password'**
+  String get exportPasswordTitle;
+
+  /// Warning on the export password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This password cannot be recovered. If you lose it, nobody can open the file, not even Zadrya.'**
+  String get exportPasswordNoRecovery;
+
+  /// Explains that the password is used exactly as typed.
+  ///
+  /// In en, this message translates to:
+  /// **'To open the file you will have to type it exactly the same way: capitals, spaces and accents count.'**
+  String get exportPasswordSameWay;
+
+  /// Label of the password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get exportPasswordLabel;
+
+  /// Under the password field. {count} is the minimum length.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {count} characters. The strength shown is an estimate and does not block the export.'**
+  String exportPasswordHelper(int count);
+
+  /// Error of the password field. {count} is the minimum length.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least {count} characters.'**
+  String exportPasswordTooShort(int count);
+
+  /// Label of the confirmation field.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the password'**
+  String get exportPasswordConfirmLabel;
+
+  /// Error of the confirmation field.
+  ///
+  /// In en, this message translates to:
+  /// **'The two passwords are not the same.'**
+  String get exportPasswordMismatch;
+
+  /// Switch that shows the text of both password fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get exportPasswordShow;
+
+  /// Shown when the screenshot protection of the password screen could not be turned on.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshots of this screen could not be blocked on this device. Check that nobody can see or record it.'**
+  String get exportPasswordUnprotected;
+
+  /// Password strength below the minimum length.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength: too short'**
+  String get exportStrengthTooShort;
+
+  /// Password strength level.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength: weak'**
+  String get exportStrengthWeak;
+
+  /// Password strength level.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength: fair'**
+  String get exportStrengthFair;
+
+  /// Password strength level.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength: strong'**
+  String get exportStrengthStrong;
+
+  /// Password strength level.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength: very strong'**
+  String get exportStrengthVeryStrong;
+
+  /// Progress of the export.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your journal…'**
+  String get exportStageReading;
+
+  /// Progress of the export while the key is derived.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypting the file. This can take a few seconds…'**
+  String get exportStageEncrypting;
+
+  /// Progress of the export while the system share sheet is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where to send the file.'**
+  String get exportStageSharing;
+
+  /// Message after Cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled. No file was shared.'**
+  String get exportCancelled;
+
+  /// Message after a share. The system only reports the choice, not that the file was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The file went to the app you chose. Check that it arrived before you rely on it as a backup.'**
+  String get exportShared;
+
+  /// Message when the share sheet closed without a choice.
+  ///
+  /// In en, this message translates to:
+  /// **'The system reports that the file was not shared. You can export again.'**
+  String get exportNotShared;
+
+  /// Message when the share sheet closed with no result.
+  ///
+  /// In en, this message translates to:
+  /// **'The system does not say whether the file was shared. Check that it arrived before you rely on it as a backup.'**
+  String get exportUnconfirmed;
+
+  /// Heading of an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'The export was not made'**
+  String get exportFailedTitle;
+
+  /// Export failure; followed by one line per table with its count.
+  ///
+  /// In en, this message translates to:
+  /// **'Some rows of your journal could not be read as they were stored. A backup without them would be incomplete, so no file was made. Nothing in your journal was changed. Rows that could not be read:'**
+  String get exportFailedRows;
+
+  /// Export failure: the document breaks a rule of the format.
+  ///
+  /// In en, this message translates to:
+  /// **'Some records of your journal do not fit together, so an import could not read the file. No file was made and nothing in your journal was changed.'**
+  String get exportFailedInvalid;
+
+  /// Export failure: the database failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal could not be read. No file was made and nothing was changed. Try again.'**
+  String get exportFailedJournal;
+
+  /// Export failure of an encrypted file over the size cap.
+  ///
+  /// In en, this message translates to:
+  /// **'The file would be larger than the 50 MB an import can read, so it was not made.'**
+  String get exportFailedTooLarge;
+
+  /// Export failure of a plain file over the size cap.
+  ///
+  /// In en, this message translates to:
+  /// **'The file would be larger than the 50 MB an import can read, so it was not made. An encrypted export is compressed and may fit.'**
+  String get exportFailedTooLargePlain;
+
+  /// Export failure: the disk is full.
+  ///
+  /// In en, this message translates to:
+  /// **'There is not enough free space on this device for the file. Free some space and try again. Nothing was shared.'**
+  String get exportFailedDiskFull;
+
+  /// Export failure: the staging file could not be written.
+  ///
+  /// In en, this message translates to:
+  /// **'The temporary file could not be written. Nothing was shared. Try again.'**
+  String get exportFailedFile;
+
+  /// Export failure: the system share sheet did not open.
+  ///
+  /// In en, this message translates to:
+  /// **'The share sheet could not be opened. The temporary file was deleted and nothing was shared. Try again.'**
+  String get exportFailedShare;
+
+  /// Export failure with no more specific reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Nothing was shared and nothing in your journal was changed. Try again.'**
+  String get exportFailedUnexpected;
+
+  /// Number of rows of one kind that could not be read, in an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 experience} other{{count} experiences}}'**
+  String exportRowsExperiences(int count);
+
+  /// Number of rows of one kind that could not be read, in an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 ingestion} other{{count} ingestions}}'**
+  String exportRowsIngestions(int count);
+
+  /// Number of rows of one kind that could not be read, in an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rating} other{{count} ratings}}'**
+  String exportRowsRatings(int count);
+
+  /// Number of rows of one kind that could not be read, in an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 timed note} other{{count} timed notes}}'**
+  String exportRowsNotes(int count);
+
+  /// Number of rows of one kind that could not be read, in an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 custom substance} other{{count} custom substances}}'**
+  String exportRowsSubstances(int count);
+
+  /// Number of rows of one kind that could not be read, in an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 custom unit} other{{count} custom units}}'**
+  String exportRowsUnits(int count);
+
+  /// Number of rows of one kind that could not be read, in an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 substance color} other{{count} substance colors}}'**
+  String exportRowsColors(int count);
+
+  /// Number of rows of one kind that could not be read, in an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reminder} other{{count} reminders}}'**
+  String exportRowsReminders(int count);
+
+  /// Number of rows of one kind that could not be read, in an export failure.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 other row} other{{count} other rows}}'**
+  String exportRowsOther(int count);
 
   /// Heading of the Settings section with the legal notice, privacy, version and licenses.
   ///

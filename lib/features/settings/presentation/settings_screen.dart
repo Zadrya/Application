@@ -19,6 +19,9 @@ class SettingsScreen extends StatelessWidget {
   /// The location of the custom units screen, under this tab.
   static const customUnitsLocation = '/settings/custom-units';
 
+  /// The location of the export screen (UC-11), under this tab.
+  static const exportLocation = '/settings/export';
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -69,11 +72,13 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => context.go(customUnitsLocation),
             ),
             SettingsSectionHeading(l10n.settingsDataSection),
-            for (final title in [
-              l10n.settingsExport,
-              l10n.settingsImport,
-              l10n.settingsWipe,
-            ])
+            ListTile(
+              title: Text(l10n.settingsExport),
+              subtitle: Text(l10n.exportSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(exportLocation),
+            ),
+            for (final title in [l10n.settingsImport, l10n.settingsWipe])
               ListTile(
                 enabled: false,
                 title: Text(title),

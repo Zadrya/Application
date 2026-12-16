@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/backup/presentation/export_screen.dart';
 import 'package:zadrya/features/guides/presentation/guide_screen.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
@@ -119,6 +120,7 @@ class ChoiceRoute extends GoRouteData with $ChoiceRoute {
               path: 'custom-units',
               routes: [TypedGoRoute<NewCustomUnitRoute>(path: 'new')],
             ),
+            TypedGoRoute<ExportRoute>(path: 'export'),
           ],
         ),
       ],
@@ -402,5 +404,18 @@ class NewCustomUnitRoute extends GoRouteData with $NewCustomUnitRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const NewCustomUnitScreen();
+  }
+}
+
+/// The export (UC-11), under Settings. Its password screen has no route:
+/// docs/adr/0045-export-flow-and-plain-json-warning.md, "The password
+/// screen".
+class ExportRoute extends GoRouteData with $ExportRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const ExportScreen();
   }
 }
