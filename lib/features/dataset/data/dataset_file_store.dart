@@ -16,7 +16,7 @@ import 'package:zadrya/features/dataset/domain/release_verifier.dart';
 /// crash leaves either no release or a complete one, never part of one. A
 /// stored release is not trusted for that: it is verified again at every
 /// start (docs/adr/0011-dataset-loading.md).
-final class DatasetFileStore {
+base class DatasetFileStore {
   /// Creates the store over [root], which is created when first written.
   new(this.root, {Random? random}) : _random = random ?? Random.secure();
 

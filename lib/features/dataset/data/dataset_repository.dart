@@ -95,6 +95,7 @@ final class DatasetRepository {
       final DatasetRejectedException reason;
       try {
         final loaded = await _verifyStored(row, bundled);
+        await _cleanUp(keep: row.sha256);
         return ActiveDataset(loaded: loaded, source: DatasetSource.downloaded);
       } on DatasetRejectedException catch (rejection) {
         reason = rejection;
@@ -106,7 +107,7 @@ final class DatasetRepository {
         );
       }
       await _activateBundled(bundled, previous: row);
-      await _store.deleteAllExcept(null);
+      await _cleanUp();
       return ActiveDataset(
         loaded: bundled,
         source: DatasetSource.bundled,
@@ -116,6 +117,7 @@ final class DatasetRepository {
     if (!_isRecorded(row, bundled, DatasetSource.bundled)) {
       await _activateBundled(bundled, previous: row);
     }
+    await _cleanUp();
     return ActiveDataset(loaded: bundled, source: DatasetSource.bundled);
   }
 
@@ -152,7 +154,7 @@ final class DatasetRepository {
       DatasetSource.downloaded,
       lastCheckAt: row?.lastCheckAt,
     );
-    await _store.deleteAllExcept(sha256);
+    await _cleanUp(keep: sha256);
     return release;
   }
 
@@ -193,8 +195,20 @@ final class DatasetRepository {
   Future<ActiveDataset> restoreBundled() async {
     final bundled = await this.bundled();
     await _activateBundled(bundled, previous: await state());
-    await _store.deleteAllExcept(null);
+    await _cleanUp();
     return ActiveDataset(loaded: bundled, source: DatasetSource.bundled);
+  }
+
+  /// Deletes the stored releases other than [keep], as best it can. It runs
+  /// after the row is committed, and the row alone decides which dataset is
+  /// active: a file that cannot be deleted is no failure of the operation,
+  /// and the next cleanup (at the latest, the next start) tries again.
+  Future<void> _cleanUp({String? keep}) async {
+    try {
+      await _store.deleteAllExcept(keep);
+    } on Object {
+      // A leftover is never read: no row names it.
+    }
   }
 
   Future<LoadedDataset> _verifyStored(

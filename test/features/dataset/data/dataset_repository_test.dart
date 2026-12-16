@@ -8,7 +8,6 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
-import 'package:zadrya/features/dataset/data/dataset_file_store.dart';
 import 'package:zadrya/features/dataset/data/dataset_repository.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/dataset/domain/pinned_keys.dart';
@@ -18,13 +17,14 @@ import 'package:zadrya/features/dataset/domain/signature.dart';
 
 import '../domain/release_builder.dart';
 import '../domain/signing_helpers.dart';
+import 'controlled_store.dart';
 
 void main() {
   final schemas = vendoredSchemas();
   final realBundled = File('assets/dataset/substances.json').readAsBytesSync();
   late AppDatabase db;
   late Directory temp;
-  late DatasetFileStore store;
+  late ControlledStore store;
   late TestSigner signer;
   var now = DateTime.utc(2026, 11, 28, 12);
 
@@ -37,7 +37,7 @@ void main() {
       ),
     );
     temp = Directory.systemTemp.createTempSync('dataset_repository');
-    store = DatasetFileStore(Directory('${temp.path}/dataset'));
+    store = ControlledStore(Directory('${temp.path}/dataset'));
     now = DateTime.utc(2026, 11, 28, 12);
   });
 
@@ -69,6 +69,63 @@ void main() {
   List<String> stored() => store.root.existsSync()
       ? store.root.listSync().map((e) => e.path.split('/').last).toList()
       : <String>[];
+
+  group('a cleanup that fails never fails the operation: the row decides', () {
+    test('install', () async {
+      final repo = repository();
+      await repo.loadActive();
+      await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+      store.failCleanup = true;
+
+      await repo.install(await release('1.0.2'), tag: 'dataset-v1.0.2');
+
+      expect((await repo.state())!.activeVersion, '1.0.2');
+      expect(stored(), hasLength(2), reason: '1.0.1 could not be deleted');
+
+      // The next start uses the new dataset and deletes the leftover.
+      store.failCleanup = false;
+      final active = await repository().loadActive();
+      expect('${active.loaded.dataset.datasetVersion}', '1.0.2');
+      expect(stored(), [(await repo.state())!.sha256]);
+    });
+
+    test('a restore', () async {
+      final repo = repository();
+      await repo.loadActive();
+      await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+      store.failCleanup = true;
+
+      final restored = await repo.restoreBundled();
+
+      expect(restored.source, DatasetSource.bundled);
+      expect((await repo.state())!.source, 'bundled');
+      expect(stored(), hasLength(1));
+
+      store.failCleanup = false;
+      final active = await repository().loadActive();
+      expect(active.source, DatasetSource.bundled);
+      expect(active.fallbackReason, isNull);
+      expect(stored(), isEmpty);
+    });
+
+    test('a download set aside at start', () async {
+      final repo = repository();
+      await repo.loadActive();
+      await repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+      final other = await TestSigner.generate('other');
+      store.failCleanup = true;
+
+      final active = await repository(keys: [other.pinned]).loadActive();
+
+      expect(active.source, DatasetSource.bundled);
+      expect(active.fallbackReason, isA<SignatureMismatchException>());
+      expect((await repo.state())!.source, 'bundled');
+
+      store.failCleanup = false;
+      await repository().loadActive();
+      expect(stored(), isEmpty);
+    });
+  });
 
   group('at start', () {
     test('records the bundled dataset on the first start', () async {
