@@ -52,6 +52,11 @@ enum ExportRefusal {
 /// it is never kept.
 typedef ExportSchemaViolation = ({String path, String keyword});
 
+/// How many schema violations a reading stops at. One already refuses the
+/// file, and a hostile file can hold millions
+/// (docs/adr/0048-import-detection-and-reading.md, Bounds).
+const maxSchemaViolations = 10;
+
 /// The document is refused as a whole. It carries paths and schema keywords,
 /// never the text of the document.
 final class ExportDocumentException implements Exception {
@@ -64,7 +69,8 @@ final class ExportDocumentException implements Exception {
   /// Where in the document, such as `$.customUnits[0].substanceRef`.
   final String? path;
 
-  /// The schema violations of [ExportRefusal.schemaInvalid].
+  /// The schema violations of [ExportRefusal.schemaInvalid], the first
+  /// [maxSchemaViolations] at most.
   final List<ExportSchemaViolation> violations;
 
   @override
@@ -213,7 +219,7 @@ ExportDocument decodeExportDocumentJson(
       path: r'$.formatVersion',
     );
   }
-  final violations = schema.validate(json);
+  final violations = schema.validate(json, limit: maxSchemaViolations);
   if (violations.isNotEmpty) {
     throw ExportDocumentException(
       ExportRefusal.schemaInvalid,

@@ -34,6 +34,10 @@ Bytes that are not strict JSON are `damaged` when they start as a JSON object do
 
 JSON Schema counts `1.0` and `1e3` as integers, and so does the published export schema, so a file that another tool rewrote that way is valid. The reader follows that verdict: wherever the schema says `integer` (instants, colors, the grouping window, `formatVersion`), a whole decimal is read as the integer, before the records and the settings are built. `formatVersion` is converted before the version check, so `2.0` is a newer Zadrya, not damage. Only exact values convert: beyond ±(2^53 - 1) the file is damaged, as an integer written out there already is (ADR 0040, strict JSON). Real numbers, such as doses, and the free-form `schedule` and `params` of a reminder stay as written.
 
+### Bounds
+
+Validation of a Zadrya document stops at its first 10 violations in document order (`maxSchemaViolations`); the path reported is the first of those by path, so the same file always gives the same refusal. One violation already refuses the file, and a 20 MB list of zeros has ten million. The rules across records (`checkExportRules`) and the PsychonautWiki Journal reader stop at their first refusal. The issues and notes additions of a PsychonautWiki Journal file are kept in full, a few per record at most: they are what the preview shows, and the 50 MB cap bounds them.
+
 ### Password attempts
 
 - A file takes three wrong passwords. The third refuses it, and the user picks a file again; picking the same file starts again with three. The limit is the flow the spec describes, not a protection against guessing: whoever holds the file can guess without the app, and Argon2id is what slows that down.
