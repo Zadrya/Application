@@ -2,13 +2,16 @@
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
@@ -89,10 +92,18 @@ Future<void> open(
   AppDatabase db,
   String id, {
   DeviceTimeZone? zone,
+  SubstanceDataset Function()? readDataset,
   List<Override> overrides = const [],
 }) async {
   setGoldenSurface(tester, height: 4000);
-  await openExperience(tester, db, id, zone: zone, overrides: overrides);
+  await openExperience(
+    tester,
+    db,
+    id,
+    zone: zone,
+    readDataset: readDataset,
+    overrides: overrides,
+  );
 }
 
 final class _FallbackZone implements DeviceTimeZone {
@@ -132,6 +143,43 @@ void main() {
     expect(find.text('includes estimated doses'), findsOneWidget);
     await scrollTo(tester, find.text('Drank water'));
     expect(find.text('++ (a clear effect)'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  // UC-13: the new dataset may have renamed or removed a substance.
+  testWidgets('an ingestion whose substance a dataset update removed keeps its '
+      'name and dose, with no data', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    var dataset = logDataset;
+    await open(tester, db, seeded.experienceId, readDataset: () => dataset);
+    expect(find.textContaining('No duration data'), findsNothing);
+
+    // "Use now" replaces the dataset under the open screen.
+    dataset = SubstanceDataset(
+      schemaVersion: logDataset.schemaVersion,
+      datasetVersion: SemanticVersion.parse('1.0.1'),
+      attribution: const [],
+      categories: const [],
+      interactionGroups: const [],
+      crossToleranceGroups: const [],
+      substances: [
+        for (final substance in logDataset.substances)
+          if (substance.name != 'MDMA') substance,
+      ],
+    );
+    ProviderScope.containerOf(tester.element(find.byType(ExperienceScreen)))
+        .invalidate(activeDatasetProvider);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('MDMA'), findsWidgets);
+    expect(find.textContaining('120 mg'), findsWidgets);
+    expect(
+      find.textContaining('No duration data for this substance and route.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('does not mean'), findsWidgets);
+    expect(await count(tester, db, 'ingestion'), 4);
     await closeApp(tester);
   });
 
