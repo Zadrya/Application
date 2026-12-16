@@ -238,9 +238,9 @@ void main() {
     for (final crash in PortOp.values) {
       test('killed after ${crash.name}', () async {
         final device = FakeDevice.onboarded()..privateFiles = true;
+        final killed = FakeInitializationPorts(device, crashAfter: crash);
         try {
-          await DataWipe(FakeInitializationPorts(device, crashAfter: crash))
-              .wipe();
+          await DataWipe(killed).wipe();
         }
         // The simulated crash is an Error on purpose; only the test catches
         // it, as the process death it stands for.
@@ -256,6 +256,8 @@ void main() {
         await DataWipe(FakeInitializationPorts(device)).finishPending();
 
         final wiped = !device.hasKey && !device.hasDatabase;
+        // From the marker on, the wipe is never forgotten.
+        expect(wiped, killed.calls.contains(PortOp.markWipePending));
         if (wiped) {
           expect(device.privateFiles || device.onboardingPending, isFalse);
         } else {

@@ -957,6 +957,26 @@ void main() {
         });
       }
 
+      test('whose key delete was lost after its files were deleted deletes '
+          'the key again', () async {
+        final oldKey = await onboarded();
+        try {
+          await DataWipe(_CrashingPorts(portsFor(), PortOp.deletePrivateFiles))
+              .wipe();
+        }
+        // The simulated crash is an Error on purpose; only the test catches
+        // it, as the process death it stands for.
+        // ignore: avoid_catching_errors
+        on SimulatedCrash catch (crashed) {
+          expect(crashed.op, PortOp.deletePrivateFiles);
+        }
+        await store.write(oldKey);
+
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(store.storedKey, isNot(oldKey));
+        expect(await secrets(), isEmpty);
+      });
+
       test('whose key cannot be deleted leaves everything intact', () async {
         final oldKey = await onboarded();
         store.fault = FakeKeyStoreFault.failDelete;

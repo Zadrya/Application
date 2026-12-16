@@ -79,6 +79,18 @@ final class FakeDevice {
     if (wipeMarker == FakeWipeMarker.absent) wipeMarker = _unlinked;
   }
 
+  /// Whether the last delete of a key by a wipe can still be lost: on
+  /// Android it is written to disk asynchronously (ADR 0043).
+  bool _keyDeleteUnflushed = false;
+
+  /// A kill or a power loss before the last key delete of a wipe reached the
+  /// disk: the old key is stored again. Returns whether there was one.
+  bool loseKeyDelete() {
+    if (!_keyDeleteUnflushed || hasKey) return false;
+    _keyDeleteUnflushed = false;
+    return hasKey = true;
+  }
+
   /// Whether private files other than the database exist: downloaded
   /// datasets, temporary and cache files.
   bool privateFiles;
@@ -426,7 +438,11 @@ final class FakeInitializationPorts implements InitializationPorts {
       throw StateError('a key deleted without the wipe marker');
     }
     if (!device.keyKeptOnDelete) {
-      if (device.hasKey) device.keyDeletedByWipe = true;
+      if (device.hasKey) {
+        device
+          ..keyDeletedByWipe = true
+          .._keyDeleteUnflushed = true;
+      }
       device
         ..hasKey = false
         ..keyMalformed = false;
