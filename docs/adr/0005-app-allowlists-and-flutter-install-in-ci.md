@@ -19,7 +19,7 @@ The spec asks for a pinned permission list and a network dependency check in CI,
 
 ## Consequences
 
-- Moving `INTERNET` into the main manifest (for the dataset download) fails CI until the allowlist gets an `android` entry in a reviewed pull request.
+- Moving `INTERNET` into the main manifest (for the dataset download) fails CI until the allowlist gets an `android` entry in a reviewed pull request. ADR 0046 made that change: `INTERNET` is now an `android` entry, and no `android-debug` entry is left.
 - A Flutter upgrade needs two changes in the same commit: `.fvmrc` and the archive hashes in `tool/flutter-sdk.lock`.
 - Every other Flutter-team package outside the SDK still needs its own line in `tool/dependencies.allowed`.
 
