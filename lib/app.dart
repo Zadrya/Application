@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
+import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/router.dart';
@@ -28,6 +29,8 @@ class ZadryaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Started here and waited for by nothing on screen (ADR 0044).
+    ref.listen(exportStartupSweepProvider, (_, _) {});
     final theme =
         ref.watch(themePreferenceSettingProvider).value?.value ??
         ThemePreference.system;
