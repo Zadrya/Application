@@ -245,6 +245,33 @@ void main() {
     });
   });
 
+  group('whole numbers written as decimals', () {
+    Uint8List document({String settings = '{}'}) => utf8.encode(
+      '{"formatVersion":1.0,"exportedAt":1765000000000.0,'
+      '"appVersion":"1.0.0","datasetVersion":"1.0.0","experiences":[],'
+      '"customSubstances":[],"customUnits":[],"substanceColors":'
+      '[{"substanceRef":"LSD","colorArgb":4278190335.0}],'
+      '"reminders":[],"settings":$settings}',
+    );
+
+    test('reach the journal as integers, the settings too', () async {
+      final result = await open(
+        document(settings: '{"journal.groupingWindowMinutes":60.0}'),
+      );
+      final journal = (result as ImportRead).journal;
+      expect(journal.exportedAt!.millisecondsSinceEpoch, 1765000000000);
+      expect(journal.substanceColors.single.colorArgb, 0xff0000ff);
+      // 60 == 60.0 in Dart, and the settings drop a double.
+      expect(journal.settings!.values.single, allOf(isA<int>(), 60));
+    });
+
+    test('in an encrypted file', () async {
+      final sealed = await ZadryaContainer(run: inline).seal(document(), 'pw');
+      final file = (await open(sealed) as ImportNeedsPassword).file;
+      expect(await file.tryPassword('pw'), isA<ImportRead>());
+    });
+  });
+
   group('private text', () {
     const secret = 'my private words';
 

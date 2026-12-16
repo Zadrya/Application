@@ -144,6 +144,126 @@
       "source": "docs/SPEC.md, Import flow, step 3: full validation against the schema; never an empty journal"
     },
     {
+      "name": "an instant written as a decimal",
+      "text": "{\"formatVersion\":1,\"exportedAt\":1765000000000.0,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[],\"reminders\":[],\"settings\":{}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "experiences": 0
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
+      "name": "an instant written with an exponent",
+      "text": "{\"formatVersion\":1,\"exportedAt\":1.765e12,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[],\"reminders\":[],\"settings\":{}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "experiences": 0
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
+      "name": "a color written as a decimal",
+      "text": "{\"formatVersion\":1,\"exportedAt\":1765000000000,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[{\"substanceRef\":\"LSD\",\"colorArgb\":4278190335.0}],\"reminders\":[],\"settings\":{}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "experiences": 0
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
+      "name": "a setting written as a decimal",
+      "text": "{\"formatVersion\":1,\"exportedAt\":1765000000000,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[],\"reminders\":[],\"settings\":{\"journal.groupingWindowMinutes\":60.0}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "experiences": 0
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
+      "name": "the known version written as a decimal",
+      "text": "{\"formatVersion\":1.0,\"exportedAt\":1765000000000,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[],\"reminders\":[],\"settings\":{}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "experiences": 0
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
+      "name": "a future version written as a decimal",
+      "text": "{\"formatVersion\":2.0,\"exportedAt\":1765000000000,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[],\"reminders\":[],\"settings\":{}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "refusal": "newerZadrya",
+        "reason": "newerFormat",
+        "path": "$.formatVersion"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
+      "name": "a version that is not whole",
+      "text": "{\"formatVersion\":1.5,\"exportedAt\":1765000000000,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[],\"reminders\":[],\"settings\":{}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "refusal": "damaged",
+        "reason": "schemaInvalid",
+        "path": "$.formatVersion"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
+      "name": "a version beyond the integers a double holds exactly",
+      "text": "{\"formatVersion\":1e300,\"exportedAt\":1765000000000,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[],\"reminders\":[],\"settings\":{}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "refusal": "damaged",
+        "reason": "schemaInvalid",
+        "path": "$.formatVersion"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
+      "name": "an instant that is not whole",
+      "text": "{\"formatVersion\":1,\"exportedAt\":1765000000000.5,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[],\"reminders\":[],\"settings\":{}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "refusal": "damaged",
+        "reason": "schemaInvalid",
+        "path": "$.exportedAt"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
+      "name": "an instant beyond a DateTime written with an exponent",
+      "text": "{\"formatVersion\":1,\"exportedAt\":1e300,\"appVersion\":\"1.0.0\",\"datasetVersion\":\"1.0.0\",\"experiences\":[],\"customSubstances\":[],\"customUnits\":[],\"substanceColors\":[],\"reminders\":[],\"settings\":{}}",
+      "detected": {
+        "format": "zadryaJson"
+      },
+      "opened": {
+        "refusal": "damaged",
+        "reason": "schemaInvalid",
+        "path": "$.exportedAt"
+      },
+      "source": "docs/adr/0048-import-detection-and-reading.md, Whole numbers: the schema counts 1.0 and 1e3 as integers"
+    },
+    {
       "name": "an empty object, the export of an empty PsychonautWiki Journal",
       "text": "{}",
       "detected": {
