@@ -207,13 +207,15 @@ final class DatasetUpdateState {
 @Riverpod(keepAlive: true)
 class DatasetUpdate extends _$DatasetUpdate {
   DownloadCancellation? _cancellation;
+  Future<UpdateCheckResult?>? _running;
+  bool _stopping = false;
   bool _startupChecked = false;
 
   @override
   DatasetUpdateState build() => const DatasetUpdateState();
 
   /// "Check now": always runs when asked, whatever the switch says. Null
-  /// when a check already runs.
+  /// when a check already runs, or when a restore stopped this one.
   Future<UpdateCheckResult?> checkNow() => _run(quiet: false);
 
   /// The start-up check: at most once per run of the app, and only when the
@@ -249,6 +251,21 @@ class DatasetUpdate extends _$DatasetUpdate {
   /// Stops the running check, if it can still stop.
   void cancel() => _cancellation?.cancel();
 
+  /// Stops the running check and waits until it has ended. One that already
+  /// verifies its download finishes first, but is not reported: the caller
+  /// replaces what it installed (a restore).
+  Future<void> stop() async {
+    final running = _running;
+    if (running == null) return;
+    _stopping = true;
+    cancel();
+    try {
+      await running;
+    } finally {
+      _stopping = false;
+    }
+  }
+
   /// Forgets the last outcome once it has been told.
   void dismissResult() {
     if (state.result != null) {
@@ -273,6 +290,15 @@ class DatasetUpdate extends _$DatasetUpdate {
 
   Future<UpdateCheckResult?> _run({required bool quiet}) async {
     if (state.isRunning) return null;
+    final running = _running = _check(quiet: quiet);
+    try {
+      return await running;
+    } finally {
+      _running = null;
+    }
+  }
+
+  Future<UpdateCheckResult?> _check({required bool quiet}) async {
     final cancellation = _cancellation = DownloadCancellation();
     final ready = state.ready;
     state = DatasetUpdateState(
@@ -309,6 +335,11 @@ class DatasetUpdate extends _$DatasetUpdate {
       _cancellation = null;
     }
     if (!ref.mounted) return result;
+    if (_stopping) {
+      state = const DatasetUpdateState();
+      ref.invalidate(datasetSettingsProvider);
+      return null;
+    }
     state = DatasetUpdateState(
       quiet: quiet,
       result: result,

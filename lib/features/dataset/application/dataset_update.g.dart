@@ -104,7 +104,7 @@ final class DatasetUpdateProvider
   }
 }
 
-String _$datasetUpdateHash() => r'bd6d121dc3ece2bae3c553bfbe0630d3f4dee979';
+String _$datasetUpdateHash() => r'152111b2e90f118bff45d6f49000859b73fa780b';
 
 /// Runs "Check now" and the start-up check, one at a time
 /// (docs/adr/0046-dataset-update-flow.md).

@@ -13,7 +13,7 @@ const datasetUserAgent = 'Zadrya';
 /// The only HTTP client the app builds (docs/adr/0046-dataset-update-flow.md):
 /// `DatasetDownloadClient` sends every request through it, to the hosts it
 /// allows. Nothing else in `lib/` may import `package:http` or create an
-/// `HttpClient` (`test/features/dataset/data/http_client_test.dart`).
+/// `HttpClient` (`test/features/dataset/data/dataset_http_client_test.dart`).
 ///
 /// It is created only when a check runs. dart:io keeps no cookies, so none
 /// is ever sent; the User-Agent is [datasetUserAgent] instead of the
