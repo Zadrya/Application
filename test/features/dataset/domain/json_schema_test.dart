@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -248,4 +249,105 @@ void main() {
       );
     });
   });
+
+  group('a limit', () {
+    final numbers = JsonSchema.fromJson({
+      r'$schema': 'https://json-schema.org/draft/2020-12/schema',
+      'items': {'type': 'string'},
+    });
+
+    test('stops at the first violations in document order', () {
+      final found = numbers.validate(List.filled(1000, 0), limit: 3);
+      expect([for (final v in found) v.path], [r'$[0]', r'$[1]', r'$[2]']);
+      expect(numbers.validate(List.filled(1000, 0)), hasLength(1000));
+    });
+
+    test('stops reading the document', () {
+      final items = _CountingList(1000);
+      numbers.validate(items, limit: 3);
+      expect(items.read, 3);
+      items.read = 0;
+      expect(numbers.isValid(items), isFalse);
+      expect(items.read, 1);
+    });
+
+    test('changes nothing below it, and is positive', () {
+      expect(numbers.validate(['a', 1], limit: 2).single.path, r'$[1]');
+      expect(numbers.validate(['a'], limit: 1), isEmpty);
+      expect(() => numbers.validate(1, limit: 0), throwsArgumentError);
+    });
+  });
+
+  group('whole doubles become integers', () {
+    final schema = JsonSchema.fromJson({
+      r'$schema': 'https://json-schema.org/draft/2020-12/schema',
+      r'$defs': {
+        'instant': {
+          'type': ['integer', 'null'],
+        },
+      },
+      'properties': {
+        'at': {r'$ref': r'#/$defs/instant'},
+        'list': {
+          'items': {'type': 'integer'},
+        },
+        'dose': {'type': 'number'},
+        'either': {
+          'type': ['integer', 'number'],
+        },
+        'free': {'type': 'object'},
+      },
+      'additionalProperties': {'type': 'integer'},
+    });
+
+    test('only where the schema says integer', () {
+      final read = schema.withIntegers({
+        'at': 1e3,
+        'list': [1.0, 2, -0.0],
+        'dose': 10.0,
+        'either': 10.0,
+        'free': {'x': 1.0},
+        'other': 5.0,
+      });
+      // As text, since 1 == 1.0 in Dart.
+      expect(
+        '$read',
+        '{at: 1000, list: [1, 2, 0], dose: 10.0, either: 10.0, '
+            'free: {x: 1.0}, other: 5}',
+      );
+      expect('${schema.withIntegers({'at': null})}', '{at: null}');
+    });
+
+    test('only when exact: 2^53 - 1 is, 2^53 is not', () {
+      expect(
+        '${schema.withIntegers({'at': 9007199254740991.0})}',
+        '{at: 9007199254740991}',
+      );
+      for (final beyond in [9007199254740992.0, -9007199254740992.0, 1e300]) {
+        expect(() => schema.withIntegers({'at': beyond}), throwsArgumentError);
+      }
+      expect(wholeNumber(1.5), isNull);
+      expect(wholeNumber(double.infinity), isNull);
+      expect(wholeNumber(double.nan), isNull);
+    });
+  });
+}
+
+/// A list of numbers that counts how many were read.
+final class _CountingList extends ListBase<Object?> {
+  new(this.length);
+
+  @override
+  int length;
+
+  int read = 0;
+
+  @override
+  Object? operator [](int index) {
+    read++;
+    return 0;
+  }
+
+  @override
+  void operator []=(int index, Object? value) => throw UnsupportedError('');
 }

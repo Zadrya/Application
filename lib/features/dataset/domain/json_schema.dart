@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:meta/meta.dart';
+import 'package:zadrya/features/dataset/domain/strict_json.dart';
 
 /// A schema uses something this validator does not implement. The schema is
 /// refused as a whole, so nothing is ever validated by half a schema.
@@ -129,18 +130,71 @@ final class JsonSchema {
 
   /// Returns every violation of the schema in [document], ordered by path.
   /// An empty list means valid.
-  List<SchemaViolation> validate(Object? document) {
-    final found = <SchemaViolation>[];
-    _validate(_root, document, r'$', found);
-    found.sort((a, b) {
+  ///
+  /// With a [limit], validation stops at that many violations, the first in
+  /// document order, and returns those: a file that is not trusted may hold
+  /// millions. The branches of a `oneOf` are still judged in full, because
+  /// the branch the document meant depends on all their failures, so a
+  /// schema for such files should not use `oneOf`.
+  List<SchemaViolation> validate(Object? document, {int? limit}) {
+    if (limit != null && limit < 1) {
+      throw ArgumentError.value(limit, 'limit', 'must be positive');
+    }
+    return _violations(_root, document, r'$', limit: limit)..sort((a, b) {
       final byPath = a.path.compareTo(b.path);
       return byPath != 0 ? byPath : a.keyword.compareTo(b.keyword);
     });
-    return found;
   }
 
   /// Whether [document] is valid.
-  bool isValid(Object? document) => validate(document).isEmpty;
+  bool isValid(Object? document) => validate(document, limit: 1).isEmpty;
+
+  /// A copy of [document], which must be valid, with an `int` for every whole
+  /// `double` where this schema says `integer`: JSON Schema counts `1.0` and
+  /// `1e3` as integers, and Dart reads them as doubles. Values the schema
+  /// calls `number`, or says nothing about, stay as they are. A `oneOf` is
+  /// not followed.
+  ///
+  /// Throws an [ArgumentError], without the value, for a whole double beyond
+  /// ±(2^53 - 1), which may not be the number that was written.
+  Object? withIntegers(Object? document) => _withIntegers(_root, document);
+
+  Object? _withIntegers(Object? schema, Object? value) {
+    if (schema is! Map<String, Object?>) return value;
+    final ref = schema[r'$ref'];
+    final resolved = ref == null
+        ? value
+        : _withIntegers(_resolve(ref, '#'), value);
+    switch (resolved) {
+      case final double number:
+        final type = schema['type'];
+        final names = type is List<Object?> ? type : [type];
+        if (!names.contains('integer') || names.contains('number')) {
+          return number;
+        }
+        return wholeNumber(number) ??
+            (throw ArgumentError('an integer a double cannot hold exactly'));
+      case final List<Object?> list when schema.containsKey('items'):
+        final items = schema['items'];
+        return [for (final item in list) _withIntegers(items, item)];
+      case final Map<String, Object?> map:
+        final properties = schema['properties'];
+        final known = properties is Map<String, Object?>
+            ? properties
+            : const <String, Object?>{};
+        final additional = schema['additionalProperties'];
+        if (known.isEmpty && additional == null) return map;
+        return <String, Object?>{
+          for (final MapEntry(:key, :value) in map.entries)
+            key: _withIntegers(
+              known.containsKey(key) ? known[key] : additional,
+              value,
+            ),
+        };
+      default:
+        return resolved;
+    }
+  }
 
   // ---- compile time: refuse what is not implemented
 
@@ -252,12 +306,7 @@ final class JsonSchema {
 
   // ---- validation
 
-  void _validate(
-    Object? schema,
-    Object? value,
-    String path,
-    List<SchemaViolation> found,
-  ) {
+  void _validate(Object? schema, Object? value, String path, _Found found) {
     if (schema == true) return;
     if (schema == false) {
       found.add(SchemaViolation(path, 'false', 'no value is allowed here'));
@@ -331,7 +380,7 @@ final class JsonSchema {
     if (oneOf is List<Object?>) _validateOneOf(oneOf, value, path, found);
 
     if (rules.containsKey('not') &&
-        _violations(rules['not'], value, path).isEmpty) {
+        _violations(rules['not'], value, path, limit: 1).isEmpty) {
       fail('not', '${_describe(value)} must not match');
     }
   }
@@ -339,11 +388,16 @@ final class JsonSchema {
   List<SchemaViolation> _violations(
     Object? schema,
     Object? value,
-    String path,
-  ) {
-    final found = <SchemaViolation>[];
-    _validate(schema, value, path, found);
-    return found;
+    String path, {
+    int? limit,
+  }) {
+    final found = _Found(limit);
+    try {
+      _validate(schema, value, path, found);
+    } on _LimitReached {
+      // The caller asked for no more.
+    }
+    return found.violations;
   }
 
   /// Like the pipeline (`_expand` in `zadrya_data.schema`): when no branch
@@ -353,7 +407,7 @@ final class JsonSchema {
     List<Object?> branches,
     Object? value,
     String path,
-    List<SchemaViolation> found,
+    _Found found,
   ) {
     final failures = [
       for (final branch in branches) _violations(branch, value, path),
@@ -364,7 +418,7 @@ final class JsonSchema {
         .where((inner) => !inner.any((v) => v.keyword == 'const'))
         .toList();
     if (matching == 0 && chosen.length == 1) {
-      found.addAll(chosen.single);
+      chosen.single.forEach(found.add);
     } else {
       found.add(
         SchemaViolation(
@@ -380,7 +434,7 @@ final class JsonSchema {
     Map<String, Object?> rules,
     Map<String, Object?> value,
     String path,
-    List<SchemaViolation> found,
+    _Found found,
     void Function(String keyword, String message) fail,
   ) {
     final required = rules['required'];
@@ -486,4 +540,27 @@ final class JsonSchema {
     final text = value is String ? '"$value"' : '$value';
     return text.length <= 60 ? text : '${text.substring(0, 57)}...';
   }
+}
+
+/// [value] as an `int` when it is whole and within ±(2^53 - 1), where every
+/// integer is exactly one double; null otherwise.
+int? wholeNumber(num value) =>
+    value % 1 == 0 && value.abs() <= maxSafeInteger ? value.toInt() : null;
+
+/// The violations found so far. [add] stops the validation, by throwing
+/// [_LimitReached], at the [limit].
+final class _Found {
+  new(this.limit);
+
+  final int? limit;
+  final violations = <SchemaViolation>[];
+
+  void add(SchemaViolation violation) {
+    violations.add(violation);
+    if (violations.length == limit) throw const _LimitReached();
+  }
+}
+
+final class _LimitReached implements Exception {
+  const new();
 }
