@@ -250,11 +250,19 @@ manifest "$dir/release.xml" io.github.zadrya.app.DYNAMIC_RECEIVER_NOT_EXPORTED_P
 plist "$dir/Info.plist"
 expect "permissions: the current allowlist passes" 0 "$dir" "$permissions" debug.xml release.xml Info.plist
 
+# The dataset download (ADR 0046) is declared in release too.
+manifest "$dir/release-internet.xml" android.permission.INTERNET
+expect "permissions: INTERNET is allowed in release" 0 "$dir" "$permissions" debug.xml release-internet.xml Info.plist
+
 manifest "$dir/camera.xml" android.permission.INTERNET android.permission.CAMERA
 expect "permissions: an added Android permission fails" 1 "$dir" "$permissions" camera.xml release.xml Info.plist
 because "android.permission.CAMERA"
-manifest "$dir/release-internet.xml" android.permission.INTERNET
-expect "permissions: a debug-only permission in release fails" 1 "$dir" "$permissions" debug.xml release-internet.xml Info.plist
+cat >"$dir/debug-only.allowed" <<'ALLOWED'
+android-debug android.permission.INTERNET
+android io.github.zadrya.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ALLOWED
+expect "permissions: a debug-only permission passes in debug" 0 "$dir" "$permissions" debug.xml release.xml Info.plist debug-only.allowed
+expect "permissions: a debug-only permission in release fails" 1 "$dir" "$permissions" debug.xml release-internet.xml Info.plist debug-only.allowed
 because "release Android manifest declares"
 cat >"$dir/multiline.xml" <<'XML'
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">

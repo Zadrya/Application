@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only for the optional download of the signed substance dataset
+         (UC-13, ADR 0046): off by default, or when the user taps "Check
+         now". Listed in tool/permissions.allowed. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- No Auto Backup and no device transfer (ADR 0012): allowBackup and
          fullBackupContent for Android 11 and earlier, dataExtractionRules for
          Android 12 and later. tool/check-backup.sh enforces all three. -->
