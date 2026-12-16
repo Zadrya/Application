@@ -3,7 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +16,13 @@ import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
 import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/features/backup/application/export_service.dart';
+import 'package:zadrya/features/backup/data/export_schema_asset.dart';
+import 'package:zadrya/features/backup/data/share_sheet.dart';
+import 'package:zadrya/features/backup/data/zadrya_container.dart';
+import 'package:zadrya/features/backup/domain/export_document_codec.dart';
+import 'package:zadrya/features/backup/presentation/export_password_screen.dart';
+import 'package:zadrya/features/backup/presentation/export_screen.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
 import 'package:zadrya/features/dataset/data/dataset_download_client.dart';
@@ -66,6 +73,9 @@ Future<void> pumpUntilFound(
 /// kept from an earlier launch in this test.
 /// Starts the app as `main()` does: the time zone database first (ADR 0021),
 /// which the calendar, the stats and the zone labels need.
+///
+/// [overrides] replace only what a test cannot operate, such as the system
+/// share sheet.
 Future<void> launchApp(
   WidgetTester tester, {
   List<Override> overrides = const [],
@@ -79,6 +89,18 @@ Future<void> launchApp(
       child: const ZadryaApp(),
     ),
   );
+}
+
+/// Stands in for the system share sheet, which a test cannot operate: keeps
+/// each file and its bytes, read while the staging file exists.
+final class RecordingShareSheet implements ShareSheet {
+  final List<({File file, Uint8List bytes})> shared = [];
+
+  @override
+  Future<ShareOutcome> share(File file, {required String mimeType}) async {
+    shared.add((file: file, bytes: await file.readAsBytes()));
+    return ShareOutcome.shared;
+  }
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
@@ -708,6 +730,124 @@ void main() {
       expect(downloaded, findsNothing);
       expect(find.text('$bundledVersion'), findsOneWidget);
       expect(github.requests, hasLength(sent));
+    });
+
+    // UC-11 on the device: the real database, Argon2id at the export
+    // parameters, the real temporary directory and the real screen
+    // protection. Only the system share sheet is replaced.
+    testWidgets('exports the journal, encrypted and plain', (tester) async {
+      const password = 'integration test 11';
+      final sheet = RecordingShareSheet();
+      await launchApp(
+        tester,
+        overrides: [shareSheetProvider.overrideWithValue(sheet)],
+      );
+      await pumpUntilFound(tester, find.byType(JournalScreen));
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(JournalScreen)),
+      );
+      await logCatalogDose(tester, l10n, substance: 'Caffeine', dose: '100');
+      await pollUntilFound(
+        tester,
+        find.descendant(
+          of: find.byType(JournalScreen),
+          matching: find.text('Caffeine'),
+        ),
+      );
+      await pollUntilSnackBarGone(tester, l10n.logSaved);
+
+      await tapVisible(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(l10n.settingsTab),
+        ),
+      );
+      await pumpUntilFound(tester, find.byType(SettingsScreen));
+      final entry = find.widgetWithText(ListTile, l10n.settingsExport);
+      await scrollToIn(tester, entry, screen: find.byType(SettingsScreen));
+      await tester.tap(entry);
+      await pumpUntilFound(tester, find.byType(ExportScreen));
+
+      // 1. Encrypted.
+      await tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, l10n.exportEncryptedAction),
+      );
+      final passwordScreen = find.byType(ExportPasswordScreen);
+      await pumpUntilFound(tester, passwordScreen);
+      for (final label in [
+        l10n.exportPasswordLabel,
+        l10n.exportPasswordConfirmLabel,
+      ]) {
+        final field = find.widgetWithText(TextField, label);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, password);
+      }
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final watch = Stopwatch()..start();
+      await tapVisible(
+        tester,
+        find.descendant(
+          of: passwordScreen,
+          matching: find.widgetWithText(
+            FilledButton,
+            l10n.exportEncryptedAction,
+          ),
+        ),
+      );
+      await pollUntil(
+        tester,
+        () => sheet.shared.length == 1,
+        description: 'the encrypted file to reach the share sheet',
+        timeout: const Duration(minutes: 3),
+      );
+      debugPrint('Encrypted export: ${watch.elapsedMilliseconds} ms');
+      await pollUntil(
+        tester,
+        () => passwordScreen.evaluate().isEmpty,
+        description: 'the password screen to close',
+      );
+      final encrypted = sheet.shared.single;
+      expect(encrypted.file.path, endsWith('.zadrya'));
+      expect(encrypted.file.existsSync(), isFalse, reason: 'deleted');
+      final document = decodeExportDocument(
+        await ZadryaContainer().open(encrypted.bytes, password),
+        schema: await loadExportSchema(rootBundle),
+      );
+      final ingestion = document.experiences.single.ingestions.single;
+      expect(ingestion.substanceRef, 'Caffeine');
+      expect(ingestion.dose, 100);
+
+      // 2. Plain, after the warning.
+      await pollUntilSnackBarGone(tester, l10n.exportShared);
+      await tapVisible(
+        tester,
+        find.widgetWithText(OutlinedButton, l10n.exportPlainAction),
+      );
+      await pumpUntilFound(tester, find.byType(AlertDialog));
+      final confirm = find.widgetWithText(
+        TextButton,
+        l10n.exportWarningConfirm,
+      );
+      expect(tester.widget<TextButton>(confirm).onPressed, isNull);
+      await tapVisible(tester, find.text(l10n.exportWarningUnderstand));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, confirm);
+      await pollUntil(
+        tester,
+        () => sheet.shared.length == 2,
+        description: 'the plain file to reach the share sheet',
+      );
+      await pollUntilFound(tester, find.text(l10n.exportShared));
+      final plain = sheet.shared.last;
+      expect(plain.file.path, endsWith('-unencrypted.json'));
+      expect(plain.file.existsSync(), isFalse, reason: 'deleted');
+      expect(
+        jsonDecode(utf8.decode(plain.bytes)),
+        containsPair('formatVersion', 1),
+      );
     });
   });
 

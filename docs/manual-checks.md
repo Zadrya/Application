@@ -22,3 +22,15 @@ iOS (a device, or a simulator from the `ios` CI build):
 2. Swipe up to the app switcher: the app's card is a plain background, with no password field and no other content. Go back to the app: the cover is gone and the screen is as it was.
 3. Leave the screen and open the app switcher again: the card shows the app's content.
 4. Take a screenshot on the password screen: iOS cannot block it, so it is taken, and the password field shows only dots.
+
+## Export: the system share sheet
+
+Spec: UC-11. Design: docs/adr/0044-export-and-import-files.md and docs/adr/0045-export-flow-and-plain-json-warning.md. The integration test replaces the system sheet, so this is the only check of the real one.
+
+On Android and on iOS, with at least one ingestion in the journal:
+
+1. Settings > "Export data" > "Export encrypted": type a password twice and export. The progress text is shown, the app stays responsive, and the share sheet opens with one `.zadrya` file. Note the time from the button to the sheet (ADR 0039).
+2. Save the file (Files, Drive or another app) and check there that it exists and is not empty.
+3. Export again and close the sheet without choosing: the app says the system reports no share, and the password is still in the fields.
+4. "Export without encryption": the warning appears, its button stays disabled until the box is checked, and the file shared is named `-unencrypted.json`.
+5. Android, with a debug build: `adb shell run-as io.github.zadrya.app ls -R cache` shows no file under `export-staging/` after each share, and nothing under `share_plus/` after the app is started again.
