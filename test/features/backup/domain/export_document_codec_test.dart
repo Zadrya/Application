@@ -45,6 +45,27 @@ void main() {
         .having((e) => e.path, 'path', path ?? anything),
   );
 
+  test('millions of violations give a bounded list', () {
+    final json = {
+      'formatVersion': 1,
+      'experiences': List<Object?>.filled(2000000, 0),
+    };
+    expect(
+      () => decodeExportDocumentJson(json, schema: schema),
+      throwsA(
+        isA<ExportDocumentException>()
+            .having((e) => e.refusal, 'refusal', ExportRefusal.schemaInvalid)
+            .having((e) => e.violations, 'violations', hasLength(10))
+            .having((e) => e.path, 'path', r'$'),
+      ),
+    );
+    // A oneOf would be judged in full whatever the limit (JsonSchema.validate).
+    expect(
+      File('docs/export/zadrya-export-v1.schema.json').readAsStringSync(),
+      isNot(contains('oneOf')),
+    );
+  });
+
   group('valid samples', () {
     for (final entry in cases('valid')) {
       test('reads and writes back ${entry['name']}', () {

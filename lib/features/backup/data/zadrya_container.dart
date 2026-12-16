@@ -182,9 +182,19 @@ Future<Uint8List> _open(
   } finally {
     key.destroy();
   }
-  return decompressMember(
-    plaintext is Uint8List ? plaintext : Uint8List.fromList(plaintext),
-  );
+  try {
+    return decompressMember(
+      plaintext is Uint8List ? plaintext : Uint8List.fromList(plaintext),
+    );
+  } on ContainerException {
+    rethrow;
+    // The tag verified, so the password is right and any other failure is
+    // the file's: typed, or the caller would take it for one to try again
+    // (docs/adr/0048-import-detection-and-reading.md, Unexpected failures).
+    // ignore: avoid_catches_without_on_clauses
+  } catch (_) {
+    throw const ContainerException(ContainerRefusal.corruptPlaintext);
+  }
 }
 
 /// The AES-256 key: Argon2id over the password's UTF-8 bytes as typed (no

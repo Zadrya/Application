@@ -52,6 +52,11 @@ enum ExportRefusal {
 /// it is never kept.
 typedef ExportSchemaViolation = ({String path, String keyword});
 
+/// How many schema violations a reading stops at. One already refuses the
+/// file, and a hostile file can hold millions
+/// (docs/adr/0048-import-detection-and-reading.md, Bounds).
+const maxSchemaViolations = 10;
+
 /// The document is refused as a whole. It carries paths and schema keywords,
 /// never the text of the document.
 final class ExportDocumentException implements Exception {
@@ -64,7 +69,8 @@ final class ExportDocumentException implements Exception {
   /// Where in the document, such as `$.customUnits[0].substanceRef`.
   final String? path;
 
-  /// The schema violations of [ExportRefusal.schemaInvalid].
+  /// The schema violations of [ExportRefusal.schemaInvalid], the first
+  /// [maxSchemaViolations] at most.
   final List<ExportSchemaViolation> violations;
 
   @override
@@ -192,14 +198,28 @@ ExportDocument decodeExportDocument(
   } on StrictJsonException {
     throw const ExportDocumentException(ExportRefusal.invalidJson);
   }
-  if (json case {'formatVersion': final int version}
-      when version > currentExportFormatVersion) {
+  return decodeExportDocumentJson(json, schema: schema);
+}
+
+/// Reads [json], already parsed with `parseStrictJson`, as
+/// [decodeExportDocument] does after its first step: the import has parsed
+/// the file to detect its format, and up to 50 MB are not parsed twice.
+///
+/// A whole number written as a decimal (`1.0`, `1e3`) is read as the integer
+/// it is wherever the schema says `integer`, `formatVersion` included
+/// (docs/adr/0048-import-detection-and-reading.md, Whole numbers).
+ExportDocument decodeExportDocumentJson(
+  Object? json, {
+  required JsonSchema schema,
+}) {
+  if (json case {'formatVersion': final num version}
+      when (wholeNumber(version) ?? 0) > currentExportFormatVersion) {
     throw const ExportDocumentException(
       ExportRefusal.newerFormat,
       path: r'$.formatVersion',
     );
   }
-  final violations = schema.validate(json);
+  final violations = schema.validate(json, limit: maxSchemaViolations);
   if (violations.isNotEmpty) {
     throw ExportDocumentException(
       ExportRefusal.schemaInvalid,
@@ -209,14 +229,24 @@ ExportDocument decodeExportDocument(
       ]),
     );
   }
-  final document = _Reader().document(json! as Map<String, Object?>);
+  final Object? whole;
+  try {
+    whole = schema.withIntegers(json);
+    // Its contract for an integer no double holds exactly; the bounds of the
+    // published schema leave none.
+    // ignore: avoid_catching_errors
+  } on ArgumentError {
+    throw const ExportDocumentException(ExportRefusal.invalidRecord);
+  }
+  final document = _Reader().document(whole! as Map<String, Object?>);
   checkExportRules(document);
   return document;
 }
 
-/// Builds the value types from a document the schema accepted, so every
-/// cast below holds. A value type's refusal becomes
-/// [ExportRefusal.invalidRecord] at the record's path.
+/// Builds the value types from a document the schema accepted and
+/// `JsonSchema.withIntegers` converted. The casts below need both: the schema
+/// alone also accepts `1.0` as an integer, which is a Dart double. A value
+/// type's refusal becomes [ExportRefusal.invalidRecord] at the record's path.
 final class _Reader {
   T _build<T>(String path, T Function() build) {
     try {
