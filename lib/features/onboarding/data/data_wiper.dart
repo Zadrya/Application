@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:zadrya/core/platform/scratch_files.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/key_store.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
@@ -90,6 +91,11 @@ final class DataWiper {
   /// Deletes every private file but the two markers: everything in
   /// `database/` (SQLite's side files before `zadrya.db`), everything else in
   /// Application Support, then the contents of the scratch directories.
+  ///
+  /// Throws when anything is left in Application Support, or a possible copy
+  /// of the journal ([journalCopyNames]) in a scratch directory. Any other
+  /// scratch entry that cannot be deleted is left: it is not the app's, and
+  /// it must not block the app at every start (ADR 0043).
   Future<void> deletePrivateFiles() async {
     final dirs = await _directories();
     if (!await isWipePending()) {
@@ -105,13 +111,22 @@ final class DataWiper {
       throw StorageFailed('the temporary directories are unavailable: $error');
     }
     final markers = {dirs.wipeMarker.path, dirs.onboardingMarker.path};
-    try {
-      _deleteDatabaseFiles(dirs, markers);
-      for (final directory in [dirs.support, ...scratch]) {
-        _emptyDirectory(directory, keep: dirs.database);
-      }
-    } on FileSystemException catch (error) {
-      throw StorageFailed('the private files could not be deleted: $error');
+    // Everything is tried before the first failure is thrown, so that one
+    // file that cannot be deleted does not protect the others.
+    final failures = <FileSystemException>[
+      ..._deleteDatabaseFiles(dirs, markers),
+      ..._emptyDirectory(dirs.support, keep: dirs.database),
+      for (final directory in scratch)
+        ..._emptyDirectory(
+          directory,
+          keep: dirs.database,
+          isRequired: mayHoldJournalCopy,
+        ),
+    ];
+    if (failures.isNotEmpty) {
+      throw StorageFailed(
+        'the private files could not be deleted: ${failures.first}',
+      );
     }
   }
 
@@ -123,7 +138,7 @@ final class DataWiper {
       throw StateError('the wipe markers stay while a key is stored');
     }
     try {
-      if (dirs.databaseFile.existsSync()) {
+      if (_listed(dirs.database, dirs.databaseFile)) {
         throw StateError('the wipe markers stay while the database exists');
       }
       if (_listed(dirs.database, dirs.onboardingMarker)) {
@@ -224,28 +239,83 @@ final class DataWiper {
     }
   }
 
-  /// Everything in `database/` but the markers: the side files and any
-  /// other entry first, `zadrya.db` last, so a stale journal is never left
-  /// next to a new database (ADR 0015).
-  void _deleteDatabaseFiles(AppDirectories dirs, Set<String> markers) {
-    if (!dirs.database.existsSync()) return;
-    final database = dirs.databaseFile;
-    [
-      for (final entity in dirs.database.listSync(followLinks: false))
-        if (!markers.contains(entity.path) && entity.path != database.path)
-          entity,
-    ].forEach(_deleteEntity);
-    if (database.existsSync()) _deleteEntity(database);
+  /// Deletes everything in `database/` but the markers: the side files and
+  /// any other entry first, `zadrya.db` last (ADR 0015). Returns what could
+  /// not be deleted.
+  List<FileSystemException> _deleteDatabaseFiles(
+    AppDirectories dirs,
+    Set<String> markers,
+  ) {
+    final List<FileSystemEntity> entries;
+    try {
+      entries = _list(dirs.database);
+    } on FileSystemException catch (error) {
+      return [error];
+    }
+    bool isDatabase(FileSystemEntity entity) =>
+        entity.path == dirs.databaseFile.path;
+    return [
+      for (final entity in [
+        ...entries.where((entity) => !isDatabase(entity)),
+        ...entries.where(isDatabase),
+      ])
+        if (!markers.contains(entity.path)) ?_delete(entity),
+    ];
   }
 
   /// Deletes every entry of [directory] except [keep] and the directories
-  /// that hold it. Links are deleted, never followed.
-  void _emptyDirectory(Directory directory, {required Directory keep}) {
-    if (!directory.existsSync()) return;
-    for (final entity in directory.listSync(followLinks: false)) {
+  /// that hold it. Links are deleted, never followed. Returns what could not
+  /// be deleted among the entries that [isRequired] says must be gone (all of
+  /// them by default), and an error when [directory] cannot be listed, since
+  /// nothing is known about it then.
+  List<FileSystemException> _emptyDirectory(
+    Directory directory, {
+    required Directory keep,
+    bool Function(FileSystemEntity entity)? isRequired,
+  }) {
+    final List<FileSystemEntity> entries;
+    try {
+      entries = _list(directory);
+    } on FileSystemException catch (error) {
+      return [error];
+    }
+    final failures = <FileSystemException>[];
+    for (final entity in entries) {
       final path = entity.path;
       if (path == keep.path || keep.path.startsWith('$path/')) continue;
-      _deleteEntity(entity);
+      final failure = _delete(entity);
+      if (failure == null) continue;
+      if (isRequired == null || isRequired(entity)) failures.add(failure);
     }
+    return failures;
+  }
+
+  /// Deletes [entity] and returns null, or the first failure. A directory
+  /// that cannot be deleted at once is emptied entry by entry, so that only
+  /// what cannot be deleted is left in it. What is already gone is no
+  /// failure: the system can empty the cache at any time.
+  FileSystemException? _delete(FileSystemEntity entity) {
+    try {
+      _deleteEntity(entity);
+      return null;
+    } on FileSystemException catch (error) {
+      if (entity is! Directory) {
+        return error is PathNotFoundException ? null : error;
+      }
+    }
+    try {
+      FileSystemException? first;
+      for (final child in _list(entity)) {
+        final failure = _delete(child);
+        first ??= failure;
+      }
+      if (first != null) return first;
+      _deleteEntity(entity);
+    } on PathNotFoundException {
+      return null;
+    } on FileSystemException catch (error) {
+      return error;
+    }
+    return null;
   }
 }

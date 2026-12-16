@@ -23,6 +23,17 @@ This record covers the core of the wipe (domain, data and application layers). T
 
 Notifications, widgets and Live Activities do not exist yet (Phase 6). Each of them adds its own step to the file deletion step below and to this record when it lands, before the markers are removed.
 
+### When a file cannot be deleted
+
+Every entry is tried, and the first failure is reported only after the last one, so one file that cannot be deleted does not protect the others. The same holds inside a directory: one that cannot be deleted at once is emptied entry by entry. What is already gone is no failure. Then:
+
+- **Required.** Everything in Application Support, and in the temporary, cache and documents directories the entries that can hold a copy of the journal, known by name (`journalCopyNames` in `lib/core/platform/scratch_files.dart`: `export-staging/`, `share_plus/`, `file_picker/`, `flutter_file_picker/`). While one of them is left the wipe is unfinished: the marker stays and every start tries again.
+- **Best effort.** Any other entry of those three directories. The app did not write it (a web view or another plugin, or the system), so after it was tried and could not be deleted, the wipe goes on.
+
+The trade-off: requiring everything would be stricter, but an unfinished wipe keeps the app closed, so one foreign file that the system refuses to delete would lock the user out of the app forever. The price is that a file nobody knows about may stay in a directory the system empties by itself. A feature that writes journal data there must therefore write it into `export-staging/`, or add its name to `journalCopyNames`.
+
+A directory that cannot be listed counts as a failure, never as empty, in all of these places, because nothing is known about what it holds. The same rule decides whether a marker or the database file exists: the code reads the directory listing, not `existsSync`, which answers false on any error. Only a directory that does not exist counts as empty.
+
 ### What stays
 
 - The bundled dataset, which is part of the app (`assets/dataset/`), read-only and not the user's.
