@@ -9,6 +9,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `container_vectors.json`: complete `.zadrya` files, valid (password, salt, nonce, parameters, key, JSON, gzip bytes and file) and invalid (one change each, with the refusal a reader gives);
   - `password_strength.json`: the export password minimum and the strength meter's levels, a few exact estimates and the thresholds (ADR 0039, ADR 0047); written by hand, not by the script;
   - `detection_cases.json`, written by hand: what the import takes a file for, what it then reads or refuses, and the password attempts (ADR 0048);
+  - `export_file_names.json`: the name of an export file (ADR 0045); written by hand, not by the script;
   - `samples/`: sample exports for `docs/export/zadrya-export-v1.schema.json`, valid, invalid and refused; `samples.json` lists each with its `source`, for an invalid one the `path` and `keyword` of its one violation, and for a refused one (accepted by the schema, refused by a rule of ADR 0040 a schema cannot state) the refusal it `expect`s and its `path`.
 
   Run the script again after a change to the schema or the format, and commit its output with the change.

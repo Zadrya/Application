@@ -1,0 +1,9 @@
+{
+  "$comment": "Reference cases of the export file name (exportFileName, lib/features/backup/domain/export_flow.dart; docs/adr/0045-export-flow-and-plain-json-warning.md, The file). 'day' is a local calendar day as [year, month, day, hour, minute]; 'encrypted' is the kind of file; 'expect' is the whole name.",
+  "cases": [
+    { "name": "an encrypted export", "day": [2026, 12, 16, 10, 30], "encrypted": true, "expect": "zadrya-2026-12-16.zadrya", "source": "docs/SPEC.md, Import and export: the extension .zadrya; docs/adr/0045-export-flow-and-plain-json-warning.md: zadrya-YYYY-MM-DD.zadrya" },
+    { "name": "a plain export says it is unencrypted", "day": [2026, 12, 16, 10, 30], "encrypted": false, "expect": "zadrya-2026-12-16-unencrypted.json", "source": "docs/adr/0045-export-flow-and-plain-json-warning.md: the file name says -unencrypted.json" },
+    { "name": "month and day have two digits", "day": [2027, 1, 2, 0, 0], "encrypted": true, "expect": "zadrya-2027-01-02.zadrya", "source": "docs/adr/0045-export-flow-and-plain-json-warning.md: zadrya-YYYY-MM-DD.zadrya" },
+    { "name": "the last minute of a day keeps the day", "day": [2026, 12, 31, 23, 59], "encrypted": false, "expect": "zadrya-2026-12-31-unencrypted.json", "source": "docs/adr/0045-export-flow-and-plain-json-warning.md: the local calendar day of the export" }
+  ]
+}
