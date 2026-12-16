@@ -272,6 +272,27 @@ void main() {
     });
   });
 
+  test('an unexpected error after the right password is final', () async {
+    // A schema that accepts anything lets a wrong type reach the casts.
+    final lax = JsonSchema.fromJson({
+      r'$schema': 'https://json-schema.org/draft/2020-12/schema',
+    });
+    final container = ZadryaContainer(run: inline);
+    final reader = ImportReader(schema: lax, container: container, run: inline);
+    final sealed = await container.seal(
+      utf8.encode('{"formatVersion": 1, "experiences": "my private words"}'),
+      'pw',
+    );
+    final opening = await reader.open(fileOf(sealed), pwj: context());
+    final file = (opening as ImportNeedsPassword).file;
+    final refusal = (await file.tryPassword('pw') as ImportRefused).refusal;
+    expect(refusal.kind, ImportRefusalKind.damaged);
+    expect(refusal.reason, startsWith('unexpected '));
+    expect('$refusal', isNot(contains('private')));
+    expect(file.attemptsLeft, 3);
+    await expectLater(file.tryPassword('pw'), throwsStateError);
+  });
+
   group('private text', () {
     const secret = 'my private words';
 
@@ -287,14 +308,17 @@ void main() {
       }
     });
 
-    test('a record the value types refuse is a damaged file', () async {
+    test('an error nobody foresaw is a damaged file, by type only', () async {
       final result = await inlineReader().open(
         fileOf(pwjFile('concert-night.json')),
         pwj: context(const _Catalog(canonical: ' ')),
       );
       expect(
         (result as ImportRefused).refusal,
-        const ImportRefusal(ImportRefusalKind.damaged, reason: 'invalidRecord'),
+        const ImportRefusal(
+          ImportRefusalKind.damaged,
+          reason: 'unexpected ArgumentError',
+        ),
       );
     });
   });

@@ -24,7 +24,7 @@ The user is told one of six things (`ImportRefusalKind`). The name of the check 
 | `unknownFormat` | Not a container, and not JSON of either shape. |
 | `newerZadrya` | `newerContainer`, `newerFormat`, and `parametersOutOfRange` as ADR 0039 asks. Parameters below the bounds, which no Zadrya writes, get the same words. |
 | `damaged` | Every other refusal of a file whose format is known. |
-| `wrongPassword` | The last password attempt failed. The message must say that the file may be damaged instead (ADR 0039). |
+| `wrongPassword` | The last password attempt failed. The file may be damaged instead (ADR 0039; see Password attempts). |
 
 ### Damaged or unknown
 
@@ -38,10 +38,14 @@ JSON Schema counts `1.0` and `1e3` as integers, and so does the published export
 
 Validation of a Zadrya document stops at its first 10 violations in document order (`maxSchemaViolations`); the path reported is the first of those by path, so the same file always gives the same refusal. One violation already refuses the file, and a 20 MB list of zeros has ten million. The rules across records (`checkExportRules`) and the PsychonautWiki Journal reader stop at their first refusal. The issues and notes additions of a PsychonautWiki Journal file are kept in full, a few per record at most: they are what the preview shows, and the 50 MB cap bounds them.
 
+### Unexpected failures
+
+The file comes from outside, so any error while detecting, decoding or mapping it that no check foresaw is a `damaged` refusal too. It keeps the error's type, never its message, which may quote the file. After the tag has verified, such a refusal is final like any other, gzip included: otherwise the right password could be tried for ever. A mistake of the app in the context it passes (zone, moment of import) is checked before and throws.
+
 ### Password attempts
 
 - A file takes three wrong passwords. The third refuses it, and the user picks a file again; picking the same file starts again with three. The limit is the flow the spec describes, not a protection against guessing: whoever holds the file can guess without the app, and Argon2id is what slows that down.
-- Only `authenticationFailed` uses an attempt, also for an empty or repeated password. Since the tag cannot tell them apart, a file damaged after its header uses attempts too.
+- Only `authenticationFailed` uses an attempt, also for an empty or repeated password. Since the tag cannot tell them apart, a file damaged after its header uses attempts too, and the message after every failed attempt, not only the last, says that the password may be wrong or the file damaged (ADR 0039).
 - Any refusal after the tag verifies (a bad gzip member, a newer or invalid document) uses none and is final: the password was right, and asking again cannot help.
 - A failure that is not a refusal, such as an isolate that does not start, uses none and the file can be tried again. One attempt runs at a time.
 - The attempt state holds a count and never a password. The encrypted bytes are released when the file is read or refused.
