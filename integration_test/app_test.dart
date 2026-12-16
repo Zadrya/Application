@@ -3,15 +3,26 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/app.dart';
+import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
 import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/features/dataset/application/dataset_update.dart';
+import 'package:zadrya/features/dataset/data/dataset_assets.dart';
+import 'package:zadrya/features/dataset/data/dataset_download_client.dart';
+import 'package:zadrya/features/dataset/data/dataset_file_store.dart';
+import 'package:zadrya/features/dataset/data/dataset_repository.dart';
+import 'package:zadrya/features/dataset/domain/release_verifier.dart';
+import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/experience_body.dart';
@@ -21,11 +32,17 @@ import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_labels.dart';
 import 'package:zadrya/features/journal/presentation/substance_picker.dart';
 import 'package:zadrya/features/journal/presentation/timeline/experience_timeline.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
+import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+import '../test/features/dataset/data/fake_github.dart';
+import '../test/features/dataset/domain/release_builder.dart';
+import '../test/features/dataset/domain/signing_helpers.dart';
 
 /// Pumps until [finder] finds something: the initialization runs real I/O
 /// (the key store, the database, the dataset), so a fixed number of frames
@@ -49,11 +66,18 @@ Future<void> pumpUntilFound(
 /// kept from an earlier launch in this test.
 /// Starts the app as `main()` does: the time zone database first (ADR 0021),
 /// which the calendar, the stats and the zone labels need.
-Future<void> launchApp(WidgetTester tester) async {
+Future<void> launchApp(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+}) async {
   initializeTimeZoneDatabase();
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
-    ProviderScope(key: UniqueKey(), child: const ZadryaApp()),
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: overrides,
+      child: const ZadryaApp(),
+    ),
   );
 }
 
@@ -556,6 +580,134 @@ void main() {
         () => titled.evaluate().isEmpty,
         description: 'the card to leave the list',
       );
+    });
+
+    // UC-13 on the device: the real files, database and verification, with an
+    // injected HTTP client in place of the only one the app can build, and a
+    // throwaway signing key. No request leaves the device.
+    testWidgets('checks for new substance data, uses it at the next start and '
+        'restores the bundled dataset', (tester) async {
+      final signer = await TestSigner.generate('integration');
+      final bundledBytes = await loadAssetBytes(
+        rootBundle,
+        bundledDatasetAsset,
+      );
+      final schemas = await loadVendoredSchemas(rootBundle);
+      final bundled = loadBundledDataset(bundledBytes, schemas).dataset;
+      final bundledVersion = bundled.datasetVersion;
+      final newVersion = SemanticVersion(
+        bundledVersion.major,
+        bundledVersion.minor,
+        bundledVersion.patch + 1,
+      );
+      final github = FakeGitHub();
+      serveLatest(
+        github,
+        'dataset-v$newVersion',
+        await signedRelease(
+          signer,
+          utf8.encode(
+            jsonEncode({
+              ...jsonDecode(utf8.decode(bundledBytes)) as Map<String, Object?>,
+              'datasetVersion': '$newVersion',
+            }),
+          ),
+        ),
+      );
+      final overrides = [
+        initializationPortsProvider.overrideWith((ref) {
+          final ports = PlatformInitializationPorts(
+            keys: DatabaseKeyManager(keyStore),
+            backup: BackupExclusion.forPlatform(),
+            datasetRepository: (database, directory) async => DatasetRepository(
+              database: database,
+              store: DatasetFileStore(directory),
+              bundledBytes: () async => bundledBytes,
+              schemas: schemas,
+              pinnedKeys: [signer.pinned],
+              appVersion: SemanticVersion.parse(appVersion),
+            ),
+          );
+          ref.onDispose(ports.close);
+          return ports;
+        }),
+        datasetDownloadClientFactoryProvider.overrideWithValue(
+          () => DatasetDownloadClient(github.client),
+        ),
+      ];
+      final settings = find.byType(SettingsScreen);
+
+      Future<AppLocalizations> openSettings() async {
+        await launchApp(tester, overrides: overrides);
+        await pumpUntilFound(tester, find.byType(JournalScreen));
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(JournalScreen)),
+        );
+        await tapVisible(
+          tester,
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(l10n.settingsTab),
+          ),
+        );
+        await pumpUntilFound(tester, settings);
+        return l10n;
+      }
+
+      // 1. Automatic checks are off: the start and Settings ask nothing.
+      final l10n = await openSettings();
+      final checkNow = find.text(l10n.datasetUpdateCheckNowTitle);
+      await scrollToIn(tester, checkNow, screen: settings);
+      expect(github.requests, isEmpty);
+
+      // 2. "Check now" downloads, verifies and asks; "Later" keeps the
+      // dataset in use.
+      await tester.tap(checkNow);
+      await tester.pump();
+      await pollUntilFound(
+        tester,
+        find.text(l10n.datasetUpdateDialogTitle).hitTestable(),
+      );
+      expect(github.requests.map((r) => r.url.host).toSet(), {
+        'github.com',
+        'release-assets.githubusercontent.com',
+      });
+      final sent = github.requests.length;
+      await tapVisible(tester, find.text(l10n.datasetUpdateLater));
+      await pumpUntilFound(
+        tester,
+        find.text(l10n.datasetUpdateReady('$newVersion')),
+      );
+      final downloaded = find.text(l10n.datasetSettingsSourceDownloaded);
+      expect(downloaded, findsNothing);
+
+      // 3. The next start verifies the stored files again and uses them,
+      // without a request.
+      await openSettings();
+      await scrollToIn(tester, downloaded, screen: settings);
+      expect(find.text('$newVersion'), findsOneWidget);
+      expect(github.requests, hasLength(sent));
+
+      // 4. "Restore bundled dataset" goes back.
+      await scrollToIn(
+        tester,
+        find.text(l10n.datasetSettingsRestoreTitle),
+        screen: settings,
+      );
+      await tester.tap(find.text(l10n.datasetSettingsRestoreTitle));
+      await pumpUntilFound(tester, find.byType(AlertDialog));
+      await tester.tap(find.text(l10n.datasetSettingsRestoreConfirm));
+      await tester.pump();
+      await pollUntilFound(tester, find.text(l10n.datasetSettingsRestoreDone));
+      await scrollToIn(
+        tester,
+        find.text(l10n.datasetSettingsSourceBundled),
+        screen: settings,
+        delta: -200,
+      );
+      expect(downloaded, findsNothing);
+      expect(find.text('$bundledVersion'), findsOneWidget);
+      expect(github.requests, hasLength(sent));
     });
   });
 
