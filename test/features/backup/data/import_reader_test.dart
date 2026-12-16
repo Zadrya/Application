@@ -170,6 +170,23 @@ void main() {
       expect(refusal.kind, ImportRefusalKind.tooLarge);
     });
 
+    test('a file on disk over the cap is read one byte past it', () async {
+      final directory = Directory.systemTemp.createTempSync('import_reader');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final path = '${directory.path}/large';
+      File(path).openSync(mode: FileMode.write)
+        ..truncateSync(maxContainerFileLength + 4096)
+        ..closeSync();
+      final file = ImportFile.atPath(path);
+      expect(await file.length(), maxContainerFileLength + 4096);
+      // What bounds a file that grew after its size was asked.
+      expect(await file.read(), hasLength(maxContainerFileLength + 1));
+      final grown = ImportFile(length: () async => 2, read: file.read);
+      for (final source in [file, grown]) {
+        expect((await refusalOf(source)).kind, ImportRefusalKind.tooLarge);
+      }
+    });
+
     test('a file on disk is read, and a missing one is unreadable', () async {
       final directory = Directory.systemTemp.createTempSync('import_reader');
       addTearDown(() => directory.deleteSync(recursive: true));
