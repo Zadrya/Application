@@ -246,6 +246,100 @@ void main() {
     expect(details.fallback, FallbackNotice.notVerified);
   });
 
+  test(
+    'until it is used, the details are those of the dataset in use',
+    () async {
+      await serveNewer();
+      final bundled = await repository.loadActive();
+      // The launch sets the dataset in use once it is ready.
+      final c = container()..listen(chosenDatasetProvider, (_, _) {});
+      await pumpEventQueue();
+      expect(c.read(launchControllerProvider), isA<LaunchReady>());
+      c.read(chosenDatasetProvider.notifier).inUse = bundled;
+      final before = await c.read(datasetSettingsProvider.future);
+      expect(before.waiting, isFalse);
+      expect(before.installedAt, isNotNull);
+
+      await c.read(datasetUpdateProvider.notifier).checkNow();
+
+      // The row already names the download, which no screen shows yet.
+      expect((await repository.state())!.activeVersion, '1.0.1');
+      final waiting = await c.read(datasetSettingsProvider.future);
+      expect(waiting.waiting, isTrue);
+      expect(waiting.version, '1.0.0');
+      expect(waiting.origin, DatasetOrigin.bundled);
+      expect(waiting.installedAt, isNull);
+      expect(waiting.lastCheckAt, clock.now());
+
+      await c.read(datasetSettingsProvider.notifier).useInstalled();
+      final used = await c.read(datasetSettingsProvider.future);
+      expect(used.waiting, isFalse);
+      expect(used.version, '1.0.1');
+      expect(used.installedAt, isNotNull);
+    },
+  );
+
+  test(
+    '"Use now" after a restore says the bundled dataset is in use',
+    () async {
+      await serveNewer();
+      final c = container();
+      await c.read(datasetUpdateProvider.notifier).checkNow();
+      await c.read(datasetSettingsProvider.notifier).restoreBundled();
+      expect(
+        await c.read(datasetSettingsProvider.notifier).useInstalled(),
+        isFalse,
+      );
+    },
+  );
+
+  test('a restore stops a running check', () async {
+    final answer = Completer<http.StreamedResponse>();
+    github.routes['https://github.com/Zadrya/Data/releases/latest'] = () =>
+        answer.future;
+    final c = container();
+    final notifier = c.read(datasetUpdateProvider.notifier);
+    final check = notifier.checkNow();
+    await pumpEventQueue();
+    expect(c.read(datasetUpdateProvider).isRunning, isTrue);
+
+    await c.read(datasetSettingsProvider.notifier).restoreBundled();
+
+    expect(await check, isNull);
+    expect(c.read(datasetUpdateProvider), const DatasetUpdateState());
+    expect((await repository.state())!.source, 'bundled');
+    // A later check is not affected.
+    await serveNewer();
+    expect((await notifier.checkNow())!.outcome, UpdateCheckOutcome.installed);
+  });
+
+  test('a restore during the verification wins over the download', () async {
+    await serveNewer();
+    final c = container();
+    final notifier = c.read(datasetUpdateProvider.notifier);
+    Future<void>? restored;
+    c.listen(datasetUpdateProvider, (_, next) {
+      if (next.phase == UpdatePhase.verifying) {
+        restored ??= c.read(datasetSettingsProvider.notifier).restoreBundled();
+      }
+    });
+
+    expect(await notifier.checkNow(), isNull, reason: 'nothing to offer');
+    await restored;
+
+    expect(c.read(datasetUpdateProvider).ready, isNull);
+    expect((await repository.state())!.source, 'bundled');
+    expect((await repository.loadActive()).fallbackReason, isNull);
+  });
+
+  test('a restore clears the last outcome', () async {
+    final c = container();
+    await c.read(datasetUpdateProvider.notifier).checkNow();
+    expect(c.read(datasetUpdateProvider).result, isNotNull);
+    await c.read(datasetSettingsProvider.notifier).restoreBundled();
+    expect(c.read(datasetUpdateProvider).result, isNull);
+  });
+
   test('a restore clears a ready dataset', () async {
     await serveNewer();
     final c = container();
