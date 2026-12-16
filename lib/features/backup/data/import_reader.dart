@@ -215,18 +215,20 @@ Future<ImportResult?> _openBytes(
   JsonSchema schema,
   PwjImportContext pwj,
 ) => run(
-  () => switch (detectImportFormat(bytes)) {
-    DetectedContainer() => null,
-    NotDetected(:final refusal) => ImportRefused(refusal),
-    DetectedJson(format: ImportFormat.pwjJson, :final json) => _readPwj(
-      json,
-      pwj,
-    ),
-    DetectedJson(:final json) => _readDocument(
-      () => decodeExportDocumentJson(json, schema: schema),
-      ImportFormat.zadryaJson,
-    ),
-  },
+  () => _guarded<ImportResult?>(
+    () => switch (detectImportFormat(bytes)) {
+      DetectedContainer() => null,
+      NotDetected(:final refusal) => ImportRefused(refusal),
+      DetectedJson(format: ImportFormat.pwjJson, :final json) => _readPwj(
+        json,
+        pwj,
+      ),
+      DetectedJson(:final json) => _readDocument(
+        () => decodeExportDocumentJson(json, schema: schema),
+        ImportFormat.zadryaJson,
+      ),
+    },
+  ),
 );
 
 /// Reads the decrypted [bytes], which can only be a Zadrya document.
@@ -235,11 +237,33 @@ Future<ImportResult> _readPlaintext(
   Uint8List bytes,
   JsonSchema schema,
 ) => run(
-  () => _readDocument(
-    () => decodeExportDocument(bytes, schema: schema),
-    ImportFormat.zadryaEncrypted,
+  () => _guarded(
+    () => _readDocument(
+      () => decodeExportDocument(bytes, schema: schema),
+      ImportFormat.zadryaEncrypted,
+    ),
   ),
 );
+
+/// The result of [read], or a damaged file when it fails in a way this code
+/// did not foresee: the bytes come from outside, so a missed check must not
+/// reach the screen as a crash, nor leave an encrypted file open to the same
+/// password for ever. Only the error's type is kept, since its message may
+/// quote the file.
+T _guarded<T extends ImportResult?>(T Function() read) {
+  try {
+    return read();
+    // Every error, whatever its type: see above.
+    // ignore: avoid_catches_without_on_clauses
+  } catch (error) {
+    return ImportRefused(
+      ImportRefusal(
+        ImportRefusalKind.damaged,
+        reason: 'unexpected ${error.runtimeType}',
+      ),
+    ) as T;
+  }
+}
 
 ImportResult _readDocument(
   ExportDocument Function() decode,
@@ -252,33 +276,18 @@ ImportResult _readDocument(
   }
 }
 
-ImportResult _readPwj(Object? json, PwjImportContext context) {
-  switch (readPwjExportJson(json)) {
-    case final PwjRefused refused:
-      return ImportRefused(ImportRefusal.pwj(refused));
-    case PwjRead(:final export):
-      try {
-        return ImportRead(
-          IncomingJournal.fromPwj(
-            mapPwjExport(
-              export,
-              zoneId: context.zoneId,
-              importedAt: context.importedAt,
-              ids: PwjIds.import(),
-              catalog: context.catalog,
-            ),
+ImportResult _readPwj(Object? json, PwjImportContext context) =>
+    switch (readPwjExportJson(json)) {
+      final PwjRefused refused => ImportRefused(ImportRefusal.pwj(refused)),
+      PwjRead(:final export) => ImportRead(
+        IncomingJournal.fromPwj(
+          mapPwjExport(
+            export,
+            zoneId: context.zoneId,
+            importedAt: context.importedAt,
+            ids: PwjIds.import(),
+            catalog: context.catalog,
           ),
-        );
-        // A value type that refuses what the reader let through quotes the
-        // value, which is private text: refuse the file without it.
-        // ignore: avoid_catching_errors
-      } on ArgumentError {
-        return ImportRefused(
-          ImportRefusal(
-            ImportRefusalKind.damaged,
-            reason: ExportRefusal.invalidRecord.name,
-          ),
-        );
-      }
-  }
-}
+        ),
+      ),
+    };
