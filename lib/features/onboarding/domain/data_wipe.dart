@@ -280,6 +280,25 @@ final class DataWipe {
         const KeyStoreUnavailable('the key is still stored after deleting it');
   }
 
+  /// The outcome of a [wipe] that an unexpected error stopped at [step],
+  /// read from the device, since the error says nothing about it:
+  /// [WipeCancelled] only when no wipe is pending and a valid key is read
+  /// back, else [WipeUnfinished]. Changes nothing and never throws.
+  Future<WipeOutcome> interrupted(
+    WipeStep step,
+    InitializationFailure failure,
+  ) async {
+    try {
+      if (!await _ports.isWipePending() &&
+          await _ports.storedKeyState() == StoredKeyState.valid) {
+        return WipeCancelled(step, failure);
+      }
+    } on Object {
+      // Unknown, so the data cannot be called intact.
+    }
+    return WipeUnfinished(step, failure);
+  }
+
   /// The outcome of a wipe that stopped at [step] before it deleted any
   /// file. It is [WipeCancelled] only when a valid key is read back, so the
   /// data is readable, and the marker was retired, so no start wipes it.

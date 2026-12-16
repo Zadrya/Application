@@ -147,24 +147,21 @@ class LaunchController extends _$LaunchController {
     }
     if (_busy) throw StateError('another launch action is running');
     _busy = true;
-    WipeOutcome outcome = const WipeUnfinished(
-      WipeStep.closeDatabase,
-      StorageFailed('the wipe stopped unexpectedly'),
-    );
+    final wipe = DataWipe(_ports);
+    var step = WipeStep.closeDatabase;
+    WipeOutcome? outcome;
     try {
       _set(const LaunchInitializing(InitializationStep.wipe));
-      outcome = await DataWipe(_ports).wipe();
+      outcome = await wipe.wipe(onStep: (next) => step = next);
       _welcomeConfirmed = false;
       _machine = FirstLaunchInitializer(_ports);
       await _start();
     } on Object catch (error) {
       // Only the type, as in _guard. The start finishes whatever the wipe
       // left, so it is the retry.
-      _fail(
-        InitializationStep.wipe,
-        StorageFailed('unexpected ${error.runtimeType}'),
-        _start,
-      );
+      final failure = StorageFailed('unexpected ${error.runtimeType}');
+      outcome ??= await wipe.interrupted(step, failure);
+      _fail(InitializationStep.wipe, failure, _start);
     } finally {
       _busy = false;
     }

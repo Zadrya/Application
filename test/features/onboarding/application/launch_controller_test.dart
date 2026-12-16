@@ -455,6 +455,95 @@ void main() {
       expect(app.controller.wipeAllData, throwsStateError);
     });
 
+    test('an unexpected error before the marker is a cancellation, with the '
+        'data intact', () async {
+      final device = FakeDevice.onboarded();
+      final app = start(device);
+      expect(await app.settled(), isA<LaunchReady>());
+      app.ports.crashAfter = PortOp.closeDatabase;
+
+      final outcome = await app.controller.wipeAllData();
+
+      expect(
+        outcome,
+        const WipeCancelled(WipeStep.closeDatabase, StorageFailed('x')),
+      );
+      expect(device.hasKey && device.hasDatabase, isTrue);
+      expect(device.wipePending, isFalse);
+    });
+
+    test('an unexpected error whose result cannot be read, or that left no '
+        'key, is never a cancellation', () async {
+      final unreadable = start(FakeDevice.onboarded());
+      expect(await unreadable.settled(), isA<LaunchReady>());
+      unreadable.ports
+        ..crashAfter = PortOp.closeDatabase
+        ..failures[PortOp.storedKeyState] = const KeyStoreUnavailable('x');
+      expect(
+        await unreadable.controller.wipeAllData(),
+        const WipeUnfinished(WipeStep.closeDatabase, StorageFailed('x')),
+      );
+
+      final keyless = start(FakeDevice(hasDatabase: true));
+      expect(await keyless.settled(), isA<LaunchFailed>());
+      keyless.ports.crashAfter = PortOp.closeDatabase;
+      expect(
+        await keyless.controller.wipeAllData(),
+        const WipeUnfinished(WipeStep.closeDatabase, StorageFailed('x')),
+      );
+    });
+
+    test('an error of the start that follows keeps the outcome of the '
+        'wipe', () async {
+      final app = start(FakeDevice.onboarded());
+      expect(await app.settled(), isA<LaunchReady>());
+      app.ports.crashAfter = PortOp.databaseExists;
+
+      expect(await app.controller.wipeAllData(), const WipeCompleted());
+      expect(app.state, isA<LaunchFailed>());
+    });
+
+    test('is refused while another action is running, and that action goes '
+        'on', () async {
+      final device = FakeDevice(hasDatabase: true, onboardingDone: true);
+      final app = start(device);
+      expect(await app.settled(), isA<LaunchFailed>());
+      app.ports.failures[PortOp.databaseExists] = const StorageFailed('busy');
+      await app.controller.wipeAllData();
+      expect(app.state, isA<LaunchFailed>(), reason: 'it can be retried');
+      app.ports.failures.clear();
+      final gate = Completer<void>();
+      app.ports.pauses[PortOp.isWipePending] = gate.future;
+
+      // The retry is still at its first read, so the state is the old one.
+      final retrying = app.controller.retry();
+      await app.settled();
+      expect(app.state, isA<LaunchFailed>());
+      final calls = app.ports.calls.length;
+      await expectLater(app.controller.wipeAllData(), throwsStateError);
+      expect(app.ports.calls, hasLength(calls), reason: 'nothing was started');
+
+      gate.complete();
+      await retrying;
+      expect(app.state, isA<LaunchWelcome>());
+    });
+
+    test('started twice, runs once', () async {
+      final device = FakeDevice.onboarded();
+      final app = start(device);
+      expect(await app.settled(), isA<LaunchReady>());
+      final gate = Completer<void>();
+      app.ports.pauses[PortOp.closeDatabase] = gate.future;
+
+      final first = app.controller.wipeAllData();
+      await app.settled();
+      await expectLater(app.controller.wipeAllData(), throwsStateError);
+      gate.complete();
+
+      expect(await first, const WipeCompleted());
+      expect(device.keyDeletes, 1);
+    });
+
     test('an unexpected error stops at the wipe step, and a retry runs the '
         'start', () async {
       final device = FakeDevice.onboarded();
