@@ -2165,6 +2165,304 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAvailableLater => 'Available in a later version.';
 
   @override
+  String get exportTitle => 'Export data';
+
+  @override
+  String get exportSubtitle => 'Save a copy of your journal in a file.';
+
+  @override
+  String get exportIntro =>
+      'An export is the only backup of your journal: Zadrya keeps no copy anywhere else. You choose where the file goes.';
+
+  @override
+  String get exportEncryptedTitle => 'Encrypted file';
+
+  @override
+  String get exportEncryptedBody =>
+      'Protected with a password you choose. Only someone with the password can open it.';
+
+  @override
+  String get exportEncryptedAction => 'Export encrypted';
+
+  @override
+  String get exportPlainTitle => 'Unencrypted file';
+
+  @override
+  String get exportPlainBody =>
+      'A plain JSON file, without a password. Anyone who gets it can read your whole journal.';
+
+  @override
+  String get exportPlainAction => 'Export without encryption';
+
+  @override
+  String get exportWarningTitle => 'Export without encryption?';
+
+  @override
+  String get exportWarningBody =>
+      'Anyone who gets this file, and any app you share it with, can read your whole journal: substances, doses, dates, notes and the people you named. Zadrya cannot protect it or delete it once it is shared.';
+
+  @override
+  String get exportWarningUnderstand =>
+      'I understand that anyone can read this file';
+
+  @override
+  String get exportWarningConfirm => 'Export unencrypted';
+
+  @override
+  String get exportWarningEncrypt => 'Encrypt instead';
+
+  @override
+  String get exportPasswordTitle => 'Export password';
+
+  @override
+  String get exportPasswordNoRecovery =>
+      'This password cannot be recovered. If you lose it, nobody can open the file, not even Zadrya.';
+
+  @override
+  String get exportPasswordSameWay =>
+      'To open the file you will have to type it exactly the same way: capitals, spaces and accents count.';
+
+  @override
+  String get exportPasswordLabel => 'Password';
+
+  @override
+  String exportPasswordHelper(int count) {
+    return 'At least $count characters. The strength shown is an estimate and does not block the export.';
+  }
+
+  @override
+  String exportPasswordTooShort(int count) {
+    return 'Use at least $count characters.';
+  }
+
+  @override
+  String get exportPasswordConfirmLabel => 'Repeat the password';
+
+  @override
+  String get exportPasswordMismatch => 'The two passwords are not the same.';
+
+  @override
+  String get exportPasswordShow => 'Show password';
+
+  @override
+  String get exportPasswordUnprotected =>
+      'Screenshots of this screen could not be blocked on this device. Check that nobody can see or record it.';
+
+  @override
+  String get exportStrengthTooShort => 'Strength: too short';
+
+  @override
+  String get exportStrengthWeak => 'Strength: weak';
+
+  @override
+  String get exportStrengthFair => 'Strength: fair';
+
+  @override
+  String get exportStrengthStrong => 'Strength: strong';
+
+  @override
+  String get exportStrengthVeryStrong => 'Strength: very strong';
+
+  @override
+  String get exportStageReading => 'Reading your journal…';
+
+  @override
+  String get exportStageEncrypting =>
+      'Encrypting the file. This can take a few seconds…';
+
+  @override
+  String get exportStageSharing => 'Choose where to send the file.';
+
+  @override
+  String get exportCancelled => 'Export cancelled. No file was shared.';
+
+  @override
+  String get exportShared =>
+      'The file went to the app you chose. Check that it arrived before you rely on it as a backup.';
+
+  @override
+  String get exportNotShared =>
+      'The system reports that the file was not shared. You can export again.';
+
+  @override
+  String get exportUnconfirmed =>
+      'The system does not say whether the file was shared. Check that it arrived before you rely on it as a backup.';
+
+  @override
+  String get exportFailedTitle => 'The export was not made';
+
+  @override
+  String get exportFailedRows =>
+      'Some rows of your journal could not be read as they were stored. A backup without them would be incomplete, so no file was made. Nothing in your journal was changed. Rows that could not be read:';
+
+  @override
+  String get exportFailedInvalid =>
+      'Some records of your journal do not fit together, so an import could not read the file. No file was made and nothing in your journal was changed.';
+
+  @override
+  String get exportFailedJournal =>
+      'Your journal could not be read. No file was made and nothing was changed. Try again.';
+
+  @override
+  String get exportFailedTooLarge =>
+      'The file would be larger than the 50 MB an import can read, so it was not made.';
+
+  @override
+  String get exportFailedTooLargePlain =>
+      'The file would be larger than the 50 MB an import can read, so it was not made. An encrypted export is compressed and may fit.';
+
+  @override
+  String get exportFailedDiskFull =>
+      'There is not enough free space on this device for the file. Free some space and try again. Nothing was shared.';
+
+  @override
+  String get exportFailedFile =>
+      'The temporary file could not be written. Nothing was shared. Try again.';
+
+  @override
+  String get exportFailedShare =>
+      'The share sheet could not be opened. The temporary file was deleted and nothing was shared. Try again.';
+
+  @override
+  String get exportFailedUnexpected =>
+      'Something went wrong. Nothing was shared and nothing in your journal was changed. Try again.';
+
+  @override
+  String exportRowsExperiences(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString experiences',
+      one: '1 experience',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportRowsIngestions(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString ingestions',
+      one: '1 ingestion',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportRowsRatings(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString ratings',
+      one: '1 rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportRowsNotes(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString timed notes',
+      one: '1 timed note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportRowsSubstances(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString custom substances',
+      one: '1 custom substance',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportRowsUnits(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString custom units',
+      one: '1 custom unit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportRowsColors(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString substance colors',
+      one: '1 substance color',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportRowsReminders(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString reminders',
+      one: '1 reminder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportRowsOther(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString other rows',
+      one: '1 other row',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsAboutSection => 'About';
 
   @override

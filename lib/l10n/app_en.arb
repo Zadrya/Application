@@ -2855,7 +2855,7 @@
   },
   "settingsExport": "Export data",
   "@settingsExport": {
-    "description": "Settings entry to export the journal; disabled until it is built."
+    "description": "Settings entry that opens the export (UC-11)."
   },
   "settingsImport": "Import data",
   "@settingsImport": {
@@ -2868,6 +2868,290 @@
   "settingsAvailableLater": "Available in a later version.",
   "@settingsAvailableLater": {
     "description": "Shown under a Settings entry that is not built yet."
+  },
+  "exportTitle": "Export data",
+  "@exportTitle": {
+    "description": "Title of the export screen (UC-11)."
+  },
+  "exportSubtitle": "Save a copy of your journal in a file.",
+  "@exportSubtitle": {
+    "description": "Under the Export entry in Settings."
+  },
+  "exportIntro": "An export is the only backup of your journal: Zadrya keeps no copy anywhere else. You choose where the file goes.",
+  "@exportIntro": {
+    "description": "First text of the export screen."
+  },
+  "exportEncryptedTitle": "Encrypted file",
+  "@exportEncryptedTitle": {
+    "description": "Heading of the encrypted export, the default."
+  },
+  "exportEncryptedBody": "Protected with a password you choose. Only someone with the password can open it.",
+  "@exportEncryptedBody": {
+    "description": "What the encrypted export is."
+  },
+  "exportEncryptedAction": "Export encrypted",
+  "@exportEncryptedAction": {
+    "description": "Main button of the export: to the password screen, and on it, to make the file."
+  },
+  "exportPlainTitle": "Unencrypted file",
+  "@exportPlainTitle": {
+    "description": "Heading of the plain JSON export."
+  },
+  "exportPlainBody": "A plain JSON file, without a password. Anyone who gets it can read your whole journal.",
+  "@exportPlainBody": {
+    "description": "What the plain JSON export is."
+  },
+  "exportPlainAction": "Export without encryption",
+  "@exportPlainAction": {
+    "description": "Secondary button that opens the warning before a plain export."
+  },
+  "exportWarningTitle": "Export without encryption?",
+  "@exportWarningTitle": {
+    "description": "Title of the warning shown before every plain export."
+  },
+  "exportWarningBody": "Anyone who gets this file, and any app you share it with, can read your whole journal: substances, doses, dates, notes and the people you named. Zadrya cannot protect it or delete it once it is shared.",
+  "@exportWarningBody": {
+    "description": "Body of the warning before a plain export."
+  },
+  "exportWarningUnderstand": "I understand that anyone can read this file",
+  "@exportWarningUnderstand": {
+    "description": "Checkbox that enables the plain export."
+  },
+  "exportWarningConfirm": "Export unencrypted",
+  "@exportWarningConfirm": {
+    "description": "Button of the warning that makes the plain file; disabled until the box is checked."
+  },
+  "exportWarningEncrypt": "Encrypt instead",
+  "@exportWarningEncrypt": {
+    "description": "Main button of the warning: goes to the encrypted export."
+  },
+  "exportPasswordTitle": "Export password",
+  "@exportPasswordTitle": {
+    "description": "Title of the export password screen."
+  },
+  "exportPasswordNoRecovery": "This password cannot be recovered. If you lose it, nobody can open the file, not even Zadrya.",
+  "@exportPasswordNoRecovery": {
+    "description": "Warning on the export password screen."
+  },
+  "exportPasswordSameWay": "To open the file you will have to type it exactly the same way: capitals, spaces and accents count.",
+  "@exportPasswordSameWay": {
+    "description": "Explains that the password is used exactly as typed."
+  },
+  "exportPasswordLabel": "Password",
+  "@exportPasswordLabel": {
+    "description": "Label of the password field."
+  },
+  "exportPasswordHelper": "At least {count} characters. The strength shown is an estimate and does not block the export.",
+  "@exportPasswordHelper": {
+    "description": "Under the password field. {count} is the minimum length.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPasswordTooShort": "Use at least {count} characters.",
+  "@exportPasswordTooShort": {
+    "description": "Error of the password field. {count} is the minimum length.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPasswordConfirmLabel": "Repeat the password",
+  "@exportPasswordConfirmLabel": {
+    "description": "Label of the confirmation field."
+  },
+  "exportPasswordMismatch": "The two passwords are not the same.",
+  "@exportPasswordMismatch": {
+    "description": "Error of the confirmation field."
+  },
+  "exportPasswordShow": "Show password",
+  "@exportPasswordShow": {
+    "description": "Switch that shows the text of both password fields."
+  },
+  "exportPasswordUnprotected": "Screenshots of this screen could not be blocked on this device. Check that nobody can see or record it.",
+  "@exportPasswordUnprotected": {
+    "description": "Shown when the screenshot protection of the password screen could not be turned on."
+  },
+  "exportStrengthTooShort": "Strength: too short",
+  "@exportStrengthTooShort": {
+    "description": "Password strength below the minimum length."
+  },
+  "exportStrengthWeak": "Strength: weak",
+  "@exportStrengthWeak": {
+    "description": "Password strength level."
+  },
+  "exportStrengthFair": "Strength: fair",
+  "@exportStrengthFair": {
+    "description": "Password strength level."
+  },
+  "exportStrengthStrong": "Strength: strong",
+  "@exportStrengthStrong": {
+    "description": "Password strength level."
+  },
+  "exportStrengthVeryStrong": "Strength: very strong",
+  "@exportStrengthVeryStrong": {
+    "description": "Password strength level."
+  },
+  "exportStageReading": "Reading your journal…",
+  "@exportStageReading": {
+    "description": "Progress of the export."
+  },
+  "exportStageEncrypting": "Encrypting the file. This can take a few seconds…",
+  "@exportStageEncrypting": {
+    "description": "Progress of the export while the key is derived."
+  },
+  "exportStageSharing": "Choose where to send the file.",
+  "@exportStageSharing": {
+    "description": "Progress of the export while the system share sheet is open."
+  },
+  "exportCancelled": "Export cancelled. No file was shared.",
+  "@exportCancelled": {
+    "description": "Message after Cancel."
+  },
+  "exportShared": "The file went to the app you chose. Check that it arrived before you rely on it as a backup.",
+  "@exportShared": {
+    "description": "Message after a share. The system only reports the choice, not that the file was saved."
+  },
+  "exportNotShared": "The system reports that the file was not shared. You can export again.",
+  "@exportNotShared": {
+    "description": "Message when the share sheet closed without a choice."
+  },
+  "exportUnconfirmed": "The system does not say whether the file was shared. Check that it arrived before you rely on it as a backup.",
+  "@exportUnconfirmed": {
+    "description": "Message when the share sheet closed with no result."
+  },
+  "exportFailedTitle": "The export was not made",
+  "@exportFailedTitle": {
+    "description": "Heading of an export failure."
+  },
+  "exportFailedRows": "Some rows of your journal could not be read as they were stored. A backup without them would be incomplete, so no file was made. Nothing in your journal was changed. Rows that could not be read:",
+  "@exportFailedRows": {
+    "description": "Export failure; followed by one line per table with its count."
+  },
+  "exportFailedInvalid": "Some records of your journal do not fit together, so an import could not read the file. No file was made and nothing in your journal was changed.",
+  "@exportFailedInvalid": {
+    "description": "Export failure: the document breaks a rule of the format."
+  },
+  "exportFailedJournal": "Your journal could not be read. No file was made and nothing was changed. Try again.",
+  "@exportFailedJournal": {
+    "description": "Export failure: the database failed."
+  },
+  "exportFailedTooLarge": "The file would be larger than the 50 MB an import can read, so it was not made.",
+  "@exportFailedTooLarge": {
+    "description": "Export failure of an encrypted file over the size cap."
+  },
+  "exportFailedTooLargePlain": "The file would be larger than the 50 MB an import can read, so it was not made. An encrypted export is compressed and may fit.",
+  "@exportFailedTooLargePlain": {
+    "description": "Export failure of a plain file over the size cap."
+  },
+  "exportFailedDiskFull": "There is not enough free space on this device for the file. Free some space and try again. Nothing was shared.",
+  "@exportFailedDiskFull": {
+    "description": "Export failure: the disk is full."
+  },
+  "exportFailedFile": "The temporary file could not be written. Nothing was shared. Try again.",
+  "@exportFailedFile": {
+    "description": "Export failure: the staging file could not be written."
+  },
+  "exportFailedShare": "The share sheet could not be opened. The temporary file was deleted and nothing was shared. Try again.",
+  "@exportFailedShare": {
+    "description": "Export failure: the system share sheet did not open."
+  },
+  "exportFailedUnexpected": "Something went wrong. Nothing was shared and nothing in your journal was changed. Try again.",
+  "@exportFailedUnexpected": {
+    "description": "Export failure with no more specific reason."
+  },
+  "exportRowsExperiences": "{count, plural, =1{1 experience} other{{count} experiences}}",
+  "@exportRowsExperiences": {
+    "description": "Number of rows of one kind that could not be read, in an export failure.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "exportRowsIngestions": "{count, plural, =1{1 ingestion} other{{count} ingestions}}",
+  "@exportRowsIngestions": {
+    "description": "Number of rows of one kind that could not be read, in an export failure.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "exportRowsRatings": "{count, plural, =1{1 rating} other{{count} ratings}}",
+  "@exportRowsRatings": {
+    "description": "Number of rows of one kind that could not be read, in an export failure.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "exportRowsNotes": "{count, plural, =1{1 timed note} other{{count} timed notes}}",
+  "@exportRowsNotes": {
+    "description": "Number of rows of one kind that could not be read, in an export failure.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "exportRowsSubstances": "{count, plural, =1{1 custom substance} other{{count} custom substances}}",
+  "@exportRowsSubstances": {
+    "description": "Number of rows of one kind that could not be read, in an export failure.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "exportRowsUnits": "{count, plural, =1{1 custom unit} other{{count} custom units}}",
+  "@exportRowsUnits": {
+    "description": "Number of rows of one kind that could not be read, in an export failure.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "exportRowsColors": "{count, plural, =1{1 substance color} other{{count} substance colors}}",
+  "@exportRowsColors": {
+    "description": "Number of rows of one kind that could not be read, in an export failure.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "exportRowsReminders": "{count, plural, =1{1 reminder} other{{count} reminders}}",
+  "@exportRowsReminders": {
+    "description": "Number of rows of one kind that could not be read, in an export failure.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "exportRowsOther": "{count, plural, =1{1 other row} other{{count} other rows}}",
+  "@exportRowsOther": {
+    "description": "Number of rows of one kind that could not be read, in an export failure.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "settingsAboutSection": "About",
   "@settingsAboutSection": {

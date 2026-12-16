@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/theme/night_palette.dart';
+import 'package:zadrya/features/backup/presentation/export_screen.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
@@ -84,7 +85,9 @@ void main() {
     expect(find.text('Same as the device'), findsNWidgets(2));
     expect(tile('Language'), findsOneWidget);
     expect(find.text('12 hours'), findsOneWidget);
-    for (final title in ['Export data', 'Import data', 'Wipe everything']) {
+    await scrollTo(tester, tile('Export data'));
+    expect(tester.widget<ListTile>(tile('Export data')).enabled, isTrue);
+    for (final title in ['Import data', 'Wipe everything']) {
       await scrollTo(tester, tile(title));
       expect(tester.widget<ListTile>(tile(title)).enabled, isFalse);
       expect(
@@ -104,6 +107,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('GPL-3.0-or-later'), findsWidgets);
+  });
+
+  appTest('Export data opens the export', (tester) async {
+    await openSettings(tester, db);
+    await scrollTo(tester, tile('Export data'));
+    await tester.tap(tile('Export data'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExportScreen), findsOneWidget);
   });
 
   appTest('a chosen theme is stored and applied', (tester) async {
