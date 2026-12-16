@@ -188,7 +188,7 @@ Measurable targets are verified in CI or in the release checklist; performance t
 | Security | Database always encrypted (AES-256 via SQLite3MultipleCiphers); startup fails closed without the key | Test that opens the file without the key and expects an error |
 | Security | Export encrypted with Argon2id (m=64 MiB, t=3, p=1) and AES-256-GCM; minimum password of 10 characters with a strength meter | Test vectors and round-trip |
 | Security | Downloaded dataset accepted only with a valid Ed25519 signature, correct SHA-256 hash and compatible schema version | Tests with invalid signatures, tampered hash and future schema |
-| Security | Screenshots and app switcher not hidden (no lock), except on the export password screen | Manual review |
+| Security | Screenshots and app switcher not hidden (no lock), except on the export and import password screens | Manual review |
 | Performance | Cold start under 1.5 s to the Journal with 5,000 ingestions | Integration benchmark |
 | Performance | Sustained 120 Hz in timeline, calendar and lists: frame build plus raster under 8.3 ms on 120 Hz devices (16.6 ms on 60 Hz) when profiling the main flows | DevTools and `flutter drive --profile` |
 | Performance | Catalog search result in under 50 ms | Performance test |
