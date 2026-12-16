@@ -2711,7 +2711,7 @@ abstract class AppLocalizations {
   /// Explains the automatic update checks switch: checks happen only while it is on.
   ///
   /// In en, this message translates to:
-  /// **'Off by default. Only while this is on, the app looks for new signed substance data, at most once a week, when it opens. A check sends nothing about you or your journal.'**
+  /// **'Off by default. Only while this is on, the app looks for new signed substance data on GitHub, at most once a week, when it opens. GitHub then sees your device\'s IP address and that Zadrya\'s substance data was requested. Your journal stays on this device.'**
   String get datasetSettingsAutoSubtitle;
 
   /// Action that goes back to the substance dataset that came with the app.
@@ -2785,6 +2785,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The downloaded substance data could not be read, so the data that came with the app is in use. Your journal did not change.'**
   String get datasetSettingsFallbackUnreadable;
+
+  /// Title of the action that checks for new substance data now.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get datasetUpdateCheckNowTitle;
+
+  /// Explains the check now action: it works whatever the automatic checks switch says.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for new signed substance data on GitHub now, even while automatic checks are off. GitHub sees your device\'s IP address.'**
+  String get datasetUpdateCheckNowSubtitle;
+
+  /// Progress text while the app asks GitHub for the latest substance data release.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for new substance data'**
+  String get datasetUpdateChecking;
+
+  /// Progress text while the new substance data downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading new substance data'**
+  String get datasetUpdateDownloading;
+
+  /// Progress text while the download is verified and stored; it cannot be cancelled then.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the signature of the new substance data'**
+  String get datasetUpdateVerifying;
+
+  /// Outcome: the latest release is not newer than the substance data installed.
+  ///
+  /// In en, this message translates to:
+  /// **'No newer substance data was found.'**
+  String get datasetUpdateUpToDate;
+
+  /// Outcome: no connection, a timeout or a server error.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub could not be reached, or it answered with an error. Check the connection and try again later. Nothing changed.'**
+  String get datasetUpdateOffline;
+
+  /// Outcome: the download failed its signature, hash or schema checks.
+  ///
+  /// In en, this message translates to:
+  /// **'New substance data was found, but it could not be verified, so it was not used. Nothing changed.'**
+  String get datasetUpdateNotVerified;
+
+  /// Outcome: this app version cannot read the new substance data.
+  ///
+  /// In en, this message translates to:
+  /// **'New substance data needs a newer version of the app. Nothing changed; it can be used after an app update.'**
+  String get datasetUpdateIncompatible;
+
+  /// Outcome: a file of the release is over its size cap.
+  ///
+  /// In en, this message translates to:
+  /// **'The new substance data is larger than expected, so it was not downloaded. Nothing changed.'**
+  String get datasetUpdateTooLarge;
+
+  /// Outcome: a redirect to another host, or a release that is not a dataset release.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub answered in an unexpected way, so nothing was downloaded. Nothing changed.'**
+  String get datasetUpdateUnexpected;
+
+  /// Outcome: the check or the download could not be recorded or stored on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'The check could not be completed on this device. Nothing changed; try again later.'**
+  String get datasetUpdateStorageFailed;
+
+  /// Outcome: the user cancelled the check.
+  ///
+  /// In en, this message translates to:
+  /// **'Check cancelled. Nothing changed.'**
+  String get datasetUpdateCancelled;
+
+  /// A downloaded and verified substance dataset that is not in use yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance data {version} is ready. It will be used the next time the app opens.'**
+  String datasetUpdateReady(String version);
+
+  /// Button that starts using the new substance data at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Use now'**
+  String get datasetUpdateUseNow;
+
+  /// Button that leaves the new substance data for the next start.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get datasetUpdateLater;
+
+  /// Title of the prompt after new substance data was downloaded and verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the new substance data now?'**
+  String get datasetUpdateDialogTitle;
+
+  /// Body of the prompt after new substance data was downloaded and verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance data {version} was downloaded and its signature verified. If you choose Later, it will be used the next time the app opens. Your journal does not change.'**
+  String datasetUpdateDialogBody(String version);
+
+  /// Confirmation after the new substance data became active.
+  ///
+  /// In en, this message translates to:
+  /// **'The new substance data is in use.'**
+  String get datasetUpdateInUse;
+
+  /// Message when activating the new substance data failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The new substance data could not be loaded now. It will be tried again the next time the app opens. Nothing changed.'**
+  String get datasetUpdateUseFailed;
+
+  /// Message when the new substance data was refused at activation and the bundled data is in use instead.
+  ///
+  /// In en, this message translates to:
+  /// **'The new substance data could not be used, so the data that came with the app is in use. Your journal did not change.'**
+  String get datasetUpdateSetAside;
+
+  /// Short message, with the action Use now, when a check installed new substance data while the user was elsewhere in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'New substance data is ready.'**
+  String get datasetUpdateReadyShort;
 
   /// Name of the Settings tab and title of its screen.
   ///
@@ -2927,7 +3059,7 @@ abstract class AppLocalizations {
   /// Privacy statement in Settings.
   ///
   /// In en, this message translates to:
-  /// **'Zadrya never sends your data anywhere. Its only connection is the optional download of the substance data, which sends nothing about you.'**
+  /// **'Zadrya never sends your journal anywhere. Its only connection is the optional download of the substance data from GitHub, which sees your device\'s IP address and that the data was requested.'**
   String get settingsPrivacyBody;
 
   /// The app version in Settings.

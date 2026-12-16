@@ -2607,7 +2607,7 @@
   "@datasetSettingsAutoTitle": {
     "description": "Title of the switch that turns automatic checks for new substance data on or off."
   },
-  "datasetSettingsAutoSubtitle": "Off by default. Only while this is on, the app looks for new signed substance data, at most once a week, when it opens. A check sends nothing about you or your journal.",
+  "datasetSettingsAutoSubtitle": "Off by default. Only while this is on, the app looks for new signed substance data on GitHub, at most once a week, when it opens. GitHub then sees your device's IP address and that Zadrya's substance data was requested. Your journal stays on this device.",
   "@datasetSettingsAutoSubtitle": {
     "description": "Explains the automatic update checks switch: checks happen only while it is on."
   },
@@ -2658,6 +2658,106 @@
   "datasetSettingsFallbackUnreadable": "The downloaded substance data could not be read, so the data that came with the app is in use. Your journal did not change.",
   "@datasetSettingsFallbackUnreadable": {
     "description": "Notice when the downloaded substance dataset could not be read at start for another reason."
+  },
+  "datasetUpdateCheckNowTitle": "Check now",
+  "@datasetUpdateCheckNowTitle": {
+    "description": "Title of the action that checks for new substance data now."
+  },
+  "datasetUpdateCheckNowSubtitle": "Look for new signed substance data on GitHub now, even while automatic checks are off. GitHub sees your device's IP address.",
+  "@datasetUpdateCheckNowSubtitle": {
+    "description": "Explains the check now action: it works whatever the automatic checks switch says."
+  },
+  "datasetUpdateChecking": "Looking for new substance data",
+  "@datasetUpdateChecking": {
+    "description": "Progress text while the app asks GitHub for the latest substance data release."
+  },
+  "datasetUpdateDownloading": "Downloading new substance data",
+  "@datasetUpdateDownloading": {
+    "description": "Progress text while the new substance data downloads."
+  },
+  "datasetUpdateVerifying": "Checking the signature of the new substance data",
+  "@datasetUpdateVerifying": {
+    "description": "Progress text while the download is verified and stored; it cannot be cancelled then."
+  },
+  "datasetUpdateUpToDate": "No newer substance data was found.",
+  "@datasetUpdateUpToDate": {
+    "description": "Outcome: the latest release is not newer than the substance data installed."
+  },
+  "datasetUpdateOffline": "GitHub could not be reached, or it answered with an error. Check the connection and try again later. Nothing changed.",
+  "@datasetUpdateOffline": {
+    "description": "Outcome: no connection, a timeout or a server error."
+  },
+  "datasetUpdateNotVerified": "New substance data was found, but it could not be verified, so it was not used. Nothing changed.",
+  "@datasetUpdateNotVerified": {
+    "description": "Outcome: the download failed its signature, hash or schema checks."
+  },
+  "datasetUpdateIncompatible": "New substance data needs a newer version of the app. Nothing changed; it can be used after an app update.",
+  "@datasetUpdateIncompatible": {
+    "description": "Outcome: this app version cannot read the new substance data."
+  },
+  "datasetUpdateTooLarge": "The new substance data is larger than expected, so it was not downloaded. Nothing changed.",
+  "@datasetUpdateTooLarge": {
+    "description": "Outcome: a file of the release is over its size cap."
+  },
+  "datasetUpdateUnexpected": "GitHub answered in an unexpected way, so nothing was downloaded. Nothing changed.",
+  "@datasetUpdateUnexpected": {
+    "description": "Outcome: a redirect to another host, or a release that is not a dataset release."
+  },
+  "datasetUpdateStorageFailed": "The check could not be completed on this device. Nothing changed; try again later.",
+  "@datasetUpdateStorageFailed": {
+    "description": "Outcome: the check or the download could not be recorded or stored on the device."
+  },
+  "datasetUpdateCancelled": "Check cancelled. Nothing changed.",
+  "@datasetUpdateCancelled": {
+    "description": "Outcome: the user cancelled the check."
+  },
+  "datasetUpdateReady": "Substance data {version} is ready. It will be used the next time the app opens.",
+  "@datasetUpdateReady": {
+    "description": "A downloaded and verified substance dataset that is not in use yet.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.1.0"
+      }
+    }
+  },
+  "datasetUpdateUseNow": "Use now",
+  "@datasetUpdateUseNow": {
+    "description": "Button that starts using the new substance data at once."
+  },
+  "datasetUpdateLater": "Later",
+  "@datasetUpdateLater": {
+    "description": "Button that leaves the new substance data for the next start."
+  },
+  "datasetUpdateDialogTitle": "Use the new substance data now?",
+  "@datasetUpdateDialogTitle": {
+    "description": "Title of the prompt after new substance data was downloaded and verified."
+  },
+  "datasetUpdateDialogBody": "Substance data {version} was downloaded and its signature verified. If you choose Later, it will be used the next time the app opens. Your journal does not change.",
+  "@datasetUpdateDialogBody": {
+    "description": "Body of the prompt after new substance data was downloaded and verified.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.1.0"
+      }
+    }
+  },
+  "datasetUpdateInUse": "The new substance data is in use.",
+  "@datasetUpdateInUse": {
+    "description": "Confirmation after the new substance data became active."
+  },
+  "datasetUpdateUseFailed": "The new substance data could not be loaded now. It will be tried again the next time the app opens. Nothing changed.",
+  "@datasetUpdateUseFailed": {
+    "description": "Message when activating the new substance data failed."
+  },
+  "datasetUpdateSetAside": "The new substance data could not be used, so the data that came with the app is in use. Your journal did not change.",
+  "@datasetUpdateSetAside": {
+    "description": "Message when the new substance data was refused at activation and the bundled data is in use instead."
+  },
+  "datasetUpdateReadyShort": "New substance data is ready.",
+  "@datasetUpdateReadyShort": {
+    "description": "Short message, with the action Use now, when a check installed new substance data while the user was elsewhere in the app."
   },
   "settingsTab": "Settings",
   "@settingsTab": {
@@ -2773,7 +2873,7 @@
   "@settingsPrivacyTitle": {
     "description": "Heading of the privacy statement in Settings."
   },
-  "settingsPrivacyBody": "Zadrya never sends your data anywhere. Its only connection is the optional download of the substance data, which sends nothing about you.",
+  "settingsPrivacyBody": "Zadrya never sends your journal anywhere. Its only connection is the optional download of the substance data from GitHub, which sees your device's IP address and that the data was requested.",
   "@settingsPrivacyBody": {
     "description": "Privacy statement in Settings."
   },
