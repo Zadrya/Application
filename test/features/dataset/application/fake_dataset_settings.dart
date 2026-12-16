@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
+import 'package:zadrya/features/dataset/application/dataset_update.dart';
 
 /// The details of a fresh install: the bundled dataset 1.0.0, never
 /// checked.
@@ -11,6 +12,16 @@ final bundledDetails = DatasetDetails(
   installedAt: DateTime.utc(2026, 11, 2, 8),
   lastCheckAt: null,
   recorded: true,
+);
+
+/// The bundled dataset in use while a download waits for the next start.
+final waitingDetails = DatasetDetails(
+  version: '1.0.0',
+  origin: DatasetOrigin.bundled,
+  installedAt: null,
+  lastCheckAt: DateTime.utc(2026, 12, 12, 9),
+  recorded: true,
+  waiting: true,
 );
 
 /// What a [FakeDatasetSettings] shows and does; it outlives the notifier,
@@ -30,6 +41,12 @@ final class FakeDatasetState {
 
   /// How many restores ran.
   int restores = 0;
+
+  /// How a "Use now" ends: in use, set aside (false) or failed (null).
+  bool? useResult = true;
+
+  /// How many times "Use now" ran.
+  int uses = 0;
 
   /// The override of `datasetSettingsProvider` over this state.
   Override get override =>
@@ -59,5 +76,14 @@ class FakeDatasetSettings extends DatasetSettings {
     }
     fake.details = bundledDetails;
     ref.invalidateSelf();
+  }
+
+  @override
+  Future<bool> useInstalled() async {
+    fake.uses++;
+    final result = fake.useResult;
+    if (result == null) throw StateError('the dataset could not be loaded');
+    ref.read(datasetUpdateProvider.notifier).clearReady();
+    return result;
   }
 }
