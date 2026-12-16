@@ -84,7 +84,7 @@ These problems are not reachable in normal use: every write of the app goes thro
 
 Two exceptions, because no journal data is lost: a setting that does not decode is left out (the importing app keeps its default, as stated above), and so is a color whose UUIDv7 `substanceRef` names no stored custom substance. Deleting a custom substance deletes its color and a color can only be set for a stored one, so such a color is an orphan left by older builds, which the user could not reach to fix.
 
-**Open question for the owner.** After refusing with the counts per table, may the export screen offer "export the readable rows" once the user confirms those counts? It would never write a changed or raw value, only leave the unreadable rows out. Until the owner decides, the export refuses.
+**No partial export.** After refusing with the counts per table, the export screen does not offer to export only the readable rows: an incomplete backup could be taken for a full one, and trusted before a wipe. The owner confirmed this on 2026-12-16.
 
 ## Consequences
 
