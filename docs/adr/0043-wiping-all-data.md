@@ -53,6 +53,8 @@ The wipe is the state machine `DataWipe` (`lib/features/onboarding/domain/data_w
 
 Every operation is idempotent, so the same steps finish an interrupted wipe.
 
+**Work in flight ends before step 1.** Closing the database stops everything that goes through it, but not work that already holds journal data and writes it elsewhere: an export being written to its staging file, or an import reading the picker's copy. Such work could create its file after step 4 and leave a copy of the journal behind a completed wipe. So whatever starts a wipe first cancels or awaits that work, and only then calls `LaunchController.wipeAllData`. No such work exists today; the slice that adds one (the export and import screens) also adds its cancellation to the wipe, with a test.
+
 ### The marker
 
 Removing a file is not durable: Dart cannot sync a directory, so a power loss can undo the removal, and the marker comes back, next to the journal of a new onboarding after a completed wipe, or next to the original journal after a cancelled one. A marker that only had to exist would then wipe a journal nobody asked to wipe. So the marker has a content, and its end is written into the file before the file is removed:
