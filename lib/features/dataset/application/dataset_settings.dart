@@ -41,11 +41,20 @@ final class DatasetDetails {
     required this.lastCheckAt,
     required this.recorded,
     this.fallback,
+    this.waiting = false,
   });
 
   /// The details of [row], the `dataset_state` row, if there is one, with
   /// the notice of [fallback], the refusal of this start, if there was one.
-  factory of(DatasetStateRow? row, DatasetRejectedException? fallback) {
+  ///
+  /// [inUse] is the dataset the screens show. An update writes the row
+  /// before its dataset is in use, so when both differ the details are those
+  /// of [inUse], and [waiting] is true.
+  factory of(
+    DatasetStateRow? row,
+    DatasetRejectedException? fallback, {
+    ActiveDataset? inUse,
+  }) {
     final notice = fallback == null ? null : fallbackNoticeOf(fallback);
     if (row == null) {
       return DatasetDetails(
@@ -58,6 +67,23 @@ final class DatasetDetails {
       );
     }
     final lastCheck = row.lastCheckAt;
+    if (inUse != null) {
+      final version = '${inUse.loaded.dataset.datasetVersion}';
+      if (version != row.activeVersion || inUse.source.name != row.source) {
+        return DatasetDetails(
+          version: version,
+          origin: switch (inUse.source) {
+            DatasetSource.bundled => DatasetOrigin.bundled,
+            DatasetSource.downloaded => DatasetOrigin.downloaded,
+          },
+          installedAt: null,
+          lastCheckAt: lastCheck == null ? null : _instant(lastCheck),
+          recorded: true,
+          fallback: notice,
+          waiting: true,
+        );
+      }
+    }
     return DatasetDetails(
       version: row.activeVersion,
       origin: switch (row.source) {
@@ -78,7 +104,8 @@ final class DatasetDetails {
   /// Where it comes from.
   final DatasetOrigin origin;
 
-  /// When it became active, UTC; null when not recorded.
+  /// When it became active, UTC; null when not recorded, or no longer
+  /// (see [waiting]).
   final DateTime? installedAt;
 
   /// When updates were last checked, UTC; null when never (or not
@@ -92,6 +119,11 @@ final class DatasetDetails {
   /// Why this start set a downloaded dataset aside, if it did.
   final FallbackNotice? fallback;
 
+  /// Whether another dataset is installed and waits for the next start, or
+  /// for a confirmation: the row then describes that one, so when the
+  /// dataset in use became active is no longer recorded.
+  final bool waiting;
+
   static DateTime _instant(int milliseconds) =>
       DateTime.fromMillisecondsSinceEpoch(milliseconds, isUtc: true);
 
@@ -103,7 +135,8 @@ final class DatasetDetails {
       other.installedAt == installedAt &&
       other.lastCheckAt == lastCheckAt &&
       other.recorded == recorded &&
-      other.fallback == fallback;
+      other.fallback == fallback &&
+      other.waiting == waiting;
 
   @override
   int get hashCode => Object.hash(
@@ -113,6 +146,7 @@ final class DatasetDetails {
     lastCheckAt,
     recorded,
     fallback,
+    waiting,
   );
 }
 
@@ -149,18 +183,25 @@ class DatasetSettings extends _$DatasetSettings {
   Future<DatasetDetails> build() async {
     final repository = ref.watch(datasetRepositoryProvider);
     final reason = ref.watch(_fallbackShownProvider);
-    return DatasetDetails.of(await repository.state(), reason);
+    final inUse = ref.watch(chosenDatasetProvider);
+    return DatasetDetails.of(await repository.state(), reason, inUse: inUse);
   }
 
   /// Makes the bundled dataset active again and deletes downloaded ones,
   /// then puts it in use and refreshes these details. The fallback notice
   /// is cleared only when the restore succeeded; a failure propagates.
+  ///
+  /// A running update check is stopped first, so it can never install a
+  /// download over the dataset the user asked for.
   Future<void> restoreBundled() async {
     try {
+      await ref.read(datasetUpdateProvider.notifier).stop();
       final active = await ref.read(datasetRepositoryProvider).restoreBundled();
       ref.read(chosenDatasetProvider.notifier).inUse = active;
       ref.read(_fallbackShownProvider.notifier).reason = null;
-      ref.read(datasetUpdateProvider.notifier).clearReady();
+      ref.read(datasetUpdateProvider.notifier)
+        ..clearReady()
+        ..dismissResult();
     } finally {
       ref
         ..invalidate(activeDatasetProvider)
@@ -170,16 +211,17 @@ class DatasetSettings extends _$DatasetSettings {
 
   /// Starts using the dataset an update check installed: `loadActive`
   /// verifies the stored files again and its result becomes the dataset in
-  /// use (docs/adr/0046-dataset-update-flow.md). False when it set the
-  /// download aside: the bundled dataset is then in use, and the fallback
-  /// notice says why. A failure propagates and changes nothing.
+  /// use (docs/adr/0046-dataset-update-flow.md). False when the bundled
+  /// dataset is in use instead: the download was set aside, and the fallback
+  /// notice says why, or a restore deleted it meanwhile. A failure
+  /// propagates and changes nothing.
   Future<bool> useInstalled() async {
     try {
       final active = await ref.read(datasetRepositoryProvider).loadActive();
       ref.read(chosenDatasetProvider.notifier).inUse = active;
       ref.read(_fallbackShownProvider.notifier).reason = active.fallbackReason;
       ref.read(datasetUpdateProvider.notifier).clearReady();
-      return active.fallbackReason == null;
+      return active.source == DatasetSource.downloaded;
     } finally {
       ref.invalidateSelf();
     }
