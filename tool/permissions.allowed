@@ -11,12 +11,13 @@
 #   android-debug  allowed only in the debug build, never in release
 #   ios            an Info.plist privacy key (NS*UsageDescription*)
 #
-# Only what Flutter itself requires is listed today. iOS needs no privacy key.
+# iOS needs no privacy key, and no entry for the network.
 
-# The Flutter tool talks to a debug app over a local socket (hot reload,
-# breakpoints, integration tests). Declared by Flutter's template in
-# android/app/src/debug/AndroidManifest.xml, absent from release.
-android-debug android.permission.INTERNET
+# The optional download of the signed substance dataset (UC-13, ADR 0046),
+# the app's only connection: "Check now", and a check at start only while the
+# user has turned automatic checks on (off by default). The Flutter tool also
+# needs it in debug builds (hot reload, breakpoints, integration tests).
+android android.permission.INTERNET
 
 # Added by androidx.core, a dependency of the Flutter embedding: a
 # signature-level permission of the app itself that protects its own
