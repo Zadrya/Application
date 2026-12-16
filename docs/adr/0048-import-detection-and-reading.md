@@ -52,7 +52,7 @@ The file comes from outside, so any error while detecting, decoding or mapping i
 
 ### The result
 
-Every format gives one `IncomingJournal`, in the record types of the export document. What a PsychonautWiki Journal file does not have (settings, reminders, export time, versions) is null, not empty, so a replace cannot read it as "reset". Its notes additions and issues (ADR 0042) travel with it, and are empty for a Zadrya file.
+Every format gives one `IncomingJournal`, in the record types of the export document, with `sortAt` computed again from the ingestions for a Zadrya file too (ADR 0040). What a PsychonautWiki Journal file does not have (settings, reminders, export time, versions) is null, not empty, so a replace cannot read it as "reset". Its notes additions and issues (ADR 0042) travel with it, and are empty for a Zadrya file.
 
 ## Consequences
 

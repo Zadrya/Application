@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the import's detection and reading (docs/adr/0048-import-detection-and-reading.md), written by hand. `detection`: the whole file as `text` (UTF-8), `base64`, `json` (encoded by the test) or `file` (a path from the repository root). `detected` is what `detectImportFormat` answers: the `format`, or the `refusal` with its `reason`. `opened` is what `ImportReader.open` then answers for a detected file: the number of `experiences` read, `needsPassword`, or the `refusal` with its `reason` and `path`; a case without it is refused by the reader as it was detected. `attempts`: the passwords tried in order on a file of container_vectors.json (`container`, by name), the answer to each (`wrongPassword` with the attempts left, `experiences`, or a `refusal`), and the attempts left at the end.",
+  "$comment": "Reference cases of the import's detection and reading (docs/adr/0048-import-detection-and-reading.md), written by hand. `detection`: the whole file as `text` (UTF-8), `base64`, `json` (encoded by the test) or `file` (a path from the repository root). `detected` is what `detectImportFormat` answers: the `format`, or the `refusal` with its `reason`. `opened` is what `ImportReader.open` then answers for a detected file: the number of `experiences` read, `needsPassword`, or the `refusal` with its `reason` and `path`; a case without it is refused by the reader as it was detected. `attempts`: the passwords tried in order on a file of container_vectors.json (`container`, by name), the answer to each (`wrongPassword` with the attempts left, `experiences`, or a `refusal`), and the attempts left at the end. `sortAt`: an experience with its `stored` sort time and its `ingestions` (milliseconds), and the sort time the import gives it.",
   "detection": [
     {
       "name": "empty input",
@@ -557,6 +557,63 @@
       ],
       "attemptsLeft": 3,
       "source": "docs/adr/0048-import-detection-and-reading.md, Password attempts: only a wrong password uses one"
+    }
+  ],
+  "sortAt": [
+    {
+      "name": "the earliest ingestion taken, not the stored value",
+      "stored": 9000,
+      "ingestions": [
+        {
+          "startAt": 3000,
+          "isPlanned": false
+        },
+        {
+          "startAt": 2000,
+          "isPlanned": false
+        },
+        {
+          "startAt": 1000,
+          "isPlanned": true
+        }
+      ],
+      "expect": 2000,
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: the import recomputes sortAt from the ingestions (ADR 0018)"
+    },
+    {
+      "name": "the earliest planned one when none was taken",
+      "stored": 9000,
+      "ingestions": [
+        {
+          "startAt": 5000,
+          "isPlanned": true
+        },
+        {
+          "startAt": 4000,
+          "isPlanned": true
+        }
+      ],
+      "expect": 4000,
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: the import recomputes sortAt from the ingestions (ADR 0018)"
+    },
+    {
+      "name": "a stored value that is already right",
+      "stored": 2000,
+      "ingestions": [
+        {
+          "startAt": 2000,
+          "isPlanned": false
+        }
+      ],
+      "expect": 2000,
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: the import recomputes sortAt from the ingestions (ADR 0018)"
+    },
+    {
+      "name": "an experience without ingestions keeps its own",
+      "stored": 9000,
+      "ingestions": [],
+      "expect": 9000,
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: the import recomputes sortAt from the ingestions (ADR 0018); docs/adr/0042-pwj-import-mapping.md, experience sortDate: the same rule for an empty experience"
     }
   ]
 }

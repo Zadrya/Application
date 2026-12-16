@@ -4,8 +4,10 @@ import 'package:meta/meta.dart';
 import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/import_format.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
+import 'package:zadrya/features/journal/domain/experience_grouping.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/journal/domain/models/experience.dart';
 
 /// A validated file, whatever its format: the one input of the import plan,
 /// its preview and its write (UC-12;
@@ -16,9 +18,12 @@ import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 /// Result).
 @immutable
 final class IncomingJournal {
-  /// The journal of a Zadrya [document], read from a file of [format].
+  /// The journal of a Zadrya [document], read from a file of [format]. Every
+  /// `sortAt` is computed again from the ingestions (ADR 0018, ADR 0040), so
+  /// an edited file cannot misplace an experience; one without ingestions
+  /// keeps its own.
   new fromDocument(ExportDocument document, {required this.format})
-    : experiences = document.experiences,
+    : experiences = List.unmodifiable(document.experiences.map(_sorted)),
       customSubstances = document.customSubstances,
       customUnits = document.customUnits,
       substanceColors = document.substanceColors,
@@ -85,4 +90,24 @@ final class IncomingJournal {
 
   /// What the mapping changed, for the preview; empty for a Zadrya file.
   final List<PwjIssue> issues;
+
+  static ExportedExperience _sorted(ExportedExperience record) {
+    final experience = record.experience;
+    final sortAt = experienceSortAt(record.ingestions);
+    if (sortAt == null || sortAt == experience.sortAt) return record;
+    return ExportedExperience(
+      Experience(
+        id: experience.id,
+        createdAt: experience.createdAt,
+        sortAt: sortAt,
+        title: experience.title,
+        locationText: experience.locationText,
+        notes: experience.notes,
+        isFavorite: experience.isFavorite,
+      ),
+      ingestions: record.ingestions,
+      ratings: record.ratings,
+      timedNotes: record.timedNotes,
+    );
+  }
 }
