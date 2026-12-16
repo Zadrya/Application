@@ -30,6 +30,10 @@ The user is told one of six things (`ImportRefusalKind`). The name of the check 
 
 Bytes that are not strict JSON are `damaged` when they start as a JSON object does: an optional byte order mark and white space, `{`, then a key, `}` or the end of the file. Otherwise they are `unknownFormat`. So an export that was cut or edited is called damaged, and a picture or a text file is called unknown. A file with a byte order mark is refused, not repaired: no exporter writes one, so another program changed the file.
 
+### Whole numbers
+
+JSON Schema counts `1.0` and `1e3` as integers, and so does the published export schema, so a file that another tool rewrote that way is valid. The reader follows that verdict: wherever the schema says `integer` (instants, colors, the grouping window, `formatVersion`), a whole decimal is read as the integer, before the records and the settings are built. `formatVersion` is converted before the version check, so `2.0` is a newer Zadrya, not damage. Only exact values convert: beyond ±(2^53 - 1) the file is damaged, as an integer written out there already is (ADR 0040, strict JSON). Real numbers, such as doses, and the free-form `schedule` and `params` of a reminder stay as written.
+
 ### Password attempts
 
 - A file takes three wrong passwords. The third refuses it, and the user picks a file again; picking the same file starts again with three. The limit is the flow the spec describes, not a protection against guessing: whoever holds the file can guess without the app, and Argon2id is what slows that down.
