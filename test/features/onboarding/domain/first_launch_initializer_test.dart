@@ -296,6 +296,49 @@ void main() {
     });
   });
 
+  group('a wipe whose key delete was lost with the process (ADR 0043)', () {
+    for (final crash in PortOp.values) {
+      for (final second in [null, ...PortOp.values]) {
+        test(
+          'killed after ${crash.name}, then after ${second?.name}',
+          () async {
+            final device = FakeDevice.onboarded()..privateFiles = true;
+            try {
+              await DataWipe(FakeInitializationPorts(device, crashAfter: crash))
+                  .wipe();
+            }
+            // The simulated crash is an Error on purpose; only the test
+            // catches it, as the process death it stands for.
+            // ignore: avoid_catching_errors
+            on SimulatedCrash catch (crashed) {
+              expect(crashed.op, crash);
+            }
+            final lost = device.loseKeyDelete();
+            final pending = device.wipePending;
+
+            final result = await launchUntilDone(device, [?second]);
+
+            expect(result, isA<InitializationReady>());
+            expect(device.wipePending, isFalse);
+            if (!lost) return;
+            expect(device.privateFiles, isFalse);
+            if (pending) {
+              // The marker outlives the lost delete: the key is deleted again
+              // and a new one is created.
+              expect(device.keyDeletes, greaterThanOrEqualTo(2));
+              expect(device.keyWrites, 1);
+            } else {
+              // The window left: everything else is gone, so the old key is
+              // reused for the new database.
+              expect(device.keyDeletes, 1);
+              expect(device.keyWrites, 0);
+            }
+          },
+        );
+      }
+    }
+  });
+
   group('a wipe killed after any operation, then a start killed after any '
       'operation, ends in a clean first launch (ADR 0043)', () {
     for (final first in PortOp.values) {
