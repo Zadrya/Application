@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:isolate';
+
+import 'package:flutter/services.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/core/app_version.dart';
+import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/features/backup/data/export_schema_asset.dart';
+import 'package:zadrya/features/backup/data/export_staging.dart';
+import 'package:zadrya/features/backup/data/journal_snapshot.dart';
+import 'package:zadrya/features/backup/data/share_sheet.dart';
+import 'package:zadrya/features/backup/data/zadrya_container.dart';
+import 'package:zadrya/features/backup/domain/container_header.dart';
+import 'package:zadrya/features/backup/domain/export_document.dart';
+import 'package:zadrya/features/backup/domain/export_document_codec.dart';
+import 'package:zadrya/features/backup/domain/export_flow.dart';
+import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/dataset/data/dataset_assets.dart';
+import 'package:zadrya/features/dataset/domain/json_schema.dart';
+import 'package:zadrya/features/dataset/domain/strict_json.dart';
+import 'package:zadrya/features/journal/data/journal_exception.dart';
+import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+
+export 'package:zadrya/features/backup/domain/export_flow.dart';
+
+part 'export_service.g.dart';
+
+/// The export's temporary files. Kept alive, so an export waits for the
+/// sweep of the start (ADR 0044).
+@Riverpod(keepAlive: true)
+ExportStaging exportStaging(Ref ref) => ExportStaging();
+
+/// The system share sheet; tests override it.
+@Riverpod(keepAlive: true)
+ShareSheet shareSheet(Ref ref) => const SharePlusSheet();
+
+/// Sweeps the temporary files a crash or a share left, once per start
+/// (ADR 0044). Nothing waits for it and it never fails.
+@Riverpod(keepAlive: true)
+Future<void> exportStartupSweep(Ref ref) =>
+    ref.watch(exportStagingProvider).sweep();
+
+/// The app's [ExportService]. Kept alive: an export left behind by its
+/// screen still has to delete its file.
+@Riverpod(keepAlive: true)
+ExportService exportService(Ref ref) => ExportService(
+  journal: () async => await readJournalSnapshot(
+    ref.read(appDatabaseProvider),
+    appVersion: appVersion,
+    datasetVersion: await _datasetVersion(ref),
+    clock: ref.read(clockProvider),
+  ),
+  schema: () => loadAssetBytes(rootBundle, exportSchemaAsset),
+  staging: ref.watch(exportStagingProvider),
+  share: ref.watch(shareSheetProvider),
+  clock: ref.watch(clockProvider),
+);
+
+/// The version of the active dataset as the start recorded it
+/// (`dataset_state`, ADR 0040), or else the one the screens show.
+Future<String> _datasetVersion(Ref ref) async {
+  final db = ref.read(appDatabaseProvider);
+  final row = await db.select(db.datasetStates).getSingleOrNull();
+  if (row != null) return row.activeVersion;
+  return '${(await ref.read(activeDatasetProvider.future)).datasetVersion}';
+}
+
+/// Lets the caller abandon a running export.
+final class ExportCancellation {
+  bool _cancelled = false;
+
+  /// Whether [cancel] was called.
+  bool get isCancelled => _cancelled;
+
+  /// Abandons the export: a derivation under way runs to its end in its
+  /// isolate and is thrown away, and no share sheet opens (ADR 0045).
+  void cancel() => _cancelled = true;
+}
+
+/// Makes one export and hands it to the share sheet (UC-11).
+///
+/// Writing, checking and sealing the JSON run in other isolates. The
+/// password and the JSON are only passed along the call, never kept in the
+/// service, logged or put in an error.
+interface class ExportService {
+  /// Creates the service over its parts: `journal` reads the document to
+  /// export and `schema` the bytes of its schema.
+  new({
+    required this._journal,
+    required this._schema,
+    required this._staging,
+    required this._share,
+    required this._clock,
+    ZadryaContainer? container,
+    this._run = Isolate.run,
+  }) : _container = container ?? ZadryaContainer();
+
+  final Future<ExportDocument> Function() _journal;
+  final Future<Uint8List> Function() _schema;
+  final ExportStaging _staging;
+  final ShareSheet _share;
+  final Clock _clock;
+  final ZadryaContainer _container;
+  final ContainerRunner _run;
+
+  /// Exports as [request] asks and returns how it ended; it never throws.
+  /// [onStage] hears each stage as it starts. The staging file is deleted
+  /// before this returns, whatever the result.
+  Future<ExportResult> export(
+    ExportRequest request, {
+    required ExportCancellation cancellation,
+    void Function(ExportStage stage)? onStage,
+  }) async {
+    StagedExport? staged;
+    try {
+      staged = await _stage(request, cancellation, onStage);
+      if (staged == null || cancellation.isCancelled) {
+        return const ExportCancelled();
+      }
+      onStage?.call(ExportStage.sharing);
+      final outcome = await _share.share(
+        staged.file,
+        mimeType: switch (request) {
+          EncryptedExport() => 'application/octet-stream',
+          PlainExport() => 'application/json',
+        },
+      );
+      return switch (outcome) {
+        ShareOutcome.shared => const ExportShared(),
+        ShareOutcome.dismissed => const ExportNotShared(),
+        ShareOutcome.unknown => const ExportUnconfirmed(),
+      };
+    } on JournalSnapshotException catch (error) {
+      return ExportFailed(
+        ExportProblem.unreadableRows,
+        unreadableRows: error.unreadableRows,
+      );
+    } on ExportDocumentException {
+      return ExportFailed(ExportProblem.invalidDocument);
+    } on JournalStorageException {
+      return ExportFailed(ExportProblem.journalUnavailable);
+    } on ContainerException catch (error) {
+      return ExportFailed(
+        error.refusal == ContainerRefusal.tooLarge
+            ? ExportProblem.tooLarge
+            : ExportProblem.unexpected,
+      );
+    } on ExportStagingException catch (error) {
+      return ExportFailed(
+        error.diskFull ? ExportProblem.diskFull : ExportProblem.fileFailed,
+      );
+    } on ShareSheetException catch (error) {
+      await _staging.deleteShareCopies();
+      return ExportFailed(
+        error.diskFull ? ExportProblem.diskFull : ExportProblem.shareFailed,
+      );
+    } on Object {
+      // Not even the type is kept: an arbitrary error could quote the
+      // journal.
+      return ExportFailed(ExportProblem.unexpected);
+    } finally {
+      await staged?.delete();
+    }
+  }
+
+  /// The staged file, or null when cancelled before writing it. The JSON
+  /// and the sealed bytes live only in here, not while the sheet is open.
+  Future<StagedExport?> _stage(
+    ExportRequest request,
+    ExportCancellation cancellation,
+    void Function(ExportStage stage)? onStage,
+  ) async {
+    onStage?.call(ExportStage.reading);
+    final encrypted = request is EncryptedExport;
+    var bytes = await _exportJson(_run, await _journal(), await _schema());
+    if (cancellation.isCancelled) return null;
+    switch (request) {
+      case EncryptedExport(:final password):
+        onStage?.call(ExportStage.encrypting);
+        bytes = await _container.seal(bytes, password);
+        if (cancellation.isCancelled) return null;
+      case PlainExport():
+        // The sealed file has the same cap (ADR 0040, The document).
+        if (bytes.length > maxContainerFileLength) {
+          throw const ContainerException(ContainerRefusal.tooLarge);
+        }
+    }
+    return await _staging.stage(
+      exportFileName(_clock.now().toLocal(), encrypted: encrypted),
+      bytes,
+    );
+  }
+}
+
+/// The UTF-8 JSON of [document], read back as the import would read it
+/// against [schema], so the app never writes a file its own reader refuses
+/// (ADR 0040, The document). A function of its own, so what it sends to the
+/// isolate holds nothing else.
+Future<Uint8List> _exportJson(
+  ContainerRunner run,
+  ExportDocument document,
+  Uint8List schema,
+) => run(() {
+  final json = Uint8List.fromList(exportDocumentBytes(document));
+  decodeExportDocument(
+    json,
+    schema: JsonSchema.fromJson(parseStrictJson(schema)),
+  );
+  return json;
+});
