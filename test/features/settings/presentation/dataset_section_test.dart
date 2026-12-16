@@ -7,11 +7,14 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
+import 'package:zadrya/features/dataset/application/dataset_update.dart';
+import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/presentation/dataset_section.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 
 import '../../dataset/application/fake_dataset_settings.dart';
+import '../../dataset/application/fake_dataset_update.dart';
 import '../../journal/data/journal_test_support.dart';
 import '../settings_test_support.dart';
 
@@ -22,6 +25,7 @@ Future<void> openSection(
   WidgetTester tester,
   AppDatabase db,
   FakeDatasetState dataset, {
+  FakeUpdateState? update,
   Locale locale = const Locale('en', 'US'),
   double textScale = 1,
 }) async {
@@ -31,6 +35,7 @@ Future<void> openSection(
     locale: locale,
     textScale: textScale,
     datasetSettings: dataset,
+    overrides: [if (update != null) update.override],
   );
   GoRouter.of(tester.element(find.byType(NavigationBar))).go('/settings');
   await tester.pumpAndSettle();
@@ -48,6 +53,13 @@ Future<void> openSection(
 }
 
 Finder switchTile() => find.widgetWithText(SwitchListTile, autoTitle);
+
+/// The section is taller than the surface: scroll to the switch first.
+Future<void> tapSwitch(WidgetTester tester) async {
+  await tester.ensureVisible(switchTile());
+  await tester.pumpAndSettle();
+  await tester.tap(switchTile());
+}
 
 Future<String?> stored(WidgetTester tester, AppDatabase db) =>
     tester.runAsync<String?>(
@@ -275,7 +287,7 @@ void main() {
       );
       expect(await stored(tester, db), isNull);
 
-      await tester.tap(switchTile());
+      await tapSwitch(tester);
       await tester.pumpAndSettle();
       expect(await stored(tester, db), 'true');
       expect(tester.widget<SwitchListTile>(switchTile()).value, isTrue);
@@ -294,7 +306,7 @@ void main() {
       );
       semantics.dispose();
 
-      await tester.tap(switchTile());
+      await tapSwitch(tester);
       await tester.pumpAndSettle();
       expect(await stored(tester, db), 'false');
       expect(tester.widget<SwitchListTile>(switchTile()).value, isFalse);
@@ -316,7 +328,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(switchTile());
+      await tapSwitch(tester);
       await tester.pumpAndSettle();
       expect(await stored(tester, db), 'true');
     });
@@ -359,7 +371,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(switchTile());
+      await tapSwitch(tester);
       await tester.pumpAndSettle();
       expect(await stored(tester, db), 'true');
     });
@@ -367,7 +379,7 @@ void main() {
     appTest('a failed write is reported', (tester) async {
       await openSection(tester, db, FakeDatasetState());
       await tester.runAsync(() => db.customStatement('DROP TABLE setting'));
-      await tester.tap(switchTile());
+      await tapSwitch(tester);
       await tester.pumpAndSettle();
       expect(
         find.text('The setting could not be saved. Nothing was changed.'),
@@ -439,6 +451,264 @@ void main() {
         find.text('The bundled dataset could not be restored. Try again.'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('check now', () {
+    const newer = UpdateCheckResult(
+      UpdateCheckOutcome.installed,
+      version: SemanticVersion(1, 1, 0),
+    );
+
+    Finder inSection(Finder finder) => find.descendant(
+      of: find.byType(DatasetSettingsSection),
+      matching: finder,
+    );
+
+    Future<void> start(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Check now'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Check now'));
+      await tester.pump();
+    }
+
+    FakeDatasetUpdate controller(WidgetTester tester) =>
+        ProviderScope.containerOf(
+          tester.element(find.byType(DatasetSettingsSection)),
+        ).read(datasetUpdateProvider.notifier) as FakeDatasetUpdate;
+
+    appTest('says what GitHub sees, also under the automatic checks', (
+      tester,
+    ) async {
+      await openSection(tester, db, FakeDatasetState());
+      expect(
+        inSection(find.textContaining("GitHub sees your device's IP address")),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: switchTile(),
+          matching: find.textContaining(
+            "GitHub then sees your device's IP address",
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('sends nothing'), findsNothing);
+    });
+
+    appTest('shows each phase, one check at a time', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final update = FakeUpdateState();
+      await openSection(tester, db, FakeDatasetState(), update: update);
+      await start(tester);
+
+      expect(update.checks, 1);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text('Looking for new substance data')),
+        isSemantics(
+          label: 'Looking for new substance data',
+          isLiveRegion: true,
+        ),
+      );
+      // The row is disabled while a check runs.
+      await tester.tap(find.text('Check now'));
+      await tester.pump();
+      expect(update.checks, 1);
+
+      controller(tester).enter(UpdatePhase.downloading);
+      await tester.pump();
+      expect(find.text('Downloading new substance data'), findsOneWidget);
+      expect(inSection(find.text('Cancel')), findsOneWidget);
+
+      // The verification and the atomic write cannot be cancelled.
+      controller(tester).enter(UpdatePhase.verifying);
+      await tester.pump();
+      expect(find.textContaining('Checking the signature'), findsOneWidget);
+      expect(inSection(find.text('Cancel')), findsNothing);
+
+      update.running!.complete(
+        const UpdateCheckResult(UpdateCheckOutcome.upToDate),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      semantics.dispose();
+    });
+
+    appTest('cancel stops it and says so', (tester) async {
+      final update = FakeUpdateState();
+      await openSection(tester, db, FakeDatasetState(), update: update);
+      await start(tester);
+      await tester.ensureVisible(inSection(find.text('Cancel')));
+      await tester.pump();
+      await tester.tap(inSection(find.text('Cancel')));
+      await tester.pumpAndSettle();
+
+      expect(update.cancels, 1);
+      expect(find.text('Check cancelled. Nothing changed.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    for (final (outcome, words, icon) in [
+      (
+        UpdateCheckOutcome.upToDate,
+        'No newer substance data was found.',
+        Icons.check_circle_outline,
+      ),
+      (
+        UpdateCheckOutcome.offline,
+        'GitHub could not be reached',
+        Icons.info_outline,
+      ),
+      (
+        UpdateCheckOutcome.notVerified,
+        'it could not be verified, so it was not used',
+        Icons.warning_amber_outlined,
+      ),
+      (
+        UpdateCheckOutcome.incompatible,
+        'needs a newer version of the app',
+        Icons.info_outline,
+      ),
+      (UpdateCheckOutcome.tooLarge, 'larger than expected', Icons.info_outline),
+      (
+        UpdateCheckOutcome.unexpectedResponse,
+        'answered in an unexpected way',
+        Icons.info_outline,
+      ),
+      (
+        UpdateCheckOutcome.storageFailed,
+        'could not be completed on this device',
+        Icons.info_outline,
+      ),
+    ]) {
+      appTest('${outcome.name} is said in words', (tester) async {
+        final update = FakeUpdateState();
+        await openSection(tester, db, FakeDatasetState(), update: update);
+        await start(tester);
+        update.running!.complete(UpdateCheckResult(outcome));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining(words), findsOneWidget);
+        expect(inSection(find.byIcon(icon)), findsOneWidget);
+        if (outcome != UpdateCheckOutcome.upToDate) {
+          expect(inSection(find.textContaining('Nothing changed')), findsOne);
+        }
+        expect(find.byType(AlertDialog), findsNothing);
+      });
+    }
+
+    appTest('"Later" keeps the new dataset for the next start', (tester) async {
+      final update = FakeUpdateState();
+      final dataset = FakeDatasetState();
+      await openSection(tester, db, dataset, update: update);
+      await start(tester);
+      update.running!.complete(newer);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Use the new substance data now?'), findsOneWidget);
+      expect(find.textContaining('1.1.0 was downloaded'), findsOneWidget);
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+
+      expect(dataset.uses, 0);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.textContaining('1.1.0 is ready'), findsOneWidget);
+
+      // It can still be used now, from the section.
+      await tester.ensureVisible(find.text('Use now'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use now'));
+      await tester.pumpAndSettle();
+      expect(dataset.uses, 1);
+      expect(find.text('The new substance data is in use.'), findsOneWidget);
+      expect(find.textContaining('1.1.0 is ready'), findsNothing);
+    });
+
+    for (final (result, words) in [
+      (true, 'The new substance data is in use.'),
+      (
+        false,
+        'could not be used, so the data that came with the app is in use',
+      ),
+      (null, 'could not be loaded now'),
+    ]) {
+      appTest('"Use now" that ends with $result says so', (tester) async {
+        final update = FakeUpdateState();
+        final dataset = FakeDatasetState()..useResult = result;
+        await openSection(tester, db, dataset, update: update);
+        await start(tester);
+        update.running!.complete(newer);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Use now'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(dataset.uses, 1);
+        expect(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.textContaining(words),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
+    appTest('a check that ends on another tab never opens a dialog', (
+      tester,
+    ) async {
+      final update = FakeUpdateState();
+      final dataset = FakeDatasetState();
+      await openSection(tester, db, dataset, update: update);
+      await start(tester);
+      GoRouter.of(tester.element(find.byType(NavigationBar))).go('/journal');
+      await tester.pumpAndSettle();
+      update.running!.complete(newer);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('New substance data is ready.'), findsOneWidget);
+      await tester.tap(find.text('Use now'));
+      await tester.pumpAndSettle();
+      expect(dataset.uses, 1);
+      expect(find.text('The new substance data is in use.'), findsOneWidget);
+    });
+
+    appTest('the outcome of the start-up check stays quiet', (tester) async {
+      await openSection(
+        tester,
+        db,
+        FakeDatasetState(),
+        update: FakeUpdateState(
+          const DatasetUpdateState(
+            quiet: true,
+            result: UpdateCheckResult(UpdateCheckOutcome.offline),
+          ),
+        ),
+      );
+      expect(find.textContaining('GitHub could not'), findsNothing);
+    });
+
+    appTest('while a dataset waits, the date in use is left out', (
+      tester,
+    ) async {
+      await openSection(
+        tester,
+        db,
+        FakeDatasetState(waitingDetails),
+        update: FakeUpdateState(
+          const DatasetUpdateState(ready: SemanticVersion(1, 1, 0)),
+        ),
+      );
+      expect(find.text('1.0.0'), findsOneWidget);
+      expect(find.text('In use since'), findsNothing);
+      expect(find.text('Unknown'), findsNothing);
     });
   });
 

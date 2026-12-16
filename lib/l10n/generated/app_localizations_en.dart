@@ -1936,7 +1936,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get datasetSettingsAutoSubtitle =>
-      'Off by default. Only while this is on, the app looks for new signed substance data, at most once a week, when it opens. A check sends nothing about you or your journal.';
+      'Off by default. Only while this is on, the app looks for new signed substance data on GitHub, at most once a week, when it opens. GitHub then sees your device\'s IP address and that Zadrya\'s substance data was requested. Your journal stays on this device.';
 
   @override
   String get datasetSettingsRestoreTitle => 'Restore bundled dataset';
@@ -1982,6 +1982,86 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get datasetSettingsFallbackUnreadable =>
       'The downloaded substance data could not be read, so the data that came with the app is in use. Your journal did not change.';
+
+  @override
+  String get datasetUpdateCheckNowTitle => 'Check now';
+
+  @override
+  String get datasetUpdateCheckNowSubtitle =>
+      'Look for new signed substance data on GitHub now, even while automatic checks are off. GitHub sees your device\'s IP address.';
+
+  @override
+  String get datasetUpdateChecking => 'Looking for new substance data';
+
+  @override
+  String get datasetUpdateDownloading => 'Downloading new substance data';
+
+  @override
+  String get datasetUpdateVerifying =>
+      'Checking the signature of the new substance data';
+
+  @override
+  String get datasetUpdateUpToDate => 'No newer substance data was found.';
+
+  @override
+  String get datasetUpdateOffline =>
+      'GitHub could not be reached, or it answered with an error. Check the connection and try again later. Nothing changed.';
+
+  @override
+  String get datasetUpdateNotVerified =>
+      'New substance data was found, but it could not be verified, so it was not used. Nothing changed.';
+
+  @override
+  String get datasetUpdateIncompatible =>
+      'New substance data needs a newer version of the app. Nothing changed; it can be used after an app update.';
+
+  @override
+  String get datasetUpdateTooLarge =>
+      'The new substance data is larger than expected, so it was not downloaded. Nothing changed.';
+
+  @override
+  String get datasetUpdateUnexpected =>
+      'GitHub answered in an unexpected way, so nothing was downloaded. Nothing changed.';
+
+  @override
+  String get datasetUpdateStorageFailed =>
+      'The check could not be completed on this device. Nothing changed; try again later.';
+
+  @override
+  String get datasetUpdateCancelled => 'Check cancelled. Nothing changed.';
+
+  @override
+  String datasetUpdateReady(String version) {
+    return 'Substance data $version is ready. It will be used the next time the app opens.';
+  }
+
+  @override
+  String get datasetUpdateUseNow => 'Use now';
+
+  @override
+  String get datasetUpdateLater => 'Later';
+
+  @override
+  String get datasetUpdateDialogTitle => 'Use the new substance data now?';
+
+  @override
+  String datasetUpdateDialogBody(String version) {
+    return 'Substance data $version was downloaded and its signature verified. If you choose Later, it will be used the next time the app opens. Your journal does not change.';
+  }
+
+  @override
+  String get datasetUpdateInUse => 'The new substance data is in use.';
+
+  @override
+  String get datasetUpdateUseFailed =>
+      'The new substance data could not be loaded now. It will be tried again the next time the app opens. Nothing changed.';
+
+  @override
+  String get datasetUpdateSetAside =>
+      'The new substance data could not be used, so the data that came with the app is in use. Your journal did not change.';
+
+  @override
+  String get datasetUpdateReadyShort => 'New substance data is ready.';
 
   @override
   String get settingsTab => 'Settings';
@@ -2088,7 +2168,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPrivacyBody =>
-      'Zadrya never sends your data anywhere. Its only connection is the optional download of the substance data, which sends nothing about you.';
+      'Zadrya never sends your journal anywhere. Its only connection is the optional download of the substance data from GitHub, which sees your device\'s IP address and that the data was requested.';
 
   @override
   String settingsVersion(String version) {

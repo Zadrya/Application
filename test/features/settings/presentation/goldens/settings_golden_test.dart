@@ -3,12 +3,17 @@
 @Tags(['golden'])
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
+import 'package:zadrya/features/dataset/application/dataset_update.dart';
+import 'package:zadrya/features/dataset/domain/semantic_version.dart';
+import 'package:zadrya/features/dataset/presentation/dataset_update_prompt.dart';
 import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -16,6 +21,7 @@ import 'package:zadrya/navigation/app_shell.dart';
 
 import '../../../../goldens.dart';
 import '../../../dataset/application/fake_dataset_settings.dart';
+import '../../../dataset/application/fake_dataset_update.dart';
 import '../../../journal/data/journal_test_support.dart';
 import '../../settings_test_support.dart';
 
@@ -71,10 +77,25 @@ final fallbackDetails = DatasetDetails(
   fallback: FallbackNotice.notVerified,
 );
 
+/// What the update checks show on each screen: a check that failed under the
+/// fallback notice, and a running check while a download waits.
+DatasetUpdateState updateStateOf(String screen) => switch (screen) {
+  'settings_dataset' => const DatasetUpdateState(
+    result: UpdateCheckResult(UpdateCheckOutcome.notVerified),
+  ),
+  'settings_update' => const DatasetUpdateState(
+    phase: UpdatePhase.downloading,
+    ready: SemanticVersion(1, 1, 0),
+  ),
+  _ => const DatasetUpdateState(),
+};
+
 /// The settings screen (also with the substance data section's fallback
-/// notice) and the custom units screen, in English and Spanish,
-/// dark and light, at 100 % and 200 % text. Each surface is tall enough for
-/// the whole screen: the test checks that nothing is left to scroll.
+/// notice and a failed check, and with a running check while a download
+/// waits), the "Use now" dialog and the custom units screen, in English and
+/// Spanish, dark and light, at 100 % and 200 % text. Each surface is tall
+/// enough for the whole screen: the test checks that nothing is left to
+/// scroll.
 void main() {
   late AppDatabase db;
 
@@ -83,8 +104,9 @@ void main() {
 
   const screens = [
     // name, location, height at 100 %, height at 200 %
-    ('settings', '/settings', 2060.0, 5220.0),
-    ('settings_dataset', '/settings', 2140.0, 5480.0),
+    ('settings', '/settings', 2240.0, 5940.0),
+    ('settings_dataset', '/settings', 2380.0, 6440.0),
+    ('settings_update', '/settings', 2370.0, 6200.0),
     ('custom_units', '/settings/custom-units', 1000.0, 1900.0),
   ];
 
@@ -109,13 +131,19 @@ void main() {
               locale: locale,
               brightness: brightness,
               textScale: scale,
-              datasetSettings: FakeDatasetState(
-                screen == 'settings_dataset' ? fallbackDetails : null,
-              ),
+              datasetSettings: FakeDatasetState(switch (screen) {
+                'settings_dataset' => fallbackDetails,
+                'settings_update' => waitingDetails,
+                _ => null,
+              }),
+              overrides: [FakeUpdateState(updateStateOf(screen)).override],
             );
             GoRouter.of(tester.element(find.byType(NavigationBar)))
                 .go(location);
-            await tester.pumpAndSettle();
+            // A progress bar never settles: pump a fixed time.
+            for (var frame = 0; frame < 20; frame++) {
+              await tester.pump(const Duration(milliseconds: 50));
+            }
 
             expect(tester.takeException(), isNull);
             for (final position
@@ -136,6 +164,39 @@ void main() {
             );
           });
         }
+      }
+    }
+  }
+
+  for (final brightness in Brightness.values) {
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final scale in [1.0, 2.0]) {
+        final name =
+            'dataset_update_dialog_${brightness.name}_${locale.languageCode}_'
+            '${scale == 1 ? '100' : '200'}';
+        appTest(name, (tester) async {
+          setGoldenSurface(tester, height: 800);
+          await pumpAppWithDatabase(
+            tester,
+            db: db,
+            locale: locale,
+            brightness: brightness,
+            textScale: scale,
+          );
+          unawaited(
+            showUseNewDatasetDialog(
+              tester.element(find.byType(AppShell)),
+              const SemanticVersion(1, 1, 0),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          await expectLater(
+            find.byType(AlertDialog),
+            matchesGoldenFile('$name.png'),
+          );
+        });
       }
     }
   }
