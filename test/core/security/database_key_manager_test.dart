@@ -254,6 +254,32 @@ void main() {
     });
   });
 
+  group('DatabaseKeyManager.destroyKey', () {
+    test('deletes a valid key, a malformed value, or nothing', () async {
+      final valid = FakeKeyStore(key: DatabaseKey.generate());
+      final malformed = FakeKeyStore()..malformed = true;
+      final empty = FakeKeyStore();
+
+      for (final store in [valid, malformed, empty]) {
+        await DatabaseKeyManager(store).destroyKey();
+        expect(store.storedKey, isNull);
+        expect(store.malformed, isFalse);
+        expect(store.deletes, 1);
+      }
+    });
+
+    test('reports a failed delete and keeps the key', () async {
+      final key = DatabaseKey.generate();
+      final store = FakeKeyStore(key: key, fault: FakeKeyStoreFault.failDelete);
+
+      await expectLater(
+        DatabaseKeyManager(store).destroyKey(),
+        throwsA(isA<KeyStoreWriteException>()),
+      );
+      expect(store.storedKey, key);
+    });
+  });
+
   test('every key store exception has a readable description', () {
     const errors = <KeyStoreException>[
       KeyStoreReadException('read', 'platform'),

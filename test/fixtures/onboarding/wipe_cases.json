@@ -1,0 +1,348 @@
+{
+  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'wipePending' (false when absent) says that an earlier wipe is pending, 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', 'cancelled' or 'unfinished', with the step and the failure); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
+  "cases": [
+    {
+      "name": "a wipe closes the database, writes the marker, deletes the key, then the files, then the markers",
+      "source": "docs/SPEC.md, UC-14: the key is destroyed; database, downloaded dataset, preferences, notifications, widgets and Live Activities are deleted; docs/adr/0043-wiping-all-data.md: The crash-safe order",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "outcome": "completed",
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a wipe of an onboarding left halfway also removes its marker, after the database",
+      "source": "docs/adr/0015-onboarding-recovery.md: A wipe deletes the marker together with the database, the marker last; docs/adr/0043-wiping-all-data.md: Remove the markers: onboarding-pending, then wipe-pending, last",
+      "given": { "key": "valid", "database": true, "onboardingDone": false, "onboardingPending": true },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "outcome": "completed",
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a malformed key is deleted like a valid one",
+      "source": "docs/adr/0043-wiping-all-data.md: The database key, from KeyStore, whatever it holds: a valid key, a malformed value, or nothing",
+      "given": { "key": "malformed", "database": true, "onboardingDone": true },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "outcome": "completed",
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a database whose key was lost is wiped, the way out of a missing key",
+      "source": "docs/adr/0013-first-launch.md: Recovery from a key that is really lost is the wipe of UC-14, which the user chooses",
+      "given": { "key": "absent", "database": true, "onboardingDone": true, "privateFiles": true },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "outcome": "completed",
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a database that cannot be closed cancels the wipe before anything is written",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeCancelled: closing the database, writing the marker, or deleting the key failed, and the key is still stored",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true },
+      "fail": { "closeDatabase": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase"],
+        "outcome": "cancelled", "step": "closeDatabase", "failure": "storageFailed",
+        "key": true, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a marker that cannot be written cancels the wipe and deletes nothing",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeCancelled: closing the database, writing the marker, or deleting the key failed, and the key is still stored. Nothing else was deleted",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true },
+      "fail": { "markWipePending": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker"],
+        "outcome": "cancelled", "step": "marker", "failure": "storageFailed",
+        "key": true, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a marker written with an error that cannot be removed again is left for the next start",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeUnfinished: ... the marker could not be retired after a failed key delete. In those cases the key may still be stored, and the next start finishes the wipe anyway",
+      "given": { "key": "valid", "database": true, "onboardingDone": true },
+      "failAfter": { "markWipePending": "storageFailed" },
+      "fail": { "abandonWipe": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker"],
+        "outcome": "unfinished", "step": "marker", "failure": "storageFailed",
+        "key": true, "database": true, "privateFiles": false, "wipePending": true, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a key that cannot be deleted cancels the wipe: nothing is deleted and the marker is removed",
+      "source": "docs/adr/0043-wiping-all-data.md: Nothing else was deleted and the wipe-pending marker was retired, so the data is intact and readable",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true },
+      "fail": { "deleteKey": "keyStoreUnavailable" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key"],
+        "outcome": "cancelled", "step": "key", "failure": "keyStoreUnavailable",
+        "key": true, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a key still stored after a delete that reported success cancels the wipe",
+      "source": "docs/adr/0043-wiping-all-data.md: Delete the key, then read the key store back and require it to be empty",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "keyKeptOnDelete": true },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key"],
+        "outcome": "cancelled", "step": "key", "failure": "keyStoreUnavailable",
+        "key": true, "database": true, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a delete that reports a failure but leaves no key goes on",
+      "source": "docs/adr/0043-wiping-all-data.md: A key store that reports a failed delete but no longer holds the key is not a cancellation: the wipe goes on",
+      "given": { "key": "valid", "database": true, "onboardingDone": true },
+      "failAfter": { "deleteKey": "keyStoreUnavailable" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "outcome": "completed",
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a failed delete whose result cannot be read back keeps the marker for the next start",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeUnfinished: ... when the key store failed and could not be read afterwards",
+      "given": { "key": "valid", "database": true, "onboardingDone": true },
+      "fail": { "deleteKey": "keyStoreUnavailable", "storedKeyState": "keyStoreUnavailable" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key"],
+        "outcome": "unfinished", "step": "key", "failure": "keyStoreUnavailable",
+        "key": true, "database": true, "privateFiles": false, "wipePending": true, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a failed delete whose marker cannot be removed again keeps it for the next start",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeUnfinished: ... the marker could not be retired after a failed key delete",
+      "given": { "key": "valid", "database": true, "onboardingDone": true },
+      "fail": { "deleteKey": "keyStoreUnavailable", "abandonWipe": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key"],
+        "outcome": "unfinished", "step": "key", "failure": "keyStoreUnavailable",
+        "key": true, "database": true, "privateFiles": false, "wipePending": true, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a file that cannot be deleted leaves the marker for the next start, with the key already gone",
+      "source": "docs/SPEC.md, UC-14 edge case: failure midway (key destruction goes first, so the data stays unreadable even if the rest fails)",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true },
+      "fail": { "deletePrivateFiles": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files"],
+        "outcome": "unfinished", "step": "files", "failure": "storageFailed",
+        "key": false, "database": true, "privateFiles": true, "wipePending": true, "onboardingPending": false
+      }
+    },
+    {
+      "name": "markers that cannot be removed are left for the next start",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeUnfinished: the wipe stopped part way and the wipe-pending marker stays, so the next start finishes it",
+      "given": { "key": "valid", "database": true, "onboardingDone": false, "onboardingPending": true },
+      "fail": { "clearWipeMarkers": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "outcome": "unfinished", "step": "markers", "failure": "storageFailed",
+        "key": false, "database": false, "privateFiles": false, "wipePending": true, "onboardingPending": true
+      }
+    },
+    {
+      "name": "a second wipe after one that deleted the key and then failed on a file finishes it, even if the marker could not be written again",
+      "source": "docs/adr/0043-wiping-all-data.md: A wipe that was already pending is never cancelled and its marker is never written again",
+      "given": { "key": "absent", "database": true, "onboardingDone": true, "privateFiles": true, "wipePending": true },
+      "fail": { "markWipePending": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "key", "files", "markers"],
+        "outcome": "completed",
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a second wipe whose database cannot be closed stays pending",
+      "source": "docs/adr/0043-wiping-all-data.md: A wipe that was already pending is never cancelled and its marker is never written again",
+      "given": { "key": "absent", "database": true, "onboardingDone": true, "privateFiles": true, "wipePending": true },
+      "fail": { "closeDatabase": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase"],
+        "outcome": "unfinished", "step": "closeDatabase", "failure": "storageFailed",
+        "key": false, "database": true, "privateFiles": true, "wipePending": true, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a second wipe whose key cannot be deleted stays pending",
+      "source": "docs/adr/0043-wiping-all-data.md: A wipe that was already pending is never cancelled and its marker is never written again",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true, "wipePending": true },
+      "fail": { "deleteKey": "keyStoreUnavailable" },
+      "expect": {
+        "steps": ["closeDatabase", "key"],
+        "outcome": "unfinished", "step": "key", "failure": "keyStoreUnavailable",
+        "key": true, "database": true, "privateFiles": true, "wipePending": true, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a marker that cannot be written on a device whose key was already lost does not cancel the wipe",
+      "source": "docs/adr/0043-wiping-all-data.md: a device whose key was already lost is never told that its data is intact",
+      "given": { "key": "absent", "database": true, "onboardingDone": true, "privateFiles": true },
+      "fail": { "markWipePending": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker"],
+        "outcome": "unfinished", "step": "marker", "failure": "storageFailed",
+        "key": false, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a marker written with an error on a device whose key was already lost stays for the next start",
+      "source": "docs/adr/0043-wiping-all-data.md: a device whose key was already lost is never told that its data is intact",
+      "given": { "key": "absent", "database": true, "onboardingDone": true, "privateFiles": true },
+      "failAfter": { "markWipePending": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker"],
+        "outcome": "unfinished", "step": "marker", "failure": "storageFailed",
+        "key": false, "database": true, "privateFiles": true, "wipePending": true, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a database that cannot be closed on a device whose key was already lost does not cancel the wipe",
+      "source": "docs/adr/0043-wiping-all-data.md: a device whose key was already lost is never told that its data is intact",
+      "given": { "key": "absent", "database": true, "onboardingDone": true },
+      "fail": { "closeDatabase": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase"],
+        "outcome": "unfinished", "step": "closeDatabase", "failure": "storageFailed",
+        "key": false, "database": true, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a malformed key is no readable data: its failed delete does not cancel the wipe",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeCancelled: ... a valid key is still stored, read back as such",
+      "given": { "key": "malformed", "database": true, "onboardingDone": true },
+      "fail": { "deleteKey": "keyStoreUnavailable" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key"],
+        "outcome": "unfinished", "step": "key", "failure": "keyStoreUnavailable",
+        "key": true, "database": true, "privateFiles": false, "wipePending": true, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a marker that cannot be written while the key store cannot be read does not cancel the wipe",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeCancelled: ... a valid key is still stored, read back as such",
+      "given": { "key": "valid", "database": true, "onboardingDone": true },
+      "fail": { "markWipePending": "storageFailed", "storedKeyState": "keyStoreUnavailable" },
+      "expect": {
+        "steps": ["closeDatabase", "marker"],
+        "outcome": "unfinished", "step": "marker", "failure": "storageFailed",
+        "key": true, "database": true, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a marker that cannot be checked stops the wipe before anything else",
+      "source": "docs/adr/0043-wiping-all-data.md: A marker that cannot be read is a failure with a retry, never \"no wipe pending\"",
+      "given": { "key": "valid", "database": true, "onboardingDone": true },
+      "fail": { "isWipePending": "storageFailed" },
+      "expect": {
+        "steps": [],
+        "outcome": "unfinished", "step": "marker", "failure": "storageFailed",
+        "key": true, "database": true, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    }
+  ],
+  "marker": [
+    {
+      "name": "the pending content",
+      "source": "docs/adr/0043-wiping-all-data.md: Only a marker that holds exactly `pending` authorizes a wipe",
+      "content": "pending", "pending": true
+    },
+    {
+      "name": "the retired content",
+      "source": "docs/adr/0043-wiping-all-data.md: A retired marker never authorizes a wipe",
+      "content": "retired", "pending": false
+    },
+    {
+      "name": "an empty file: a first write cut short before its bytes",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "", "pending": false
+    },
+    {
+      "name": "a first write cut short part way",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "pend", "pending": false
+    },
+    {
+      "name": "a file extended without its bytes",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000", "pending": false
+    },
+    {
+      "name": "a retirement cut short part way",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "retding", "pending": false
+    },
+    {
+      "name": "the pending content with something after it",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "pending\n", "pending": false
+    },
+    {
+      "name": "the pending content in another case",
+      "source": "docs/adr/0043-wiping-all-data.md: Anything else is not pending",
+      "content": "PENDING", "pending": false
+    }
+  ],
+  "confirmation": [
+    {
+      "name": "the word as shown",
+      "source": "docs/SPEC.md, UC-14: confirm by typing a word",
+      "input": "DELETE", "expected": "DELETE", "matches": true
+    },
+    {
+      "name": "the word in lower case",
+      "source": "docs/adr/0043-wiping-all-data.md: equal after Unicode default lower-casing",
+      "input": "delete", "expected": "DELETE", "matches": true
+    },
+    {
+      "name": "the word in mixed case",
+      "source": "docs/adr/0043-wiping-all-data.md: the user types exactly the word shown, in any case",
+      "input": "DeLeTe", "expected": "DELETE", "matches": true
+    },
+    {
+      "name": "the Spanish word in lower case",
+      "source": "docs/adr/0043-wiping-all-data.md: The word is localized (\"DELETE\" in English, \"BORRAR\" in Spanish)",
+      "input": "borrar", "expected": "BORRAR", "matches": true
+    },
+    {
+      "name": "the word of the other language",
+      "source": "docs/adr/0043-wiping-all-data.md: another spelling is another word",
+      "input": "DELETE", "expected": "BORRAR", "matches": false
+    },
+    {
+      "name": "a leading space",
+      "source": "docs/adr/0043-wiping-all-data.md: Nothing is trimmed",
+      "input": " DELETE", "expected": "DELETE", "matches": false
+    },
+    {
+      "name": "a trailing newline",
+      "source": "docs/adr/0043-wiping-all-data.md: a space, a newline or another spelling is a different word",
+      "input": "DELETE\n", "expected": "DELETE", "matches": false
+    },
+    {
+      "name": "a word cut short",
+      "source": "docs/adr/0043-wiping-all-data.md: a different word",
+      "input": "DELET", "expected": "DELETE", "matches": false
+    },
+    {
+      "name": "nothing typed",
+      "source": "docs/adr/0043-wiping-all-data.md: a different word",
+      "input": "", "expected": "DELETE", "matches": false
+    },
+    {
+      "name": "an empty word asked for",
+      "source": "docs/adr/0043-wiping-all-data.md: never for an empty word",
+      "input": "", "expected": "", "matches": false
+    }
+  ]
+}

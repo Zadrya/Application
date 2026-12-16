@@ -1,0 +1,115 @@
+# 43. Wiping all data
+
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-11)
+- Date: 2026-12-12
+
+## Context
+
+UC-14 (docs/SPEC.md) reads: "Settings → long press → confirm by typing a word → the key is destroyed; database, downloaded dataset, preferences, notifications, widgets and Live Activities are deleted, and the app returns to first launch. Edge case: failure midway (key destruction goes first, so the data stays unreadable even if the rest fails)."
+
+The spec does not say which files count as the user's data, how an interrupted wipe is finished, how it fits the first launch (ADR 0013) and its marker of an unfinished onboarding (ADR 0015), what happens when the key cannot be deleted, or how the typed word is compared. ADR 0013 also names the wipe as the only way out of `KeyMissingForExistingDatabase`, a database whose key is lost.
+
+This record covers the core of the wipe (domain, data and application layers). The screen, its strings and its place in Settings are the next slice.
+
+## Decision
+
+### What is deleted
+
+- **The database key**, from `KeyStore` (the Keychain on iOS, the encrypted shared preferences of the Android Keystore), whatever it holds: a valid key, a malformed value, or nothing.
+- **Everything in `database/`**: `zadrya.db` and its `-wal`, `-shm` and `-journal` files, and any other file there. Every app setting lives in the database (`setting`), and so does `dataset_state`, so they go with it.
+- **Everything else in Application Support**: `dataset/` (the downloaded datasets, ADR 0011) and any other file or directory, whoever wrote it. The app writes nothing else there today; a later feature or a plugin that does is covered without a change here.
+- **The contents of the temporary and cache directories** (`getTemporaryDirectory`, `getApplicationCacheDirectory`, and on iOS also the process temporary directory, `NSTemporaryDirectory`) and of the documents directory: the export staging file and the share and picker copies of ADR 0044 (`share_plus/`, `file_picker/`, `flutter_file_picker/`), and anything else a crash left there. The directories themselves stay; the app writes nothing to the documents directory, so emptying it only removes what a plugin left.
+- **The two markers** next to the database, last (see the order below).
+
+Notifications, widgets and Live Activities do not exist yet (Phase 6). Each of them adds its own step to the file deletion step below and to this record when it lands, before the markers are removed.
+
+### When a file cannot be deleted
+
+Every entry is tried, and the first failure is reported only after the last one, so one file that cannot be deleted does not protect the others. The same holds inside a directory: one that cannot be deleted at once is emptied entry by entry. What is already gone is no failure. Then:
+
+- **Required.** Everything in Application Support, and in the temporary, cache and documents directories the entries that can hold a copy of the journal, known by name (`journalCopyNames` in `lib/core/platform/scratch_files.dart`: `export-staging/`, `share_plus/`, `file_picker/`, `flutter_file_picker/`). While one of them is left the wipe is unfinished: the marker stays and every start tries again.
+- **Best effort.** Any other entry of those three directories. The app did not write it (a web view or another plugin, or the system), so after it was tried and could not be deleted, the wipe goes on.
+
+The trade-off: requiring everything would be stricter, but an unfinished wipe keeps the app closed, so one foreign file that the system refuses to delete would lock the user out of the app forever. The price is that a file nobody knows about may stay in a directory the system empties by itself. A feature that writes journal data there must therefore write it into `export-staging/`, or add its name to `journalCopyNames`.
+
+A directory that cannot be listed counts as a failure, never as empty, in all of these places, because nothing is known about what it holds. The same rule decides whether a marker or the database file exists: the code reads the directory listing, not `existsSync`, which answers false on any error. Only a directory that does not exist counts as empty.
+
+### What stays
+
+- The bundled dataset, which is part of the app (`assets/dataset/`), read-only and not the user's.
+- The empty `database/` directory, which the next start excludes from backups again before writing into it (ADR 0012).
+- The Android Keystore entry that `flutter_secure_storage` wraps its values with. It holds no user data, and the plugin creates it again when needed.
+
+### The crash-safe order
+
+The wipe is the state machine `DataWipe` (`lib/features/onboarding/domain/data_wipe.dart`) over `WipePorts`, which `InitializationPorts` extends. Its steps, in order:
+
+0. **Read the marker.** A wipe that was already pending is never cancelled and its marker is never written again: step 2 is skipped, and any failure leaves it pending. Its key may already be gone, and cancelling it would forget the files that are left, such as a plain export. A marker that cannot be read is a failure with a retry, never "no wipe pending".
+1. **Close the database.** The launch leaves the tabs first, so nothing reads or writes the journal from here on.
+2. **Write the `wipe-pending` marker**, `database/wipe-pending`, holding `pending` (see The marker), with a flush. From here on the wipe is the user's confirmed request, and the device remembers it.
+3. **Delete the key**, then read the key store back and require it to be empty. From here on the app cannot read the data: the key store no longer returns the key the database is encrypted with. On Android that does not yet prove that the key has left the disk (see Consequences).
+4. **Delete the files**: `database/` except the markers (SQLite's side files before `zadrya.db`, as ADR 0015 does), the rest of Application Support, then the temporary, cache and documents contents. The data layer checks again that no key is stored and that the database is closed before deleting anything.
+5. **Remove the markers**: `onboarding-pending` (ADR 0015: a wipe deletes it together with the database, after it), then `wipe-pending`, last: it is retired first, durably, and only then removed. The data layer checks again that no key is stored and no database file is left.
+
+Every operation is idempotent, so the same steps finish an interrupted wipe.
+
+**Work in flight ends before step 1.** Closing the database stops everything that goes through it, but not work that already holds journal data and writes it elsewhere: an export being written to its staging file, or an import reading the picker's copy. Such work could create its file after step 4 and leave a copy of the journal behind a completed wipe. So whatever starts a wipe first cancels or awaits that work, and only then calls `LaunchController.wipeAllData`. No such work exists today; the slice that adds one (the export and import screens) also adds its cancellation to the wipe, with a test.
+
+### The marker
+
+Removing a file is not durable: Dart cannot sync a directory, so a power loss can undo the removal, and the marker comes back, next to the journal of a new onboarding after a completed wipe, or next to the original journal after a cancelled one. A marker that only had to exist would then wipe a journal nobody asked to wipe. So the marker has a content, and its end is written into the file before the file is removed:
+
+- `pending`: the wipe is under way. Only a marker that holds exactly `pending` authorizes a wipe.
+- `retired`: the wipe is over, completed or cancelled. A retired marker never authorizes a wipe: the next start only removes it, and a removal that fails does not stop the start.
+
+Both are seven ASCII bytes and the second is written over the first in place, without truncating the file, then synced. Anything else is not pending, and is removed like a retired marker. Each such content is a write that a power loss cut short, and "not pending" is the right side for all of them:
+
+| Content found | Where it comes from | Why not pending is right |
+| --- | --- | --- |
+| empty, zero bytes, or the start of `pending` | the first write was cut short | the key is deleted only after that write is synced, so nothing had been deleted: the journal is intact, and the user can ask for the wipe again |
+| a mix of `pending` and `retired` | the retirement was cut short | the retirement starts only when the wipe is over |
+| still `pending` | the retirement had not reached the disk | the retirement had not returned either, so no new journal exists and no cancellation was reported: finishing the wipe is right |
+| any other content | a damaged file | nothing proves that the user asked for a wipe; if the key is already gone, the start stops at `KeyMissingForExistingDatabase`, whose way out is the wipe |
+
+If the retirement cannot be written, the marker is not removed either. After a wipe that deleted everything the outcome is `WipeUnfinished`, and the next start only has the markers left. When a wipe is cancelled the outcome is also `WipeUnfinished`, never `WipeCancelled`: a marker that may still be pending means the data is not safe from the next start, so the user is not told that it is.
+
+### The start
+
+`FirstLaunchInitializer` finishes a pending wipe at every start, before anything else (`finishPendingWipe`, also the first thing `initialize` does): with the `wipe-pending` marker, it closes the database, deletes the key, deletes the files and removes the markers, steps 1 and 3 to 5 above. While the marker exists it never creates a key and never opens the database, so no new key can ever meet the old database. A failure stops the start at the new first step, `InitializationStep.wipe`, with the typed failure (`KeyStoreUnavailable`, `StorageFailed`) and a retry; the marker stays. The step is announced only when a wipe is pending, so a normal start announces the same steps as before.
+
+`LaunchController` finishes the pending wipe before it decides between the welcome screen and the check: after a wipe no database exists, so the welcome screen comes, and no key is created before the user confirms their age again (ADR 0013).
+
+This is consistent with ADR 0015. Once the key is gone and while the `wipe-pending` marker exists, a database without its key is always finished as a wipe, whatever the `onboarding-pending` marker says. The `wipe-pending` marker is removed only after the database file is gone, so a database without its key and without either marker (the `KeyMissingForExistingDatabase` dead end) is never left by a wipe that the process survived or was killed in.
+
+### Afterwards
+
+The application action `LaunchController.wipeAllData` leaves the tabs (the launch goes to `LaunchInitializing(InitializationStep.wipe)`, so `appDatabaseProvider`, the dataset providers and every stream provider over them stop serving the old database), runs the wipe, then runs the start again from scratch. A completed wipe therefore ends on the welcome screen, as a first launch does. The action is allowed when the launch is ready (from Settings) and when it failed (so that the screen of `KeyMissingForExistingDatabase` can offer it, the way out ADR 0013 promises).
+
+### Failure handling
+
+The outcome is a `WipeOutcome`:
+
+- **`WipeCompleted`**: everything above is gone.
+- **`WipeCancelled`**: closing the database, writing the marker, or deleting the key failed, no earlier wipe was pending, and a valid key is still stored, read back as such. Nothing was deleted and the `wipe-pending` marker was retired, so the data is intact and readable, and the next start opens it as before. The screen tells the user that nothing was deleted. A key store that reports a failed delete but no longer holds the key is not a cancellation: the wipe goes on.
+- **`WipeUnfinished`**: the wipe stopped part way and the `wipe-pending` marker stays, so the next start finishes it. This happens when a file or a marker could not be deleted after the key was gone, when any step of a wipe that was already pending failed, and also when the key store failed and could not be read afterwards, or the marker could not be retired after a failed key delete. In those cases the key may still be stored, and the next start finishes the wipe anyway: the user confirmed it, and finishing it is the conservative side for their privacy. It is also the outcome when the data cannot be called intact although nothing was deleted: a device whose key was already lost is never told that its data is intact, and a malformed key counts as lost, since it opens nothing. If the marker could not be written there, no wipe is pending, and the start stops at `KeyMissingForExistingDatabase` (or at `KeyStoreUnavailable` for a malformed key), where the user can ask for the wipe again. The screen therefore says that the wipe did not finish, and the start that follows shows what is left to do.
+  If the retirement was written but its sync reported an error, the outcome is `WipeUnfinished` too, although the next start may read `retired` and open the data: an outcome that promises too little is the safe mistake.
+
+When an unexpected error stops the wipe, the outcome is read from the device, never assumed (`DataWipe.interrupted`): `WipeCancelled` only if no wipe is pending and a valid key is read back, else `WipeUnfinished`. The launch then stops at the wipe step with a retry that runs the start.
+
+The action runs the start again after any other outcome: after `WipeCancelled` the check reopens the database and the tabs come back; after `WipeUnfinished` the start tries to finish the wipe at once, and shows the setup failure with a retry if it cannot.
+
+### The confirmation word
+
+The word is localized ("DELETE" in English, "BORRAR" in Spanish) and belongs to the screen. The domain only compares: `wipeConfirmationMatches(input, expected)` is true when both are equal after Unicode default lower-casing (`String.toLowerCase`, which is not locale-sensitive), and never for an empty word. Nothing is trimmed or normalized: a space, a newline or another spelling is a different word, so the user types exactly the word shown, in any case.
+
+## Consequences
+
+- The deletion relies on destroying the key (a crypto-erase): flash storage does not guarantee that a deleted or overwritten file is gone, so the files are deleted, not overwritten. A copy of the old database without its key is noise.
+- The marker writes use `flush: true`, which does not sync the directory entry. After a power loss (not a killed process) right after the key was deleted, the `wipe-pending` marker can be lost while the database survives: the start then stops at `KeyMissingForExistingDatabase`, whose way out is this same wipe, which the failure screen must therefore offer.
+- A power loss can bring back a removed marker. It comes back retired, so it deletes nothing (see The marker). The sync is a plain `fsync`: on iOS it hands the data to the drive without forcing the drive's own cache out (`F_FULLFSYNC`, which Dart does not offer), so a marker that comes back pending is not impossible there, only limited to a power loss within moments of the retirement.
+- A power loss can also bring back a deleted file. The old database is unreadable without its key, and the start stops at `KeyMissingForExistingDatabase`, as above. A staging file that comes back in the temporary directory is removed by the start-up sweep of ADR 0044.
+- On Android the read-back proves only the in-memory state, as for the key write of ADRs 0009 and 0015: `flutter_secure_storage` deletes with `SharedPreferences.Editor.apply()`, which writes the file asynchronously. A process killed, or a power loss, in that window brings the old key back. While the `wipe-pending` marker exists this is harmless: the next start deletes the key again before anything else, also when the files are already gone. If it happens after the marker was retired, the old key stays and, with no database left, the next first launch uses it for the new one, as an iOS reinstall does. The new journal is safe, but the crypto-erase of the old one is then only as good as the file deletion: someone with that key and the old blocks of the flash storage could read it. The window is short, and the plugin offers no synchronous delete to close it.
+- A wipe whose key store keeps failing leaves the app on the setup failure screen with a retry until the store works; it never opens the old database or creates a key in the meantime.
+- After `WipeUnfinished` caused by a key store that failed and could not be read, the data may still be readable until the next start finishes the wipe.
+- Phase 6 adds notifications, widgets and Live Activities to the file deletion step, and their own reference cases.
+- The wipe adds steps to the first launch: they are in the fixtures, the crash tests and the fakes, as ADR 0013 requires.

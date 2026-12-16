@@ -13,7 +13,15 @@ final class FakeDevice {
     this.hasDatabase = false,
     this.onboardingDone = false,
     this.onboardingPending = false,
-  });
+    bool wipePending = false,
+    bool wipeRetired = false,
+    this.privateFiles = false,
+    this.keyKeptOnDelete = false,
+  }) : wipeMarker = wipePending
+           ? FakeWipeMarker.pending
+           : wipeRetired
+           ? FakeWipeMarker.retired
+           : FakeWipeMarker.absent;
 
   /// A device on which onboarding is complete, as after a normal first
   /// launch.
@@ -44,6 +52,58 @@ final class FakeDevice {
   /// Whether the marker of an unfinished onboarding exists (ADR 0015).
   bool onboardingPending;
 
+  /// Whether the marker of a wipe in progress exists (ADR 0043).
+  FakeWipeMarker wipeMarker;
+
+  /// Whether [wipeMarker] authorizes a wipe.
+  bool get wipePending => wipeMarker == FakeWipeMarker.pending;
+  set wipePending(bool pending) =>
+      wipeMarker = pending ? FakeWipeMarker.pending : FakeWipeMarker.absent;
+
+  /// Whether the marker exists but was retired.
+  bool get wipeRetired => wipeMarker == FakeWipeMarker.retired;
+
+  /// What the marker held when it was last unlinked.
+  FakeWipeMarker _unlinked = FakeWipeMarker.absent;
+
+  /// Unlinks the marker. The unlink is not durable: [losePower] undoes it.
+  void unlinkWipeMarker() {
+    if (wipeMarker == FakeWipeMarker.absent) return;
+    _unlinked = wipeMarker;
+    wipeMarker = FakeWipeMarker.absent;
+  }
+
+  /// A power loss that undoes the last unlink of the marker, which comes
+  /// back with the content it had on disk.
+  void losePower() {
+    if (wipeMarker == FakeWipeMarker.absent) wipeMarker = _unlinked;
+  }
+
+  /// Whether the last delete of a key by a wipe can still be lost: on
+  /// Android it is written to disk asynchronously (ADR 0043).
+  bool _keyDeleteUnflushed = false;
+
+  /// A kill or a power loss before the last key delete of a wipe reached the
+  /// disk: the old key is stored again. Returns whether there was one.
+  bool loseKeyDelete() {
+    if (!_keyDeleteUnflushed || hasKey) return false;
+    _keyDeleteUnflushed = false;
+    return hasKey = true;
+  }
+
+  /// Whether private files other than the database exist: downloaded
+  /// datasets, temporary and cache files.
+  bool privateFiles;
+
+  /// Whether the key store reports a delete as done but keeps the key.
+  bool keyKeptOnDelete;
+
+  /// Whether a key was deleted while the current wipe marker existed.
+  bool keyDeletedByWipe = false;
+
+  /// How many times a stored value was deleted by a wipe.
+  int keyDeletes = 0;
+
   /// Whether the tabs were opened, after which the user may have written
   /// journal data; set by the tests when a launch ends ready and done.
   bool tabsOpened = false;
@@ -60,6 +120,9 @@ final class FakeDevice {
   /// How many times the database was opened (or created).
   int databaseOpens = 0;
 }
+
+/// The wipe marker file of a [FakeDevice] (ADR 0043).
+enum FakeWipeMarker { absent, pending, retired }
 
 /// The operations of [InitializationPorts], to inject faults by name.
 enum PortOp {
@@ -78,6 +141,14 @@ enum PortOp {
   isOnboardingDone,
   markOnboardingDone,
   clearOnboardingPending,
+  closeDatabase,
+  isWipePending,
+  markWipePending,
+  deleteKey,
+  deletePrivateFiles,
+  clearWipeMarkers,
+  abandonWipe,
+  discardRetiredMarker,
 }
 
 /// The app process dying right after an operation took effect. An [Error],
@@ -106,14 +177,24 @@ final class SimulatedCrash extends Error {
 /// or before the backup
 /// exclusion, a dataset recorded without an open database, onboarding
 /// marked before the dataset was recorded.
+///
+/// For the wipe (ADR 0043) it also throws when: the wipe marker is written
+/// with the database open; a key is deleted without the marker; a file is
+/// deleted while a key is stored, the database is open or without the
+/// marker; the markers are removed while a key, the database or another
+/// private file is left; a wipe is abandoned after its key was deleted; a
+/// key is created, a database opened or the onboarding marker written while
+/// the wipe marker exists.
 final class FakeInitializationPorts implements InitializationPorts {
   /// Creates the ports of one run of the app on [device].
   new(
     this.device, {
     Map<PortOp, InitializationFailure>? failures,
+    Map<PortOp, InitializationFailure>? failuresAfter,
     this.crashAfter,
     Map<PortOp, Future<void>>? pauses,
   }) : failures = failures ?? {},
+       failuresAfter = failuresAfter ?? {},
        pauses = pauses ?? {};
 
   /// The device this run sees.
@@ -122,6 +203,10 @@ final class FakeInitializationPorts implements InitializationPorts {
   /// The failure each operation throws, before taking effect. Can change
   /// between calls.
   final Map<PortOp, InitializationFailure> failures;
+
+  /// The failure each operation throws after taking effect, as a platform
+  /// call that reports an error after it did its work.
+  final Map<PortOp, InitializationFailure> failuresAfter;
 
   /// The operation after which the process "dies".
   PortOp? crashAfter;
@@ -145,6 +230,12 @@ final class FakeInitializationPorts implements InitializationPorts {
 
   void _leave(PortOp op) {
     if (crashAfter == op) throw SimulatedCrash(op);
+    final failure = failuresAfter[op];
+    if (failure != null) throw failure;
+  }
+
+  void _refuseWhileWiping(String what) {
+    if (device.wipePending) throw StateError('$what while a wipe is pending');
   }
 
   @override
@@ -167,6 +258,7 @@ final class FakeInitializationPorts implements InitializationPorts {
   @override
   Future<void> markOnboardingPending() async {
     await _enter(PortOp.markOnboardingPending);
+    _refuseWhileWiping('the onboarding marker written');
     if (device.hasDatabase) {
       throw StateError('a marker would make an existing database deletable');
     }
@@ -190,6 +282,7 @@ final class FakeInitializationPorts implements InitializationPorts {
   @override
   Future<void> discardUnfinishedDatabase() async {
     await _enter(PortOp.discardUnfinishedDatabase);
+    _refuseWhileWiping('an unfinished database discarded');
     if (device.hasKey) throw StateError('a database with a key deleted');
     if (!device.onboardingPending || !device.hasDatabase) {
       throw StateError('a database without the marker deleted');
@@ -209,6 +302,7 @@ final class FakeInitializationPorts implements InitializationPorts {
   @override
   Future<void> discardMalformedKey() async {
     await _enter(PortOp.discardMalformedKey);
+    _refuseWhileWiping('a malformed key discarded');
     if (!device.hasKey || !device.keyMalformed) {
       throw StateError('a valid key, or no key, would be deleted');
     }
@@ -232,6 +326,7 @@ final class FakeInitializationPorts implements InitializationPorts {
   @override
   Future<void> createKey() async {
     await _enter(PortOp.createKey);
+    _refuseWhileWiping('a key created');
     if (device.hasKey) throw StateError('a stored key would be replaced');
     if (device.hasDatabase) {
       throw StateError('a new key would be created over an existing database');
@@ -261,6 +356,7 @@ final class FakeInitializationPorts implements InitializationPorts {
   @override
   Future<void> openDatabase() async {
     await _enter(PortOp.openDatabase);
+    _refuseWhileWiping('the database opened');
     if (!device.hasKey || device.keyMalformed) {
       throw StateError('the database opened without a valid key');
     }
@@ -310,5 +406,99 @@ final class FakeInitializationPorts implements InitializationPorts {
     }
     device.onboardingDone = true;
     _leave(PortOp.markOnboardingDone);
+  }
+
+  @override
+  Future<void> closeDatabase() async {
+    await _enter(PortOp.closeDatabase);
+    _opened = false;
+    _datasetLoaded = false;
+    _leave(PortOp.closeDatabase);
+  }
+
+  @override
+  Future<bool> isWipePending() async {
+    await _enter(PortOp.isWipePending);
+    _leave(PortOp.isWipePending);
+    return device.wipePending;
+  }
+
+  @override
+  Future<void> markWipePending() async {
+    await _enter(PortOp.markWipePending);
+    if (_opened) throw StateError('the wipe marker written, database open');
+    device.wipePending = true;
+    _leave(PortOp.markWipePending);
+  }
+
+  @override
+  Future<void> deleteKey() async {
+    await _enter(PortOp.deleteKey);
+    if (!device.wipePending) {
+      throw StateError('a key deleted without the wipe marker');
+    }
+    if (!device.keyKeptOnDelete) {
+      if (device.hasKey) {
+        device
+          ..keyDeletedByWipe = true
+          .._keyDeleteUnflushed = true;
+      }
+      device
+        ..hasKey = false
+        ..keyMalformed = false;
+    }
+    device.keyDeletes += 1;
+    _leave(PortOp.deleteKey);
+  }
+
+  @override
+  Future<void> deletePrivateFiles() async {
+    await _enter(PortOp.deletePrivateFiles);
+    if (device.hasKey) throw StateError('files deleted while a key is stored');
+    if (_opened) throw StateError('files deleted while the database is open');
+    if (!device.wipePending) {
+      throw StateError('files deleted without the wipe marker');
+    }
+    device
+      ..hasDatabase = false
+      ..privateFiles = false
+      ..excluded = false
+      ..datasetRecorded = false
+      ..onboardingDone = false
+      ..tabsOpened = false;
+    _leave(PortOp.deletePrivateFiles);
+  }
+
+  @override
+  Future<void> clearWipeMarkers() async {
+    await _enter(PortOp.clearWipeMarkers);
+    if (device.hasKey || device.hasDatabase || device.privateFiles) {
+      throw StateError('the wipe markers removed before everything else');
+    }
+    device
+      ..onboardingPending = false
+      ..wipeMarker = FakeWipeMarker.retired
+      ..unlinkWipeMarker()
+      ..keyDeletedByWipe = false;
+    _leave(PortOp.clearWipeMarkers);
+  }
+
+  @override
+  Future<void> abandonWipe() async {
+    await _enter(PortOp.abandonWipe);
+    if (device.keyDeletedByWipe) {
+      throw StateError('a wipe abandoned after its key was deleted');
+    }
+    if (device.wipePending) device.wipeMarker = FakeWipeMarker.retired;
+    device.unlinkWipeMarker();
+    _leave(PortOp.abandonWipe);
+  }
+
+  @override
+  Future<void> discardRetiredMarker() async {
+    await _enter(PortOp.discardRetiredMarker);
+    if (device.wipePending) throw StateError('a pending wipe forgotten');
+    device.unlinkWipeMarker();
+    _leave(PortOp.discardRetiredMarker);
   }
 }

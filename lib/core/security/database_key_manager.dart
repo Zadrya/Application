@@ -110,6 +110,16 @@ final class DatabaseKeyManager {
     if (key != null) throw const DatabaseKeyExistsException();
   }
 
+  /// Deletes the stored key, whatever the store holds: a valid key, a
+  /// malformed value, or nothing. Irreversible: it makes the database
+  /// unreadable for good.
+  ///
+  /// Only for the wipe of UC-14, after it has recorded that it is under way
+  /// (docs/adr/0043-wiping-all-data.md). Throws [KeyStoreWriteException]
+  /// when the delete fails; the key may or may not be gone then, so the
+  /// caller reads the store back.
+  Future<void> destroyKey() => _store.delete();
+
   Future<void> _deleteQuietly() async {
     try {
       await _store.delete();

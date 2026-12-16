@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/database_opener.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
@@ -100,12 +101,57 @@ final class _CrashingPorts implements InitializationPorts {
   @override
   Future<void> markOnboardingDone() =>
       _run(PortOp.markOnboardingDone, inner.markOnboardingDone);
+  @override
+  Future<void> closeDatabase() =>
+      _run(PortOp.closeDatabase, inner.closeDatabase);
+  @override
+  Future<bool> isWipePending() =>
+      _run(PortOp.isWipePending, inner.isWipePending);
+  @override
+  Future<void> markWipePending() =>
+      _run(PortOp.markWipePending, inner.markWipePending);
+  @override
+  Future<void> deleteKey() => _run(PortOp.deleteKey, inner.deleteKey);
+  @override
+  Future<void> deletePrivateFiles() =>
+      _run(PortOp.deletePrivateFiles, inner.deletePrivateFiles);
+  @override
+  Future<void> clearWipeMarkers() =>
+      _run(PortOp.clearWipeMarkers, inner.clearWipeMarkers);
+  @override
+  Future<void> abandonWipe() => _run(PortOp.abandonWipe, inner.abandonWipe);
+  @override
+  Future<void> discardRetiredMarker() =>
+      _run(PortOp.discardRetiredMarker, inner.discardRetiredMarker);
 }
+
+/// The operations a start without a pending wipe calls: the others only
+/// run in a wipe (ADR 0043), so a crash after them cannot happen there.
+final List<PortOp> startOps = [
+  for (final op in PortOp.values)
+    if (!const {
+      PortOp.closeDatabase,
+      PortOp.markWipePending,
+      PortOp.deleteKey,
+      PortOp.deletePrivateFiles,
+      PortOp.clearWipeMarkers,
+      PortOp.abandonWipe,
+    }.contains(op))
+      op,
+];
+
+/// Root ignores file permissions, so the tests that rely on them say why
+/// they are skipped.
+final Object asRoot =
+    (Process.runSync('id', ['-u']).stdout as String).trim() == '0'
+    ? 'root ignores file permissions'
+    : false;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory temp;
+  late Directory scratch;
   late AppDirectories dirs;
   late FakeKeyStore store;
   late _CreatingBackupExclusion backup;
@@ -113,6 +159,7 @@ void main() {
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('zadrya_first_launch_');
+    scratch = Directory.systemTemp.createTempSync('zadrya_scratch_');
     dirs = AppDirectories(
       database: Directory('${temp.path}/database'),
       dataset: Directory('${temp.path}/dataset'),
@@ -127,17 +174,21 @@ void main() {
     }
     opened.clear();
     temp.deleteSync(recursive: true);
+    scratch.deleteSync(recursive: true);
   });
 
   /// The ports of one run of the app over the shared device state.
   PlatformInitializationPorts portsFor({
     Map<String, List<int>> assets = const {},
     Future<AppDirectories> Function()? directories,
+    void Function(FileSystemEntity entity)? deleteEntity,
   }) {
     final ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
       backup: backup,
       directories: directories ?? () async => dirs,
+      scratchDirectories: () async => [scratch],
+      deleteEntity: deleteEntity,
       datasetRepository: (db, dir) => createDatasetRepository(
         db,
         bundle: _DiskBundle(assets),
@@ -652,10 +703,11 @@ void main() {
 
     final result = await FirstLaunchInitializer(ports).initialize();
 
+    // The first thing a start reads is the wipe marker (ADR 0043).
     expect(
       result,
       isA<InitializationFailed>()
-          .having((r) => r.step, 'step', InitializationStep.key)
+          .having((r) => r.step, 'step', InitializationStep.wipe)
           .having((r) => r.failure, 'failure', isA<StorageFailed>()),
     );
   });
@@ -732,7 +784,7 @@ void main() {
         await ports.close();
       }
       opened.clear();
-      for (final entity in temp.listSync()) {
+      for (final entity in [...temp.listSync(), ...scratch.listSync()]) {
         entity.deleteSync(recursive: true);
       }
       final key = keyed ? DatabaseKey.generate() : null;
@@ -741,7 +793,7 @@ void main() {
       return malformed ? null : key;
     }
 
-    for (final first in PortOp.values) {
+    for (final first in startOps) {
       test('a fresh install killed after ${first.name}, losing the key it '
           'wrote, then started again', () async {
         await resetDevice(keyed: false);
@@ -784,10 +836,10 @@ void main() {
       ('an iOS reinstall', true, false),
       ('a malformed key and no database', true, true),
     ]) {
-      for (final first in PortOp.values) {
+      for (final first in startOps) {
         test('$start killed after ${first.name}, then after each operation '
             'of the next launch', () async {
-          for (final second in [null, ...PortOp.values]) {
+          for (final second in [null, ...startOps]) {
             final key = await resetDevice(keyed: keyed, malformed: malformed);
 
             await killedLaunch(first);
@@ -818,5 +870,254 @@ void main() {
         });
       }
     }
+
+    group('a wipe (ADR 0043)', () {
+      /// An onboarded device with a stored setting, a downloaded dataset,
+      /// another file in Application Support and an export in the cache;
+      /// returns its key.
+      Future<DatabaseKey> onboarded() async {
+        await resetDevice(keyed: false);
+        final ports = portsFor();
+        expect(await launch(ports), isA<InitializationReady>());
+        final db = ports.database!;
+        await db.write(
+          () => db
+              .into(db.settings)
+              .insert(SettingsCompanion.insert(key: 'test.secret', value: '1')),
+        );
+        File('${dirs.dataset.path}/abc/substances.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('{}');
+        File('${temp.path}/plugin.state').writeAsStringSync('x');
+        File('${scratch.path}/export.zadrya').writeAsStringSync('export');
+        await ports.close();
+        return store.storedKey!;
+      }
+
+      Future<List<Object?>> secrets() {
+        final db = opened.last.database!;
+        return (db.select(
+          db.settings,
+        )..where((s) => s.key.equals('test.secret'))).get();
+      }
+
+      const wipeOps = [
+        PortOp.closeDatabase,
+        PortOp.markWipePending,
+        PortOp.deleteKey,
+        PortOp.storedKeyState,
+        PortOp.deletePrivateFiles,
+        PortOp.clearWipeMarkers,
+      ];
+
+      for (final first in wipeOps) {
+        test('killed after ${first.name}, then a start killed after each '
+            'operation, ends in a clean first launch', () async {
+          for (final second in [null, ...PortOp.values]) {
+            final oldKey = await onboarded();
+            try {
+              await DataWipe(_CrashingPorts(portsFor(), first)).wipe();
+            }
+            // The simulated crash is an Error on purpose; only the test
+            // catches it, as the process death it stands for.
+            // ignore: avoid_catching_errors
+            on SimulatedCrash catch (crashed) {
+              expect(crashed.op, first);
+            }
+            await opened.last.close();
+            final started =
+                dirs.wipeMarker.existsSync() || store.storedKey == null;
+            if (second != null) await killedLaunch(second);
+            final result = await launch(portsFor());
+
+            final reason = 'then killed after ${second?.name}';
+            expect(
+              result,
+              isA<InitializationReady>().having(
+                (r) => r.onboardingDone,
+                'onboardingDone',
+                isTrue,
+              ),
+              reason: reason,
+            );
+            expect(dirs.wipeMarker.existsSync(), isFalse, reason: reason);
+            expect(dirs.onboardingMarker.existsSync(), isFalse);
+            if (started) {
+              // One new key, and nothing of the old life is readable.
+              expect(store.storedKey, isNot(oldKey), reason: reason);
+              expect(await secrets(), isEmpty, reason: reason);
+              expect(File('${temp.path}/plugin.state').existsSync(), isFalse);
+              expect(scratch.listSync(), isEmpty, reason: reason);
+            } else {
+              // Killed before the marker: nothing happened.
+              expect(store.storedKey, oldKey, reason: reason);
+              expect(await secrets(), hasLength(1), reason: reason);
+            }
+          }
+        });
+      }
+
+      test('whose key delete was lost after its files were deleted deletes '
+          'the key again', () async {
+        final oldKey = await onboarded();
+        try {
+          await DataWipe(_CrashingPorts(portsFor(), PortOp.deletePrivateFiles))
+              .wipe();
+        }
+        // The simulated crash is an Error on purpose; only the test catches
+        // it, as the process death it stands for.
+        // ignore: avoid_catching_errors
+        on SimulatedCrash catch (crashed) {
+          expect(crashed.op, PortOp.deletePrivateFiles);
+        }
+        await store.write(oldKey);
+
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(store.storedKey, isNot(oldKey));
+        expect(await secrets(), isEmpty);
+      });
+
+      test('whose key cannot be deleted leaves everything intact', () async {
+        final oldKey = await onboarded();
+        store.fault = FakeKeyStoreFault.failDelete;
+
+        expect(
+          await DataWipe(portsFor()).wipe(),
+          const WipeCancelled(WipeStep.key, KeyStoreUnavailable('x')),
+        );
+        store.fault = FakeKeyStoreFault.none;
+        expect(dirs.wipeMarker.existsSync(), isFalse);
+        expect(File('${scratch.path}/export.zadrya').existsSync(), isTrue);
+        expect(
+          await launch(portsFor()),
+          const InitializationReady(
+            keyOrigin: KeyOrigin.existing,
+            onboardingDone: true,
+          ),
+        );
+        expect(store.storedKey, oldKey);
+        expect(await secrets(), hasLength(1));
+      });
+
+      /// Runs [act] on ports that remember what the wipe marker held when it
+      /// was unlinked, then puts it back, as a power loss that undoes the
+      /// unlink would.
+      Future<void> losingTheUnlink(
+        Future<void> Function(PlatformInitializationPorts ports) act, {
+        Future<void> Function()? thenLive,
+      }) async {
+        List<int>? onDisk;
+        final ports = portsFor(
+          deleteEntity: (entity) {
+            if (entity.path == dirs.wipeMarker.path) {
+              onDisk = dirs.wipeMarker.readAsBytesSync();
+            }
+            entity.deleteSync(recursive: true);
+          },
+        );
+        await act(ports);
+        await ports.close();
+        await thenLive?.call();
+        dirs.wipeMarker.writeAsBytesSync(onDisk!);
+      }
+
+      test('whose marker comes back after a new onboarding deletes nothing '
+          'of the new journal', () async {
+        await onboarded();
+        late DatabaseKey newKey;
+        await losingTheUnlink(
+          (ports) async =>
+              expect(await DataWipe(ports).wipe(), const WipeCompleted()),
+          thenLive: () async {
+            await launch(portsFor());
+            final db = opened.last.database!;
+            await db.write(
+              () => db
+                  .into(db.settings)
+                  .insert(
+                    SettingsCompanion.insert(key: 'test.secret', value: '2'),
+                  ),
+            );
+            await opened.last.close();
+            newKey = store.storedKey!;
+          },
+        );
+
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(store.storedKey, newKey);
+        expect(await secrets(), hasLength(1));
+        expect(dirs.wipeMarker.existsSync(), isFalse);
+      });
+
+      test('that was cancelled and whose marker comes back deletes '
+          'nothing', () async {
+        final key = await onboarded();
+        store.fault = FakeKeyStoreFault.failDelete;
+        await losingTheUnlink(
+          (ports) async =>
+              expect(await DataWipe(ports).wipe(), isA<WipeCancelled>()),
+        );
+        store.fault = FakeKeyStoreFault.none;
+
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(store.storedKey, key);
+        expect(await secrets(), hasLength(1));
+        expect(dirs.wipeMarker.existsSync(), isFalse);
+      });
+
+      test('started again after it failed on a file, with a marker that '
+          'cannot be written, leaves nothing behind', () async {
+        await onboarded();
+        final export = File('${scratch.path}/export.zadrya');
+        final failing = portsFor(
+          deleteEntity: (entity) => entity.path == dirs.databaseFile.path
+              ? throw FileSystemException('busy', entity.path)
+              : entity.deleteSync(recursive: true),
+        );
+        expect(
+          await DataWipe(failing).wipe(),
+          const WipeUnfinished(WipeStep.files, StorageFailed('x')),
+        );
+        expect(store.storedKey, isNull);
+        export.writeAsStringSync('plain');
+        // Readable and removable, but not writable.
+        Process.runSync('chmod', ['444', dirs.wipeMarker.path]);
+
+        expect(
+          await DataWipe(portsFor()).wipe(),
+          const WipeUnfinished(WipeStep.markers, StorageFailed('x')),
+          reason: 'never cancelled: the key is gone',
+        );
+        expect(export.existsSync() || dirs.databaseFile.existsSync(), isFalse);
+
+        Process.runSync('chmod', ['644', dirs.wipeMarker.path]);
+        expect(await DataWipe(portsFor()).wipe(), const WipeCompleted());
+        expect(dirs.wipeMarker.existsSync(), isFalse);
+      }, skip: asRoot);
+
+      test('never opens the database or creates a key while its marker '
+          'exists', () async {
+        await onboarded();
+        final ports = portsFor();
+        await ports.markWipePending();
+        await store.delete();
+
+        await expectLater(ports.createKey(), throwsStateError);
+        await expectLater(ports.openDatabase(), throwsStateError);
+        await expectLater(ports.markOnboardingPending(), throwsStateError);
+        expect(store.storedKey, isNull);
+      });
+
+      test('refuses to delete files or write its marker with the database '
+          'open', () async {
+        await onboarded();
+        final ports = portsFor();
+        await ports.openDatabase();
+
+        await expectLater(ports.markWipePending(), throwsStateError);
+        await expectLater(ports.deletePrivateFiles(), throwsStateError);
+        expect(dirs.databaseFile.existsSync(), isTrue);
+      });
+    });
   });
 }

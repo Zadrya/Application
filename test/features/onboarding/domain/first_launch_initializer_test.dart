@@ -111,6 +111,8 @@ void main() {
           hasDatabase: given['database']! as bool,
           onboardingDone: given['onboardingDone']! as bool,
           onboardingPending: given['onboardingPending'] as bool? ?? false,
+          wipePending: given['wipePending'] as bool? ?? false,
+          wipeRetired: given['wipeRetired'] as bool? ?? false,
         );
         final fail = (given['fail'] as Map<String, Object?>?) ?? {};
         final ports = FakeInitializationPorts(
@@ -138,6 +140,12 @@ void main() {
         );
         if (want['onboardingPending'] case final bool pending) {
           expect(device.onboardingPending, pending);
+        }
+        if (want['wipePending'] case final bool pending) {
+          expect(device.wipePending, pending);
+        }
+        if (want['wipeRetired'] case final bool retired) {
+          expect(device.wipeRetired, retired);
         }
         if (want['result'] == 'ready') {
           expect(
@@ -172,6 +180,15 @@ void main() {
           FakeDevice(hasKey: true, keyMalformed: true),
       'an unfinished database whose key was lost': () =>
           FakeDevice(hasDatabase: true, onboardingPending: true),
+      'a wipe left before its key was deleted': () => FakeDevice.onboarded()
+        ..wipePending = true
+        ..privateFiles = true,
+      'a wipe left after its key was deleted': () => FakeDevice(
+        hasDatabase: true,
+        onboardingDone: true,
+        wipePending: true,
+        privateFiles: true,
+      ),
     };
 
     for (final MapEntry(key: name, value: start) in starts.entries) {
@@ -180,7 +197,9 @@ void main() {
             'operation of the next launch', () async {
           for (final second in [null, ...PortOp.values]) {
             final device = start();
-            final keyed = device.hasKey && !device.keyMalformed;
+            // A pending wipe deletes the key it finds.
+            final keyed =
+                device.hasKey && !device.keyMalformed && !device.wipePending;
 
             final result = await launchUntilDone(device, [first, ?second]);
 
@@ -196,6 +215,7 @@ void main() {
             );
             expect(device.hasKey && device.hasDatabase, isTrue);
             expect(device.keyMalformed || device.onboardingPending, isFalse);
+            expect(device.wipePending || device.privateFiles, isFalse);
             expect(device.excluded && device.datasetRecorded, isTrue);
             // One key for the whole life of the database, never a second.
             expect(device.keyWrites, keyed ? 0 : 1);
@@ -273,6 +293,148 @@ void main() {
       expect(device.keyWrites, 1);
       expect(await launch(device), isA<InitializationReady>());
       expect(device.keyWrites, 1);
+    });
+  });
+
+  group('a wipe whose key delete was lost with the process (ADR 0043)', () {
+    for (final crash in PortOp.values) {
+      for (final second in [null, ...PortOp.values]) {
+        test(
+          'killed after ${crash.name}, then after ${second?.name}',
+          () async {
+            final device = FakeDevice.onboarded()..privateFiles = true;
+            try {
+              await DataWipe(FakeInitializationPorts(device, crashAfter: crash))
+                  .wipe();
+            }
+            // The simulated crash is an Error on purpose; only the test
+            // catches it, as the process death it stands for.
+            // ignore: avoid_catching_errors
+            on SimulatedCrash catch (crashed) {
+              expect(crashed.op, crash);
+            }
+            final lost = device.loseKeyDelete();
+            final pending = device.wipePending;
+
+            final result = await launchUntilDone(device, [?second]);
+
+            expect(result, isA<InitializationReady>());
+            expect(device.wipePending, isFalse);
+            if (!lost) return;
+            expect(device.privateFiles, isFalse);
+            if (pending) {
+              // The marker outlives the lost delete: the key is deleted again
+              // and a new one is created.
+              expect(device.keyDeletes, greaterThanOrEqualTo(2));
+              expect(device.keyWrites, 1);
+            } else {
+              // The window left: everything else is gone, so the old key is
+              // reused for the new database.
+              expect(device.keyDeletes, 1);
+              expect(device.keyWrites, 0);
+            }
+          },
+        );
+      }
+    }
+  });
+
+  group('a wipe killed after any operation, then a start killed after any '
+      'operation, ends in a clean first launch (ADR 0043)', () {
+    for (final first in PortOp.values) {
+      test('wipe killed after ${first.name}', () async {
+        for (final second in [null, ...PortOp.values]) {
+          final device = FakeDevice.onboarded()
+            ..privateFiles = true
+            ..tabsOpened = true;
+          try {
+            await DataWipe(FakeInitializationPorts(device, crashAfter: first))
+                .wipe();
+          }
+          // The simulated crash is an Error on purpose; only the test
+          // catches it, as the process death it stands for.
+          // ignore: avoid_catching_errors
+          on SimulatedCrash catch (crashed) {
+            expect(crashed.op, first);
+          }
+          final started = device.wipePending || !device.hasKey;
+
+          final result = await launchUntilDone(device, [?second]);
+
+          final reason = 'second crash: $second';
+          expect(
+            result,
+            isA<InitializationReady>().having(
+              (r) => r.onboardingDone,
+              'onboardingDone',
+              isTrue,
+            ),
+            reason: reason,
+          );
+          expect(device.hasKey && device.hasDatabase, isTrue, reason: reason);
+          expect(
+            device.wipePending || device.onboardingPending,
+            isFalse,
+            reason: reason,
+          );
+          if (started) {
+            // The old key was deleted before any file, and the one new key
+            // was created only once the old database was gone (the fake
+            // refuses a key over a database or while the marker exists).
+            expect(device.keyDeletes, greaterThanOrEqualTo(1), reason: reason);
+            expect(device.keyWrites, 1, reason: reason);
+            expect(device.privateFiles, isFalse, reason: reason);
+          } else {
+            expect(device.keyWrites, 0, reason: reason);
+            expect(device.privateFiles, isTrue, reason: reason);
+          }
+        }
+      });
+    }
+  });
+
+  group('a wipe marker whose removal a power loss undid (ADR 0043)', () {
+    test('after a completed wipe and a new onboarding, deletes nothing of '
+        'the new journal', () async {
+      final device = FakeDevice.onboarded();
+      expect(
+        await DataWipe(FakeInitializationPorts(device)).wipe(),
+        const WipeCompleted(),
+      );
+      await launch(device);
+      device.losePower();
+      expect(device.wipeRetired, isTrue, reason: 'the marker is back');
+
+      expect(
+        await launch(device),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.existing,
+          onboardingDone: true,
+        ),
+      );
+      expect(device.keyWrites, 1, reason: 'the new key, kept');
+      expect(device.wipeMarker, FakeWipeMarker.absent);
+    });
+
+    test('after a cancelled wipe, deletes nothing of the journal', () async {
+      final device = FakeDevice.onboarded();
+      final ports = FakeInitializationPorts(
+        device,
+        failures: {PortOp.deleteKey: const KeyStoreUnavailable('locked')},
+      );
+      expect(await DataWipe(ports).wipe(), isA<WipeCancelled>());
+      device.losePower();
+      expect(device.wipeRetired, isTrue, reason: 'the marker is back');
+
+      expect(
+        await launch(device),
+        const InitializationReady(
+          keyOrigin: KeyOrigin.existing,
+          onboardingDone: true,
+        ),
+      );
+      expect(device.keyWrites, 0);
+      expect(device.wipeMarker, FakeWipeMarker.absent);
     });
   });
 
