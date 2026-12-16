@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/platform/scratch_files.dart';
 import 'package:zadrya/core/security/database_key.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/features/onboarding/data/data_wiper.dart';
@@ -11,6 +12,7 @@ import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
 import '../../../core/security/fake_key_store.dart';
+import '../fake_initialization_ports.dart';
 
 /// Root ignores file permissions, so the tests that rely on them say why
 /// they are skipped.
@@ -269,6 +271,199 @@ void main() {
     );
   });
 
+  group('a file that cannot be deleted (ADR 0043)', () {
+    /// Makes everything in [directory] undeletable until the test ends.
+    void lock(Directory directory) {
+      Process.runSync('chmod', ['555', directory.path]);
+      addTearDown(() => Process.runSync('chmod', ['755', directory.path]));
+    }
+
+    /// Populates the device and runs the wipe up to its files.
+    Future<DataWiper> ready({
+      void Function(FileSystemEntity entity)? deleteEntity,
+    }) async {
+      populate();
+      final wipe = wiper(deleteEntity: deleteEntity);
+      await wipe.markWipePending();
+      await wipe.deleteKey();
+      return wipe;
+    }
+
+    test('in Application Support protects nothing else, not even inside its '
+        'own directory, and leaves the wipe unfinished', () async {
+      final wipe = await ready();
+      final locked = Directory('${dirs.support.path}/plugin/locked');
+      File('${locked.path}/stuck')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('x');
+      for (final name in ['a', 'z']) {
+        File('${locked.parent.path}/$name').writeAsStringSync('x');
+      }
+      lock(locked);
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<StorageFailed>()),
+      );
+      expect(filesLeft(), [
+        'support/database/wipe-pending',
+        'support/plugin/locked/stuck',
+      ]);
+    }, skip: asRoot);
+
+    test('in database/ does not keep the database', () async {
+      final side = dirs.databaseSideFiles.first;
+      final wipe = await ready(
+        deleteEntity: (entity) => entity.path == side.path
+            ? throw FileSystemException('busy', entity.path)
+            : entity.deleteSync(recursive: true),
+      );
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(
+          isA<StorageFailed>().having((f) => '$f', 'text', contains('busy')),
+        ),
+      );
+      expect(
+        filesLeft(),
+        [
+          side.path.substring(temp.path.length + 1),
+          'support/database/wipe-pending',
+        ]..sort(),
+      );
+    });
+
+    for (final name in journalCopyNames) {
+      test('in $name, which can hold a copy of the journal, leaves the wipe '
+          'unfinished', () async {
+        final wipe = await ready();
+        for (final parent in [cache, scratch]) {
+          final copy = Directory('${parent.path}/$name')
+            ..createSync(recursive: true);
+          File('${copy.path}/stuck').writeAsStringSync('x');
+          Process.runSync('chmod', ['555', copy.path]);
+
+          await expectLater(
+            wipe.deletePrivateFiles(),
+            throwsA(isA<StorageFailed>()),
+            reason: copy.path,
+          );
+          Process.runSync('chmod', ['755', copy.path]);
+          await wipe.deletePrivateFiles();
+          expect(copy.existsSync(), isFalse);
+        }
+      }, skip: asRoot);
+    }
+
+    test('and is unknown, in a scratch directory, is tried and does not '
+        'block the wipe', () async {
+      final wipe = await ready();
+      final unknown = Directory('${cache.path}/unknown')..createSync();
+      File('${unknown.path}/stuck').writeAsStringSync('x');
+      lock(unknown);
+
+      await wipe.deletePrivateFiles();
+      await wipe.clearWipeMarkers();
+
+      expect(filesLeft(), ['cache/unknown/stuck']);
+    }, skip: asRoot);
+
+    test('because another process deleted it first is gone, not a '
+        'failure', () async {
+      final wipe = await ready(
+        deleteEntity: (entity) => entity
+          ..deleteSync(recursive: true)
+          ..deleteSync(recursive: true),
+      );
+
+      await wipe.deletePrivateFiles();
+
+      expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+  });
+
+  group('a directory that cannot be read is a failure, never an empty '
+      'one', () {
+    for (final name in ['support', 'support/database', 'cache']) {
+      test(name, () async {
+        populate();
+        final wipe = wiper();
+        await wipe.markWipePending();
+        await wipe.deleteKey();
+        final directory = Directory('${temp.path}/$name');
+        // Its entries can be reached by name, but not listed.
+        Process.runSync('chmod', ['311', directory.path]);
+        addTearDown(() => Process.runSync('chmod', ['755', directory.path]));
+
+        await expectLater(
+          wipe.deletePrivateFiles(),
+          throwsA(isA<StorageFailed>()),
+        );
+        if (name == 'support/database') {
+          await expectLater(
+            wipe.clearWipeMarkers(),
+            throwsA(isA<StorageFailed>()),
+          );
+        }
+        Process.runSync('chmod', ['755', directory.path]);
+        expect(dirs.wipeMarker.readAsStringSync(), pendingWipeMarker);
+      }, skip: asRoot);
+    }
+  });
+
+  test('killed after any single deletion, is finished by the next '
+      'run', () async {
+    var killed = true;
+    var deletions = 0;
+    while (killed) {
+      deletions += 1;
+      killed = false;
+      store = FakeKeyStore(key: DatabaseKey.generate());
+      populate(onboardingPending: true);
+      var left = deletions;
+      final wipe = wiper(
+        deleteEntity: (entity) {
+          entity.deleteSync(recursive: true);
+          left -= 1;
+          if (left == 0) throw SimulatedCrash(PortOp.deletePrivateFiles);
+        },
+      );
+      await wipe.markWipePending();
+      await wipe.deleteKey();
+      try {
+        await wipe.deletePrivateFiles();
+        await wipe.clearWipeMarkers();
+      }
+      // The simulated crash is an Error on purpose; only the test catches
+      // it, as the process death it stands for.
+      // ignore: avoid_catching_errors
+      on SimulatedCrash {
+        killed = true;
+      }
+
+      final reason = 'killed after deletion $deletions';
+      if (!dirs.databaseFile.existsSync()) {
+        expect(
+          dirs.databaseSideFiles.where((file) => file.existsSync()),
+          isEmpty,
+          reason: reason,
+        );
+      }
+      final next = wiper();
+      if (dirs.wipeMarker.existsSync()) {
+        expect(await next.isWipePending(), isTrue, reason: reason);
+        await next.deleteKey();
+        await next.deletePrivateFiles();
+        await next.clearWipeMarkers();
+      }
+      expect(filesLeft(), isEmpty, reason: reason);
+    }
+    // Four database files, the dataset, the plugin file, the two scratch
+    // entries and the two markers at least, each one a kill.
+    expect(deletions, greaterThan(10));
+  });
+
   group('the last guards', () {
     test('no key is deleted without the marker', () async {
       await expectLater(wiper().deleteKey(), throwsStateError);
@@ -356,23 +551,6 @@ void main() {
         wiper().markWipePending(),
         throwsA(isA<StorageFailed>()),
       );
-    });
-
-    test('files that cannot be deleted', skip: asRoot, () async {
-      populate();
-      final wipe = wiper();
-      await wipe.markWipePending();
-      await wipe.deleteKey();
-      final locked = Directory('${cache.path}/locked')..createSync();
-      File('${locked.path}/inside').writeAsStringSync('x');
-      Process.runSync('chmod', ['555', locked.path]);
-      addTearDown(() => Process.runSync('chmod', ['755', locked.path]));
-
-      await expectLater(
-        wipe.deletePrivateFiles(),
-        throwsA(isA<StorageFailed>()),
-      );
-      expect(dirs.wipeMarker.existsSync(), isTrue);
     });
 
     test('an onboarding marker that cannot be removed, which keeps the wipe '
