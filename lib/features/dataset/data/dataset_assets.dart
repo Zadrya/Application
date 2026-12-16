@@ -49,7 +49,8 @@ Future<Directory> downloadedDatasetDirectory() async =>
 /// and this app's version.
 ///
 /// The first-launch initialization (UC-01) calls `loadActive` on it at every
-/// start. Nothing downloads yet: the download client is wired in UC-13.
+/// start; the update checks of UC-13 use the same instance
+/// (docs/adr/0046-dataset-update-flow.md).
 Future<DatasetRepository> createDatasetRepository(
   AppDatabase database, {
   AssetBundle? bundle,

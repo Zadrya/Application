@@ -61,6 +61,9 @@ void main() {
   }) {
     final container = ProviderContainer(
       overrides: [
+        initializationPortsProvider.overrideWithValue(
+          FakeInitializationPorts(FakeDevice.onboarded()),
+        ),
         datasetRepositoryProvider.overrideWithValue(repo ?? repository()),
         startFallbackReasonProvider.overrideWithValue(reason),
         activeDatasetProvider.overrideWith((ref) {

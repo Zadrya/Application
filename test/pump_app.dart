@@ -20,7 +20,8 @@ import 'features/substances/presentation/screen_dataset.dart';
 /// fresh [FakeDevice] to go through the first launch.
 ///
 /// The substance screens read [dataset], by default the small
-/// [screenDataset], so that tests never wait on the bundled asset;
+/// [screenDataset], so that tests never wait on the bundled asset, or what
+/// [readDataset] returns at each read, for a test that replaces it;
 /// [overrides] are added after these, and [observers] watch the providers.
 Future<void> pumpApp(
   WidgetTester tester, {
@@ -30,6 +31,7 @@ Future<void> pumpApp(
   FakeInitializationPorts? ports,
   bool settle = true,
   SubstanceDataset? dataset,
+  SubstanceDataset Function()? readDataset,
   List<Override> overrides = const [],
   List<ProviderObserver> observers = const [],
 }) async {
@@ -46,7 +48,7 @@ Future<void> pumpApp(
           ports ?? FakeInitializationPorts(FakeDevice.onboarded()),
         ),
         activeDatasetProvider.overrideWith(
-          (ref) async => dataset ?? screenDataset,
+          (ref) async => readDataset?.call() ?? dataset ?? screenDataset,
         ),
         ...overrides,
       ],

@@ -218,6 +218,50 @@ Future<VerifiedRelease> verifyRelease({
   );
 }
 
+/// Reads the `manifest.json` of the release whose tag names
+/// [releaseVersion], before the dataset is downloaded, and throws a
+/// [DatasetRejectedException] when the release cannot be used here
+/// (docs/adr/0046-dataset-update-flow.md).
+///
+/// The manifest is not signed, so this may only refuse early, to spare a
+/// download this app would refuse anyway: [verifyRelease] checks everything
+/// again on the downloaded files. In order:
+/// 1. the manifest is a strict JSON object, valid against its schema;
+/// 2. its `datasetVersion` is the version of the tag;
+/// 3. its `schemaVersion` has the supported major and no newer minor;
+/// 4. [appVersion] is at least its `minAppVersion`.
+ReleaseManifest precheckManifest(
+  Uint8List bytes, {
+  required DatasetSchemas schemas,
+  required SemanticVersion releaseVersion,
+  required SemanticVersion appVersion,
+}) {
+  final json = _strictObject(
+    bytes,
+    'manifest.json',
+    ManifestFormatException.new,
+  );
+  _requireValid(schemas.manifest, json, 'manifest.json');
+  final manifest = _read(
+    () => ReleaseManifest.fromJson(json),
+    'manifest.json',
+    ManifestFormatException.new,
+  );
+  if (manifest.datasetVersion != releaseVersion) {
+    throw ReleaseTagMismatchException(
+      'the manifest of release $releaseVersion states dataset '
+      '${manifest.datasetVersion}',
+    );
+  }
+  checkSchemaCompatibility(json);
+  if (appVersion < manifest.minAppVersion) {
+    throw AppTooOldException(
+      'the release needs app ${manifest.minAppVersion}, this is $appVersion',
+    );
+  }
+  return manifest;
+}
+
 /// Reads the bundled dataset, which ships inside the app binary and has no
 /// signature (docs/adr/0011-dataset-loading.md): strict JSON, a compatible
 /// schema version and the vendored schema, like a download. Throws a

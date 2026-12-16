@@ -1945,7 +1945,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get datasetSettingsAutoSubtitle =>
-      'Desactivada por defecto. Solo mientras esté activada, la app busca nuevos datos de sustancias firmados, como mucho una vez por semana, al abrirse. Una comprobación no envía nada sobre ti ni sobre tu diario.';
+      'Desactivada por defecto. Solo mientras esté activada, la app busca nuevos datos de sustancias firmados en GitHub, como mucho una vez por semana, al abrirse. GitHub ve entonces la dirección IP de tu dispositivo y que se pidieron los datos de sustancias de Zadrya. Tu diario no sale de este dispositivo.';
 
   @override
   String get datasetSettingsRestoreTitle =>
@@ -1993,6 +1993,92 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get datasetSettingsFallbackUnreadable =>
       'No se pudieron leer los datos de sustancias descargados, así que se usan los que incluye la app. Tu diario no ha cambiado.';
+
+  @override
+  String get datasetUpdateCheckNowTitle => 'Comprobar ahora';
+
+  @override
+  String get datasetUpdateCheckNowSubtitle =>
+      'Buscar ahora nuevos datos de sustancias firmados en GitHub, aunque las comprobaciones automáticas estén desactivadas. GitHub ve la dirección IP de tu dispositivo.';
+
+  @override
+  String get datasetUpdateChecking => 'Buscando nuevos datos de sustancias';
+
+  @override
+  String get datasetUpdateDownloading =>
+      'Descargando nuevos datos de sustancias';
+
+  @override
+  String get datasetUpdateVerifying =>
+      'Comprobando la firma de los nuevos datos de sustancias';
+
+  @override
+  String get datasetUpdateUpToDate =>
+      'No se encontraron datos de sustancias más recientes.';
+
+  @override
+  String get datasetUpdateOffline =>
+      'No se pudo conectar con GitHub, o respondió con un error. Revisa la conexión y vuelve a intentarlo más tarde. No ha cambiado nada.';
+
+  @override
+  String get datasetUpdateNotVerified =>
+      'Se encontraron nuevos datos de sustancias, pero no se pudieron verificar, así que no se usan. No ha cambiado nada.';
+
+  @override
+  String get datasetUpdateIncompatible =>
+      'Los nuevos datos de sustancias necesitan una versión más reciente de la app. No ha cambiado nada; se podrán usar después de actualizar la app.';
+
+  @override
+  String get datasetUpdateTooLarge =>
+      'Los nuevos datos de sustancias son más grandes de lo esperado, así que no se descargaron. No ha cambiado nada.';
+
+  @override
+  String get datasetUpdateUnexpected =>
+      'GitHub respondió de forma inesperada, así que no se descargó nada. No ha cambiado nada.';
+
+  @override
+  String get datasetUpdateStorageFailed =>
+      'La comprobación no se pudo completar en este dispositivo. No ha cambiado nada; vuelve a intentarlo más tarde.';
+
+  @override
+  String get datasetUpdateCancelled =>
+      'Comprobación cancelada. No ha cambiado nada.';
+
+  @override
+  String datasetUpdateReady(String version) {
+    return 'Los datos de sustancias $version están listos. Se usarán la próxima vez que se abra la app.';
+  }
+
+  @override
+  String get datasetUpdateUseNow => 'Usar ahora';
+
+  @override
+  String get datasetUpdateLater => 'Más tarde';
+
+  @override
+  String get datasetUpdateDialogTitle =>
+      '¿Usar ahora los nuevos datos de sustancias?';
+
+  @override
+  String datasetUpdateDialogBody(String version) {
+    return 'Se descargaron los datos de sustancias $version y se verificó su firma. Si eliges Más tarde, se usarán la próxima vez que se abra la app. Tu diario no cambia.';
+  }
+
+  @override
+  String get datasetUpdateInUse =>
+      'Los nuevos datos de sustancias ya están en uso.';
+
+  @override
+  String get datasetUpdateUseFailed =>
+      'Los nuevos datos de sustancias no se pudieron cargar ahora. Se volverá a intentar la próxima vez que se abra la app. No ha cambiado nada.';
+
+  @override
+  String get datasetUpdateSetAside =>
+      'No se pudieron usar los nuevos datos de sustancias, así que se usan los que incluye la app. Tu diario no ha cambiado.';
+
+  @override
+  String get datasetUpdateReadyShort =>
+      'Hay nuevos datos de sustancias listos.';
 
   @override
   String get settingsTab => 'Ajustes';
@@ -2099,7 +2185,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsPrivacyBody =>
-      'Zadrya nunca envía tus datos a ningún sitio. Su única conexión es la descarga opcional de los datos de sustancias, que no envía nada sobre ti.';
+      'Zadrya nunca envía tu diario a ningún sitio. Su única conexión es la descarga opcional de los datos de sustancias desde GitHub, que ve la dirección IP de tu dispositivo y que se pidieron los datos.';
 
   @override
   String settingsVersion(String version) {

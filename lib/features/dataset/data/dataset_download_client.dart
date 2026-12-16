@@ -56,10 +56,33 @@ final class DownloadNetworkException extends DatasetDownloadException {
   const new(super.message);
 }
 
+/// The user cancelled the download.
+final class DownloadCancelledException extends DatasetDownloadException {
+  /// Creates the exception.
+  const new(super.message);
+}
+
 /// A tag is not `dataset-vX.Y.Z`, or `latest` does not lead to one.
 final class ReleaseTagException extends DatasetDownloadException {
   /// Creates the exception.
   const new(super.message);
+}
+
+/// Lets the user stop a download: [cancel] aborts the request in flight and
+/// every later one with a [DownloadCancelledException].
+final class DownloadCancellation {
+  final _cancelled = Completer<void>();
+
+  /// Whether [cancel] was called.
+  bool get isCancelled => _cancelled.isCompleted;
+
+  /// Completes when [cancel] is called.
+  Future<void> get whenCancelled => _cancelled.future;
+
+  /// Stops the download. Calling it again does nothing.
+  void cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
 }
 
 /// Downloads the three assets of a dataset release of Zadrya/Data, the only
@@ -77,11 +100,14 @@ final class ReleaseTagException extends DatasetDownloadException {
 ///   reading, and every file one timeout that covers its request, its
 ///   redirect and its whole body;
 /// - bodies it does not need are never read: their subscription is
-///   cancelled.
+///   cancelled;
+/// - it sets no header of its own (no cookie, nothing about the device):
+///   the HTTP client from `createDatasetHttpClient` adds only a fixed
+///   User-Agent, and no URL carries a query;
+/// - a [DownloadCancellation] stops it at any point.
 ///
-/// It decides nothing about the content: `verifyRelease` does. It is not
-/// wired to any screen or timer yet, and the app does not declare the
-/// INTERNET permission: both come with UC-13 (docs/adr/0011-dataset-loading.md).
+/// It decides nothing about the content: `verifyRelease` does. The update
+/// check of UC-13 drives it (docs/adr/0046-dataset-update-flow.md).
 final class DatasetDownloadClient {
   /// Creates the client over an HTTP client, which tests replace.
   new(
@@ -105,6 +131,9 @@ final class DatasetDownloadClient {
 
   /// Cap of `substances.json.sig`, which is 89 bytes.
   final int maxSignatureBytes;
+
+  /// Closes the HTTP client; the client cannot be used after this.
+  void close() => _client.close();
 
   /// The only host requests start at.
   static const releaseHost = 'github.com';
@@ -136,10 +165,10 @@ final class DatasetDownloadClient {
 
   /// The tag the latest release of Zadrya/Data has, read from the redirect
   /// of the latest release page, which is not followed.
-  Future<String> resolveLatestTag() async {
+  Future<String> resolveLatestTag({DownloadCancellation? cancellation}) async {
     final uri = Uri.parse('$releasesUri/latest');
     final deadline = Stopwatch()..start();
-    final response = await _send(uri, _checkStart, deadline);
+    final response = await _send(uri, _checkStart, deadline, cancellation);
     await _discard(response);
     final location = _location(uri, response);
     final prefix = '$releasesUri/tag/';
@@ -156,31 +185,84 @@ final class DatasetDownloadClient {
 
   /// Downloads the three assets of the release tagged [tag], as their exact
   /// bytes.
-  Future<ReleaseFiles> downloadRelease(String tag) async {
-    versionOfTag(tag);
-    Uri asset(String name) => Uri.parse('$releasesUri/download/$tag/$name');
+  Future<ReleaseFiles> downloadRelease(
+    String tag, {
+    DownloadCancellation? cancellation,
+  }) async {
+    final (substances, signature) = await _signedFiles(tag, cancellation);
     return ReleaseFiles(
-      substances: await _download(asset('substances.json'), maxDatasetBytes),
-      signature: await _download(
-        asset('substances.json.sig'),
-        maxSignatureBytes,
-      ),
-      manifest: await _download(asset('manifest.json'), maxManifestBytes),
+      substances: substances,
+      signature: signature,
+      manifest: await downloadManifest(tag, cancellation: cancellation),
     );
   }
 
+  /// Downloads only `manifest.json` of the release tagged [tag], so that a
+  /// release this app cannot use is refused before its dataset is fetched.
+  Future<Uint8List> downloadManifest(
+    String tag, {
+    DownloadCancellation? cancellation,
+  }) async {
+    versionOfTag(tag);
+    return await _download(
+      _asset(tag, 'manifest.json'),
+      maxManifestBytes,
+      cancellation,
+    );
+  }
+
+  /// Downloads `substances.json` and its signature of the release tagged
+  /// [tag], and returns them with [manifest], the bytes of its manifest.
+  Future<ReleaseFiles> downloadDataset(
+    String tag, {
+    required Uint8List manifest,
+    DownloadCancellation? cancellation,
+  }) async {
+    final (substances, signature) = await _signedFiles(tag, cancellation);
+    return ReleaseFiles(
+      substances: substances,
+      signature: signature,
+      manifest: manifest,
+    );
+  }
+
+  Future<(Uint8List, Uint8List)> _signedFiles(
+    String tag,
+    DownloadCancellation? cancellation,
+  ) async {
+    versionOfTag(tag);
+    final substances = await _download(
+      _asset(tag, 'substances.json'),
+      maxDatasetBytes,
+      cancellation,
+    );
+    final signature = await _download(
+      _asset(tag, 'substances.json.sig'),
+      maxSignatureBytes,
+      cancellation,
+    );
+    return (substances, signature);
+  }
+
+  static Uri _asset(String tag, String name) =>
+      Uri.parse('$releasesUri/download/$tag/$name');
+
   /// One file: the request, at most one redirect and the whole body, all
   /// within one [timeout].
-  Future<Uint8List> _download(Uri uri, int maxBytes) async {
+  Future<Uint8List> _download(
+    Uri uri,
+    int maxBytes,
+    DownloadCancellation? cancellation,
+  ) async {
     final deadline = Stopwatch()..start();
-    var response = await _send(uri, _checkStart, deadline);
+    var response = await _send(uri, _checkStart, deadline, cancellation);
     if (_isRedirect(response.statusCode)) {
       await _discard(response);
       final target = _location(uri, response);
       if (target == null) {
         throw DisallowedRedirectException('$uri redirected without a location');
       }
-      response = await _send(target, _checkAssetHost, deadline);
+      response = await _send(target, _checkAssetHost, deadline, cancellation);
       if (_isRedirect(response.statusCode)) {
         await _discard(response);
         throw DisallowedRedirectException(
@@ -194,7 +276,7 @@ final class DatasetDownloadClient {
         '${response.request?.url ?? uri} answered ${response.statusCode}',
       );
     }
-    return await _read(response, maxBytes, uri, deadline);
+    return await _read(response, maxBytes, uri, deadline, cancellation);
   }
 
   /// What is left of the [timeout] of a download started at [deadline].
@@ -215,20 +297,52 @@ final class DatasetDownloadClient {
     Uri uri,
     void Function(Uri uri) check,
     Stopwatch deadline,
+    DownloadCancellation? cancellation,
   ) async {
     check(uri);
-    final request = http.Request('GET', uri)
-      ..followRedirects = false
-      ..persistentConnection = false;
+    _throwIfCancelled(cancellation, uri);
+    final request =
+        http.AbortableRequest(
+            'GET',
+            uri,
+            abortTrigger: cancellation?.whenCancelled,
+          )
+          ..followRedirects = false
+          ..persistentConnection = false;
+    final sent = _client.send(request);
     try {
-      return await _client.send(request).timeout(_remaining(deadline, uri));
-    } on TimeoutException {
-      throw DownloadTimeoutException('$uri took longer than $timeout');
-    } on http.ClientException catch (error) {
-      throw DownloadNetworkException('$uri failed: ${error.message}');
-    } on IOException catch (error) {
-      // SocketException, TlsException and HandshakeException.
-      throw DownloadNetworkException('$uri failed: $error');
+      return await Future.any([
+        sent,
+        if (cancellation != null)
+          cancellation.whenCancelled.then<http.StreamedResponse>(
+            (_) => throw DownloadCancelledException('$uri was cancelled'),
+          ),
+      ]).timeout(_remaining(deadline, uri));
+    } on Object catch (error, stack) {
+      // A response that arrives after a timeout or a cancellation is never
+      // read.
+      unawaited(sent.then(_discard, onError: (Object _) {}));
+      if (cancellation?.isCancelled ?? false) {
+        throw DownloadCancelledException('$uri was cancelled');
+      }
+      throw switch (error) {
+        DatasetDownloadException() => error,
+        TimeoutException() => DownloadTimeoutException(
+          '$uri took longer than $timeout',
+        ),
+        http.ClientException(:final message) => DownloadNetworkException(
+          '$uri failed: $message',
+        ),
+        // SocketException, TlsException and HandshakeException.
+        IOException() => DownloadNetworkException('$uri failed: $error'),
+        _ => Error.throwWithStackTrace(error, stack),
+      };
+    }
+  }
+
+  static void _throwIfCancelled(DownloadCancellation? cancellation, Uri uri) {
+    if (cancellation?.isCancelled ?? false) {
+      throw DownloadCancelledException('$uri was cancelled');
     }
   }
 
@@ -237,6 +351,7 @@ final class DatasetDownloadClient {
     int maxBytes,
     Uri uri,
     Stopwatch deadline,
+    DownloadCancellation? cancellation,
   ) async {
     final declared = response.contentLength;
     if (declared != null && declared > maxBytes) {
@@ -248,27 +363,37 @@ final class DatasetDownloadClient {
     final bytes = BytesBuilder(copy: false);
     final done = Completer<Uint8List>();
     late final StreamSubscription<List<int>> subscription;
+    void fail(DatasetDownloadException error) {
+      if (done.isCompleted) return;
+      unawaited(subscription.cancel());
+      done.completeError(error);
+    }
+
     subscription = response.stream.listen(
       (chunk) {
         bytes.add(chunk);
-        if (bytes.length > maxBytes && !done.isCompleted) {
-          unawaited(subscription.cancel());
-          done.completeError(
+        if (bytes.length > maxBytes) {
+          fail(
             DownloadTooLargeException(
               '$uri is over the cap of $maxBytes bytes',
             ),
           );
         }
       },
-      onError: (Object error) {
-        if (!done.isCompleted) {
-          done.completeError(DownloadNetworkException('$uri failed: $error'));
-        }
-      },
+      onError: (Object error) => fail(
+        cancellation?.isCancelled ?? false
+            ? DownloadCancelledException('$uri was cancelled')
+            : DownloadNetworkException('$uri failed: $error'),
+      ),
       onDone: () {
         if (!done.isCompleted) done.complete(bytes.takeBytes());
       },
       cancelOnError: true,
+    );
+    unawaited(
+      cancellation?.whenCancelled.then(
+        (_) => fail(DownloadCancelledException('$uri was cancelled')),
+      ),
     );
     try {
       return await done.future.timeout(_remaining(deadline, uri));

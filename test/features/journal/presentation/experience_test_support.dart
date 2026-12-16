@@ -112,6 +112,7 @@ Future<void> openExperience(
   Brightness brightness = Brightness.dark,
   double textScale = 1,
   DeviceTimeZone? zone,
+  SubstanceDataset Function()? readDataset,
   List<Override> overrides = const [],
 }) async {
   await pumpApp(
@@ -120,6 +121,7 @@ Future<void> openExperience(
     brightness: brightness,
     textScale: textScale,
     dataset: logDataset,
+    readDataset: readDataset,
     overrides: [
       ...overrides,
       appDatabaseProvider.overrideWithValue(db),
