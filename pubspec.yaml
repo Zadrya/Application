@@ -9,8 +9,8 @@ environment:
 
 dependencies:
   cryptography: ^2.9.0
-  drift: ^2.35.4
-  file_picker: ^13.6.1
+  drift: ^2.36.0
+  file_picker: ^13.6.3
   fl_chart: ^1.3.2
   flutter:
     sdk: flutter
@@ -19,14 +19,14 @@ dependencies:
   flutter_riverpod: ^3.5.0
   flutter_secure_storage: ^11.2.0
   go_router: ^18.1.4
-  http: ^1.6.0
+  http: ^1.7.0
   intl: ^0.20.3
   material_ui: ^1.12.0
   meta: ^1.19.0
   path_provider: ^2.1.6
   riverpod_annotation: ^4.0.8
   share_plus: ^13.3.1
-  sqlite3: ^3.9.2
+  sqlite3: ^3.9.3
   timezone: ^0.11.2
   url_launcher: ^6.3.3
 
@@ -39,7 +39,7 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   riverpod_generator: ^4.0.10
-  very_good_analysis: ^11.0.0
+  very_good_analysis: ^11.1.0
 
 flutter:
   uses-material-design: true
