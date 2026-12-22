@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// The known ways Kotlin, Java, Swift, Objective-C and C code opens a
+/// connection, resolves a name or shows a web page. The app has no native
+/// networking: its only connection is the dataset download, in Dart
+/// (docs/adr/0046-dataset-update-flow.md).
+final nativeNetworkUse = RegExp(
+  [
+    // Both platforms: any class named after a socket, and the C functions.
+    r'\b\w*(Socket|SOCKET)(Channel|Factory|Address|Create\w*)?\b',
+    r'\b(socket|getaddrinfo|gethostbyname)\s*\(',
+    // Java and Android. java.net also has classes that only handle text.
+    r'\bjavax?\.net\.(?!(URI|URISyntaxException|URLEncoder|URLDecoder)\b)',
+    r'\bandroid\.net\.http\b',
+    r'\b(Http|Https|Jar)?URLConnection\b',
+    r'\b(openConnection|openStream)\b',
+    r'\bInetAddress\b',
+    r'\b(DownloadManager|HttpEngine)\b',
+    r'\bandroidx?\.webkit\b',
+    r'\b(WebView|CustomTabsIntent)\b',
+    r'\b(MediaPlayer|ExoPlayer)\b',
+    // Libraries, by class, package or Gradle coordinate.
+    '[Oo]k[Hh]ttp',
+    r'\b([Rr]etrofit|[Kk]tor|[Vv]olley|[Cc]ronet|[Gg]lide|[Pp]icasso)',
+    r'\b(Alamofire|AFNetworking|SDWebImage|Kingfisher)\b',
+    r'\bAsyncImage\b',
+    // Apple platforms.
+    r'\b(NS)?(Mutable)?URL(Session|Connection|Request|Download)\w*',
+    r'\bimport\s+(Network|CFNetwork|WebKit|SafariServices|CloudKit)\b',
+    r'\b(NW|nw_)(Connection|Listener|Browser|connection|listener|browser)\w*',
+    r'\bCF(Stream|ReadStream|WriteStream|HTTP|FTP|Host|NetService)\w*',
+    r'\bgetStreamsTo(Host|HostWithName)\b',
+    r'\b(NS)?NetService\w*',
+    r'\b(WKWebView|UIWebView|SFSafariViewController)\b',
+    r'\b(AVPlayer|AVURLAsset)\w*',
+    r'\b(CKContainer|NSUbiquitousKeyValueStore|MCSession)\b',
+    // Foundation reads an https URL with these as well as a file.
+    r'\b(NS)?(Data|String|Array|Dictionary|XMLParser)\s*\(\s*contentsOf\b',
+    r'\b\w+WithContentsOfURL\b',
+  ].join('|'),
+);
+
+/// A comment, or a literal, which is matched so that a `//` in it, as in a
+/// URL, does not start a comment.
+final _commentOrLiteral = RegExp(
+  r'"""[\s\S]*?"""'
+  r'|"(?:\\.|[^"\\\n])*"'
+  r"|'(?:\\.|[^'\\\n])'"
+  r'|//[^\n]*'
+  r'|/\*[\s\S]*?\*/',
+);
+
+/// The uses of the network in the native [source], outside its comments.
+List<String> nativeNetworkUses(String source) {
+  final code = source.replaceAllMapped(_commentOrLiteral, (match) {
+    final text = match[0]!;
+    return text.startsWith('/') ? ' ' : text;
+  });
+  return [for (final match in nativeNetworkUse.allMatches(code)) match[0]!];
+}
+
+/// Source files, and the Gradle scripts that add libraries.
+const _extensions = {
+  'kt', 'kts', 'java', 'gradle', 'swift', 'h', 'm', 'mm', 'c', 'cc', 'cpp', //
+};
+
+/// Directories that tools write and git ignores: builds, plugins and Flutter.
+const _generatedDirectories = {
+  '.build', '.cxx', '.gradle', '.kotlin', '.symlinks', 'DerivedData', //
+  'Flutter.framework', 'App.framework', 'Pods', 'build', 'ephemeral',
+};
+
+/// Whether the file or directory at [path] is written by a tool.
+bool isGenerated(String path) {
+  final name = path.split('/').last;
+  return _generatedDirectories.contains(name) ||
+      name.startsWith('GeneratedPluginRegistrant.');
+}
+
+/// The hand-written native sources below [directory].
+List<File> nativeSources(Directory directory) => [
+  for (final entry in directory.listSync(followLinks: false))
+    if (!isGenerated(entry.path.replaceAll(r'\', '/')))
+      if (entry is Directory)
+        ...nativeSources(entry)
+      else if (entry is File &&
+          _extensions.contains(entry.path.split('.').last))
+        entry,
+];
+
+void main() {
+  group('the guard', () {
+    for (final snippet in [
+      // Android.
+      'val c = url.openConnection() as HttpURLConnection',
+      'val c: HttpsURLConnection = open()',
+      'import java.net.URL',
+      'import java.net.*',
+      'java.net.URL(address).readText()',
+      'URL("https://example.org/a").openStream()',
+      'import java.net.http.HttpClient',
+      'Socket("example.org", 443)',
+      'SSLSocketFactory.getDefault()',
+      'DatagramSocket()',
+      'ServerSocket(0)',
+      'SocketChannel.open()',
+      'InetAddress.getByName("example.org")',
+      'val client = OkHttpClient()',
+      'import okhttp3.Request',
+      'implementation("com.squareup.okhttp3:okhttp:5.0.0")',
+      'implementation("com.squareup.retrofit2:retrofit:3.0.0")',
+      'implementation("io.ktor:ktor-client-core:3.0.0")',
+      'Volley.newRequestQueue(context)',
+      'CronetEngine.Builder(context)',
+      'WebView(context).loadUrl(address)',
+      'import android.webkit.WebViewClient',
+      'getSystemService(DownloadManager::class.java)',
+      'import android.net.http.UrlRequest',
+      'HttpEngine.Builder(context).build()',
+      'CustomTabsIntent.Builder().build()',
+      'MediaPlayer.create(context, uri)',
+      'Glide.with(context).load(address)',
+      'AsyncImage(model = address, contentDescription = null)',
+      // iOS.
+      'URLSession.shared.dataTask(with: url)',
+      'let session: URLSession',
+      'URLSessionConfiguration.default',
+      'var request = URLRequest(url: url)',
+      '[NSURLSession sharedSession]',
+      '[NSURLConnection sendSynchronousRequest:request]',
+      'NWConnection(host: "example.org", port: 443, using: .tls)',
+      'NWListener(using: .tcp)',
+      'nw_connection_create(endpoint, parameters)',
+      'import Network',
+      'CFStreamCreatePairWithSocketToHost(nil, host, 443, &read, &write)',
+      'CFReadStreamOpen(stream)',
+      'CFSocketCreate(nil, 0, 0, 0, 0, nil, nil)',
+      'CFHTTPMessageCreateRequest(nil, method, url, version)',
+      'Stream.getStreamsToHost(withName: host, port: 443)',
+      'let view = WKWebView()',
+      'SFSafariViewController(url: url)',
+      'try Data(contentsOf: url)',
+      'try String(contentsOf: url, encoding: .utf8)',
+      'NSData(contentsOf: url)',
+      'NetServiceBrowser()',
+      'AVPlayer(url: url)',
+      'CKContainer.default()',
+      'let host = CFHostCreateWithName(nil, name)',
+      '[NSData dataWithContentsOfURL:url]',
+      'AF.request(url) // Alamofire\nimport Alamofire',
+      'getaddrinfo(host, port, &hints, &result)',
+      'let fd = socket(AF_INET, SOCK_STREAM, 0)',
+      // Comments and literals around code.
+      'let a = "https://example.org"; URLSession.shared.get(a)',
+      '/* a */ URLSession.shared /* b */',
+      "val quote = '\"' // a\nWebView(context)",
+      'val a = """\n// text\n"""; WebView(context)',
+    ]) {
+      test(
+        'catches ${snippet.replaceAll('\n', ' | ')}',
+        () => expect(nativeNetworkUses(snippet), isNotEmpty),
+      );
+    }
+
+    for (final snippet in [
+      '// URLSession in a comment',
+      'val a = 1 // no WebView here',
+      '/// Never a `Socket`, see the ADR.',
+      '/*\n * HttpURLConnection\n * OkHttp\n */\nval a = 1',
+      'var url = URL(fileURLWithPath: path)',
+      'var values = URLResourceValues()',
+      'let link = "https://github.com/Zadrya"',
+      'import android.net.Uri',
+      'import java.net.URI',
+      'java.net.URLEncoder.encode(text, "UTF-8")',
+      'items.append(contentsOf: others)',
+      'FileInputStream(file)',
+      'FileManager.default.contents(atPath: path)',
+      'import androidx.glance.appwidget.GlanceAppWidget',
+      'UIApplication.shared.connectedScenes',
+      'repositories { google(); mavenCentral() }',
+    ]) {
+      test(
+        'allows ${snippet.replaceAll('\n', ' | ')}',
+        () => expect(nativeNetworkUses(snippet), isEmpty),
+      );
+    }
+
+    test('reads no generated file', () {
+      final root = Directory.systemTemp.createTempSync('native_network');
+      addTearDown(() => root.deleteSync(recursive: true));
+      for (final path in [
+        'Runner/Written.swift',
+        'Runner/GeneratedPluginRegistrant.m',
+        'app/src/main/java/plugins/GeneratedPluginRegistrant.java',
+        'Pods/Library/Client.swift',
+        '.symlinks/plugins/a/A.swift',
+        'Flutter/ephemeral/Packages/A.swift',
+        'app/build/generated/A.kt',
+        'Runner/notes.txt',
+      ]) {
+        File('${root.path}/$path')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('URLSession');
+      }
+      expect(
+        [
+          for (final file in nativeSources(root))
+            file.path.replaceAll(r'\', '/').split('/').last,
+        ],
+        ['Written.swift'],
+      );
+    });
+  });
+
+  test('no native source of the app names the network', () {
+    final sources = {
+      for (final directory in [Directory('android'), Directory('ios')])
+        for (final file in nativeSources(directory))
+          file.path.replaceAll(r'\', '/'): file.readAsStringSync(),
+    };
+    // The search does find the app's sources, in each language.
+    expect(
+      sources.keys,
+      containsAll([
+        'android/app/build.gradle.kts',
+        'android/app/src/main/kotlin/io/github/zadrya/app/MainActivity.kt',
+        'ios/Runner/AppDelegate.swift',
+        'ios/Runner/Runner-Bridging-Header.h',
+      ]),
+    );
+    final offenders = <String, List<String>>{};
+    for (final MapEntry(key: path, value: source) in sources.entries) {
+      final uses = nativeNetworkUses(source);
+      if (uses.isNotEmpty) offenders[path] = uses;
+    }
+    expect(offenders, isEmpty);
+  });
+}
