@@ -86,6 +86,119 @@ void main() {
     },
   );
 
+  test('interleaved rows go to their own experience, in time order and then '
+      'by id', () async {
+    final first = _id(0xe1);
+    final second = _id(0xe2);
+    final empty = _id(0xe3);
+    // The latest experience comes first in the table, last in the document.
+    await insertRawExperience(db, empty, sortAt: 3);
+    await insertRawExperience(db, second, sortAt: 2);
+    await insertRawExperience(db, first, sortAt: 1);
+    // (id, experience, minute), inserted out of order.
+    final rows = [
+      (6, second, 20),
+      (5, first, 20),
+      (4, second, 10),
+      (3, first, 10),
+      (2, second, 10),
+      (1, first, 30),
+    ];
+    for (final (n, experience, minute) in rows) {
+      await insertRawIngestion(
+        db,
+        id: _id(n),
+        experienceId: experience,
+        startAt: minute * 60000,
+      );
+      final at = DateTime.fromMillisecondsSinceEpoch(
+        minute * 60000,
+        isUtc: true,
+      );
+      await db
+          .into(db.shulginRatings)
+          .insert(
+            ratingToRow(
+              ShulginRating(
+                id: _id(0xa0 + n),
+                experienceId: experience,
+                at: at,
+                option: ShulginOption.parse('plus')!,
+              ),
+            ),
+          );
+      await db
+          .into(db.timedNotes)
+          .insert(
+            timedNoteToRow(
+              TimedNote(
+                id: _id(0xb0 + n),
+                experienceId: experience,
+                at: at,
+                text: 'Note $n',
+                colorArgb: 0xFFFFFFFF,
+              ),
+            ),
+          );
+    }
+
+    final records = (await snapshot()).experiences;
+    expect([for (final r in records) r.experience.id], [first, second, empty]);
+    const order = [
+      [3, 5, 1],
+      [2, 4, 6],
+      <int>[],
+    ];
+    expect(
+      [for (final r in records) r.ingestions.map((i) => i.id).toList()],
+      [for (final ns in order) ns.map(_id).toList()],
+    );
+    expect(
+      [for (final r in records) r.ratings.map((x) => x.id).toList()],
+      [for (final ns in order) ns.map((n) => _id(0xa0 + n)).toList()],
+    );
+    expect(
+      [for (final r in records) r.timedNotes.map((x) => x.id).toList()],
+      [for (final ns in order) ns.map((n) => _id(0xb0 + n)).toList()],
+    );
+  });
+
+  test('rows whose experience does not exist are left out', () async {
+    final expected = await _seed(db);
+    final gone = _id(0xe9);
+    // Foreign keys stop such rows in the app: only a damaged database has
+    // them.
+    await db.customStatement('PRAGMA foreign_keys = OFF');
+    await insertRawIngestion(db, id: _id(9), experienceId: gone);
+    await db
+        .into(db.shulginRatings)
+        .insert(
+          ratingToRow(
+            ShulginRating(
+              id: _id(0xa9),
+              experienceId: gone,
+              at: _t(0),
+              option: ShulginOption.parse('plus')!,
+            ),
+          ),
+        );
+    await db
+        .into(db.timedNotes)
+        .insert(
+          timedNoteToRow(
+            TimedNote(
+              id: _id(0xb9),
+              experienceId: gone,
+              at: _t(0),
+              text: 'Lost',
+              colorArgb: 0xFFFFFFFF,
+            ),
+          ),
+        );
+    expect(await countRows(db, 'ingestion'), 4);
+    expect(await snapshot(), expected(now));
+  });
+
   test('settings: only stored values that decode, written again', () async {
     Future<void> store(String key, String value) => db
         .into(db.settings)
