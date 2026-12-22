@@ -64,10 +64,12 @@ mixin ExportRun<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     return result;
   }
 
-  /// Abandons the export under way and goes back to the form.
+  /// Abandons the export under way and goes back to the form. Does nothing
+  /// once the share sheet is open: the file may be shared, so "No file was
+  /// shared" could be false.
   void cancelExport() {
     final run = _running;
-    if (run == null) return;
+    if (run == null || _stage == ExportStage.sharing) return;
     run.cancel();
     setState(() => _running = null);
     ScaffoldMessenger.of(context).showSnackBar(

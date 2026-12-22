@@ -134,6 +134,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a Cancel pressed as the share sheet opens does nothing', (
+    tester,
+  ) async {
+    await open(tester);
+    await startPlain(tester);
+    // The button is still on screen: no frame came in between.
+    service.onStage!(ExportStage.sharing);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+    await tester.pump();
+    expect(service.cancellations.single.isCancelled, isFalse);
+    expect(find.textContaining('No file was shared'), findsNothing);
+    expect(find.text('Choose where to send the file.'), findsOneWidget);
+
+    service.finish(const ExportShared());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Check that it arrived'), findsOneWidget);
+  });
+
   testWidgets('no Cancel once the share sheet is open', (tester) async {
     await open(tester);
     await startPlain(tester);
