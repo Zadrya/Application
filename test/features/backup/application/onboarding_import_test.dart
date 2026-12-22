@@ -339,6 +339,29 @@ void main() {
     },
   );
 
+  test('waits at the choice until the file of a lost pick is copied', () async {
+    final copying = lostPick.copying = Completer<void>();
+    await toChoice();
+    flow().lostPickWait = const Duration(milliseconds: 20);
+    await flow().pick();
+    expect(
+      state(),
+      isA<ImportFlowFailed>().having(
+        (s) => s.problem,
+        'problem',
+        ImportFlowProblem.pickerBusy,
+      ),
+    );
+    expect(picker.picks, 0);
+    expect(launch(), isA<LaunchChoice>());
+
+    copying.complete();
+    await flow().pick();
+    await confirm();
+    expect(launch(), isA<LaunchReady>());
+    await expectImported();
+  });
+
   test('is never a replace', () async {
     await toPreview();
     final seen = state();
@@ -514,6 +537,26 @@ void main() {
       expect(state(), isA<ImportFlowIdle>());
       expect(await countRows(db(), 'experience'), 0);
       expect(summary(), isNull);
+    });
+
+    test('when the launch went on while the picker was open', () async {
+      await toChoice();
+      final open = Completer<void>();
+      picker.whileOpen = () => open.future;
+      final picking = flow().pick();
+      await until(() => picker.picks == 1);
+      await controller().startFresh();
+      expect(launch(), isA<LaunchReady>());
+      open.complete();
+      await picking;
+      // Its database is no longer given to it.
+      expect(state(), isA<ImportFlowFailed>());
+
+      await flow().choose(ImportMode.merge);
+      expect(state(), isA<ImportFlowIdle>());
+      expect(await countRows(db(), 'experience'), 0);
+      expect(summary(), isNull);
+      expect(picker.copies, isEmpty);
     });
 
     test('and the next one from Settings is a normal one', () async {
