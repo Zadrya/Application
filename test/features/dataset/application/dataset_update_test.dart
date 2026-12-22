@@ -170,8 +170,18 @@ void main() {
       await expectOutcome(UpdateCheckOutcome.offline);
     });
 
-    test('an error status', () async {
-      // Nothing is routed: every answer is 404.
+    for (final status in [404, 429, 500, 503]) {
+      test('a $status on the first request', () async {
+        github.routes['$releases/latest'] = () async =>
+            http.StreamedResponse(const Stream.empty(), status);
+        await expectOutcome(UpdateCheckOutcome.offline);
+        expect(github.requests, hasLength(1));
+      });
+    }
+
+    test('a page instead of the redirect to the latest release', () async {
+      github.routes['$releases/latest'] = () async =>
+          http.StreamedResponse(const Stream.empty(), 200);
       await expectOutcome(UpdateCheckOutcome.unexpectedResponse);
     });
 
