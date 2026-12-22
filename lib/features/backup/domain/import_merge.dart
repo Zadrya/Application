@@ -908,7 +908,7 @@ final class _JournalMerge {
           : taken.consumerName,
       notes: holdsText(local.notes, taken.notes)
           ? local.notes
-          : joinNotes([local.notes, taken.notes]),
+          : addToNotes(local.notes, [taken.notes]),
       customUnitId: taken.customUnitId,
     );
   }

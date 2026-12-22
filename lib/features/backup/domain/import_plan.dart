@@ -231,16 +231,13 @@ final class ExperienceText {
   final List<AddedText> added;
 
   /// The whole notes, a title after [titleLabel] ("Title: Concert").
-  String notesWith({required String titleLabel}) => added.isEmpty
-      ? notes
-      : joinNotes([
-          notes,
-          for (final text in added)
-            switch (text) {
-              AddedTitle(:final title) => '$titleLabel: $title',
-              AddedNotes(:final notes) => notes,
-            },
-        ]);
+  String notesWith({required String titleLabel}) => addToNotes(notes, [
+    for (final text in added)
+      switch (text) {
+        AddedTitle(:final title) => '$titleLabel: $title',
+        AddedNotes(:final notes) => notes,
+      },
+  ]);
 }
 
 /// The plan of one import. The write deletes the tables of [deletes], then

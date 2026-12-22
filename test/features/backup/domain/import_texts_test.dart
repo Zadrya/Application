@@ -33,12 +33,15 @@ void main() {
     }
   });
 
-  test('joined notes hold each part', () {
+  test('added parts are held, and the notes stay as they are', () {
+    const notes = ' mine \n';
     const parts = ['one\r\ntwo', ' ', '  three ', 'one'];
-    final notes = joinNotes(parts);
-    expect(notes, 'one\r\ntwo\n\nthree\n\none');
-    for (final part in parts) {
-      expect(holdsText(notes, part), isTrue);
+    final result = addToNotes(notes, parts);
+    expect(result, ' mine \n\n\none\r\ntwo\n\nthree\n\none');
+    for (final part in [notes, ...parts]) {
+      expect(holdsText(result, part), isTrue);
     }
+    expect(addToNotes(notes, const [' ']), notes);
+    expect(addToNotes(' \n', const [' one ']), 'one');
   });
 }
