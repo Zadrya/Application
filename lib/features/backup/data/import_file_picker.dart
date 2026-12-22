@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:zadrya/core/platform/scratch_files.dart';
 import 'package:zadrya/features/backup/data/import_reader.dart';
 
@@ -10,10 +11,14 @@ import 'package:zadrya/features/backup/data/import_reader.dart';
 /// can hold the file's name.
 final class ImportPickException implements Exception {
   /// Creates the failure.
-  const new();
+  const new({this.isBusy = false});
+
+  /// Whether the system still copies the file of an earlier pick, as after a
+  /// cancel: a pick works again once that copy ends.
+  final bool isBusy;
 
   @override
-  String toString() => 'ImportPickException()';
+  String toString() => 'ImportPickException(${isBusy ? 'busy' : ''})';
 }
 
 /// The copy the system made of the picked file.
@@ -24,7 +29,8 @@ final class PickedImport {
   /// Its size and content.
   final ImportFile file;
 
-  /// Deletes this copy and no other. It never throws, and may be called again.
+  /// Deletes this copy, with the directory the system made for it, and no
+  /// other. It never throws, and may be called again.
   final Future<void> Function() delete;
 }
 
@@ -50,6 +56,10 @@ final class SystemImportFilePicker implements ImportFilePicker {
   /// directories.
   const new({this._roots = temporaryDirectories});
 
+  /// What file_picker answers while an earlier pick is not over (Android, then
+  /// iOS).
+  static const _busyCodes = {'already_active', 'multiple_request'};
+
   final Future<List<Directory>> Function() _roots;
 
   @override
@@ -61,6 +71,8 @@ final class SystemImportFilePicker implements ImportFilePicker {
           if (status == FilePickerStatus.picking) onCopying?.call();
         },
       );
+    } on PlatformException catch (error) {
+      throw ImportPickException(isBusy: _busyCodes.contains(error.code));
     } on Object {
       // Errors too: file_picker throws an ArgumentError for an answer it
       // cannot read.
@@ -69,9 +81,12 @@ final class SystemImportFilePicker implements ImportFilePicker {
     if (picked == null) return null;
     final path = picked.path;
     if (path == null) throw const ImportPickException();
+    final own = await _directoryOf(File(path));
     return PickedImport(
       ImportFile.atPath(path),
-      delete: () => _deleteCopy(File(path)),
+      delete: () async {
+        if (own != null) await deleteQuietly(own);
+      },
     );
   }
 
@@ -90,12 +105,32 @@ final class SystemImportFilePicker implements ImportFilePicker {
     return gone;
   }
 
-  /// Deletes [copy] with the directory file_picker made for it alone. A file
-  /// anywhere else is no copy, and is never touched.
-  static Future<void> _deleteCopy(File copy) async {
-    final own = copy.parent;
-    if (pickerDirectoryNames.contains(own.parent.path.split('/').last)) {
-      await deleteQuietly(own);
+  /// The directory file_picker made for [copy] alone: the entry of one of
+  /// [pickerDirectoryNames], directly inside a temporary directory, that holds
+  /// it, however deep the provider's file name puts it.
+  ///
+  /// Null for a file anywhere else, which is no copy and is never deleted: the
+  /// name of a directory says nothing, since the user's own can have the same.
+  /// Links are resolved, because iOS gives one directory as `/var` and as
+  /// `/private/var`.
+  Future<Directory?> _directoryOf(File copy) async {
+    try {
+      final path = await copy.resolveSymbolicLinks();
+      for (final root in await _roots()) {
+        if (!root.existsSync()) continue;
+        final base = await root.resolveSymbolicLinks();
+        for (final name in pickerDirectoryNames) {
+          final parent = '$base/$name/';
+          if (!path.startsWith(parent)) continue;
+          return Directory(
+            '$parent${path.substring(parent.length).split('/').first}',
+          );
+        }
+      }
+    } on Object {
+      // It cannot be told, so nothing is deleted here: [deleteCopies] is the
+      // second way.
     }
+    return null;
   }
 }

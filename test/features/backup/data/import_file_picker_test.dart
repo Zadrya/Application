@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/backup/data/import_file_picker.dart';
 
@@ -69,6 +70,97 @@ void main() {
       );
     });
   }
+
+  for (final (code, isBusy) in [
+    ('already_active', true),
+    ('multiple_request', true),
+    ('unknown_path', false),
+  ]) {
+    test('$code is ${isBusy ? '' : 'not '}a pick to try again soon', () async {
+      plugin.answer = () => throw PlatformException(code: code);
+      await expectLater(
+        picker.pick(),
+        throwsA(
+          isA<ImportPickException>().having((e) => e.isBusy, 'busy', isBusy),
+        ),
+      );
+    });
+  }
+
+  test(
+    'a copy whose name holds a directory goes with all of its own',
+    () async {
+      final copy = put('file_picker/one/sub/deep/journal.json');
+      final other = put('file_picker/two/journal.json');
+      plugin.answer = () => _Picked(copy.uri);
+      await (await picker.pick())!.delete();
+      expect(Directory('${root.path}/file_picker/one').existsSync(), isFalse);
+      expect(other.existsSync(), isTrue);
+    },
+  );
+
+  test('a copy left in the inbox itself goes alone', () async {
+    final copy = put('io.github.zadrya.app-Inbox/journal.json');
+    final other = put('io.github.zadrya.app-Inbox/other.json');
+    plugin.answer = () => _Picked(copy.uri);
+    await (await picker.pick())!.delete();
+    expect(copy.existsSync(), isFalse);
+    expect(other.existsSync(), isTrue);
+  });
+
+  test('a copy is found through a link to the temporary directory', () async {
+    final copy = put('real/file_picker/one/journal.json');
+    Link('${root.path}/link').createSync('${root.path}/real');
+    for (final (listed, given) in [('link', 'real'), ('real', 'link')]) {
+      copy.createSync(recursive: true);
+      picker = SystemImportFilePicker(
+        roots: () async => [Directory('${root.path}/$listed')],
+      );
+      plugin.answer = () =>
+          _Picked(Uri.file('${root.path}/$given/file_picker/one/journal.json'));
+      await (await picker.pick())!.delete();
+      expect(copy.parent.existsSync(), isFalse, reason: given);
+    }
+  });
+
+  for (final path in [
+    'documents/file_picker/mine/journal.json',
+    'documents/io.github.zadrya.app-Inbox/journal.json',
+    'file_picker.old/mine/journal.json',
+  ]) {
+    test('$path of the user is never deleted', () async {
+      final original = put(path);
+      plugin.answer = () => _Picked(original.uri);
+      await (await picker.pick())!.delete();
+      expect(original.existsSync(), isTrue);
+    });
+  }
+
+  test('a link among the copies does not lead the deletion out', () async {
+    final original = put('documents/mine/journal.json');
+    Directory('${root.path}/file_picker').createSync();
+    Link('${root.path}/file_picker/one').createSync(original.parent.path);
+    plugin.answer = () =>
+        _Picked(Uri.file('${root.path}/file_picker/one/journal.json'));
+    await (await picker.pick())!.delete();
+    expect(await picker.deleteCopies(), isTrue);
+    expect(original.existsSync(), isTrue);
+  });
+
+  test(
+    'nothing is deleted when the temporary directories are not known',
+    () async {
+      final copy = put('file_picker/one/journal.json');
+      picker = SystemImportFilePicker(
+        roots: () async => throw StateError('no'),
+      );
+      plugin.answer = () => _Picked(copy.uri);
+      final picked = await picker.pick();
+      await picked!.delete();
+      expect(copy.existsSync(), isTrue);
+      expect(await picked.file.length(), 2);
+    },
+  );
 
   test('a copy is deleted with its directory, and no other copy', () async {
     final copy = put('flutter_file_picker/one/journal.json');
