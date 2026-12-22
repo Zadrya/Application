@@ -3177,9 +3177,9 @@
   "@importPickAnother": {
     "description": "Button that starts the import again with another file."
   },
-  "importStagePicking": "Waiting for the file. One that comes from the cloud can take a while…",
+  "importStagePicking": "Waiting for the system's file picker, or for the file. One that comes from the cloud can take a while…",
   "@importStagePicking": {
-    "description": "Shown while the file picker is open or copies the file."
+    "description": "Shown before the file picker opens, which can take some seconds, while it is open and while it copies the file."
   },
   "importStageReading": "Reading the file…",
   "@importStageReading": {

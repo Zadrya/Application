@@ -2503,7 +2503,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get importStagePicking =>
-      'Esperando el archivo. Si viene de la nube, puede tardar un poco…';
+      'Esperando el selector de archivos del sistema, o el archivo. Si viene de la nube, puede tardar un poco…';
 
   @override
   String get importStageReading => 'Leyendo el archivo…';
