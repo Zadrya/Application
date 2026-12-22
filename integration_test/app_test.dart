@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/app_version.dart';
@@ -18,12 +19,15 @@ import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
+import 'package:zadrya/features/backup/application/import_flow.dart';
 import 'package:zadrya/features/backup/data/export_schema_asset.dart';
 import 'package:zadrya/features/backup/data/share_sheet.dart';
 import 'package:zadrya/features/backup/data/zadrya_container.dart';
 import 'package:zadrya/features/backup/domain/export_document_codec.dart';
 import 'package:zadrya/features/backup/presentation/export_password_screen.dart';
 import 'package:zadrya/features/backup/presentation/export_screen.dart';
+import 'package:zadrya/features/backup/presentation/import_password_screen.dart';
+import 'package:zadrya/features/backup/presentation/import_screen.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
 import 'package:zadrya/features/dataset/data/dataset_download_client.dart';
@@ -31,6 +35,7 @@ import 'package:zadrya/features/dataset/data/dataset_file_store.dart';
 import 'package:zadrya/features/dataset/data/dataset_repository.dart';
 import 'package:zadrya/features/dataset/domain/release_verifier.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/experience_body.dart';
@@ -49,6 +54,7 @@ import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
+import '../test/features/backup/fake_import_file_picker.dart';
 import '../test/features/dataset/data/fake_github.dart';
 import '../test/features/dataset/domain/release_builder.dart';
 import '../test/features/dataset/domain/signing_helpers.dart';
@@ -851,6 +857,216 @@ void main() {
         jsonDecode(utf8.decode(plain.bytes)),
         containsPair('formatVersion', 1),
       );
+    });
+
+    // UC-12 on the device: an encrypted export comes back into an emptied
+    // journal, over the real container, isolates and database. Only the share
+    // sheet and the system's picker are replaced; the fake picker copies the
+    // file as the plugin does. It leaves the journal as it found it.
+    testWidgets('imports an encrypted export, after a wrong password', (
+      tester,
+    ) async {
+      const password = 'integration test 12';
+      final sheet = RecordingShareSheet();
+      final picker = FakeImportFilePicker(await getTemporaryDirectory());
+      await launchApp(
+        tester,
+        overrides: [
+          shareSheetProvider.overrideWithValue(sheet),
+          importFilePickerProvider.overrideWithValue(picker),
+        ],
+      );
+      await pumpUntilFound(tester, find.byType(JournalScreen));
+      final journal = find.byType(JournalScreen);
+      final l10n = AppLocalizations.of(tester.element(journal));
+      final container = ProviderScope.containerOf(tester.element(journal));
+      // Its own dose, so that it needs no other test.
+      await logCatalogDose(tester, l10n, substance: 'Caffeine', dose: '75');
+      await pollUntilFound(tester, find.text('Caffeine'));
+      await pollUntilSnackBarGone(tester, l10n.logSaved);
+
+      Future<void> openFromSettings(String title, Type screen) async {
+        final entry = find.widgetWithText(ListTile, title);
+        await scrollToIn(tester, entry, screen: find.byType(SettingsScreen));
+        await tester.tap(entry);
+        await pumpUntilFound(tester, find.byType(screen));
+      }
+
+      Future<void> back(Type screen) async {
+        await tester.binding.handlePopRoute();
+        await pollUntil(
+          tester,
+          () => find.byType(screen).evaluate().isEmpty,
+          description: '$screen to close',
+        );
+      }
+
+      await tapVisible(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(l10n.settingsTab),
+        ),
+      );
+      await pumpUntilFound(tester, find.byType(SettingsScreen));
+
+      // 1. An encrypted export.
+      await openFromSettings(l10n.settingsExport, ExportScreen);
+      await tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, l10n.exportEncryptedAction),
+      );
+      final exportPassword = find.byType(ExportPasswordScreen);
+      await pumpUntilFound(tester, exportPassword);
+      for (final label in [
+        l10n.exportPasswordLabel,
+        l10n.exportPasswordConfirmLabel,
+      ]) {
+        final field = find.widgetWithText(TextField, label);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, password);
+      }
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tapVisible(
+        tester,
+        find.descendant(
+          of: exportPassword,
+          matching: find.widgetWithText(
+            FilledButton,
+            l10n.exportEncryptedAction,
+          ),
+        ),
+      );
+      await pollUntil(
+        tester,
+        () => sheet.shared.length == 1,
+        description: 'the encrypted file to reach the share sheet',
+        timeout: const Duration(minutes: 3),
+      );
+      await pollUntil(
+        tester,
+        () => exportPassword.evaluate().isEmpty,
+        description: 'the export password screen to close',
+      );
+      await pollUntilSnackBarGone(tester, l10n.exportShared);
+      await back(ExportScreen);
+      picker.file = sheet.shared.single.bytes;
+      final schema = await loadExportSchema(rootBundle);
+      final exported = encodeExportDocument(
+        decodeExportDocument(
+          await ZadryaContainer().open(sheet.shared.single.bytes, password),
+          schema: schema,
+        ),
+      );
+      expect(exported['experiences'], isNotEmpty);
+
+      // 2. The journal is emptied.
+      final repository = container.read(experienceRepositoryProvider);
+      for (final experience in (await repository.watchAll().first).items) {
+        await repository.delete(experience.id);
+      }
+      expect((await repository.watchAll().first).items, isEmpty);
+
+      // 3. A wrong password, then the right one.
+      await openFromSettings(l10n.settingsImport, ImportScreen);
+      await tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, l10n.importPick),
+      );
+      final importPassword = find.byType(ImportPasswordScreen);
+      await pollUntilFound(tester, importPassword);
+      await tester.pumpAndSettle();
+      expect(picker.copies, isEmpty, reason: 'deleted once it was read');
+      Future<void> submit(String typed) async {
+        final field = find.widgetWithText(TextField, l10n.exportPasswordLabel);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, typed);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await tapVisible(
+          tester,
+          find.widgetWithText(FilledButton, l10n.importPasswordOpen),
+        );
+      }
+
+      await submit('$password, but wrong');
+      await pollUntil(
+        tester,
+        () => find.text(l10n.importPasswordNotOpened).evaluate().isNotEmpty,
+        description: 'the wrong password to be refused',
+        timeout: const Duration(minutes: 3),
+      );
+      await tester.pumpAndSettle();
+      expect((await repository.watchAll().first).items, isEmpty);
+      await submit(password);
+      await pollUntil(
+        tester,
+        () => container.read(importFlowProvider) is ImportFlowPreview,
+        description: 'the preview',
+        timeout: const Duration(minutes: 3),
+      );
+      await pollUntil(
+        tester,
+        () => importPassword.evaluate().isEmpty,
+        description: 'the import password screen to close',
+      );
+      await tester.pumpAndSettle();
+      expect((await repository.watchAll().first).items, isEmpty);
+
+      // 4. The import, then the same journal again.
+      final confirm = find.widgetWithText(
+        FilledButton,
+        l10n.importConfirmMerge,
+      );
+      await scrollToIn(tester, confirm, screen: find.byType(ImportScreen));
+      await tester.tap(confirm);
+      await pollUntilFound(tester, find.text(l10n.importDoneMerge));
+      await tester.pumpAndSettle();
+      await tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, l10n.importDoneAction),
+      );
+      await pollUntil(
+        tester,
+        () => find.byType(ImportScreen).evaluate().isEmpty,
+        description: 'the import to close',
+      );
+      await openFromSettings(l10n.settingsExport, ExportScreen);
+      await tapVisible(
+        tester,
+        find.widgetWithText(OutlinedButton, l10n.exportPlainAction),
+      );
+      await pumpUntilFound(tester, find.byType(AlertDialog));
+      await tapVisible(tester, find.text(l10n.exportWarningUnderstand));
+      await tester.pumpAndSettle();
+      await tapVisible(
+        tester,
+        find.widgetWithText(TextButton, l10n.exportWarningConfirm),
+      );
+      await pollUntil(
+        tester,
+        () => sheet.shared.length == 2,
+        description: 'the plain file to reach the share sheet',
+      );
+      final again = jsonDecode(
+        utf8.decode(sheet.shared.last.bytes),
+      ) as Map<String, Object?>;
+      // Everything but the moment of the export.
+      expect(
+        jsonDecode(jsonEncode({...again, 'exportedAt': null})),
+        jsonDecode(jsonEncode({...exported, 'exportedAt': null})),
+      );
+      await pollUntilSnackBarGone(tester, l10n.exportShared);
+      await back(ExportScreen);
+      await tapVisible(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(l10n.journalTab),
+        ),
+      );
+      await pollUntilFound(tester, find.text('Caffeine'));
     });
 
     // UC-14 on the device: the real key store, database and files. The last
