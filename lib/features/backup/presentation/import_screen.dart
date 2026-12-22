@@ -1,0 +1,278 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/route_leave.dart';
+import 'package:zadrya/features/backup/application/import_flow.dart';
+import 'package:zadrya/features/backup/domain/import_format.dart';
+import 'package:zadrya/features/backup/domain/import_plan.dart';
+import 'package:zadrya/features/backup/presentation/backup_widgets.dart';
+import 'package:zadrya/features/backup/presentation/import_labels.dart';
+import 'package:zadrya/features/backup/presentation/import_password_screen.dart';
+import 'package:zadrya/features/backup/presentation/import_preview.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+/// Settings > Import (UC-12): shows each state of [ImportFlow]
+/// (docs/adr/0050-import-flow.md, "The screens"). Leaving it cancels the
+/// import; the password has a screen of its own, over the tabs.
+class ImportScreen extends ConsumerStatefulWidget {
+  /// Creates the screen.
+  const new({required this.onExport, super.key});
+
+  /// Opens the export over this screen, which keeps its import.
+  final VoidCallback onExport;
+
+  @override
+  ConsumerState<ImportScreen> createState() => _ImportScreenState();
+}
+
+class _ImportScreenState extends ConsumerState<ImportScreen>
+    with RouteLeave<ImportScreen> {
+  late final ImportFlow _flow;
+  late final ProviderContainer _container;
+  late final ProviderSubscription<ImportFlowState> _subscription;
+  late ScaffoldMessengerState _messenger;
+  late AppLocalizations _l10n;
+
+  /// What is drawn: the state of the flow until the screen is left, so that it
+  /// does not change while it slides away.
+  late ImportFlowState _shown;
+
+  /// What a retry makes again.
+  ImportMode _mode = ImportMode.merge;
+  bool _stopping = false;
+  bool _askingPassword = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _container = ProviderScope.containerOf(context, listen: false);
+    _flow = ref.read(importFlowProvider.notifier);
+    // Not ref.listen, which stops while the password screen or another tab
+    // hides this one.
+    _subscription = _container.listen(
+      importFlowProvider,
+      (_, next) => _follow(next),
+    );
+    _shown = _subscription.read();
+  }
+
+  @override
+  void dispose() {
+    _subscription.close();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
+    _l10n = AppLocalizations.of(context);
+    // Its tab is shown again: ask for a password that was needed meanwhile.
+    if (TickerMode.valuesOf(context).enabled && _shown is ImportFlowPassword) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _askPassword());
+    }
+  }
+
+  @override
+  void onLeave() {
+    // Leaving a write says how it ended, since nothing else will.
+    final says = _shown is ImportFlowWriting;
+    unawaited(Future.microtask(() => _cancel(says: says)));
+  }
+
+  /// Ends the import; with [says], tells the user how.
+  Future<void> _cancel({required bool says}) async {
+    await _flow.cancel();
+    if (!says || !_messenger.mounted) return;
+    final done = _container.read(importFlowProvider) is ImportFlowDone;
+    _messenger.showSnackBar(
+      SnackBar(
+        content: Text(done ? _l10n.importTooLate : _l10n.importCancelled),
+      ),
+    );
+  }
+
+  Future<void> _stop() async {
+    setState(() => _stopping = true);
+    await _cancel(says: true);
+    if (mounted) setState(() => _stopping = false);
+  }
+
+  /// Opens the password screen over the tabs, so that its protection never
+  /// stays on behind another one (ADR 0039, ADR 0045), and only while this tab
+  /// is shown: a file from the cloud can arrive while the user is elsewhere.
+  Future<void> _askPassword() async {
+    if (!mounted ||
+        hasLeft ||
+        _askingPassword ||
+        _shown is! ImportFlowPassword ||
+        !TickerMode.getValuesNotifier(context).value.enabled) {
+      return;
+    }
+    _askingPassword = true;
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(builder: (_) => const ImportPasswordScreen()),
+    );
+    _askingPassword = false;
+  }
+
+  void _follow(ImportFlowState state) {
+    if (hasLeft) return;
+    setState(() => _shown = state);
+    switch (state) {
+      case ImportFlowPlanning(:final mode) || ImportFlowWriting(:final mode):
+        _mode = mode;
+      case ImportFlowPassword():
+        unawaited(_askPassword());
+      default:
+    }
+  }
+
+  void _pick() => unawaited(_flow.pick());
+
+  void _choose(ImportMode mode) => unawaited(_flow.choose(mode));
+
+  void _close() {
+    if (!hasLeft) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Semantics(header: true, child: Text(l10n.settingsImport)),
+      ),
+      body: SafeArea(child: _body(l10n, _shown)),
+    );
+  }
+
+  Widget _body(AppLocalizations l10n, ImportFlowState state) => switch (state) {
+    ImportFlowIdle() => _Page([
+      Text(l10n.importIntro, style: Theme.of(context).textTheme.bodyLarge),
+      const SizedBox(height: 24),
+      ImportHeading(l10n.importFormatsTitle),
+      NoticeLine(
+        icon: Icons.description_outlined,
+        text: l10n.importFormatZadrya,
+      ),
+      const SizedBox(height: 8),
+      NoticeLine(icon: Icons.description_outlined, text: l10n.importFormatPwj),
+      const SizedBox(height: 24),
+      FilledButton(onPressed: _pick, child: Text(l10n.importPick)),
+    ]),
+    ImportFlowPicking() => _progress(l10n.importStagePicking),
+    ImportFlowReading() => _progress(l10n.importStageReading),
+    ImportFlowPlanning() => _progress(l10n.importStagePlanning),
+    ImportFlowWriting(:final mode) => _progress(
+      mode == ImportMode.merge
+          ? l10n.importStageMerging
+          : l10n.importStageReplacing,
+    ),
+    // Behind the password screen, or while its tab is not shown.
+    ImportFlowPassword() || ImportFlowDecrypting() => _Page([
+      NoticeLine(icon: Icons.lock_outline, text: l10n.importPasswordNeeded),
+      const SizedBox(height: 24),
+      FilledButton(
+        onPressed: () => unawaited(_askPassword()),
+        child: Text(l10n.importPasswordEnter),
+      ),
+      const SizedBox(height: 12),
+      _cancelButton(),
+    ]),
+    final ImportFlowPreview preview => ImportPreviewView(
+      preview,
+      key: ObjectKey(preview),
+      onChoose: _choose,
+      onAnswer: (taken) => unawaited(_flow.answer(preview, taken)),
+      onConfirm: () => unawaited(_flow.confirm(preview, importWording(l10n))),
+      onExport: widget.onExport,
+      onCancel: () => unawaited(_stop()),
+    ),
+    ImportFlowMergeRefused(:final unreadable) => _Page([
+      BackupFailureView(
+        title: l10n.importMergeRefusedTitle,
+        body: [
+          l10n.importMergeRefusedBody,
+          l10n.importNothingChanged,
+          if (unreadable.isNotEmpty) l10n.importMergeRefusedRows,
+        ].join(' '),
+        details: [
+          for (final MapEntry(key: kind, value: count) in unreadable.entries)
+            importRows(l10n, kind, count),
+        ],
+      ),
+      Text(l10n.importMergeRefusedReplace),
+      const SizedBox(height: 16),
+      FilledButton(
+        onPressed: () => _choose(ImportMode.replace),
+        child: Text(l10n.importMergeRefusedAction),
+      ),
+      const SizedBox(height: 12),
+      _cancelButton(),
+    ]),
+    ImportFlowRefused(:final refusal) => _refused(l10n, refusal.kind),
+    ImportFlowFailed(:final problem, :final keepsFile) => _Page([
+      BackupFailureView(
+        title: l10n.importStoppedTitle,
+        body:
+            '${importProblemText(l10n, problem)} '
+            '${l10n.importNothingChanged}',
+      ),
+      FilledButton(
+        onPressed: keepsFile ? () => _choose(_mode) : _pick,
+        child: Text(l10n.importTryAgain),
+      ),
+      if (keepsFile) ...[
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: _pick, child: Text(l10n.importPickAnother)),
+      ],
+    ]),
+    ImportFlowDone(:final summary) => ImportSummaryView(
+      summary,
+      onClose: _close,
+      onPickAnother: _pick,
+    ),
+  };
+
+  Widget _refused(AppLocalizations l10n, ImportRefusalKind kind) {
+    final (title, body) = importRefusalTexts(l10n, kind);
+    return _Page([
+      BackupFailureView(
+        title: title,
+        body: '$body ${l10n.importNothingChanged}',
+      ),
+      FilledButton(onPressed: _pick, child: Text(l10n.importPick)),
+    ]);
+  }
+
+  Widget _progress(String text) => BackupProgressView(
+    text: _stopping ? _l10n.importStageStopping : text,
+    onCancel: _stopping ? null : () => unawaited(_stop()),
+  );
+
+  Widget _cancelButton() => OutlinedButton(
+    onPressed: () => unawaited(_stop()),
+    child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+  );
+}
+
+/// A page that scrolls when it does not fit.
+class _Page extends StatelessWidget {
+  const new(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+}

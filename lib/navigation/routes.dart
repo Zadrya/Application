@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/backup/presentation/export_screen.dart';
+import 'package:zadrya/features/backup/presentation/import_screen.dart';
 import 'package:zadrya/features/guides/presentation/guide_screen.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
@@ -121,6 +122,7 @@ class ChoiceRoute extends GoRouteData with $ChoiceRoute {
               routes: [TypedGoRoute<NewCustomUnitRoute>(path: 'new')],
             ),
             TypedGoRoute<ExportRoute>(path: 'export'),
+            TypedGoRoute<ImportRoute>(path: 'import'),
           ],
         ),
       ],
@@ -417,5 +419,20 @@ class ExportRoute extends GoRouteData with $ExportRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const ExportScreen();
+  }
+}
+
+/// The import (UC-12), under Settings. Its password screen has no route:
+/// docs/adr/0050-import-flow.md, "The screens".
+class ImportRoute extends GoRouteData with $ImportRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return ImportScreen(
+      // Pushed: the import below it goes on waiting for its confirmation.
+      onExport: () => unawaited(const ExportRoute().push<void>(context)),
+    );
   }
 }

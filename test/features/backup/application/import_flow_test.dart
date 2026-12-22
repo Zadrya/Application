@@ -981,7 +981,10 @@ void main() {
     picker.whileOpen = () => open.future;
     final picking = pickFile(bytesOf(_file));
     await until(() => picker.picks == 1);
+    final gone = flow();
     container.dispose();
+    // As a screen does that goes together with the app.
+    await gone.cancel();
     open.complete();
     await picking;
     expect(picker.copies, isEmpty);

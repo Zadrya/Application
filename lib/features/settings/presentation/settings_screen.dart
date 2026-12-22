@@ -25,6 +25,9 @@ class SettingsScreen extends StatelessWidget {
   /// The location of the export screen (UC-11), under this tab.
   static const exportLocation = '/settings/export';
 
+  /// The location of the import screen (UC-12), under this tab.
+  static const importLocation = '/settings/import';
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -82,9 +85,10 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => context.go(exportLocation),
             ),
             ListTile(
-              enabled: false,
               title: Text(l10n.settingsImport),
-              subtitle: Text(l10n.settingsAvailableLater),
+              subtitle: Text(l10n.importSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(importLocation),
             ),
             ListTile(
               title: Text(l10n.settingsWipe),

@@ -202,6 +202,11 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               hasOverriddenOnExit: false,
               factory: $ExportRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'import',
+              hasOverriddenOnExit: false,
+              factory: $ImportRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -562,6 +567,26 @@ mixin $ExportRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/settings/export');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $ImportRoute on GoRouteData {
+  static ImportRoute _fromState(GoRouterState state) => const ImportRoute();
+
+  @override
+  String get location => GoRouteData.$location('/settings/import');
 
   @override
   void go(BuildContext context) => context.go(location);
