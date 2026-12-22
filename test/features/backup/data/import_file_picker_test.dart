@@ -123,6 +123,26 @@ void main() {
     }
   });
 
+  test(
+    'a root that cannot be resolved does not hide a copy in another',
+    () async {
+      final copy = put('second/file_picker/one/journal.json');
+      Link('${root.path}/dangling').createSync('${root.path}/nowhere');
+      for (final first in ['missing', 'dangling']) {
+        copy.createSync(recursive: true);
+        picker = SystemImportFilePicker(
+          roots: () async => [
+            Directory('${root.path}/$first'),
+            Directory('${root.path}/second'),
+          ],
+        );
+        plugin.answer = () => _Picked(copy.uri);
+        await (await picker.pick())!.delete();
+        expect(copy.parent.existsSync(), isFalse, reason: first);
+      }
+    },
+  );
+
   for (final path in [
     'documents/file_picker/mine/journal.json',
     'documents/io.github.zadrya.app-Inbox/journal.json',
