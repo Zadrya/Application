@@ -16,9 +16,6 @@ import 'package:zadrya/features/journal/data/journal_exception.dart';
 import 'package:zadrya/features/journal/data/journal_read.dart';
 import 'package:zadrya/features/journal/data/row_mapping.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
-import 'package:zadrya/features/journal/domain/models/ingestion.dart';
-import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
-import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 
 /// The export is refused because some stored rows cannot be read as they
@@ -85,6 +82,20 @@ Future<ExportDocument> readJournalSnapshot(
   } on Exception catch (error) {
     throw JournalStorageException('${error.runtimeType}');
   }
+}
+
+/// [items] by the experience they belong to, each list in the order of
+/// [items]. One pass, so that the time to read a journal grows with its rows
+/// and not with its experiences times its rows.
+Map<String, List<T>> _byExperience<T>(
+  List<T> items,
+  String Function(T) experienceId,
+) {
+  final groups = <String, List<T>>{};
+  for (final item in items) {
+    (groups[experienceId(item)] ??= []).add(item);
+  }
+  return groups;
 }
 
 final class _Snapshot {
@@ -224,14 +235,9 @@ final class _Snapshot {
 
     if (_unreadable.isNotEmpty) throw JournalSnapshotException(_unreadable);
 
-    List<T> of<T>(
-      Iterable<T> items,
-      String Function(T) experienceId,
-      String id,
-    ) => [
-      for (final item in items)
-        if (experienceId(item) == id) item,
-    ];
+    final ingestionsOf = _byExperience(ingestions, (i) => i.experienceId);
+    final ratingsOf = _byExperience(ratings, (r) => r.experienceId);
+    final notesOf = _byExperience(notes, (n) => n.experienceId);
     final document = ExportDocument(
       exportedAt: exportedAt,
       appVersion: appVersion,
@@ -240,9 +246,9 @@ final class _Snapshot {
         for (final e in experiences)
           ExportedExperience(
             e,
-            ingestions: of<Ingestion>(ingestions, (i) => i.experienceId, e.id),
-            ratings: of<ShulginRating>(ratings, (r) => r.experienceId, e.id),
-            timedNotes: of<TimedNote>(notes, (n) => n.experienceId, e.id),
+            ingestions: ingestionsOf[e.id] ?? const [],
+            ratings: ratingsOf[e.id] ?? const [],
+            timedNotes: notesOf[e.id] ?? const [],
           ),
       ],
       customSubstances: substances,
