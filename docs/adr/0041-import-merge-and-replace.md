@@ -68,7 +68,7 @@ By id, else within the experience they go into: a rating by time and option, a t
 
 ### Copies
 
-A custom unit with the id of one on the device but another substance, dose per unit or estimate flag cannot be used for the file's doses: "2 pills" would become another amount. The app never changes the meaning of a unit in use either (ADR 0029). The same holds for a custom substance with other units. When an inserted record uses it, the file's version is added under a new id, with a notice (`customUnitCopied`, `customSubstanceCopied`). When none does, it is a plain conflict. The new id is a UUIDv7 derived from the old id and the values that differ, as in ADR 0042, so importing the file again finds the copy.
+A custom unit with the id of one on the device but another substance, dose per unit or estimate flag cannot be used for the file's doses: "2 pills" would become another amount. The app never changes the meaning of a unit in use either (ADR 0029). The same holds for a custom substance with other units. When an inserted record uses it, the file's version is added under a new id, with a notice (`customUnitCopied`, `customSubstanceCopied`). When none does, it is a plain conflict. The new id is a UUIDv7 derived from the old id and the values that differ, as in ADR 0042, with its time bits at zero: a creation date the file lacks is filled with the moment of import (ADR 0042) and must not change the id. So importing the file again, at any moment, finds the copy.
 
 ### Colors, reminders and settings
 

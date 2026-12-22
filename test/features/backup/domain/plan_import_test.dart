@@ -107,7 +107,9 @@ ExportedExperience _experience(_Json json) {
   );
 }
 
-ExportDocument _document(_Json json) => ExportDocument(
+/// [json] as a journal; [filled] is the creation date, in minutes, of the
+/// units without one, as the PsychonautWiki Journal mapping fills it.
+ExportDocument _document(_Json json, [int filled = 0]) => ExportDocument(
   exportedAt: _start,
   appVersion: '1.0.0',
   datasetVersion: '1.0.0',
@@ -131,7 +133,7 @@ ExportDocument _document(_Json json) => ExportDocument(
         dosePerUnit: (u['perUnit'] as num?)?.toDouble(),
         isEstimate: (u['isEstimate'] ?? false) as bool,
         archived: (u['archived'] ?? false) as bool,
-        createdAt: _at(u['createdAt']),
+        createdAt: _at(u['createdAt'] ?? filled),
       ),
   ],
   substanceColors: [
@@ -154,8 +156,12 @@ ExportDocument _document(_Json json) => ExportDocument(
 
 const _addition = PwjOverallRating(ShulginOption.plus);
 
-IncomingJournal _incoming(_Json c) {
-  final document = _document(c['file']! as _Json);
+/// The file of [c]; a PsychonautWiki Journal one is imported at [minutes].
+IncomingJournal _incoming(_Json c, [int minutes = 0]) {
+  final document = _document(
+    c['file']! as _Json,
+    c['format'] == null ? 0 : minutes,
+  );
   final additions = (c['additions'] ?? const <Object?>[]) as List<Object?>;
   if (c['format'] == null) {
     return IncomingJournal.fromDocument(
@@ -175,6 +181,17 @@ IncomingJournal _incoming(_Json c) {
       },
     ),
   );
+}
+
+/// The catalog of the `imports` cases: MDMA, in mg.
+final class _Catalog implements PwjCatalog {
+  const new();
+
+  @override
+  String? canonicalName(String name) => name == 'MDMA' ? name : null;
+
+  @override
+  Iterable<String> doseUnits(String canonicalName) => const ['mg'];
 }
 
 /// [plan] as the cases write it.
@@ -332,15 +349,44 @@ void main() {
         );
 
         // The result keeps every rule of a journal, and the same file adds
-        // nothing to it.
+        // nothing to it, imported at another moment.
         final merged = _applied(device, plan);
         checkExportRules(merged);
-        final again = planImport(merged, file, ImportMode.merge);
+        final again = planImport(merged, _incoming(c, 5000), ImportMode.merge);
         for (final MapEntry(:key, :value) in again.counts.entries) {
           expect(value.inserted, 0, reason: '${key.name} on a second import');
         }
         expect(again.sortAtUpdates, isEmpty);
         expect(again.notices[ImportNotice.customUnitCopied], isNull);
+      });
+    }
+  });
+
+  group('imports', () {
+    for (final c in _list(_cases, 'imports')) {
+      test(c['name']! as String, () {
+        expect(c['source'], isNotEmpty);
+        var device = _document(const {});
+        for (final step in _list(c, 'steps')) {
+          final mapped = mapPwjFile(
+            utf8.encode(jsonEncode(step['file'])),
+            zoneId: 'Europe/Madrid',
+            importedAt: _at(step['importedAt']),
+            catalog: const _Catalog(),
+          );
+          final plan = planImport(
+            device,
+            IncomingJournal.fromPwj((mapped as PwjMapped).journal),
+            ImportMode.merge,
+          );
+          expect(
+            _view(plan)['counts'],
+            step['expect'],
+            reason: 'imported at ${step['importedAt']}',
+          );
+          device = _applied(device, plan);
+          checkExportRules(device);
+        }
       });
     }
   });

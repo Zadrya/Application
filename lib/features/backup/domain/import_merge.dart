@@ -241,7 +241,6 @@ final class _Merge {
       }
       final id = _copyId(
         ['customSubstance', substance.id, substance.units.trim()],
-        _epoch,
         (id) => switch (byId[id]) {
           null => !fileIds.contains(id),
           final held => held.units.trim() == substance.units.trim(),
@@ -313,7 +312,6 @@ final class _Merge {
           _rounded(unit.dosePerUnit),
           unit.isEstimate,
         ],
-        unit.createdAt,
         (id) => switch (byId[id]) {
           null => !fileIds.contains(id),
           final held => _sameUnitMeaning(held, unit),
@@ -334,15 +332,12 @@ final class _Merge {
   bool get _isPwj => _file.format == ImportFormat.pwjJson;
 
   /// The id of the copy named by [key]: the first one [fits] accepts. It
-  /// depends on the content alone, so importing the file again finds the
+  /// depends on the content alone, never on a creation date, which the mapping
+  /// may fill with the moment of import: importing the file again finds the
   /// copy instead of making another.
-  static String _copyId(
-    List<Object?> key,
-    DateTime at,
-    bool Function(String) fits,
-  ) {
+  static String _copyId(List<Object?> key, bool Function(String) fits) {
     for (var attempt = 0; ; attempt++) {
-      final id = _copyIds.id(jsonEncode([...key, attempt]), at);
+      final id = _copyIds.id(jsonEncode([...key, attempt]), _epoch);
       if (fits(id)) return id;
     }
   }

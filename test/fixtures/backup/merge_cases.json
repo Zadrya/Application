@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing. `range`: the first and last moment, in minutes.",
+  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `range`: the first and last moment, in minutes.",
   "merge": [
     {
       "name": "the same journal again adds nothing",
@@ -3888,6 +3888,78 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, PsychonautWiki Journal files"
     },
     {
+      "name": "PsychonautWiki Journal: a copy of a unit without a creation date is found again at another moment",
+      "device": {
+        "experiences": [],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 100
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "substance": "MDMA",
+                "units": "mg",
+                "dose": 2,
+                "unit": "u1"
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 150
+          }
+        ]
+      },
+      "format": "pwjJson",
+      "expect": {
+        "experiences": [
+          "e1"
+        ],
+        "ingestions": [
+          "i1 in e1 by copy of u1"
+        ],
+        "customUnits": [
+          "copy of u1"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            1,
+            0,
+            0
+          ],
+          "customUnit": [
+            1,
+            0,
+            0
+          ]
+        },
+        "customUnitIds": {
+          "u1": "copy of u1"
+        },
+        "notices": {
+          "customUnitCopied": 1
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Copies; docs/adr/0042-pwj-import-mapping.md, Mapping (a unit's creation date left out is the moment of import)"
+    },
+    {
       "name": "PsychonautWiki Journal: a unit whose creation date was filled in is the same unit",
       "device": {
         "experiences": [],
@@ -4369,6 +4441,267 @@
         null
       ],
       "source": "docs/adr/0041-import-merge-and-replace.md, The preview"
+    }
+  ],
+  "imports": [
+    {
+      "name": "a unit edited in PsychonautWiki Journal, without a creation date, is copied once, whenever its exports are imported",
+      "steps": [
+        {
+          "importedAt": 10,
+          "file": {
+            "experiences": [],
+            "substanceCompanions": [],
+            "customSubstances": [],
+            "customUnits": [
+              {
+                "id": 7,
+                "substanceName": "MDMA",
+                "name": "pill",
+                "administrationRoute": "ORAL",
+                "dose": 100,
+                "estimatedDoseStandardDeviation": null,
+                "isEstimate": false,
+                "isArchived": false,
+                "unit": "pill",
+                "unitPlural": "pills",
+                "originalUnit": "mg",
+                "note": ""
+              }
+            ]
+          },
+          "expect": {
+            "customUnit": [
+              1,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "importedAt": 1000,
+          "file": {
+            "experiences": [
+              {
+                "title": "",
+                "text": "",
+                "creationDate": 1777665600000,
+                "sortDate": 1777665600000,
+                "isFavorite": false,
+                "location": null,
+                "ingestions": [
+                  {
+                    "substanceName": "MDMA",
+                    "time": 1777665600000,
+                    "endTime": null,
+                    "creationDate": 1777665600000,
+                    "administrationRoute": "ORAL",
+                    "dose": 2,
+                    "isDoseAnEstimate": false,
+                    "estimatedDoseStandardDeviation": null,
+                    "units": "pill",
+                    "customUnitId": 7,
+                    "notes": "",
+                    "stomachFullness": null,
+                    "consumerName": null
+                  }
+                ],
+                "ratings": [],
+                "timedNotes": []
+              }
+            ],
+            "substanceCompanions": [],
+            "customSubstances": [],
+            "customUnits": [
+              {
+                "id": 7,
+                "substanceName": "MDMA",
+                "name": "pill",
+                "administrationRoute": "ORAL",
+                "dose": 150,
+                "estimatedDoseStandardDeviation": null,
+                "isEstimate": false,
+                "isArchived": false,
+                "unit": "pill",
+                "unitPlural": "pills",
+                "originalUnit": "mg",
+                "note": ""
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              1,
+              0,
+              0
+            ],
+            "ingestion": [
+              1,
+              0,
+              0
+            ],
+            "customUnit": [
+              1,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "importedAt": 2000,
+          "file": {
+            "experiences": [
+              {
+                "title": "",
+                "text": "",
+                "creationDate": 1777665600000,
+                "sortDate": 1777665600000,
+                "isFavorite": false,
+                "location": null,
+                "ingestions": [
+                  {
+                    "substanceName": "MDMA",
+                    "time": 1777665600000,
+                    "endTime": null,
+                    "creationDate": 1777665600000,
+                    "administrationRoute": "ORAL",
+                    "dose": 2,
+                    "isDoseAnEstimate": false,
+                    "estimatedDoseStandardDeviation": null,
+                    "units": "pill",
+                    "customUnitId": 7,
+                    "notes": "",
+                    "stomachFullness": null,
+                    "consumerName": null
+                  }
+                ],
+                "ratings": [],
+                "timedNotes": []
+              }
+            ],
+            "substanceCompanions": [],
+            "customSubstances": [],
+            "customUnits": [
+              {
+                "id": 7,
+                "substanceName": "MDMA",
+                "name": "pill",
+                "administrationRoute": "ORAL",
+                "dose": 150,
+                "estimatedDoseStandardDeviation": null,
+                "isEstimate": false,
+                "isArchived": false,
+                "unit": "pill",
+                "unitPlural": "pills",
+                "originalUnit": "mg",
+                "note": ""
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              1,
+              0
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ],
+            "customUnit": [
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "importedAt": 3000,
+          "file": {
+            "experiences": [
+              {
+                "title": "",
+                "text": "",
+                "creationDate": 1777665600000,
+                "sortDate": 1777665600000,
+                "isFavorite": false,
+                "location": null,
+                "ingestions": [
+                  {
+                    "substanceName": "MDMA",
+                    "time": 1777665600000,
+                    "endTime": null,
+                    "creationDate": 1777665600000,
+                    "administrationRoute": "ORAL",
+                    "dose": 2,
+                    "isDoseAnEstimate": false,
+                    "estimatedDoseStandardDeviation": null,
+                    "units": "pill",
+                    "customUnitId": 7,
+                    "notes": "",
+                    "stomachFullness": null,
+                    "consumerName": null
+                  },
+                  {
+                    "substanceName": "MDMA",
+                    "time": 1777669200000,
+                    "endTime": null,
+                    "creationDate": 1777669200000,
+                    "administrationRoute": "ORAL",
+                    "dose": 1,
+                    "isDoseAnEstimate": false,
+                    "estimatedDoseStandardDeviation": null,
+                    "units": "pill",
+                    "customUnitId": 7,
+                    "notes": "",
+                    "stomachFullness": null,
+                    "consumerName": null
+                  }
+                ],
+                "ratings": [],
+                "timedNotes": []
+              }
+            ],
+            "substanceCompanions": [],
+            "customSubstances": [],
+            "customUnits": [
+              {
+                "id": 7,
+                "substanceName": "MDMA",
+                "name": "pill",
+                "administrationRoute": "ORAL",
+                "dose": 150,
+                "estimatedDoseStandardDeviation": null,
+                "isEstimate": false,
+                "isArchived": false,
+                "unit": "pill",
+                "unitPlural": "pills",
+                "originalUnit": "mg",
+                "note": ""
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              1,
+              0
+            ],
+            "ingestion": [
+              1,
+              1,
+              0
+            ],
+            "customUnit": [
+              0,
+              1,
+              0
+            ]
+          }
+        }
+      ],
+      "source": "docs/adr/0041-import-merge-and-replace.md, Copies; docs/adr/0042-pwj-import-mapping.md, Mapping"
     }
   ]
 }
