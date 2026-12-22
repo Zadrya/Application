@@ -162,6 +162,12 @@ void main() {
             );
           }
           await expectGuidelines(tester);
+          // The help is on screen, and part of the field for a screen reader.
+          expect(find.text(l10n.wipeTypeHelper), findsOneWidget);
+          expect(
+            tester.getSemantics(find.byType(EditableText)),
+            isSemantics(isTextField: true, hint: l10n.wipeTypeHelper),
+          );
           expect(device.hasKey && device.hasDatabase, isTrue);
 
           await tapVisible(tester, deleteButton(l10n));
