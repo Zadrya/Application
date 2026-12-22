@@ -2375,7 +2375,7 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Experiences"
     },
     {
-      "name": "on a tie it goes into the earlier one",
+      "name": "on a tie it goes into the one created first, whatever their order in time",
       "device": {
         "experiences": [
           {
@@ -2385,7 +2385,8 @@
                 "id": "i2",
                 "at": 60
               }
-            ]
+            ],
+            "createdAt": 80
           },
           {
             "id": "e1",
@@ -2393,7 +2394,8 @@
               {
                 "id": "i1"
               }
-            ]
+            ],
+            "createdAt": 90
           }
         ]
       },
@@ -2408,6 +2410,73 @@
               },
               {
                 "id": "i4"
+              },
+              {
+                "id": "i7",
+                "at": 120
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          "i7 in e2"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            1,
+            2,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e3": "e2"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences"
+    },
+    {
+      "name": "on a tie of creation too it goes into the one with the smallest id",
+      "device": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 0
+              }
+            ]
+          },
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 60
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e3",
+            "ingestions": [
+              {
+                "id": "i4",
+                "at": 0
+              },
+              {
+                "id": "i5",
+                "at": 60
               },
               {
                 "id": "i7",
@@ -2438,6 +2507,107 @@
         }
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Experiences"
+    },
+    {
+      "name": "a dose the import adds does not move a tie: the next import finds the rating again",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ratings": [
+              {
+                "id": "r1",
+                "at": 10,
+                "option": "plus"
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          },
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 60
+              },
+              {
+                "id": "i3",
+                "at": 61
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e3",
+            "ratings": [
+              {
+                "id": "r2",
+                "at": 10,
+                "option": "plus"
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i4"
+              },
+              {
+                "id": "i5",
+                "at": 60
+              }
+            ]
+          },
+          {
+            "id": "e4",
+            "ingestions": [
+              {
+                "id": "i6",
+                "at": 61
+              },
+              {
+                "id": "i7",
+                "at": -30
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          "i7 in e2"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            2,
+            0
+          ],
+          "ingestion": [
+            1,
+            3,
+            0
+          ],
+          "shulginRating": [
+            0,
+            1,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e3": "e1",
+          "e4": "e2"
+        },
+        "sortAt": {
+          "e2": -30
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences; Consequences"
     },
     {
       "name": "the id wins over shared doses when choosing the experience",

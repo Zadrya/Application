@@ -50,7 +50,7 @@ A planned dose does not count in any total or check, so it must not hide a taken
 An experience of the file goes into:
 
 1. the experience with its id;
-2. else the one that holds most of its duplicate ingestions. A dose the device has in several experiences is matched, among equally alike ones, in the one that the experience's other doses point to; when they point nowhere, in the first. On a tie the earliest, then the smallest id;
+2. else the one that holds most of its duplicate ingestions. A dose the device has in several experiences is matched, among equally alike ones, in the one that the experience's other doses point to; when they point nowhere, in the first. On a tie the one created first, then the smallest id: neither changes with an import, as the sort time does;
 3. else it is new.
 
 Its other ingestions, ratings and notes go with it, so an experience that matches two loses nothing. Several experiences of the file may go into one. The title, location, notes and favorite mark on the device stay. When the ids differ, only text the file has and the device lacks, or has otherwise, is a conflict. An experience without ingestions is added.
@@ -90,7 +90,7 @@ Counts per kind of record, with the rows a replace deletes, notices per kind, an
 
 ## Consequences
 
-- Importing a file twice adds nothing the second time. Every merge case in `test/fixtures/backup/merge_cases.json` is run twice to check it.
+- Importing a file twice adds no dose, substance, unit, color or reminder the second time. The same holds for ratings and timed notes as long as their experience goes into the same one again, which the first import favors, since it adds doses there; if equal doses in several experiences ever led it elsewhere, a rating or note could be added once more, never lost. Every merge case in `test/fixtures/backup/merge_cases.json` is run twice to check that nothing is added.
 - A dose edited on one side (time, amount or person) under another id is kept twice. That overstates a total, the safe direction, and the user can delete one.
 - A conflict changes nothing on the device, so an old backup never undoes an edit. The other side is that text only the file has, in a merged experience, is not brought in; the preview counts it.
 - The write (S9) applies the plan to the journal it was made from: it must read, plan and write in one transaction, or plan again when the journal changed after the preview.

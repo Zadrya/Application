@@ -79,7 +79,7 @@ ExportedExperience _experience(_Json json) {
   return ExportedExperience(
     Experience(
       id: id,
-      createdAt: _start,
+      createdAt: _at(json['createdAt']),
       sortAt: experienceSortAt(ingestions) ?? _at(json['sortAt']),
       title: (json['title'] ?? '') as String,
       notes: (json['text'] ?? '') as String,
