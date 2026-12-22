@@ -29,6 +29,6 @@ UC-11 shares the export through the system share sheet and UC-12 starts the impo
 ## Consequences
 
 - No new permission, Info.plist key or file type registration: the app cannot be opened with a file, and the user always starts an import from Settings.
-- A plain JSON export exists on the device only between "Export" and the share sheet closing, apart from what the receiving app keeps, which the warning says, and, on Android, share_plus's copy in the app's private cache until the next export or start.
+- A plain JSON export exists on the device only between "Export" and the share sheet closing, apart from what the receiving app keeps, which the warning says, and, on Android, share_plus's copy in the app's private cache until the next export or start. A share sheet that never answers leaves the staging file until the next start or a wipe; on Android a later export also releases it, because share_plus then answers the call still waiting.
 - Detection by content means a renamed or extension-less file still imports, and a wrong file is rejected by validation, never by its name.
 - If a later plugin version adds a permission, a networking dependency or an Info.plist key, `make permissions`, the dependency check or this audit fails the update, and it is reviewed again.
