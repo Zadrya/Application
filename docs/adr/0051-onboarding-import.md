@@ -1,0 +1,70 @@
+# 51. Importing during the first launch
+
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-12)
+- Date: 2026-12-22
+
+## Context
+
+UC-01 ends with "Option to import data from PsychonautWiki Journal or start fresh" (docs/SPEC.md). ADR 0015 allows an import while the `onboarding-pending` marker exists only if the marker goes after the data and the onboarding setting are committed. ADR 0049 gave the writer `alongside` for that setting, and ADR 0050 left two things open: how `confirm` passes it, and which database an import uses before the launch is ready.
+
+This record covers the import without its screens, its button and its words.
+
+## Decision
+
+### One transaction ends the onboarding
+
+The import's rows and `onboarding.completed` are committed in one transaction (`ImportWriter.write` with `markOnboardingDone` as `alongside`), and only then is the marker removed (`FirstLaunchInitializer.completeOnboardingWith`). `markOnboardingDone` joins the transaction it is called in.
+
+| The app dies | Device | Next start |
+| --- | --- | --- |
+| before the commit | the setting is not done, nothing is imported, the marker is there | the welcome screen: the onboarding starts again |
+| after the commit, before the marker is removed | everything is imported, the setting is done, the marker is there | removes the marker and opens the tabs |
+| after the marker is removed | everything is imported, the setting is done | opens the tabs |
+
+If the key is lost too (an Android key write that never reached disk, ADR 0015) while the marker is there, the database is discarded with the import in it, and the onboarding starts again. The tabs never opened, so all that is lost is a copy of the user's file.
+
+A marker that cannot be removed after the commit stops the launch at the onboarding step with its failure, as after "Start fresh". The retry, or the next start, removes it; nothing is imported twice.
+
+### No step of UC-01 is skipped
+
+- An import of the first launch exists only in the state `LaunchChoice`. The launch reaches it only when the user has confirmed their age and seen the notice on the welcome screen in this run, and every step of the initialization has succeeded.
+- `LaunchController.finishWithImport` does nothing in any other state, and `onboardingDatabaseProvider` gives the database in that state only. `appDatabaseProvider` still gives it only once the launch is ready.
+- While the import is written, the controller refuses every other action, so "Start fresh" cannot cross it.
+
+### A merge, and nothing else
+
+The journal is empty, so there is nothing to replace and no planned dose to ask about. Only a merge is planned; choosing a replace does nothing. The rules of ADR 0041 and ADR 0049 are the same: should the journal not be empty after all, nothing in it is lost, a question is asked, and a changed journal is shown again.
+
+A journal that cannot be read (`ImportJournalDamaged`) is reported as a preview that could not be made, not as a refused merge, since that state offers a replace.
+
+### Settings stay the device's
+
+- A merge does not touch settings (ADR 0041), so nothing of the settings in a Zadrya file is restored during the first launch: the theme, the language, the grouping window and hidden substance names keep their defaults.
+- In particular, **a file never turns on the automatic check for dataset updates here**. It is off until the user turns it on. If the onboarding ever asks about it, the user's answer there stays, whatever the file says.
+- A user who wants the settings of the file imports it again from Settings, as a replace. Whether that one may turn on the check is an open question for the owner, and this record does not decide it.
+
+### Which import is running
+
+Nothing sets a mode. The flow reads the launch state when the user picks a file: in `LaunchChoice` the import belongs to the first launch, in any other state to the journal. That is kept in the import itself and goes with it, so a cancelled import leaves nothing for the next one.
+
+Every action first checks that the launch is still where the import began. If not, the import ends with nothing written. An import of the first launch therefore cannot be confirmed from Settings, nor the other way round.
+
+### The end
+
+- After the commit the launch goes to the tabs, or to its failure when the marker stays.
+- The router then takes the import screens away. So the summary is kept outside the flow, in `lastOnboardingImportProvider`, until a screen dismisses it, as `lastWipeProvider` does for a wipe. The flow itself ends in `ImportFlowIdle`, so an import from Settings never starts with the end of this one.
+- The summary holds counts only. A wipe drops it.
+- Cancelled, or failed: the write is rolled back, the launch stays at the choice, and the user can try again or start fresh. A cancel that comes when the import is already being committed does not undo it: the onboarding is done.
+
+### What the flow needs at that point
+
+- The database is open: `initialize` succeeded.
+- The active dataset provider reads the bundled dataset until the launch is ready. That is the dataset in use: a download needs Settings, which nobody has reached.
+- The sweep of the start does not depend on the launch, and `pick` waits for it (ADR 0050).
+- The stop for a wipe is registered with `WorkInFlight` as for any import. A wipe cannot be asked for at the choice, but the stop holds there too: it rolls the write back, and the launch stays at the choice.
+
+## Consequences
+
+- `importFlowProvider` has the same actions and states for both imports, so the same screens serve both. In the first launch they never get `ImportFlowDone` or `ImportFlowMergeRefused`, must not offer a replace, and should say that settings are not imported.
+- Someone who moves to a new phone with a Zadrya file and had substance names hidden has to hide them again. The summary should tell them that settings were not imported.
+- An older version of the app that left an onboarding halfway without a marker behaves the same: the setting and the data still land together.

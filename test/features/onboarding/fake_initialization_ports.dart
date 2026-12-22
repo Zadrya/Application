@@ -52,6 +52,9 @@ final class FakeDevice {
   /// Whether the marker of an unfinished onboarding exists (ADR 0015).
   bool onboardingPending;
 
+  /// Whether the database holds the data of an import (ADR 0051).
+  bool imported = false;
+
   /// What the `wipe-pending` marker holds, if it exists (ADR 0043).
   FakeWipeMarker wipeMarker;
 
@@ -140,6 +143,8 @@ enum PortOp {
   recordDatasetState,
   isOnboardingDone,
   markOnboardingDone,
+  importRows,
+  commitImport,
   clearOnboardingPending,
   closeDatabase,
   isWipePending,
@@ -294,6 +299,7 @@ final class FakeInitializationPorts implements InitializationPorts {
       ..hasDatabase = false
       ..datasetRecorded = false
       ..onboardingDone = false
+      ..imported = false
       ..onboardingPending = false
       ..databaseDiscards += 1;
     _leave(PortOp.discardUnfinishedDatabase);
@@ -408,6 +414,32 @@ final class FakeInitializationPorts implements InitializationPorts {
     _leave(PortOp.markOnboardingDone);
   }
 
+  /// The transaction of an onboarding import (ADR 0051): the rows, then
+  /// [markDone], then the commit. Whatever stops it before the commit, a crash
+  /// too, takes both back. With [journalChanged] it writes nothing.
+  Future<bool> importJournal(
+    Future<void> Function() markDone, {
+    bool journalChanged = false,
+  }) async {
+    if (!_opened) throw StateError('an import without an open database');
+    if (journalChanged) return false;
+    final (imported, done) = (device.imported, device.onboardingDone);
+    try {
+      await _enter(PortOp.importRows);
+      device.imported = true;
+      _leave(PortOp.importRows);
+      await markDone();
+      await _enter(PortOp.commitImport);
+    } on Object {
+      device
+        ..imported = imported
+        ..onboardingDone = done;
+      rethrow;
+    }
+    _leave(PortOp.commitImport);
+    return true;
+  }
+
   @override
   Future<void> closeDatabase() async {
     await _enter(PortOp.closeDatabase);
@@ -465,6 +497,7 @@ final class FakeInitializationPorts implements InitializationPorts {
       ..excluded = false
       ..datasetRecorded = false
       ..onboardingDone = false
+      ..imported = false
       ..tabsOpened = false;
     _leave(PortOp.deletePrivateFiles);
   }

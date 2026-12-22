@@ -66,7 +66,8 @@ abstract interface class InitializationPorts implements WipePorts {
   /// Whether the onboarding was completed, read from `setting`.
   Future<bool> isOnboardingDone();
 
-  /// Records in `setting` that the onboarding was completed.
+  /// Records in `setting` that the onboarding was completed. Joins the
+  /// transaction it is called in, if there is one (ADR 0051).
   Future<void> markOnboardingDone();
 }
 
@@ -187,7 +188,8 @@ final class InitializationFailed extends InitializationResult {
 /// 4. the bundled dataset, read and validated;
 /// 5. the active dataset, recorded in `dataset_state`;
 /// 6. the onboarding setting: read at the end of [initialize], written by
-///    [completeOnboarding] when the user starts using the app. The marker is
+///    [completeOnboarding] when the user starts using the app, or together
+///    with an import by [completeOnboardingWith]. The marker is
 ///    removed only after the setting is recorded, and a result with
 ///    `onboardingDone` is only returned once it is gone, so no journal data
 ///    is ever written to a database that could be deleted.
@@ -286,6 +288,36 @@ final class FirstLaunchInitializer {
     }
     try {
       await _ports.markOnboardingDone();
+    } on InitializationFailure catch (failure) {
+      return InitializationFailed(InitializationStep.onboarding, failure);
+    }
+    return await _recorded(ready);
+  }
+
+  /// Ends the onboarding with an import (docs/adr/0051-onboarding-import.md):
+  /// [commit] writes the imported data and calls `markDone` in one
+  /// transaction, and says whether it was committed. Only then is the marker
+  /// removed. Null when [commit] wrote nothing: the onboarding goes on.
+  ///
+  /// What [commit] throws is thrown on, with nothing recorded, since its
+  /// transaction was rolled back. Once it is committed, a failure to remove
+  /// the marker is a result, and [completeOnboarding] is its retry.
+  ///
+  /// Throws [StateError] when [initialize] has not succeeded.
+  Future<InitializationResult?> completeOnboardingWith(
+    Future<bool> Function(Future<void> Function() markDone) commit,
+  ) async {
+    final ready = _ready;
+    if (ready == null) {
+      throw StateError('completeOnboardingWith needs a successful initialize');
+    }
+    if (!await commit(_ports.markOnboardingDone)) return null;
+    return await _recorded(ready);
+  }
+
+  /// Removes the marker, once the completed onboarding is recorded.
+  Future<InitializationResult> _recorded(InitializationReady ready) async {
+    try {
       await _ports.clearOnboardingPending();
     } on InitializationFailure catch (failure) {
       return InitializationFailed(InitializationStep.onboarding, failure);

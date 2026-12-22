@@ -21,17 +21,20 @@ InitializationFailure failureNamed(String kind) => switch (kind) {
 };
 
 /// One launch of the app on [device]: initialize, then complete the
-/// onboarding as "Start fresh" does when it is not done yet.
+/// onboarding as "Start fresh" does when it is not done yet, or with an import
+/// when [importing] (ADR 0051).
 Future<InitializationResult> launch(
   FakeDevice device, {
   PortOp? crashAfter,
+  bool importing = false,
 }) async {
-  final machine = FirstLaunchInitializer(
-    FakeInitializationPorts(device, crashAfter: crashAfter),
-  );
+  final ports = FakeInitializationPorts(device, crashAfter: crashAfter);
+  final machine = FirstLaunchInitializer(ports);
   var result = await machine.initialize();
   if (result case InitializationReady(onboardingDone: false)) {
-    result = await machine.completeOnboarding();
+    result = importing
+        ? (await machine.completeOnboardingWith(ports.importJournal))!
+        : await machine.completeOnboarding();
   }
   if (result case InitializationReady(onboardingDone: true)) {
     // The tabs open: from now on the database may hold journal data, so it
@@ -53,11 +56,12 @@ Future<InitializationResult> launchUntilDone(
   List<PortOp> crashes, {
   bool loseUnflushedKey = false,
   List<PortOp>? lostAfter,
+  bool importing = false,
 }) async {
   for (final crash in crashes) {
     final hadKey = device.hasKey && !device.keyMalformed;
     try {
-      await launch(device, crashAfter: crash);
+      await launch(device, crashAfter: crash, importing: importing);
       // A crash after an operation the run does not call never fires.
     }
     // The simulated crash is an Error on purpose (the machine must not catch
@@ -71,8 +75,12 @@ Future<InitializationResult> launchUntilDone(
         lostAfter?.add(crash);
       }
     }
+    if (importing) {
+      // All of it or nothing, whatever the crash (ADR 0051).
+      expect(device.imported, device.onboardingDone, reason: '$crash');
+    }
   }
-  return await launch(device);
+  return await launch(device, importing: importing);
 }
 
 void main() {
@@ -167,6 +175,124 @@ void main() {
           );
         }
       });
+    }
+  });
+
+  group('an import that ends the onboarding (ADR 0051)', () {
+    final fixture = jsonDecode(
+      File('test/fixtures/onboarding/initialization_cases.json')
+          .readAsStringSync(),
+    ) as Map<String, Object?>;
+
+    for (final c
+        in (fixture['imports']! as List<Object?>)
+            .cast<Map<String, Object?>>()) {
+      test(c['name']! as String, () async {
+        final given = c['given']! as Map<String, Object?>;
+        final want = c['expect']! as Map<String, Object?>;
+        final device = FakeDevice();
+        final ports = FakeInitializationPorts(device);
+        final machine = FirstLaunchInitializer(ports);
+        await machine.initialize();
+        final fail = (given['fail'] as Map<String, Object?>?) ?? {};
+        ports.failures.addAll({
+          for (final MapEntry(:key, :value) in fail.entries)
+            PortOp.values.byName(key): failureNamed(value! as String),
+        });
+        Future<InitializationResult?> complete() =>
+            machine.completeOnboardingWith(
+              (markDone) => ports.importJournal(
+                markDone,
+                journalChanged: given['journalChanged'] as bool? ?? false,
+              ),
+            );
+
+        switch (want['result']) {
+          case 'thrown':
+            await expectLater(complete, throwsA(isA<StorageFailed>()));
+          case 'notDone':
+            expect(await complete(), isNull);
+          case 'failed':
+            expect(
+              await complete(),
+              InitializationFailed(
+                InitializationStep.values.byName(want['step']! as String),
+                failureNamed(want['failure']! as String),
+              ),
+            );
+          case 'ready':
+            expect(
+              await complete(),
+              const InitializationReady(
+                keyOrigin: KeyOrigin.created,
+                onboardingDone: true,
+              ),
+            );
+          case final other:
+            throw ArgumentError.value(other, 'result');
+        }
+
+        expect(device.imported, want['imported']);
+        expect(device.onboardingDone, want['onboardingDone']);
+        expect(device.onboardingPending, want['onboardingPending']);
+        final next = await FirstLaunchInitializer(
+          FakeInitializationPorts(device),
+        ).initialize();
+        expect(
+          next,
+          InitializationReady(
+            keyOrigin: KeyOrigin.existing,
+            onboardingDone: want['nextStart'] == 'tabs',
+          ),
+        );
+        expect(device.onboardingPending, want['nextStart'] != 'tabs');
+        expect(device.imported, want['imported']);
+      });
+    }
+
+    test('needs a successful initialize first', () {
+      final ports = FakeInitializationPorts(FakeDevice());
+      expect(
+        () =>
+            FirstLaunchInitializer(ports)
+                .completeOnboardingWith(ports.importJournal),
+        throwsStateError,
+      );
+    });
+
+    for (final loseKey in [false, true]) {
+      for (final first in PortOp.values) {
+        test('killed after ${first.name}${loseKey ? ', losing its key' : ''}, '
+            'then after each operation of the next launch', () async {
+          for (final second in [null, ...PortOp.values]) {
+            final device = FakeDevice();
+            final lost = <PortOp>[];
+
+            final result = await launchUntilDone(
+              device,
+              [first, ?second],
+              loseUnflushedKey: loseKey,
+              lostAfter: lost,
+              importing: true,
+            );
+
+            final reason = 'second crash: $second, keys lost after $lost';
+            expect(
+              device.imported && device.onboardingDone,
+              isTrue,
+              reason: reason,
+            );
+            expect(device.onboardingPending, isFalse, reason: reason);
+            if (lost.contains(PortOp.clearOnboardingPending)) {
+              // The one window left (ADR 0015): the database is kept.
+              expect(result, isA<InitializationFailed>(), reason: reason);
+              continue;
+            }
+            expect(result, isA<InitializationReady>(), reason: reason);
+            expect(device.tabsOpened, isTrue, reason: reason);
+          }
+        });
+      }
     }
   });
 
