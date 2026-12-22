@@ -60,11 +60,19 @@ ExportService exportService(Ref ref) => ExportService(
 );
 
 /// The version of the active dataset as the start recorded it
-/// (`dataset_state`, ADR 0040), or else the one the screens show.
+/// (`dataset_state`, ADR 0040), or else the one the screens show. Throws a
+/// [JournalStorageException] with only the error's type when the database
+/// fails, as [readJournalSnapshot] does.
 Future<String> _datasetVersion(Ref ref) async {
   final db = ref.read(appDatabaseProvider);
-  final row = await db.select(db.datasetStates).getSingleOrNull();
-  if (row != null) return row.activeVersion;
+  final String? version;
+  try {
+    final row = await db.select(db.datasetStates).getSingleOrNull();
+    version = row?.activeVersion;
+  } on Exception catch (error) {
+    throw JournalStorageException('${error.runtimeType}');
+  }
+  if (version != null) return version;
   return '${(await ref.read(activeDatasetProvider.future)).datasetVersion}';
 }
 
