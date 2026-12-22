@@ -39,7 +39,7 @@ JSON Schema counts `1.0` and `1e3` as integers, and so does the published export
 
 Validation of a Zadrya document stops at its first 10 violations in document order (`maxSchemaViolations`); the path reported is the first of those by path, so the same file always gives the same refusal. One violation already refuses the file, and a 20 MB list of zeros has ten million. The rules across records (`checkExportRules`) and the PsychonautWiki Journal reader stop at their first refusal. The issues and notes additions of a PsychonautWiki Journal file are kept in full, a few per record at most: they are what the preview shows, and the 50 MB cap bounds them.
 
-The cap bounds the file, not the memory. Near it (49 MB of JSON), reading a PsychonautWiki Journal file of 49 MB of single-dose experiences brought the whole test process to about 1 GB on the development machine, and the review of pull request 97 measured peaks of about 2 GB. A phone may not have that, which is why running out of memory has a refusal of its own (below); real journals are far smaller. No phone has been measured.
+The cap bounds the file, not the memory. Near it (49 MB of JSON), reading a PsychonautWiki Journal file of single-dose experiences brought the whole test process to about 1 GB on the development machine, and an earlier measurement there gave peaks of about 2 GB. A phone may not have that, which is why running out of memory has a refusal of its own (below); real journals are far smaller. No phone has been measured.
 
 ### Unexpected failures
 
