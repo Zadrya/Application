@@ -593,6 +593,24 @@ void main() {
       });
     });
 
+    test('a failed start says whether a wipe was really pending', () async {
+      for (final (op, pending) in [
+        (PortOp.isWipePending, false),
+        (PortOp.deletePrivateFiles, true),
+      ]) {
+        final app = start(
+          FakeDevice.onboarded()..wipePending = pending,
+          fail: {op: const StorageFailed('x')},
+        );
+        expect(
+          await app.settled(),
+          isA<LaunchFailed>()
+              .having((s) => s.step, 'step', InitializationStep.wipe)
+              .having((s) => s.wipePending, 'wipePending', pending),
+        );
+      }
+    });
+
     test('a start finishes a wipe left part way before the welcome '
         'screen', () async {
       final device = FakeDevice(hasDatabase: true, wipePending: true);
