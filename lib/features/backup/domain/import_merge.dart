@@ -114,6 +114,24 @@ Object _doseKey(Ingestion ingestion) {
   );
 }
 
+/// The equal dose, taken already on the device, that each of [questions] must
+/// show. A plan names it for one question only
+/// ([PlannedHereTaken.takenHere]), but it may be the hand logged one of any
+/// question about an equal dose, so they all show it (ADR 0041, Planned
+/// doses).
+List<Ingestion?> takenHereFor(List<PlannedHereTaken> questions) {
+  final named = <Object, Ingestion>{};
+  for (final question in questions) {
+    if (question.takenHere case final same?) {
+      named.putIfAbsent(_doseKey(question.inFile), () => same);
+    }
+  }
+  return [
+    for (final question in questions)
+      question.takenHere ?? named[_doseKey(question.inFile)],
+  ];
+}
+
 /// Whether a dose counted in [a] is the same amount counted in [b].
 bool _sameUnitMeaning(CustomUnit a, CustomUnit b) =>
     a.substanceRef == b.substanceRef &&
