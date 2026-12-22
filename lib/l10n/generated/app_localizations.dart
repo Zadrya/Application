@@ -3662,6 +3662,12 @@ abstract class AppLocalizations {
   /// **'Your journal changed after the last preview, so the numbers here are new. Read them again before you go on.'**
   String get importJournalChanged;
 
+  /// First text of the preview. Screen readers announce it when a preview appears.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a preview: nothing is imported until you confirm it.'**
+  String get importPreviewNote;
+
   /// Heading of the choice between merge and replace.
   ///
   /// In en, this message translates to:
