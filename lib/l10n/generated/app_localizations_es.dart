@@ -2311,7 +2311,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get exportFailedRows =>
-      'Algunas filas de tu diario no se pudieron leer tal como se guardaron. Una copia sin ellas estaría incompleta, así que no se ha creado ningún archivo. No se ha cambiado nada en tu diario. Filas que no se pudieron leer:';
+      'Algunas filas de tu diario no se pudieron leer tal como se guardaron, o pertenecen a una experiencia que ya no existe. Una copia sin ellas estaría incompleta, así que no se ha creado ningún archivo. No se ha cambiado nada en tu diario. Filas con problemas:';
 
   @override
   String get exportFailedInvalid =>

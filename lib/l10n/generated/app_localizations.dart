@@ -3275,7 +3275,7 @@ abstract class AppLocalizations {
   /// Export failure; followed by one line per table with its count.
   ///
   /// In en, this message translates to:
-  /// **'Some rows of your journal could not be read as they were stored. A backup without them would be incomplete, so no file was made. Nothing in your journal was changed. Rows that could not be read:'**
+  /// **'Some rows of your journal could not be read as they were stored, or belong to an experience that no longer exists. A backup without them would be incomplete, so no file was made. Nothing in your journal was changed. Rows with a problem:'**
   String get exportFailedRows;
 
   /// Export failure: the document breaks a rule of the format.
