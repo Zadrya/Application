@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/widgets/route_leave.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
+import 'package:zadrya/features/backup/presentation/backup_widgets.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Runs one export at a time for a screen, and abandons it as soon as the
@@ -112,39 +113,13 @@ class ExportProgressView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ExcludeSemantics(child: CircularProgressIndicator()),
-            const SizedBox(height: 24),
-            Semantics(
-              container: true,
-              liveRegion: true,
-              child: Text(
-                switch (stage) {
-                  ExportStage.reading => l10n.exportStageReading,
-                  ExportStage.encrypting => l10n.exportStageEncrypting,
-                  ExportStage.sharing => l10n.exportStageSharing,
-                },
-                style: Theme.of(context).textTheme.bodyLarge,
-                textAlign: TextAlign.center,
-              ),
-            ),
-            if (stage != ExportStage.sharing) ...[
-              const SizedBox(height: 24),
-              OutlinedButton(
-                onPressed: onCancel,
-                child: Text(
-                  MaterialLocalizations.of(context).cancelButtonLabel,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return BackupProgressView(
+      text: switch (stage) {
+        ExportStage.reading => l10n.exportStageReading,
+        ExportStage.encrypting => l10n.exportStageEncrypting,
+        ExportStage.sharing => l10n.exportStageSharing,
+      },
+      onCancel: stage == ExportStage.sharing ? null : onCancel,
     );
   }
 }
@@ -164,44 +139,15 @@ class ExportFailureView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final body = theme.textTheme.bodyMedium!.copyWith(
-      color: theme.colorScheme.onSurface,
-    );
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ExcludeSemantics(
-              child: Icon(Icons.error_outline, color: theme.colorScheme.error),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.exportFailedTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(_message(l10n), style: body),
-                  for (final MapEntry(key: table, value: count)
-                      in failure.unreadableRows.entries)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(_rows(l10n, table, count), style: body),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    return BackupFailureView(
+      title: l10n.exportFailedTitle,
+      body: _message(l10n),
+      details: [
+        // The table names of schema v1, as the snapshot counts them.
+        for (final MapEntry(key: table, value: count)
+            in failure.unreadableRows.entries)
+          rowsOfTable(l10n, table, count),
+      ],
     );
   }
 
@@ -216,18 +162,4 @@ class ExportFailureView extends StatelessWidget {
     ExportProblem.shareFailed => l10n.exportFailedShare,
     ExportProblem.unexpected => l10n.exportFailedUnexpected,
   };
-
-  // The table names of schema v1, as the snapshot counts them.
-  String _rows(AppLocalizations l10n, String table, int count) =>
-      switch (table) {
-        'experience' => l10n.exportRowsExperiences(count),
-        'ingestion' => l10n.exportRowsIngestions(count),
-        'shulgin_rating' => l10n.exportRowsRatings(count),
-        'timed_note' => l10n.exportRowsNotes(count),
-        'custom_substance' => l10n.exportRowsSubstances(count),
-        'custom_unit' => l10n.exportRowsUnits(count),
-        'substance_color' => l10n.exportRowsColors(count),
-        'reminder' => l10n.exportRowsReminders(count),
-        _ => l10n.exportRowsOther(count),
-      };
 }

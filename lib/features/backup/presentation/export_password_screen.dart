@@ -4,16 +4,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zadrya/core/platform/secure_screen.dart';
 import 'package:zadrya/core/widgets/route_leave.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/backup/domain/password_strength.dart';
+import 'package:zadrya/features/backup/presentation/backup_widgets.dart';
 import 'package:zadrya/features/backup/presentation/export_run.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
-
-/// The largest scale an [AppBar] gives its title: `_kMaxTitleTextScaleFactor`
-/// in `app_bar.dart` of material_ui 1.12.0, which is private.
-const _maxTitleTextScale = 1.34;
 
 /// Asks for the password of an encrypted export and makes it (UC-11,
 /// docs/adr/0045-export-flow-and-plain-json-warning.md).
@@ -85,141 +81,75 @@ class _PasswordState extends ConsumerState<ExportPasswordScreen>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final failure = exportFailure;
-    final titleSize = theme.textTheme.titleLarge!.fontSize!;
-    // From the size of the title: Android scales large sizes less.
-    final titleScale =
-        MediaQuery.textScalerOf(context)
-            .clamp(minScaleFactor: 1, maxScaleFactor: _maxTitleTextScale)
-            .scale(titleSize) /
-        titleSize;
-    return SecureScreenScope(
-      onError: (_) => setState(() => _unprotected = true),
-      child: Scaffold(
-        appBar: AppBar(
-          // Room for a title of two lines, at the largest scale that the app
-          // bar gives its title: the Spanish one is long. In whole pixels, so
-          // that the lines below stay sharp.
-          toolbarHeight: (kToolbarHeight * titleScale).ceilToDouble(),
-          title: Semantics(
-            header: true,
-            child: Text(l10n.exportPasswordTitle, softWrap: true, maxLines: 2),
-          ),
-        ),
-        body: SafeArea(
-          child: isExporting
-              ? ExportProgressView(stage: exportStage, onCancel: cancelExport)
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (failure != null)
-                        ExportFailureView(failure, encrypted: true),
-                      if (_unprotected) ...[
-                        _NoticeLine(
-                          icon: Icons.visibility_outlined,
-                          text: l10n.exportPasswordUnprotected,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      _NoticeLine(
-                        icon: Icons.warning_amber_outlined,
-                        text: l10n.exportPasswordNoRecovery,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.exportPasswordSameWay,
-                        style: theme.textTheme.bodyMedium!.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _PasswordField(
-                        controller: _password,
-                        visible: _visible,
-                        label: l10n.exportPasswordLabel,
-                        helper: l10n.exportPasswordHelper(minimumPasswordRunes),
-                        error: _submitted && !_longEnough
-                            ? l10n.exportPasswordTooShort(minimumPasswordRunes)
-                            : null,
-                        action: TextInputAction.next,
-                        onChanged: () => setState(() {}),
-                      ),
-                      if (_password.text.isNotEmpty)
-                        _StrengthLine(estimatePasswordStrength(_password.text)),
-                      const SizedBox(height: 16),
-                      _PasswordField(
-                        controller: _confirmation,
-                        visible: _visible,
-                        label: l10n.exportPasswordConfirmLabel,
-                        error: _showMismatch
-                            ? l10n.exportPasswordMismatch
-                            : null,
-                        action: TextInputAction.done,
-                        onChanged: () => setState(() {}),
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(l10n.exportPasswordShow),
-                        value: _visible,
-                        onChanged: (value) => setState(() => _visible = value),
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: () => unawaited(_export()),
-                        child: Text(l10n.exportEncryptedAction),
-                      ),
-                    ],
+    return PasswordScaffold(
+      title: l10n.exportPasswordTitle,
+      onUnprotected: () => setState(() => _unprotected = true),
+      body: isExporting
+          ? ExportProgressView(stage: exportStage, onCancel: cancelExport)
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (failure != null)
+                    ExportFailureView(failure, encrypted: true),
+                  if (_unprotected) ...[
+                    NoticeLine(
+                      icon: Icons.visibility_outlined,
+                      text: l10n.exportPasswordUnprotected,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  NoticeLine(
+                    icon: Icons.warning_amber_outlined,
+                    text: l10n.exportPasswordNoRecovery,
                   ),
-                ),
-        ),
-      ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.exportPasswordSameWay,
+                    style: theme.textTheme.bodyMedium!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  PasswordField(
+                    controller: _password,
+                    visible: _visible,
+                    label: l10n.exportPasswordLabel,
+                    helper: l10n.exportPasswordHelper(minimumPasswordRunes),
+                    error: _submitted && !_longEnough
+                        ? l10n.exportPasswordTooShort(minimumPasswordRunes)
+                        : null,
+                    action: TextInputAction.next,
+                    onChanged: () => setState(() {}),
+                  ),
+                  if (_password.text.isNotEmpty)
+                    _StrengthLine(estimatePasswordStrength(_password.text)),
+                  const SizedBox(height: 16),
+                  PasswordField(
+                    controller: _confirmation,
+                    visible: _visible,
+                    label: l10n.exportPasswordConfirmLabel,
+                    error: _showMismatch ? l10n.exportPasswordMismatch : null,
+                    action: TextInputAction.done,
+                    onChanged: () => setState(() {}),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.exportPasswordShow),
+                    value: _visible,
+                    onChanged: (value) => setState(() => _visible = value),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => unawaited(_export()),
+                    child: Text(l10n.exportEncryptedAction),
+                  ),
+                ],
+              ),
+            ),
     );
   }
-}
-
-/// A password field that nothing learns from or corrects, shown or not
-/// (ADR 0039, "Protecting the password screens").
-class _PasswordField extends StatelessWidget {
-  const new({
-    required this.controller,
-    required this.visible,
-    required this.label,
-    required this.error,
-    required this.action,
-    required this.onChanged,
-    this.helper,
-  });
-
-  final TextEditingController controller;
-  final bool visible;
-  final String label;
-  final String? helper;
-  final String? error;
-  final TextInputAction action;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    obscureText: !visible,
-    autocorrect: false,
-    enableSuggestions: false,
-    enableIMEPersonalizedLearning: false,
-    // Without these, iOS would change quotes and dashes while shown.
-    smartDashesType: SmartDashesType.disabled,
-    smartQuotesType: SmartQuotesType.disabled,
-    autofillHints: null,
-    textInputAction: action,
-    decoration: InputDecoration(
-      labelText: label,
-      helperText: helper,
-      helperMaxLines: 8,
-      errorText: error,
-      errorMaxLines: 8,
-    ),
-    onChanged: (_) => onChanged(),
-  );
 }
 
 /// The strength level in words, with an icon: never color alone (ADR 0047).
@@ -255,38 +185,8 @@ class _StrengthLine extends StatelessWidget {
       liveRegion: true,
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: _NoticeLine(icon: icon, text: text),
+        child: NoticeLine(icon: icon, text: text),
       ),
-    );
-  }
-}
-
-/// An icon and a text.
-class _NoticeLine extends StatelessWidget {
-  const new({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExcludeSemantics(
-          child: Icon(icon, size: 20, color: theme.colorScheme.primary),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            text,
-            style: theme.textTheme.bodyMedium!.copyWith(
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
