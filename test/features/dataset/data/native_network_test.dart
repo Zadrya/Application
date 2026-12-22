@@ -62,15 +62,26 @@ final _leadingComment = RegExp(
   multiLine: true,
 );
 
+/// What makes the start of a line doubtful in the whole source: a multi-line
+/// literal, whose lines can look like comments; a `/*` after other text on its
+/// line, which may open a comment that a line starting with `//` closes; and
+/// such a line itself, as Kotlin and Swift nest comments.
+final _doubtfulComments = RegExp(
+  '"""'
+  "|'''"
+  r'|^[ \t]*[^ \t\r\n][^\r\n]*/\*'
+  r'|^[ \t]*//[^\r\n]*\*/',
+  multiLine: true,
+);
+
 /// The [source] without the comments that start a line.
 ///
 /// Every doubt keeps the text, so that a comment can give a false alarm but
 /// does not hide code. A `//` or `/*` after anything else on its line stays:
 /// it may be in a literal, such as a URL or a MIME type, and telling literals
-/// from code needs a parser for each language. A source with a multi-line
-/// literal keeps all its comments, as a line of the literal can look like one.
-String withoutComments(String source) =>
-    source.contains('"""') || source.contains("'''")
+/// from code needs a parser for each language. A source with
+/// [_doubtfulComments] keeps them all.
+String withoutComments(String source) => source.contains(_doubtfulComments)
     ? source
     : source.replaceAll(_leadingComment, ' ');
 
@@ -237,6 +248,8 @@ void main() {
       'val t = "\${type("image/*")}"\nval c = OkHttpClient()\n/* x */',
       "include: ['**/*.jar']\nimplementation 'okhttp3:a'\nexclude '**/*.txt'",
       'let p = #"a"b//c"#; URLSession.shared',
+      'val x = 1 /* a\n// */ OkHttpClient()',
+      '/*\n/* a */\n// */ OkHttpClient()',
       'val a = """\n// \${OkHttpClient()}\n"""',
       'val a = """\n/*\n"""\nval c = OkHttpClient()\n/* x */',
       "def a = '''\n/*\n'''\ndef c = new OkHttpClient()\n/* x */",
