@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -62,6 +63,13 @@ final class AppDirectories {
   static const wipeMarkerName = 'wipe-pending';
 }
 
+/// Opens the encrypted database, as [openAppDatabase] does.
+typedef OpenDatabase = Future<AppDatabase> Function({
+  required File file,
+  required DatabaseKeyManager keys,
+  bool inBackground,
+});
+
 /// The app's directories: `database/` and `dataset/` in Application Support.
 Future<AppDirectories> appDirectories() async {
   final support = await getApplicationSupportDirectory();
@@ -89,6 +97,8 @@ final class PlatformInitializationPorts implements InitializationPorts {
     this._scratchDirectories,
     this._deleteEntity,
     this._inBackground = true,
+    this._openDatabaseFile = openAppDatabase,
+    this._closeTimeout = const Duration(seconds: 10),
   }) : _directories = directories ?? appDirectories,
        _datasetRepository = datasetRepository ?? _productionRepository;
 
@@ -98,6 +108,10 @@ final class PlatformInitializationPorts implements InitializationPorts {
   final Future<DatasetRepository> Function(AppDatabase, Directory)
   _datasetRepository;
   final bool _inBackground;
+  final OpenDatabase _openDatabaseFile;
+
+  /// How long [closeDatabase] waits for the database to close.
+  final Duration _closeTimeout;
   final Future<List<Directory>> Function()? _scratchDirectories;
   final void Function(FileSystemEntity entity)? _deleteEntity;
 
@@ -111,6 +125,10 @@ final class PlatformInitializationPorts implements InitializationPorts {
   AppDirectories? _resolved;
   AppDatabase? _database;
   DatasetRepository? _repository;
+
+  /// The databases that were asked to close and have not yet. While there is
+  /// one the wipe deletes nothing: its connection could still write a file.
+  final _closing = <Future<void>>{};
 
   /// The open database, after [openDatabase] succeeded.
   AppDatabase? get database => _database;
@@ -327,7 +345,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     await _refuseWhileWiping('the database is opened');
     final file = (await _dirs()).databaseFile;
     try {
-      _database = await openAppDatabase(
+      _database = await _openDatabaseFile(
         file: file,
         keys: _keys,
         inBackground: _inBackground,
@@ -411,19 +429,31 @@ final class PlatformInitializationPorts implements InitializationPorts {
     }
   }
 
-  /// Closes the database, if it is open.
+  /// Closes the database, if it is open, and completes once no connection is
+  /// left, also of an earlier call that was not waited for.
   Future<void> close() async {
     final db = _database;
     _database = null;
     _repository = null;
     fallbackReason = null;
-    await db?.close();
+    if (db != null) {
+      late final Future<void> closing;
+      closing = db.close().whenComplete(() => _closing.remove(closing));
+      _closing.add(closing);
+    }
+    await Future.wait([..._closing]);
   }
 
+  /// Closing waits for the isolate of the database, which answers only once
+  /// the statement it runs has ended, and never if it is stuck. So the wait
+  /// has a limit, after which this fails and nothing was deleted; the next
+  /// call waits for the same connection again (ADR 0043).
   @override
   Future<void> closeDatabase() async {
     try {
-      await close();
+      await close().timeout(_closeTimeout);
+    } on TimeoutException {
+      throw const WorkStillRunning('the database did not close in time');
     } on Exception catch (error) {
       // Only the type, as in openDatabase.
       throw StorageFailed(
@@ -460,7 +490,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   Future<void> discardRetiredMarker() => _wiper.discardRetiredMarker();
 
   void _requireClosed() {
-    if (_database != null) {
+    if (_database != null || _closing.isNotEmpty) {
       throw StateError('the wipe needs the database closed first');
     }
   }
