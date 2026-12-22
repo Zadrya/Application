@@ -539,7 +539,50 @@ void main() {
         find.text('In the file: not given, so yours stays'),
         findsNWidgets(2),
       );
+
+      // The end here is not that of another start, so it does not stay.
+      flow.show(
+        ImportFlowPreview(
+          planOf(
+            device: journal({'planned': true, 'end': 10}),
+            file: journal({'at': 5}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('In the file: not given'), findsOneWidget);
+      expect(find.textContaining('so yours stays'), findsNothing);
     });
+
+    for (final (issue, own) in [
+      (PwjIssueKind.zoneAssumed, false),
+      (PwjIssueKind.zoneUnknown, false),
+      (PwjIssueKind.zeroDose, true),
+    ]) {
+      appTest('show ${own ? 'the' : 'no'} zone of a file with $issue', (
+        tester,
+      ) async {
+        useTallScreen(tester);
+        final questions = planOf(
+          device: allDiffersHere,
+          file: allDiffersFile,
+        ).plannedHereTakenInFile;
+        await openAt(
+          tester,
+          ImportFlowPreview(
+            ImportPlan(
+              mode: ImportMode.merge,
+              counts: const {},
+              plannedHereTakenInFile: questions,
+              fileIssues: {issue: 1},
+            ),
+          ),
+        );
+        final shown = own ? findsWidgets : findsNothing;
+        expect(find.text('Time zone'), shown);
+        expect(find.textContaining('Asia/Tokyo'), shown);
+      });
+    }
   });
 
   group('a replace', () {
@@ -721,6 +764,18 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
       await passTransition(tester);
       expect(find.byType(SnackBar), findsNothing);
+    });
+
+    appTest('shows the same while it slides away', (tester) async {
+      await openAt(tester, const ImportFlowWriting(ImportMode.replace));
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(flow.cancels, 1);
+      expect(find.textContaining('Replacing your journal'), findsOneWidget);
+      expect(filled('Choose a file'), findsNothing);
+      await passTransition(tester);
+      expect(find.byType(ImportScreen), findsNothing);
     });
 
     appTest('by the router cancels too', (tester) async {
