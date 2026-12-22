@@ -327,6 +327,22 @@ void main() {
     expect(find.text(l10n.settingsWipe), findsOneWidget);
   });
 
+  testWidgets('a start that cannot tell whether a wipe is pending never '
+      'speaks of one', (tester) async {
+    final l10n = await messages(english);
+    await pumpApp(
+      tester,
+      ports: FakeInitializationPorts(
+        FakeDevice.onboarded(),
+        failures: {PortOp.isWipePending: const StorageFailed('no directory')},
+      ),
+    );
+    expect(find.text(l10n.setupFailedTitle), findsOneWidget);
+    expect(find.text(l10n.setupFailureStorage), findsOneWidget);
+    expect(find.text(l10n.wipeUnfinishedTitle), findsNothing);
+    expect(find.text(l10n.wipeUnfinishedBody), findsNothing);
+  });
+
   testWidgets('a start that finds a wipe it cannot finish says so', (
     tester,
   ) async {

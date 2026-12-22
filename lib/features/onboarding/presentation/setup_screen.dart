@@ -23,9 +23,10 @@ class SetupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(launchControllerProvider);
     return switch (state) {
-      LaunchFailed(:final step, :final failure) => _Failure(
+      LaunchFailed(:final step, :final failure, :final wipePending) => _Failure(
         step: step,
         failure: failure,
+        wipePending: wipePending,
       ),
       LaunchInitializing(step: InitializationStep.wipe) => const PopScope(
         // No way out half way: Back would leave the app.
@@ -70,22 +71,25 @@ class _Progress extends StatelessWidget {
 }
 
 class _Failure extends ConsumerWidget {
-  const new({required this.step, required this.failure});
+  const new({
+    required this.step,
+    required this.failure,
+    required this.wipePending,
+  });
 
   final InitializationStep step;
   final InitializationFailure failure;
+  final bool wipePending;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    // Also in a later run of the app, which has no outcome to tell.
+    // Never for a start that could not read whether a wipe was pending: the
+    // journal may be intact, and nobody may have asked for a wipe.
     final wipeUnfinished =
         step == InitializationStep.wipe &&
-        switch (ref.watch(lastWipeProvider)) {
-          null || WipeUnfinished() => true,
-          WipeCompleted() || WipeCancelled() => false,
-        };
+        (wipePending || ref.watch(lastWipeProvider) is WipeUnfinished);
     return OnboardingLayout(
       children: [
         if (!wipeUnfinished) const WipeOutcomeCard(),

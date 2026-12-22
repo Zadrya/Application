@@ -67,13 +67,18 @@ final class LaunchReady extends LaunchState {
 /// The initialization stopped at [step] because of [failure].
 final class LaunchFailed extends LaunchState {
   /// Creates the state.
-  const new(this.step, this.failure);
+  const new(this.step, this.failure, {this.wipePending = false});
 
   /// Where it stopped.
   final InitializationStep step;
 
   /// Why; the screen shows its message and a retry if it can help.
   final InitializationFailure failure;
+
+  /// Whether the start found a wipe left part way and could not finish it.
+  /// False when it could not even read whether there was one: [step] is the
+  /// wipe then too, but nobody may have asked for a wipe.
+  final bool wipePending;
 }
 
 /// The operations the initialization runs on: the platform's in the app,
@@ -223,7 +228,12 @@ class LaunchController extends _$LaunchController {
       },
     );
     if (wipeFailed != null) {
-      _fail(wipeFailed.step, wipeFailed.failure, _start);
+      _fail(
+        wipeFailed.step,
+        wipeFailed.failure,
+        _start,
+        wipePending: wipePending,
+      );
       return;
     }
     if (wipePending) {
@@ -248,8 +258,12 @@ class LaunchController extends _$LaunchController {
 
   Future<void> _initialize() async {
     _set(const LaunchInitializing());
+    var wipePending = false;
     final result = await _machine.initialize(
-      onStep: (step) => _set(LaunchInitializing(step)),
+      onStep: (step) {
+        wipePending = step == InitializationStep.wipe;
+        _set(LaunchInitializing(step));
+      },
     );
     switch (result) {
       case InitializationReady(onboardingDone: true):
@@ -257,7 +271,7 @@ class LaunchController extends _$LaunchController {
       case InitializationReady():
         _set(_welcomeConfirmed ? const LaunchChoice() : const LaunchWelcome());
       case InitializationFailed(:final step, :final failure):
-        _fail(step, failure, _initialize);
+        _fail(step, failure, _initialize, wipePending: wipePending);
     }
   }
 
@@ -295,10 +309,11 @@ class LaunchController extends _$LaunchController {
   void _fail(
     InitializationStep step,
     InitializationFailure failure,
-    Future<void> Function() retry,
-  ) {
+    Future<void> Function() retry, {
+    bool wipePending = false,
+  }) {
     _retry = retry;
-    _set(LaunchFailed(step, failure));
+    _set(LaunchFailed(step, failure, wipePending: wipePending));
   }
 
   void _tell(WipeOutcome outcome) {
