@@ -33,9 +33,10 @@ ImportPlan planMerge(ExportDocument local, IncomingJournal incoming) =>
 final class _Pool<T> {
   /// Takes [locals] in order, by [key], without the ones [reserved] for a
   /// record of the file with the same id.
-  new(List<T> locals, Object Function(T) key, bool Function(T) reserved) {
+  new(List<T> locals, Object Function(T) key, [bool Function(T)? reserved]) {
     for (final local in locals.reversed) {
-      if (!reserved(local)) (_free[key(local)] ??= []).add(local);
+      if (reserved != null && reserved(local)) continue;
+      (_free[key(local)] ??= []).add(local);
     }
   }
 
@@ -45,6 +46,21 @@ final class _Pool<T> {
     final free = _free[key];
     return free == null || free.isEmpty ? null : free.removeLast();
   }
+}
+
+/// An ingestion of the file, with the device's references, and the place of
+/// its experience in the file.
+typedef _FileDose = ({int experience, Ingestion ingestion});
+
+/// The ingestions with one dose key.
+final class _SameDose {
+  final file = <_FileDose>[];
+  final local = <Ingestion>[];
+
+  /// Whether every one on the device is in the same experience.
+  bool get inOneExperience => local.every(
+    (ingestion) => ingestion.experienceId == local.first.experienceId,
+  );
 }
 
 enum _Outcome { inserted, alreadyHere, keptLocal }
@@ -439,6 +455,12 @@ final class _JournalMerge {
   /// file; the ones without an entry are new.
   final _known = <String, Ingestion>{};
 
+  /// For each experience of the file, how many of its ingestions each
+  /// experience on the device has.
+  late final List<Map<String, int>> _shared = [
+    for (final _ in _merge._file.experiences) <String, int>{},
+  ];
+
   void run() {
     final incoming = _merge._file.experiences;
     // With their references as they are on the device.
@@ -447,9 +469,7 @@ final class _JournalMerge {
     ];
     _matchIngestions(mapped);
 
-    final targets = [
-      for (final (i, record) in incoming.indexed) _target(record, mapped[i]),
-    ];
+    final targets = _targets();
     final localRatings = _index(
       (record) => record.ratings,
       (rating) => rating.id,
@@ -496,67 +516,150 @@ final class _JournalMerge {
     customUnitId: _merge._unitIds[ingestion.customUnitId],
   );
 
-  /// Finds what the device already has: by id first, whatever the content;
-  /// then by dose, taken ones before planned ones so that a planned dose
-  /// never uses up the match of a taken one.
+  /// Finds what the device already has: by id first, whatever the content,
+  /// then by dose. Doses the device has in one experience only go first:
+  /// they tell where an experience of the file belongs, which decides
+  /// between equal doses in several.
   void _matchIngestions(List<List<Ingestion>> mapped) {
-    final locals = [
-      for (final record in _merge._local.experiences) ...record.ingestions,
-    ];
-    final byId = {for (final local in locals) local.id: local};
-    final fileIds = {
-      for (final group in mapped)
-        for (final ingestion in group) ingestion.id,
+    final byId = {
+      for (final record in _merge._local.experiences)
+        for (final local in record.ingestions) local.id: local,
     };
-    bool reserved(Ingestion local) => fileIds.contains(local.id);
-    final taken = _Pool(
-      [
-        for (final i in locals)
-          if (!i.isPlanned) i,
-      ],
-      _doseKey,
-      reserved,
-    );
-    final planned = _Pool(
-      [
-        for (final i in locals)
-          if (i.isPlanned) i,
-      ],
-      _doseKey,
-      reserved,
-    );
-    for (final group in mapped) {
+    final fileIds = <String>{};
+    final doses = <Object, _SameDose>{};
+    for (final (i, group) in mapped.indexed) {
       for (final ingestion in group) {
-        final local =
-            byId[ingestion.id] ??
-            // A dose the device only plans is not one that was taken.
-            (ingestion.isPlanned ? null : taken.take(_doseKey(ingestion)));
-        if (local != null) _known[ingestion.id] = local;
+        fileIds.add(ingestion.id);
+        final dose = (experience: i, ingestion: ingestion);
+        if (byId[ingestion.id] case final local?) {
+          _know(dose, local);
+        } else {
+          (doses[_doseKey(ingestion)] ??= _SameDose()).file.add(dose);
+        }
       }
     }
-    for (final group in mapped) {
-      for (final ingestion in group) {
-        if (!ingestion.isPlanned || _known.containsKey(ingestion.id)) continue;
-        final key = _doseKey(ingestion);
-        final local = planned.take(key) ?? taken.take(key);
-        if (local != null) _known[ingestion.id] = local;
+    for (final local in byId.values) {
+      if (!fileIds.contains(local.id)) doses[_doseKey(local)]?.local.add(local);
+    }
+    final spread = <_SameDose>[];
+    for (final dose in doses.values) {
+      if (dose.local.isEmpty) continue;
+      // By id, so the order of the file never decides which one is left.
+      dose.file.sort((a, b) => a.ingestion.id.compareTo(b.ingestion.id));
+      if (dose.inOneExperience) {
+        _matchDose(dose, null);
+      } else {
+        spread.add(dose);
       }
+    }
+    if (spread.isEmpty) return;
+    final near = _targets();
+    for (final dose in spread) {
+      _matchDose(dose, near);
     }
   }
 
-  /// The experience on the device that [record] merges into: the one with
-  /// its id, else the one that holds most of its known ingestions (the
-  /// earliest on a tie, then the smallest id); null when it is new.
-  Experience? _target(ExportedExperience record, List<Ingestion> mapped) {
-    if (_localById[record.experience.id] case final same?) {
-      return same.experience;
-    }
-    final shared = <String, int>{};
-    for (final ingestion in mapped) {
-      if (_known[ingestion.id] case final local?) {
-        shared.update(local.experienceId, (n) => n + 1, ifAbsent: () => 1);
+  void _know(_FileDose dose, Ingestion local) {
+    _known[dose.ingestion.id] = local;
+    _shared[dose.experience].update(
+      local.experienceId,
+      (n) => n + 1,
+      ifAbsent: () => 1,
+    );
+  }
+
+  /// Matches the ingestions of [dose]. The device's planned doses are never
+  /// a match for one that was taken, and the file's planned ones come last,
+  /// so they never use up the match of a taken one.
+  void _matchDose(_SameDose dose, List<Experience?>? near) {
+    List<_FileDose> file({required bool planned}) => [
+      for (final d in dose.file)
+        if (d.ingestion.isPlanned == planned) d,
+    ];
+    List<Ingestion> local({required bool planned}) => [
+      for (final i in dose.local)
+        if (i.isPlanned == planned) i,
+    ];
+    final (_, taken) = _pair(file(planned: false), local(planned: false), near);
+    final (planned, _) = _pair(file(planned: true), local(planned: true), near);
+    _pair(planned, taken, near);
+  }
+
+  /// Pairs [file] with [local] one for one, the most alike first, so that a
+  /// dose is not hidden by one that differs while its equal is added; among
+  /// equally alike ones, those in the experience of [near] first. Returns
+  /// what is left of both.
+  (List<_FileDose>, List<Ingestion>) _pair(
+    List<_FileDose> file,
+    List<Ingestion> local,
+    List<Experience?>? near,
+  ) {
+    final alike = <Object Function(Ingestion)>[
+      (i) => (_details(i), i.notes, _hasAdditions(i.id)),
+      (i) => (i.route, i.endAt, i.isEstimate, _deviation(i)),
+      (i) => i.route,
+      (_) => true,
+    ];
+    var fileLeft = file;
+    var localLeft = local;
+    for (final key in alike) {
+      for (final inPlace in [if (near != null) true, false]) {
+        if (fileLeft.isEmpty || localLeft.isEmpty) return (fileLeft, localLeft);
+        final pool = _Pool<Ingestion>(
+          localLeft,
+          (i) => (key(i), inPlace ? i.experienceId : null),
+        );
+        final unmatched = <_FileDose>[];
+        final used = <String>{};
+        for (final dose in fileLeft) {
+          final place = inPlace ? near![dose.experience]?.id : null;
+          final match = inPlace && place == null
+              ? null
+              : pool.take((key(dose.ingestion), place));
+          if (match == null) {
+            unmatched.add(dose);
+          } else {
+            used.add(match.id);
+            _know(dose, match);
+          }
+        }
+        fileLeft = unmatched;
+        localLeft = [
+          for (final i in localLeft)
+            if (!used.contains(i.id)) i,
+        ];
       }
     }
+    return (fileLeft, localLeft);
+  }
+
+  (double, String)? _deviation(Ingestion ingestion) =>
+      _amount(ingestion.estimateDeviation, ingestion.units);
+
+  /// What a dose has besides its dose key, its notes and its plan. A
+  /// PsychonautWiki Journal file has no zone: it is the import's.
+  Object _details(Ingestion ingestion) => (
+    ingestion.route,
+    ingestion.endAt,
+    ingestion.isEstimate,
+    _deviation(ingestion),
+    ingestion.stomach,
+    _merge._isPwj ? null : ingestion.zoneId,
+  );
+
+  bool _hasAdditions(String id) => _merge._file.noteAdditions.containsKey(id);
+
+  List<Experience?> _targets() => [
+    for (final (i, record) in _merge._file.experiences.indexed)
+      _target(record.experience.id, _shared[i]),
+  ];
+
+  /// The experience on the device that the one with [id] in the file merges
+  /// into: the one with its id, else the one that has most of its
+  /// ingestions, by [shared] (the earliest on a tie, then the smallest id);
+  /// null when it is new.
+  Experience? _target(String id, Map<String, int> shared) {
+    if (_localById[id] case final same?) return same.experience;
     Experience? best;
     for (final id in shared.keys) {
       final candidate = _localById[id]!.experience;
@@ -606,7 +709,7 @@ final class _JournalMerge {
           covered(target.locationText, source.locationText) &&
           covered(target.notes, source.notes) &&
           (target.isFavorite || !source.isFavorite) &&
-          !_merge._file.noteAdditions.containsKey(source.id),
+          !_hasAdditions(source.id),
     );
     return target.id;
   }
@@ -621,22 +724,15 @@ final class _JournalMerge {
   ) {
     final sameId = local.id == source.id;
     final sameDetails =
-        local.route == ingestion.route &&
-        local.endAt == ingestion.endAt &&
-        local.isEstimate == ingestion.isEstimate &&
-        _amount(local.estimateDeviation, local.units) ==
-            _amount(ingestion.estimateDeviation, ingestion.units) &&
-        local.stomach == ingestion.stomach &&
-        local.isPlanned == ingestion.isPlanned &&
-        // A PsychonautWiki Journal file has no zone: it is the import's.
-        (_merge._isPwj || local.zoneId == ingestion.zoneId);
+        _details(local) == _details(ingestion) &&
+        local.isPlanned == ingestion.isPlanned;
     if (!sameId) {
       _merge._countSame(
         ImportRecordKind.ingestion,
         same:
             sameDetails &&
             local.notes == ingestion.notes &&
-            !_merge._file.noteAdditions.containsKey(source.id),
+            !_hasAdditions(source.id),
       );
       return;
     }
@@ -666,9 +762,7 @@ final class _JournalMerge {
   /// Whether the notes [here] are the notes [inFile] of the record [id]: the
   /// same text, followed by its additions when an earlier import wrote them.
   bool _sameNotes(String here, String inFile, String id) =>
-      _merge._file.noteAdditions.containsKey(id)
-      ? here.startsWith(inFile)
-      : here == inFile;
+      _hasAdditions(id) ? here.startsWith(inFile) : here == inFile;
 
   void _keepAdditions(String id) {
     if (_merge._file.noteAdditions[id] case final additions?) {
