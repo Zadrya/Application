@@ -21,24 +21,33 @@ final class _ReadyLaunch extends LaunchController {
   LaunchState build() => const LaunchReady();
 }
 
+/// A launch that waits at the choice between an import and starting fresh.
+final class _ChoosingLaunch extends LaunchController {
+  @override
+  LaunchState build() => const LaunchChoice();
+}
+
 void main() {
   late Directory root;
 
   setUp(() => root = Directory.systemTemp.createTempSync('zadrya_db_'));
   tearDown(() => root.deleteSync(recursive: true));
 
-  ProviderContainer containerFor(InitializationPorts ports) {
+  ProviderContainer containerFor(
+    InitializationPorts ports, {
+    LaunchController Function() launch = _ReadyLaunch.new,
+  }) {
     final container = ProviderContainer(
       overrides: [
         initializationPortsProvider.overrideWithValue(ports),
-        launchControllerProvider.overrideWith(_ReadyLaunch.new),
+        launchControllerProvider.overrideWith(launch),
       ],
     );
     addTearDown(container.dispose);
     return container;
   }
 
-  test('gives the database the first launch opened', () async {
+  Future<PlatformInitializationPorts> openPorts() async {
     final ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(FakeKeyStore()),
       backup: FakeBackupExclusion(),
@@ -52,6 +61,11 @@ void main() {
     addTearDown(ports.close);
     await ports.createKey();
     await ports.openDatabase();
+    return ports;
+  }
+
+  test('gives the database the first launch opened', () async {
+    final ports = await openPorts();
 
     final database = containerFor(ports).read(appDatabaseProvider);
 
@@ -60,6 +74,18 @@ void main() {
       (await database.customSelect('PRAGMA foreign_keys').getSingle())
           .read<int>('foreign_keys'),
       1,
+    );
+  });
+
+  test('only the import that ends the onboarding gets it at the choice, and '
+      'nothing else uses that provider later', () async {
+    final ports = await openPorts();
+    final choosing = containerFor(ports, launch: _ChoosingLaunch.new);
+    expect(choosing.read(onboardingDatabaseProvider), same(ports.database));
+    expect(() => choosing.read(appDatabaseProvider), throwsA(anything));
+    expect(
+      () => containerFor(ports).read(onboardingDatabaseProvider),
+      throwsA(anything),
     );
   });
 

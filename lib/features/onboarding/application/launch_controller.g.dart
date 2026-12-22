@@ -140,7 +140,7 @@ abstract class _$LastWipe extends $Notifier<WipeOutcome?> {
 /// otherwise the whole initialization runs again, as a check, and a completed
 /// onboarding goes straight to the tabs. After the welcome screen the
 /// initialization runs, then the choice screen, whose "Start fresh"
-/// records the onboarding (ADR 0013).
+/// records the onboarding (ADR 0013), as an import does (ADR 0051).
 
 @ProviderFor(LaunchController)
 final launchControllerProvider = LaunchControllerProvider._();
@@ -152,7 +152,7 @@ final launchControllerProvider = LaunchControllerProvider._();
 /// otherwise the whole initialization runs again, as a check, and a completed
 /// onboarding goes straight to the tabs. After the welcome screen the
 /// initialization runs, then the choice screen, whose "Start fresh"
-/// records the onboarding (ADR 0013).
+/// records the onboarding (ADR 0013), as an import does (ADR 0051).
 final class LaunchControllerProvider
     extends $NotifierProvider<LaunchController, LaunchState> {
   /// Drives the app from its start to the five tabs.
@@ -162,7 +162,7 @@ final class LaunchControllerProvider
   /// otherwise the whole initialization runs again, as a check, and a completed
   /// onboarding goes straight to the tabs. After the welcome screen the
   /// initialization runs, then the choice screen, whose "Start fresh"
-  /// records the onboarding (ADR 0013).
+  /// records the onboarding (ADR 0013), as an import does (ADR 0051).
   LaunchControllerProvider._()
     : super(
         from: null,
@@ -190,7 +190,7 @@ final class LaunchControllerProvider
   }
 }
 
-String _$launchControllerHash() => r'b16665b56c40f2753e42b6fdb48d918c65f284c0';
+String _$launchControllerHash() => r'659617e4c4f311be50b632fb2a3276b1d627765f';
 
 /// Drives the app from its start to the five tabs.
 ///
@@ -199,7 +199,7 @@ String _$launchControllerHash() => r'b16665b56c40f2753e42b6fdb48d918c65f284c0';
 /// otherwise the whole initialization runs again, as a check, and a completed
 /// onboarding goes straight to the tabs. After the welcome screen the
 /// initialization runs, then the choice screen, whose "Start fresh"
-/// records the onboarding (ADR 0013).
+/// records the onboarding (ADR 0013), as an import does (ADR 0051).
 
 abstract class _$LaunchController extends $Notifier<LaunchState> {
   LaunchState build();
