@@ -227,7 +227,7 @@ void main() {
     final c = container();
     final result = await c.read(datasetUpdateProvider.notifier).checkNow();
     // Nothing is served: the latest release page answers 404.
-    expect(result!.outcome, UpdateCheckOutcome.unexpectedResponse);
+    expect(result!.outcome, UpdateCheckOutcome.offline);
     expect(clientsBuilt, 1);
     expect(c.read(datasetUpdateProvider).quiet, isFalse);
     expect(

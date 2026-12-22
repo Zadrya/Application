@@ -170,6 +170,11 @@ final class DatasetDownloadClient {
     final deadline = Stopwatch()..start();
     final response = await _send(uri, _checkStart, deadline, cancellation);
     await _discard(response);
+    // GitHub is down, limits requests or has no such page: try again later.
+    // Any other answer that is not the expected redirect is refused below.
+    if (response.statusCode >= 400) {
+      throw DownloadStatusException('$uri answered ${response.statusCode}');
+    }
     final location = _location(uri, response);
     final prefix = '$releasesUri/tag/';
     final text = location?.toString() ?? '';
