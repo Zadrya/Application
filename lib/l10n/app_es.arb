@@ -626,7 +626,7 @@
   "setupFailureStorage": "Zadrya no ha podido leer o escribir sus archivos. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo.",
   "setupFailureWorkRunning": "Algo que Zadrya todavía estaba haciendo, como una exportación o una descarga, no se ha detenido a tiempo y aún podría dejar un archivo. Cierra Zadrya del todo, para que no siga en segundo plano, y vuelve a abrirla.",
   "wipeSubtitle": "Borra de este dispositivo tu diario, su clave y todos los ajustes.",
-  "wipeIntro": "Esto borra todo lo que Zadrya guarda en este dispositivo y te devuelve a la pantalla de bienvenida. No se puede deshacer: no hay ninguna otra copia de tu diario, salvo que la hayas exportado.",
+  "wipeIntro": "Esto borra todo lo que Zadrya guarda en este dispositivo y te devuelve a la pantalla de bienvenida. No se puede deshacer: no hay ninguna otra copia de tu diario, salvo que lo hayas exportado.",
   "wipeDeletedTitle": "Qué se borra",
   "wipeDeletedJournal": "Todo tu diario: experiencias, tomas, valoraciones, notas y tus sustancias y unidades personalizadas.",
   "wipeDeletedSettings": "Todos los ajustes.",
