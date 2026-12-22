@@ -3084,6 +3084,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String importNotesAlso(String text) {
+    return 'También se añade a tus notas: $text';
+  }
+
+  @override
   String importUnitMeaning(String dose, String meaning) {
     return '$dose ($meaning)';
   }

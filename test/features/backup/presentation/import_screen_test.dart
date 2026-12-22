@@ -554,6 +554,43 @@ void main() {
       expect(find.textContaining('so yours stays'), findsNothing);
     });
 
+    appTest('show what else confirming the dose writes into its notes', (
+      tester,
+    ) async {
+      useTallScreen(tester);
+      ImportFlowPreview preview(String notes) {
+        final [question] = planOf(
+          device: plannedNotes(notes),
+          file: takenNotes,
+        ).plannedHereTakenInFile;
+        return ImportFlowPreview(
+          ImportPlan(
+            mode: ImportMode.merge,
+            counts: const {},
+            plannedHereTakenInFile: [
+              PlannedHereTaken(
+                here: question.here,
+                inFile: question.inFile,
+                noteAdditions: const [PwjOriginalDose(0, 'mg')],
+              ),
+            ],
+          ),
+        );
+      }
+
+      await openAt(tester, preview(''));
+      expect(
+        find.text('Also added to your notes: Dose in the imported file: 0 mg'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('has the same details'), findsNothing);
+
+      // An earlier import wrote it already.
+      flow.show(preview('home\nDose in the imported file: 0 mg'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Also added'), findsNothing);
+    });
+
     for (final (issue, own) in [
       (PwjIssueKind.zoneAssumed, false),
       (PwjIssueKind.zoneUnknown, false),

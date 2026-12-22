@@ -261,6 +261,8 @@ Json planView(ImportPlan plan) {
   String asked(PlannedHereTaken d) => [
     '${name(d.id)}: ${dose(d.here)}${by(d.unitHere?.id)}',
     'in the file ${dose(d.inFile)}${by(d.unitInFile?.id)}',
+    if (d.noteAdditions.isNotEmpty)
+      'adding ${d.noteAdditions.length} to its notes',
     if (d.takenHere case final same?) 'taken here as ${name(same.id)}',
   ].join(', ');
   String updated(Ingestion i) => [

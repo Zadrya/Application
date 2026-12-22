@@ -8,6 +8,7 @@ import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
 import 'package:zadrya/features/backup/domain/import_texts.dart';
 import 'package:zadrya/features/backup/presentation/backup_widgets.dart';
+import 'package:zadrya/features/backup/presentation/import_labels.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
@@ -68,6 +69,7 @@ class ImportQuestionCard extends ConsumerWidget {
     final here = question.here;
     final name = substanceName(l10n, names, here.substanceRef);
     final differences = _differences(context, l10n);
+    final additions = _additions(l10n);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -87,12 +89,16 @@ class ImportQuestionCard extends ConsumerWidget {
               ),
               style: FigureStyles.of(context).time,
             ),
-            if (differences.isEmpty) ...[
+            if (differences.isEmpty && additions.isEmpty) ...[
               const SizedBox(height: 8),
               Text(l10n.importQuestionSame),
             ],
             for (final (label, mine, theirs) in differences)
               _Difference(label: label, here: mine, inFile: theirs),
+            for (final line in additions) ...[
+              const SizedBox(height: 8),
+              Text(l10n.importNotesAlso(line)),
+            ],
             if (takenHere case final same?) ...[
               const SizedBox(height: 12),
               NoticeLine(
@@ -116,6 +122,20 @@ class ImportQuestionCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// The lines confirming it writes into the notes besides those of the file,
+  /// as `ImportWriter` does: none that the notes hold already.
+  List<String> _additions(AppLocalizations l10n) {
+    final PlannedHereTaken(:here, :inFile) = question;
+    final notes = addToNotes(here.notes, [inFile.notes]);
+    final wording = importWording(l10n);
+    return [
+      for (final addition in question.noteAdditions)
+        if (wording.addition(addition) case final line
+            when !holdsText(notes, line))
+          line,
+    ];
   }
 
   /// The name of each field that differs, as it is here and in the file.

@@ -662,6 +662,7 @@
   "importNotGiven": "sin indicar",
   "importNotGivenKept": "sin indicar, así que se queda lo tuyo",
   "importNotesAdded": "{notes} (se añade después de las tuyas)",
+  "importNotesAlso": "También se añade a tus notas: {text}",
   "importUnitMeaning": "{dose} ({meaning})",
   "importConfirmMerge": "Importar ahora",
   "importReplaceTitle": "Antes de reemplazar tu diario",

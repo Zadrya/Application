@@ -245,6 +245,30 @@ const Json takenJournal = {
   ],
 };
 
+/// One planned dose with [notes], which [takenNotes] has as taken.
+Json plannedNotes(String notes) => {
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {'id': 'i1', 'planned': true, 'notes': notes},
+      ],
+    },
+  ],
+};
+
+/// See [plannedNotes].
+const Json takenNotes = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {'id': 'i1'},
+      ],
+    },
+  ],
+};
+
 /// One planned dose, whose version in [allDiffersFile] differs in every field.
 const Json allDiffersHere = {
   'customUnits': [

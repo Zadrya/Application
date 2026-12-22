@@ -882,6 +882,7 @@ final class _JournalMerge {
             unitHere: _merge._units[local.customUnitId],
             unitInFile: _merge._units[ingestion.customUnitId],
             takenHere: _spareTaken.take(_doseKey(ingestion)),
+            noteAdditions: _merge._file.noteAdditions[local.id] ?? const [],
           ),
         );
         if (_merge._taken.contains(local.id)) {
