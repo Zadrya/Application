@@ -34,8 +34,14 @@ class _PasswordState extends ConsumerState<ExportPasswordScreen>
 
   @override
   void dispose() {
-    _password.dispose();
-    _confirmation.dispose();
+    // A share sheet that never answers keeps this object in memory, waiting
+    // in [_export]: it must not keep the password with it (ADR 0045).
+    _password
+      ..clear()
+      ..dispose();
+    _confirmation
+      ..clear()
+      ..dispose();
     super.dispose();
   }
 

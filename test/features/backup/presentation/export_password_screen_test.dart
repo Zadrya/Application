@@ -166,6 +166,25 @@ void main() {
     expect(find.byType(ExportPasswordScreen), findsOneWidget);
   });
 
+  testWidgets('Back while the share sheet is open drops the password', (
+    tester,
+  ) async {
+    await open(tester);
+    await type(tester, password, password);
+    final controllers = [
+      for (final i in [0, 1]) field(tester, i).controller!,
+    ];
+    await press(tester);
+    service.onStage!(ExportStage.sharing);
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ExportPasswordScreen), findsNothing);
+    // The sheet has not answered, and may never do.
+    expect([for (final c in controllers) c.text], ['', '']);
+  });
+
   testWidgets('Cancel keeps the form, and a new export can start', (
     tester,
   ) async {

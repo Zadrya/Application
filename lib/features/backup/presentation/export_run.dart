@@ -24,25 +24,38 @@ mixin ExportRun<W extends ConsumerStatefulWidget> on ConsumerState<W> {
 
   /// Exports [request]. Returns how it ended, or null when the user
   /// cancelled or left, or when another export is under way.
-  Future<ExportResult?> runExport(ExportRequest request) async {
-    if (isExporting) return null;
+  ///
+  /// Not async, so that nothing here holds the password of [request] while
+  /// the share sheet is open: the service lets go of it before that.
+  Future<ExportResult?> runExport(ExportRequest request) {
+    if (isExporting) return Future.value();
     final run = ExportCancellation();
     setState(() {
       _running = run;
       _stage = ExportStage.reading;
       _failure = null;
     });
-    final result = await ref
-        .read(exportServiceProvider)
-        .export(
-          request,
-          cancellation: run,
-          onStage: (stage) {
-            if (mounted && identical(_running, run)) {
-              setState(() => _stage = stage);
-            }
-          },
-        );
+    return _follow(
+      run,
+      ref
+          .read(exportServiceProvider)
+          .export(
+            request,
+            cancellation: run,
+            onStage: (stage) {
+              if (mounted && identical(_running, run)) {
+                setState(() => _stage = stage);
+              }
+            },
+          ),
+    );
+  }
+
+  Future<ExportResult?> _follow(
+    ExportCancellation run,
+    Future<ExportResult> export,
+  ) async {
+    final result = await export;
     if (!mounted || !identical(_running, run)) return null;
     setState(() {
       _running = null;
