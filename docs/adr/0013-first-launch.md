@@ -60,6 +60,7 @@ Each failure has a typed state, a localized message and a retry when one can hel
 | `DatabaseFromNewerApp` | the file is from a newer app; it is kept | no |
 | `BundledDatasetInvalid` | a defect of the build | no |
 | `StorageFailed` | file system or unexpected errors, including any error the controller did not expect, so the start never hangs on the progress screen | yes |
+| `WorkStillRunning` | work that did not stop before a wipe (docs/adr/0043-wiping-all-data.md); the message says to close the app completely and open it again | yes |
 
 Messages are in the ARB files and never contain technical details; `detail` stays in English for tests and is never shown or logged.
 

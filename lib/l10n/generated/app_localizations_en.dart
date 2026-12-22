@@ -2769,6 +2769,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Zadrya could not read or write its files. Check that your device has free space and try again.';
 
   @override
+  String get setupFailureWorkRunning =>
+      'Something Zadrya was still doing, such as an export or a download, did not stop in time, so it could still leave a file behind. Close Zadrya completely, so that it no longer runs in the background, and open it again.';
+
+  @override
   String get choiceTitle => 'How do you want to start?';
 
   @override

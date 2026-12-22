@@ -173,6 +173,7 @@ void main() {
           const DatabaseFromNewerApp('x'): l10n.setupFailureDatabaseNewer,
           const BundledDatasetInvalid('x'): l10n.setupFailureDataset,
           const StorageFailed('x'): l10n.setupFailureStorage,
+          const WorkStillRunning(): l10n.setupFailureWorkRunning,
         };
 
         await withSemantics(tester, () async {

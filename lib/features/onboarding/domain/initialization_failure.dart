@@ -120,3 +120,19 @@ final class StorageFailed extends InitializationFailure {
   @override
   String get kind => 'storageFailed';
 }
+
+/// Work in flight (an export, a dataset install) was not known to have ended
+/// when a wipe reached its end, so it may still write a file and the wipe
+/// stays pending (ADR 0043). Closing the app ends that work for certain; a
+/// retry helps only if it has ended meanwhile.
+final class WorkStillRunning extends InitializationFailure {
+  /// Creates the failure.
+  const new()
+    : super('work in flight did not end, so it may still write a file');
+
+  @override
+  bool get canRetry => true;
+
+  @override
+  String get kind => 'workStillRunning';
+}

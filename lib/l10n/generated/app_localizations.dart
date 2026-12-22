@@ -3854,6 +3854,12 @@ abstract class AppLocalizations {
   /// **'Zadrya could not read or write its files. Check that your device has free space and try again.'**
   String get setupFailureStorage;
 
+  /// Error shown when a wipe of all data could not finish because work in progress did not stop. Closing the app ends that work. Do not promise that the next start finishes the wipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Something Zadrya was still doing, such as an export or a download, did not stop in time, so it could still leave a file behind. Close Zadrya completely, so that it no longer runs in the background, and open it again.'**
+  String get setupFailureWorkRunning;
+
   /// Heading of the screen that offers importing data or starting with an empty journal.
   ///
   /// In en, this message translates to:

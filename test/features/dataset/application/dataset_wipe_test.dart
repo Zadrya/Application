@@ -267,7 +267,7 @@ void main() {
 
     expect(
       await controller().wipeAllData(),
-      const WipeUnfinished(WipeStep.files, StorageFailed('x')),
+      const WipeUnfinished(WipeStep.files, WorkStillRunning()),
     );
     expect(launch(), isA<LaunchFailed>());
     expect(keys.storedKey, isNull);

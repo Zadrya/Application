@@ -12,6 +12,7 @@ import '../fake_initialization_ports.dart';
 InitializationFailure failureNamed(String kind) => switch (kind) {
   'keyStoreUnavailable' => const KeyStoreUnavailable('injected'),
   'storageFailed' => const StorageFailed('injected'),
+  'workStillRunning' => const WorkStillRunning(),
   _ => throw ArgumentError.value(kind, 'kind'),
 };
 
@@ -232,7 +233,7 @@ void main() {
         },
       );
 
-      await expectLater(wipe.finishPending(), throwsA(isA<StorageFailed>()));
+      await expectLater(wipe.finishPending(), throwsA(isA<WorkStillRunning>()));
       expect(device.hasKey || device.hasDatabase, isFalse);
       expect(device.privateFiles, isFalse);
       expect(device.wipePending, isTrue);

@@ -3557,6 +3557,10 @@
   "@setupFailureStorage": {
     "description": "Error shown when a file or database operation fails."
   },
+  "setupFailureWorkRunning": "Something Zadrya was still doing, such as an export or a download, did not stop in time, so it could still leave a file behind. Close Zadrya completely, so that it no longer runs in the background, and open it again.",
+  "@setupFailureWorkRunning": {
+    "description": "Error shown when a wipe of all data could not finish because work in progress did not stop. Closing the app ends that work. Do not promise that the next start finishes the wipe."
+  },
   "choiceTitle": "How do you want to start?",
   "@choiceTitle": {
     "description": "Heading of the screen that offers importing data or starting with an empty journal."
