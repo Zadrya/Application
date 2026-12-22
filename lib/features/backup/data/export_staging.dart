@@ -3,7 +3,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
 import 'package:zadrya/core/platform/scratch_files.dart';
 
 /// The staging file could not be written. It carries no path and no text of
@@ -29,7 +28,7 @@ final class StagedExport {
 
   /// Deletes the file and its directory. It never throws: what it cannot
   /// delete, the sweep of the next start does.
-  Future<void> delete() => _deleteQuietly(file.parent);
+  Future<void> delete() => deleteQuietly(file.parent);
 }
 
 /// The temporary files of the export (ADR 0044): one staging file per
@@ -38,7 +37,7 @@ final class ExportStaging {
   /// Staging under [roots], the app's temporary directories; new files go
   /// under the first.
   new({Future<List<Directory>> Function()? roots})
-    : _roots = roots ?? _temporaryDirectories;
+    : _roots = roots ?? temporaryDirectories;
 
   final Future<List<Directory>> Function() _roots;
   Future<void>? _sweeping;
@@ -59,7 +58,7 @@ final class ExportStaging {
       await file.writeAsBytes(bytes, flush: true);
       return StagedExport(file);
     } on Object catch (error) {
-      if (own != null) await _deleteQuietly(own);
+      if (own != null) await deleteQuietly(own);
       throw ExportStagingException(
         diskFull: error is FileSystemException && _isDiskFull(error),
       );
@@ -87,8 +86,8 @@ final class ExportStaging {
     } on Object {
       return false;
     }
-    final gone = await _deleteForGood(roots, exportStagingDirectoryName);
-    await _deleteForGood(roots, sharePluginDirectoryName);
+    final gone = await deleteForGood(roots, exportStagingDirectoryName);
+    await deleteForGood(roots, sharePluginDirectoryName);
     return gone;
   }
 
@@ -107,53 +106,9 @@ final class ExportStaging {
     }
     for (final root in roots) {
       for (final name in names) {
-        await _deleteQuietly(Directory('${root.path}/$name'));
+        await deleteQuietly(Directory('${root.path}/$name'));
       }
     }
-  }
-}
-
-/// `getTemporaryDirectory` (Android `cacheDir`, iOS `Library/Caches`) and,
-/// on iOS, `NSTemporaryDirectory`, where file_picker puts its copies.
-Future<List<Directory>> _temporaryDirectories() async => [
-  await getTemporaryDirectory(),
-  if (Platform.isIOS) Directory.systemTemp,
-];
-
-/// Deletes [name] in each of [roots] until a listing no longer shows it.
-/// False when one still does after three attempts, or cannot be listed. It
-/// asks the listing because `exists()` also answers false when it cannot
-/// tell.
-Future<bool> _deleteForGood(List<Directory> roots, String name) async {
-  var gone = true;
-  for (final root in roots) {
-    var left = true;
-    for (var attempt = 0; left && attempt < 3; attempt++) {
-      await _deleteQuietly(Directory('${root.path}/$name'));
-      left = await _isListed(root, name);
-    }
-    gone = gone && !left;
-  }
-  return gone;
-}
-
-Future<bool> _isListed(Directory root, String name) async {
-  try {
-    return await root
-        .list(followLinks: false)
-        .any((entry) => entry.path.split('/').last == name);
-  } on PathNotFoundException {
-    return false; // No temporary directory, so nothing in it.
-  } on Object {
-    return true;
-  }
-}
-
-Future<void> _deleteQuietly(Directory directory) async {
-  try {
-    await directory.delete(recursive: true);
-  } on Object {
-    // Absent, or busy: the next start sweeps again.
   }
 }
 
