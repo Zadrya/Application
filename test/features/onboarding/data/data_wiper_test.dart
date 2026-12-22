@@ -233,14 +233,58 @@ void main() {
       },
     );
 
-    test('that was created but never written is abandoned without a '
+    test('that was never written in full is removed without a '
         'write', () async {
-      dirs.wipeMarker.writeAsBytesSync(const []);
+      for (final content in ['', 'pend']) {
+        for (final end in <Future<void> Function(DataWiper)>[
+          (wipe) => wipe.abandonWipe(),
+          (wipe) => wipe.discardRetiredMarker(),
+        ]) {
+          dirs.wipeMarker.writeAsStringSync(content);
+          Process.runSync('chmod', ['444', dirs.wipeMarker.path]);
+
+          await end(wiper());
+
+          expect(dirs.wipeMarker.existsSync(), isFalse, reason: content);
+        }
+      }
+    });
+
+    test('that may once have been pending is retired again, durably, before '
+        'it is removed', () async {
+      // The retirement may be only in memory: a kill before its sync, then a
+      // power loss, would bring the pending content back.
+      for (final content in [retiredWipeMarker, 'retding', 'something else']) {
+        for (final end in <Future<void> Function(DataWiper)>[
+          (wipe) => wipe.discardRetiredMarker(),
+          (wipe) => wipe.abandonWipe(),
+        ]) {
+          dirs.wipeMarker.writeAsStringSync(content);
+          String? removed;
+          final wipe = wiper(
+            deleteEntity: (entity) {
+              removed = (entity as File).readAsStringSync();
+              entity.deleteSync();
+            },
+          );
+
+          await end(wipe);
+
+          expect(removed, retiredWipeMarker, reason: content);
+          expect(dirs.wipeMarker.existsSync(), isFalse, reason: content);
+        }
+      }
+    });
+
+    test('that cannot be retired again is not removed', skip: asRoot, () async {
+      dirs.wipeMarker.writeAsStringSync(retiredWipeMarker);
       Process.runSync('chmod', ['444', dirs.wipeMarker.path]);
+      final wipe = wiper();
 
-      await wiper().abandonWipe();
-
-      expect(dirs.wipeMarker.existsSync(), isFalse);
+      for (final end in [wipe.discardRetiredMarker, wipe.abandonWipe]) {
+        await expectLater(end(), throwsA(isA<StorageFailed>()));
+        expect(dirs.wipeMarker.readAsStringSync(), retiredWipeMarker);
+      }
     });
 
     test('that is pending is never discarded', () async {

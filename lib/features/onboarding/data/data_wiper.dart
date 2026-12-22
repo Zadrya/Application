@@ -30,7 +30,8 @@ Future<List<Directory>> appScratchDirectories() async => [
 /// preconditions again and throws a [StateError] when the caller broke one,
 /// as the last guard: no file is deleted while a key is stored or without
 /// the `wipe-pending` marker, and the markers go only once the key and the
-/// database file are gone. The caller makes sure the database is closed.
+/// database file are gone. The caller makes sure the database is closed, and
+/// calls [abandonWipe] only while a valid key is stored.
 final class DataWiper {
   /// Creates the wiper. The defaults are the app's; tests replace them.
   new({
@@ -161,36 +162,45 @@ final class DataWiper {
     }
   }
 
-  /// Removes a marker that is not pending.
+  /// Removes a marker that is not pending, after retiring it again: the
+  /// retired content may have been read from memory only, and the removal
+  /// must never be what a power loss undoes on top of a pending one.
   Future<void> discardRetiredMarker() async {
     final dirs = await _directories();
     if (await isWipePending()) {
       throw StateError('a pending wipe is finished, never forgotten');
     }
     try {
-      if (_listed(dirs.database, dirs.wipeMarker)) {
-        _deleteEntity(dirs.wipeMarker);
-      }
+      if (!_listed(dirs.database, dirs.wipeMarker)) return;
+      _writeRetired(dirs.wipeMarker);
+      _deleteEntity(dirs.wipeMarker);
     } on FileSystemException catch (error) {
       throw StorageFailed('the retired marker could not be removed: $error');
     }
   }
 
-  /// Writes the retired content durably over the marker, if there is a
-  /// pending one, then removes it. Only the write has to succeed: a marker
-  /// that is not pending and stays, or that a power loss brings back, deletes
-  /// nothing. One that was never pending (created, but not written because
-  /// the disk is full) needs no write, which would fail again.
+  /// Retires the marker durably, if there is one, then removes it. Only the
+  /// write has to succeed: a marker that is not pending and stays, or that a
+  /// power loss brings back, deletes nothing.
   void _retireMarker(AppDirectories dirs) {
     if (!_listed(dirs.database, dirs.wipeMarker)) return;
-    if (isPendingWipeMarker(dirs.wipeMarker.readAsBytesSync())) {
-      _overwriteMarker(dirs.wipeMarker, retiredWipeMarker);
-    }
+    _writeRetired(dirs.wipeMarker);
     try {
       _deleteEntity(dirs.wipeMarker);
     } on FileSystemException {
       // The next start removes it (discardRetiredMarker).
     }
+  }
+
+  /// Writes the retired content durably over [marker], also when it already
+  /// reads as retired: an earlier write may never have been synced, so the
+  /// disk may still hold the pending one. A marker shorter than the pending
+  /// content was never pending, since contents are written in place: it was
+  /// created but not written in full, because the disk is full for example,
+  /// and needs no write, which would fail again.
+  static void _writeRetired(File marker) {
+    if (marker.lengthSync() < pendingWipeMarker.length) return;
+    _overwriteMarker(marker, retiredWipeMarker);
   }
 
   /// Writes [content] over [marker] in place and syncs it. The file is not
