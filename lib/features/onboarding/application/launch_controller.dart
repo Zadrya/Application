@@ -142,8 +142,8 @@ class LaunchController extends _$LaunchController {
   /// the database; then the database is closed and the wipe runs; then the
   /// start runs again from scratch. A completed wipe ends on the welcome
   /// screen; a cancelled one goes back to the tabs, with the data intact; an
-  /// unfinished one is finished by that start, or stops at its failure with
-  /// a retry.
+  /// unfinished one is finished by that start, and is then reported as
+  /// completed, or stops at its failure with a retry.
   ///
   /// Throws [StateError] in any other state, or while another action runs.
   Future<WipeOutcome> wipeAllData() async {
@@ -163,7 +163,7 @@ class LaunchController extends _$LaunchController {
       outcome = await wipe.wipe(onStep: (next) => step = next);
       _welcomeConfirmed = false;
       _machine = FirstLaunchInitializer(_ports, endWork: _work.stopAll);
-      await _start();
+      await _start(onWipeFinished: () => outcome = const WipeCompleted());
     } on Object catch (error) {
       // Only the type, as in _guard. The start finishes whatever the wipe
       // left, so it is the retry.
@@ -173,7 +173,7 @@ class LaunchController extends _$LaunchController {
     } finally {
       _busy = false;
     }
-    return outcome;
+    return outcome!;
   }
 
   /// Runs the failed operation again, when its failure allows a retry.
@@ -185,16 +185,23 @@ class LaunchController extends _$LaunchController {
     await _guard(again);
   }
 
-  Future<void> _start() async {
+  /// Runs the start. [onWipeFinished] is told when it finished a wipe that
+  /// was pending.
+  Future<void> _start({void Function()? onWipeFinished}) async {
     // Before anything else, so that a wipe left part way never meets a new
     // key, and its end is a first launch (ADR 0043).
+    var wipePending = false;
     final wipeFailed = await _machine.finishPendingWipe(
-      onStep: (step) => _set(LaunchInitializing(step)),
+      onStep: (step) {
+        wipePending = true;
+        _set(LaunchInitializing(step));
+      },
     );
     if (wipeFailed != null) {
       _fail(wipeFailed.step, wipeFailed.failure, _start);
       return;
     }
+    if (wipePending) onWipeFinished?.call();
     // No wipe is pending any more, whatever its outcome was.
     _work.release();
     final bool exists;
