@@ -79,6 +79,7 @@ final class ImportCounts {
     this.alreadyHere = 0,
     this.keptLocal = 0,
     this.removed = 0,
+    this.unreadable = 0,
   });
 
   /// Records of the file that are added.
@@ -94,6 +95,10 @@ final class ImportCounts {
   /// Records on the device that a replace deletes.
   final int removed;
 
+  /// Those of [removed] that cannot be read as stored, so that no export can
+  /// hold them (ADR 0040): the preview has to say that they are lost.
+  final int unreadable;
+
   /// The records of the file.
   int get inFile => inserted + alreadyHere + keptLocal;
 
@@ -103,14 +108,17 @@ final class ImportCounts {
       other.inserted == inserted &&
       other.alreadyHere == alreadyHere &&
       other.keptLocal == keptLocal &&
-      other.removed == removed;
+      other.removed == removed &&
+      other.unreadable == unreadable;
 
   @override
-  int get hashCode => Object.hash(inserted, alreadyHere, keptLocal, removed);
+  int get hashCode =>
+      Object.hash(inserted, alreadyHere, keptLocal, removed, unreadable);
 
   @override
   String toString() =>
-      'ImportCounts(+$inserted, =$alreadyHere, !$keptLocal, -$removed)';
+      'ImportCounts(+$inserted, =$alreadyHere, !$keptLocal, -$removed'
+      '${unreadable == 0 ? '' : ', ?$unreadable'})';
 }
 
 /// The plan of one import. The write deletes the tables of [deletes], then

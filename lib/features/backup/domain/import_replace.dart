@@ -8,23 +8,25 @@ import 'package:zadrya/features/backup/domain/import_plan.dart';
 import 'package:zadrya/features/backup/domain/import_totals.dart';
 import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 
-/// The plan of putting [incoming] in the place of the journal [local]: every
-/// record of the file as it is, instead of every one on the device. What the
-/// file's format does not have stays as it is on the device (ADR 0048).
-ImportPlan planReplace(ExportDocument local, IncomingJournal incoming) {
+/// The plan of putting [incoming] in the place of the journal on the device:
+/// every record of the file as it is, instead of every one on the device.
+/// What the file's format does not have stays as it is on the device (ADR
+/// 0048).
+///
+/// Of the device it takes only the number of rows [stored], by kind, and how
+/// many of them are [unreadable]: a journal nobody can read whole can still
+/// be replaced by a good backup (docs/adr/0041-import-merge-and-replace.md).
+ImportPlan planReplace(
+  Map<ImportRecordKind, int> stored,
+  IncomingJournal incoming, {
+  Map<ImportRecordKind, int> unreadable = const {},
+}) {
   final file = _sizes(
     incoming.experiences,
     substances: incoming.customSubstances.length,
     units: incoming.customUnits.length,
     colors: incoming.substanceColors.length,
     reminders: incoming.reminders?.length ?? 0,
-  );
-  final device = _sizes(
-    local.experiences,
-    substances: local.customSubstances.length,
-    units: local.customUnits.length,
-    colors: local.substanceColors.length,
-    reminders: local.reminders.length,
   );
   // A format without reminders says nothing about the device's (ADR 0048).
   final deletes = {
@@ -39,7 +41,8 @@ ImportPlan planReplace(ExportDocument local, IncomingJournal incoming) {
       for (final kind in ImportRecordKind.values)
         kind: ImportCounts(
           inserted: file[kind]!,
-          removed: deletes.contains(kind) ? device[kind]! : 0,
+          removed: deletes.contains(kind) ? stored[kind] ?? 0 : 0,
+          unreadable: deletes.contains(kind) ? unreadable[kind] ?? 0 : 0,
         ),
     },
     customSubstances: incoming.customSubstances,
@@ -57,6 +60,15 @@ ImportPlan planReplace(ExportDocument local, IncomingJournal incoming) {
     lastAt: last,
   );
 }
+
+/// The number of records of each kind in [journal].
+Map<ImportRecordKind, int> countRecords(ExportDocument journal) => _sizes(
+  journal.experiences,
+  substances: journal.customSubstances.length,
+  units: journal.customUnits.length,
+  colors: journal.substanceColors.length,
+  reminders: journal.reminders.length,
+);
 
 Map<ImportRecordKind, int> _sizes(
   List<ExportedExperience> experiences, {

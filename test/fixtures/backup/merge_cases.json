@@ -4983,7 +4983,7 @@
           }
         ],
         "settings": {
-          "theme": "light"
+          "appearance.themeMode": "light"
         }
       },
       "expect": {
@@ -5275,7 +5275,7 @@
           }
         ],
         "settings": {
-          "theme": "dark"
+          "appearance.themeMode": "dark"
         }
       },
       "file": {
@@ -5333,7 +5333,7 @@
           }
         ],
         "settings": {
-          "theme": "light"
+          "appearance.themeMode": "light"
         }
       },
       "expect": {
@@ -5363,7 +5363,7 @@
           "m1 off"
         ],
         "settings": {
-          "theme": "light"
+          "appearance.themeMode": "light"
         },
         "deletes": [
           "experience",
@@ -5465,7 +5465,7 @@
           }
         ],
         "settings": {
-          "theme": "dark"
+          "appearance.themeMode": "dark"
         }
       },
       "file": {
@@ -5563,7 +5563,7 @@
           }
         ],
         "settings": {
-          "theme": "dark"
+          "appearance.themeMode": "dark"
         }
       },
       "file": {

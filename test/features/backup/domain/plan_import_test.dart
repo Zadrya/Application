@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/backup/domain/export_document_codec.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
+import 'package:zadrya/features/backup/domain/import_replace.dart';
 import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/plan_import.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
@@ -97,6 +98,36 @@ void main() {
     }
   });
 
+  test('a replace counts the rows it deletes that cannot be read', () {
+    const stored = {
+      ImportRecordKind.ingestion: 5,
+      ImportRecordKind.reminder: 2,
+    };
+    const unreadable = {
+      ImportRecordKind.ingestion: 1,
+      ImportRecordKind.reminder: 1,
+    };
+    ImportCounts counts(Json c, ImportRecordKind kind) => planReplace(
+      stored,
+      mergeIncoming(c),
+      unreadable: unreadable,
+    ).counts[kind]!;
+    const empty = {'file': <String, Object?>{}};
+    expect(
+      counts(empty, ImportRecordKind.ingestion),
+      const ImportCounts(removed: 5, unreadable: 1),
+    );
+    expect(
+      counts(empty, ImportRecordKind.reminder),
+      const ImportCounts(removed: 2, unreadable: 1),
+    );
+    // A PsychonautWiki Journal file leaves the reminders.
+    expect(
+      counts({...empty, 'format': 'pwjJson'}, ImportRecordKind.reminder),
+      const ImportCounts(),
+    );
+  });
+
   group('range', () {
     for (final c in jsonList(mergeCases, 'range')) {
       for (final mode in ImportMode.values) {
@@ -137,6 +168,9 @@ void main() {
     expect(counts, const ImportCounts(inserted: 1, keptLocal: 2));
     expect(counts.hashCode, isNot(const ImportCounts().hashCode));
     expect('$counts', 'ImportCounts(+1, =0, !2, -0)');
+    const lost = ImportCounts(removed: 3, unreadable: 1);
+    expect(lost, isNot(const ImportCounts(removed: 3)));
+    expect('$lost', 'ImportCounts(+0, =0, !0, -3, ?1)');
   });
 
   // A nested scan over equal doses would take minutes here.

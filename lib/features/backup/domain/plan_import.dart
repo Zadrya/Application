@@ -20,5 +20,5 @@ ImportPlan planImport(
   ImportMode mode,
 ) => switch (mode) {
   ImportMode.merge => planMerge(local, incoming),
-  ImportMode.replace => planReplace(local, incoming),
+  ImportMode.replace => planReplace(countRecords(local), incoming),
 };
