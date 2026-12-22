@@ -185,6 +185,39 @@ void main() {
     expect([for (final c in controllers) c.text], ['', '']);
   });
 
+  testWidgets('a share clears both fields before the screen has closed', (
+    tester,
+  ) async {
+    await open(tester);
+    await type(tester, password, password);
+    final controllers = [
+      for (final i in [0, 1]) field(tester, i).controller!,
+    ];
+    await press(tester);
+    service.finish(const ExportShared());
+    await tester.pump();
+    expect(find.byType(ExportPasswordScreen), findsOneWidget);
+    expect([for (final c in controllers) c.text], ['', '']);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('two taps at once start one export', (tester) async {
+    await open(tester);
+    await type(tester, password, password);
+    final button = find.descendant(
+      of: find.byType(ExportPasswordScreen),
+      matching: find.byType(FilledButton),
+    );
+    await tester.ensureVisible(button);
+    await tester.pump();
+    await tester.tap(button);
+    await tester.tap(button);
+    await tester.pump();
+    expect(service.requests, hasLength(1));
+    service.finish(const ExportNotShared());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('Cancel keeps the form, and a new export can start', (
     tester,
   ) async {
