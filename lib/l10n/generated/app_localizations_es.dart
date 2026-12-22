@@ -2030,11 +2030,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get datasetUpdateTooLarge =>
-      'Los nuevos datos de sustancias son más grandes de lo esperado, así que no se descargaron. No ha cambiado nada.';
+      'Los nuevos datos de sustancias son más grandes de lo esperado, así que no se usan. No ha cambiado nada.';
 
   @override
   String get datasetUpdateUnexpected =>
-      'GitHub respondió de forma inesperada, así que no se descargó nada. No ha cambiado nada.';
+      'GitHub respondió de forma inesperada, así que no se usan datos nuevos. No ha cambiado nada.';
 
   @override
   String get datasetUpdateStorageFailed =>

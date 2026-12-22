@@ -2695,11 +2695,11 @@
   "@datasetUpdateIncompatible": {
     "description": "Outcome: this app version cannot read the new substance data."
   },
-  "datasetUpdateTooLarge": "The new substance data is larger than expected, so it was not downloaded. Nothing changed.",
+  "datasetUpdateTooLarge": "The new substance data is larger than expected, so it was not used. Nothing changed.",
   "@datasetUpdateTooLarge": {
     "description": "Outcome: a file of the release is over its size cap."
   },
-  "datasetUpdateUnexpected": "GitHub answered in an unexpected way, so nothing was downloaded. Nothing changed.",
+  "datasetUpdateUnexpected": "GitHub answered in an unexpected way, so no new substance data was used. Nothing changed.",
   "@datasetUpdateUnexpected": {
     "description": "Outcome: a redirect to another host, or a release that is not a dataset release."
   },

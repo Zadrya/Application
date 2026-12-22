@@ -618,6 +618,21 @@ void main() {
       });
     }
 
+    test('no outcome says that nothing was downloaded: part of it may have '
+        'been', () {
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l10n = lookupAppLocalizations(locale);
+        for (final outcome in UpdateCheckOutcome.values) {
+          if (outcome.isNewDataset) continue;
+          expect(
+            updateOutcomeText(l10n, UpdateCheckResult(outcome)),
+            isNot(matches(RegExp('download|descarg', caseSensitive: false))),
+            reason: '$outcome in $locale',
+          );
+        }
+      }
+    });
+
     appTest('"Later" keeps the new dataset for the next start', (tester) async {
       final update = FakeUpdateState();
       final dataset = FakeDatasetState();

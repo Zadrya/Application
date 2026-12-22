@@ -2843,13 +2843,13 @@ abstract class AppLocalizations {
   /// Outcome: a file of the release is over its size cap.
   ///
   /// In en, this message translates to:
-  /// **'The new substance data is larger than expected, so it was not downloaded. Nothing changed.'**
+  /// **'The new substance data is larger than expected, so it was not used. Nothing changed.'**
   String get datasetUpdateTooLarge;
 
   /// Outcome: a redirect to another host, or a release that is not a dataset release.
   ///
   /// In en, this message translates to:
-  /// **'GitHub answered in an unexpected way, so nothing was downloaded. Nothing changed.'**
+  /// **'GitHub answered in an unexpected way, so no new substance data was used. Nothing changed.'**
   String get datasetUpdateUnexpected;
 
   /// Outcome: the check or the download could not be recorded or stored on the device.
