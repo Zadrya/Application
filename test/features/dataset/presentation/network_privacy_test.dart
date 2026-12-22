@@ -14,6 +14,7 @@ import 'package:zadrya/features/dataset/application/dataset_settings.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
 import 'package:zadrya/features/dataset/data/dataset_download_client.dart';
 import 'package:zadrya/features/dataset/data/dataset_file_store.dart';
+import 'package:zadrya/features/dataset/data/dataset_http_client.dart';
 import 'package:zadrya/features/dataset/data/dataset_repository.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
@@ -34,6 +35,19 @@ const allowedHosts = {
   'release-assets.githubusercontent.com',
 };
 
+/// Records every HTTP client anything creates, the app's factory or not: an
+/// image that downloads builds its own.
+final class RecordingHttp extends HttpOverrides {
+  /// How many clients were created.
+  int created = 0;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    created++;
+    return super.createHttpClient(context);
+  }
+}
+
 /// The proof of no traffic of docs/adr/0046-dataset-update-flow.md: the app
 /// starts on the real dataset repository and settings over a test database,
 /// with a spied HTTP client in place of the only one it can build, and
@@ -47,6 +61,7 @@ void main() {
   late DatasetRepository repository;
   late FakeGitHub github;
   late int clientsBuilt;
+  late RecordingHttp http;
   final clock = FixedClock(DateTime.utc(2026, 12, 12, 9));
 
   setUpAll(() async => signer = await TestSigner.generate('current'));
@@ -65,6 +80,7 @@ void main() {
     );
     github = FakeGitHub();
     clientsBuilt = 0;
+    http = RecordingHttp();
   });
 
   tearDown(() async {
@@ -116,6 +132,9 @@ void main() {
 
   /// Starts the app, until its tabs are on screen.
   Future<void> startApp(WidgetTester tester) async {
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = http;
+    addTearDown(() => HttpOverrides.global = previous);
     await pumpApp(
       tester,
       settle: false,
@@ -180,6 +199,10 @@ void main() {
 
         expect(find.byType(SettingsScreen), findsOneWidget);
         expect(clientsBuilt, 0, reason: 'no HTTP client is even built');
+        expect(http.created, 0, reason: 'by anything else either');
+        // The recorder does see a client, the app's own included.
+        createDatasetHttpClient().close();
+        expect(http.created, 1);
         expect(github.requests, isEmpty);
       });
     }
