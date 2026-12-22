@@ -452,6 +452,41 @@ void main() {
       });
     }
 
+    test('work that ends late lets the start finish the wipe, which is then '
+        'reported as completed', () async {
+      final device = FakeDevice.onboarded()..privateFiles = true;
+      final app = start(device);
+      expect(await app.settled(), isA<LaunchReady>());
+      var asked = 0;
+      app.work.register(() async {
+        if (asked++ == 0) throw StateError('still writing');
+      });
+
+      expect(await app.controller.wipeAllData(), const WipeCompleted());
+
+      expect(asked, 2, reason: 'the wipe, then the start');
+      expect(app.state, isA<LaunchWelcome>());
+      expect(device.hasKey || device.hasDatabase, isFalse);
+      expect(device.privateFiles || device.wipePending, isFalse);
+      expect(app.work.isHeld, isFalse);
+    });
+
+    test('a file deleted only by the start that follows is a completed wipe, '
+        'also when that start then fails', () async {
+      final device = FakeDevice.onboarded();
+      final app = start(device);
+      expect(await app.settled(), isA<LaunchReady>());
+      var stops = 0;
+      app.work.register(() async {
+        if (stops++ == 0) throw StateError('still writing');
+        app.ports.crashAfter = PortOp.databaseExists;
+      });
+
+      expect(await app.controller.wipeAllData(), const WipeCompleted());
+      expect(app.state, isA<LaunchFailed>());
+      expect(device.wipePending, isFalse);
+    });
+
     test('a key that cannot be deleted goes back to the tabs with the data '
         'intact', () async {
       final device = FakeDevice.onboarded();

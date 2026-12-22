@@ -103,7 +103,7 @@ The outcome is a `WipeOutcome`:
 
 When an unexpected error stops the wipe, the outcome is read from the device, never assumed (`DataWipe.interrupted`): `WipeCancelled` only if no wipe is pending and a valid key is read back, else `WipeUnfinished`. The launch then stops at the wipe step with a retry that runs the start.
 
-The action runs the start again after any other outcome: after `WipeCancelled` the check reopens the database and the tabs come back; after `WipeUnfinished` the start tries to finish the wipe at once, and shows the setup failure with a retry if it cannot.
+The action runs the start again after any other outcome: after `WipeCancelled` the check reopens the database and the tabs come back; after `WipeUnfinished` the start tries to finish the wipe at once, and shows the setup failure with a retry if it cannot. When that start does finish it (work that ended late, a file that could be deleted at the second attempt), the action returns `WipeCompleted`: the user is told what is true at the end, not what was true half way.
 
 ### The confirmation word
 
