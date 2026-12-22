@@ -177,8 +177,12 @@ final class PlannedHereTaken {
 
   /// Another dose on the device, already taken, that is the same dose as
   /// [inFile] and no other dose of the file: the user may have logged this one
-  /// by hand, and confirming it would then count it twice. Null when there is
-  /// none.
+  /// by hand, and confirming it would then count it twice.
+  ///
+  /// Null does not mean that the dose was not logged yet, and the question must
+  /// not say so: only an exact match is named. A dose logged by hand a minute
+  /// later, 200 mg against 2 pills of 100 mg, or one that is another dose of
+  /// the file, planned ones included, is not (ADR 0041, Planned doses).
   final Ingestion? takenHere;
 }
 

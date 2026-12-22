@@ -926,6 +926,62 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
     },
     {
+      "name": "an equal dose that is only planned on the device, and not in the file, is not named as taken",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 0,
+                "planned": true
+              },
+              {
+                "id": "i2",
+                "at": 5,
+                "planned": true
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            1
+          ]
+        },
+        "notices": {
+          "plannedHereTakenInFile": 1
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file 5 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
+    },
+    {
       "name": "planned here, taken in the file with another substance: not asked, only the notice",
       "device": {
         "experiences": [
