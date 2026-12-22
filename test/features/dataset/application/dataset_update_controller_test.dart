@@ -678,12 +678,23 @@ void main() {
       final notifier = c.read(datasetUpdateProvider.notifier);
       await notifier.checkNow();
       await serveNewer('1.0.2');
+      final answer = Completer<void>();
+      github.routes.updateAll(
+        (_, route) => () async {
+          await answer.future;
+          return await route();
+        },
+      );
+      final sent = github.requests.length;
       store.holdRead = Completer();
       final before = store.reads;
 
+      // The check has recorded its time before "Use now" is asked for.
+      final check = notifier.checkNow();
+      await until(() => github.requests.length > sent);
       final use = c.read(datasetSettingsProvider.notifier).useInstalled();
       await until(() => store.reads > before);
-      final check = notifier.checkNow();
+      answer.complete();
       await until(
         () => c.read(datasetUpdateProvider).phase == UpdatePhase.verifying,
       );
@@ -694,6 +705,34 @@ void main() {
 
       expect(await use, isTrue);
       expect((await check)!.version, const SemanticVersion(1, 0, 2));
+      await expectInUse(c, '1.0.1', DatasetSource.downloaded, ready: '1.0.2');
+    });
+
+    test('a check asked for while "Use now" loads sends nothing until it has '
+        'loaded, and keeps its time', () async {
+      await serveNewer();
+      final c = await openSettings();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      await notifier.checkNow();
+      await serveNewer('1.0.2');
+      final sent = github.requests.length;
+      store.holdRead = Completer();
+      final before = store.reads;
+
+      final use = c.read(datasetSettingsProvider.notifier).useInstalled();
+      await until(() => store.reads > before);
+      final check = notifier.checkNow();
+      await pumpEventQueue();
+      expect(c.read(datasetUpdateProvider).phase, UpdatePhase.checking);
+      expect(github.requests, hasLength(sent));
+      store.holdRead!.complete();
+
+      expect(await use, isTrue);
+      expect((await check)!.version, const SemanticVersion(1, 0, 2));
+      expect(
+        (await repository.state())!.lastCheckAt,
+        clock.now().millisecondsSinceEpoch,
+      );
       await expectInUse(c, '1.0.1', DatasetSource.downloaded, ready: '1.0.2');
     });
 

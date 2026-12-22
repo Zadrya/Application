@@ -431,6 +431,29 @@ void main() {
       expect(after.copyWith(lastCheckAt: Value(before.lastCheckAt)), before);
     });
 
+    test('recordCheck waits for a running operation, which would write the '
+        'earlier time back', () async {
+      final repo = repository();
+      await repo.loadActive();
+      final files = await release('1.0.1');
+      store.holdWrite = Completer();
+      final install = repo.install(files, tag: 'dataset-v1.0.1');
+      // The install has read the row, with no check in it.
+      while (store.writesAsked == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final recorded = repo.recordCheck(now);
+      // Time enough for a check that did not wait to write its time.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      store.holdWrite!.complete();
+      await install;
+      await recorded;
+
+      final row = (await repo.state())!;
+      expect(row.activeVersion, '1.0.1');
+      expect(row.lastCheckAt, now.millisecondsSinceEpoch);
+    });
+
     test('recordCheck refuses when no row exists', () async {
       await expectLater(
         repository().recordCheck(now),
