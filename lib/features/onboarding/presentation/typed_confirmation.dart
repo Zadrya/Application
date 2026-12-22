@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/wrapping_button.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
@@ -92,16 +93,14 @@ class _TypedConfirmationState extends State<TypedConfirmation> {
           valueListenable: _word,
           builder: (context, value, _) {
             final colors = Theme.of(context).colorScheme;
-            return FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.error,
-                foregroundColor: colors.onError,
-              ),
+            return WrappingButton(
+              widget.action,
+              icon: widget.icon,
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
               onPressed: wipeConfirmationMatches(value.text, widget.word)
                   ? widget.onConfirmed
                   : null,
-              icon: Icon(widget.icon),
-              label: Text(widget.action),
             );
           },
         ),

@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/widgets/route_leave.dart';
+import 'package:zadrya/core/widgets/wrapping_button.dart';
 import 'package:zadrya/features/backup/application/import_flow.dart';
 import 'package:zadrya/features/backup/domain/import_format.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
@@ -163,7 +164,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
       const SizedBox(height: 8),
       NoticeLine(icon: Icons.description_outlined, text: l10n.importFormatPwj),
       const SizedBox(height: 24),
-      FilledButton(onPressed: _pick, child: Text(l10n.importPick)),
+      WrappingButton(l10n.importPick, onPressed: _pick),
     ]),
     ImportFlowPicking() => _progress(l10n.importStagePicking),
     ImportFlowReading() => _progress(l10n.importStageReading),
@@ -177,9 +178,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
     ImportFlowPassword() || ImportFlowDecrypting() => _Page([
       NoticeLine(icon: Icons.lock_outline, text: l10n.importPasswordNeeded),
       const SizedBox(height: 24),
-      FilledButton(
+      WrappingButton(
+        l10n.importPasswordEnter,
         onPressed: () => unawaited(_askPassword()),
-        child: Text(l10n.importPasswordEnter),
       ),
       const SizedBox(height: 12),
       _cancelButton(),
@@ -208,9 +209,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
       ),
       Text(l10n.importMergeRefusedReplace),
       const SizedBox(height: 16),
-      FilledButton(
+      WrappingButton(
+        l10n.importMergeRefusedAction,
         onPressed: () => _choose(ImportMode.replace),
-        child: Text(l10n.importMergeRefusedAction),
       ),
       const SizedBox(height: 12),
       _cancelButton(),
@@ -223,13 +224,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
             '${importProblemText(l10n, problem)} '
             '${l10n.importNothingChanged}',
       ),
-      FilledButton(
+      WrappingButton(
+        l10n.importTryAgain,
         onPressed: keepsFile ? () => _choose(_mode) : _pick,
-        child: Text(l10n.importTryAgain),
       ),
       if (keepsFile) ...[
         const SizedBox(height: 12),
-        OutlinedButton(onPressed: _pick, child: Text(l10n.importPickAnother)),
+        WrappingButton.outlined(l10n.importPickAnother, onPressed: _pick),
       ],
     ]),
     ImportFlowDone(:final summary) => ImportSummaryView(
@@ -246,7 +247,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
         title: title,
         body: '$body ${l10n.importNothingChanged}',
       ),
-      FilledButton(onPressed: _pick, child: Text(l10n.importPick)),
+      WrappingButton(l10n.importPick, onPressed: _pick),
     ]);
   }
 
@@ -255,9 +256,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
     onCancel: _stopping ? null : () => unawaited(_stop()),
   );
 
-  Widget _cancelButton() => OutlinedButton(
+  Widget _cancelButton() => WrappingButton.outlined(
+    MaterialLocalizations.of(context).cancelButtonLabel,
     onPressed: () => unawaited(_stop()),
-    child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
   );
 }
 
