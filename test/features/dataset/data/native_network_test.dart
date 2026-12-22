@@ -27,6 +27,9 @@ final nativeNetworkUse = RegExp(
     r'\b(WebView|CustomTabsIntent)\b',
     r'\b(MediaPlayer|ExoPlayer|VideoView)\b',
     r'\b(CL)?Geocoder\b',
+    // Other programs, such as curl.
+    r'\bProcessBuilder\b',
+    r'\bgetRuntime\b',
     // Libraries, by class, package or Gradle coordinate.
     r'\b[Oo]k[Hh]ttp(\d|Client)?\b',
     r'\b([Rr]etrofit\d?|[Kk]tor|[Vv]olley|[Cc]ronet(Engine)?)\b',
@@ -198,6 +201,8 @@ void main() {
       'VideoView(context).setVideoURI(uri)',
       'Geocoder(context)',
       'AsyncImage(model = address, contentDescription = null)',
+      'ProcessBuilder("curl", address).start()',
+      'Runtime.getRuntime().exec(command)',
       // iOS.
       'URLSession.shared.dataTask(with: url)',
       'let session: URLSession',
