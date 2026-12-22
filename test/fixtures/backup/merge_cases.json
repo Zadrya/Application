@@ -601,6 +601,133 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
     },
     {
+      "name": "a confirmed dose whose notes are the file's but for white space keeps its own, to the space; other notes come after them",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 0,
+                "planned": true,
+                "notes": "with food "
+              },
+              {
+                "id": "i2",
+                "at": 1,
+                "planned": true,
+                "notes": " with food"
+              },
+              {
+                "id": "i3",
+                "at": 2,
+                "planned": true,
+                "notes": "with food"
+              },
+              {
+                "id": "i4",
+                "at": 3,
+                "planned": true,
+                "notes": "first \nthen"
+              },
+              {
+                "id": "i5",
+                "at": 4,
+                "planned": true,
+                "notes": "first\nthen"
+              },
+              {
+                "id": "i6",
+                "at": 5,
+                "planned": true,
+                "notes": "mine "
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 0,
+                "notes": "with food "
+              },
+              {
+                "id": "i2",
+                "at": 1,
+                "notes": " with food"
+              },
+              {
+                "id": "i3",
+                "at": 2,
+                "notes": "with food "
+              },
+              {
+                "id": "i4",
+                "at": 3,
+                "notes": "first\nthen"
+              },
+              {
+                "id": "i5",
+                "at": 4,
+                "notes": "first \n then"
+              },
+              {
+                "id": "i6",
+                "at": 5,
+                "notes": "with food "
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i1",
+        "i2",
+        "i3",
+        "i4",
+        "i5",
+        "i6"
+      ],
+      "expect": {
+        "updates": [
+          "i1 in e1: 0 100.0 µg oral, with food ",
+          "i2 in e1: 1 100.0 µg oral,  with food",
+          "i3 in e1: 2 100.0 µg oral, with food",
+          "i4 in e1: 3 100.0 µg oral, first \nthen",
+          "i5 in e1: 4 100.0 µg oral, first\nthen",
+          "i6 in e1: 5 100.0 µg oral, mine \n\nwith food"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            0,
+            6
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file 0 100.0 µg",
+          "i2: 1 100.0 µg, in the file 1 100.0 µg",
+          "i3: 2 100.0 µg, in the file 2 100.0 µg",
+          "i4: 3 100.0 µg, in the file 3 100.0 µg",
+          "i5: 4 100.0 µg, in the file 4 100.0 µg",
+          "i6: 5 100.0 µg, in the file 5 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22), Added text"
+    },
+    {
       "name": "planned here, taken in the file with another substance: not asked, only the notice",
       "device": {
         "experiences": [
@@ -3444,6 +3571,206 @@
         }
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "merged experiences with the same title and notes but for white space: nothing is added",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "title": "Sea ",
+            "text": "with food ",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 0
+              }
+            ]
+          },
+          {
+            "id": "e2",
+            "title": "Sea ",
+            "text": " with food",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 1000
+              }
+            ]
+          },
+          {
+            "id": "e3",
+            "title": "Sea ",
+            "text": "with food",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 2000
+              }
+            ]
+          },
+          {
+            "id": "e4",
+            "title": "Sea ",
+            "text": "first \nthen",
+            "ingestions": [
+              {
+                "id": "i4",
+                "at": 3000
+              }
+            ]
+          },
+          {
+            "id": "e5",
+            "title": "Sea ",
+            "text": "first\nthen",
+            "ingestions": [
+              {
+                "id": "i5",
+                "at": 4000
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e11",
+            "title": " Sea",
+            "text": "with food ",
+            "ingestions": [
+              {
+                "id": "i11",
+                "at": 0
+              }
+            ]
+          },
+          {
+            "id": "e12",
+            "title": " Sea",
+            "text": " with food",
+            "ingestions": [
+              {
+                "id": "i12",
+                "at": 1000
+              }
+            ]
+          },
+          {
+            "id": "e13",
+            "title": " Sea",
+            "text": "with food ",
+            "ingestions": [
+              {
+                "id": "i13",
+                "at": 2000
+              }
+            ]
+          },
+          {
+            "id": "e14",
+            "title": " Sea",
+            "text": "first\nthen",
+            "ingestions": [
+              {
+                "id": "i14",
+                "at": 3000
+              }
+            ]
+          },
+          {
+            "id": "e15",
+            "title": " Sea",
+            "text": "first \n then",
+            "ingestions": [
+              {
+                "id": "i15",
+                "at": 4000
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            5,
+            0
+          ],
+          "ingestion": [
+            0,
+            5,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e11": "e1",
+          "e12": "e2",
+          "e13": "e3",
+          "e14": "e4",
+          "e15": "e5"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22), Added text"
+    },
+    {
+      "name": "the notes of a merged experience keep their own white space when text is added",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "text": " mine ",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "text": "theirs ",
+            "ingestions": [
+              {
+                "id": "i2"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        },
+        "texts": {
+          "e1": [
+            "",
+            " mine \n\ntheirs"
+          ]
+        },
+        "notices": {
+          "textAdded": 1
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22), Added text"
     },
     {
       "name": "two experiences of the file bring their text to one: the first fills, the second is added, an equal one is not repeated",
@@ -6972,6 +7299,27 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
     },
     {
+      "name": "white space at the end of the notes",
+      "notes": "went well ",
+      "text": "went well ",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "white space at the start of the notes",
+      "notes": "  went well",
+      "text": "went well",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "white space at the ends of lines among others",
+      "notes": "before \n went well \nand late\t\nafter",
+      "text": "went well\nand late ",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
       "name": "part of a line is not the text",
       "notes": "not a good day",
       "text": "a good day",
@@ -7003,6 +7351,13 @@
       "name": "empty notes hold no text",
       "notes": "",
       "text": "a good day",
+      "expect": false,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "white space inside a line is text",
+      "notes": "went  well",
+      "text": "went well",
       "expect": false,
       "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
     }

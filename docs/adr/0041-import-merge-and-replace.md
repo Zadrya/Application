@@ -74,7 +74,7 @@ By id, else within the experience they go into: a rating by time and option, a t
 
 ### Added text
 
-Text added to notes the device has comes after them, after an empty line. Notes already hold a text when its lines are in them, whole and one after the other, without the white space around the text; then it is not added. So a second import adds nothing, whatever the user wrote before or after it. Text the user edited is no longer the file's, and is added again, once: a repeated text is safer than a lost one. The same goes for a title the user replaced or deleted after an import filled it.
+Text added to notes the device has comes after them, after an empty line; the device's own text stays as it is, to the last space. Notes already hold a text when its lines are in them, whole and one after the other; then it is not added. White space at the ends of a line and around the text is ignored on both sides, so a space nobody sees never repeats a text. So a second import adds nothing, whatever the user wrote before or after it. Text the user edited is no longer the file's, and is added again, once: a repeated text is safer than a lost one. The same goes for a title the user replaced or deleted after an import filled it.
 
 A title is held when a line is the title, alone or after a label and a colon, whatever the label says. The write puts the label in the user's language, as it words the notes additions of a PsychonautWiki Journal file (ADR 0042), so a second import in another language still finds the title. The plan carries the title without a label (`AddedTitle`), since the domain has no user-visible text.
 
