@@ -44,14 +44,14 @@ void main() {
     ),
     (
       'import_preview',
-      1400,
-      3160,
+      1500,
+      3440,
       ImportFlowPreview(pwjPlan(zoneIsFallback: true)),
     ),
     (
       'import_questions',
-      1740,
-      4060,
+      1840,
+      4340,
       ImportFlowPreview(
         planOf(device: plannedJournal, file: takenJournal),
         journalChanged: true,
@@ -59,8 +59,8 @@ void main() {
     ),
     (
       'import_replace',
-      1500,
-      3360,
+      1560,
+      3560,
       ImportFlowPreview(
         planOf(
           device: deviceJournal,
@@ -72,7 +72,7 @@ void main() {
     (
       'import_damaged',
       620,
-      1200,
+      1240,
       const ImportFlowMergeRefused({
         ImportRecordKind.ingestion: 2,
         ImportRecordKind.timedNote: 1,
