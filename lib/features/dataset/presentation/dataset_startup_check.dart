@@ -41,6 +41,8 @@ class _DatasetStartupCheckState extends ConsumerState<DatasetStartupCheck> {
         .read(datasetUpdateProvider.notifier)
         .startupCheck();
     if (!mounted || result == null || !result.outcome.isNewDataset) return;
+    // Already in use, or replaced by a restore.
+    if (ref.read(datasetUpdateProvider).ready != result.version) return;
     showNewDatasetReady(
       ProviderScope.containerOf(context, listen: false),
       AppLocalizations.of(context),

@@ -465,6 +465,7 @@
   "datasetUpdateDialogBody": "Se descargaron los datos de sustancias {version} y se verificó su firma. Si eliges Más tarde, se usarán la próxima vez que se abra la app. Tu diario no cambia.",
   "datasetUpdateInUse": "Los nuevos datos de sustancias ya están en uso.",
   "datasetUpdateUseFailed": "Los nuevos datos de sustancias no se pudieron cargar ahora. Se volverá a intentar la próxima vez que se abra la app. No ha cambiado nada.",
+  "datasetUpdateUseWait": "Hay una comprobación en curso. Usa los nuevos datos de sustancias cuando termine.",
   "datasetUpdateSetAside": "No se pudieron usar los nuevos datos de sustancias, así que se usan los que incluye la app. Tu diario no ha cambiado.",
   "datasetUpdateReadyShort": "Hay nuevos datos de sustancias listos.",
   "settingsTab": "Ajustes",

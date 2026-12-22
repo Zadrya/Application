@@ -85,10 +85,12 @@ final class DatasetUpdater {
   final Clock _clock;
 
   /// Runs the check; [onPhase] hears each phase as it starts, and
-  /// [cancellation] stops it until the verification starts.
+  /// [cancellation] stops it until the verification starts. [onInstalled]
+  /// hears the version installed before anything else can replace it.
   Future<UpdateCheckResult> check({
     DownloadCancellation? cancellation,
     void Function(UpdatePhase phase)? onPhase,
+    void Function(SemanticVersion version)? onInstalled,
   }) async {
     onPhase?.call(UpdatePhase.checking);
     try {
@@ -126,7 +128,12 @@ final class DatasetUpdater {
         return const UpdateCheckResult(UpdateCheckOutcome.cancelled);
       }
       onPhase?.call(UpdatePhase.verifying);
-      final installed = await _repository.install(files, tag: tag);
+      final installed = await _repository.install(
+        files,
+        tag: tag,
+        whenInstalled: (release) =>
+            onInstalled?.call(release.loaded.dataset.datasetVersion),
+      );
       return UpdateCheckResult(
         UpdateCheckOutcome.installed,
         version: installed.loaded.dataset.datasetVersion,
@@ -326,6 +333,17 @@ class DatasetUpdate extends _$DatasetUpdate {
                 );
               }
             },
+            // Not when the check ends: a "Use now" or a restore that waited
+            // for the installation may have run by then.
+            onInstalled: (version) {
+              if (ref.mounted) {
+                state = DatasetUpdateState(
+                  phase: state.phase,
+                  quiet: quiet,
+                  ready: version,
+                );
+              }
+            },
           );
     } on Object {
       // A check must never take the app down.
@@ -343,7 +361,7 @@ class DatasetUpdate extends _$DatasetUpdate {
     state = DatasetUpdateState(
       quiet: quiet,
       result: result,
-      ready: result.outcome.isNewDataset ? result.version : state.ready,
+      ready: state.ready,
     );
     // The last check time, and maybe the dataset, changed.
     ref.invalidate(datasetSettingsProvider);

@@ -2906,6 +2906,12 @@ abstract class AppLocalizations {
   /// **'The new substance data could not be loaded now. It will be tried again the next time the app opens. Nothing changed.'**
   String get datasetUpdateUseFailed;
 
+  /// Message when Use now is tapped while an update check runs.
+  ///
+  /// In en, this message translates to:
+  /// **'A check is running. Use the new substance data once it has ended.'**
+  String get datasetUpdateUseWait;
+
   /// Message when the new substance data was refused at activation and the bundled data is in use instead.
   ///
   /// In en, this message translates to:

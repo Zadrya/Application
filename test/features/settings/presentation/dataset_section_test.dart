@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -9,9 +11,11 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
+import 'package:zadrya/features/dataset/presentation/dataset_update_prompt.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/presentation/dataset_section.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 import '../../dataset/application/fake_dataset_settings.dart';
 import '../../dataset/application/fake_dataset_update.dart';
@@ -678,6 +682,54 @@ void main() {
       await tester.pumpAndSettle();
       expect(dataset.uses, 1);
       expect(find.text('The new substance data is in use.'), findsOneWidget);
+    });
+
+    appTest('"Use now" is off while a check runs', (tester) async {
+      final update = FakeUpdateState(
+        const DatasetUpdateState(ready: SemanticVersion(1, 1, 0)),
+      );
+      final dataset = FakeDatasetState(waitingDetails);
+      await openSection(tester, db, dataset, update: update);
+      TextButton useNow() =>
+          tester.widget<TextButton>(find.widgetWithText(TextButton, 'Use now'));
+      expect(useNow().onPressed, isNotNull);
+
+      await start(tester);
+      expect(useNow().onPressed, isNull);
+
+      update.running!.complete(
+        const UpdateCheckResult(UpdateCheckOutcome.upToDate),
+      );
+      await tester.pumpAndSettle();
+      expect(useNow().onPressed, isNotNull);
+    });
+
+    appTest('"Use now" in a snack bar waits for a running check', (
+      tester,
+    ) async {
+      final update = FakeUpdateState();
+      final dataset = FakeDatasetState();
+      await openSection(tester, db, dataset, update: update);
+      final context = tester.element(find.byType(DatasetSettingsSection));
+      showNewDatasetReady(
+        ProviderScope.containerOf(context),
+        AppLocalizations.of(context),
+        ScaffoldMessenger.of(context),
+      );
+      await tester.pumpAndSettle();
+      unawaited(controller(tester).checkNow());
+      await tester.pump();
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Use now'));
+      for (var frame = 0; frame < 20; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(dataset.uses, 0);
+      expect(find.textContaining('A check is running.'), findsOneWidget);
+      update.running!.complete(
+        const UpdateCheckResult(UpdateCheckOutcome.upToDate),
+      );
+      await tester.pumpAndSettle();
     });
 
     appTest('the outcome of the start-up check stays quiet', (tester) async {

@@ -2073,6 +2073,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los nuevos datos de sustancias no se pudieron cargar ahora. Se volverá a intentar la próxima vez que se abra la app. No ha cambiado nada.';
 
   @override
+  String get datasetUpdateUseWait =>
+      'Hay una comprobación en curso. Usa los nuevos datos de sustancias cuando termine.';
+
+  @override
   String get datasetUpdateSetAside =>
       'No se pudieron usar los nuevos datos de sustancias, así que se usan los que incluye la app. Tu diario no ha cambiado.';
 
