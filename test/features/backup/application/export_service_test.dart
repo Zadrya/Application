@@ -477,4 +477,29 @@ void main() {
         );
     expect((await exported())['datasetVersion'], '9.8.7');
   });
+
+  test('a database that fails on the dataset version is said to', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final db = openTestDatabase();
+    addTearDown(db.close);
+    await db.customStatement('DROP TABLE dataset_state');
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        activeDatasetProvider.overrideWith((ref) async => screenDataset),
+        clockProvider.overrideWithValue(FixedClock(now)),
+        shareSheetProvider.overrideWithValue(sheet),
+        exportStagingProvider.overrideWithValue(
+          ExportStaging(roots: () async => [root]),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(
+      await export(container.read(exportServiceProvider)),
+      failed(ExportProblem.journalUnavailable),
+    );
+    expect(sheet.shared, isEmpty);
+  });
 }
