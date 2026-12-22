@@ -92,6 +92,6 @@ The words an import writes into notes (`ImportWording`) are given to `confirm` b
 
 ## Consequences
 
-- The import of the first launch (UC-01) can use the same flow. It needs a way to pass `alongside` to `ImportWriter.write` (ADR 0049, ADR 0015) through `confirm`, and a database before the launch is ready (`importWriterFactoryProvider`). Neither is built here.
+- The import of the first launch (UC-01) can use the same flow. It needs a way to pass `alongside` to `ImportWriter.write` (ADR 0049, ADR 0015) through `confirm`, and a database before the launch is ready (`importWriterFactoryProvider`). Neither is built here; docs/adr/0051-onboarding-import.md adds both.
 - Answering questions plans the import again, 1 to 1.5 s for a large journal on the development machine (ADR 0049).
 - What only a device shows, such as where iOS puts the document picker's copy, is in `docs/manual-checks.md`.
