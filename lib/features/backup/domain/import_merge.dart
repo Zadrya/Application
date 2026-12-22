@@ -651,7 +651,8 @@ final class _JournalMerge {
 
   /// The experience on the device that the one with [id] in the file merges
   /// into: the one with its id, else the one that has most of its
-  /// ingestions, by [shared] (the earliest on a tie, then the smallest id);
+  /// ingestions, by [shared] (the one created first on a tie, then the smallest
+  /// id);
   /// null when it is new.
   Experience? _target(String id, Map<String, int> shared) {
     if (_localById[id] case final same?) return same.experience;
@@ -666,8 +667,10 @@ final class _JournalMerge {
   static bool _isBetter(Experience a, Experience b, Map<String, int> shared) {
     final count = shared[a.id]!.compareTo(shared[b.id]!);
     if (count != 0) return count > 0;
-    final sort = a.sortAt.compareTo(b.sortAt);
-    return sort != 0 ? sort < 0 : a.id.compareTo(b.id) < 0;
+    // Not the sort time: a dose this import adds may change it, and the next
+    // import of the file would choose another.
+    final created = a.createdAt.compareTo(b.createdAt);
+    return created != 0 ? created < 0 : a.id.compareTo(b.id) < 0;
   }
 
   /// Adds [source], or counts it when it merges into [target]; the id its
