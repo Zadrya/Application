@@ -131,10 +131,14 @@ final class _CrashingPorts implements InitializationPorts {
 }
 
 /// The operations a start without a pending wipe calls: the others only
-/// run in a wipe (ADR 0043), so a crash after them cannot happen there.
+/// run in a wipe (ADR 0043) or an import (ADR 0051, whose crashes over real
+/// files are in onboarding_import_test.dart), so a crash after them cannot
+/// happen there.
 final List<PortOp> startOps = [
   for (final op in PortOp.values)
     if (!const {
+      PortOp.importRows,
+      PortOp.commitImport,
       PortOp.closeDatabase,
       PortOp.markWipePending,
       PortOp.deleteKey,
