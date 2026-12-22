@@ -188,7 +188,7 @@ interface class ExportService {
     void Function(ExportStage stage)? onStage,
   }) {
     if (_stops > 0 || _work.isHeld) {
-      return Future.value(const ExportCancelled());
+      return Future.syncValue(const ExportCancelled());
     }
     final running = _Running(cancellation);
     _running.add(running);
