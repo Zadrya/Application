@@ -48,6 +48,20 @@ void main() {
       });
     }
 
+    // A wipe closes the tabs with every route in them: no route is popped.
+    testWidgets('$screen: the end of the whole tree abandons the export', (
+      tester,
+    ) async {
+      final service = FakeExportService();
+      await openExport(tester, service: service, secure: FakeSecureScreen());
+      await start(tester);
+      expect(service.cancellations.single.isCancelled, isFalse);
+
+      await tester.pumpWidget(const SizedBox());
+      expect(find.byType(screen), findsNothing);
+      expect(service.cancellations.single.isCancelled, isTrue);
+    });
+
     testWidgets('$screen: a share that ends while leaving pops nothing else', (
       tester,
     ) async {
