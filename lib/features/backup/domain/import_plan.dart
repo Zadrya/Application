@@ -8,6 +8,7 @@ library;
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/backup/domain/export_document.dart';
+import 'package:zadrya/features/backup/domain/import_texts.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
@@ -67,6 +68,14 @@ enum ImportNotice {
   /// A custom substance with the id of one on the device but other units,
   /// added under a new id because an imported record uses it.
   customSubstanceCopied,
+
+  /// A title or notes only the file has, put where an experience on the device
+  /// has none.
+  textFilled,
+
+  /// A title or notes of the file that differ from those on the device, added
+  /// at the end of the experience's notes.
+  textAdded,
 }
 
 /// What happens to the records of one kind. Every record of the file is in
@@ -94,7 +103,8 @@ final class ImportCounts {
   final int keptLocal;
 
   /// Records of the file the device has and that change it, without a
-  /// conflict: planned doses the user confirmed as taken.
+  /// conflict: planned doses the user confirmed as taken, and experiences
+  /// whose text goes into another one.
   final int updated;
 
   /// Records on the device that a replace deletes.
@@ -175,10 +185,68 @@ final class NotPlannedHereException implements Exception {
   String toString() => 'NotPlannedHereException()';
 }
 
+/// Text of the file added to the notes of an experience on the device.
+@immutable
+sealed class AddedText {
+  const new();
+}
+
+/// The title of an experience of the file, on one line. It is written after a
+/// label in the user's language, and found again without it (`holdsTitle`).
+final class AddedTitle extends AddedText {
+  /// Creates the addition.
+  const new(this.title);
+
+  /// The title.
+  final String title;
+}
+
+/// The notes of an experience of the file.
+final class AddedNotes extends AddedText {
+  /// Creates the addition.
+  const new(this.notes);
+
+  /// The notes.
+  final String notes;
+}
+
+/// The title and notes of an experience on the device once the experiences of
+/// the file that merge into it brought theirs.
+@immutable
+final class ExperienceText {
+  /// Creates the text, keeping an unmodifiable copy of [added].
+  new({
+    required this.title,
+    required this.notes,
+    Iterable<AddedText> added = const [],
+  }) : added = List.unmodifiable(added);
+
+  /// The title: the device's, or the file's when it had none.
+  final String title;
+
+  /// The notes before [added]: the device's, or the file's when it had none.
+  final String notes;
+
+  /// What comes after them, in order.
+  final List<AddedText> added;
+
+  /// The whole notes, a title after [titleLabel] ("Title: Concert").
+  String notesWith({required String titleLabel}) => added.isEmpty
+      ? notes
+      : joinNotes([
+          notes,
+          for (final text in added)
+            switch (text) {
+              AddedTitle(:final title) => '$titleLabel: $title',
+              AddedNotes(:final notes) => notes,
+            },
+        ]);
+}
+
 /// The plan of one import. The write deletes the tables of [deletes], then
 /// inserts the lists, in the order of the fields (a record comes after those
-/// it refers to), then changes the rows of [ingestionUpdates] and
-/// [sortAtUpdates].
+/// it refers to), then changes the rows of [ingestionUpdates],
+/// [experienceTexts] and [sortAtUpdates].
 @immutable
 final class ImportPlan {
   /// Creates the plan, keeping unmodifiable copies of the collections.
@@ -195,6 +263,7 @@ final class ImportPlan {
     Iterable<ExportedReminder> reminders = const [],
     Set<ImportRecordKind> deletes = const {},
     Iterable<Ingestion> ingestionUpdates = const [],
+    Map<String, ExperienceText> experienceTexts = const {},
     Map<String, DateTime> sortAtUpdates = const {},
     Map<String, List<PwjNoteAddition>> noteAdditions = const {},
     Map<String, String> experienceIds = const {},
@@ -220,6 +289,7 @@ final class ImportPlan {
        reminders = List.unmodifiable(reminders),
        deletes = Set.unmodifiable(deletes),
        ingestionUpdates = List.unmodifiable(ingestionUpdates),
+       experienceTexts = Map.unmodifiable(experienceTexts),
        sortAtUpdates = Map.unmodifiable(sortAtUpdates),
        noteAdditions = Map.unmodifiable(noteAdditions),
        experienceIds = Map.unmodifiable(experienceIds),
@@ -264,6 +334,10 @@ final class ImportPlan {
   /// The ingestions on the device that change, whole, with the id and the
   /// experience they have there: the planned doses confirmed as taken.
   final List<Ingestion> ingestionUpdates;
+
+  /// The new title and notes of the experiences on the device that get text of
+  /// the file, by id.
+  final Map<String, ExperienceText> experienceTexts;
 
   /// The new `sort_at` of the experiences on the device that gain an
   /// ingestion, or have one of [ingestionUpdates], by id, when it changes.

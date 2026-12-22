@@ -45,7 +45,7 @@ void main() {
 
         // The result keeps every rule of a journal, and the same file adds
         // nothing to it, imported at another moment.
-        final merged = appliedTo(device, plan);
+        final merged = appliedTo(device, plan, titleLabel: 'Título');
         checkExportRules(merged);
         final again = planImport(
           merged,
@@ -64,7 +64,41 @@ void main() {
           }
         }
         expect(again.sortAtUpdates, isEmpty);
+        expect(again.experienceTexts, isEmpty);
         expect(again.notices[ImportNotice.customUnitCopied], isNull);
+      });
+    }
+  });
+
+  group('texts', () {
+    for (final c in jsonList(mergeCases, 'texts')) {
+      test(c['name']! as String, () {
+        expect(c['source'], isNotEmpty);
+        var device = mergeDocument(c['device']! as Json);
+        for (final (i, step) in jsonList(c, 'steps').indexed) {
+          final plan = planImport(
+            device,
+            mergeIncoming(step),
+            ImportMode.merge,
+          );
+          expect(
+            planView(plan)['counts'],
+            step['expect'],
+            reason: 'step ${i + 1}',
+          );
+          // Each import in another language.
+          device = appliedTo(device, plan, titleLabel: 'Label $i');
+          final experience = device.experiences.first.experience;
+          expect(
+            [experience.title, experience.notes],
+            step['text'],
+            reason: 'step ${i + 1}',
+          );
+          device = mergeEdited(
+            device,
+            (step['edit'] ?? const <String, Object?>{}) as Json,
+          );
+        }
       });
     }
   });

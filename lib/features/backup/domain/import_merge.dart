@@ -25,8 +25,8 @@ import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
 
 /// The plan of adding to the journal [local] what [incoming] has and it lacks;
 /// nothing on the device is deleted, and only the planned doses confirmed in
-/// [taken] change (`planImport`). Linear in the number of records: every match
-/// is a hash lookup.
+/// [taken] (`planImport`) and the text of merged experiences change. Linear in
+/// the number of records: every match is a hash lookup.
 ImportPlan planMerge(
   ExportDocument local,
   IncomingJournal incoming, {
@@ -77,9 +77,7 @@ final _epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
 
 const _microgram = 'µg';
 
-final _spaces = RegExp(r'\s+');
-
-String _fold(String name) => name.trim().replaceAll(_spaces, ' ').toLowerCase();
+String _fold(String name) => oneLine(name).toLowerCase();
 
 /// [dose] rounded to 15 significant digits. One so large that rounding makes
 /// it infinite stays as it is, and adding zero makes -0.0 the same key as 0.0.
@@ -212,6 +210,7 @@ final class _Merge {
       substanceColors: colors,
       reminders: reminders,
       ingestionUpdates: journal.ingestionUpdates,
+      experienceTexts: journal.experienceTexts,
       sortAtUpdates: journal.sortAtUpdates,
       noteAdditions: journal.noteAdditions,
       experienceIds: journal.experienceIds,
@@ -455,6 +454,49 @@ final class _Merge {
   }
 }
 
+/// The title and notes of an experience on the device while experiences of the
+/// file merge into it.
+final class _MergedText {
+  new(Experience experience)
+    : title = experience.title,
+      notes = experience.notes;
+
+  String title;
+  String notes;
+  final added = <AddedText>[];
+  bool changed = false;
+
+  /// The notes so far, to look for a text in; the label of a title does not
+  /// matter.
+  String get _all => ExperienceText(
+    title: title,
+    notes: notes,
+    added: added,
+  ).notesWith(titleLabel: '');
+
+  /// Brings the text of [source]; what it did with each part that is new.
+  List<ImportNotice> add(Experience source) {
+    final done = <ImportNotice>[];
+    if (title.trim().isEmpty && source.title.trim().isNotEmpty) {
+      title = source.title.trim();
+      done.add(ImportNotice.textFilled);
+    } else if (oneLine(source.title) != oneLine(title) &&
+        !holdsTitle(_all, source.title)) {
+      added.add(AddedTitle(oneLine(source.title)));
+      done.add(ImportNotice.textAdded);
+    }
+    if (notes.trim().isEmpty && source.notes.trim().isNotEmpty) {
+      notes = source.notes.trim();
+      done.add(ImportNotice.textFilled);
+    } else if (!holdsText(_all, source.notes)) {
+      added.add(AddedNotes(source.notes.trim()));
+      done.add(ImportNotice.textAdded);
+    }
+    if (done.isNotEmpty) changed = true;
+    return done;
+  }
+}
+
 /// The part of a merge about experiences and what they hold.
 final class _JournalMerge {
   new(this._merge);
@@ -467,9 +509,20 @@ final class _JournalMerge {
   final timedNotes = <TimedNote>[];
   final ingestionUpdates = <Ingestion>[];
   final sortAtUpdates = <String, DateTime>{};
+  final _texts = <String, _MergedText>{};
   final noteAdditions = <String, List<PwjNoteAddition>>{};
   final experienceIds = <String, String>{};
   final plannedHereTakenInFile = <PlannedHereTaken>[];
+
+  Map<String, ExperienceText> get experienceTexts => {
+    for (final MapEntry(key: id, value: text) in _texts.entries)
+      if (text.changed)
+        id: ExperienceText(
+          title: text.title,
+          notes: text.notes,
+          added: text.added,
+        ),
+  };
 
   late final Map<String, ExportedExperience> _localById = {
     for (final record in _merge._local.experiences)
@@ -752,20 +805,23 @@ final class _JournalMerge {
       );
       return target.id;
     }
-    // Two experiences logged apart: only what the file's has and the
-    // device's lacks is a conflict.
-    bool covered(String here, String inFile) =>
-        inFile.trim().isEmpty || here == inFile;
+    // Two experiences logged apart: the title and notes are brought together.
+    // The place and the mark stay, and an addition is not written; they are a
+    // conflict when the file's has what the device's lacks.
     experienceIds[source.id] = target.id;
-    _merge._countSame(
-      kind,
-      same:
-          covered(target.title, source.title) &&
-          covered(target.locationText, source.locationText) &&
-          covered(target.notes, source.notes) &&
-          (target.isFavorite || !source.isFavorite) &&
-          !_hasAdditions(source.id),
-    );
+    final brought = (_texts[target.id] ??= _MergedText(target)).add(source)
+      ..forEach(_merge._notice);
+    final place = source.locationText;
+    if ((place.trim().isNotEmpty && place != target.locationText) ||
+        (source.isFavorite && !target.isFavorite) ||
+        _hasAdditions(source.id)) {
+      _merge._count(kind, _Outcome.keptLocal);
+    } else {
+      _merge._count(
+        kind,
+        brought.isEmpty ? _Outcome.alreadyHere : _Outcome.updated,
+      );
+    }
     return target.id;
   }
 

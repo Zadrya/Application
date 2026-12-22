@@ -15,7 +15,7 @@ The owner decided on 2026-12-16 that an ingestion is a duplicate when it has the
 
 ### Merge
 
-A merge deletes nothing. The only rows on the device it changes are the planned doses the user confirms as taken (Planned doses) and `sort_at` of an experience whose ingestions change (ADR 0018). Every record of the file is counted once: inserted, already here, updated, or a conflict where the device's version is kept.
+A merge deletes nothing. The only rows on the device it changes are the planned doses the user confirms as taken (Planned doses), the title and notes of an experience another one of the file merges into (Experiences), and `sort_at` of an experience whose ingestions change (ADR 0018). Every record of the file is counted once: inserted, already here, updated, or a conflict where the device's version is kept.
 
 ### Same id
 
@@ -56,7 +56,17 @@ An experience of the file goes into:
 2. else the one that holds most of its duplicate ingestions. A dose the device has in several experiences is matched, among equally alike ones, in the one that the experience's other doses point to; when they point nowhere, in the first. On a tie the one created first, then the smallest id: neither changes with an import, as the sort time does;
 3. else it is new.
 
-Its other ingestions, ratings and notes go with it, so an experience that matches two loses nothing. Several experiences of the file may go into one. The title, location, notes and favorite mark on the device stay. When the ids differ, only text the file has and the device lacks, or has otherwise, is a conflict. An experience without ingestions is added.
+Its other ingestions, ratings and notes go with it, so an experience that matches two loses nothing. Several experiences of the file may go into one. An experience without ingestions is added.
+
+With the same id, the title, location, notes and favorite mark on the device stay, also when they are empty: the user may have deleted them. A difference is a conflict.
+
+With another id, the two were logged apart and the file's text would be lost, so it is brought in (decided by the owner, 2026-12-22):
+
+- A title or notes only the file has take the place of the device's when those are blank (`textFilled`).
+- When both have a title, or notes, and they differ, the device's stay and the file's are added at the end of the device's notes (`textAdded`): first the title, on one line after a label ("Title: Concert"), then the notes. Text the notes already hold is not added (Added text).
+- When several experiences of the file go into one, each brings its text in the order of the file: the first fills, the others are added.
+- The experience counts as updated. The preview counts the filled and the added texts, a title and notes each as one, apart from the conflicts.
+- The location and the favorite mark on the device stay. One the file has and the device lacks, or a location that differs, is a conflict; the experience is then counted as one, and its text is brought in all the same.
 
 ### Ratings and timed notes
 
@@ -64,7 +74,9 @@ By id, else within the experience they go into: a rating by time and option, a t
 
 ### Added text
 
-Text added to notes the device has comes after them, after an empty line. Notes already hold a text when its lines are in them, whole and one after the other, without the white space around the text; then it is not added. So a second import adds nothing, whatever the user wrote before or after it. Text the user edited is no longer the file's, and is added again: a repeated text is safer than a lost one.
+Text added to notes the device has comes after them, after an empty line. Notes already hold a text when its lines are in them, whole and one after the other, without the white space around the text; then it is not added. So a second import adds nothing, whatever the user wrote before or after it. Text the user edited is no longer the file's, and is added again, once: a repeated text is safer than a lost one. The same goes for a title the user replaced or deleted after an import filled it.
+
+A title is held when a line is the title, alone or after a label and a colon, whatever the label says. The write puts the label in the user's language, as it words the notes additions of a PsychonautWiki Journal file (ADR 0042), so a second import in another language still finds the title. The plan carries the title without a label (`AddedTitle`), since the domain has no user-visible text.
 
 ### Custom substances and units
 
@@ -100,7 +112,7 @@ Counts per kind of record, with the rows a replace deletes, notices per kind, an
 
 - Importing a file twice adds no dose, substance, unit, color or reminder the second time. The same holds for ratings and timed notes as long as their experience goes into the same one again, which the first import favors, since it adds doses there; if equal doses in several experiences ever led it elsewhere, a rating or note could be added once more, never lost, and its ingestions, which stay where the first import put them, would be counted as conflicts instead of as already here. Every merge case in `test/fixtures/backup/merge_cases.json` is run twice to check that nothing is added.
 - A dose edited on one side (time, amount or person) under another id is kept twice. That overstates a total, the safe direction, and the user can delete one.
-- A conflict changes nothing on the device, so an old backup never undoes an edit. The other side is that text only the file has, in a merged experience, is not brought in; the preview counts it.
+- A conflict changes nothing on the device, so an old backup never undoes an edit. The other side is that the location or favorite mark only the file has, in a merged experience, is not brought in; the preview counts it.
 - The write (S9) applies the plan to the journal it was made from: it must read, plan and write in one transaction, or plan again when the journal changed after the preview.
 - A color left by a deleted custom substance is not in the export's read (ADR 0040), so its row can still be there when the plan inserts that color: the write must replace it.
 - The device's journal is read as the export reads it, which refuses rows it cannot read. S9 decides what a merge does then; a replace needs the read only for its counts.

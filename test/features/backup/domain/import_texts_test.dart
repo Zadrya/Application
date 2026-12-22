@@ -21,6 +21,18 @@ void main() {
     }
   });
 
+  group('holds title', () {
+    for (final c in jsonList(mergeCases, 'holdsTitle')) {
+      test(c['name']! as String, () {
+        expect(c['source'], isNotEmpty);
+        expect(
+          holdsTitle(c['notes']! as String, c['title']! as String),
+          c['expect'],
+        );
+      });
+    }
+  });
+
   test('joined notes hold each part', () {
     const parts = ['one\r\ntwo', ' ', '  three ', 'one'];
     final notes = joinNotes(parts);

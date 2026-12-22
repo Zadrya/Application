@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `holds`: whether notes hold a text. `range`: the first and last moment, in minutes.",
+  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes.",
   "merge": [
     {
       "name": "the same journal again adds nothing",
@@ -3054,7 +3054,7 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Same id; docs/adr/0041-import-merge-and-replace.md, Ratings and timed notes"
     },
     {
-      "name": "a merged experience whose text the device lacks: a conflict; blank text in the file is none",
+      "name": "a merged experience whose text the device lacks brings it; blank text in the file changes nothing",
       "device": {
         "experiences": [
           {
@@ -3105,6 +3105,7 @@
           "experience": [
             0,
             1,
+            0,
             1
           ],
           "ingestion": [
@@ -3116,23 +3117,23 @@
         "experienceIds": {
           "e2": "e1",
           "e4": "e3"
+        },
+        "texts": {
+          "e3": [
+            "Here",
+            "a good day"
+          ]
+        },
+        "notices": {
+          "textFilled": 1
         }
       },
-      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences"
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
     },
     {
-      "name": "a merged experience with another title, place or favorite mark: each is a conflict; a mark only on the device is none",
+      "name": "a merged experience with another place or favorite mark: each is a conflict; a mark only on the device is none",
       "device": {
         "experiences": [
-          {
-            "id": "e1",
-            "title": "Here",
-            "ingestions": [
-              {
-                "id": "i1"
-              }
-            ]
-          },
           {
             "id": "e2",
             "place": "Here",
@@ -3166,15 +3167,6 @@
       },
       "file": {
         "experiences": [
-          {
-            "id": "e5",
-            "title": "There",
-            "ingestions": [
-              {
-                "id": "i5"
-              }
-            ]
-          },
           {
             "id": "e6",
             "place": "There",
@@ -3211,22 +3203,438 @@
           "experience": [
             0,
             1,
-            3
+            2
           ],
           "ingestion": [
             0,
-            4,
+            3,
             0
           ]
         },
         "experienceIds": {
-          "e5": "e1",
           "e6": "e2",
           "e7": "e3",
           "e8": "e4"
         }
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Experiences"
+    },
+    {
+      "name": "a title and notes only the file has fill the blank ones of a merged experience",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "title": " ",
+            "text": "\n",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "title": "Concert",
+            "text": " a good day\n",
+            "ingestions": [
+              {
+                "id": "i2"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        },
+        "texts": {
+          "e1": [
+            "Concert",
+            "a good day"
+          ]
+        },
+        "notices": {
+          "textFilled": 2
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "another title and other notes are added at the end of the device's notes, the title as a line",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "title": "Here",
+            "text": "mine",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "title": "Concert\nnight",
+            "text": "a good day",
+            "ingestions": [
+              {
+                "id": "i2"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        },
+        "texts": {
+          "e1": [
+            "Here",
+            "mine\n\nTitle: Concert night\n\na good day"
+          ]
+        },
+        "notices": {
+          "textAdded": 2
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "another title goes to the notes though the device has none, after those of the file",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "title": "Here",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "title": "Concert",
+            "text": "a good day",
+            "ingestions": [
+              {
+                "id": "i2"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        },
+        "texts": {
+          "e1": [
+            "Here",
+            "a good day\n\nTitle: Concert"
+          ]
+        },
+        "notices": {
+          "textAdded": 1,
+          "textFilled": 1
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "text the device's notes already hold is not added",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "title": "Here",
+            "text": "before\n\nTítulo: Concert\n\na good day\n\nafter",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "title": "Concert",
+            "text": "a good day",
+            "ingestions": [
+              {
+                "id": "i2"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "two experiences of the file bring their text to one: the first fills, the second is added, an equal one is not repeated",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              },
+              {
+                "id": "i2",
+                "at": 1
+              },
+              {
+                "id": "i3",
+                "at": 2
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "title": "One",
+            "text": "first",
+            "ingestions": [
+              {
+                "id": "i11"
+              }
+            ]
+          },
+          {
+            "id": "e3",
+            "title": "Two",
+            "text": "second",
+            "ingestions": [
+              {
+                "id": "i12",
+                "at": 1
+              }
+            ]
+          },
+          {
+            "id": "e4",
+            "title": "Two",
+            "text": "first",
+            "ingestions": [
+              {
+                "id": "i13",
+                "at": 2
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0,
+            2
+          ],
+          "ingestion": [
+            0,
+            3,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1",
+          "e3": "e1",
+          "e4": "e1"
+        },
+        "texts": {
+          "e1": [
+            "One",
+            "first\n\nTitle: Two\n\nsecond"
+          ]
+        },
+        "notices": {
+          "textFilled": 2,
+          "textAdded": 2
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "a merged experience with another place brings its text and is still a conflict",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "place": "Here",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "place": "There",
+            "title": "Concert",
+            "ingestions": [
+              {
+                "id": "i2"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            0,
+            1
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        },
+        "texts": {
+          "e1": [
+            "Concert",
+            ""
+          ]
+        },
+        "notices": {
+          "textFilled": 1
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "the same id with a title and notes the device lacks: a conflict, since the user may have deleted them",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "title": "Concert",
+            "text": "a good day",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            0,
+            1
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
     },
     {
       "name": "a timed note shown on the timeline on one side only: a conflict",
@@ -6596,6 +7004,457 @@
       "notes": "",
       "text": "a good day",
       "expect": false,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    }
+  ],
+  "texts": [
+    {
+      "name": "two files into one experience, then both again after the user wrote around their text: nothing is added again",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "title": "Here",
+            "text": "mine",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e2",
+                "title": "Concert",
+                "text": "a good day",
+                "ingestions": [
+                  {
+                    "id": "i2"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "Here",
+            "mine\n\nLabel 0: Concert\n\na good day"
+          ]
+        },
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e3",
+                "title": "Party",
+                "text": "too loud",
+                "ingestions": [
+                  {
+                    "id": "i3"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "Here",
+            "mine\n\nLabel 0: Concert\n\na good day\n\nLabel 1: Party\n\ntoo loud"
+          ],
+          "edit": {
+            "e1": [
+              "There",
+              "mine, longer\n\nLabel 0: Concert\n\na good day\nand more\n\nLabel 1: Party\nnot really\ntoo loud"
+            ]
+          }
+        },
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e2",
+                "title": "Concert",
+                "text": "a good day",
+                "ingestions": [
+                  {
+                    "id": "i2"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              1,
+              0
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "There",
+            "mine, longer\n\nLabel 0: Concert\n\na good day\nand more\n\nLabel 1: Party\nnot really\ntoo loud"
+          ]
+        },
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e3",
+                "title": "Party",
+                "text": "too loud",
+                "ingestions": [
+                  {
+                    "id": "i3"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              1,
+              0
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "There",
+            "mine, longer\n\nLabel 0: Concert\n\na good day\nand more\n\nLabel 1: Party\nnot really\ntoo loud"
+          ]
+        }
+      ],
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "text that filled empty fields is found again, and a title the user replaced is added once",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e2",
+                "title": "Concert",
+                "text": "a good day",
+                "ingestions": [
+                  {
+                    "id": "i2"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "Concert",
+            "a good day"
+          ],
+          "edit": {
+            "e1": [
+              "My night",
+              "a good day\n\nmine"
+            ]
+          }
+        },
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e2",
+                "title": "Concert",
+                "text": "a good day",
+                "ingestions": [
+                  {
+                    "id": "i2"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "My night",
+            "a good day\n\nmine\n\nLabel 1: Concert"
+          ]
+        },
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e2",
+                "title": "Concert",
+                "text": "a good day",
+                "ingestions": [
+                  {
+                    "id": "i2"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              1,
+              0
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "My night",
+            "a good day\n\nmine\n\nLabel 1: Concert"
+          ]
+        }
+      ],
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "text the user edited is no longer the file's: it is added again, once",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "text": "mine",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e2",
+                "text": "a good day",
+                "ingestions": [
+                  {
+                    "id": "i2"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "",
+            "mine\n\na good day"
+          ],
+          "edit": {
+            "e1": [
+              "",
+              "mine\n\na bad day"
+            ]
+          }
+        },
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e2",
+                "text": "a good day",
+                "ingestions": [
+                  {
+                    "id": "i2"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "",
+            "mine\n\na bad day\n\na good day"
+          ]
+        },
+        {
+          "file": {
+            "experiences": [
+              {
+                "id": "e2",
+                "text": "a good day",
+                "ingestions": [
+                  {
+                    "id": "i2"
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "experience": [
+              0,
+              1,
+              0
+            ],
+            "ingestion": [
+              0,
+              1,
+              0
+            ]
+          },
+          "text": [
+            "",
+            "mine\n\na bad day\n\na good day"
+          ]
+        }
+      ],
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences (text decided by the owner, 2026-12-22)"
+    }
+  ],
+  "holdsTitle": [
+    {
+      "name": "a labeled line in any language",
+      "notes": "mine\n\nTítulo: Concert\n\nmore",
+      "title": "Concert",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "a line of its own",
+      "notes": "mine\nConcert",
+      "title": "Concert",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "a title with a colon",
+      "notes": "Title: Berlin: day one",
+      "title": "Berlin: day one",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "a title written over two lines is one line",
+      "notes": "Title: Concert night",
+      "title": "Concert\n night",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "the end of another line is not the title",
+      "notes": "a good Concert",
+      "title": "Concert",
+      "expect": false,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "a longer line is not the title",
+      "notes": "Title: Concert again",
+      "title": "Concert",
+      "expect": false,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "a blank title is always held",
+      "notes": "",
+      "title": " ",
+      "expect": true,
       "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
     }
   ]
