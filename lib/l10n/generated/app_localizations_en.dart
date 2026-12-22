@@ -2017,11 +2017,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get datasetUpdateTooLarge =>
-      'The new substance data is larger than expected, so it was not downloaded. Nothing changed.';
+      'The new substance data is larger than expected, so it was not used. Nothing changed.';
 
   @override
   String get datasetUpdateUnexpected =>
-      'GitHub answered in an unexpected way, so nothing was downloaded. Nothing changed.';
+      'GitHub answered in an unexpected way, so no new substance data was used. Nothing changed.';
 
   @override
   String get datasetUpdateStorageFailed =>
