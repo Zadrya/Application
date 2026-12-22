@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/platform/secure_screen.dart';
+import 'package:zadrya/core/widgets/route_leave.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/backup/domain/password_strength.dart';
 import 'package:zadrya/features/backup/presentation/export_run.dart';
@@ -29,7 +30,7 @@ class ExportPasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _PasswordState extends ConsumerState<ExportPasswordScreen>
-    with ExportRun<ExportPasswordScreen> {
+    with RouteLeave<ExportPasswordScreen>, ExportRun<ExportPasswordScreen> {
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
   bool _visible = false;

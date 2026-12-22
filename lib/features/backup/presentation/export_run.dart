@@ -4,18 +4,19 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/route_leave.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Runs one export at a time for a screen, and abandons it as soon as the
-/// user leaves the screen, before its exit animation (docs/adr/0045-export-flow-and-plain-json-warning.md, "While the
-/// export runs").
-mixin ExportRun<W extends ConsumerStatefulWidget> on ConsumerState<W> {
+/// user leaves the screen, before its exit animation
+/// (docs/adr/0045-export-flow-and-plain-json-warning.md, "While the export
+/// runs").
+mixin ExportRun<W extends ConsumerStatefulWidget>
+    on ConsumerState<W>, RouteLeave<W> {
   ExportCancellation? _running;
   ExportStage _stage = ExportStage.reading;
   ExportFailed? _failure;
-  ModalRoute<Object?>? _route;
-  bool _left = false;
 
   /// Whether an export is under way.
   bool get isExporting => _running != null;
@@ -27,21 +28,7 @@ mixin ExportRun<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   ExportFailed? get exportFailure => _failure;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route == null || identical(route, _route)) return;
-    _route = route;
-    // Completes when the route is popped or removed, however that happens:
-    // Back, a swipe or the router. dispose() comes only after the exit
-    // animation, late enough for a share sheet to open.
-    unawaited(route.popped.then((_) => _leave()));
-  }
-
-  void _leave() {
-    _left = true;
-    _running?.cancel();
-  }
+  void onLeave() => _running?.cancel();
 
   /// Exports [request]. Returns how it ended, or null when the user
   /// cancelled or left, or when another export is under way.
@@ -49,7 +36,7 @@ mixin ExportRun<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   /// Not async, so that nothing here holds the password of [request] while
   /// the share sheet is open: the service lets go of it before that.
   Future<ExportResult?> runExport(ExportRequest request) {
-    if (isExporting || _left) return Future.value();
+    if (isExporting || hasLeft) return Future.value();
     final run = ExportCancellation();
     setState(() {
       _running = run;
@@ -77,7 +64,7 @@ mixin ExportRun<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     Future<ExportResult> export,
   ) async {
     final result = await export;
-    if (!mounted || _left || !identical(_running, run)) return null;
+    if (!mounted || hasLeft || !identical(_running, run)) return null;
     setState(() {
       _running = null;
       _failure = result is ExportFailed ? result : null;
@@ -96,12 +83,6 @@ mixin ExportRun<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppLocalizations.of(context).exportCancelled)),
     );
-  }
-
-  @override
-  void dispose() {
-    _running?.cancel();
-    super.dispose();
   }
 }
 
