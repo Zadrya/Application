@@ -77,12 +77,22 @@ final networkUse = RegExp(
   ].join('|'),
 );
 
-/// The uses of the network in [source], outside its comments.
+/// The uses of the network in [source], outside the comments that start a
+/// line. A source with a block comment or a multi-line literal keeps them all,
+/// as code can follow a `//` there: a doubt gives a false alarm.
 List<String> networkUses(String source) {
-  final code = source
-      .split('\n')
-      .where((line) => !line.trimLeft().startsWith('//'))
-      .join('\n');
+  final code =
+      source.contains(
+        RegExp(
+          r'\/\*|"""'
+          "|'''",
+        ),
+      )
+      ? source
+      : source
+            .split('\n')
+            .where((line) => !line.trimLeft().startsWith('//'))
+            .join('\n');
   return [for (final match in networkUse.allMatches(code)) match[0]!];
 }
 
@@ -165,6 +175,12 @@ void main() {
       'http.Client()',
       'IOClient()',
       'RetryClient(inner)',
+      'HttpServer.bind(address, 0)',
+      'NetworkInterface.list()',
+      "import 'package:web/web.dart';",
+      "import 'dart:js_interop';",
+      '/*\n// */ HttpClient();',
+      "'''\n// \${HttpClient()}\n'''",
       "import 'package:cupertino_http/cupertino_http.dart';",
       "import 'package:cronet_http/cronet_http.dart';",
       "import 'dart:ffi';",
@@ -173,7 +189,10 @@ void main() {
       "Process.start('curl', [address])",
       'launchUrl(uri, mode: LaunchMode.inAppWebView)',
     ]) {
-      test('catches $snippet', () => expect(networkUses(snippet), isNotEmpty));
+      test(
+        'catches ${snippet.replaceAll('\n', ' | ')}',
+        () => expect(networkUses(snippet), isNotEmpty),
+      );
     }
 
     for (final snippet in [
