@@ -8,6 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/backup/data/export_schema_asset.dart';
 import 'package:zadrya/features/backup/data/export_staging.dart';
 import 'package:zadrya/features/backup/data/journal_snapshot.dart';
@@ -43,21 +44,31 @@ ShareSheet shareSheet(Ref ref) => const SharePlusSheet();
 Future<void> exportStartupSweep(Ref ref) =>
     ref.watch(exportStagingProvider).sweep();
 
-/// The app's [ExportService]. Kept alive: an export left behind by its
-/// screen still has to delete its file.
+/// The app's [ExportService], which every export goes through. Kept alive:
+/// an export left behind by its screen still has to delete its file.
+///
+/// Its stop is registered with [WorkInFlight] for the wipe (ADR 0043), and
+/// stays registered: a service this provider ever replaced could still have
+/// an export under way.
 @Riverpod(keepAlive: true)
-ExportService exportService(Ref ref) => ExportService(
-  journal: () async => await readJournalSnapshot(
-    ref.read(appDatabaseProvider),
-    appVersion: appVersion,
-    datasetVersion: await _datasetVersion(ref),
-    clock: ref.read(clockProvider),
-  ),
-  schema: () => loadAssetBytes(rootBundle, exportSchemaAsset),
-  staging: ref.watch(exportStagingProvider),
-  share: ref.watch(shareSheetProvider),
-  clock: ref.watch(clockProvider),
-);
+ExportService exportService(Ref ref) {
+  final work = ref.watch(workInFlightProvider);
+  final service = ExportService(
+    journal: () async => await readJournalSnapshot(
+      ref.read(appDatabaseProvider),
+      appVersion: appVersion,
+      datasetVersion: await _datasetVersion(ref),
+      clock: ref.read(clockProvider),
+    ),
+    schema: () => loadAssetBytes(rootBundle, exportSchemaAsset),
+    staging: ref.watch(exportStagingProvider),
+    share: ref.watch(shareSheetProvider),
+    clock: ref.watch(clockProvider),
+    work: work,
+  );
+  work.register(service.stop);
+  return service;
+}
 
 /// The version of the active dataset as the start recorded it
 /// (`dataset_state`, ADR 0040), or else the one the screens show. Throws a
@@ -115,6 +126,7 @@ interface class ExportService {
     required this._staging,
     required this._share,
     required this._clock,
+    required this._work,
     ZadryaContainer? container,
     this._run = Isolate.run,
   }) : _container = container ?? ZadryaContainer();
@@ -124,31 +136,38 @@ interface class ExportService {
   final ExportStaging _staging;
   final ShareSheet _share;
   final Clock _clock;
+  final WorkInFlight _work;
   final ZadryaContainer _container;
   final ContainerRunner _run;
   final Set<_Running> _running = {};
   int _stops = 0;
 
-  /// Stops every export under way and completes once no export file is left
-  /// or can still be written, the share plugin's copies of earlier exports
-  /// included. The wipe (UC-14) awaits it before it deletes anything.
+  /// Stops every export under way and completes once none can write a file
+  /// any more. The wipe (UC-14) calls it through [WorkInFlight] before it
+  /// deletes anything.
   ///
   /// An export that has not opened the share sheet yet is abandoned and
   /// awaited, up to the end of its key derivation. One whose sheet is open
   /// only loses its file: the sheet belongs to the system, which may never
-  /// answer (ADR 0045). An export asked for meanwhile is cancelled at once;
-  /// one asked for afterwards runs, so the caller lets none start.
+  /// answer (ADR 0045). An export asked for meanwhile, or while
+  /// [WorkInFlight.isHeld], is cancelled at once.
   ///
-  /// Throws an [ExportStagingException] when a file cannot be deleted. No
-  /// export is running then either, so a wipe goes on, and must not report
-  /// that everything was deleted unless it deletes that file itself.
+  /// It deletes the export files that are left, the share plugin's copies of
+  /// earlier exports included. Throws an [ExportStagingException] only when a
+  /// staging file stays while a share sheet is open, because the plugin may
+  /// still copy it. Anything else it cannot delete is the wipe's to delete
+  /// and to report: no work follows it.
   Future<void> stop() async {
     _stops++;
     try {
       await Future.wait([
         for (final running in _running.toList()) _abandon(running),
       ]);
-      await _staging.clear();
+      final sourcesGone = await _staging.clear();
+      // Only exports with an open sheet are left here.
+      if (!sourcesGone && _running.isNotEmpty) {
+        throw const ExportStagingException(diskFull: false);
+      }
     } finally {
       _stops--;
     }
@@ -168,7 +187,9 @@ interface class ExportService {
     required ExportCancellation cancellation,
     void Function(ExportStage stage)? onStage,
   }) {
-    if (_stops > 0) return Future.value(const ExportCancelled());
+    if (_stops > 0 || _work.isHeld) {
+      return Future.value(const ExportCancelled());
+    }
     final running = _Running(cancellation);
     _running.add(running);
     // Not async, so that nothing here holds the password while the share

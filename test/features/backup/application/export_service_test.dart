@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/backup/data/export_staging.dart';
 import 'package:zadrya/features/backup/data/journal_snapshot.dart';
@@ -35,10 +36,12 @@ void main() {
 
   late Directory root;
   late FakeShareSheet sheet;
+  late WorkInFlight work;
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('export_service_test');
     sheet = FakeShareSheet();
+    work = WorkInFlight();
   });
   tearDown(() => root.delete(recursive: true));
 
@@ -72,6 +75,7 @@ void main() {
             staging: parts.staging,
             share: sheet,
             clock: FixedClock(now),
+            work: work,
             container: container,
           )
         : ExportService(
@@ -80,6 +84,7 @@ void main() {
             staging: parts.staging,
             share: sheet,
             clock: FixedClock(now),
+            work: work,
             container: container,
             run: run,
           );
@@ -454,14 +459,46 @@ void main() {
       expect(await export(exports), isA<ExportShared>());
     });
 
-    test('fails when a file cannot be deleted, with no export left', () async {
+    test('what it cannot delete with no sheet open is left to the wipe', () {
       final exports = service(
         roots: () async => throw const FileSystemException('secret'),
       );
       final result = export(exports);
+      expect(exports.stop(), completes);
+      expect(result, completion(isA<ExportCancelled>()));
+    });
+
+    test('fails when a staging file stays while a sheet is open', () async {
+      final open = Completer<void>();
+      final reached = Completer<void>();
+      sheet.whileOpen = () {
+        reached.complete();
+        return open.future;
+      };
+      final exports = service();
+      final result = export(exports);
+      await reached.future;
+      final locked = staged().single.path;
+      await Process.run('chmod', ['500', locked]);
+
       await expectLater(exports.stop(), throwsA(isA<ExportStagingException>()));
-      expect(await result, isA<ExportCancelled>());
+
+      await Process.run('chmod', ['700', locked]);
+      await exports.stop();
+      expect(root.listSync(), isEmpty);
+      open.complete();
+      await result;
+    });
+
+    test('no export starts from the stop to the release', () async {
+      final exports = service();
+      work.register(exports.stop);
+      expect(await work.stopAll(), isTrue);
+      expect(await export(exports), isA<ExportCancelled>());
       expect(sheet.shared, isEmpty);
+
+      work.release();
+      expect(await export(exports), isA<ExportShared>());
     });
 
     test('stops two exports at once', () async {

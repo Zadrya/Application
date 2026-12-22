@@ -70,29 +70,26 @@ final class ExportStaging {
   /// a share, the chosen app may still be reading it.
   Future<void> deleteShareCopies() => _delete(const {sharePluginDirectoryName});
 
-  /// Deletes every staging file and the share plugin's copies, and returns
-  /// only once a listing of the temporary directories shows none, whoever
-  /// may still be reading them. Throws an [ExportStagingException] when one
-  /// cannot be deleted. No export may be writing its staging file meanwhile.
+  /// Deletes every staging file and the share plugin's copies, whoever may
+  /// still be reading them, and returns whether every staging file is gone.
+  /// It never throws. No export may be writing its staging file meanwhile.
   ///
   /// The staging files go first: on Android share_plus copies them on a
-  /// thread of its own, which nothing here can stop or await. Without its
-  /// source a copy cannot start; one that had just started can only bring
-  /// its directory back during the deletion, so that is tried again.
-  Future<void> clear() async {
+  /// thread of its own, which nothing here can stop or await. It makes its
+  /// directory, opens the staging file, then creates the copy. So without a
+  /// staging file no copy can start, and one that had just started can only
+  /// land in a directory that is still there, which is why the deletion is
+  /// checked and tried again.
+  Future<bool> clear() async {
+    final List<Directory> roots;
     try {
-      final roots = await _roots();
-      for (final name in const [
-        exportStagingDirectoryName,
-        sharePluginDirectoryName,
-      ]) {
-        for (final root in roots) {
-          await _deleteForGood(root, name);
-        }
-      }
+      roots = await _roots();
     } on Object {
-      throw const ExportStagingException(diskFull: false);
+      return false;
     }
+    final gone = await _deleteForGood(roots, exportStagingDirectoryName);
+    await _deleteForGood(roots, sharePluginDirectoryName);
+    return gone;
   }
 
   /// Deletes every staging file and every copy the plugins left
@@ -123,22 +120,33 @@ Future<List<Directory>> _temporaryDirectories() async => [
   if (Platform.isIOS) Directory.systemTemp,
 ];
 
-/// Deletes [name] in [root] until a listing no longer shows it, and throws a
-/// [FileSystemException] after three attempts. It asks the listing because
-/// `exists()` also answers false when it cannot tell.
-Future<void> _deleteForGood(Directory root, String name) async {
-  for (var attempt = 0; attempt < 3; attempt++) {
-    await _deleteQuietly(Directory('${root.path}/$name'));
-    try {
-      final left = await root
-          .list(followLinks: false)
-          .any((entry) => entry.path.split('/').last == name);
-      if (!left) return;
-    } on PathNotFoundException {
-      return; // No temporary directory, so nothing in it.
+/// Deletes [name] in each of [roots] until a listing no longer shows it.
+/// False when one still does after three attempts, or cannot be listed. It
+/// asks the listing because `exists()` also answers false when it cannot
+/// tell.
+Future<bool> _deleteForGood(List<Directory> roots, String name) async {
+  var gone = true;
+  for (final root in roots) {
+    var left = true;
+    for (var attempt = 0; left && attempt < 3; attempt++) {
+      await _deleteQuietly(Directory('${root.path}/$name'));
+      left = await _isListed(root, name);
     }
+    gone = gone && !left;
   }
-  throw const FileSystemException('Not deleted');
+  return gone;
+}
+
+Future<bool> _isListed(Directory root, String name) async {
+  try {
+    return await root
+        .list(followLinks: false)
+        .any((entry) => entry.path.split('/').last == name);
+  } on PathNotFoundException {
+    return false; // No temporary directory, so nothing in it.
+  } on Object {
+    return true;
+  }
 }
 
 Future<void> _deleteQuietly(Directory directory) async {
