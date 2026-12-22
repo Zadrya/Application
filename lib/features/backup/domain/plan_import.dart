@@ -14,11 +14,19 @@ import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 /// table of the device, as the export reads it) by [mode]. The ids of each
 /// kind are unique in both, as `checkExportRules` and the PsychonautWiki
 /// Journal mapping guarantee.
+///
+/// [taken] are the ids of the doses of [ImportPlan.plannedHereTakenInFile]
+/// the user confirmed. Throws a [NotPlannedHereException] when one is not
+/// among them.
 ImportPlan planImport(
   ExportDocument local,
   IncomingJournal incoming,
-  ImportMode mode,
-) => switch (mode) {
-  ImportMode.merge => planMerge(local, incoming),
+  ImportMode mode, {
+  Set<String> taken = const {},
+}) => switch (mode) {
+  ImportMode.merge => planMerge(local, incoming, taken: taken),
+  // It asks nothing.
+  ImportMode.replace when taken.isNotEmpty =>
+    throw const NotPlannedHereException(),
   ImportMode.replace => planReplace(countRecords(local), incoming),
 };

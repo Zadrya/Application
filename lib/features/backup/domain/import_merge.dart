@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/import_format.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
+import 'package:zadrya/features/backup/domain/import_texts.dart';
 import 'package:zadrya/features/backup/domain/import_totals.dart';
 import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_ids.dart';
@@ -23,10 +24,14 @@ import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
 
 /// The plan of adding to the journal [local] what [incoming] has and it lacks;
-/// nothing on the device is changed or deleted. Linear in the number of
-/// records: every match is a hash lookup.
-ImportPlan planMerge(ExportDocument local, IncomingJournal incoming) =>
-    _Merge(local, incoming).plan();
+/// nothing on the device is deleted, and only the planned doses confirmed in
+/// [taken] change (`planImport`). Linear in the number of records: every match
+/// is a hash lookup.
+ImportPlan planMerge(
+  ExportDocument local,
+  IncomingJournal incoming, {
+  Set<String> taken = const {},
+}) => _Merge(local, incoming, taken).plan();
 
 /// Local records by a content key. Each is handed out once, so one record on
 /// the device never stands for two of the file.
@@ -63,7 +68,7 @@ final class _SameDose {
   );
 }
 
-enum _Outcome { inserted, alreadyHere, keptLocal }
+enum _Outcome { inserted, alreadyHere, keptLocal, updated }
 
 /// The namespace of the ids of copies (ADR 0041, Copies).
 final _copyIds = PwjIds(utf8.encode('zadrya/import-copy/v1'));
@@ -136,10 +141,13 @@ Object _noteKey(TimedNote note) =>
 
 /// One merge; [plan] runs once.
 final class _Merge {
-  new(this._local, this._file);
+  new(this._local, this._file, this._taken);
 
   final ExportDocument _local;
   final IncomingJournal _file;
+
+  /// The planned doses on the device the user confirmed as taken.
+  final Set<String> _taken;
 
   final Map<ImportRecordKind, Map<_Outcome, int>> _tally = {
     for (final kind in ImportRecordKind.values)
@@ -174,7 +182,13 @@ final class _Merge {
     _mapSubstances();
     _mapUnits();
     final journal = _JournalMerge(this)..run();
-    _insertUsedCopies(journal.ingestions);
+    if (!journal.plannedHereTakenInFile
+        .map((dose) => dose.id)
+        .toSet()
+        .containsAll(_taken)) {
+      throw const NotPlannedHereException();
+    }
+    _insertUsedCopies([...journal.ingestions, ...journal.ingestionUpdates]);
     final colors = _colors();
     final reminders = _reminders();
     final (first, last) = dateRangeOf(_file);
@@ -186,6 +200,7 @@ final class _Merge {
             inserted: value[_Outcome.inserted]!,
             alreadyHere: value[_Outcome.alreadyHere]!,
             keptLocal: value[_Outcome.keptLocal]!,
+            updated: value[_Outcome.updated]!,
           ),
       },
       customSubstances: _newSubstances,
@@ -196,6 +211,7 @@ final class _Merge {
       timedNotes: journal.timedNotes,
       substanceColors: colors,
       reminders: reminders,
+      ingestionUpdates: journal.ingestionUpdates,
       sortAtUpdates: journal.sortAtUpdates,
       noteAdditions: journal.noteAdditions,
       experienceIds: journal.experienceIds,
@@ -332,6 +348,17 @@ final class _Merge {
 
   bool get _isPwj => _file.format == ImportFormat.pwjJson;
 
+  /// The custom units an ingestion of the device or the file can be counted
+  /// in, by the id they have on the device; for [_JournalMerge], once the
+  /// units are mapped.
+  late final Map<String, CustomUnit> _units = {
+    for (final unit in _newUnits) unit.id: unit,
+    for (final MapEntry(key: id, value: (fileId: _, :copy))
+        in _unitCopies.entries)
+      id: copy,
+    for (final unit in _local.customUnits) unit.id: unit,
+  };
+
   /// The id of the copy named by [key]: the first one [fits] accepts. It
   /// depends on the content alone, never on a creation date, which the mapping
   /// may fill with the moment of import: importing the file again finds the
@@ -357,7 +384,7 @@ final class _Merge {
           archived: unit.archived,
         );
 
-  /// Adds the copies the inserted records use; the others count as
+  /// Adds the copies the records written use; the others count as
   /// conflicts, and their references go to the device's record.
   void _insertUsedCopies(List<Ingestion> ingestions) {
     final usedUnits = {for (final i in ingestions) ?i.customUnitId};
@@ -438,10 +465,11 @@ final class _JournalMerge {
   final ingestions = <Ingestion>[];
   final ratings = <ShulginRating>[];
   final timedNotes = <TimedNote>[];
+  final ingestionUpdates = <Ingestion>[];
   final sortAtUpdates = <String, DateTime>{};
   final noteAdditions = <String, List<PwjNoteAddition>>{};
   final experienceIds = <String, String>{};
-  final plannedHereTakenInFile = <String>[];
+  final plannedHereTakenInFile = <PlannedHereTaken>[];
 
   late final Map<String, ExportedExperience> _localById = {
     for (final record in _merge._local.experiences)
@@ -521,9 +549,16 @@ final class _JournalMerge {
         _addNote(note, knownNotes[note.id]);
       }
     }
-    for (final MapEntry(key: id, value: added) in gained.entries) {
+    final updates = {for (final i in ingestionUpdates) i.id: i};
+    for (final id in {
+      ...gained.keys,
+      for (final i in ingestionUpdates) i.experienceId,
+    }) {
       final local = _localById[id]!;
-      final sortAt = experienceSortAt(local.ingestions.followedBy(added))!;
+      final sortAt = experienceSortAt([
+        for (final i in local.ingestions) updates[i.id] ?? i,
+        ...?gained[id],
+      ])!;
       if (sortAt != local.experience.sortAt) sortAtUpdates[id] = sortAt;
     }
   }
@@ -742,28 +777,41 @@ final class _JournalMerge {
     Ingestion ingestion,
     String experienceId,
   ) {
-    final sameId = local.id == source.id;
-    final sameDetails =
-        _details(local) == _details(ingestion) &&
-        local.isPlanned == ingestion.isPlanned;
-    if (!sameId) {
+    if (local.id != source.id) {
       _merge._countSame(
         ImportRecordKind.ingestion,
         same:
-            sameDetails &&
+            _details(local) == _details(ingestion) &&
+            local.isPlanned == ingestion.isPlanned &&
             local.notes == ingestion.notes &&
             !_hasAdditions(source.id),
       );
       return;
     }
     if (local.isPlanned && !ingestion.isPlanned) {
+      if (local.substanceRef == ingestion.substanceRef) {
+        plannedHereTakenInFile.add(
+          PlannedHereTaken(
+            here: local,
+            inFile: ingestion,
+            unitHere: _merge._units[local.customUnitId],
+            unitInFile: _merge._units[ingestion.customUnitId],
+          ),
+        );
+        if (_merge._taken.contains(local.id)) {
+          ingestionUpdates.add(_asTaken(local, ingestion));
+          _keepAdditions(local.id);
+          _merge._count(ImportRecordKind.ingestion, _Outcome.updated);
+          return;
+        }
+      }
       _merge._notice(ImportNotice.plannedHereTakenInFile);
-      plannedHereTakenInFile.add(local.id);
     }
     _merge._countSame(
       ImportRecordKind.ingestion,
       same:
-          sameDetails &&
+          _details(local) == _details(_filled(ingestion, local)) &&
+          local.isPlanned == ingestion.isPlanned &&
           local.experienceId == experienceId &&
           // A unit or substance that differs is counted there, not again for
           // every dose that refers to it.
@@ -776,9 +824,46 @@ final class _JournalMerge {
               _amount(ingestion.dose, ingestion.units) &&
           (ingestion.dose != null || local.units == ingestion.units) &&
           sameConsumer(local.consumerName, ingestion.consumerName) &&
-          _sameNotes(local.notes, source.notes, source.id),
+          (holdsText(local.notes, source.notes) ||
+              _sameNotes(local.notes, source.notes, source.id)),
     );
   }
+
+  /// The planned dose [local] once the user confirmed it was taken as
+  /// [inFile] says: the file's version, with what only the device has.
+  Ingestion _asTaken(Ingestion local, Ingestion inFile) {
+    final taken = _filled(inFile, local);
+    return Ingestion(
+      id: local.id,
+      experienceId: local.experienceId,
+      substanceRef: local.substanceRef,
+      route: taken.route,
+      units: taken.units,
+      startAt: taken.startAt,
+      // A PsychonautWiki Journal file has no zone: it is the import's.
+      zoneId: _merge._isPwj ? local.zoneId : taken.zoneId,
+      dose: taken.dose,
+      isEstimate: taken.isEstimate,
+      estimateDeviation: taken.estimateDeviation,
+      endAt: taken.endAt,
+      stomach: taken.stomach,
+      consumerName: sameConsumer(local.consumerName, taken.consumerName)
+          ? local.consumerName
+          : taken.consumerName,
+      notes: holdsText(local.notes, taken.notes)
+          ? local.notes
+          : joinNotes([local.notes, taken.notes]),
+      customUnitId: taken.customUnitId,
+    );
+  }
+
+  /// [inFile] with the stomach fullness and, for the same start, the end of
+  /// [local] where it has none: what a file lacks is no other version.
+  static Ingestion _filled(Ingestion inFile, Ingestion local) => _with(
+    inFile,
+    endAt: inFile.startAt == local.startAt ? local.endAt : null,
+    stomach: local.stomach,
+  );
 
   /// Whether the notes [here] are the notes [inFile] of the record [id]: the
   /// same text, followed by its additions when an earlier import wrote them.
@@ -881,19 +966,24 @@ final class _JournalMerge {
     }
   }
 
-  /// [ingestion] with the given fields, the others kept.
+  /// [ingestion] with the given fields, the others kept; [endAt] and
+  /// [stomach] only where it has none.
   static Ingestion _with(
     Ingestion ingestion, {
     String? experienceId,
     String? substanceRef,
     String? customUnitId,
+    DateTime? endAt,
+    String? stomach,
   }) {
     final experience = experienceId ?? ingestion.experienceId;
     final substance = substanceRef ?? ingestion.substanceRef;
     final unit = customUnitId ?? ingestion.customUnitId;
     if (experience == ingestion.experienceId &&
         substance == ingestion.substanceRef &&
-        unit == ingestion.customUnitId) {
+        unit == ingestion.customUnitId &&
+        endAt == null &&
+        stomach == null) {
       return ingestion;
     }
     return Ingestion(
@@ -907,8 +997,8 @@ final class _JournalMerge {
       dose: ingestion.dose,
       isEstimate: ingestion.isEstimate,
       estimateDeviation: ingestion.estimateDeviation,
-      endAt: ingestion.endAt,
-      stomach: ingestion.stomach,
+      endAt: ingestion.endAt ?? endAt,
+      stomach: ingestion.stomach ?? stomach,
       consumerName: ingestion.consumerName,
       notes: ingestion.notes,
       isPlanned: ingestion.isPlanned,
