@@ -52,7 +52,7 @@ final class FakeDevice {
   /// Whether the marker of an unfinished onboarding exists (ADR 0015).
   bool onboardingPending;
 
-  /// Whether the marker of a wipe in progress exists (ADR 0043).
+  /// What the `wipe-pending` marker holds, if it exists (ADR 0043).
   FakeWipeMarker wipeMarker;
 
   /// Whether [wipeMarker] authorizes a wipe.
