@@ -58,7 +58,7 @@ final class ExportStaging {
       final file = File('${own.path}/$name');
       await file.writeAsBytes(bytes, flush: true);
       return StagedExport(file);
-    } on Exception catch (error) {
+    } on Object catch (error) {
       if (own != null) await _deleteQuietly(own);
       throw ExportStagingException(
         diskFull: error is FileSystemException && _isDiskFull(error),
@@ -90,7 +90,7 @@ final class ExportStaging {
           await _deleteForGood(root, name);
         }
       }
-    } on Exception {
+    } on Object {
       throw const ExportStagingException(diskFull: false);
     }
   }
@@ -105,7 +105,7 @@ final class ExportStaging {
     final List<Directory> roots;
     try {
       roots = await _roots();
-    } on Exception {
+    } on Object {
       return;
     }
     for (final root in roots) {
@@ -144,7 +144,7 @@ Future<void> _deleteForGood(Directory root, String name) async {
 Future<void> _deleteQuietly(Directory directory) async {
   try {
     await directory.delete(recursive: true);
-  } on FileSystemException {
+  } on Object {
     // Absent, or busy: the next start sweeps again.
   }
 }
