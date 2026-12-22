@@ -34,3 +34,4 @@ On Android and on iOS, with at least one ingestion in the journal:
 3. Export again and close the sheet without choosing: the app says the system reports no share, and the password is still in the fields.
 4. "Export without encryption": the warning appears, its button stays disabled until the box is checked, and the file shared is named `-unencrypted.json`.
 5. Android, with a debug build: `adb shell run-as io.github.zadrya.app ls -R cache` shows no file under `export-staging/` after each share, and nothing under `share_plus/` after the app is started again.
+6. iOS: export again, encrypted. In the share sheet choose "Save to Files" (or Mail) and cancel it there; if the share sheet is still open, choose another target. The second target must get the whole file. If it gets nothing or an empty file, iOS reported the end of the share while the sheet was still open, and the app had already deleted the staging file: record it as a failure.
