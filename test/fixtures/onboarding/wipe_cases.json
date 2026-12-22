@@ -23,11 +23,11 @@
     },
     {
       "name": "work in flight that may go on does not delay the key or the files, but keeps the marker",
-      "source": "docs/adr/0043-wiping-all-data.md: Work that is not known to have ended does not hold back the key or the files, but the marker stays",
+      "source": "docs/adr/0043-wiping-all-data.md: Work that is not known to have ended does not hold back the key or the files, but the marker stays; The outcome is `WipeUnfinished` at the files step, with `WorkStillRunning`",
       "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true, "workEnded": false },
       "expect": {
         "steps": ["closeDatabase", "marker", "key", "files"],
-        "outcome": "unfinished", "step": "files", "failure": "storageFailed",
+        "outcome": "unfinished", "step": "files", "failure": "workStillRunning",
         "key": false, "database": false, "privateFiles": false, "wipePending": true, "onboardingPending": false
       }
     },

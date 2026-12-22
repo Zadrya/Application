@@ -246,7 +246,7 @@ final class DataWipe {
     try {
       start(WipeStep.files);
       await _ports.deletePrivateFiles();
-      if (!workEnded) throw _workGoesOn;
+      if (!workEnded) throw const WorkStillRunning();
       start(WipeStep.markers);
       await _ports.clearWipeMarkers();
     } on InitializationFailure catch (failure) {
@@ -278,13 +278,9 @@ final class DataWipe {
     final kept = await _deleteKey();
     if (kept != null) throw kept;
     await _ports.deletePrivateFiles();
-    if (!workEnded) throw _workGoesOn;
+    if (!workEnded) throw const WorkStillRunning();
     await _ports.clearWipeMarkers();
   }
-
-  static const _workGoesOn = StorageFailed(
-    'work in flight did not end, so it may still write a file',
-  );
 
   /// Deletes the key and reads the store back. Returns null when no key is
   /// stored any more (also after a delete that reported a failure but left

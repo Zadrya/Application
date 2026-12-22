@@ -623,6 +623,7 @@ void main() {
         const KeyMissingForExistingDatabase(): true,
         const BackupExclusionFailed('x'): true,
         const StorageFailed('x'): true,
+        const WorkStillRunning(): true,
         const DatabaseUnreadable('x'): false,
         const DatabaseFromNewerApp('x'): false,
         const BundledDatasetInvalid('x'): false,

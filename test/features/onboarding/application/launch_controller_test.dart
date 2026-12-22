@@ -428,7 +428,7 @@ void main() {
 
         expect(
           await app.controller.wipeAllData(),
-          const WipeUnfinished(WipeStep.files, StorageFailed('x')),
+          const WipeUnfinished(WipeStep.files, WorkStillRunning()),
         );
         expect(device.hasKey || device.hasDatabase, isFalse);
         expect(device.privateFiles, isFalse);

@@ -105,4 +105,5 @@ String failureMessage(AppLocalizations l10n, InitializationFailure failure) =>
       DatabaseFromNewerApp() => l10n.setupFailureDatabaseNewer,
       BundledDatasetInvalid() => l10n.setupFailureDataset,
       StorageFailed() => l10n.setupFailureStorage,
+      WorkStillRunning() => l10n.setupFailureWorkRunning,
     };
