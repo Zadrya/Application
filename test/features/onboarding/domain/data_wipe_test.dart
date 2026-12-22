@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -63,8 +64,10 @@ void main() {
         );
         final steps = <String>[];
 
-        final outcome = await DataWipe(ports)
-            .wipe(onStep: (s) => steps.add(s.name));
+        final outcome = await DataWipe(
+          ports,
+          endWork: () async => given['workEnded'] as bool? ?? true,
+        ).wipe(onStep: (s) => steps.add(s.name));
 
         expect(steps, want['steps']);
         switch (want['outcome']) {
@@ -152,6 +155,18 @@ void main() {
       ]);
     });
 
+    test('waits for the work in flight before it closes the '
+        'database', () async {
+      final ports = FakeInitializationPorts(FakeDevice.onboarded());
+      final ended = Completer<bool>();
+      final wipe = DataWipe(ports, endWork: () => ended.future).wipe();
+      await pumpEventQueue();
+      expect(ports.calls, [PortOp.isWipePending]);
+
+      ended.complete(true);
+      expect(await wipe, const WipeCompleted());
+    });
+
     test('a cancelled wipe can be run again, and then completes', () async {
       final device = FakeDevice.onboarded();
       final ports = FakeInitializationPorts(
@@ -200,6 +215,31 @@ void main() {
       ]);
       expect(device.hasKey || device.hasDatabase, isFalse);
       expect(device.privateFiles || device.wipePending, isFalse);
+    });
+
+    test('work that may go on keeps the marker, after the key and the files '
+        'are deleted; once it has ended the wipe finishes', () async {
+      final device = FakeDevice.onboarded()
+        ..wipePending = true
+        ..privateFiles = true;
+      final ports = FakeInitializationPorts(device);
+      var ended = false;
+      final wipe = DataWipe(
+        ports,
+        endWork: () async {
+          expect(ports.calls.last, PortOp.isWipePending);
+          return ended;
+        },
+      );
+
+      await expectLater(wipe.finishPending(), throwsA(isA<StorageFailed>()));
+      expect(device.hasKey || device.hasDatabase, isFalse);
+      expect(device.privateFiles, isFalse);
+      expect(device.wipePending, isTrue);
+
+      ended = true;
+      await wipe.finishPending();
+      expect(device.wipePending, isFalse);
     });
 
     test('throws when the key is still stored, and keeps the marker and '

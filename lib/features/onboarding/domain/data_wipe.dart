@@ -187,11 +187,21 @@ final class WipeUnfinished extends WipeOutcome {
 /// the data is unreadable from then on, and the markers are removed last,
 /// so a wipe killed part way is finished by the next start
 /// ([finishPending]), which never creates a key while the marker exists.
+///
+/// Work in flight ends before the database closes. Work that may still go on
+/// delays neither the key nor the files, but the marker then stays, since
+/// that work could write a file after they were deleted.
 final class DataWipe {
-  /// Creates the machine over [_ports].
-  new(this._ports);
+  /// Creates the machine over [_ports]. [endWork] ends the work in flight
+  /// that could write a file, and answers whether it is certain that it has
+  /// ended; it never throws. Without it there is no such work.
+  new(this._ports, {Future<bool> Function()? endWork})
+    : _endWork = endWork ?? _noWork;
 
   final WipePorts _ports;
+  final Future<bool> Function() _endWork;
+
+  static Future<bool> _noWork() async => true;
 
   /// Wipes everything, at the user's confirmed request. [onStep] is told
   /// when each step starts.
@@ -214,6 +224,7 @@ final class DataWipe {
     } on InitializationFailure catch (failure) {
       return WipeUnfinished(WipeStep.marker, failure);
     }
+    final workEnded = await _endWork();
     try {
       start(WipeStep.closeDatabase);
       await _ports.closeDatabase();
@@ -232,6 +243,7 @@ final class DataWipe {
     try {
       start(WipeStep.files);
       await _ports.deletePrivateFiles();
+      if (!workEnded) throw _workGoesOn;
       start(WipeStep.markers);
       await _ports.clearWipeMarkers();
     } on InitializationFailure catch (failure) {
@@ -257,12 +269,18 @@ final class DataWipe {
       return;
     }
     onStart?.call();
+    final workEnded = await _endWork();
     await _ports.closeDatabase();
     final kept = await _deleteKey();
     if (kept != null) throw kept;
     await _ports.deletePrivateFiles();
+    if (!workEnded) throw _workGoesOn;
     await _ports.clearWipeMarkers();
   }
+
+  static const _workGoesOn = StorageFailed(
+    'work in flight did not end, so it may still write a file',
+  );
 
   /// Deletes the key and reads the store back. Returns null when no key is
   /// stored any more (also after a delete that reported a failure but left
