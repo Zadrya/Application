@@ -30,6 +30,7 @@ import 'package:zadrya/features/dataset/domain/json_schema.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/dataset/domain/strict_json.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../journal/data/journal_test_support.dart';
@@ -92,6 +93,7 @@ void main() {
     container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
+        launchControllerProvider.overrideWith(_ReadyLaunch.new),
         workInFlightProvider.overrideWithValue(work),
         importFilePickerProvider.overrideWithValue(picker),
         lostPickDataProvider.overrideWithValue(lostPick),
@@ -967,6 +969,12 @@ void main() {
     await picking;
     expect(picker.copies, isEmpty);
   });
+}
+
+/// The tabs are open: the import is not the one of the onboarding (ADR 0051).
+final class _ReadyLaunch extends LaunchController {
+  @override
+  LaunchState build() => const LaunchReady();
 }
 
 Future<R> _here<R>(FutureOr<R> Function() computation) async =>

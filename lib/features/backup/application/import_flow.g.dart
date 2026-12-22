@@ -167,10 +167,143 @@ final class ImportWriterFactoryProvider
 String _$importWriterFactoryHash() =>
     r'8ad9123be4d988beccb478b7b130076f7929f1a5';
 
+/// Makes the writer of an import that ends the onboarding, over the database
+/// the launch opened (docs/adr/0051-onboarding-import.md).
+
+@ProviderFor(onboardingImportWriterFactory)
+final onboardingImportWriterFactoryProvider =
+    OnboardingImportWriterFactoryProvider._();
+
+/// Makes the writer of an import that ends the onboarding, over the database
+/// the launch opened (docs/adr/0051-onboarding-import.md).
+
+final class OnboardingImportWriterFactoryProvider
+    extends
+        $FunctionalProvider<
+          ImportWriter Function(),
+          ImportWriter Function(),
+          ImportWriter Function()
+        >
+    with $Provider<ImportWriter Function()> {
+  /// Makes the writer of an import that ends the onboarding, over the database
+  /// the launch opened (docs/adr/0051-onboarding-import.md).
+  OnboardingImportWriterFactoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'onboardingImportWriterFactoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$onboardingImportWriterFactoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<ImportWriter Function()> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ImportWriter Function() create(Ref ref) {
+    return onboardingImportWriterFactory(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ImportWriter Function() value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ImportWriter Function()>(value),
+    );
+  }
+}
+
+String _$onboardingImportWriterFactoryHash() =>
+    r'5404928654c71246e480c2f8c8201edaea617fcf';
+
+/// What the import that ended the onboarding did, until the user has been told
+/// (docs/adr/0051-onboarding-import.md); null when there is nothing to tell.
+/// The launch goes on to the tabs, so the screens of the import are gone by
+/// then.
+
+@ProviderFor(LastOnboardingImport)
+final lastOnboardingImportProvider = LastOnboardingImportProvider._();
+
+/// What the import that ended the onboarding did, until the user has been told
+/// (docs/adr/0051-onboarding-import.md); null when there is nothing to tell.
+/// The launch goes on to the tabs, so the screens of the import are gone by
+/// then.
+final class LastOnboardingImportProvider
+    extends $NotifierProvider<LastOnboardingImport, ImportSummary?> {
+  /// What the import that ended the onboarding did, until the user has been told
+  /// (docs/adr/0051-onboarding-import.md); null when there is nothing to tell.
+  /// The launch goes on to the tabs, so the screens of the import are gone by
+  /// then.
+  LastOnboardingImportProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lastOnboardingImportProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lastOnboardingImportHash();
+
+  @$internal
+  @override
+  LastOnboardingImport create() => LastOnboardingImport();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ImportSummary? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ImportSummary?>(value),
+    );
+  }
+}
+
+String _$lastOnboardingImportHash() =>
+    r'af86fc68baf1478ba1811c6ccaf4523ab049b49c';
+
+/// What the import that ended the onboarding did, until the user has been told
+/// (docs/adr/0051-onboarding-import.md); null when there is nothing to tell.
+/// The launch goes on to the tabs, so the screens of the import are gone by
+/// then.
+
+abstract class _$LastOnboardingImport extends $Notifier<ImportSummary?> {
+  ImportSummary? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<ImportSummary?, ImportSummary?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<ImportSummary?, ImportSummary?>,
+              ImportSummary?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// The import of UC-12, step by step (docs/adr/0050-import-flow.md): the
 /// screens show its state and call its actions. An action that does not fit
 /// the state does nothing, so a second tap is harmless; none throws for what
 /// happens to the file, the journal or the device.
+///
+/// Picked while the launch waits at the choice of the onboarding, an import
+/// ends the onboarding (docs/adr/0051-onboarding-import.md): it is only a
+/// merge, its last step also opens the tabs, and its summary goes to
+/// [lastOnboardingImportProvider] instead of an [ImportFlowDone].
 ///
 /// Kept alive, so that an import its screen left still deletes the picker's
 /// copy and is still stopped by a wipe. The screen calls [cancel] when it
@@ -184,6 +317,11 @@ final importFlowProvider = ImportFlowProvider._();
 /// the state does nothing, so a second tap is harmless; none throws for what
 /// happens to the file, the journal or the device.
 ///
+/// Picked while the launch waits at the choice of the onboarding, an import
+/// ends the onboarding (docs/adr/0051-onboarding-import.md): it is only a
+/// merge, its last step also opens the tabs, and its summary goes to
+/// [lastOnboardingImportProvider] instead of an [ImportFlowDone].
+///
 /// Kept alive, so that an import its screen left still deletes the picker's
 /// copy and is still stopped by a wipe. The screen calls [cancel] when it
 /// closes.
@@ -193,6 +331,11 @@ final class ImportFlowProvider
   /// screens show its state and call its actions. An action that does not fit
   /// the state does nothing, so a second tap is harmless; none throws for what
   /// happens to the file, the journal or the device.
+  ///
+  /// Picked while the launch waits at the choice of the onboarding, an import
+  /// ends the onboarding (docs/adr/0051-onboarding-import.md): it is only a
+  /// merge, its last step also opens the tabs, and its summary goes to
+  /// [lastOnboardingImportProvider] instead of an [ImportFlowDone].
   ///
   /// Kept alive, so that an import its screen left still deletes the picker's
   /// copy and is still stopped by a wipe. The screen calls [cancel] when it
@@ -224,12 +367,17 @@ final class ImportFlowProvider
   }
 }
 
-String _$importFlowHash() => r'f03a532da14b958c3ad682b4340e9bf2e2769976';
+String _$importFlowHash() => r'9cfce4ce6b8f0dd64360e7ae01e44504684d7f78';
 
 /// The import of UC-12, step by step (docs/adr/0050-import-flow.md): the
 /// screens show its state and call its actions. An action that does not fit
 /// the state does nothing, so a second tap is harmless; none throws for what
 /// happens to the file, the journal or the device.
+///
+/// Picked while the launch waits at the choice of the onboarding, an import
+/// ends the onboarding (docs/adr/0051-onboarding-import.md): it is only a
+/// merge, its last step also opens the tabs, and its summary goes to
+/// [lastOnboardingImportProvider] instead of an [ImportFlowDone].
 ///
 /// Kept alive, so that an import its screen left still deletes the picker's
 /// copy and is still stopped by a wipe. The screen calls [cancel] when it

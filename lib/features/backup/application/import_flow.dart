@@ -21,6 +21,7 @@ import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/pwj/dataset_pwj_catalog.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 
 export 'package:zadrya/features/backup/data/import_writer.dart'
     show ImportWording;
@@ -42,8 +43,38 @@ Future<ImportReader> Function() importReaderFactory(Ref ref) =>
 ImportWriter Function() importWriterFactory(Ref ref) =>
     () => ImportWriter(ref.read(appDatabaseProvider));
 
+/// Makes the writer of an import that ends the onboarding, over the database
+/// the launch opened (docs/adr/0051-onboarding-import.md).
+@Riverpod(keepAlive: true)
+ImportWriter Function() onboardingImportWriterFactory(Ref ref) =>
+    () => ImportWriter(ref.read(onboardingDatabaseProvider));
+
+/// What the import that ended the onboarding did, until the user has been told
+/// (docs/adr/0051-onboarding-import.md); null when there is nothing to tell.
+/// The launch goes on to the tabs, so the screens of the import are gone by
+/// then.
+@Riverpod(keepAlive: true)
+class LastOnboardingImport extends _$LastOnboardingImport {
+  @override
+  ImportSummary? build() => null;
+
+  /// Records [summary], for a screen to tell.
+  // A setter would read as if the widgets could set it.
+  // ignore: use_setters_to_change_properties
+  void tell(ImportSummary summary) => state = summary;
+
+  /// The user has been told, or a wipe starts.
+  void dismiss() => state = null;
+}
+
 /// One import, from the pick to its end, with the journal data it holds.
 final class _Import {
+  new({required this.endsOnboarding});
+
+  /// Whether it is the import of the first launch (ADR 0051). Fixed when the
+  /// user picks the file, so that it goes with the import.
+  final bool endsOnboarding;
+
   ImportWriter? writer;
 
   /// The encrypted file, until its password opens it.
@@ -69,6 +100,11 @@ final class _Import {
 /// screens show its state and call its actions. An action that does not fit
 /// the state does nothing, so a second tap is harmless; none throws for what
 /// happens to the file, the journal or the device.
+///
+/// Picked while the launch waits at the choice of the onboarding, an import
+/// ends the onboarding (docs/adr/0051-onboarding-import.md): it is only a
+/// merge, its last step also opens the tabs, and its summary goes to
+/// [lastOnboardingImportProvider] instead of an [ImportFlowDone].
 ///
 /// Kept alive, so that an import its screen left still deletes the picker's
 /// copy and is still stopped by a wipe. The screen calls [cancel] when it
@@ -104,7 +140,7 @@ class ImportFlow extends _$ImportFlow {
   Future<void> pick() async {
     if (_work.isHeld || _isBusy) return;
     _drop();
-    final import = _current = _Import();
+    final import = _current = _Import(endsOnboarding: _isOnboarding);
     state = const ImportFlowPicking();
     final picker = ref.read(importFilePickerProvider);
     ImportOpening? opening;
@@ -165,7 +201,7 @@ class ImportFlow extends _$ImportFlow {
   /// derivation: no state, field or error keeps it.
   // Not async, so that nothing here holds the password while the file is read.
   Future<void> submitPassword(String password) {
-    final import = _current;
+    final import = _acting();
     final file = import?.encrypted;
     if (import == null || file == null || state is! ImportFlowPassword) {
       return Future.value();
@@ -175,10 +211,12 @@ class ImportFlow extends _$ImportFlow {
   }
 
   /// Makes the preview of an import by [mode], from a preview by the other
-  /// one, from a refused merge, or again after a failure.
+  /// one, from a refused merge, or again after a failure. An import that ends
+  /// the onboarding is never a replace.
   Future<void> choose(ImportMode mode) async {
-    final import = _current;
+    final import = _acting();
     if (import == null) return;
+    if (import.endsOnboarding && mode != ImportMode.merge) return;
     final canChoose = switch (state) {
       ImportFlowPreview(:final plan) => plan.mode != mode,
       ImportFlowMergeRefused() => mode == ImportMode.replace,
@@ -196,7 +234,7 @@ class ImportFlow extends _$ImportFlow {
   ///
   /// Throws an [ArgumentError] for an id that is not one of the questions.
   Future<void> answer(ImportFlowPreview seen, Set<String> taken) async {
-    final import = _current;
+    final import = _acting();
     if (import == null || !identical(seen, state)) return;
     final questions = seen.plan.plannedHereTakenInFile;
     if (!questions.map((dose) => dose.id).toSet().containsAll(taken)) {
@@ -216,7 +254,7 @@ class ImportFlow extends _$ImportFlow {
   /// tap never confirms a preview that took its place. [wording] words what
   /// goes into notes, in the user's language.
   Future<void> confirm(ImportFlowPreview seen, ImportWording wording) async {
-    final import = _current;
+    final import = _acting();
     final preview = import?.preview;
     if (import == null ||
         preview == null ||
@@ -229,7 +267,8 @@ class ImportFlow extends _$ImportFlow {
   }
 
   /// Leaves the import and drops all it holds. Nothing is written, unless the
-  /// import is just being committed: it then ends as done.
+  /// import is just being committed: it then ends as done, and so does the
+  /// onboarding it ends.
   Future<void> cancel() async {
     final import = _current;
     if (import != null && state is ImportFlowWriting) {
@@ -251,6 +290,21 @@ class ImportFlow extends _$ImportFlow {
     ImportFlowWriting() => true,
     _ => false,
   };
+
+  /// Whether the launch waits at the choice between an import and starting
+  /// fresh, which it only reaches after the welcome screen.
+  bool get _isOnboarding => ref.read(launchControllerProvider) is LaunchChoice;
+
+  /// The import an action of the user is about. One whose launch has moved on
+  /// since the pick ends here: what began in the onboarding never goes on from
+  /// Settings, nor the other way round.
+  _Import? _acting() {
+    final import = _current;
+    if (import == null || import.endsOnboarding == _isOnboarding) return import;
+    // A write is only ended by itself or by [cancel].
+    if (state is! ImportFlowWriting) _end(import, const ImportFlowIdle());
+    return null;
+  }
 
   bool _isCurrent(_Import import) => identical(_current, import);
 
@@ -355,7 +409,7 @@ class ImportFlow extends _$ImportFlow {
     import.preview = null;
     final ImportFlowState next;
     try {
-      final writer = import.writer ??= _newWriter();
+      final writer = import.writer ??= _newWriter(import);
       final journal = import.journal!;
       ImportPreview? preview;
       var stands = false;
@@ -382,7 +436,12 @@ class ImportFlow extends _$ImportFlow {
             !(stands && before != null && preview.isOfSameJournalAs(before)),
       );
     } on ImportJournalDamaged catch (error) {
-      if (_isCurrent(import)) state = ImportFlowMergeRefused(error.unreadable);
+      if (_isCurrent(import)) {
+        // A refused merge offers a replace, which the onboarding has not.
+        state = import.endsOnboarding
+            ? const ImportFlowFailed(ImportFlowProblem.planning)
+            : ImportFlowMergeRefused(error.unreadable);
+      }
       return;
     } on Object {
       if (_isCurrent(import)) {
@@ -399,9 +458,11 @@ class ImportFlow extends _$ImportFlow {
     ImportWording wording,
   ) async {
     import.preview = null;
-    final ImportOutcome outcome;
+    final ImportOutcome? outcome;
     try {
-      outcome = await import.writer!.write(preview, wording: wording);
+      outcome = import.endsOnboarding
+          ? await _endOnboarding(import, preview, wording)
+          : await import.writer!.write(preview, wording: wording);
     } on ImportStopped {
       _end(import, const ImportFlowIdle());
       return;
@@ -413,6 +474,11 @@ class ImportFlow extends _$ImportFlow {
     }
     if (!_isCurrent(import)) return;
     switch (outcome) {
+      case null:
+        _end(import, const ImportFlowIdle());
+      case ImportWritten() when import.endsOnboarding:
+        // Not done: the next import, from Settings, would start with it.
+        _end(import, const ImportFlowIdle());
       case ImportWritten(:final plan):
         _end(import, ImportFlowDone(ImportSummary.of(plan)));
       case ImportJournalChanged(:final preview):
@@ -421,8 +487,41 @@ class ImportFlow extends _$ImportFlow {
     }
   }
 
-  ImportWriter _newWriter() {
-    final writer = ref.read(importWriterFactoryProvider)();
+  /// Writes [preview] and the end of the onboarding in one transaction, and
+  /// lets the launch go on. Null when the launch waits for no import any more:
+  /// nothing was written.
+  Future<ImportOutcome?> _endOnboarding(
+    _Import import,
+    ImportPreview preview,
+    ImportWording wording,
+  ) async {
+    ImportOutcome? outcome;
+    await ref.read(launchControllerProvider.notifier).finishWithImport((
+      markDone,
+    ) async {
+      final written = outcome = await import.writer!.write(
+        preview,
+        wording: wording,
+        alongside: markDone,
+      );
+      if (written is! ImportWritten) return false;
+      // Before the launch goes on, for the first screen it shows.
+      if (_isCurrent(import)) {
+        ref
+            .read(lastOnboardingImportProvider.notifier)
+            .tell(ImportSummary.of(written.plan));
+      }
+      return true;
+    });
+    return outcome;
+  }
+
+  ImportWriter _newWriter(_Import import) {
+    final writer = ref.read(
+      import.endsOnboarding
+          ? onboardingImportWriterFactoryProvider
+          : importWriterFactoryProvider,
+    )();
     _writers.add(writer);
     return writer;
   }
@@ -457,6 +556,7 @@ class ImportFlow extends _$ImportFlow {
     final ending = [..._copying, for (final writer in _writers) writer.stop()];
     _drop();
     state = const ImportFlowIdle();
+    ref.read(lastOnboardingImportProvider.notifier).dismiss();
     await Future.wait(ending);
     await picker.deleteCopies();
   }
