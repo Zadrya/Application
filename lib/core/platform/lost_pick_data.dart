@@ -27,7 +27,7 @@ abstract interface class LostPickData {
   /// Android picker keeps anything.
   factory forPlatform([TargetPlatform? platform]) =>
       (platform ?? defaultTargetPlatform) == TargetPlatform.android
-      ? const MethodChannelLostPickData()
+      ? MethodChannelLostPickData()
       : const NoLostPickData();
 
   /// Deletes it, durably against the end of the process. While the plugin
@@ -40,15 +40,23 @@ abstract interface class LostPickData {
 /// channel, answered in `LostPickHandler.kt`.
 final class MethodChannelLostPickData implements LostPickData {
   /// Creates the implementation over the app's channel.
-  const new();
+  new();
 
   /// The name of the platform channel, shared with the native handler.
   static const channelName = 'io.github.zadrya.app/lost_pick';
 
   static const _channel = MethodChannel(channelName);
 
+  Future<void>? _clearing;
+
+  /// Calls at once share one question: the plugin keeps only the last one it
+  /// was asked while it copies, and never answers the one before.
   @override
-  Future<void> clear() async {
+  Future<void> clear() => _clearing ??= _clear().whenComplete(() {
+    _clearing = null;
+  });
+
+  Future<void> _clear() async {
     final Object? gone;
     try {
       gone = await _channel.invokeMethod<Object?>('clear');
@@ -75,8 +83,9 @@ final class NoLostPickData implements LostPickData {
 @Riverpod(keepAlive: true)
 LostPickData lostPickData(Ref ref) => LostPickData.forPlatform();
 
-/// Deletes what an earlier pick left, once per start. Nothing waits for it
-/// and it never fails: the next start and the wipe try again.
+/// Deletes what an earlier pick left, once per start. It never fails: the next
+/// start and the wipe try again. It completes only once the plugin copies no
+/// file of a lost pick any more, which the next pick waits for (ADR 0050).
 @Riverpod(keepAlive: true)
 Future<void> lostPickSweep(Ref ref) async {
   try {

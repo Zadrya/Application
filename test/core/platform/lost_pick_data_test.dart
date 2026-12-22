@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -31,7 +32,8 @@ void main() {
   }
 
   group('MethodChannelLostPickData', () {
-    const data = MethodChannelLostPickData();
+    late MethodChannelLostPickData data;
+    setUp(() => data = MethodChannelLostPickData());
 
     test('asks the platform, which says that nothing is left', () async {
       final calls = mock(() => true);
@@ -39,6 +41,21 @@ void main() {
       await data.clear();
 
       expect(calls, ['clear']);
+    });
+
+    test('calls at once share one question, since the plugin answers only the '
+        'last it was asked', () async {
+      final answer = Completer<bool>();
+      final calls = mock(() => answer.future);
+
+      final both = Future.wait([data.clear(), data.clear()]);
+      await pumpEventQueue();
+      expect(calls, ['clear']);
+      answer.complete(true);
+      await both;
+
+      await data.clear();
+      expect(calls, ['clear', 'clear']);
     });
 
     test('anything but a clear yes is a failure, without the text of the '
@@ -79,10 +96,7 @@ void main() {
     testWidgets('deletes what an earlier pick left', (tester) async {
       final lostPick = FakeLostPickData(stored: true);
 
-      await pumpApp(
-        tester,
-        overrides: [lostPickDataProvider.overrideWithValue(lostPick)],
-      );
+      await pumpApp(tester, lostPick: lostPick);
 
       expect(lostPick.stored, isFalse);
     });
