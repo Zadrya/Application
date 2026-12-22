@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/presentation/onboarding_layout.dart';
+import 'package:zadrya/features/onboarding/presentation/wipe_outcome.dart';
+import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Shown while the start-up check or the initialization runs, and when it
 /// fails: a clear message for each failure, with "Try again" when a retry
-/// can help (docs/SPEC.md, UC-01; ADR 0013).
+/// can help (docs/SPEC.md, UC-01; ADR 0013). It is also what a wipe of all
+/// data shows while it runs and when it fails, and it offers the wipe when
+/// the key is lost (ADR 0043).
 class SetupScreen extends ConsumerWidget {
   /// Creates the screen.
   const new({super.key});
@@ -17,24 +23,35 @@ class SetupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(launchControllerProvider);
     return switch (state) {
-      LaunchFailed(:final failure) => _Failure(failure: failure),
+      LaunchFailed(:final step, :final failure) => _Failure(
+        step: step,
+        failure: failure,
+      ),
+      LaunchInitializing(step: InitializationStep.wipe) => const PopScope(
+        // No way out half way: Back would leave the app.
+        canPop: false,
+        child: _Progress(isWipe: true),
+      ),
       _ => const _Progress(),
     };
   }
 }
 
 class _Progress extends StatelessWidget {
-  const new();
+  const new({this.isWipe = false});
+
+  final bool isWipe;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final text = isWipe ? l10n.wipeInProgress : l10n.setupInProgress;
     return OnboardingLayout(
       children: [
         const SizedBox(height: 48),
         Semantics(
           liveRegion: true,
-          label: l10n.setupInProgress,
+          label: text,
           child: const ExcludeSemantics(
             child: Center(child: CircularProgressIndicator()),
           ),
@@ -42,7 +59,7 @@ class _Progress extends StatelessWidget {
         const SizedBox(height: 24),
         ExcludeSemantics(
           child: Text(
-            l10n.setupInProgress,
+            text,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
@@ -53,16 +70,25 @@ class _Progress extends StatelessWidget {
 }
 
 class _Failure extends ConsumerWidget {
-  const new({required this.failure});
+  const new({required this.step, required this.failure});
 
+  final InitializationStep step;
   final InitializationFailure failure;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    // Also in a later run of the app, which has no outcome to tell.
+    final wipeUnfinished =
+        step == InitializationStep.wipe &&
+        switch (ref.watch(lastWipeProvider)) {
+          null || WipeUnfinished() => true,
+          WipeCompleted() || WipeCancelled() => false,
+        };
     return OnboardingLayout(
       children: [
+        if (!wipeUnfinished) const WipeOutcomeCard(),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: Icon(
@@ -72,8 +98,14 @@ class _Failure extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        OnboardingHeading(l10n.setupFailedTitle),
+        OnboardingHeading(
+          wipeUnfinished ? l10n.wipeUnfinishedTitle : l10n.setupFailedTitle,
+        ),
         const SizedBox(height: 16),
+        if (wipeUnfinished) ...[
+          Text(l10n.wipeUnfinishedBody, style: theme.textTheme.bodyLarge),
+          const SizedBox(height: 16),
+        ],
         Semantics(
           liveRegion: true,
           child: Text(
@@ -88,6 +120,16 @@ class _Failure extends ConsumerWidget {
             onPressed: () =>
                 ref.read(launchControllerProvider.notifier).retry(),
             child: Text(l10n.setupRetry),
+          ),
+        ],
+        if (failure.offersWipe) ...[
+          const SizedBox(height: 32),
+          Text(l10n.wipeOffer, style: theme.textTheme.bodyLarge),
+          const SizedBox(height: 16),
+          OutlinedButton(
+            style: onboardingButtonStyle,
+            onPressed: () => unawaited(openWipeScreen(context)),
+            child: Text(l10n.settingsWipe),
           ),
         ],
       ],

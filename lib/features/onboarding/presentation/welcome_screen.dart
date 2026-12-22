@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/presentation/onboarding_layout.dart';
+import 'package:zadrya/features/onboarding/presentation/wipe_outcome.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The first screen of UC-01: what Zadrya is, the harm reduction notice (not
@@ -27,6 +28,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final colors = theme.colorScheme;
     return OnboardingLayout(
       children: [
+        // After a wipe, the user is told that it finished.
+        const WipeOutcomeCard(),
         OnboardingHeading(l10n.welcomeTitle),
         const SizedBox(height: 16),
         Text(l10n.welcomeIntro, style: theme.textTheme.bodyLarge),

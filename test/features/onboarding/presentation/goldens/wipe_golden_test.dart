@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+@Tags(['golden'])
+library;
+
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
+import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
+import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+import '../../../../goldens.dart';
+import '../../../../pump_app.dart';
+import '../../fake_initialization_ports.dart';
+
+/// The wipe of all data (UC-14): the screen as it opens from Settings, the
+/// typed confirmation as it opens from a lost key, the failure screen that
+/// offers it, and the one of a wipe that did not finish, in English and
+/// Spanish, dark and light, at 100 % and 200 % text. Each surface is tall
+/// enough for the whole screen.
+void main() {
+  setUp(() => EditableText.debugDeterministicCursor = true);
+  tearDown(() => EditableText.debugDeterministicCursor = false);
+
+  const screens = [
+    // name, height at 100 %, height at 200 %
+    ('wipe', 1140.0, 3120.0),
+    ('wipe_typed', 1210.0, 3340.0),
+    ('wipe_key_lost', 560.0, 1240.0),
+    ('wipe_unfinished', 430.0, 900.0),
+  ];
+
+  for (final (screen, height100, height200) in screens) {
+    for (final brightness in Brightness.values) {
+      for (final locale in AppLocalizations.supportedLocales) {
+        for (final scale in [1.0, 2.0]) {
+          final name =
+              '${screen}_${brightness.name}_${locale.languageCode}_'
+              '${scale == 1 ? '100' : '200'}';
+          testWidgets(name, (tester) async {
+            setGoldenSurface(
+              tester,
+              height: scale == 1 ? height100 : height200,
+            );
+            final l10n = await AppLocalizations.delegate.load(locale);
+            await pumpApp(
+              tester,
+              locale: locale,
+              brightness: brightness,
+              textScale: scale,
+              ports: FakeInitializationPorts(
+                FakeDevice(
+                  hasDatabase: true,
+                  onboardingDone: true,
+                  wipePending: screen == 'wipe_unfinished',
+                ),
+                failures: {
+                  PortOp.deletePrivateFiles: const StorageFailed('busy'),
+                },
+              ),
+            );
+            final setup = find.byType(SetupScreen);
+            final opensWipe = screen == 'wipe' || screen == 'wipe_typed';
+            if (opensWipe) {
+              unawaited(
+                openWipeScreen(
+                  tester.element(setup),
+                  onExport: screen == 'wipe' ? () {} : null,
+                ),
+              );
+              await tester.pumpAndSettle();
+            }
+            if (screen == 'wipe_typed') {
+              await tester.longPress(find.text(l10n.wipeHoldAction));
+              await tester.pumpAndSettle();
+              await tester.enterText(
+                find.byType(TextField),
+                l10n.wipeConfirmationWord,
+              );
+              await tester.pumpAndSettle();
+            }
+
+            expect(tester.takeException(), isNull);
+            for (final position
+                in tester
+                    .stateList<ScrollableState>(find.byType(Scrollable))
+                    .map((s) => s.position)
+                    .where((p) => p.axis == Axis.vertical)) {
+              expect(
+                position.maxScrollExtent,
+                0,
+                reason: 'the surface shows the whole screen',
+              );
+            }
+            await expectLater(
+              opensWipe ? find.byType(WipeScreen) : setup,
+              matchesGoldenFile('$name.png'),
+            );
+          });
+        }
+      }
+    }
+  }
+}

@@ -3565,6 +3565,152 @@
   "@setupFailureWorkRunning": {
     "description": "Error shown when a wipe of all data could not finish because work in progress did not stop. Closing the app ends that work. Do not promise that the next start finishes the wipe."
   },
+  "wipeSubtitle": "Delete your journal, its key and every setting from this device.",
+  "@wipeSubtitle": {
+    "description": "Subtitle of the settings entry that wipes all data."
+  },
+  "wipeIntro": "This deletes everything Zadrya keeps on this device and takes you back to the welcome screen. It cannot be undone: there is no other copy of your journal unless you exported one.",
+  "@wipeIntro": {
+    "description": "First text of the wipe screen."
+  },
+  "wipeDeletedTitle": "What is deleted",
+  "@wipeDeletedTitle": {
+    "description": "Heading of the list of what the wipe deletes."
+  },
+  "wipeDeletedJournal": "Your whole journal: experiences, ingestions, ratings, notes, and your custom substances and units.",
+  "@wipeDeletedJournal": {
+    "description": "Item of the list of what the wipe deletes."
+  },
+  "wipeDeletedSettings": "Every setting.",
+  "@wipeDeletedSettings": {
+    "description": "Item of the list of what the wipe deletes."
+  },
+  "wipeDeletedKey": "The encryption key. It goes first: without it, nobody can read what is left of the journal.",
+  "@wipeDeletedKey": {
+    "description": "Item of the list of what the wipe deletes."
+  },
+  "wipeDeletedFiles": "Downloaded substance data and temporary files.",
+  "@wipeDeletedFiles": {
+    "description": "Item of the list of what the wipe deletes."
+  },
+  "wipeKeptTitle": "What Zadrya cannot delete",
+  "@wipeKeptTitle": {
+    "description": "Heading of the list of what the wipe cannot delete."
+  },
+  "wipeKeptExports": "Files you already exported or shared, and any copy made of them. Delete those yourself.",
+  "@wipeKeptExports": {
+    "description": "Item of the list of what the wipe cannot delete."
+  },
+  "wipeKeptTraces": "Traces of deleted files that the device's storage can keep for a while. Those of the journal are encrypted and their key is gone; those of an unencrypted export are not encrypted.",
+  "@wipeKeptTraces": {
+    "description": "Item of the list of what the wipe cannot delete: flash storage does not guarantee that a deleted file is gone (ADR 0043)."
+  },
+  "wipeKeptSystemFiles": "Temporary files that Zadrya did not write and that the system refuses to delete.",
+  "@wipeKeptSystemFiles": {
+    "description": "Item of the list of what the wipe cannot delete."
+  },
+  "wipeKeptPowerLoss": "If the device loses power just after the wipe, part of it can be undone. Open Zadrya afterwards to check, and wipe again if anything is left.",
+  "@wipeKeptPowerLoss": {
+    "description": "Item of the list of what the wipe cannot delete: a power loss can undo a deletion that had not reached the storage."
+  },
+  "wipeExportTitle": "Keep a copy first?",
+  "@wipeExportTitle": {
+    "description": "Heading of the part of the wipe screen that offers the export."
+  },
+  "wipeExportBody": "If you may want your journal later, export it before you wipe it, and check that the file arrived.",
+  "@wipeExportBody": {
+    "description": "Offers the export before the wipe."
+  },
+  "wipeExportAction": "Export first",
+  "@wipeExportAction": {
+    "description": "Button of the wipe screen that opens the export instead."
+  },
+  "wipeExportUnavailable": "Your journal cannot be opened now, so it cannot be exported. If the device was locked or has just started, go back and try again before you wipe it.",
+  "@wipeExportUnavailable": {
+    "description": "Shown instead of the export offer when the wipe is opened from the failure screen of a lost or damaged key."
+  },
+  "wipeConfirmTitle": "Confirm",
+  "@wipeConfirmTitle": {
+    "description": "Heading of the confirmation of the wipe."
+  },
+  "wipeHoldBody": "Nothing is deleted yet. You will be asked to type a word before anything is.",
+  "@wipeHoldBody": {
+    "description": "Text above the button that must be held."
+  },
+  "wipeHoldAction": "Press and hold to continue",
+  "@wipeHoldAction": {
+    "description": "Button of the first confirmation of the wipe: it must be held, not tapped."
+  },
+  "wipeHoldHint": "With a screen reader, a switch or a keyboard, activate it once.",
+  "@wipeHoldHint": {
+    "description": "Accessibility hint of the button that must be held: assistive technologies need no long press."
+  },
+  "wipeHoldReminder": "Hold the button down for a moment: a tap is not enough.",
+  "@wipeHoldReminder": {
+    "description": "Shown when the button that must be held was only tapped."
+  },
+  "wipeConfirmationWord": "DELETE",
+  "@wipeConfirmationWord": {
+    "description": "The word the user types to confirm the wipe of all data (docs/SPEC.md, UC-14). Capitals; the user may type it in any case."
+  },
+  "wipeTypeBody": "Type {word} to delete everything. It cannot be undone.",
+  "@wipeTypeBody": {
+    "description": "Second confirmation of the wipe.",
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "wipeTypeLabel": "Type {word}",
+  "@wipeTypeLabel": {
+    "description": "Label of the field for the confirmation word.",
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "wipeTypeHelper": "Only the word, without spaces. Capitals do not matter.",
+  "@wipeTypeHelper": {
+    "description": "Help under the field for the confirmation word."
+  },
+  "wipeAction": "Delete everything now",
+  "@wipeAction": {
+    "description": "Button that starts the wipe of all data; enabled once the word is typed."
+  },
+  "wipeOffer": "If trying again does not help, only an exported file can bring your journal back. To use Zadrya again on this device, wipe everything first.",
+  "@wipeOffer": {
+    "description": "Above the button that opens the wipe of all data, on the failure screen of a lost or damaged key."
+  },
+  "wipeInProgress": "Deleting everything. Keep Zadrya open until it ends…",
+  "@wipeInProgress": {
+    "description": "Shown, with a progress indicator, while all data is wiped."
+  },
+  "wipeCompletedTitle": "Everything was deleted",
+  "@wipeCompletedTitle": {
+    "description": "Told on the welcome screen after a completed wipe."
+  },
+  "wipeCompletedBody": "Zadrya deleted your journal, its key, every setting and its files from this device. Files you exported or shared are not affected.",
+  "@wipeCompletedBody": {
+    "description": "Told on the welcome screen after a completed wipe."
+  },
+  "wipeCancelledTitle": "Nothing was deleted",
+  "@wipeCancelledTitle": {
+    "description": "Told when a wipe stopped before it deleted anything."
+  },
+  "wipeCancelledBody": "The wipe stopped before it deleted anything, so your journal is still on this device. To try again, close Zadrya completely, open it and start the wipe again.",
+  "@wipeCancelledBody": {
+    "description": "Told when a wipe stopped before it deleted anything."
+  },
+  "wipeUnfinishedTitle": "The wipe did not finish",
+  "@wipeUnfinishedTitle": {
+    "description": "Told when a wipe stopped part way."
+  },
+  "wipeUnfinishedBody": "Some of your data may still be on this device.",
+  "@wipeUnfinishedBody": {
+    "description": "Told when a wipe stopped part way. Do not promise that the next start finishes it."
+  },
+  "wipeUnfinishedAdvice": "Try the wipe again. If that does not help, close Zadrya completely, open it and check.",
+  "@wipeUnfinishedAdvice": {
+    "description": "What to do after a wipe that stopped part way, when the app opened or stopped at another problem. Do not promise that the next start finishes it."
+  },
   "choiceTitle": "How do you want to start?",
   "@choiceTitle": {
     "description": "Heading of the screen that offers importing data or starting with an empty journal."

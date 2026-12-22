@@ -88,6 +88,24 @@ InitializationPorts initializationPorts(Ref ref) {
   return ports;
 }
 
+/// The outcome of the last wipe, until the user has been told
+/// (docs/adr/0043-wiping-all-data.md, "The screen"); null when there is
+/// nothing to tell. The screen that asked for the wipe is gone by then, so
+/// the screens where the start can end show it.
+@Riverpod(keepAlive: true)
+class LastWipe extends _$LastWipe {
+  @override
+  WipeOutcome? build() => null;
+
+  /// Records [outcome], for the screens to tell.
+  // A setter would read as if the widgets could set it.
+  // ignore: use_setters_to_change_properties
+  void tell(WipeOutcome outcome) => state = outcome;
+
+  /// The user has been told, or a new wipe starts.
+  void dismiss() => state = null;
+}
+
 /// Drives the app from its start to the five tabs.
 ///
 /// At start: when no database exists this is a first launch (or an iOS
@@ -120,6 +138,7 @@ class LaunchController extends _$LaunchController {
   /// initialization.
   Future<void> confirmWelcome() async {
     if (state is! LaunchWelcome) return;
+    ref.read(lastWipeProvider.notifier).dismiss();
     _welcomeConfirmed = true;
     await _guard(_initialize);
   }
@@ -131,8 +150,8 @@ class LaunchController extends _$LaunchController {
   }
 
   /// Wipes all data (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md),
-  /// once the user has confirmed it, and returns the outcome for the screen
-  /// to tell.
+  /// once the user has confirmed it, and returns the outcome, which
+  /// [LastWipe] keeps for the screens to tell.
   ///
   /// Allowed when the launch is ready (from Settings) and when it failed
   /// (the way out of a lost key, ADR 0013). First every feature stops the
@@ -152,6 +171,7 @@ class LaunchController extends _$LaunchController {
     }
     if (_busy) throw StateError('another launch action is running');
     _busy = true;
+    ref.read(lastWipeProvider.notifier).dismiss();
     // Before the launch leaves the tabs: the stops still read the providers
     // that end with them.
     final workEnded = _work.stopAll();
@@ -161,6 +181,8 @@ class LaunchController extends _$LaunchController {
     try {
       _set(const LaunchInitializing(InitializationStep.wipe));
       outcome = await wipe.wipe(onStep: (next) => step = next);
+      // Before the start, which can bring the tabs back.
+      _tell(outcome);
       _welcomeConfirmed = false;
       _machine = FirstLaunchInitializer(_ports, endWork: _work.stopAll);
       await _start(onWipeFinished: () => outcome = const WipeCompleted());
@@ -168,7 +190,10 @@ class LaunchController extends _$LaunchController {
       // Only the type, as in _guard. The start finishes whatever the wipe
       // left, so it is the retry.
       final failure = StorageFailed('unexpected ${error.runtimeType}');
-      outcome ??= await wipe.interrupted(step, failure);
+      if (outcome == null) {
+        outcome = await wipe.interrupted(step, failure);
+        _tell(outcome!);
+      }
       _fail(InitializationStep.wipe, failure, _start);
     } finally {
       _busy = false;
@@ -201,7 +226,10 @@ class LaunchController extends _$LaunchController {
       _fail(wipeFailed.step, wipeFailed.failure, _start);
       return;
     }
-    if (wipePending) onWipeFinished?.call();
+    if (wipePending) {
+      _tell(const WipeCompleted());
+      onWipeFinished?.call();
+    }
     // No wipe is pending any more, whatever its outcome was.
     _work.release();
     final bool exists;
@@ -271,6 +299,10 @@ class LaunchController extends _$LaunchController {
   ) {
     _retry = retry;
     _set(LaunchFailed(step, failure));
+  }
+
+  void _tell(WipeOutcome outcome) {
+    if (ref.mounted) ref.read(lastWipeProvider.notifier).tell(outcome);
   }
 
   void _set(LaunchState next) {

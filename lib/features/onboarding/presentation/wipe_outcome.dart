@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
+
+/// What the user is told about [outcome] (docs/adr/0043-wiping-all-data.md,
+/// "The screen"): never that a wipe finished when it did not, nor that the
+/// next start will finish it.
+({String title, String body}) wipeOutcomeText(
+  AppLocalizations l10n,
+  WipeOutcome outcome,
+) => switch (outcome) {
+  WipeCompleted() => (
+    title: l10n.wipeCompletedTitle,
+    body: l10n.wipeCompletedBody,
+  ),
+  WipeCancelled() => (
+    title: l10n.wipeCancelledTitle,
+    body: l10n.wipeCancelledBody,
+  ),
+  WipeUnfinished() => (
+    title: l10n.wipeUnfinishedTitle,
+    body: '${l10n.wipeUnfinishedBody} ${l10n.wipeUnfinishedAdvice}',
+  ),
+};
+
+/// The outcome of the last wipe, on the welcome and the failure screens;
+/// nothing when there was none.
+class WipeOutcomeCard extends ConsumerWidget {
+  /// Creates the card.
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final outcome = ref.watch(lastWipeProvider);
+    if (outcome == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final text = wipeOutcomeText(AppLocalizations.of(context), outcome);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Card(
+        margin: EdgeInsets.zero,
+        color: theme.colorScheme.surfaceContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Semantics(
+            container: true,
+            liveRegion: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(text.title, style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(text.body, style: theme.textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tells the outcome of a wipe that ended back on the tabs, [child], in a
+/// dialog, once.
+class WipeOutcomeOnTabs extends ConsumerStatefulWidget {
+  /// Creates the widget around [child].
+  const new({required this.child, super.key});
+
+  /// What it wraps: the tabs.
+  final Widget child;
+
+  @override
+  ConsumerState<WipeOutcomeOnTabs> createState() => _WipeOutcomeOnTabsState();
+}
+
+class _WipeOutcomeOnTabsState extends ConsumerState<WipeOutcomeOnTabs> {
+  @override
+  void initState() {
+    super.initState();
+    // The outcome is known before the start that brings the tabs back. That
+    // start can be so short that the router never took the tabs away, so it
+    // is not enough to look when they first appear.
+    ref.listenManual(launchControllerProvider, (_, next) {
+      if (next is LaunchReady) _tellAfterFrame();
+    }, fireImmediately: true);
+  }
+
+  void _tellAfterFrame() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => unawaited(_tell()))
+      ..ensureVisualUpdate();
+  }
+
+  Future<void> _tell() async {
+    if (!mounted) return;
+    final outcome = ref.read(lastWipeProvider);
+    if (outcome == null) return;
+    ref.read(lastWipeProvider.notifier).dismiss();
+    await showDialog<void>(
+      context: context,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context);
+        final text = wipeOutcomeText(l10n, outcome);
+        return AlertDialog(
+          scrollable: true,
+          title: Text(text.title),
+          content: Text(text.body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(MaterialLocalizations.of(context).okButtonLabel),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

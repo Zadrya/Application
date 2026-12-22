@@ -2777,6 +2777,136 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something Zadrya was still doing, such as an export or a download, did not stop in time, so it could still leave a file behind. Close Zadrya completely, so that it no longer runs in the background, and open it again.';
 
   @override
+  String get wipeSubtitle =>
+      'Delete your journal, its key and every setting from this device.';
+
+  @override
+  String get wipeIntro =>
+      'This deletes everything Zadrya keeps on this device and takes you back to the welcome screen. It cannot be undone: there is no other copy of your journal unless you exported one.';
+
+  @override
+  String get wipeDeletedTitle => 'What is deleted';
+
+  @override
+  String get wipeDeletedJournal =>
+      'Your whole journal: experiences, ingestions, ratings, notes, and your custom substances and units.';
+
+  @override
+  String get wipeDeletedSettings => 'Every setting.';
+
+  @override
+  String get wipeDeletedKey =>
+      'The encryption key. It goes first: without it, nobody can read what is left of the journal.';
+
+  @override
+  String get wipeDeletedFiles =>
+      'Downloaded substance data and temporary files.';
+
+  @override
+  String get wipeKeptTitle => 'What Zadrya cannot delete';
+
+  @override
+  String get wipeKeptExports =>
+      'Files you already exported or shared, and any copy made of them. Delete those yourself.';
+
+  @override
+  String get wipeKeptTraces =>
+      'Traces of deleted files that the device\'s storage can keep for a while. Those of the journal are encrypted and their key is gone; those of an unencrypted export are not encrypted.';
+
+  @override
+  String get wipeKeptSystemFiles =>
+      'Temporary files that Zadrya did not write and that the system refuses to delete.';
+
+  @override
+  String get wipeKeptPowerLoss =>
+      'If the device loses power just after the wipe, part of it can be undone. Open Zadrya afterwards to check, and wipe again if anything is left.';
+
+  @override
+  String get wipeExportTitle => 'Keep a copy first?';
+
+  @override
+  String get wipeExportBody =>
+      'If you may want your journal later, export it before you wipe it, and check that the file arrived.';
+
+  @override
+  String get wipeExportAction => 'Export first';
+
+  @override
+  String get wipeExportUnavailable =>
+      'Your journal cannot be opened now, so it cannot be exported. If the device was locked or has just started, go back and try again before you wipe it.';
+
+  @override
+  String get wipeConfirmTitle => 'Confirm';
+
+  @override
+  String get wipeHoldBody =>
+      'Nothing is deleted yet. You will be asked to type a word before anything is.';
+
+  @override
+  String get wipeHoldAction => 'Press and hold to continue';
+
+  @override
+  String get wipeHoldHint =>
+      'With a screen reader, a switch or a keyboard, activate it once.';
+
+  @override
+  String get wipeHoldReminder =>
+      'Hold the button down for a moment: a tap is not enough.';
+
+  @override
+  String get wipeConfirmationWord => 'DELETE';
+
+  @override
+  String wipeTypeBody(String word) {
+    return 'Type $word to delete everything. It cannot be undone.';
+  }
+
+  @override
+  String wipeTypeLabel(String word) {
+    return 'Type $word';
+  }
+
+  @override
+  String get wipeTypeHelper =>
+      'Only the word, without spaces. Capitals do not matter.';
+
+  @override
+  String get wipeAction => 'Delete everything now';
+
+  @override
+  String get wipeOffer =>
+      'If trying again does not help, only an exported file can bring your journal back. To use Zadrya again on this device, wipe everything first.';
+
+  @override
+  String get wipeInProgress =>
+      'Deleting everything. Keep Zadrya open until it ends…';
+
+  @override
+  String get wipeCompletedTitle => 'Everything was deleted';
+
+  @override
+  String get wipeCompletedBody =>
+      'Zadrya deleted your journal, its key, every setting and its files from this device. Files you exported or shared are not affected.';
+
+  @override
+  String get wipeCancelledTitle => 'Nothing was deleted';
+
+  @override
+  String get wipeCancelledBody =>
+      'The wipe stopped before it deleted anything, so your journal is still on this device. To try again, close Zadrya completely, open it and start the wipe again.';
+
+  @override
+  String get wipeUnfinishedTitle => 'The wipe did not finish';
+
+  @override
+  String get wipeUnfinishedBody =>
+      'Some of your data may still be on this device.';
+
+  @override
+  String get wipeUnfinishedAdvice =>
+      'Try the wipe again. If that does not help, close Zadrya completely, open it and check.';
+
+  @override
   String get choiceTitle => 'How do you want to start?';
 
   @override

@@ -3866,6 +3866,216 @@ abstract class AppLocalizations {
   /// **'Something Zadrya was still doing, such as an export or a download, did not stop in time, so it could still leave a file behind. Close Zadrya completely, so that it no longer runs in the background, and open it again.'**
   String get setupFailureWorkRunning;
 
+  /// Subtitle of the settings entry that wipes all data.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your journal, its key and every setting from this device.'**
+  String get wipeSubtitle;
+
+  /// First text of the wipe screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes everything Zadrya keeps on this device and takes you back to the welcome screen. It cannot be undone: there is no other copy of your journal unless you exported one.'**
+  String get wipeIntro;
+
+  /// Heading of the list of what the wipe deletes.
+  ///
+  /// In en, this message translates to:
+  /// **'What is deleted'**
+  String get wipeDeletedTitle;
+
+  /// Item of the list of what the wipe deletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your whole journal: experiences, ingestions, ratings, notes, and your custom substances and units.'**
+  String get wipeDeletedJournal;
+
+  /// Item of the list of what the wipe deletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Every setting.'**
+  String get wipeDeletedSettings;
+
+  /// Item of the list of what the wipe deletes.
+  ///
+  /// In en, this message translates to:
+  /// **'The encryption key. It goes first: without it, nobody can read what is left of the journal.'**
+  String get wipeDeletedKey;
+
+  /// Item of the list of what the wipe deletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded substance data and temporary files.'**
+  String get wipeDeletedFiles;
+
+  /// Heading of the list of what the wipe cannot delete.
+  ///
+  /// In en, this message translates to:
+  /// **'What Zadrya cannot delete'**
+  String get wipeKeptTitle;
+
+  /// Item of the list of what the wipe cannot delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Files you already exported or shared, and any copy made of them. Delete those yourself.'**
+  String get wipeKeptExports;
+
+  /// Item of the list of what the wipe cannot delete: flash storage does not guarantee that a deleted file is gone (ADR 0043).
+  ///
+  /// In en, this message translates to:
+  /// **'Traces of deleted files that the device\'s storage can keep for a while. Those of the journal are encrypted and their key is gone; those of an unencrypted export are not encrypted.'**
+  String get wipeKeptTraces;
+
+  /// Item of the list of what the wipe cannot delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary files that Zadrya did not write and that the system refuses to delete.'**
+  String get wipeKeptSystemFiles;
+
+  /// Item of the list of what the wipe cannot delete: a power loss can undo a deletion that had not reached the storage.
+  ///
+  /// In en, this message translates to:
+  /// **'If the device loses power just after the wipe, part of it can be undone. Open Zadrya afterwards to check, and wipe again if anything is left.'**
+  String get wipeKeptPowerLoss;
+
+  /// Heading of the part of the wipe screen that offers the export.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a copy first?'**
+  String get wipeExportTitle;
+
+  /// Offers the export before the wipe.
+  ///
+  /// In en, this message translates to:
+  /// **'If you may want your journal later, export it before you wipe it, and check that the file arrived.'**
+  String get wipeExportBody;
+
+  /// Button of the wipe screen that opens the export instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Export first'**
+  String get wipeExportAction;
+
+  /// Shown instead of the export offer when the wipe is opened from the failure screen of a lost or damaged key.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal cannot be opened now, so it cannot be exported. If the device was locked or has just started, go back and try again before you wipe it.'**
+  String get wipeExportUnavailable;
+
+  /// Heading of the confirmation of the wipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get wipeConfirmTitle;
+
+  /// Text above the button that must be held.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is deleted yet. You will be asked to type a word before anything is.'**
+  String get wipeHoldBody;
+
+  /// Button of the first confirmation of the wipe: it must be held, not tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold to continue'**
+  String get wipeHoldAction;
+
+  /// Accessibility hint of the button that must be held: assistive technologies need no long press.
+  ///
+  /// In en, this message translates to:
+  /// **'With a screen reader, a switch or a keyboard, activate it once.'**
+  String get wipeHoldHint;
+
+  /// Shown when the button that must be held was only tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the button down for a moment: a tap is not enough.'**
+  String get wipeHoldReminder;
+
+  /// The word the user types to confirm the wipe of all data (docs/SPEC.md, UC-14). Capitals; the user may type it in any case.
+  ///
+  /// In en, this message translates to:
+  /// **'DELETE'**
+  String get wipeConfirmationWord;
+
+  /// Second confirmation of the wipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {word} to delete everything. It cannot be undone.'**
+  String wipeTypeBody(String word);
+
+  /// Label of the field for the confirmation word.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {word}'**
+  String wipeTypeLabel(String word);
+
+  /// Help under the field for the confirmation word.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the word, without spaces. Capitals do not matter.'**
+  String get wipeTypeHelper;
+
+  /// Button that starts the wipe of all data; enabled once the word is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything now'**
+  String get wipeAction;
+
+  /// Above the button that opens the wipe of all data, on the failure screen of a lost or damaged key.
+  ///
+  /// In en, this message translates to:
+  /// **'If trying again does not help, only an exported file can bring your journal back. To use Zadrya again on this device, wipe everything first.'**
+  String get wipeOffer;
+
+  /// Shown, with a progress indicator, while all data is wiped.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting everything. Keep Zadrya open until it ends…'**
+  String get wipeInProgress;
+
+  /// Told on the welcome screen after a completed wipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything was deleted'**
+  String get wipeCompletedTitle;
+
+  /// Told on the welcome screen after a completed wipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya deleted your journal, its key, every setting and its files from this device. Files you exported or shared are not affected.'**
+  String get wipeCompletedBody;
+
+  /// Told when a wipe stopped before it deleted anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was deleted'**
+  String get wipeCancelledTitle;
+
+  /// Told when a wipe stopped before it deleted anything.
+  ///
+  /// In en, this message translates to:
+  /// **'The wipe stopped before it deleted anything, so your journal is still on this device. To try again, close Zadrya completely, open it and start the wipe again.'**
+  String get wipeCancelledBody;
+
+  /// Told when a wipe stopped part way.
+  ///
+  /// In en, this message translates to:
+  /// **'The wipe did not finish'**
+  String get wipeUnfinishedTitle;
+
+  /// Told when a wipe stopped part way. Do not promise that the next start finishes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of your data may still be on this device.'**
+  String get wipeUnfinishedBody;
+
+  /// What to do after a wipe that stopped part way, when the app opened or stopped at another problem. Do not promise that the next start finishes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the wipe again. If that does not help, close Zadrya completely, open it and check.'**
+  String get wipeUnfinishedAdvice;
+
   /// Heading of the screen that offers importing data or starting with an empty journal.
   ///
   /// In en, this message translates to:
