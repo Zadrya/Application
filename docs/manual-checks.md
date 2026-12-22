@@ -47,6 +47,21 @@ Spec: UC-12. Design: docs/adr/0044-export-and-import-files.md ("The iOS inbox") 
 3. Android, with a debug build: import a file, and cancel the picker once. `adb shell run-as io.github.zadrya.app ls -R cache` shows no file under `file_picker/` after each.
 4. Android, with "Don't keep activities" on in the developer options: pick a file. The app comes back without the import, which has to be started again; the copy the plugin made then is gone after the next pick or the next start.
 
+## Import: the screens
+
+Spec: UC-12. Design: docs/adr/0050-import-flow.md, "The screens". The integration test imports an encrypted export with the system's picker replaced; these are the things it cannot see.
+
+On Android and on iOS, with some ingestions in the journal and an encrypted export of it saved outside the app:
+
+1. Settings > "Import data" > "Choose a file": pick the export from the device, and then again from a cloud provider. The progress text and Cancel are shown while the file arrives, and the password screen opens by itself. Note the time from "Open the file" to the preview, also on the slowest phone supported.
+2. Android: while a large file of a cloud provider is being copied, cancel and choose a file again. The app says to try again in a moment, and it works once the copy has ended.
+3. While a cloud file arrives, open another tab: no password screen appears over it. Go back to Settings: it opens.
+4. Type a wrong password: the attempts left go down, the field is empty and the app says that it cannot tell a wrong password from a damaged file. Leave with Back (Android) and with the back swipe (iOS): the import is over, and Settings > "Import data" starts again from the beginning. On iOS, start the swipe and let go before the middle: the screen comes back, and the password still works.
+5. Import a PsychonautWiki Journal export: the counts, the dates and the notices about the file are those of that journal, and the times of a few doses are the ones that app shows.
+6. Choose "Replace my journal": the button stays disabled until the whole word is typed with the system keyboard, which neither corrects it nor adds a space. "Export first" makes an export, and Back returns to the same preview.
+7. With a large journal (thousands of ingestions), import and cancel while it is written: the app says that nothing was changed, and the journal is as it was. Do it again and go to the home screen while it is written; the app must come back with the summary or with a message, and never with half a journal.
+8. With TalkBack, and with VoiceOver, go through steps 1, 4 and 6: each new step is read when it appears, the focus follows the order of the screen, and each question is read with its two versions.
+
 ## Export: the system share sheet
 
 Spec: UC-11. Design: docs/adr/0044-export-and-import-files.md and docs/adr/0045-export-flow-and-plain-json-warning.md. The integration test replaces the system sheet, so this is the only check of the real one.
