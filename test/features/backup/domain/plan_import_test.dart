@@ -141,6 +141,15 @@ void main() {
     }
   });
 
+  test('a replace says when no export can save the journal first', () {
+    final file = mergeIncoming(const {'file': <String, Object?>{}});
+    expect(planReplace(const {}, file).canExportFirst, isTrue);
+    expect(
+      planReplace(const {}, file, canExportFirst: false).canExportFirst,
+      isFalse,
+    );
+  });
+
   group('texts', () {
     for (final c in jsonList(mergeCases, 'texts')) {
       test(c['name']! as String, () {

@@ -184,11 +184,13 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
             : l10n.importReplaceKeeps,
       ),
       const SizedBox(height: 16),
-      // An export refuses a journal with rows it cannot read (ADR 0040).
-      if (unreadable > 0)
+      // An export refuses a journal it cannot read whole (ADR 0040).
+      if (!plan.canExportFirst)
         NoticeLine(
           icon: Icons.warning_amber_outlined,
-          text: l10n.importReplaceUnreadable(unreadable),
+          text: unreadable > 0
+              ? l10n.importReplaceUnreadable(unreadable)
+              : l10n.importReplaceNoExport,
         )
       else ...[
         Text(l10n.importReplaceExport),

@@ -165,6 +165,7 @@ ImportPlan unreadablePlan() => planReplace(
   const {ImportRecordKind.experience: 3, ImportRecordKind.ingestion: 9},
   mergeIncoming(const {'file': fileJournal}),
   unreadable: const {ImportRecordKind.ingestion: 2},
+  canExportFirst: false,
 );
 
 /// A journal on the device.

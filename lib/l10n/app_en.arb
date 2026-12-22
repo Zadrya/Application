@@ -3912,6 +3912,10 @@
       }
     }
   },
+  "importReplaceNoExport": "Some records on this device cannot be read or do not fit together, so no export of it can be made: you cannot save the journal first.",
+  "@importReplaceNoExport": {
+    "description": "Before a replace, when the journal on the device cannot be exported and the replace deletes no unreadable record."
+  },
   "importReplaceWord": "REPLACE",
   "@importReplaceWord": {
     "description": "The word to type to confirm a replace."
