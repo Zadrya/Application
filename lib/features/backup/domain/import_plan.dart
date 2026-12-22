@@ -137,6 +137,7 @@ final class ImportPlan {
     Map<String, String> customSubstanceIds = const {},
     Map<String, String> customUnitIds = const {},
     Map<ImportNotice, int> notices = const {},
+    Iterable<String> plannedHereTakenInFile = const [],
     Map<PwjIssueKind, int> fileIssues = const {},
     this.settings,
     this.firstAt,
@@ -160,6 +161,7 @@ final class ImportPlan {
        customSubstanceIds = Map.unmodifiable(customSubstanceIds),
        customUnitIds = Map.unmodifiable(customUnitIds),
        notices = Map.unmodifiable(notices),
+       plannedHereTakenInFile = List.unmodifiable(plannedHereTakenInFile),
        fileIssues = Map.unmodifiable(fileIssues);
 
   /// Merge or replace.
@@ -222,6 +224,11 @@ final class ImportPlan {
 
   /// The notices of a merge, by kind; a kind without any has no entry.
   final Map<ImportNotice, int> notices;
+
+  /// The ids on the device of the ingestions counted in
+  /// [ImportNotice.plannedHereTakenInFile], in file order, for the preview to
+  /// name them.
+  final List<String> plannedHereTakenInFile;
 
   /// What reading the file changed, by kind, whether or not the record is
   /// inserted; a kind without any has no entry.

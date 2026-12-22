@@ -267,6 +267,9 @@ _Json _view(ImportPlan plan) {
           for (final MapEntry(:key, :value) in plan.notices.entries)
             key.name: value,
         },
+        'plannedHereTakenInFile': plan.plannedHereTakenInFile
+            .map(name)
+            .toList(),
         'additions': [for (final id in plan.noteAdditions.keys) name(id)]
           ..sort(),
       }..removeWhere(
