@@ -100,12 +100,18 @@ const _templatePlugins =
     r'com\.android\.application|org\.jetbrains\.kotlin\.android|'
     r'dev\.flutter\.flutter-(gradle-plugin|plugin-loader)';
 
+/// The build of the Flutter SDK, as Flutter's template includes it.
+const _flutterTools = r'\("\$flutterSdkPath/packages/flutter_tools/gradle"\)';
+
 /// The Swift package that Flutter generates for the plugins in pubspec.lock.
 const _flutterPackage =
     'Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage';
 
 /// The field of an Xcode project with the path of that package.
 const _flutterPath = 'relativePath = $_flutterPackage;';
+
+/// The fields of an Xcode object up to the path of that package.
+const _flutterReference = '[^{}]*\\b$_flutterPath';
 
 /// The ways a build in android/ or ios/ adds a library or a build plugin that
 /// pubspec.lock, and so `make dependencies`, does not list. The plugins and
@@ -118,7 +124,7 @@ final nativeDependency = RegExp(
     // Gradle: every configuration is filled through a `dependencies` handler.
     r'\b(dependencies|getDependencies|buildscript)\b',
     // Package.swift and Podfile.
-    r'\.package\s*\(',
+    r'\.(package|binaryTarget)\s*\(',
     r"""\bpod\s*\(?\s*["']""",
   ].join('|'),
 );
@@ -126,10 +132,13 @@ final nativeDependency = RegExp(
 /// The Gradle plugins, which can add libraries too, in a Gradle script.
 final gradlePlugin = RegExp(
   [
-    '\\bid\\s*\\(?\\s*["\'](?!($_templatePlugins)["\'])[^"\']*',
-    r'\balias\s*\(',
+    // Any id but the literal ones of the template.
+    '\\bid\\s*\\(?\\s*(?!["\']($_templatePlugins)["\'])[^\\s=()][^"\'\\s)]*',
+    r'\balias\s*(\(|\w+\.plugins\b)',
     r'\bkotlin\s*\(',
-    r'\bapply\s*(\(|\{|from\b|plugin\b)',
+    r'\bapply\s*(\(|\{|<|from\b|plugin\b)',
+    // Another build, but for the one of the Flutter SDK.
+    '\\bincludeBuild\\b(?!$_flutterTools)',
   ].join('|'),
 );
 
@@ -137,7 +146,8 @@ final gradlePlugin = RegExp(
 final xcodeLibrary = RegExp(
   [
     r'\bXCRemoteSwiftPackageReference\b',
-    '\\bXCLocalSwiftPackageReference;\\s*relativePath = (?!$_flutterPackage;)',
+    // A local package, unless the same braces have Flutter's path.
+    '\\{(?!$_flutterReference)[^{}]*\\bXCLocalSwiftPackageReference;',
     r'\.xcframework\b',
   ].join('|'),
 );
@@ -324,6 +334,10 @@ void main() {
           'buildscript { repositories { google() } }',
           'plugins { id("com.google.gms.google-services") version "4.4.2" }',
           'alias(libs.plugins.sentry)',
+          'id(libs.plugins.sentry.get().pluginId)',
+          'id(pluginName)',
+          'apply<SentryPlugin>()',
+          'includeBuild("../sentry")',
           'kotlin("plugin.serialization")',
           'apply(from = "https://example.org/a.gradle.kts")',
         ],
@@ -333,6 +347,8 @@ void main() {
         [
           "dependencies { implementation files('libs/a.jar') }",
           "id 'io.sentry.android.gradle'",
+          'alias libs.plugins.sentry',
+          "includeBuild '../sentry'",
           "apply plugin: 'io.sentry.android.gradle'",
         ],
       ),
@@ -344,13 +360,19 @@ void main() {
         'project.pbxproj',
         [
           'isa = XCRemoteSwiftPackageReference;',
-          'isa = XCLocalSwiftPackageReference;\n\trelativePath = ../Other;',
+          '{ isa = XCLocalSwiftPackageReference; relativePath = ../A; }',
+          '{ isa = XCLocalSwiftPackageReference; name = A; relativePath = ../A; }',
+          '{ relativePath = ../A; isa = XCLocalSwiftPackageReference; }',
+          '{ isa = XCLocalSwiftPackageReference; path = $_flutterPackage; }',
           'path = Vendor/Sentry.xcframework;',
         ],
       ),
       (
         'Package.swift',
-        ['.package(url: "https://example.org/a", from: "1.0.0")'],
+        [
+          '.package(url: "https://example.org/a", from: "1.0.0")',
+          '.binaryTarget(name: "A", url: "https://example.org/a.zip")',
+        ],
       ),
       ('Podfile', ["pod 'Sentry'"]),
     ]) {
@@ -370,13 +392,15 @@ void main() {
           'id("com.android.application") version "9.5.3" apply false',
           'id("dev.flutter.flutter-gradle-plugin")',
           'kotlin {\n  compilerOptions {}\n}',
+          r'includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")',
         ],
       ),
       ('MainActivity.kt', ['val intent = Intent().apply { flags = 0 }']),
       (
         'project.pbxproj',
         [
-          'isa = XCLocalSwiftPackageReference;\n\t$_flutterPath',
+          '{\n isa = XCLocalSwiftPackageReference;\n $_flutterPath\n}',
+          '{ isa = XCLocalSwiftPackageReference; name = A; $_flutterPath }',
           '\t\t\tdependencies = (\n\t\t\t);',
         ],
       ),
