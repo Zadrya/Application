@@ -1,0 +1,788 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+/// The merge of docs/adr/0041-import-merge-and-replace.md (UC-12).
+library;
+
+import 'dart:convert';
+
+import 'package:zadrya/features/backup/domain/export_document.dart';
+import 'package:zadrya/features/backup/domain/import_format.dart';
+import 'package:zadrya/features/backup/domain/import_plan.dart';
+import 'package:zadrya/features/backup/domain/import_totals.dart';
+import 'package:zadrya/features/backup/domain/incoming_journal.dart';
+import 'package:zadrya/features/backup/domain/pwj/pwj_ids.dart';
+import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
+import 'package:zadrya/features/journal/domain/experience_grouping.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/journal/domain/models/experience.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
+import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
+
+/// The plan of adding to the journal [local] what [incoming] has and it lacks;
+/// nothing on the device is changed or deleted. Linear in the number of
+/// records: every match is a hash lookup.
+ImportPlan planMerge(ExportDocument local, IncomingJournal incoming) =>
+    _Merge(local, incoming).plan();
+
+/// Local records by a content key. Each is handed out once, so one record on
+/// the device never stands for two of the file.
+final class _Pool<T> {
+  /// Takes [locals] in order, by [key], without the ones [reserved] for a
+  /// record of the file with the same id.
+  new(List<T> locals, Object Function(T) key, bool Function(T) reserved) {
+    for (final local in locals.reversed) {
+      if (!reserved(local)) (_free[key(local)] ??= []).add(local);
+    }
+  }
+
+  final _free = <Object, List<T>>{};
+
+  T? take(Object key) {
+    final free = _free[key];
+    return free == null || free.isEmpty ? null : free.removeLast();
+  }
+}
+
+enum _Outcome { inserted, alreadyHere, keptLocal }
+
+/// The namespace of the ids of copies (ADR 0041, Copies).
+final _copyIds = PwjIds(utf8.encode('zadrya/import-copy/v1'));
+
+final _epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+const _microgram = 'µg';
+
+final _spaces = RegExp(r'\s+');
+
+String _fold(String name) => name.trim().replaceAll(_spaces, ' ').toLowerCase();
+
+/// [dose] rounded to 15 significant digits. One so large that rounding makes
+/// it infinite stays as it is, and adding zero makes -0.0 the same key as 0.0.
+double? _rounded(double? dose) {
+  if (dose == null) return null;
+  final rounded = roundDose(dose);
+  return (rounded.isFinite ? rounded : dose) + 0.0;
+}
+
+/// A dose as a key: equal for equal amounts, rounded to 15 significant
+/// digits and with masses in micrograms; null when unknown.
+(double, String)? _amount(double? dose, String units) {
+  final rounded = _rounded(dose);
+  if (rounded == null) return null;
+  final micrograms = convertDose(rounded, from: units, to: _microgram);
+  // A mass too large to convert stays as written: infinity would make two
+  // different doses equal.
+  return micrograms == null || !micrograms.isFinite
+      ? (rounded, units)
+      : (micrograms, _microgram);
+}
+
+/// What makes two ingestions the same dose (docs/SPEC.md, UC-12): substance,
+/// start, dose and person. A count of custom units is the same dose only in
+/// the same unit.
+Object _doseKey(Ingestion ingestion) {
+  final amount = _amount(ingestion.dose, ingestion.units);
+  return (
+    ingestion.substanceRef,
+    ingestion.startAt.millisecondsSinceEpoch,
+    amount,
+    amount == null ? null : ingestion.customUnitId,
+    consumerKey(ingestion.consumerName),
+  );
+}
+
+/// Whether a dose counted in [a] is the same amount counted in [b].
+bool _sameUnitMeaning(CustomUnit a, CustomUnit b) =>
+    a.substanceRef == b.substanceRef &&
+    _rounded(a.dosePerUnit) == _rounded(b.dosePerUnit) &&
+    a.isEstimate == b.isEstimate;
+
+Object _unitKey(CustomUnit unit) => (
+  unit.substanceRef,
+  _fold(unit.name),
+  _fold(unit.unit),
+  _rounded(unit.dosePerUnit),
+  unit.isEstimate,
+);
+
+Object _substanceKey(CustomSubstance substance) =>
+    (_fold(substance.name), substance.units.trim());
+
+Object _ratingKey(String experienceId, ShulginRating rating) =>
+    (experienceId, rating.at.millisecondsSinceEpoch, rating.option);
+
+Object _noteKey(String experienceId, TimedNote note) =>
+    (experienceId, note.at.millisecondsSinceEpoch, note.text);
+
+/// One merge; [plan] runs once.
+final class _Merge {
+  new(this._local, this._file);
+
+  final ExportDocument _local;
+  final IncomingJournal _file;
+
+  final Map<ImportRecordKind, Map<_Outcome, int>> _tally = {
+    for (final kind in ImportRecordKind.values)
+      kind: {for (final outcome in _Outcome.values) outcome: 0},
+  };
+  final _notices = <ImportNotice, int>{};
+
+  /// Ids in the file to ids on the device, the ones that differ. A copy is
+  /// here from the start, and taken out when nothing needs it.
+  final _substanceIds = <String, String>{};
+  final _unitIds = <String, String>{};
+
+  final _newSubstances = <CustomSubstance>[];
+  final _newUnits = <CustomUnit>[];
+
+  /// The copies to insert if an inserted record uses them, by their new id.
+  final _substanceCopies = <String, ({String fileId, CustomSubstance copy})>{};
+  final _unitCopies = <String, ({String fileId, CustomUnit copy})>{};
+
+  void _count(ImportRecordKind kind, _Outcome outcome) =>
+      _tally[kind]!.update(outcome, (n) => n + 1);
+
+  void _countSame(ImportRecordKind kind, {required bool same}) =>
+      _count(kind, same ? _Outcome.alreadyHere : _Outcome.keptLocal);
+
+  void _notice(ImportNotice notice) =>
+      _notices.update(notice, (n) => n + 1, ifAbsent: () => 1);
+
+  String _ref(String ref) => _substanceIds[ref] ?? ref;
+
+  ImportPlan plan() {
+    _mapSubstances();
+    _mapUnits();
+    final journal = _JournalMerge(this)..run();
+    _insertUsedCopies(journal.ingestions);
+    final colors = _colors();
+    final reminders = _reminders();
+    final (first, last) = dateRangeOf(_file);
+    return ImportPlan(
+      mode: ImportMode.merge,
+      counts: {
+        for (final MapEntry(:key, :value) in _tally.entries)
+          key: ImportCounts(
+            inserted: value[_Outcome.inserted]!,
+            alreadyHere: value[_Outcome.alreadyHere]!,
+            keptLocal: value[_Outcome.keptLocal]!,
+          ),
+      },
+      customSubstances: _newSubstances,
+      customUnits: _newUnits,
+      experiences: journal.experiences,
+      ingestions: journal.ingestions,
+      ratings: journal.ratings,
+      timedNotes: journal.timedNotes,
+      substanceColors: colors,
+      reminders: reminders,
+      sortAtUpdates: journal.sortAtUpdates,
+      noteAdditions: journal.noteAdditions,
+      experienceIds: journal.experienceIds,
+      customSubstanceIds: _substanceIds,
+      customUnitIds: _unitIds,
+      notices: _notices,
+      fileIssues: countIssues(_file),
+      firstAt: first,
+      lastAt: last,
+    );
+  }
+
+  void _mapSubstances() {
+    const kind = ImportRecordKind.customSubstance;
+    final byId = {for (final s in _local.customSubstances) s.id: s};
+    final fileIds = {for (final s in _file.customSubstances) s.id};
+    final pool = _Pool(
+      _local.customSubstances,
+      _substanceKey,
+      (s) => fileIds.contains(s.id),
+    );
+    for (final substance in _file.customSubstances) {
+      final local = byId[substance.id];
+      if (local == null) {
+        final match = pool.take(_substanceKey(substance));
+        if (match == null) {
+          _newSubstances.add(substance);
+          _count(kind, _Outcome.inserted);
+        } else {
+          _substanceIds[substance.id] = match.id;
+          _countSame(
+            kind,
+            same:
+                match.name == substance.name &&
+                match.description == substance.description,
+          );
+        }
+        continue;
+      }
+      if (local.units.trim() == substance.units.trim()) {
+        _countSame(kind, same: local == substance);
+        continue;
+      }
+      final id = _copyId(
+        ['customSubstance', substance.id, substance.units.trim()],
+        _epoch,
+        (id) => switch (byId[id]) {
+          null => !fileIds.contains(id),
+          final held => held.units.trim() == substance.units.trim(),
+        },
+      );
+      _substanceIds[substance.id] = id;
+      if (byId.containsKey(id)) {
+        _count(kind, _Outcome.alreadyHere);
+      } else {
+        _substanceCopies[id] = (
+          fileId: substance.id,
+          copy: CustomSubstance(
+            id: id,
+            name: substance.name,
+            units: substance.units,
+            description: substance.description,
+          ),
+        );
+      }
+    }
+  }
+
+  void _mapUnits() {
+    const kind = ImportRecordKind.customUnit;
+    final byId = {for (final u in _local.customUnits) u.id: u};
+    final fileIds = {for (final u in _file.customUnits) u.id};
+    final pool = _Pool(
+      _local.customUnits,
+      _unitKey,
+      (u) => fileIds.contains(u.id),
+    );
+    for (final source in _file.customUnits) {
+      final unit = _withRef(source, source.id, _ref(source.substanceRef));
+      final local = byId[unit.id];
+      if (local == null) {
+        final match = pool.take(_unitKey(unit));
+        if (match == null) {
+          _newUnits.add(unit);
+          _count(kind, _Outcome.inserted);
+        } else {
+          _unitIds[unit.id] = match.id;
+          _countSame(
+            kind,
+            same:
+                match.name == unit.name &&
+                match.unit == unit.unit &&
+                match.archived == unit.archived,
+          );
+        }
+        continue;
+      }
+      if (_sameUnitMeaning(local, unit)) {
+        _countSame(
+          kind,
+          same:
+              local.name == unit.name &&
+              local.unit == unit.unit &&
+              local.archived == unit.archived &&
+              // The mapping fills a missing creation date with the import's.
+              (_isPwj || local.createdAt == unit.createdAt),
+        );
+        continue;
+      }
+      final id = _copyId(
+        [
+          'customUnit',
+          unit.id,
+          unit.substanceRef,
+          _rounded(unit.dosePerUnit),
+          unit.isEstimate,
+        ],
+        unit.createdAt,
+        (id) => switch (byId[id]) {
+          null => !fileIds.contains(id),
+          final held => _sameUnitMeaning(held, unit),
+        },
+      );
+      _unitIds[unit.id] = id;
+      if (byId.containsKey(id)) {
+        _count(kind, _Outcome.alreadyHere);
+      } else {
+        _unitCopies[id] = (
+          fileId: unit.id,
+          copy: _withRef(unit, id, unit.substanceRef),
+        );
+      }
+    }
+  }
+
+  bool get _isPwj => _file.format == ImportFormat.pwjJson;
+
+  /// The id of the copy named by [key]: the first one [fits] accepts. It
+  /// depends on the content alone, so importing the file again finds the
+  /// copy instead of making another.
+  static String _copyId(
+    List<Object?> key,
+    DateTime at,
+    bool Function(String) fits,
+  ) {
+    for (var attempt = 0; ; attempt++) {
+      final id = _copyIds.id(jsonEncode([...key, attempt]), at);
+      if (fits(id)) return id;
+    }
+  }
+
+  static CustomUnit _withRef(CustomUnit unit, String id, String ref) =>
+      unit.id == id && unit.substanceRef == ref
+      ? unit
+      : CustomUnit(
+          id: id,
+          substanceRef: ref,
+          name: unit.name,
+          unit: unit.unit,
+          createdAt: unit.createdAt,
+          dosePerUnit: unit.dosePerUnit,
+          isEstimate: unit.isEstimate,
+          archived: unit.archived,
+        );
+
+  /// Adds the copies the inserted records use; the others count as
+  /// conflicts, and their references go to the device's record.
+  void _insertUsedCopies(List<Ingestion> ingestions) {
+    final usedUnits = {for (final i in ingestions) ?i.customUnitId};
+    for (final MapEntry(key: id, value: (:fileId, :copy))
+        in _unitCopies.entries) {
+      if (usedUnits.contains(id)) {
+        _newUnits.add(copy);
+        _count(ImportRecordKind.customUnit, _Outcome.inserted);
+        _notice(ImportNotice.customUnitCopied);
+      } else {
+        _unitIds.remove(fileId);
+        _count(ImportRecordKind.customUnit, _Outcome.keptLocal);
+      }
+    }
+    final usedSubstances = {
+      for (final i in ingestions) i.substanceRef,
+      for (final u in _newUnits) u.substanceRef,
+    };
+    for (final MapEntry(key: id, value: (:fileId, :copy))
+        in _substanceCopies.entries) {
+      if (usedSubstances.contains(id)) {
+        _newSubstances.add(copy);
+        _count(ImportRecordKind.customSubstance, _Outcome.inserted);
+        _notice(ImportNotice.customSubstanceCopied);
+      } else {
+        _substanceIds.remove(fileId);
+        _count(ImportRecordKind.customSubstance, _Outcome.keptLocal);
+      }
+    }
+  }
+
+  List<ExportedSubstanceColor> _colors() {
+    final colors = {
+      for (final c in _local.substanceColors) c.substanceRef: c.colorArgb,
+    };
+    final added = <ExportedSubstanceColor>[];
+    for (final color in _file.substanceColors) {
+      final ref = _ref(color.substanceRef);
+      if (colors[ref] case final held?) {
+        _countSame(
+          ImportRecordKind.substanceColor,
+          same: held == color.colorArgb,
+        );
+        continue;
+      }
+      colors[ref] = color.colorArgb;
+      added.add(
+        ExportedSubstanceColor(substanceRef: ref, colorArgb: color.colorArgb),
+      );
+      _count(ImportRecordKind.substanceColor, _Outcome.inserted);
+    }
+    return added;
+  }
+
+  List<ExportedReminder> _reminders() {
+    final byId = {for (final r in _local.reminders) r.id: switchedOff(r)};
+    final added = <ExportedReminder>[];
+    for (final source in _file.reminders ?? const <ExportedReminder>[]) {
+      final reminder = switchedOff(source);
+      if (byId[reminder.id] case final held?) {
+        _countSame(ImportRecordKind.reminder, same: held == reminder);
+      } else {
+        added.add(reminder);
+        _count(ImportRecordKind.reminder, _Outcome.inserted);
+      }
+    }
+    return added;
+  }
+}
+
+/// The part of a merge about experiences and what they hold.
+final class _JournalMerge {
+  new(this._merge);
+
+  final _Merge _merge;
+
+  final experiences = <Experience>[];
+  final ingestions = <Ingestion>[];
+  final ratings = <ShulginRating>[];
+  final timedNotes = <TimedNote>[];
+  final sortAtUpdates = <String, DateTime>{};
+  final noteAdditions = <String, List<PwjNoteAddition>>{};
+  final experienceIds = <String, String>{};
+
+  late final Map<String, ExportedExperience> _localById = {
+    for (final record in _merge._local.experiences)
+      record.experience.id: record,
+  };
+
+  /// The ingestion on the device each one of the file is, by its id in the
+  /// file; the ones without an entry are new.
+  final _known = <String, Ingestion>{};
+
+  void run() {
+    final incoming = _merge._file.experiences;
+    // With their references as they are on the device.
+    final mapped = [
+      for (final record in incoming) record.ingestions.map(_mapped).toList(),
+    ];
+    _matchIngestions(mapped);
+
+    final targets = [
+      for (final (i, record) in incoming.indexed) _target(record, mapped[i]),
+    ];
+    final localRatings = _index(
+      (record) => record.ratings,
+      (rating) => rating.id,
+      (rating) => _ratingKey(rating.experienceId, rating),
+    );
+    final localNotes = _index(
+      (record) => record.timedNotes,
+      (note) => note.id,
+      (note) => _noteKey(note.experienceId, note),
+    );
+    final gained = <String, List<Ingestion>>{};
+    for (final (i, record) in incoming.indexed) {
+      final target = targets[i];
+      final experienceId = _addExperience(record.experience, target);
+      for (final (j, ingestion) in mapped[i].indexed) {
+        final source = record.ingestions[j];
+        if (_known[ingestion.id] case final local?) {
+          _countKnown(local, source, ingestion, experienceId);
+          continue;
+        }
+        final added = _with(ingestion, experienceId: experienceId);
+        ingestions.add(added);
+        _keepAdditions(added.id);
+        _merge._count(ImportRecordKind.ingestion, _Outcome.inserted);
+        if (target != null) (gained[experienceId] ??= []).add(added);
+      }
+      for (final rating in record.ratings) {
+        _addRating(rating, experienceId, localRatings);
+      }
+      for (final note in record.timedNotes) {
+        _addNote(note, experienceId, localNotes);
+      }
+    }
+    for (final MapEntry(key: id, value: added) in gained.entries) {
+      final local = _localById[id]!;
+      final sortAt = experienceSortAt(local.ingestions.followedBy(added))!;
+      if (sortAt != local.experience.sortAt) sortAtUpdates[id] = sortAt;
+    }
+  }
+
+  Ingestion _mapped(Ingestion ingestion) => _with(
+    ingestion,
+    substanceRef: _merge._ref(ingestion.substanceRef),
+    customUnitId: _merge._unitIds[ingestion.customUnitId],
+  );
+
+  /// Finds what the device already has: by id first, whatever the content;
+  /// then by dose, taken ones before planned ones so that a planned dose
+  /// never uses up the match of a taken one.
+  void _matchIngestions(List<List<Ingestion>> mapped) {
+    final locals = [
+      for (final record in _merge._local.experiences) ...record.ingestions,
+    ];
+    final byId = {for (final local in locals) local.id: local};
+    final fileIds = {
+      for (final group in mapped)
+        for (final ingestion in group) ingestion.id,
+    };
+    bool reserved(Ingestion local) => fileIds.contains(local.id);
+    final taken = _Pool(
+      [
+        for (final i in locals)
+          if (!i.isPlanned) i,
+      ],
+      _doseKey,
+      reserved,
+    );
+    final planned = _Pool(
+      [
+        for (final i in locals)
+          if (i.isPlanned) i,
+      ],
+      _doseKey,
+      reserved,
+    );
+    for (final group in mapped) {
+      for (final ingestion in group) {
+        final local =
+            byId[ingestion.id] ??
+            // A dose the device only plans is not one that was taken.
+            (ingestion.isPlanned ? null : taken.take(_doseKey(ingestion)));
+        if (local != null) _known[ingestion.id] = local;
+      }
+    }
+    for (final group in mapped) {
+      for (final ingestion in group) {
+        if (!ingestion.isPlanned || _known.containsKey(ingestion.id)) continue;
+        final key = _doseKey(ingestion);
+        final local = planned.take(key) ?? taken.take(key);
+        if (local != null) _known[ingestion.id] = local;
+      }
+    }
+  }
+
+  /// The experience on the device that [record] merges into: the one with
+  /// its id, else the one that holds most of its known ingestions (the
+  /// earliest on a tie, then the smallest id); null when it is new.
+  Experience? _target(ExportedExperience record, List<Ingestion> mapped) {
+    if (_localById[record.experience.id] case final same?) {
+      return same.experience;
+    }
+    final shared = <String, int>{};
+    for (final ingestion in mapped) {
+      if (_known[ingestion.id] case final local?) {
+        shared.update(local.experienceId, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    Experience? best;
+    for (final id in shared.keys) {
+      final candidate = _localById[id]!.experience;
+      if (best == null || _isBetter(candidate, best, shared)) best = candidate;
+    }
+    return best;
+  }
+
+  static bool _isBetter(Experience a, Experience b, Map<String, int> shared) {
+    final count = shared[a.id]!.compareTo(shared[b.id]!);
+    if (count != 0) return count > 0;
+    final sort = a.sortAt.compareTo(b.sortAt);
+    return sort != 0 ? sort < 0 : a.id.compareTo(b.id) < 0;
+  }
+
+  /// Adds [source], or counts it when it merges into [target]; the id its
+  /// records get.
+  String _addExperience(Experience source, Experience? target) {
+    const kind = ImportRecordKind.experience;
+    if (target == null) {
+      experiences.add(source);
+      _keepAdditions(source.id);
+      _merge._count(kind, _Outcome.inserted);
+      return source.id;
+    }
+    if (target.id == source.id) {
+      _merge._countSame(
+        kind,
+        same:
+            target.title == source.title &&
+            target.locationText == source.locationText &&
+            target.isFavorite == source.isFavorite &&
+            target.createdAt == source.createdAt &&
+            _sameNotes(target.notes, source.notes, source.id),
+      );
+      return target.id;
+    }
+    // Two experiences logged apart: only what the file's has and the
+    // device's lacks is a conflict.
+    bool covered(String here, String inFile) =>
+        inFile.trim().isEmpty || here == inFile;
+    experienceIds[source.id] = target.id;
+    _merge._countSame(
+      kind,
+      same:
+          covered(target.title, source.title) &&
+          covered(target.locationText, source.locationText) &&
+          covered(target.notes, source.notes) &&
+          (target.isFavorite || !source.isFavorite) &&
+          !_merge._file.noteAdditions.containsKey(source.id),
+    );
+    return target.id;
+  }
+
+  /// Counts an ingestion the device has as [local]; [source] is as in the
+  /// file, [ingestion] with the device's references.
+  void _countKnown(
+    Ingestion local,
+    Ingestion source,
+    Ingestion ingestion,
+    String experienceId,
+  ) {
+    final sameId = local.id == source.id;
+    final sameDetails =
+        local.route == ingestion.route &&
+        local.endAt == ingestion.endAt &&
+        local.isEstimate == ingestion.isEstimate &&
+        _amount(local.estimateDeviation, local.units) ==
+            _amount(ingestion.estimateDeviation, ingestion.units) &&
+        local.stomach == ingestion.stomach &&
+        local.isPlanned == ingestion.isPlanned &&
+        // A PsychonautWiki Journal file has no zone: it is the import's.
+        (_merge._isPwj || local.zoneId == ingestion.zoneId);
+    if (!sameId) {
+      _merge._countSame(
+        ImportRecordKind.ingestion,
+        same:
+            sameDetails &&
+            local.notes == ingestion.notes &&
+            !_merge._file.noteAdditions.containsKey(source.id),
+      );
+      return;
+    }
+    if (local.isPlanned && !ingestion.isPlanned) {
+      _merge._notice(ImportNotice.plannedHereTakenInFile);
+    }
+    _merge._countSame(
+      ImportRecordKind.ingestion,
+      same:
+          sameDetails &&
+          local.experienceId == experienceId &&
+          // A unit or substance that differs is counted there, not again for
+          // every dose that refers to it.
+          (local.substanceRef == ingestion.substanceRef ||
+              local.substanceRef == source.substanceRef) &&
+          (local.customUnitId == ingestion.customUnitId ||
+              local.customUnitId == source.customUnitId) &&
+          local.startAt == ingestion.startAt &&
+          _amount(local.dose, local.units) ==
+              _amount(ingestion.dose, ingestion.units) &&
+          (ingestion.dose != null || local.units == ingestion.units) &&
+          sameConsumer(local.consumerName, ingestion.consumerName) &&
+          _sameNotes(local.notes, source.notes, source.id),
+    );
+  }
+
+  /// Whether the notes [here] are the notes [inFile] of the record [id]: the
+  /// same text, followed by its additions when an earlier import wrote them.
+  bool _sameNotes(String here, String inFile, String id) =>
+      _merge._file.noteAdditions.containsKey(id)
+      ? here.startsWith(inFile)
+      : here == inFile;
+
+  void _keepAdditions(String id) {
+    if (_merge._file.noteAdditions[id] case final additions?) {
+      noteAdditions[id] = additions;
+    }
+  }
+
+  (Map<String, T>, _Pool<T>) _index<T>(
+    List<T> Function(ExportedExperience) of,
+    String Function(T) id,
+    Object Function(T) key,
+  ) {
+    final locals = [
+      for (final record in _merge._local.experiences) ...of(record),
+    ];
+    final fileIds = {
+      for (final record in _merge._file.experiences)
+        for (final item in of(record)) id(item),
+    };
+    return (
+      {for (final local in locals) id(local): local},
+      _Pool(locals, key, (local) => fileIds.contains(id(local))),
+    );
+  }
+
+  void _addRating(
+    ShulginRating source,
+    String experienceId,
+    (Map<String, ShulginRating>, _Pool<ShulginRating>) locals,
+  ) {
+    const kind = ImportRecordKind.shulginRating;
+    final rating = source.experienceId == experienceId
+        ? source
+        : ShulginRating(
+            id: source.id,
+            experienceId: experienceId,
+            at: source.at,
+            option: source.option,
+          );
+    final (byId, pool) = locals;
+    if (byId[rating.id] case final local?) {
+      _merge._countSame(kind, same: local == rating);
+    } else if (pool.take(_ratingKey(experienceId, rating)) != null) {
+      _merge._count(kind, _Outcome.alreadyHere);
+    } else {
+      ratings.add(rating);
+      _merge._count(kind, _Outcome.inserted);
+    }
+  }
+
+  void _addNote(
+    TimedNote source,
+    String experienceId,
+    (Map<String, TimedNote>, _Pool<TimedNote>) locals,
+  ) {
+    const kind = ImportRecordKind.timedNote;
+    final note = source.experienceId == experienceId
+        ? source
+        : TimedNote(
+            id: source.id,
+            experienceId: experienceId,
+            at: source.at,
+            text: source.text,
+            colorArgb: source.colorArgb,
+            showInTimeline: source.showInTimeline,
+          );
+    final (byId, pool) = locals;
+    if (byId[note.id] case final local?) {
+      _merge._countSame(kind, same: local == note);
+    } else if (pool.take(_noteKey(experienceId, note)) case final local?) {
+      _merge._countSame(
+        kind,
+        same:
+            local.colorArgb == note.colorArgb &&
+            local.showInTimeline == note.showInTimeline,
+      );
+    } else {
+      timedNotes.add(note);
+      _merge._count(kind, _Outcome.inserted);
+    }
+  }
+
+  /// [ingestion] with the given fields, the others kept.
+  static Ingestion _with(
+    Ingestion ingestion, {
+    String? experienceId,
+    String? substanceRef,
+    String? customUnitId,
+  }) {
+    final experience = experienceId ?? ingestion.experienceId;
+    final substance = substanceRef ?? ingestion.substanceRef;
+    final unit = customUnitId ?? ingestion.customUnitId;
+    if (experience == ingestion.experienceId &&
+        substance == ingestion.substanceRef &&
+        unit == ingestion.customUnitId) {
+      return ingestion;
+    }
+    return Ingestion(
+      id: ingestion.id,
+      experienceId: experience,
+      substanceRef: substance,
+      route: ingestion.route,
+      units: ingestion.units,
+      startAt: ingestion.startAt,
+      zoneId: ingestion.zoneId,
+      dose: ingestion.dose,
+      isEstimate: ingestion.isEstimate,
+      estimateDeviation: ingestion.estimateDeviation,
+      endAt: ingestion.endAt,
+      stomach: ingestion.stomach,
+      consumerName: ingestion.consumerName,
+      notes: ingestion.notes,
+      isPlanned: ingestion.isPlanned,
+      customUnitId: unit,
+    );
+  }
+}
