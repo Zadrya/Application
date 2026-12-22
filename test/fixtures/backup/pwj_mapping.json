@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `context` is what every mapping gets: the zone (the file has none), the moment of import, the id seed (UTF-8) and a catalog (canonical name to the dose units of its routes). `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read. `ids`: UUIDv7s computed independently with Python's hashlib (first 48 bits the instant in ms clamped to 0, then SHA-256(seed, 0x00, key), version 7, variant 10). `mappedIds`: the ids the mapping gives each record of one input, with the import's namespace seed, computed the same way. `files`: every fixture of test/fixtures/backup/pwj/ and its counts once mapped. `rules`: one input and the mapped records it gives, as the test's view writes them (ids left out, a custom substance ref as custom:<name>, a custom unit link as the unit's name, colors as ARGB hex); only the keys of `expect` are compared, each in full.",
+  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `context` is what every mapping gets: the zone (the file has none), the moment of import, the id seed (UTF-8) and a catalog (canonical name to the dose units of its routes). `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read. `ids`: UUIDv7s computed independently with Python's hashlib (first 48 bits the instant in ms clamped to 0, then SHA-256(seed, 0x00, key), version 7, variant 10). `mappedIds`: the ids the mapping gives each record of one input, with the import's namespace seed, computed the same way. `files`: every fixture of test/fixtures/backup/pwj/ and its counts once mapped. `rules`: one input and the mapped records it gives, as the test's view writes them (ids left out, a custom substance ref as custom:<name>, a custom unit link as the unit's name, colors as ARGB hex); only the keys of `expect` are compared, each in full. `catalog`: what the bundled dataset (assets/dataset/substances.json) gives the mapping for a name, null when it is not the catalog's.",
   "context": {
     "zoneId": "Europe/Madrid",
     "importedAt": "2026-12-12T10:00:00.000Z",
@@ -4357,6 +4357,54 @@
         ]
       },
       "source": "docs/adr/0042-pwj-import-mapping.md, Identifiers: keys are the JSON of the record kind, its key fields and its occurrence (experience: creationDate, sortDate; ingestion: experience key, time, substanceName, creationDate; rating: experience key and creationDate, or experience key, time and option when creationDate is null; timed note: experience key, creationDate; custom unit: id, creationDate; custom substance: name), with the time bits of the record's creation date for a timed note, and for a rating that has one, hashed with the namespace seed zadrya/pwj-import/v1; computed with Python's hashlib and json.dumps (compact, non-ASCII raw)"
+    }
+  ],
+  "catalog": [
+    {
+      "name": "a catalog substance with one dose unit",
+      "substance": "MDMA",
+      "canonicalName": "MDMA",
+      "doseUnits": [
+        "mg"
+      ],
+      "source": "docs/adr/0042-pwj-import-mapping.md, Catalog"
+    },
+    {
+      "name": "a unit that is not a plain mass",
+      "substance": "Cannabis",
+      "canonicalName": "Cannabis",
+      "doseUnits": [
+        "mg THC"
+      ],
+      "source": "docs/adr/0042-pwj-import-mapping.md, Catalog"
+    },
+    {
+      "name": "routes with different units",
+      "substance": "Apomorphine",
+      "canonicalName": "Apomorphine",
+      "doseUnits": [
+        "mg",
+        "Mg#"
+      ],
+      "source": "docs/adr/0042-pwj-import-mapping.md, Catalog"
+    },
+    {
+      "name": "an alias stays the user's own name",
+      "substance": "Molly",
+      "canonicalName": null,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Catalog"
+    },
+    {
+      "name": "another case stays as written",
+      "substance": "mdma",
+      "canonicalName": null,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Catalog"
+    },
+    {
+      "name": "a name the catalog does not have",
+      "substance": "Homemade kava",
+      "canonicalName": null,
+      "source": "docs/adr/0042-pwj-import-mapping.md, Catalog"
     }
   ]
 }
