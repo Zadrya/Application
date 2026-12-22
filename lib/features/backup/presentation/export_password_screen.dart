@@ -68,7 +68,10 @@ class _PasswordState extends ConsumerState<ExportPasswordScreen>
     if (result is ExportShared && mounted) {
       _password.clear();
       _confirmation.clear();
-      Navigator.of(context).pop();
+      // Never another page than this one.
+      if (ModalRoute.of(context)?.isCurrent ?? false) {
+        Navigator.of(context).pop();
+      }
     }
   }
 

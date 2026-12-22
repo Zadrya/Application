@@ -71,7 +71,7 @@ final class FakeSecureScreen implements SecureScreen {
 
 /// The overrides of the export screens over the fakes.
 List<Override> exportOverrides(
-  FakeExportService service,
+  ExportService service,
   FakeSecureScreen secure,
 ) => [
   exportServiceProvider.overrideWithValue(service),
@@ -81,7 +81,7 @@ List<Override> exportOverrides(
 /// Opens Settings > Export in the app.
 Future<void> openExport(
   WidgetTester tester, {
-  required FakeExportService service,
+  required ExportService service,
   required FakeSecureScreen secure,
   Locale locale = const Locale('en', 'US'),
   Brightness brightness = Brightness.dark,
@@ -110,4 +110,35 @@ Future<void> openExportPassword(WidgetTester tester) async {
   await tester.tap(button);
   await tester.pumpAndSettle();
   expect(find.byType(ExportPasswordScreen), findsOneWidget);
+}
+
+/// From [openExport], starts a plain export through its warning and lets the
+/// dialog close, without settling on the progress indicator.
+Future<void> startPlainExport(WidgetTester tester) async {
+  await tester.tap(find.byType(OutlinedButton));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(CheckboxListTile));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(TextButton, 'Export unencrypted'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
+/// From [openExport], starts an encrypted export, without settling on the
+/// progress indicator.
+Future<void> startEncryptedExport(WidgetTester tester) async {
+  const password = 'aaaaaaaaaa';
+  await openExportPassword(tester);
+  await tester.enterText(find.byType(TextField).first, password);
+  await tester.enterText(find.byType(TextField).last, password);
+  await tester.pumpAndSettle();
+  final button = find.descendant(
+    of: find.byType(ExportPasswordScreen),
+    matching: find.byType(FilledButton),
+  );
+  await tester.ensureVisible(button);
+  await tester.pump();
+  await tester.tap(button);
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
 }
