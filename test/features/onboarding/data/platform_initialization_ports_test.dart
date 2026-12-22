@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor;
+import 'package:drift/native.dart' show NativeDatabase;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
@@ -140,6 +144,28 @@ final List<PortOp> startOps = [
       op,
 ];
 
+/// Opens the real database, whose closing then waits for [gate].
+OpenDatabase stuckOnClose(Future<void> gate) =>
+    ({required file, required keys, inBackground = true}) async {
+      final key = await keys.readKey();
+      return AppDatabase(
+        NativeDatabase.opened(openEncryptedSqlite(file.absolute.path, key))
+            .interceptWith(_StuckOnClose(gate)),
+      );
+    };
+
+final class _StuckOnClose extends QueryInterceptor {
+  new(this.gate);
+
+  final Future<void> gate;
+
+  @override
+  Future<void> close(QueryExecutor inner) async {
+    await gate;
+    await super.close(inner);
+  }
+}
+
 /// Root ignores file permissions, so the tests that rely on them say why
 /// they are skipped.
 final Object asRoot =
@@ -182,6 +208,8 @@ void main() {
     Map<String, List<int>> assets = const {},
     Future<AppDirectories> Function()? directories,
     void Function(FileSystemEntity entity)? deleteEntity,
+    OpenDatabase openDatabase = openAppDatabase,
+    Duration closeTimeout = const Duration(seconds: 10),
   }) {
     final ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
@@ -195,6 +223,8 @@ void main() {
         directory: () async => dir,
       ),
       inBackground: false,
+      openDatabaseFile: openDatabase,
+      closeTimeout: closeTimeout,
     );
     opened.add(ports);
     return ports;
@@ -1106,6 +1136,56 @@ void main() {
         await expectLater(ports.openDatabase(), throwsStateError);
         await expectLater(ports.markOnboardingPending(), throwsStateError);
         expect(store.storedKey, isNull);
+      });
+
+      test('whose database does not close in time deletes nothing, now or '
+          'when asked again, until it has closed', () async {
+        await launch(portsFor());
+        await opened.single.close();
+        final key = store.storedKey;
+        final gate = Completer<void>();
+        final ports = portsFor(
+          openDatabase: stuckOnClose(gate.future),
+          closeTimeout: const Duration(milliseconds: 50),
+        );
+        await launch(ports);
+
+        for (var attempt = 0; attempt < 2; attempt++) {
+          expect(
+            await DataWipe(ports).wipe(),
+            const WipeCancelled(WipeStep.closeDatabase, WorkStillRunning()),
+          );
+          await expectLater(ports.markWipePending(), throwsStateError);
+          expect(store.storedKey, key);
+          expect(dirs.databaseFile.existsSync(), isTrue);
+          expect(dirs.wipeMarker.existsSync(), isFalse);
+        }
+
+        gate.complete();
+        expect(await DataWipe(ports).wipe(), const WipeCompleted());
+        expect(dirs.databaseFile.existsSync(), isFalse);
+      });
+
+      test('closes a database whose transaction never ends', () async {
+        // What work leaves behind when its stop timed out (ADR 0043).
+        dirs.database.createSync(recursive: true);
+        final db = await openAppDatabase(
+          file: dirs.databaseFile,
+          keys: DatabaseKeyManager(FakeKeyStore(key: DatabaseKey.generate())),
+        );
+        final inside = Completer<void>();
+        unawaited(
+          db
+              .transaction(() async {
+                await db.customSelect('SELECT 1').get();
+                inside.complete();
+                await Completer<void>().future;
+              })
+              .then((_) {}, onError: (_) {}),
+        );
+        await inside.future;
+
+        await db.close().timeout(const Duration(seconds: 10));
       });
 
       test('refuses to delete files or write its marker with the database '
