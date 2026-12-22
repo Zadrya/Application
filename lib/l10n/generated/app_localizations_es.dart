@@ -2579,6 +2579,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get importRefusedTitle => 'Este archivo no se puede importar';
 
   @override
+  String get importNotOpenedTitle => 'El archivo no se ha abierto';
+
+  @override
   String get importStoppedTitle => 'La importación se ha detenido';
 
   @override

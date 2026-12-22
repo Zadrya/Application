@@ -3259,6 +3259,10 @@
   "@importRefusedTitle": {
     "description": "Title when the file is refused."
   },
+  "importNotOpenedTitle": "The file was not opened",
+  "@importNotOpenedTitle": {
+    "description": "Title when the password attempts run out: the file may be fine."
+  },
   "importStoppedTitle": "The import stopped",
   "@importStoppedTitle": {
     "description": "Title when something failed on the device, not in the file."

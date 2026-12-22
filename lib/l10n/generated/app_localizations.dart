@@ -3530,6 +3530,12 @@ abstract class AppLocalizations {
   /// **'This file cannot be imported'**
   String get importRefusedTitle;
 
+  /// Title when the password attempts run out: the file may be fine.
+  ///
+  /// In en, this message translates to:
+  /// **'The file was not opened'**
+  String get importNotOpenedTitle;
+
   /// Title when something failed on the device, not in the file.
   ///
   /// In en, this message translates to:

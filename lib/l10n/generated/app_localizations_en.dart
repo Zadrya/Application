@@ -2560,6 +2560,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importRefusedTitle => 'This file cannot be imported';
 
   @override
+  String get importNotOpenedTitle => 'The file was not opened';
+
+  @override
   String get importStoppedTitle => 'The import stopped';
 
   @override
