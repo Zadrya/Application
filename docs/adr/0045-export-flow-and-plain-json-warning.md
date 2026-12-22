@@ -29,6 +29,9 @@ UC-11 is "encrypted with a password by default; plain JSON after an explicit war
 - Reading the journal, then deriving the key and sealing the file, are shown as a text and a progress indicator. Writing and checking the JSON, the key derivation and the encryption run in other isolates.
 - **Back and Cancel abandon the export, and neither is blocked.** Cancel returns to the form; Back also leaves the screen. Argon2id cannot be stopped halfway, so it runs to its end in its isolate and its result is thrown away: no file is written and no share sheet opens. A file already written is deleted.
 - Once the share sheet is open, the system owns the screen: the export ends as the sheet ends. Leaving the screen does not stop the deletion of the staging file, which belongs to the export, not to the screen.
+- **A wipe stops the export first.** `ExportService.stop()` abandons every export under way and completes once no export file is left or can still be written; the wipe (UC-14) awaits it before deleting anything. It waits for a derivation to end, but not for an open share sheet, which may never answer: that export only loses its file. An export asked for while it runs is cancelled at once.
+  - It also deletes share_plus's Android copies (ADR 0044), of this export and of earlier ones, although the chosen app may still be reading one: a wipe comes first. share_plus copies the file on a thread the app cannot stop, so the staging files go first (a copy cannot start without its source), and the copies are deleted until a listing shows none.
+  - A file that cannot be deleted makes it fail, never pass in silence. The exports are stopped even then, so the wipe goes on (destroying the key matters more) and does not report itself finished while such a file is left.
 
 ### What the app claims afterwards
 

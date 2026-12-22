@@ -70,6 +70,31 @@ final class ExportStaging {
   /// a share, the chosen app may still be reading it.
   Future<void> deleteShareCopies() => _delete(const {sharePluginDirectoryName});
 
+  /// Deletes every staging file and the share plugin's copies, and returns
+  /// only once a listing of the temporary directories shows none, whoever
+  /// may still be reading them. Throws an [ExportStagingException] when one
+  /// cannot be deleted. No export may be writing its staging file meanwhile.
+  ///
+  /// The staging files go first: on Android share_plus copies them on a
+  /// thread of its own, which nothing here can stop or await. Without its
+  /// source a copy cannot start; one that had just started can only bring
+  /// its directory back during the deletion, so that is tried again.
+  Future<void> clear() async {
+    try {
+      final roots = await _roots();
+      for (final name in const [
+        exportStagingDirectoryName,
+        sharePluginDirectoryName,
+      ]) {
+        for (final root in roots) {
+          await _deleteForGood(root, name);
+        }
+      }
+    } on Exception {
+      throw const ExportStagingException(diskFull: false);
+    }
+  }
+
   /// Deletes every staging file and every copy the plugins left
   /// ([journalCopyNames]), as each start does. It never throws.
   Future<void> sweep() =>
@@ -97,6 +122,24 @@ Future<List<Directory>> _temporaryDirectories() async => [
   await getTemporaryDirectory(),
   if (Platform.isIOS) Directory.systemTemp,
 ];
+
+/// Deletes [name] in [root] until a listing no longer shows it, and throws a
+/// [FileSystemException] after three attempts. It asks the listing because
+/// `exists()` also answers false when it cannot tell.
+Future<void> _deleteForGood(Directory root, String name) async {
+  for (var attempt = 0; attempt < 3; attempt++) {
+    await _deleteQuietly(Directory('${root.path}/$name'));
+    try {
+      final left = await root
+          .list(followLinks: false)
+          .any((entry) => entry.path.split('/').last == name);
+      if (!left) return;
+    } on PathNotFoundException {
+      return; // No temporary directory, so nothing in it.
+    }
+  }
+  throw const FileSystemException('Not deleted');
+}
 
 Future<void> _deleteQuietly(Directory directory) async {
   try {

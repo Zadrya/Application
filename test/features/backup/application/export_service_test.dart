@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -302,6 +303,133 @@ void main() {
         isA<ExportShared>(),
       );
       expect(staged(), isEmpty);
+    });
+  });
+
+  group('stop, before a wipe', () {
+    test('with nothing under way ends at once', () => service().stop());
+
+    test('waits for an export that is encrypting: no file, no sheet', () async {
+      final sealing = Completer<void>();
+      final reached = Completer<void>();
+      final exports = service(
+        container: ZadryaContainer(
+          run: <R>(computation) async {
+            reached.complete();
+            await sealing.future;
+            return await computation();
+          },
+        ),
+      );
+      final result = export(exports, request: const EncryptedExport(password));
+      await reached.future;
+
+      var stopped = false;
+      final stopping = exports.stop().then((_) => stopped = true);
+      await pumpEventQueue();
+      expect(stopped, isFalse, reason: 'the export still runs');
+
+      sealing.complete();
+      await stopping;
+      expect(staged(), isEmpty);
+      expect(await result, isA<ExportCancelled>());
+      expect(sheet.shared, isEmpty);
+    });
+
+    test('waits for a file being written, which is deleted', () async {
+      final writing = Completer<void>();
+      final reached = Completer<void>();
+      final exports = service(
+        roots: () async {
+          if (!reached.isCompleted) reached.complete();
+          await writing.future;
+          return [root];
+        },
+      );
+      final result = export(exports);
+      await reached.future;
+      final stopping = exports.stop();
+      writing.complete();
+      await stopping;
+      expect(staged(), isEmpty);
+      expect(await result, isA<ExportCancelled>());
+      expect(sheet.shared, isEmpty);
+    });
+
+    test('deletes the file of an open sheet without waiting for it', () async {
+      final open = Completer<void>();
+      final reached = Completer<void>();
+      sheet.whileOpen = () {
+        reached.complete();
+        return open.future;
+      };
+      final exports = service();
+      final result = export(exports);
+      await reached.future;
+      expect(staged(), isNotEmpty);
+
+      await exports.stop();
+      expect(staged(), isEmpty);
+
+      open.complete();
+      expect(await result, isA<ExportShared>());
+      await exports.stop(); // Nothing under way any more.
+    });
+
+    test("deletes the share plugin's copies, earlier ones too", () async {
+      final copy = File('${root.path}/share_plus/zadrya.json');
+      sheet.whileOpen = () async {
+        await copy.create(recursive: true);
+        await copy.writeAsString('{}');
+      };
+      final exports = service();
+      expect(await export(exports), isA<ExportShared>());
+      expect(copy.existsSync(), isTrue, reason: 'another app may read it');
+
+      await exports.stop();
+      expect(root.listSync(), isEmpty);
+    });
+
+    test('an export asked for meanwhile is cancelled at once', () async {
+      final reading = Completer<void>();
+      var reads = 0;
+      final exports = service(
+        journal: () async {
+          reads++;
+          await reading.future;
+          return document();
+        },
+      );
+      final first = export(exports);
+      final stopping = exports.stop();
+      expect(await export(exports), isA<ExportCancelled>());
+      expect(reads, 1);
+
+      reading.complete();
+      await stopping;
+      expect(await first, isA<ExportCancelled>());
+      expect(root.listSync(), isEmpty);
+
+      expect(await export(exports), isA<ExportShared>(), reason: 'after it');
+    });
+
+    test('fails when a file cannot be deleted, with no export left', () async {
+      final exports = service(
+        roots: () async => throw const FileSystemException('secret'),
+      );
+      final result = export(exports);
+      await expectLater(exports.stop(), throwsA(isA<ExportStagingException>()));
+      expect(await result, isA<ExportCancelled>());
+      expect(sheet.shared, isEmpty);
+    });
+
+    test('stops two exports at once', () async {
+      final exports = service();
+      final results = [export(exports), export(exports)];
+      await exports.stop();
+      expect(staged(), isEmpty);
+      expect(await Future.wait(results), everyElement(isA<ExportCancelled>()));
+      expect(sheet.shared, isEmpty);
     });
   });
 
