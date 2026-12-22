@@ -44,24 +44,30 @@ final nativeNetworkUse = RegExp(
   ].join('|'),
 );
 
-/// A comment, or a literal, which is matched so that a `//` in it, as in a
-/// URL, does not start a comment.
-final _commentOrLiteral = RegExp(
-  r'"""[\s\S]*?"""'
-  r'|"(?:\\.|[^"\\\n])*"'
-  r"|'(?:\\.|[^'\\\n])'"
-  r'|//[^\n]*'
-  r'|/\*[\s\S]*?\*/',
+/// A comment that is the first thing on its line.
+final _leadingComment = RegExp(
+  r'^[ \t]*(//[^\r\n]*|/\*[\s\S]*?\*/)',
+  multiLine: true,
 );
 
-/// The uses of the network in the native [source], outside its comments.
-List<String> nativeNetworkUses(String source) {
-  final code = source.replaceAllMapped(_commentOrLiteral, (match) {
-    final text = match[0]!;
-    return text.startsWith('/') ? ' ' : text;
-  });
-  return [for (final match in nativeNetworkUse.allMatches(code)) match[0]!];
-}
+/// The [source] without the comments that start a line.
+///
+/// Every doubt keeps the text, so that a comment can give a false alarm but
+/// does not hide code. A `//` or `/*` after anything else on its line stays:
+/// it may be in a literal, such as a URL or a MIME type, and telling literals
+/// from code needs a parser for each language. A source with a multi-line
+/// literal keeps all its comments, as a line of the literal can look like one.
+String withoutComments(String source) =>
+    source.contains('"""') || source.contains("'''")
+    ? source
+    : source.replaceAll(_leadingComment, ' ');
+
+/// The uses of the network in the native [source], outside the comments that
+/// start a line.
+List<String> nativeNetworkUses(String source) => [
+  for (final match in nativeNetworkUse.allMatches(withoutComments(source)))
+    match[0]!,
+];
 
 /// Source files, and the Gradle scripts that add libraries.
 const _extensions = {
@@ -151,14 +157,22 @@ void main() {
       'CKContainer.default()',
       'let host = CFHostCreateWithName(nil, name)',
       '[NSData dataWithContentsOfURL:url]',
-      'AF.request(url) // Alamofire\nimport Alamofire',
+      'import Alamofire',
       'getaddrinfo(host, port, &hints, &result)',
       'let fd = socket(AF_INET, SOCK_STREAM, 0)',
-      // Comments and literals around code.
+      // Code next to comments, and literals that look like comments.
       'let a = "https://example.org"; URLSession.shared.get(a)',
       '/* a */ URLSession.shared /* b */',
-      "val quote = '\"' // a\nWebView(context)",
-      'val a = """\n// text\n"""; WebView(context)',
+      '/*\n// */ URLSession.shared',
+      '/* a\n */ URLSession.shared\n/* b */',
+      r'val s = "${fetch("https://example.org", OkHttpClient())}"',
+      r'let s = "\(load("https://example.org", URLSession.shared))"',
+      'val t = "\${type("image/*")}"\nval c = OkHttpClient()\n/* x */',
+      "include: ['**/*.jar']\nimplementation 'okhttp3:a'\nexclude '**/*.txt'",
+      'let p = #"a"b//c"#; URLSession.shared',
+      'val a = """\n// \${OkHttpClient()}\n"""',
+      'val a = """\n/*\n"""\nval c = OkHttpClient()\n/* x */',
+      "def a = '''\n/*\n'''\ndef c = new OkHttpClient()\n/* x */",
     ]) {
       test(
         'catches ${snippet.replaceAll('\n', ' | ')}',
@@ -168,7 +182,7 @@ void main() {
 
     for (final snippet in [
       '// URLSession in a comment',
-      'val a = 1 // no WebView here',
+      '  // WebView in an indented comment\n  val a = 1',
       '/// Never a `Socket`, see the ADR.',
       '/*\n * HttpURLConnection\n * OkHttp\n */\nval a = 1',
       'var url = URL(fileURLWithPath: path)',
