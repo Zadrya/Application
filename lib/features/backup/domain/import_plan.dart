@@ -110,8 +110,9 @@ final class ImportCounts {
   /// Records on the device that a replace deletes.
   final int removed;
 
-  /// Those of [removed] that cannot be read as stored, so that no export can
-  /// hold them (ADR 0040): the preview has to say that they are lost.
+  /// Those of [removed] that cannot be read as stored, or whose experience does
+  /// not exist, so that no export can hold them (ADR 0040): the preview has to
+  /// say that they are lost.
   final int unreadable;
 
   /// The records of the file.

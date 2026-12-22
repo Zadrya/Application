@@ -85,15 +85,16 @@ sealed class ImportWriteException implements Exception {
 }
 
 /// A merge was refused: the journal on the device has rows that cannot be
-/// read as stored, so what the file adds to it cannot be told. A replace is
-/// still possible (ADR 0049, A damaged journal).
+/// read as stored, or whose experience does not exist, so what the file adds
+/// to it cannot be told. A replace is still possible (ADR 0049, A damaged
+/// journal).
 final class ImportJournalDamaged extends ImportWriteException {
   /// Creates the refusal with the number of such rows of each kind.
   new(Map<ImportRecordKind, int> unreadable)
     : unreadable = Map.unmodifiable(unreadable);
 
-  /// The rows that cannot be read as stored, by kind; empty when every row
-  /// can be read but one refers to a record that does not exist.
+  /// Those rows, by kind; empty when the only damage is a reference to a
+  /// custom substance or unit that does not exist.
   final Map<ImportRecordKind, int> unreadable;
 
   @override
