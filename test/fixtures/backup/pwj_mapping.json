@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `context` is what every mapping gets: the zone (the file has none), the moment of import, the id seed (UTF-8) and a catalog (canonical name to the dose units of its routes). `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read. `ids`: UUIDv7s computed independently with Python's hashlib (first 48 bits the instant in ms clamped to 0, then SHA-256(seed, 0x00, key), version 7, variant 10). `mappedIds`: the ids the mapping gives each record of one input, with the import's namespace seed, computed the same way. `files`: every fixture of test/fixtures/backup/pwj/ and its counts once mapped. `rules`: one input and the mapped records it gives, as the test's view writes them (ids left out, a custom substance ref as custom:<name>, a custom unit link as the unit's name, colors as ARGB hex); only the keys of `expect` are compared, each in full. `catalog`: what the bundled dataset (assets/dataset/substances.json) gives the mapping for a name, null when it is not the catalog's.",
+  "$comment": "Reference cases of the PsychonautWiki Journal v11.11 import (docs/adr/0042-pwj-import-mapping.md), read by the tests in test/features/backup/domain/pwj/. `context` is what every mapping gets: the zone (the file has none), the moment of import, the id seed (UTF-8) and a catalog (canonical name to the dose units of its routes). `looksLike`: the shape check of the format detection. `reading`: `input` (a JSON value), `inputText` (raw text) or `file` (in test/fixtures/backup/pwj/) and the refusal with its path, or the number of experiences read. `ids`: UUIDv7s computed independently with Python's hashlib (first 48 bits the instant in ms clamped to 0, then SHA-256(seed, 0x00, key), version 7, variant 10). `mappedIds`: the ids the mapping gives each record of one input, with the import's namespace seed, computed the same way. `files`: every fixture of test/fixtures/backup/pwj/ and its counts once mapped. `rules`: one input and the mapped records it gives, as the test's view writes them (ids left out, a custom substance ref as custom:<name>, a custom unit link as the unit's name, colors as ARGB hex); only the keys of `expect` are compared, each in full; `zoneIsFallback`: the zone given is only the fallback. `catalog`: what the bundled dataset (assets/dataset/substances.json) gives the mapping for a name, null when it is not the catalog's.",
   "context": {
     "zoneId": "Europe/Madrid",
     "importedAt": "2026-12-12T10:00:00.000Z",
@@ -764,7 +764,8 @@
           "zoneAssumed": 1,
           "customUnitNoteDropped": 3,
           "customUnitDeviationDropped": 1,
-          "staleCustomUnit": 1
+          "staleCustomUnit": 1,
+          "substanceNotInCatalog": 2
         }
       },
       "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
@@ -881,7 +882,8 @@
           "customUnitNotInBaseUnit": 1,
           "overallRating": 1,
           "emptyExperience": 1,
-          "substanceColorSkipped": 2
+          "substanceColorSkipped": 2,
+          "substanceNotInCatalog": 1
         }
       },
       "source": "test/fixtures/backup/pwj/cases.json (the file's counts: ratings there are the timed ratings here plus the overall ones) and docs/adr/0042-pwj-import-mapping.md (the issues each value gives)"
@@ -994,6 +996,54 @@
         "issues": [],
         "experiences": [],
         "ingestions": []
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Time zone: reported only when there is an ingestion"
+    },
+    {
+      "name": "a zone of the device that could not be read is said, once, instead of the assumed one",
+      "zoneIsFallback": true,
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "LSD",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "issues": [
+          [
+            "zoneUnknown",
+            ""
+          ]
+        ]
+      },
+      "source": "docs/adr/0026-journal-data-layer.md, Time: the UTC fallback is never silent; docs/adr/0042-pwj-import-mapping.md, Time zone"
+    },
+    {
+      "name": "a journal without ingestions needs no zone, known or not",
+      "zoneIsFallback": true,
+      "input": {},
+      "expect": {
+        "issues": []
       },
       "source": "docs/adr/0042-pwj-import-mapping.md, Time zone: reported only when there is an ingestion"
     },
@@ -3615,6 +3665,16 @@
         ]
       },
       "expect": {
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "substanceNotInCatalog",
+            "experiences[0].ingestions[0]"
+          ]
+        ],
         "ingestions": [
           {
             "experience": 0,
@@ -3771,6 +3831,16 @@
         ]
       },
       "expect": {
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "substanceNotInCatalog",
+            "experiences[0].ingestions[0]"
+          ]
+        ],
         "ingestions": [
           {
             "experience": 0,
@@ -3792,6 +3862,70 @@
         ]
       },
       "source": "docs/SPEC.md, UC-13 edge cases: the name is kept and marked \"no data\""
+    },
+    {
+      "name": "every dose of a name that is not exactly the catalog's is counted, in every spelling",
+      "input": {
+        "experiences": [
+          {
+            "title": "t",
+            "text": "",
+            "creationDate": 1717275630000,
+            "sortDate": 1717275600000,
+            "ingestions": [
+              {
+                "substanceName": "mdma",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "MDMA",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "mdma",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              },
+              {
+                "substanceName": "Molly",
+                "time": 1717275600000,
+                "endTime": null,
+                "administrationRoute": "ORAL",
+                "isDoseAnEstimate": false
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "issues": [
+          [
+            "zoneAssumed",
+            ""
+          ],
+          [
+            "substanceNotInCatalog",
+            "experiences[0].ingestions[0]"
+          ],
+          [
+            "substanceNotInCatalog",
+            "experiences[0].ingestions[2]"
+          ],
+          [
+            "substanceNotInCatalog",
+            "experiences[0].ingestions[3]"
+          ]
+        ]
+      },
+      "source": "docs/adr/0042-pwj-import-mapping.md, Catalog: such a dose has no dose or duration data"
     },
     {
       "name": "substance colors: the first per substance, by its ref",
@@ -4196,6 +4330,10 @@
           [
             "customUnitNotInBaseUnit",
             "experiences[0].ingestions[7]"
+          ],
+          [
+            "substanceNotInCatalog",
+            "experiences[0].ingestions[8]"
           ],
           [
             "overallRating",
