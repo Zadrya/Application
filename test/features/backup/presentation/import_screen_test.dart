@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -700,6 +702,26 @@ void main() {
         expect(find.textContaining(says), findsOneWidget);
       });
     }
+
+    appTest('a write that is being cancelled says how it ended once', (
+      tester,
+    ) async {
+      await openAt(tester, const ImportFlowWriting(ImportMode.merge));
+      flow.cancelling = Completer();
+      await tester.tap(cancel);
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await passTransition(tester);
+      expect(find.byType(ImportScreen), findsNothing);
+      expect(find.byType(SnackBar), findsNothing, reason: 'not known yet');
+      flow.cancelling!.complete();
+      await passTransition(tester);
+      expect(find.textContaining('Import cancelled.'), findsOneWidget);
+      // A second message would wait for the first one to go.
+      await tester.pump(const Duration(seconds: 10));
+      await passTransition(tester);
+      expect(find.byType(SnackBar), findsNothing);
+    });
 
     appTest('by the router cancels too', (tester) async {
       await openAt(tester, const ImportFlowReading());

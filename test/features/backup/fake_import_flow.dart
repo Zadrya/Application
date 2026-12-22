@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +44,9 @@ class FakeImportFlow extends ImportFlow {
   /// The state after a cancel.
   ImportFlowState afterCancel = const ImportFlowIdle();
 
+  /// Holds a cancel until it completes.
+  Completer<void>? cancelling;
+
   /// How often the import was cancelled.
   int get cancels => calls.where((call) => call == 'cancel').length;
 
@@ -81,6 +85,7 @@ class FakeImportFlow extends ImportFlow {
   @override
   Future<void> cancel() async {
     calls.add('cancel');
+    await cancelling?.future;
     if (ref.mounted) state = afterCancel;
   }
 }

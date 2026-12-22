@@ -80,8 +80,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
 
   @override
   void onLeave() {
-    // Leaving a write says how it ended, since nothing else will.
-    final says = _shown is ImportFlowWriting;
+    // Leaving a write says how it ended, since nothing else will, unless a
+    // cancel under way already does.
+    final says = _shown is ImportFlowWriting && !_stopping;
     unawaited(Future.microtask(() => _cancel(says: says)));
   }
 
