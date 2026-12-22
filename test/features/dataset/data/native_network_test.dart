@@ -142,19 +142,30 @@ final gradlePlugin = RegExp(
   ].join('|'),
 );
 
-/// The Swift packages and binary frameworks in an Xcode project.
+/// The libraries an Xcode project may link, each exact file name with the
+/// reason it is safe. None today: Swift links the system frameworks it imports
+/// by itself.
+const allowedXcodeLibraries = <String, String>{};
+
+/// The Swift packages, frameworks and libraries in an Xcode project.
 final xcodeLibrary = RegExp(
   [
     r'\bXCRemoteSwiftPackageReference\b',
     // A local package, unless the same braces have Flutter's path.
     '\\{(?!$_flutterReference)[^{}]*\\bXCLocalSwiftPackageReference;',
-    r'\.xcframework\b',
+    // A file name, but not the type of a file (`wrapper.framework`).
+    r'(?<!FileType = [^;]*)[^\s/"=;]+\.(xcframework|framework|a|tbd|dylib)\b',
+    r'\bOTHER_LDFLAGS\b',
   ].join('|'),
 );
 
 /// The libraries that the build file or source at [path] adds, outside the
-/// comments that start a line.
-List<String> nativeDependencies(String path, String source) {
+/// comments that start a line, except the [allowed] ones.
+List<String> nativeDependencies(
+  String path,
+  String source, {
+  Map<String, String> allowed = allowedXcodeLibraries,
+}) {
   final patterns = switch (path.split('.').last) {
     'pbxproj' => [xcodeLibrary],
     'kts' || 'gradle' => [nativeDependency, gradlePlugin],
@@ -163,7 +174,8 @@ List<String> nativeDependencies(String path, String source) {
   final code = withoutComments(source);
   return [
     for (final pattern in patterns)
-      for (final match in pattern.allMatches(code)) match[0]!,
+      for (final match in pattern.allMatches(code))
+        if (!allowed.containsKey(match[0])) match[0]!,
   ];
 }
 
@@ -365,6 +377,13 @@ void main() {
           '{ relativePath = ../A; isa = XCLocalSwiftPackageReference; }',
           '{ isa = XCLocalSwiftPackageReference; path = $_flutterPackage; }',
           'path = Vendor/Sentry.xcframework;',
+          'path = Vendor/Sentry.framework;',
+          'path = System/Library/Frameworks/WebKit.framework;',
+          'path = "Vendor/My Sentry.framework";',
+          'path = Vendor/libsentry.a;',
+          'path = usr/lib/libresolv.tbd;',
+          'path = Vendor/libsentry.dylib;',
+          'OTHER_LDFLAGS = "-lsentry";',
         ],
       ),
       (
@@ -402,6 +421,10 @@ void main() {
           '{\n isa = XCLocalSwiftPackageReference;\n $_flutterPath\n}',
           '{ isa = XCLocalSwiftPackageReference; name = A; $_flutterPath }',
           '\t\t\tdependencies = (\n\t\t\t);',
+          'explicitFileType = wrapper.framework;',
+          'lastKnownFileType = "compiled.mach-o.dylib";',
+          'name = Frameworks;',
+          'path = main.app;',
         ],
       ),
     ]) {
@@ -412,6 +435,17 @@ void main() {
         );
       }
     }
+
+    test('allows a library of an Xcode project only by its exact name', () {
+      List<String> found(String name) => nativeDependencies(
+        'project.pbxproj',
+        'path = System/Library/Frameworks/$name;',
+        allowed: {'WidgetKit.framework': 'draws the widget'},
+      );
+      expect(found('WidgetKit.framework'), isEmpty);
+      expect(found('MyWidgetKit.framework'), ['MyWidgetKit.framework']);
+      expect(found('WidgetKit.xcframework'), ['WidgetKit.xcframework']);
+    });
 
     test('reads no generated file', () {
       final root = Directory.systemTemp.createTempSync('native_network');
