@@ -1,6 +1,6 @@
 # 41. Import: merge, replace and duplicates
 
-- Status: accepted (decided under the owner's delegated autonomy, 2026-12-12; the duplicate rule decided by the owner, 2026-12-16)
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-12; the duplicate rule decided by the owner, 2026-12-16; the planned doses taken in the file and the text of merged experiences decided by the owner, 2026-12-22)
 - Date: 2026-12-22
 
 ## Context
@@ -15,11 +15,11 @@ The owner decided on 2026-12-16 that an ingestion is a duplicate when it has the
 
 ### Merge
 
-A merge only adds. No row on the device is changed or deleted, except `sort_at` of an experience that gains an ingestion (ADR 0018). Every record of the file is counted once: inserted, already here, or a conflict where the device's version is kept.
+A merge deletes nothing. The only rows on the device it changes are the planned doses the user confirms as taken (Planned doses) and `sort_at` of an experience whose ingestions change (ADR 0018). Every record of the file is counted once: inserted, already here, updated, or a conflict where the device's version is kept.
 
 ### Same id
 
-The device's record is kept. Equal content is "already here", other content is a conflict. `sortAt` (computed), the spelling of a person's name (ADR 0038) and the switch of a reminder are not compared. An ingestion that refers to a substance or a unit that differs is not a conflict for that alone: it is counted once, at the substance or unit.
+The device's record is kept. Equal content is "already here", other content is a conflict. `sortAt` (computed), the spelling of a person's name (ADR 0038) and the switch of a reminder are not compared. An ingestion that refers to a substance or a unit that differs is not a conflict for that alone: it is counted once, at the substance or unit. Nor is an ingestion of the file that only lacks something: its stomach fullness, its end when the start is the same, its notes, or part of the device's notes (Added text). The file has nothing there that the device would be missing.
 
 ### Ingestions
 
@@ -42,7 +42,10 @@ A planned dose does not count in any total or check, so it must not hide a taken
 
 - A dose the file has as taken never matches by content one the device only plans: both are kept.
 - A dose the file plans matches the same planned dose, else the same taken one. Taken doses are matched first.
-- With the same id, planned here and taken in the file, the device's row is kept like any conflict, and the plan carries the notice `plannedHereTakenInFile` with the ids of those rows on the device, so that the preview can name them. This is common: a future PsychonautWiki Journal dose is imported as planned (ADR 0042) and a later export has it in the past. The preview must say that these doses do not count until they are marked as taken.
+- With the same id, planned here and taken in the file, the preview asks which of these doses were taken (decided by the owner, 2026-12-22). This is common: a future PsychonautWiki Journal dose is imported as planned (ADR 0042) and a later export has it in the past. The plan lists each one (`plannedHereTakenInFile`) with both versions whole and the custom unit each is counted in, since "2" means nothing without it. The planning takes the ids the user confirmed (`taken`); none are by default, so the first preview asks. An id that is not one of these doses is refused (`NotPlannedHereException`): the user was asked about another journal or file.
+- **A confirmed dose becomes the file's version**, because that is the one the user confirms: its start, its dose with its unit and estimate, and also its route, end, stomach fullness, person and zone, which say how it was taken, while the device's only say how it was planned. Keeping the plan's route or person would count the dose as something nobody said was taken. What only the device has stays: the stomach fullness, the end when the start is the same, and the notes; when both have notes, the file's are added after the device's (Added text). The spelling of the same person's name stays, and so does the zone for a PsychonautWiki Journal file, which has none. The dose stays in the experience it has on the device, whose sort time is computed again. The preview should show every field that differs, not only the start and the dose. It counts as updated, and importing the file again finds it already here.
+- A dose the user does not confirm stays planned, a conflict like any other, with the notice `plannedHereTakenInFile`. The preview must say that these doses do not count until they are marked as taken.
+- When the two versions are of different substances the plan does not ask, and only gives the notice: a dose of one is not a dose of the other, and the user who planned the first never confirmed the second.
 - An ingestion of a Zadrya file in the future that is not marked as planned (a clock that was wrong) stays taken: calling it planned would drop it from every total.
 
 ### Experiences
@@ -59,6 +62,10 @@ Its other ingestions, ratings and notes go with it, so an experience that matche
 
 By id, else within the experience they go into: a rating by time and option, a timed note by time and text. Another color or timeline switch is a conflict.
 
+### Added text
+
+Text added to notes the device has comes after them, after an empty line. Notes already hold a text when its lines are in them, whole and one after the other, without the white space around the text; then it is not added. So a second import adds nothing, whatever the user wrote before or after it. Text the user edited is no longer the file's, and is added again: a repeated text is safer than a lost one.
+
 ### Custom substances and units
 
 - A custom substance matches by id, else by name (ignoring case and repeated white space) and units. The name alone is not enough: a dose per unit is counted in the substance's units, so joining "Tea" in mg to "Tea" in g would misread it a thousand times.
@@ -69,7 +76,7 @@ By id, else within the experience they go into: a rating by time and option, a t
 
 ### Copies
 
-A custom unit with the id of one on the device but another substance, dose per unit or estimate flag cannot be used for the file's doses: "2 pills" would become another amount. The app never changes the meaning of a unit in use either (ADR 0029). The same holds for a custom substance with other units. When an inserted record uses it, the file's version is added under a new id, with a notice (`customUnitCopied`, `customSubstanceCopied`). When none does, it is a plain conflict. The new id is a UUIDv7 derived from the old id and the values that differ, as in ADR 0042, with its time bits at zero: a creation date the file lacks is filled with the moment of import (ADR 0042) and must not change the id. So importing the file again, at any moment, finds the copy.
+A custom unit with the id of one on the device but another substance, dose per unit or estimate flag cannot be used for the file's doses: "2 pills" would become another amount. The app never changes the meaning of a unit in use either (ADR 0029). The same holds for a custom substance with other units. When an inserted record or a confirmed dose uses it, the file's version is added under a new id, with a notice (`customUnitCopied`, `customSubstanceCopied`). When none does, it is a plain conflict. The new id is a UUIDv7 derived from the old id and the values that differ, as in ADR 0042, with its time bits at zero: a creation date the file lacks is filled with the moment of import (ADR 0042) and must not change the id. So importing the file again, at any moment, finds the copy.
 
 ### Colors, reminders and settings
 
@@ -79,7 +86,7 @@ A custom unit with the id of one on the device but another substance, dose per u
 
 ### PsychonautWiki Journal files
 
-Values the mapping fills in are not conflicts: the zone, and a unit's missing creation date. Notes additions go with inserted records only. For a record found by id, the device's notes may continue with text after the file's (an earlier import wrote the additions there); an edit that only appends is therefore not counted. For a record merged by content, an addition is a conflict, since it is not written.
+Values the mapping fills in are not conflicts: the zone, and a unit's missing creation date. Notes additions go with inserted records and confirmed doses only. For a record found by id, the device's notes may continue with text after the file's (an earlier import wrote the additions there); an edit that only appends is therefore not counted. For a record merged by content, an addition is a conflict, since it is not written.
 
 ### Replace
 

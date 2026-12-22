@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `range`: the first and last moment, in minutes.",
+  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `holds`: whether notes hold a text. `range`: the first and last moment, in minutes.",
   "merge": [
     {
       "name": "the same journal again adds nothing",
@@ -268,10 +268,605 @@
           "plannedHereTakenInFile": 1
         },
         "plannedHereTakenInFile": [
-          "i1"
+          "i1: 0 100.0 µg, in the file 0 100.0 µg"
         ]
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
+    },
+    {
+      "name": "planned here, taken in the file, confirmed: it takes the file's start and dose, and its experience moves",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 60
+              },
+              {
+                "id": "i2",
+                "at": 90
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 75,
+                "dose": 0.12,
+                "units": "mg"
+              },
+              {
+                "id": "i2",
+                "at": 90
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i1"
+      ],
+      "expect": {
+        "updates": [
+          "i1 in e1: 75 0.12 mg oral"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        "sortAt": {
+          "e1": 75
+        },
+        "plannedHereTakenInFile": [
+          "i1: 60 100.0 µg, in the file 75 0.12 mg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "two planned here and taken in the file, one confirmed: the other stays planned, with the notice",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true
+              },
+              {
+                "id": "i2",
+                "at": 60,
+                "planned": true
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              },
+              {
+                "id": "i2",
+                "at": 60
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i2"
+      ],
+      "expect": {
+        "updates": [
+          "i2 in e1: 60 100.0 µg oral"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        "sortAt": {
+          "e1": 60
+        },
+        "notices": {
+          "plannedHereTakenInFile": 1
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file 0 100.0 µg",
+          "i2: 60 100.0 µg, in the file 60 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "a confirmed dose takes the route, end, estimate, person and zone of the file, and both notes",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "end": 10,
+                "stomach": "empty",
+                "notes": "with water"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "route": "rectal",
+                "end": 20,
+                "estimate": true,
+                "deviation": 5,
+                "stomach": "full",
+                "who": "Alex",
+                "zone": "Asia/Tokyo",
+                "notes": "at home"
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i1"
+      ],
+      "expect": {
+        "updates": [
+          "i1 in e1: 0 100.0 µg rectal, to 20, estimate 5.0, full, Alex, Asia/Tokyo, with water\n\nat home"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file 0 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "what the file lacks stays in a confirmed dose: the end of the same start, the stomach fullness, the notes and the spelling of the person",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "end": 10,
+                "stomach": "empty",
+                "notes": "with water",
+                "who": "Alex"
+              },
+              {
+                "id": "i2",
+                "at": 60,
+                "planned": true,
+                "end": 70
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "who": "alex"
+              },
+              {
+                "id": "i2",
+                "at": 65
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i1",
+        "i2"
+      ],
+      "expect": {
+        "updates": [
+          "i1 in e1: 0 100.0 µg oral, to 10, empty, Alex, with water",
+          "i2 in e1: 65 100.0 µg oral"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            0,
+            2
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file 0 100.0 µg",
+          "i2: 60 100.0 µg, in the file 65 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "a confirmed dose whose notes hold those of the file keeps its own",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "notes": "before\nat home\nafter"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "notes": "at home"
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i1"
+      ],
+      "expect": {
+        "updates": [
+          "i1 in e1: 0 100.0 µg oral, before\nat home\nafter"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file 0 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "planned here, taken in the file with another substance: not asked, only the notice",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "substance": "Ketamine"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            1
+          ]
+        },
+        "notices": {
+          "plannedHereTakenInFile": 1
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "a confirmed dose counted in a unit whose id has another dose here brings the copy of the unit",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "substance": "MDMA",
+                "units": "mg",
+                "dose": 1,
+                "unit": "u1"
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 100
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "substance": "MDMA",
+                "units": "mg",
+                "dose": 2,
+                "unit": "u1"
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 50
+          }
+        ]
+      },
+      "taken": [
+        "i1"
+      ],
+      "expect": {
+        "customUnits": [
+          "copy of u1"
+        ],
+        "updates": [
+          "i1 in e1 by copy of u1: 0 2.0 mg oral"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "customUnit": [
+            1,
+            0,
+            0
+          ]
+        },
+        "customUnitIds": {
+          "u1": "copy of u1"
+        },
+        "notices": {
+          "customUnitCopied": 1
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 1.0 mg by u1, in the file 0 2.0 mg by copy of u1"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "PsychonautWiki Journal: a confirmed dose keeps its zone and brings its additions",
+      "format": "pwjJson",
+      "additions": [
+        "i1"
+      ],
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "zone": "Asia/Tokyo"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i1"
+      ],
+      "expect": {
+        "updates": [
+          "i1 in e1: 0 100.0 µg oral, Asia/Tokyo"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "additions": [
+          "i1"
+        ],
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file 0 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "same id: an end, a stomach fullness or notes the file lacks are no conflict, nor are notes that hold the file's",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "end": 10
+              },
+              {
+                "id": "i2",
+                "at": 60,
+                "stomach": "full"
+              },
+              {
+                "id": "i3",
+                "at": 90,
+                "notes": "mine"
+              },
+              {
+                "id": "i4",
+                "at": 120,
+                "notes": "mine\n\nboth"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              },
+              {
+                "id": "i2",
+                "at": 60
+              },
+              {
+                "id": "i3",
+                "at": 90
+              },
+              {
+                "id": "i4",
+                "at": 120,
+                "notes": "both"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            4,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Same id"
     },
     {
       "name": "taken here, planned in the file, same id: a plain conflict",
@@ -5944,6 +6539,64 @@
         }
       ],
       "source": "docs/adr/0041-import-merge-and-replace.md, Copies; docs/adr/0042-pwj-import-mapping.md, Mapping"
+    }
+  ],
+  "holds": [
+    {
+      "name": "the whole notes",
+      "notes": "a good day",
+      "text": "a good day",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "a paragraph among others the user wrote",
+      "notes": "before\n\na good day\nwith music\n\nafter",
+      "text": "a good day\nwith music",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "white space around the text and other line ends",
+      "notes": "before\r\na good day\r\nwith music",
+      "text": "  a good day\nwith music\n",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "part of a line is not the text",
+      "notes": "not a good day",
+      "text": "a good day",
+      "expect": false,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "the lines apart are not the text",
+      "notes": "a good day\nand\nwith music",
+      "text": "a good day\nwith music",
+      "expect": false,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "other upper case is other text",
+      "notes": "A good day",
+      "text": "a good day",
+      "expect": false,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "a blank text is always held",
+      "notes": "",
+      "text": " \n",
+      "expect": true,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
+    },
+    {
+      "name": "empty notes hold no text",
+      "notes": "",
+      "text": "a good day",
+      "expect": false,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Added text"
     }
   ]
 }

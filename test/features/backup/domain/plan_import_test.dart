@@ -3,6 +3,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/export_document_codec.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
 import 'package:zadrya/features/backup/domain/import_replace.dart';
@@ -21,7 +22,12 @@ void main() {
         expect(c['source'], isNotEmpty);
         final device = mergeDocument(c['device']! as Json);
         final file = mergeIncoming(c);
-        final plan = planImport(device, file, ImportMode.merge);
+        final plan = planImport(
+          device,
+          file,
+          ImportMode.merge,
+          taken: mergeTaken(c),
+        );
         expect(planView(plan), c['expect']);
 
         // Every record of the file is counted once.
@@ -48,6 +54,14 @@ void main() {
         );
         for (final MapEntry(:key, :value) in again.counts.entries) {
           expect(value.inserted, 0, reason: '${key.name} on a second import');
+          expect(value.updated, 0, reason: '${key.name} on a second import');
+          if (plan.counts[key]!.updated > 0) {
+            expect(
+              value.keptLocal,
+              plan.counts[key]!.keptLocal,
+              reason: 'an updated ${key.name} is already here',
+            );
+          }
         }
         expect(again.sortAtUpdates, isEmpty);
         expect(again.notices[ImportNotice.customUnitCopied], isNull);
@@ -96,6 +110,41 @@ void main() {
         expect(planView(plan), c['expect']);
       });
     }
+  });
+
+  test('only a dose the plan asks about can be confirmed', () {
+    final c = jsonList(mergeCases, 'merge').firstWhere(
+      (c) => (c['name']! as String).startsWith('planned here, taken'),
+    );
+    final device = mergeDocument(c['device']! as Json);
+    final file = mergeIncoming(c);
+    final asked = planImport(
+      device,
+      file,
+      ImportMode.merge,
+    ).plannedHereTakenInFile.single.id;
+    ImportPlan plan(
+      ExportDocument device,
+      Set<String> taken,
+      ImportMode mode,
+    ) => planImport(device, file, mode, taken: taken);
+    expect(
+      plan(device, {asked}, ImportMode.merge).ingestionUpdates.single.id,
+      asked,
+    );
+    final refused = throwsA(
+      isA<NotPlannedHereException>().having(
+        (e) => '$e',
+        'text',
+        'NotPlannedHereException()',
+      ),
+    );
+    final experience = device.experiences.single.experience.id;
+    expect(() => plan(device, {asked, experience}, ImportMode.merge), refused);
+    // Taken on the device since.
+    final taken = appliedTo(device, plan(device, {asked}, ImportMode.merge));
+    expect(() => plan(taken, {asked}, ImportMode.merge), refused);
+    expect(() => plan(device, {asked}, ImportMode.replace), refused);
   });
 
   test('a replace counts the rows it deletes that cannot be read', () {
@@ -167,10 +216,10 @@ void main() {
     const counts = ImportCounts(inserted: 1, keptLocal: 2);
     expect(counts, const ImportCounts(inserted: 1, keptLocal: 2));
     expect(counts.hashCode, isNot(const ImportCounts().hashCode));
-    expect('$counts', 'ImportCounts(+1, =0, !2, -0)');
+    expect('$counts', 'ImportCounts(+1, =0, !2, ~0, -0)');
     const lost = ImportCounts(removed: 3, unreadable: 1);
     expect(lost, isNot(const ImportCounts(removed: 3)));
-    expect('$lost', 'ImportCounts(+0, =0, !0, -3, ?1)');
+    expect('$lost', 'ImportCounts(+0, =0, !0, ~0, -3, ?1)');
   });
 
   // A nested scan over equal doses would take minutes here.

@@ -190,6 +190,12 @@ IncomingJournal mergeIncoming(Json c, [int minutes = 0]) {
   );
 }
 
+/// The ids of the doses [c] confirms as taken.
+Set<String> mergeTaken(Json c) => {
+  for (final id in (c['taken'] ?? const <Object?>[]) as List<Object?>)
+    _id(id! as String),
+};
+
 /// The catalog of the `imports` cases: MDMA, in mg.
 final class MdmaCatalog implements PwjCatalog {
   const new();
@@ -226,6 +232,20 @@ Json planView(ImportPlan plan) {
   String ingestion(Ingestion i) =>
       '${name(i.id)} in ${name(i.experienceId)}'
       '${of(i.substanceRef)}${by(i.customUnitId)}';
+  String dose(Ingestion i) => '${mergeMinutes(i.startAt)} ${i.dose} ${i.units}';
+  String asked(PlannedHereTaken d) =>
+      '${name(d.id)}: ${dose(d.here)}${by(d.unitHere?.id)}, '
+      'in the file ${dose(d.inFile)}${by(d.unitInFile?.id)}';
+  String updated(Ingestion i) => [
+    '${ingestion(i)}: ${dose(i)} ${i.route.name}',
+    if (i.isPlanned) 'planned',
+    if (i.endAt case final end?) 'to ${mergeMinutes(end)}',
+    if (i.isEstimate) 'estimate ${i.estimateDeviation}',
+    ?i.stomach,
+    ?i.consumerName,
+    if (i.zoneId != 'Europe/Madrid') i.zoneId,
+    if (i.notes.isNotEmpty) i.notes,
+  ].join(', ');
   final merge = plan.mode == ImportMode.merge;
   final view =
       <String, Object?>{
@@ -259,6 +279,7 @@ Json planView(ImportPlan plan) {
                 c.inserted,
                 c.alreadyHere,
                 c.keptLocal,
+                if (merge && c.updated > 0) c.updated,
                 if (!merge) c.removed,
               ],
         },
@@ -275,8 +296,9 @@ Json planView(ImportPlan plan) {
             key.name: value,
         },
         'plannedHereTakenInFile': plan.plannedHereTakenInFile
-            .map(name)
+            .map(asked)
             .toList(),
+        'updates': plan.ingestionUpdates.map(updated).toList(),
         'additions': [for (final id in plan.noteAdditions.keys) name(id)]
           ..sort(),
       }..removeWhere(
@@ -292,6 +314,7 @@ Json planView(ImportPlan plan) {
 
 /// [local] once [plan], a merge, is written.
 ExportDocument appliedTo(ExportDocument local, ImportPlan plan) {
+  final updates = {for (final i in plan.ingestionUpdates) i.id: i};
   List<T> of<T>(List<T> items, String id, String Function(T) experienceId) =>
       items.where((item) => experienceId(item) == id).toList();
   ExportedExperience record(Experience e, [ExportedExperience? held]) =>
@@ -306,7 +329,8 @@ ExportDocument appliedTo(ExportDocument local, ImportPlan plan) {
           isFavorite: e.isFavorite,
         ),
         ingestions: [
-          ...?held?.ingestions,
+          for (final i in held?.ingestions ?? const <Ingestion>[])
+            updates[i.id] ?? i,
           ...of(plan.ingestions, e.id, (i) => i.experienceId),
         ],
         ratings: [

@@ -55,8 +55,8 @@ enum ImportRecordKind {
 /// Something about a merge the preview has to say, counted per kind.
 enum ImportNotice {
   /// The device has the ingestion as planned and the file, with the same id,
-  /// as taken. The device's row is kept, so the dose does not count until
-  /// the user marks it as taken.
+  /// as taken, and the user did not confirm it. The device's row is kept, so
+  /// the dose does not count until the user marks it as taken.
   plannedHereTakenInFile,
 
   /// A custom unit with the id of one on the device but another dose per
@@ -70,7 +70,7 @@ enum ImportNotice {
 }
 
 /// What happens to the records of one kind. Every record of the file is in
-/// exactly one of [inserted], [alreadyHere] and [keptLocal].
+/// exactly one of [inserted], [alreadyHere], [keptLocal] and [updated].
 @immutable
 final class ImportCounts {
   /// Creates the counts.
@@ -78,6 +78,7 @@ final class ImportCounts {
     this.inserted = 0,
     this.alreadyHere = 0,
     this.keptLocal = 0,
+    this.updated = 0,
     this.removed = 0,
     this.unreadable = 0,
   });
@@ -92,6 +93,10 @@ final class ImportCounts {
   /// device's version is kept.
   final int keptLocal;
 
+  /// Records of the file the device has and that change it, without a
+  /// conflict: planned doses the user confirmed as taken.
+  final int updated;
+
   /// Records on the device that a replace deletes.
   final int removed;
 
@@ -100,7 +105,7 @@ final class ImportCounts {
   final int unreadable;
 
   /// The records of the file.
-  int get inFile => inserted + alreadyHere + keptLocal;
+  int get inFile => inserted + alreadyHere + keptLocal + updated;
 
   @override
   bool operator ==(Object other) =>
@@ -108,22 +113,72 @@ final class ImportCounts {
       other.inserted == inserted &&
       other.alreadyHere == alreadyHere &&
       other.keptLocal == keptLocal &&
+      other.updated == updated &&
       other.removed == removed &&
       other.unreadable == unreadable;
 
   @override
-  int get hashCode =>
-      Object.hash(inserted, alreadyHere, keptLocal, removed, unreadable);
+  int get hashCode => Object.hash(
+    inserted,
+    alreadyHere,
+    keptLocal,
+    updated,
+    removed,
+    unreadable,
+  );
 
   @override
   String toString() =>
-      'ImportCounts(+$inserted, =$alreadyHere, !$keptLocal, -$removed'
+      'ImportCounts(+$inserted, =$alreadyHere, !$keptLocal, ~$updated, '
+      '-$removed'
       '${unreadable == 0 ? '' : ', ?$unreadable'})';
+}
+
+/// A dose planned on the device that the file has, with the same id, as
+/// taken: the preview asks whether it was (ADR 0041, Planned doses). It holds
+/// both versions whole, since a confirmed dose becomes the file's.
+@immutable
+final class PlannedHereTaken {
+  /// Creates the question.
+  const new({
+    required this.here,
+    required this.inFile,
+    this.unitHere,
+    this.unitInFile,
+  });
+
+  /// The id of the ingestion on the device, to confirm it with.
+  String get id => here.id;
+
+  /// The planned dose on the device.
+  final Ingestion here;
+
+  /// The dose as the file has it, of the same substance.
+  final Ingestion inFile;
+
+  /// The custom unit the dose of [here] is counted in: without it a count
+  /// would be read as an amount.
+  final CustomUnit? unitHere;
+
+  /// The same for [inFile]; it may not be on the device.
+  final CustomUnit? unitInFile;
+}
+
+/// A dose was confirmed as taken that is not one of
+/// [ImportPlan.plannedHereTakenInFile]: the journal or the file is not the
+/// one the user was asked about.
+final class NotPlannedHereException implements Exception {
+  /// Creates the exception.
+  const new();
+
+  @override
+  String toString() => 'NotPlannedHereException()';
 }
 
 /// The plan of one import. The write deletes the tables of [deletes], then
 /// inserts the lists, in the order of the fields (a record comes after those
-/// it refers to), then sets [sortAtUpdates].
+/// it refers to), then changes the rows of [ingestionUpdates] and
+/// [sortAtUpdates].
 @immutable
 final class ImportPlan {
   /// Creates the plan, keeping unmodifiable copies of the collections.
@@ -139,13 +194,14 @@ final class ImportPlan {
     Iterable<ExportedSubstanceColor> substanceColors = const [],
     Iterable<ExportedReminder> reminders = const [],
     Set<ImportRecordKind> deletes = const {},
+    Iterable<Ingestion> ingestionUpdates = const [],
     Map<String, DateTime> sortAtUpdates = const {},
     Map<String, List<PwjNoteAddition>> noteAdditions = const {},
     Map<String, String> experienceIds = const {},
     Map<String, String> customSubstanceIds = const {},
     Map<String, String> customUnitIds = const {},
     Map<ImportNotice, int> notices = const {},
-    Iterable<String> plannedHereTakenInFile = const [],
+    Iterable<PlannedHereTaken> plannedHereTakenInFile = const [],
     Map<PwjIssueKind, int> fileIssues = const {},
     this.settings,
     this.firstAt,
@@ -163,6 +219,7 @@ final class ImportPlan {
        substanceColors = List.unmodifiable(substanceColors),
        reminders = List.unmodifiable(reminders),
        deletes = Set.unmodifiable(deletes),
+       ingestionUpdates = List.unmodifiable(ingestionUpdates),
        sortAtUpdates = Map.unmodifiable(sortAtUpdates),
        noteAdditions = Map.unmodifiable(noteAdditions),
        experienceIds = Map.unmodifiable(experienceIds),
@@ -204,12 +261,16 @@ final class ImportPlan {
   /// The reminders to insert, every one disabled.
   final List<ExportedReminder> reminders;
 
+  /// The ingestions on the device that change, whole, with the id and the
+  /// experience they have there: the planned doses confirmed as taken.
+  final List<Ingestion> ingestionUpdates;
+
   /// The new `sort_at` of the experiences on the device that gain an
-  /// ingestion, by id, when it changes.
+  /// ingestion, or have one of [ingestionUpdates], by id, when it changes.
   final Map<String, DateTime> sortAtUpdates;
 
-  /// What to append to the notes of an inserted experience or ingestion, by
-  /// its id.
+  /// What to append to the notes of an inserted experience, or of an inserted
+  /// or updated ingestion, by its id, unless they already hold it.
   final Map<String, List<PwjNoteAddition>> noteAdditions;
 
   /// The stored preferences that take the place of the device's; null leaves
@@ -233,10 +294,10 @@ final class ImportPlan {
   /// The notices of a merge, by kind; a kind without any has no entry.
   final Map<ImportNotice, int> notices;
 
-  /// The ids on the device of the ingestions counted in
-  /// [ImportNotice.plannedHereTakenInFile], in file order, for the preview to
-  /// name them.
-  final List<String> plannedHereTakenInFile;
+  /// The doses to ask about, in file order, whether or not they were
+  /// confirmed for this plan. One whose substance differs is not here, only in
+  /// [ImportNotice.plannedHereTakenInFile]: its dose is of something else.
+  final List<PlannedHereTaken> plannedHereTakenInFile;
 
   /// What reading the file changed, by kind, whether or not the record is
   /// inserted; a kind without any has no entry.
