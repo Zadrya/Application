@@ -258,6 +258,117 @@ void main() {
     expect(app.state, isA<LaunchReady>());
   });
 
+  group('an import that ends the onboarding (ADR 0051)', () {
+    Future<_App> atChoice([FakeDevice? device]) async {
+      final app = start(device ?? FakeDevice());
+      await app.settled();
+      await app.controller.confirmWelcome();
+      expect(app.state, isA<LaunchChoice>());
+      return app;
+    }
+
+    test(
+      'opens the tabs once it is committed and the marker is gone',
+      () async {
+        final app = await atChoice();
+        expect(
+          await app.controller.finishWithImport(app.ports.importJournal),
+          isTrue,
+        );
+        expect(app.state, isA<LaunchReady>());
+        final device = app.ports.device;
+        expect(device.imported && device.onboardingDone, isTrue);
+        expect(device.onboardingPending, isFalse);
+      },
+    );
+
+    test('is refused anywhere but at the choice', () async {
+      Future<bool> commit(Future<void> Function() markDone) async =>
+          fail('nothing may be written');
+      final app = start(FakeDevice());
+      expect(await app.controller.finishWithImport(commit), isFalse);
+      expect(await app.settled(), isA<LaunchWelcome>());
+      expect(await app.controller.finishWithImport(commit), isFalse);
+      await app.controller.confirmWelcome();
+      await app.controller.startFresh();
+      expect(app.state, isA<LaunchReady>());
+      expect(await app.controller.finishWithImport(commit), isFalse);
+    });
+
+    test('keeps every other action out while it is written', () async {
+      final app = await atChoice();
+      final hold = Completer<void>();
+      final finishing = app.controller.finishWithImport((markDone) async {
+        await hold.future;
+        return false;
+      });
+      await app.controller.startFresh();
+      expect(await app.controller.finishWithImport((_) async => true), isFalse);
+      expect(app.state, isA<LaunchChoice>());
+      expect(app.ports.calls, isNot(contains(PortOp.markOnboardingDone)));
+
+      hold.complete();
+      expect(await finishing, isTrue);
+      expect(app.state, isA<LaunchChoice>(), reason: 'nothing was written');
+      await app.controller.startFresh();
+      expect(app.state, isA<LaunchReady>());
+    });
+
+    test('that fails is thrown on, and the choice stays', () async {
+      final app = await atChoice();
+      app.ports.failures[PortOp.commitImport] = const StorageFailed('full');
+      await expectLater(
+        app.controller.finishWithImport(app.ports.importJournal),
+        throwsA(isA<StorageFailed>()),
+      );
+      expect(app.state, isA<LaunchChoice>());
+      expect(app.ports.device.onboardingDone, isFalse);
+      await app.controller.startFresh();
+      expect(app.state, isA<LaunchReady>());
+    });
+
+    test('whose marker cannot be removed is retried without a second '
+        'import', () async {
+      final app = await atChoice();
+      app.ports.failures[PortOp.clearOnboardingPending] = const StorageFailed(
+        'read-only',
+      );
+      expect(
+        await app.controller.finishWithImport(app.ports.importJournal),
+        isTrue,
+      );
+      expect(
+        app.state,
+        isA<LaunchFailed>().having(
+          (s) => s.step,
+          'step',
+          InitializationStep.onboarding,
+        ),
+      );
+      app.ports.failures.clear();
+      await app.controller.retry();
+      expect(app.state, isA<LaunchReady>());
+      expect(
+        app.ports.calls.where((op) => op == PortOp.importRows),
+        hasLength(1),
+      );
+    });
+
+    test('is not reported as failed for an unexpected error after the '
+        'commit', () async {
+      final app = await atChoice();
+      app.ports.crashAfter = PortOp.clearOnboardingPending;
+      expect(
+        await app.controller.finishWithImport(app.ports.importJournal),
+        isTrue,
+      );
+      expect(app.state, isA<LaunchFailed>());
+      app.ports.crashAfter = null;
+      await app.controller.retry();
+      expect(app.state, isA<LaunchReady>());
+    });
+  });
+
   test('a failure a retry cannot fix offers no retry', () async {
     final device = FakeDevice.onboarded();
     final app = start(

@@ -67,4 +67,57 @@ final class AppDatabaseProvider
   }
 }
 
-String _$appDatabaseHash() => r'422b68e60351c04cb2f6966a770dcfe32cf76537';
+String _$appDatabaseHash() => r'370336f6ba98de10562641b6ab3ddbb8932fa240';
+
+/// The same database while the user chooses between an import and starting
+/// fresh, and only then: for the import that ends the onboarding, and nothing
+/// else (docs/adr/0051-onboarding-import.md).
+
+@ProviderFor(onboardingDatabase)
+final onboardingDatabaseProvider = OnboardingDatabaseProvider._();
+
+/// The same database while the user chooses between an import and starting
+/// fresh, and only then: for the import that ends the onboarding, and nothing
+/// else (docs/adr/0051-onboarding-import.md).
+
+final class OnboardingDatabaseProvider
+    extends $FunctionalProvider<AppDatabase, AppDatabase, AppDatabase>
+    with $Provider<AppDatabase> {
+  /// The same database while the user chooses between an import and starting
+  /// fresh, and only then: for the import that ends the onboarding, and nothing
+  /// else (docs/adr/0051-onboarding-import.md).
+  OnboardingDatabaseProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'onboardingDatabaseProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$onboardingDatabaseHash();
+
+  @$internal
+  @override
+  $ProviderElement<AppDatabase> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AppDatabase create(Ref ref) {
+    return onboardingDatabase(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AppDatabase value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AppDatabase>(value),
+    );
+  }
+}
+
+String _$onboardingDatabaseHash() =>
+    r'd835ef61f976b72134a5b1be965bfd159c06a5b6';

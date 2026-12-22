@@ -121,7 +121,7 @@ class LastWipe extends _$LastWipe {
 /// otherwise the whole initialization runs again, as a check, and a completed
 /// onboarding goes straight to the tabs. After the welcome screen the
 /// initialization runs, then the choice screen, whose "Start fresh"
-/// records the onboarding (ADR 0013).
+/// records the onboarding (ADR 0013), as an import does (ADR 0051).
 @Riverpod(keepAlive: true)
 class LaunchController extends _$LaunchController {
   late InitializationPorts _ports;
@@ -155,6 +155,43 @@ class LaunchController extends _$LaunchController {
   Future<void> startFresh() async {
     if (state is! LaunchChoice) return;
     await _guard(_completeOnboarding);
+  }
+
+  /// Ends the onboarding with an import (docs/adr/0051-onboarding-import.md):
+  /// [commit] writes the imported data and calls `markDone` in one
+  /// transaction, and says whether it was committed. If it was, the launch
+  /// goes to the tabs, or to its failure when the marker of the onboarding
+  /// cannot be removed; the retry then removes it. If not, the choice stays.
+  ///
+  /// False when the launch is not at the choice, or another action runs:
+  /// [commit] was not called then, so no import skips the welcome screen. What
+  /// [commit] throws is thrown on, with nothing recorded.
+  ///
+  /// [commit] is called before the first await, so that whoever stops the
+  /// write finds it under way.
+  Future<bool> finishWithImport(
+    Future<bool> Function(Future<void> Function() markDone) commit,
+  ) async {
+    if (state is! LaunchChoice || _busy) return false;
+    _busy = true;
+    var committed = false;
+    try {
+      final result = await _machine.completeOnboardingWith(
+        (markDone) async => committed = await commit(markDone),
+      );
+      if (result != null) _onboarded(result);
+    } on Object catch (error) {
+      if (!committed) rethrow;
+      // Only the type, as in _guard.
+      _fail(
+        InitializationStep.onboarding,
+        StorageFailed('unexpected ${error.runtimeType}'),
+        _completeOnboarding,
+      );
+    } finally {
+      _busy = false;
+    }
+    return true;
   }
 
   /// Wipes all data (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md),
@@ -288,8 +325,10 @@ class LaunchController extends _$LaunchController {
     }
   }
 
-  Future<void> _completeOnboarding() async {
-    final result = await _machine.completeOnboarding();
+  Future<void> _completeOnboarding() async =>
+      _onboarded(await _machine.completeOnboarding());
+
+  void _onboarded(InitializationResult result) {
     switch (result) {
       case InitializationReady():
         _set(const LaunchReady());

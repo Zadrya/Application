@@ -18,6 +18,21 @@ AppDatabase appDatabase(Ref ref) {
   if (ref.watch(launchControllerProvider) is! LaunchReady) {
     throw StateError('the database is not open before the launch is ready');
   }
+  return _openDatabase(ref);
+}
+
+/// The same database while the user chooses between an import and starting
+/// fresh, and only then: for the import that ends the onboarding, and nothing
+/// else (docs/adr/0051-onboarding-import.md).
+@Riverpod(keepAlive: true)
+AppDatabase onboardingDatabase(Ref ref) {
+  if (ref.watch(launchControllerProvider) is! LaunchChoice) {
+    throw StateError('the launch is not waiting for an import');
+  }
+  return _openDatabase(ref);
+}
+
+AppDatabase _openDatabase(Ref ref) {
   final ports = ref.watch(initializationPortsProvider);
   final database = ports is PlatformInitializationPorts ? ports.database : null;
   if (database == null) throw StateError('the database is not open');
