@@ -54,20 +54,23 @@ final class LostPickDataProvider
 
 String _$lostPickDataHash() => r'7e88f9d4750706413ebf78ed01fcd609dccc3805';
 
-/// Deletes what an earlier pick left, once per start. Nothing waits for it
-/// and it never fails: the next start and the wipe try again.
+/// Deletes what an earlier pick left, once per start. It never fails: the next
+/// start and the wipe try again. It completes only once the plugin copies no
+/// file of a lost pick any more, which the next pick waits for (ADR 0050).
 
 @ProviderFor(lostPickSweep)
 final lostPickSweepProvider = LostPickSweepProvider._();
 
-/// Deletes what an earlier pick left, once per start. Nothing waits for it
-/// and it never fails: the next start and the wipe try again.
+/// Deletes what an earlier pick left, once per start. It never fails: the next
+/// start and the wipe try again. It completes only once the plugin copies no
+/// file of a lost pick any more, which the next pick waits for (ADR 0050).
 
 final class LostPickSweepProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
-  /// Deletes what an earlier pick left, once per start. Nothing waits for it
-  /// and it never fails: the next start and the wipe try again.
+  /// Deletes what an earlier pick left, once per start. It never fails: the next
+  /// start and the wipe try again. It completes only once the plugin copies no
+  /// file of a lost pick any more, which the next pick waits for (ADR 0050).
   LostPickSweepProvider._()
     : super(
         from: null,

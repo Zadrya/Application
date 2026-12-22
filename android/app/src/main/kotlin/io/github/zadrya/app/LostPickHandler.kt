@@ -13,6 +13,10 @@ import io.flutter.plugin.common.MethodChannel
  * Deletes what file_picker keeps about a pick that outlived its activity: the
  * name and address of the picked file (docs/adr/0043-wiping-all-data.md,
  * "What is deleted"). Dart calls it through `LostPickData`.
+ *
+ * It must be called on the main thread, not on a background task queue: the
+ * plugin learns there that a pick was lost, before any call of the new Dart
+ * side runs, so this never answers just before such a copy starts.
  */
 class LostPickHandler(private val context: Context) : MethodChannel.MethodCallHandler {
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
