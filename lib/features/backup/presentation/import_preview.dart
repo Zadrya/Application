@@ -61,6 +61,36 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
       widget.preview.plan.plannedHereTakenInFile;
   late final List<Ingestion?> _takenHere = takenHereFor(_questions);
 
+  final GlobalKey _answeredLine = GlobalKey();
+
+  /// Whether this preview is the reply to answers, over the same journal. It
+  /// then opens at its numbers, where the user was, and not at the questions
+  /// again.
+  late final bool _opensAtNumbers =
+      widget.preview.answered &&
+      _questions.isNotEmpty &&
+      !widget.preview.journalChanged;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_opensAtNumbers) _showNumbers();
+  }
+
+  /// Scrolls to the line above the numbers after this frame. The questions
+  /// before it are laid out as they are scrolled past, so where it is becomes
+  /// known only step by step.
+  void _showNumbers([int tries = 20]) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final line = _answeredLine.currentContext;
+      if (line == null || !line.mounted) return;
+      final position = Scrollable.of(line).position;
+      final before = position.pixels;
+      Scrollable.ensureVisible(line);
+      if (position.pixels != before && tries > 0) _showNumbers(tries - 1);
+    });
+  }
+
   /// Whether the numbers shown include the boxes as they are.
   bool get _isAnswered =>
       widget.preview.canConfirm && setEquals(_taken, widget.preview.taken);
@@ -84,6 +114,13 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
                 icon: Icons.update,
                 text: l10n.importJournalChanged,
               ),
+            ),
+            const SizedBox(height: 16),
+          ] else ...[
+            Semantics(
+              container: true,
+              liveRegion: !_opensAtNumbers,
+              child: Text(l10n.importPreviewNote),
             ),
             const SizedBox(height: 16),
           ],
@@ -120,7 +157,12 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
         _box(bottom: 16, [
           if (_questions.isNotEmpty)
             if (_isAnswered)
-              Text(l10n.importQuestionsAnswered)
+              Semantics(
+                key: _answeredLine,
+                container: true,
+                liveRegion: _opensAtNumbers,
+                child: Text(l10n.importQuestionsAnswered),
+              )
             else ...[
               Text(l10n.importQuestionsNone),
               const SizedBox(height: 12),

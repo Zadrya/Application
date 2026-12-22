@@ -3347,6 +3347,10 @@
   "@importJournalChanged": {
     "description": "At the top of a preview made again because the journal changed."
   },
+  "importPreviewNote": "This is a preview: nothing is imported until you confirm it.",
+  "@importPreviewNote": {
+    "description": "First text of the preview. Screen readers announce it when a preview appears."
+  },
   "importModeTitle": "How to import it",
   "@importModeTitle": {
     "description": "Heading of the choice between merge and replace."

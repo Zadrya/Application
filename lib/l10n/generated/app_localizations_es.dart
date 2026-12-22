@@ -2660,6 +2660,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tu diario ha cambiado después de la última vista previa, así que los números de aquí son nuevos. Vuelve a leerlos antes de seguir.';
 
   @override
+  String get importPreviewNote =>
+      'Esto es una vista previa: no se importa nada hasta que lo confirmes.';
+
+  @override
   String get importModeTitle => 'Cómo importarlo';
 
   @override

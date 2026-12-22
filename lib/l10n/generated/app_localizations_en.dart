@@ -2641,6 +2641,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your journal changed after the last preview, so the numbers here are new. Read them again before you go on.';
 
   @override
+  String get importPreviewNote =>
+      'This is a preview: nothing is imported until you confirm it.';
+
+  @override
   String get importModeTitle => 'How to import it';
 
   @override

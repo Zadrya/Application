@@ -83,6 +83,27 @@ void main() {
       .map((e) => (e.widget as Text).data ?? '')
       .join('\n');
 
+  /// What screen readers are told of when it appears.
+  List<String> announced(WidgetTester tester) => [
+    for (final region
+        in find
+            .byWidgetPredicate(
+              (w) => w is Semantics && (w.properties.liveRegion ?? false),
+              skipOffstage: false,
+            )
+            .evaluate())
+      tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byWidget(region.widget),
+              matching: find.byType(Text),
+              skipOffstage: false,
+            ),
+          )
+          .map((text) => text.data)
+          .join(' '),
+  ];
+
   Finder filled(String label) => find.widgetWithText(FilledButton, label);
   Finder outlined(String label) => find.widgetWithText(OutlinedButton, label);
   final cancel = outlined('Cancel');
@@ -411,6 +432,18 @@ void main() {
       expect(find.textContaining('the numbers here are new'), findsOneWidget);
     });
 
+    appTest('is announced when it appears, for each mode', (tester) async {
+      for (final mode in ImportMode.values) {
+        await openAt(
+          tester,
+          ImportFlowPreview(planOf(file: fileJournal, mode: mode)),
+        );
+        expect(announced(tester), [contains('This is a preview')]);
+        await unmountApp(tester);
+        flow = FakeImportFlow();
+      }
+    });
+
     appTest('chooses between adding and replacing', (tester) async {
       await openAt(tester, ImportFlowPreview(planOf(file: fileJournal)));
       await tap(tester, find.text('Add to my journal'));
@@ -462,6 +495,64 @@ void main() {
       await tap(tester, filled('Continue with these answers'));
       expect(flow.answers.last, ids.toSet());
       expect(flow.confirmed, isEmpty);
+    });
+
+    appTest('are followed by the numbers their answers gave', (tester) async {
+      // Lower than what follows the questions.
+      tester.view
+        ..physicalSize = const Size(400, 480)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Json journal({required bool planned}) => {
+        'experiences': [
+          {
+            'id': 'e1',
+            'ingestions': [
+              for (var i = 1; i <= 40; i++)
+                {
+                  'id': 'i$i',
+                  'at': i * 60,
+                  if (planned) 'planned': true,
+                  // Questions of very different heights.
+                  if (!planned && i > 20) ...{
+                    'route': 'rectal',
+                    'stomach': 'full',
+                    'who': 'Ana',
+                    'notes': 'at home',
+                  },
+                },
+            ],
+          },
+        ],
+      };
+      final plan = planOf(
+        device: journal(planned: true),
+        file: journal(planned: false),
+      );
+      await openAt(tester, ImportFlowPreview(plan));
+      final answered = find.text('The numbers below include your answers.');
+      final list = find.byType(CustomScrollView);
+      Rect shown() => tester.getRect(list);
+
+      flow.show(const ImportFlowPlanning(ImportMode.merge));
+      await passTransition(tester);
+      flow.show(ImportFlowPreview(plan, answered: true));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(answered).top, closeTo(shown().top, 1));
+      expect(
+        find.text('What the import would do').hitTestable(),
+        findsOneWidget,
+      );
+      expect(announced(tester), ['The numbers below include your answers.']);
+
+      // Another journal: its notice comes first.
+      flow.show(ImportFlowPreview(plan, answered: true, journalChanged: true));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('the numbers here are new').hitTestable(),
+        findsOneWidget,
+      );
+      expect(announced(tester), [contains('the numbers here are new')]);
     });
 
     appTest('can be answered with none', (tester) async {
