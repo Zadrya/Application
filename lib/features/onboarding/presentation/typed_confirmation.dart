@@ -78,7 +78,12 @@ class _TypedConfirmationState extends State<TypedConfirmation> {
             textCapitalization: TextCapitalization.characters,
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
-              labelText: l10n.wipeTypeLabel(widget.word),
+              // Made smaller rather than cut: at 200 % text a long word would
+              // lose the end that has to be typed.
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(l10n.wipeTypeLabel(widget.word)),
+              ),
             ),
           ),
         ),
