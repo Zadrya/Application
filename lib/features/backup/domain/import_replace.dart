@@ -16,10 +16,13 @@ import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 /// Of the device it takes only the number of rows [stored], by kind, and how
 /// many of them are [unreadable]: a journal nobody can read whole can still
 /// be replaced by a good backup (docs/adr/0049-writing-an-import.md).
+/// [canExportFirst] is false for such a journal, also when none of its rows is
+/// [unreadable] and they only do not fit together.
 ImportPlan planReplace(
   Map<ImportRecordKind, int> stored,
   IncomingJournal incoming, {
   Map<ImportRecordKind, int> unreadable = const {},
+  bool canExportFirst = true,
 }) {
   final file = _sizes(
     incoming.experiences,
@@ -58,6 +61,7 @@ ImportPlan planReplace(
     fileIssues: countIssues(incoming),
     firstAt: first,
     lastAt: last,
+    canExportFirst: canExportFirst,
   );
 }
 

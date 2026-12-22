@@ -3100,6 +3100,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get importReplaceNoExport =>
+      'Some records on this device cannot be read or do not fit together, so no export of it can be made: you cannot save the journal first.';
+
+  @override
   String get importReplaceWord => 'REPLACE';
 
   @override

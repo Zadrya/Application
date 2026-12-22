@@ -4136,6 +4136,12 @@ abstract class AppLocalizations {
   /// **'Some records on this device cannot be read and are lost for good: {count}. You cannot export the journal first, because an export never leaves records out.'**
   String importReplaceUnreadable(int count);
 
+  /// Before a replace, when the journal on the device cannot be exported and the replace deletes no unreadable record.
+  ///
+  /// In en, this message translates to:
+  /// **'Some records on this device cannot be read or do not fit together, so no export of it can be made: you cannot save the journal first.'**
+  String get importReplaceNoExport;
+
   /// The word to type to confirm a replace.
   ///
   /// In en, this message translates to:

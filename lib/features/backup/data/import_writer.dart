@@ -545,7 +545,27 @@ Future<ImportPlan> _plan(
   ),
   ImportMode.replace when taken.isNotEmpty =>
     throw const NotPlannedHereException(),
-  ImportMode.replace => run(
-    () => planReplace(stored, incoming, unreadable: unreadable),
+  ImportMode.replace => _planReplace(
+    run,
+    incoming,
+    stored: stored,
+    unreadable: unreadable,
+    canExportFirst: local != null,
   ),
 };
+
+/// Apart from [_plan], so that the journal is not sent to the other isolate.
+Future<ImportPlan> _planReplace(
+  ContainerRunner run,
+  IncomingJournal incoming, {
+  required Map<ImportRecordKind, int> stored,
+  required Map<ImportRecordKind, int> unreadable,
+  required bool canExportFirst,
+}) => run(
+  () => planReplace(
+    stored,
+    incoming,
+    unreadable: unreadable,
+    canExportFirst: canExportFirst,
+  ),
+);

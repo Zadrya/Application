@@ -568,6 +568,7 @@ void main() {
         await orphan();
         final file = _richFile();
         final plan = await import(file, ImportMode.replace);
+        expect(plan.canExportFirst, isFalse);
         (int, int) lost(ImportRecordKind kind) =>
             (plan.counts[kind]!.removed, plan.counts[kind]!.unreadable);
         expect(lost(ImportRecordKind.experience), (1, 0));
@@ -588,6 +589,8 @@ void main() {
 
     test('a reference to nothing refuses a merge, not a replace', () async {
       await _seed(db, mergeDocument(_rich));
+      final sound = await writer.preview(_richFile(), ImportMode.replace);
+      expect(sound.plan.canExportFirst, isTrue);
       await db.customStatement('DELETE FROM custom_substance');
       await expectLater(
         writer.preview(_richFile(), ImportMode.merge),
@@ -599,7 +602,9 @@ void main() {
           ),
         ),
       );
-      await import(_richFile(), ImportMode.replace);
+      final plan = await import(_richFile(), ImportMode.replace);
+      expect(plan.canExportFirst, isFalse);
+      expect(plan.counts.values.map((c) => c.unreadable), everyElement(0));
       await readBack();
     });
   });
