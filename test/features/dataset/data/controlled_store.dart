@@ -18,11 +18,17 @@ final class ControlledStore extends DatasetFileStore {
   /// While set, every [write] waits for it once the files are written.
   Completer<void>? holdWrite;
 
+  /// While set, every [write] waits for it before it touches a file.
+  Completer<void>? holdBeforeWrite;
+
   /// Whether [deleteAllExcept] fails before it deletes anything.
   bool failCleanup = false;
 
   /// How many times [read] started.
   int reads = 0;
+
+  /// How many times [write] started.
+  int writesAsked = 0;
 
   /// How many times [write] wrote its files.
   int writes = 0;
@@ -36,6 +42,8 @@ final class ControlledStore extends DatasetFileStore {
 
   @override
   Future<void> write(String sha256, ReleaseFiles files) async {
+    writesAsked++;
+    await holdBeforeWrite?.future;
     await super.write(sha256, files);
     writes++;
     await holdWrite?.future;

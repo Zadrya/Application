@@ -153,7 +153,7 @@ final class DatasetSettingsProvider
   DatasetSettings create() => DatasetSettings();
 }
 
-String _$datasetSettingsHash() => r'd5e32185a14835612524af563dbb52f6cad97569';
+String _$datasetSettingsHash() => r'0d11b90c96cc9787f87de16a0da68826f5a182e1';
 
 /// The "Substance data" section's details, and the restore action
 /// (docs/adr/0046-dataset-update-flow.md).
