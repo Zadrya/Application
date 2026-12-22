@@ -317,6 +317,185 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
     },
     {
+      "name": "same id with another start, person, substance, unit or custom unit, or other notes: each is a conflict",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              },
+              {
+                "id": "i2",
+                "at": 1
+              },
+              {
+                "id": "i3",
+                "at": 2
+              },
+              {
+                "id": "i4",
+                "at": 3,
+                "dose": null
+              },
+              {
+                "id": "i5",
+                "at": 4,
+                "substance": "MDMA",
+                "units": "mg"
+              },
+              {
+                "id": "i6",
+                "at": 5
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 100
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "ms": 1
+              },
+              {
+                "id": "i2",
+                "at": 1,
+                "who": "Alex"
+              },
+              {
+                "id": "i3",
+                "at": 2,
+                "substance": "Ketamine"
+              },
+              {
+                "id": "i4",
+                "at": 3,
+                "dose": null,
+                "units": "mg"
+              },
+              {
+                "id": "i5",
+                "at": 4,
+                "substance": "MDMA",
+                "units": "mg",
+                "unit": "u1"
+              },
+              {
+                "id": "i6",
+                "at": 5,
+                "notes": "x"
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 100
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            6
+          ],
+          "customUnit": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Same id"
+    },
+    {
+      "name": "an experience with the same id and another title, place, text, favorite mark or creation: each is a conflict",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": []
+          },
+          {
+            "id": "e2",
+            "ingestions": []
+          },
+          {
+            "id": "e3",
+            "ingestions": []
+          },
+          {
+            "id": "e4",
+            "ingestions": []
+          },
+          {
+            "id": "e5",
+            "ingestions": []
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "title": "x",
+            "ingestions": []
+          },
+          {
+            "id": "e2",
+            "place": "x",
+            "ingestions": []
+          },
+          {
+            "id": "e3",
+            "text": "x",
+            "ingestions": []
+          },
+          {
+            "id": "e4",
+            "favorite": true,
+            "ingestions": []
+          },
+          {
+            "id": "e5",
+            "createdAt": 1,
+            "ingestions": []
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            0,
+            5
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Same id"
+    },
+    {
       "name": "the id wins over the dose: a dose equal to one whose id is in the file is added",
       "device": {
         "experiences": [
@@ -1061,6 +1240,91 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Ingestions"
     },
     {
+      "name": "a duplicate with another end, estimate, deviation, stomach or zone: each is a conflict",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              },
+              {
+                "id": "i2",
+                "at": 1
+              },
+              {
+                "id": "i3",
+                "at": 2,
+                "estimate": true,
+                "deviation": 10
+              },
+              {
+                "id": "i4",
+                "at": 3
+              },
+              {
+                "id": "i5",
+                "at": 4
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i11",
+                "end": 30
+              },
+              {
+                "id": "i12",
+                "at": 1,
+                "estimate": true
+              },
+              {
+                "id": "i13",
+                "at": 2,
+                "estimate": true,
+                "deviation": 20
+              },
+              {
+                "id": "i14",
+                "at": 3,
+                "stomach": "full"
+              },
+              {
+                "id": "i15",
+                "at": 4,
+                "zone": "Asia/Tokyo"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            5
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Ingestions"
+    },
+    {
       "name": "two equal doses in the file, one on the device: the second is kept",
       "device": {
         "experiences": [
@@ -1387,6 +1651,113 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, One for one"
     },
     {
+      "name": "the notes decide between doses that are otherwise equal",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "notes": "x"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2"
+              },
+              {
+                "id": "i3",
+                "notes": "x"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          "i2 in e1"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            1,
+            1,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, One for one"
+    },
+    {
+      "name": "the route decides when the end differs too",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "route": "insufflated",
+                "end": 30
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2"
+              },
+              {
+                "id": "i3",
+                "route": "insufflated"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          "i2 in e1"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            1,
+            0,
+            1
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, One for one"
+    },
+    {
       "name": "two routes in the file and a third on the device: the smallest id is the duplicate",
       "device": {
         "experiences": [
@@ -1627,6 +1998,56 @@
             0,
             0,
             1
+          ]
+        },
+        "experienceIds": {
+          "e2": "e1"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
+    },
+    {
+      "name": "a planned dose in the file is the same planned dose before the same taken one",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              },
+              {
+                "id": "i2",
+                "planned": true
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "planned": true
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
           ]
         },
         "experienceIds": {
@@ -2103,6 +2524,176 @@
         }
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Experiences"
+    },
+    {
+      "name": "a merged experience with another title, place or favorite mark: each is a conflict; a mark only on the device is none",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "title": "Here",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          },
+          {
+            "id": "e2",
+            "place": "Here",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 60
+              }
+            ]
+          },
+          {
+            "id": "e3",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 120
+              }
+            ]
+          },
+          {
+            "id": "e4",
+            "favorite": true,
+            "ingestions": [
+              {
+                "id": "i4",
+                "at": 180
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e5",
+            "title": "There",
+            "ingestions": [
+              {
+                "id": "i5"
+              }
+            ]
+          },
+          {
+            "id": "e6",
+            "place": "There",
+            "ingestions": [
+              {
+                "id": "i6",
+                "at": 60
+              }
+            ]
+          },
+          {
+            "id": "e7",
+            "favorite": true,
+            "ingestions": [
+              {
+                "id": "i7",
+                "at": 120
+              }
+            ]
+          },
+          {
+            "id": "e8",
+            "ingestions": [
+              {
+                "id": "i8",
+                "at": 180
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            3
+          ],
+          "ingestion": [
+            0,
+            4,
+            0
+          ]
+        },
+        "experienceIds": {
+          "e5": "e1",
+          "e6": "e2",
+          "e7": "e3",
+          "e8": "e4"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Experiences"
+    },
+    {
+      "name": "a timed note shown on the timeline on one side only: a conflict",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n1",
+                "at": 10,
+                "text": "music"
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n2",
+                "at": 10,
+                "text": "music",
+                "timeline": false
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ],
+          "timedNote": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Ratings and timed notes"
     },
     {
       "name": "an experience that matches two goes into the one with more of its doses, and none is lost",
@@ -3278,6 +3869,125 @@
         ],
         "counts": {
           "customUnit": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Custom substances and units"
+    },
+    {
+      "name": "a custom unit matched by content that is archived, or written otherwise, on one side: a conflict",
+      "device": {
+        "experiences": [],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 100
+          },
+          {
+            "id": "u2",
+            "substance": "MDMA",
+            "perUnit": 50
+          },
+          {
+            "id": "u3",
+            "substance": "MDMA",
+            "perUnit": 25
+          }
+        ]
+      },
+      "file": {
+        "experiences": [],
+        "customUnits": [
+          {
+            "id": "u4",
+            "substance": "MDMA",
+            "perUnit": 100,
+            "archived": true
+          },
+          {
+            "id": "u5",
+            "substance": "MDMA",
+            "perUnit": 50,
+            "unit": "Pill"
+          },
+          {
+            "id": "u6",
+            "substance": "MDMA",
+            "perUnit": 25
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "customUnit": [
+            0,
+            1,
+            2
+          ]
+        },
+        "customUnitIds": {
+          "u4": "u1",
+          "u5": "u2",
+          "u6": "u3"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Custom substances and units"
+    },
+    {
+      "name": "a substance the file only names stays a name, though the device has a custom substance of that name",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "substance": "s1",
+                "units": "g"
+              }
+            ]
+          }
+        ],
+        "customSubstances": [
+          {
+            "id": "s1",
+            "name": "Tea",
+            "units": "g"
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "substance": "Tea",
+                "units": "g"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i2 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
             1,
             0,
             0

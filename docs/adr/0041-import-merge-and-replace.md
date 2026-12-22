@@ -64,6 +64,7 @@ By id, else within the experience they go into: a rating by time and option, a t
 - A custom substance matches by id, else by name (ignoring case and repeated white space) and units. The name alone is not enough: a dose per unit is counted in the substance's units, so joining "Tea" in mg to "Tea" in g would misread it a thousand times.
 - A custom unit matches by id, else by substance, name, unit, dose per unit and estimate flag.
 - References follow the match.
+- When the device or the file has several custom substances of one name and units, or several equal custom units, which one pairs with which depends on the order of the file, and so does which of their doses are found to be duplicates. It always errs towards keeping both.
 - A substance the file only names stays a name, also when the device has a custom substance of that name: the plan has no catalog to tell which of the two is meant, and both doses are kept.
 
 ### Copies
