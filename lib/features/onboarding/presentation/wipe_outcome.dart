@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/onboarding/presentation/tell_on_tabs.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// What the user is told about [outcome] (docs/adr/0043-wiping-all-data.md,
@@ -82,26 +81,10 @@ class WipeOutcomeOnTabs extends ConsumerStatefulWidget {
   ConsumerState<WipeOutcomeOnTabs> createState() => _WipeOutcomeOnTabsState();
 }
 
-class _WipeOutcomeOnTabsState extends ConsumerState<WipeOutcomeOnTabs> {
+class _WipeOutcomeOnTabsState extends ConsumerState<WipeOutcomeOnTabs>
+    with TellOnTabs<WipeOutcomeOnTabs> {
   @override
-  void initState() {
-    super.initState();
-    // The outcome is known before the start that brings the tabs back. That
-    // start can be so short that the router never took the tabs away, so it
-    // is not enough to look when they first appear.
-    ref.listenManual(launchControllerProvider, (_, next) {
-      if (next is LaunchReady) _tellAfterFrame();
-    }, fireImmediately: true);
-  }
-
-  void _tellAfterFrame() {
-    WidgetsBinding.instance
-      ..addPostFrameCallback((_) => unawaited(_tell()))
-      ..ensureVisualUpdate();
-  }
-
-  Future<void> _tell() async {
-    if (!mounted) return;
+  Future<void> tell() async {
     final outcome = ref.read(lastWipeProvider);
     if (outcome == null) return;
     ref.read(lastWipeProvider.notifier).dismiss();
