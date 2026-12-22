@@ -62,6 +62,7 @@ void main() {
   late _Gate reading;
   late _Gate decrypting;
   late _Gate planning;
+  late DeviceTimeZone zone;
 
   /// Awaited by the sweep of the start, if set.
   Future<void>? sweep;
@@ -80,6 +81,7 @@ void main() {
     reading = _Gate();
     decrypting = _Gate();
     planning = _Gate();
+    zone = const _Tokyo();
     sweep = null;
     datasetFailure = null;
     states = [];
@@ -113,7 +115,7 @@ void main() {
           }
           return dataset;
         }),
-        deviceTimeZoneProvider.overrideWithValue(const _Tokyo()),
+        deviceTimeZoneProvider.overrideWith((ref) => zone),
         clockProvider.overrideWithValue(
           FixedClock(DateTime.utc(2026, 12, 22, 9)),
         ),
@@ -141,6 +143,19 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 1));
     }
     fail('the expected step never came');
+  }
+
+  /// The preview on the screen, or the last one there was.
+  ImportFlowPreview? seen() => switch (state()) {
+    final ImportFlowPreview preview => preview,
+    _ => states.whereType<ImportFlowPreview>().lastOrNull,
+  };
+  Future<void> confirm() async {
+    if (seen() case final seen?) await flow().confirm(seen, _wording);
+  }
+
+  Future<void> answer(Set<String> taken) async {
+    if (seen() case final seen?) await flow().answer(seen, taken);
   }
 
   List<int> bytesOf(Json journal) =>
@@ -172,8 +187,8 @@ void main() {
     await flow().submitPassword(password);
     await flow().choose(ImportMode.merge);
     await flow().choose(ImportMode.replace);
-    await flow().answer(const {});
-    await flow().confirm(_wording);
+    await answer(const {});
+    await confirm();
     expect(state(), same(over));
   }
 
@@ -194,7 +209,7 @@ void main() {
         expect(preview.journalChanged, isFalse);
         expect(await ingestions(), 1, reason: 'nothing is written yet');
 
-        await flow().confirm(_wording);
+        await confirm();
         final summary = stateAs<ImportFlowDone>().summary;
         expect(summary.mode, ImportMode.merge);
         expect(summary.counts, preview.plan.counts);
@@ -223,9 +238,43 @@ void main() {
       final plan = stateAs<ImportFlowPreview>().plan;
       expect(plan.ingestions.map((i) => i.zoneId).toSet(), {'Asia/Tokyo'});
       expect(plan.fileIssues[PwjIssueKind.zoneAssumed], 1);
-      await flow().confirm(_wording);
+      await confirm();
       expect(stateAs<ImportFlowDone>().summary.fileIssues, plan.fileIssues);
     });
+
+    test(
+      'is not given UTC silently when the device zone cannot be read',
+      () async {
+        zone = const _NoZone();
+        await pickFile(
+          File('test/fixtures/backup/pwj/custom-units.json').readAsBytesSync(),
+        );
+        final plan = stateAs<ImportFlowPreview>().plan;
+        expect(plan.ingestions.map((i) => i.zoneId).toSet(), {'UTC'});
+        expect(plan.fileIssues[PwjIssueKind.zoneUnknown], 1);
+        expect(plan.fileIssues, isNot(contains(PwjIssueKind.zoneAssumed)));
+        await confirm();
+        expect(
+          stateAs<ImportFlowDone>().summary.fileIssues[PwjIssueKind
+              .zoneUnknown],
+          1,
+        );
+      },
+    );
+
+    test(
+      'says how many doses are of a name the dataset does not have',
+      () async {
+        await pickFile(
+          File('test/fixtures/backup/pwj/custom-units.json').readAsBytesSync(),
+        );
+        expect(
+          stateAs<ImportFlowPreview>().plan.fileIssues[PwjIssueKind
+              .substanceNotInCatalog],
+          2,
+        );
+      },
+    );
 
     test('that is not picked ends the import without an error', () async {
       await pickFile(null);
@@ -269,6 +318,16 @@ void main() {
         ImportRefusalKind.tooLarge,
       );
       await expectOver();
+    });
+
+    test('that is never read is deleted, even when the copies cannot be '
+        'looked for', () async {
+      picker
+        ..length = maxContainerFileLength + 1
+        ..failsToDeleteCopies = true;
+      await pickFile(bytesOf(_file));
+      expect(state(), isA<ImportFlowRefused>());
+      expect(picker.copies, isEmpty);
     });
 
     test(
@@ -348,6 +407,26 @@ void main() {
       open.complete();
       await first;
       expect(picker.picks, 1);
+      expect(state(), isA<ImportFlowPreview>());
+    });
+
+    test('while the copy of a cancelled pick is written can be tried again in '
+        'a moment', () async {
+      final hold = Completer<void>();
+      picker.whileCopying = () => hold.future;
+      final first = pickFile(bytesOf(_file));
+      await until(() => picker.copies.isNotEmpty);
+      await flow().cancel();
+      await flow().pick();
+      final failed = stateAs<ImportFlowFailed>();
+      expect(failed.problem, ImportFlowProblem.pickerBusy);
+      expect(failed.keepsFile, isFalse);
+
+      hold.complete();
+      await first;
+      expect(state(), same(failed));
+      await expectOver();
+      await flow().pick();
       expect(state(), isA<ImportFlowPreview>());
     });
 
@@ -445,7 +524,7 @@ void main() {
       expect(stateAs<ImportFlowPreview>().plan.mode, ImportMode.merge);
 
       await flow().choose(ImportMode.replace);
-      await flow().confirm(_wording);
+      await confirm();
       expect(stateAs<ImportFlowDone>().summary.mode, ImportMode.replace);
       expect(await ingestions(), 1);
     });
@@ -476,9 +555,31 @@ void main() {
       await flow().choose(ImportMode.replace);
       final counts = stateAs<ImportFlowPreview>().plan.counts;
       expect(counts[ImportRecordKind.ingestion]!.unreadable, 1);
-      await flow().confirm(_wording);
+      await confirm();
       expect(state(), isA<ImportFlowDone>());
     });
+  });
+
+  test('only the preview the user saw is written', () async {
+    await seed(_device);
+    await pickFile(bytesOf(_file));
+    await flow().choose(ImportMode.replace);
+    final old = stateAs<ImportFlowPreview>();
+    await insertRawExperience(db, '019b0000-0000-7000-8000-000000000001');
+    await confirm();
+    final preview = stateAs<ImportFlowPreview>();
+    expect(preview.journalChanged, isTrue);
+    expect(preview.plan.counts[ImportRecordKind.experience]!.removed, 2);
+
+    // The second tap on the button of the old preview.
+    await flow().confirm(old, _wording);
+    await flow().answer(old, const {});
+    expect(state(), same(preview));
+    expect(await countRows(db, 'experience'), 2);
+
+    await flow().confirm(preview, _wording);
+    expect(state(), isA<ImportFlowDone>());
+    expect(await countRows(db, 'experience'), 1);
   });
 
   group('the questions about planned doses', () {
@@ -493,7 +594,7 @@ void main() {
     test('are answered before anything is written', () async {
       await ask();
       final asked = state();
-      await flow().confirm(_wording);
+      await confirm();
       expect(state(), same(asked));
       expect(
         asked,
@@ -503,19 +604,19 @@ void main() {
           isFalse,
         ),
       );
-      await expectLater(flow().answer({'other'}), throwsArgumentError);
+      await expectLater(answer({'other'}), throwsArgumentError);
       expect(state(), same(asked));
     });
 
     test('a dose that was taken becomes the one of the file', () async {
       final id = await ask();
-      await flow().answer({id});
+      await answer({id});
       final preview = stateAs<ImportFlowPreview>();
       expect(preview.taken, {id});
       expect(preview.canConfirm, isTrue);
       expect(preview.journalChanged, isFalse);
       expect(preview.plan.ingestionUpdates.single.id, id);
-      await flow().confirm(_wording);
+      await confirm();
       expect(state(), isA<ImportFlowDone>());
       expect(
         await column('SELECT is_planned FROM ingestion ORDER BY start_at'),
@@ -525,25 +626,30 @@ void main() {
 
     test('a dose that was not taken stays planned', () async {
       await ask();
-      await flow().answer(const {});
+      await answer(const {});
       expect(stateAs<ImportFlowPreview>().answered, isTrue);
-      await flow().confirm(_wording);
+      await confirm();
       expect(state(), isA<ImportFlowDone>());
       expect(await column('SELECT is_planned FROM ingestion'), [1, 1]);
     });
 
     test('are asked again when the dose changed before the answer', () async {
       final id = await ask();
+      final old = stateAs<ImportFlowPreview>();
       await db.customStatement(
         "UPDATE ingestion SET dose = 7 WHERE id = '$id'",
       );
-      await flow().answer({id});
+      await answer({id});
       final preview = stateAs<ImportFlowPreview>();
       expect(preview.journalChanged, isTrue);
       expect(preview.canConfirm, isFalse);
       expect(preview.taken, isEmpty);
       expect(preview.plan.ingestionUpdates, isEmpty);
       expect(preview.plan.plannedHereTakenInFile.first.here.dose, 7);
+
+      // The second tap on the answer to the old question.
+      await flow().answer(old, {id});
+      expect(state(), same(preview));
     });
 
     test('are asked again when the dose is planned no more', () async {
@@ -551,27 +657,41 @@ void main() {
       await db.customStatement(
         "UPDATE ingestion SET is_planned = 0 WHERE id = '$id'",
       );
-      await flow().answer({id});
+      await answer({id});
       final preview = stateAs<ImportFlowPreview>();
       expect(preview.journalChanged, isTrue);
       expect(preview.canConfirm, isFalse);
       expect(preview.plan.plannedHereTakenInFile.single.id, isNot(id));
     });
 
+    test(
+      'keep their answers when something else changed, which is said',
+      () async {
+        final id = await ask();
+        await insertRawExperience(db, '019b0000-0000-7000-8000-000000000001');
+        await answer({id});
+        final preview = stateAs<ImportFlowPreview>();
+        expect(preview.journalChanged, isTrue);
+        expect(preview.answered, isTrue);
+        expect(preview.taken, {id});
+        expect(preview.canConfirm, isTrue);
+      },
+    );
+
     test('are asked again when the journal changed before the write', () async {
       final id = await ask();
-      await flow().answer({id});
+      await answer({id});
       await insertRawExperience(db, '019b0000-0000-7000-8000-000000000001');
-      await flow().confirm(_wording);
+      await confirm();
       final preview = stateAs<ImportFlowPreview>();
       expect(preview.journalChanged, isTrue);
       expect(preview.taken, isEmpty);
       expect(preview.canConfirm, isFalse);
       expect(await column('SELECT is_planned FROM ingestion'), [1, 1]);
 
-      await flow().answer({id});
+      await answer({id});
       expect(stateAs<ImportFlowPreview>().journalChanged, isFalse);
-      await flow().confirm(_wording);
+      await confirm();
       expect(state(), isA<ImportFlowDone>());
     });
   });
@@ -584,7 +704,7 @@ void main() {
       'CREATE TRIGGER refuse BEFORE INSERT ON ingestion '
       "BEGIN SELECT RAISE(ABORT, 'secret'); END",
     );
-    await flow().confirm(_wording);
+    await confirm();
     final failed = stateAs<ImportFlowFailed>();
     expect(failed.problem, ImportFlowProblem.writing);
     expect(failed.keepsFile, isTrue);
@@ -592,7 +712,7 @@ void main() {
 
     await db.customStatement('DROP TRIGGER refuse');
     await flow().choose(ImportMode.merge);
-    await flow().confirm(_wording);
+    await confirm();
     expect(state(), isA<ImportFlowDone>());
     expect(await ingestions(), 2);
   });
@@ -629,7 +749,9 @@ void main() {
         'copy of the next pick', () async {
       final open = Completer<void>();
       final late = Completer<void>();
-      picker.whileOpen = () => late.future;
+      picker
+        ..allowsOverlap = true
+        ..whileOpen = () => late.future;
       final first = pickFile(bytesOf(_file));
       await until(() => picker.picks == 1);
       await flow().cancel();
@@ -691,7 +813,7 @@ void main() {
       await seed(_device);
       await pickFile(bytesOf(_file));
       final hold = statements.holdBatch();
-      final writing = flow().confirm(_wording);
+      final writing = confirm();
       await statements.reached;
       expect(state(), isA<ImportFlowWriting>());
       final cancelling = flow().cancel();
@@ -703,11 +825,60 @@ void main() {
       await expectOver();
     });
 
+    test('ends a write that fails by itself meanwhile', () async {
+      await seed(_device);
+      await pickFile(bytesOf(_file));
+      final hold = statements.holdBatch();
+      final writing = confirm();
+      await statements.reached;
+      final cancelling = flow().cancel();
+      hold.completeError(StateError('disk full'));
+      await cancelling;
+      await writing;
+      expect(state(), isA<ImportFlowIdle>());
+      expect(await ingestions(), 1);
+      await expectOver();
+    });
+
+    test('at any point of a write that finds another journal leaves nothing to '
+        'confirm', () async {
+      await seed(_device);
+      var previews = 0;
+      for (var wait = 0; wait < 80; wait++) {
+        await pickFile(bytesOf(_file));
+        await insertRawExperience(
+          db,
+          '019b0000-0000-7000-8000-0000000001${'$wait'.padLeft(2, '0')}',
+        );
+        final writing = confirm();
+        for (var turn = 0; turn < wait; turn++) {
+          await Future<void>.microtask(() {});
+        }
+        if (state() is ImportFlowPreview) previews++;
+        await flow().cancel();
+        expect(state(), isA<ImportFlowIdle>(), reason: 'wait $wait');
+        await writing;
+        expect(state(), isA<ImportFlowIdle>(), reason: 'wait $wait');
+      }
+      expect(previews, inExclusiveRange(0, 80), reason: 'both sides seen');
+      expect(await ingestions(), 1);
+    });
+
+    test('while the preview is made does not wait for it', () async {
+      final hold = planning.hold();
+      final picking = pickFile(bytesOf(_file));
+      await planning.reached;
+      await flow().cancel();
+      await picking;
+      expect(hold.isCompleted, isFalse);
+      hold.complete();
+    });
+
     test('too late to stop the write says that it is done', () async {
       await seed(_device);
       await pickFile(bytesOf(_file));
       final hold = statements.holdCommit();
-      final writing = flow().confirm(_wording);
+      final writing = confirm();
       await statements.reached;
       final cancelling = flow().cancel();
       hold.complete();
@@ -877,4 +1048,11 @@ final class _Tokyo implements DeviceTimeZone {
 
   @override
   Future<DeviceZone> current() async => const DeviceZone('Asia/Tokyo');
+}
+
+final class _NoZone implements DeviceTimeZone {
+  const new();
+
+  @override
+  Future<DeviceZone> current() async => DeviceZone.utcFallback;
 }

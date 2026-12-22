@@ -19,16 +19,16 @@ This record covers the flow without its screens. The words, the typed confirmati
 | --- | --- |
 | `ImportFlowIdle` | `pick` |
 | `ImportFlowPicking`, `ImportFlowReading`, `ImportFlowDecrypting`, `ImportFlowPlanning` | `cancel` |
-| `ImportFlowPassword` (attempts left, what happened to the last one) | `submitPassword`, `cancel` |
-| `ImportFlowPreview` (the plan, the answers, whether the journal changed) | `answer`, `choose`, `confirm`, `cancel` |
-| `ImportFlowMergeRefused` (rows that cannot be used, by kind) | `choose(replace)`, `cancel` |
+| `ImportFlowPassword` (attempts left, what happened to the last one) | `submitPassword`, `pick`, `cancel` |
+| `ImportFlowPreview` (the plan, the answers, whether the journal changed) | `answer`, `choose`, `confirm`, `pick`, `cancel` |
+| `ImportFlowMergeRefused` (rows that cannot be used, by kind) | `choose(replace)`, `pick`, `cancel` |
 | `ImportFlowWriting` | `cancel` |
 | `ImportFlowDone` (a summary of counts) | `cancel`, `pick` |
 | `ImportFlowRefused` (`ImportRefusal`, ADR 0048) | `pick`, `cancel` |
-| `ImportFlowFailed` (picking, reading, planning, writing) | `choose` while the file is kept (planning, writing), `pick`, `cancel` |
+| `ImportFlowFailed` (picking, picker busy, reading, planning, writing) | `choose` while the file is kept (planning, writing), `pick`, `cancel` |
 
 - The first preview is of a merge, which loses nothing. The user chooses a replace, and gets the preview of that.
-- A preview is planned again for every change (mode, answers), so what is confirmed is always a plan that was shown (ADR 0049).
+- A preview is planned again for every change (mode, answers), so what is confirmed is always a plan that was shown (ADR 0049). `answer` and `confirm` take the preview the user read, and do nothing when another one took its place: a second tap on a button never writes a plan nobody has read.
 - **Refused is about the file, failed is about the device.** A failure never says that the file is damaged.
 
 ### The questions about planned doses
@@ -36,14 +36,20 @@ This record covers the flow without its screens. The words, the typed confirmati
 - A preview with questions (`plannedHereTakenInFile`, ADR 0041) can only be confirmed once the user has answered them, also when the answer is that no dose was taken. A dose left planned by oversight counts in no total or check, which understates what was taken.
 - All questions are answered at once, and the plan with the answers is shown before it can be confirmed.
 - The answers hold only for the questions that were asked (`asksTheSame`). When the journal changed so that a question did too, or when the write finds a changed journal (`ImportJournalChanged`), the new preview has no answers, says that the journal changed, and asks again.
+- When the journal changed in something else while the user answered, the answers hold, and the new preview still says that the journal changed: its counts are other ones.
 
 ### The picker's copy
 
 - The picker waits for the sweep of the start (`exportStartupSweepProvider`), which would delete the new copy, and copies left by an earlier pick are deleted before it opens.
 - The copy is deleted as soon as its bytes are in memory, before they are parsed, and in any case before the flow leaves `ImportFlowReading`: after a refusal, a failure or a cancel too. An encrypted file waits for its password in memory only.
 - At the end of a pick every directory of `pickerDirectoryNames` is deleted, the iOS inbox included. A cancelled import deletes only its own copy, so it never takes the file of a later pick.
+- Its own copy is the whole directory the plugin made for it, since a provider's file name can add directories below it. It is only deleted inside the directories of `pickerDirectoryNames` directly in a temporary directory of the app, with links resolved: a directory of the user with the same name is never touched.
 - A copy that cannot be deleted does not stop the import: the next pick, the next start and the wipe try again.
 - On Android the system may end the app's activity while its picker is open. The plugin then copies the file with nobody to give it to. That copy stays in the app's private cache until the next pick, the next start or a wipe, and the user picks the file again. The plugin also keeps the name and address of that file in its own preferences (`flutter_file_picker_lost_data`), which hold no content; its Dart API to clear them is not part of `file_picker`, and a wipe does not reach them today.
+
+### A picker that is busy
+
+file_picker refuses a pick while it still copies the file of an earlier one (`already_active` on Android, `multiple_request` on iOS). After a `cancel` that copy goes on, since the plugin cannot stop it, and with a cloud provider it can take long. A pick meanwhile fails with a problem of its own, `pickerBusy`, which the screens word as "try again in a moment". The abandoned copy is deleted when it ends.
 
 ### The password
 
@@ -53,7 +59,7 @@ A device failure while a password is tried (no memory, no isolate) uses no attem
 
 ### Leaving
 
-`cancel` drops the file, the plan and the journal data, and what still runs ends unseen. While the import is written it stops the write, which is rolled back; when the write is already being committed it ends as done, so the app never says that nothing was imported when it was. The screens call `cancel` when they close.
+`cancel` drops the file, the plan and the journal data, and what still runs ends unseen. While the import is written it stops the write, which is rolled back; when the write is already being committed it ends as done, so the app never says that nothing was imported when it was. A write that failed by itself, or found another journal, just before the stop ends like any cancelled import: nothing of the file stays in memory. The screens call `cancel` when they close.
 
 ### A wipe
 
@@ -70,6 +76,13 @@ It then deletes the copies. It does not wait for:
 ### The catalog of a PsychonautWiki Journal file
 
 `DatasetPwjCatalog` copies the names and the dose units of the active dataset. A name is the catalog's only when it is exactly the same. An alias or another case is not (ADR 0042, Catalog).
+
+### What the preview says about a PsychonautWiki Journal file
+
+Both are counts among the file issues (`ImportPlan.fileIssues`, ADR 0042), so the preview shows them before the user confirms, and the summary after:
+
+- **`zoneUnknown`**, instead of `zoneAssumed`, when the device's zone could not be read (`DeviceZone.isFallback`). The import is not refused: the instants are exact, and only the clock times are shown in UTC. ADR 0026 allows the fallback only when it is said.
+- **`substanceNotInCatalog`**, one for each dose of a name the dataset does not have in that very spelling, custom substances included: the app has no dose or duration data for it.
 
 ### Words
 

@@ -224,7 +224,7 @@ final class ImportFlowProvider
   }
 }
 
-String _$importFlowHash() => r'78574955f126e51f4f7ee27f5b1c76204bbcf072';
+String _$importFlowHash() => r'699b38fe385a2a0ffa27a785762d7f8f074f42c7';
 
 /// The import of UC-12, step by step (docs/adr/0050-import-flow.md): the
 /// screens show its state and call its actions. An action that does not fit
