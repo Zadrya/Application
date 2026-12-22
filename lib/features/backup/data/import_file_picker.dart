@@ -114,22 +114,31 @@ final class SystemImportFilePicker implements ImportFilePicker {
   /// Links are resolved, because iOS gives one directory as `/var` and as
   /// `/private/var`.
   Future<Directory?> _directoryOf(File copy) async {
+    final String path;
+    final List<Directory> roots;
     try {
-      final path = await copy.resolveSymbolicLinks();
-      for (final root in await _roots()) {
-        if (!root.existsSync()) continue;
-        final base = await root.resolveSymbolicLinks();
-        for (final name in pickerDirectoryNames) {
-          final parent = '$base/$name/';
-          if (!path.startsWith(parent)) continue;
-          return Directory(
-            '$parent${path.substring(parent.length).split('/').first}',
-          );
-        }
-      }
+      path = await copy.resolveSymbolicLinks();
+      roots = await _roots();
     } on Object {
       // It cannot be told, so nothing is deleted here: [deleteCopies] is the
       // second way.
+      return null;
+    }
+    for (final root in roots) {
+      final String base;
+      try {
+        base = await root.resolveSymbolicLinks();
+      } on Object {
+        // Missing or unreadable: the copy may still be in another one.
+        continue;
+      }
+      for (final name in pickerDirectoryNames) {
+        final parent = '$base/$name/';
+        if (!path.startsWith(parent)) continue;
+        return Directory(
+          '$parent${path.substring(parent.length).split('/').first}',
+        );
+      }
     }
     return null;
   }
