@@ -33,7 +33,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | --- | --- | --- | --- |
 | analyzer | 14.7.0 | BSD-3-Clause | 2013, the Dart project authors |
 | analyzer_buffer | 0.3.4 | MIT | 2025 Remi Rousselet |
-| android_file_picker | 2.4.0 | MIT | (c) 2018 Miguel Ruivo |
+| android_file_picker | 2.4.1 | MIT | (c) 2018 Miguel Ruivo |
 | build | 5.0.0 | BSD-3-Clause | 2016, the Dart project authors |
 | build_config | 1.4.0 | BSD-3-Clause | 2017, the Dart project authors |
 | build_daemon | 4.1.7 | BSD-3-Clause | 2019, the Dart project authors |
@@ -49,16 +49,16 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | cupertino_ui | 1.1.7 | BSD-3-Clause | 2013 The Flutter Authors |
 | dart_style | 3.1.14 | BSD-3-Clause | 2014, the Dart project authors |
 | dbus | 0.8.1 | MPL-2.0 | none in LICENSE (Mozilla Public License 2.0 text, no "Incompatible With Secondary Licenses" notice) |
-| drift | 2.35.4 | MIT | 2021 Simon Binder |
-| drift_dev | 2.35.3 | MIT | 2021 Simon Binder |
+| drift | 2.36.0 | MIT | 2021 Simon Binder |
+| drift_dev | 2.36.0 | MIT | 2021 Simon Binder |
 | equatable | 3.0.0 | MIT | 2026 Felix Angelov |
 | fake_async | 1.3.3 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
 | _fe_analyzer_shared | 111.0.0 | BSD-3-Clause | 2019, the Dart project authors |
-| file_picker | 13.6.1 | MIT | (c) 2018 Miguel Ruivo |
+| file_picker | 13.6.3 | MIT | (c) 2018 Miguel Ruivo |
 | file_picker_darwin | 2.7.0 | MIT | (c) 2018 Miguel Ruivo |
 | file_picker_linux | 2.1.0 | MIT | (c) 2018 Miguel Ruivo |
 | file_picker_platform_interface | 4.5.0 | MIT | (c) 2018 Miguel Ruivo |
-| file_picker_web | 4.3.0 | MIT | (c) 2018 Miguel Ruivo |
+| file_picker_web | 4.4.0 | MIT | (c) 2018 Miguel Ruivo |
 | fl_chart | 1.3.2 | MIT | 2022 Flutter 4 Fun |
 | flutter_riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
 | flutter_secure_storage | 11.2.0 | BSD-3-Clause | 2017 German Saprykin |
@@ -69,7 +69,7 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | glob | 2.2.0 | BSD-3-Clause | 2014, the Dart project authors |
 | go_router | 18.1.4 | BSD-3-Clause | 2013 The Flutter Authors |
 | hooks | 2.2.0 | BSD-3-Clause | 2025, the Dart project authors |
-| http | 1.6.0 | BSD-3-Clause (byte for byte the LICENSE of pub_semver 2.2.1) | 2014, the Dart project authors |
+| http | 1.7.0 | BSD-3-Clause (byte for byte the LICENSE of pub_semver 2.2.1) | 2014, the Dart project authors |
 | http_multi_server | 3.2.3 | BSD-3-Clause | 2014, the Dart project authors |
 | io | 1.1.0 | BSD-3-Clause | 2017, the Dart project authors |
 | jni | 1.2.1 | BSD-3-Clause | 2022, the Dart project authors |
@@ -95,8 +95,8 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | shelf | 1.4.3 | BSD-3-Clause | 2014, the Dart project authors |
 | source_gen | 4.3.1 | BSD-3-Clause | 2015, the Dart project authors |
 | source_helper | 1.4.0 | Apache-2.0 | none (only the appendix placeholder `Copyright [yyyy] [name of copyright owner]`) |
-| sqlite3 | 3.9.2 | MIT | 2020 Simon Binder |
-| sqlparser | 0.45.1 | MIT | 2019 Simon Binder |
+| sqlite3 | 3.9.3 | MIT | 2020 Simon Binder |
+| sqlparser | 0.46.0 | MIT | 2019 Simon Binder |
 | stack_trace | 1.12.2 | BSD-3-Clause | 2014, the Dart project authors |
 | stream_transform | 2.1.2 | BSD-3-Clause | 2017, the Dart project authors |
 | test_api | 0.7.14 | BSD-3-Clause | 2018, the Dart project authors |

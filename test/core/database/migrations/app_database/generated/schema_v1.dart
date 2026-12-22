@@ -100,8 +100,8 @@ class Experience extends Table with TableInfo {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'CHECK(length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
+    'PRIMARY KEY (id)',
+    'CHECK (length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -210,8 +210,8 @@ class CustomUnit extends Table with TableInfo {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'CHECK(length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
+    'PRIMARY KEY (id)',
+    'CHECK (length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -236,7 +236,7 @@ class Ingestion extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES experience(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES experience(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<String> substanceRef = GeneratedColumn<String>(
     'substance_ref',
@@ -352,7 +352,7 @@ class Ingestion extends Table with TableInfo {
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints: 'NULL REFERENCES custom_unit(id)ON DELETE RESTRICT',
+    $customConstraints: 'NULL REFERENCES custom_unit(id) ON DELETE RESTRICT',
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -394,12 +394,12 @@ class Ingestion extends Table with TableInfo {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'CHECK(length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
-    'CHECK(end_at IS NULL OR end_at >= start_at)',
-    'CHECK(estimate_deviation IS NULL OR estimate_deviation >= 0)',
-    'CHECK(dose IS NULL OR dose >= 0)',
-    'CHECK(length(tz) > 0)',
+    'PRIMARY KEY (id)',
+    'CHECK (length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
+    'CHECK (end_at IS NULL OR end_at >= start_at)',
+    'CHECK (estimate_deviation IS NULL OR estimate_deviation >= 0)',
+    'CHECK (dose IS NULL OR dose >= 0)',
+    'CHECK (length(tz) > 0)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -448,7 +448,7 @@ class SubstanceColor extends Table with TableInfo {
   @override
   bool get isStrict => true;
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(substance_ref)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (substance_ref)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -514,8 +514,8 @@ class CustomSubstance extends Table with TableInfo {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'CHECK(length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
+    'PRIMARY KEY (id)',
+    'CHECK (length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -540,7 +540,7 @@ class ShulginRating extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES experience(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES experience(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<int> at = GeneratedColumn<int>(
     'at',
@@ -581,9 +581,9 @@ class ShulginRating extends Table with TableInfo {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'CHECK(length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
-    'CHECK(option IN (\'minus\', \'plus_minus\', \'plus\', \'two_plus\', \'three_plus\', \'four_plus\'))',
+    'PRIMARY KEY (id)',
+    'CHECK (length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
+    'CHECK (option IN (\'minus\', \'plus_minus\', \'plus\', \'two_plus\', \'three_plus\', \'four_plus\'))',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -608,7 +608,7 @@ class TimedNote extends Table with TableInfo {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES experience(id)ON DELETE CASCADE',
+    $customConstraints: 'NOT NULL REFERENCES experience(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<int> at = GeneratedColumn<int>(
     'at',
@@ -673,8 +673,8 @@ class TimedNote extends Table with TableInfo {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'CHECK(length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
+    'PRIMARY KEY (id)',
+    'CHECK (length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -749,11 +749,11 @@ class Reminder extends Table with TableInfo {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'CHECK(length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
-    'CHECK(kind IN (\'hydration\', \'supplement\', \'redose\', \'frequency\'))',
-    'CHECK(json_valid(schedule))',
-    'CHECK(json_valid(params))',
+    'PRIMARY KEY (id)',
+    'CHECK (length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
+    'CHECK (kind IN (\'hydration\', \'supplement\', \'redose\', \'frequency\'))',
+    'CHECK (json_valid(schedule))',
+    'CHECK (json_valid(params))',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -803,8 +803,8 @@ class Setting extends Table with TableInfo {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY("key")',
-    'CHECK(json_valid(value))',
+    'PRIMARY KEY ("key")',
+    'CHECK (json_valid(value))',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -903,10 +903,10 @@ class DatasetState extends Table with TableInfo {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'CHECK(id = 1)',
-    'CHECK(source IN (\'bundled\', \'downloaded\'))',
-    'CHECK(length(sha256) = 64 AND sha256 NOT GLOB \'*[^0-9a-f]*\')',
+    'PRIMARY KEY (id)',
+    'CHECK (id = 1)',
+    'CHECK (source IN (\'bundled\', \'downloaded\'))',
+    'CHECK (length(sha256) = 64 AND sha256 NOT GLOB \'*[^0-9a-f]*\')',
   ];
   @override
   bool get dontWriteConstraints => true;
