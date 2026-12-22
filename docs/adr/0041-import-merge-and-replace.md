@@ -34,7 +34,7 @@ The route, the end, the estimate, the zone, the stomach and the notes are not pa
 
 ### One for one
 
-A record on the device stands for at most one record of the file. Ids are matched first, and a record matched by id is not matched again by content. Among records with the same dose, the most alike are paired first: every other field equal, then the route, end and estimate, then the route, then any. So a dose taken by another route is never the one left out while its equal is added, and the order of the file does not matter: what is still tied goes by id. So two equal doses in the file and one on the device give two: the user logged two. Duplicates inside the file are all kept, for the same reason. This holds for ratings, timed notes, custom substances and units too.
+A record on the device stands for at most one record of the file. Ids are matched first, and a record matched by id is not matched again by content. Among records with the same dose, the most alike are paired first: every other field equal, then the route, end and estimate, then the route, then any. So a dose taken by another route is never the one left out while its equal is added, and the order of the file does not matter: what is still tied goes by id. So two equal doses in the file and one on the device give two: the user logged two. Duplicates inside the file are all kept, for the same reason. Ratings and timed notes are paired in the same way within their experience: a timed note first with one of the same color and timeline switch, then of the same color, then any, so a color is never the one left out while its equal is added. Custom substances and units are one for one too, but in the order of the file (below).
 
 ### Planned doses
 
@@ -91,7 +91,7 @@ Counts per kind of record, with the rows a replace deletes, notices per kind, an
 
 ## Consequences
 
-- Importing a file twice adds no dose, substance, unit, color or reminder the second time. The same holds for ratings and timed notes as long as their experience goes into the same one again, which the first import favors, since it adds doses there; if equal doses in several experiences ever led it elsewhere, a rating or note could be added once more, never lost. Every merge case in `test/fixtures/backup/merge_cases.json` is run twice to check that nothing is added.
+- Importing a file twice adds no dose, substance, unit, color or reminder the second time. The same holds for ratings and timed notes as long as their experience goes into the same one again, which the first import favors, since it adds doses there; if equal doses in several experiences ever led it elsewhere, a rating or note could be added once more, never lost, and its ingestions, which stay where the first import put them, would be counted as conflicts instead of as already here. Every merge case in `test/fixtures/backup/merge_cases.json` is run twice to check that nothing is added.
 - A dose edited on one side (time, amount or person) under another id is kept twice. That overstates a total, the safe direction, and the user can delete one.
 - A conflict changes nothing on the device, so an old backup never undoes an edit. The other side is that text only the file has, in a merged experience, is not brought in; the preview counts it.
 - The write (S9) applies the plan to the journal it was made from: it must read, plan and write in one transaction, or plan again when the journal changed after the preview.
