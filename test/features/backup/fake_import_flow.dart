@@ -1,0 +1,292 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/platform/secure_screen.dart';
+import 'package:zadrya/features/backup/application/import_flow.dart';
+import 'package:zadrya/features/backup/domain/import_plan.dart';
+import 'package:zadrya/features/backup/domain/import_replace.dart';
+import 'package:zadrya/features/backup/domain/incoming_journal.dart';
+import 'package:zadrya/features/backup/domain/plan_import.dart';
+import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
+import 'package:zadrya/features/backup/presentation/import_screen.dart';
+
+import '../settings/settings_test_support.dart';
+import 'fake_export.dart';
+import 'merge_cases.dart';
+
+/// An import flow that shows what the test says and records what the screens
+/// ask for.
+class FakeImportFlow extends ImportFlow {
+  /// Starts at [initial].
+  new([this.initial = const ImportFlowIdle()]);
+
+  /// The first state.
+  final ImportFlowState initial;
+
+  /// The calls so far, without arguments that have a list of their own.
+  final calls = <String>[];
+
+  /// The passwords tried.
+  final passwords = <String>[];
+
+  /// The answers given.
+  final answers = <Set<String>>[];
+
+  /// The previews confirmed.
+  final confirmed = <ImportFlowPreview>[];
+
+  /// The state after a cancel.
+  ImportFlowState afterCancel = const ImportFlowIdle();
+
+  /// How often the import was cancelled.
+  int get cancels => calls.where((call) => call == 'cancel').length;
+
+  @override
+  ImportFlowState build() => initial;
+
+  /// Moves to [next].
+  // ignore: use_setters_to_change_properties
+  void show(ImportFlowState next) => state = next;
+
+  @override
+  Future<void> pick() async => calls.add('pick');
+
+  @override
+  Future<void> submitPassword(String password) async {
+    passwords.add(password);
+    state = const ImportFlowDecrypting();
+  }
+
+  @override
+  Future<void> choose(ImportMode mode) async =>
+      calls.add('choose ${mode.name}');
+
+  @override
+  Future<void> answer(ImportFlowPreview seen, Set<String> taken) async {
+    expect(seen, same(state));
+    answers.add(taken);
+  }
+
+  @override
+  Future<void> confirm(ImportFlowPreview seen, ImportWording wording) async {
+    expect(seen, same(state));
+    confirmed.add(seen);
+  }
+
+  @override
+  Future<void> cancel() async {
+    calls.add('cancel');
+    if (ref.mounted) state = afterCancel;
+  }
+}
+
+/// Opens Settings > Import over [flow] and [db].
+Future<void> openImport(
+  WidgetTester tester, {
+  required AppDatabase db,
+  required ImportFlow flow,
+  required FakeSecureScreen secure,
+  Locale locale = const Locale('en', 'US'),
+  Brightness brightness = Brightness.dark,
+  double textScale = 1,
+  bool settle = true,
+}) async {
+  await pumpAppWithDatabase(
+    tester,
+    db: db,
+    locale: locale,
+    brightness: brightness,
+    textScale: textScale,
+    overrides: [
+      importFlowProvider.overrideWith(() => flow),
+      secureScreenProvider.overrideWithValue(secure),
+    ],
+  );
+  GoRouter.of(tester.element(find.byType(NavigationBar)))
+      .go('/settings/import');
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await passTransition(tester);
+  }
+  expect(find.byType(ImportScreen), findsOneWidget);
+}
+
+/// Lets a page finish its transition without settling, which a progress
+/// indicator never does.
+Future<void> passTransition(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pump(const Duration(seconds: 1));
+}
+
+/// The plan of merging [file] into [device], or of replacing it; the JSON is
+/// that of merge_cases.json.
+ImportPlan planOf({
+  required Json file,
+  Json device = const {},
+  ImportMode mode = ImportMode.merge,
+  Set<String> taken = const {},
+}) => planImport(
+  mergeDocument(device),
+  mergeIncoming({'file': file}),
+  mode,
+  taken: taken,
+);
+
+/// The plan of merging a PsychonautWiki Journal fixture into an empty journal.
+/// [zoneIsFallback] says that the device's zone could not be read.
+ImportPlan pwjPlan({
+  String name = 'custom-units',
+  bool zoneIsFallback = false,
+  ImportMode mode = ImportMode.merge,
+}) {
+  final mapped = mapPwjFile(
+    File('test/fixtures/backup/pwj/$name.json').readAsBytesSync(),
+    zoneId: zoneIsFallback ? 'UTC' : 'Europe/Madrid',
+    importedAt: DateTime.utc(2026, 12, 22),
+    catalog: const MdmaCatalog(),
+    zoneIsFallback: zoneIsFallback,
+  );
+  return planImport(
+    mergeDocument(const {}),
+    IncomingJournal.fromPwj((mapped as PwjMapped).journal),
+    mode,
+  );
+}
+
+/// The plan of a replace of a journal with rows nobody can read.
+ImportPlan unreadablePlan() => planReplace(
+  const {ImportRecordKind.experience: 3, ImportRecordKind.ingestion: 9},
+  mergeIncoming(const {'file': fileJournal}),
+  unreadable: const {ImportRecordKind.ingestion: 2},
+);
+
+/// A journal on the device.
+const Json deviceJournal = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'title': 'Concert',
+      'ingestions': [
+        {'id': 'i1'},
+        {'id': 'i2', 'at': 30},
+      ],
+    },
+  ],
+};
+
+/// A file with a dose of [deviceJournal], one that differs, and a new
+/// experience with a rating and a note.
+const Json fileJournal = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'title': 'Concert',
+      'ingestions': [
+        {'id': 'i1'},
+        {'id': 'i2', 'at': 30, 'dose': 50},
+      ],
+    },
+    {
+      'id': 'e2',
+      'ingestions': [
+        {'id': 'i3', 'at': 6000},
+      ],
+      'ratings': [
+        {'id': 'r1', 'at': 6010, 'option': 'plus'},
+      ],
+      'notes': [
+        {'id': 'n1', 'at': 6020, 'text': 'home'},
+      ],
+    },
+  ],
+  'reminders': [
+    {'id': 'm1', 'enabled': true},
+  ],
+};
+
+/// Two planned doses, and a taken one that is equal to both in the file.
+const Json plannedJournal = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {'id': 'i1', 'at': 0, 'planned': true},
+        {'id': 'i2', 'at': 0, 'planned': true},
+        {'id': 'i3', 'at': 5},
+      ],
+    },
+  ],
+};
+
+/// [plannedJournal] with both planned doses taken five minutes later, the
+/// second one by another route.
+const Json takenJournal = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {'id': 'i1', 'at': 5},
+        {'id': 'i2', 'at': 5, 'route': 'sublingual'},
+      ],
+    },
+  ],
+};
+
+/// One planned dose, whose version in [allDiffersFile] differs in every field.
+const Json allDiffersHere = {
+  'customUnits': [
+    {'id': 'u1', 'name': 'Blue pill', 'unit': 'pill', 'perUnit': 80},
+  ],
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {
+          'id': 'i1',
+          'substance': 'MDMA',
+          'dose': 1,
+          'units': 'mg',
+          'unit': 'u1',
+          'at': 0,
+          'end': 10,
+          'stomach': 'empty',
+          'notes': 'with Ana',
+          'planned': true,
+        },
+      ],
+    },
+  ],
+};
+
+/// See [allDiffersHere].
+const Json allDiffersFile = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {
+          'id': 'i1',
+          'substance': 'MDMA',
+          'dose': 120,
+          'units': 'mg',
+          'estimate': true,
+          'deviation': 10,
+          'route': 'rectal',
+          'at': 45,
+          'end': 60,
+          'stomach': 'half_full',
+          'who': 'Ana',
+          'zone': 'Asia/Tokyo',
+          'notes': 'at home',
+        },
+      ],
+    },
+  ],
+};

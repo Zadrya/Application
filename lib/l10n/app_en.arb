@@ -2859,15 +2859,11 @@
   },
   "settingsImport": "Import data",
   "@settingsImport": {
-    "description": "Settings entry to import a journal; disabled until it is built."
+    "description": "Settings entry that opens the import (UC-12), and the title of its screen."
   },
   "settingsWipe": "Wipe everything",
   "@settingsWipe": {
     "description": "Settings entry to delete all data; disabled until it is built."
-  },
-  "settingsAvailableLater": "Available in a later version.",
-  "@settingsAvailableLater": {
-    "description": "Shown under a Settings entry that is not built yet."
   },
   "exportTitle": "Export data",
   "@exportTitle": {
@@ -3150,6 +3146,859 @@
       "count": {
         "type": "int",
         "format": "decimalPattern"
+      }
+    }
+  },
+  "importSubtitle": "Bring in a journal from a file.",
+  "@importSubtitle": {
+    "description": "Under the Settings entry that opens the import (UC-12)."
+  },
+  "importIntro": "Choose a file to see what importing it would do. Nothing in your journal changes until you confirm it, and the file is only read on this device.",
+  "@importIntro": {
+    "description": "First text of the import screen."
+  },
+  "importFormatsTitle": "Files Zadrya can read",
+  "@importFormatsTitle": {
+    "description": "Heading of the list of formats."
+  },
+  "importFormatZadrya": "An export of Zadrya, encrypted (.zadrya) or not (.json).",
+  "@importFormatZadrya": {
+    "description": "One of the formats."
+  },
+  "importFormatPwj": "An export of PsychonautWiki Journal (.json).",
+  "@importFormatPwj": {
+    "description": "One of the formats."
+  },
+  "importPick": "Choose a file",
+  "@importPick": {
+    "description": "Button that opens the system file picker."
+  },
+  "importPickAnother": "Choose another file",
+  "@importPickAnother": {
+    "description": "Button that starts the import again with another file."
+  },
+  "importStagePicking": "Waiting for the file. One that comes from the cloud can take a while…",
+  "@importStagePicking": {
+    "description": "Shown while the file picker is open or copies the file."
+  },
+  "importStageReading": "Reading the file…",
+  "@importStageReading": {
+    "description": "Progress of an import."
+  },
+  "importStageDecrypting": "Opening the file. This can take a few seconds…",
+  "@importStageDecrypting": {
+    "description": "Progress while the password is tried."
+  },
+  "importStagePlanning": "Comparing the file with your journal…",
+  "@importStagePlanning": {
+    "description": "Progress while the preview is made."
+  },
+  "importStageMerging": "Adding the file to your journal…",
+  "@importStageMerging": {
+    "description": "Progress while a merge is written."
+  },
+  "importStageReplacing": "Replacing your journal with the file…",
+  "@importStageReplacing": {
+    "description": "Progress while a replace is written."
+  },
+  "importStageStopping": "Stopping the import…",
+  "@importStageStopping": {
+    "description": "Shown after Cancel while a write is rolled back."
+  },
+  "importCancelled": "Import cancelled. Nothing in your journal was changed.",
+  "@importCancelled": {
+    "description": "Message after an import was cancelled."
+  },
+  "importTooLate": "The import finished before it could be cancelled. \"Import data\" shows what it did.",
+  "@importTooLate": {
+    "description": "Message when Cancel came after the import was written."
+  },
+  "importPasswordNeeded": "This file is encrypted.",
+  "@importPasswordNeeded": {
+    "description": "Shown on the import screen behind the password screen."
+  },
+  "importPasswordEnter": "Enter the password",
+  "@importPasswordEnter": {
+    "description": "Button that opens the import password screen."
+  },
+  "importPasswordTitle": "File password",
+  "@importPasswordTitle": {
+    "description": "Title of the import password screen."
+  },
+  "importPasswordIntro": "Type the password the file was exported with, exactly the same way: capitals, spaces and accents count.",
+  "@importPasswordIntro": {
+    "description": "Text of the import password screen."
+  },
+  "importPasswordOpen": "Open the file",
+  "@importPasswordOpen": {
+    "description": "Button that tries the password."
+  },
+  "importPasswordAttempts": "{count, plural, =1{1 attempt left. If it fails, you will have to choose the file again.} other{{count} attempts left.}}",
+  "@importPasswordAttempts": {
+    "description": "How many wrong passwords the file still takes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importPasswordNotOpened": "The file did not open. Either the password is wrong or the file is damaged: Zadrya cannot tell which.",
+  "@importPasswordNotOpened": {
+    "description": "After a password that did not open the file."
+  },
+  "importPasswordOutOfMemory": "This device ran out of memory while opening the file. That says nothing about the file or the password, and no attempt was used. Close other apps and try again.",
+  "@importPasswordOutOfMemory": {
+    "description": "After a password that could not be tried for lack of memory."
+  },
+  "importPasswordFailed": "Something failed on this device while opening the file. No attempt was used. Try again.",
+  "@importPasswordFailed": {
+    "description": "After a password that could not be tried."
+  },
+  "importRefusedTitle": "This file cannot be imported",
+  "@importRefusedTitle": {
+    "description": "Title when the file is refused."
+  },
+  "importStoppedTitle": "The import stopped",
+  "@importStoppedTitle": {
+    "description": "Title when something failed on the device, not in the file."
+  },
+  "importNothingChanged": "Nothing in your journal was changed.",
+  "@importNothingChanged": {
+    "description": "After every refusal or failure of an import."
+  },
+  "importRefusedTooLarge": "It is too large. Zadrya reads files of up to 50 MB, and up to 256 MB once decompressed.",
+  "@importRefusedTooLarge": {
+    "description": "Why a file is refused."
+  },
+  "importRefusedUnreadable": "It could not be read from where it is stored. Check that it is still there, or copy it to this device, and choose it again.",
+  "@importRefusedUnreadable": {
+    "description": "Why a file is refused."
+  },
+  "importRefusedOutOfMemory": "This device ran out of memory while reading the file. That says nothing about the file: keep it. Close other apps and choose it again.",
+  "@importRefusedOutOfMemory": {
+    "description": "When memory ran out. Never suggests that the file is damaged."
+  },
+  "importRefusedUnknownFormat": "It is not an export of Zadrya or of PsychonautWiki Journal.",
+  "@importRefusedUnknownFormat": {
+    "description": "Why a file is refused."
+  },
+  "importRefusedNewer": "It was made by a newer version of Zadrya. Update the app and try again.",
+  "@importRefusedNewer": {
+    "description": "Why a file is refused."
+  },
+  "importRefusedDamaged": "It is incomplete, was changed or is not valid, so nothing was taken from it. If you have another copy, try that one.",
+  "@importRefusedDamaged": {
+    "description": "Why a file is refused."
+  },
+  "importRefusedPassword": "None of the passwords opened it. Either they were wrong or the file is damaged: Zadrya cannot tell which. Choose it again to keep trying.",
+  "@importRefusedPassword": {
+    "description": "After the last password attempt."
+  },
+  "importFailedPicking": "The system did not hand over the file. Try again.",
+  "@importFailedPicking": {
+    "description": "What failed on the device."
+  },
+  "importFailedPickerBusy": "The system is still copying the file you chose before. Try again in a moment.",
+  "@importFailedPickerBusy": {
+    "description": "What failed on the device."
+  },
+  "importFailedReading": "Zadrya could not get ready to read the file. The file is not the problem. Try again.",
+  "@importFailedReading": {
+    "description": "What failed on the device."
+  },
+  "importFailedPlanning": "The preview could not be made on this device. The file is not the problem. Try again.",
+  "@importFailedPlanning": {
+    "description": "What failed on the device."
+  },
+  "importFailedWriting": "The import could not be written on this device. The file is not the problem. Check that there is free space and try again.",
+  "@importFailedWriting": {
+    "description": "What failed on the device."
+  },
+  "importTryAgain": "Try again",
+  "@importTryAgain": {
+    "description": "Button after a failure on the device."
+  },
+  "importMergeRefusedTitle": "Your journal has damaged records",
+  "@importMergeRefusedTitle": {
+    "description": "Title when a merge is refused."
+  },
+  "importMergeRefusedBody": "The file is fine, but nothing can be added to your journal while some of its records cannot be read or do not fit together.",
+  "@importMergeRefusedBody": {
+    "description": "Why a merge is refused."
+  },
+  "importMergeRefusedRows": "Records with a problem:",
+  "@importMergeRefusedRows": {
+    "description": "Before the counts by kind, when a merge is refused."
+  },
+  "importMergeRefusedReplace": "You can still replace your whole journal with the file. First you will see what that deletes, and nothing happens until you confirm it.",
+  "@importMergeRefusedReplace": {
+    "description": "What is left when a merge is refused."
+  },
+  "importMergeRefusedAction": "See what replacing would do",
+  "@importMergeRefusedAction": {
+    "description": "Button that makes the preview of a replace."
+  },
+  "importJournalChanged": "Your journal changed after the last preview, so the numbers here are new. Read them again before you go on.",
+  "@importJournalChanged": {
+    "description": "At the top of a preview made again because the journal changed."
+  },
+  "importModeTitle": "How to import it",
+  "@importModeTitle": {
+    "description": "Heading of the choice between merge and replace."
+  },
+  "importModeMerge": "Add to my journal",
+  "@importModeMerge": {
+    "description": "The merge."
+  },
+  "importModeMergeBody": "Keeps everything you have and adds what is missing.",
+  "@importModeMergeBody": {
+    "description": "What a merge does."
+  },
+  "importModeReplace": "Replace my journal",
+  "@importModeReplace": {
+    "description": "The replace."
+  },
+  "importModeReplaceBody": "Deletes your journal from this device and puts the file in its place.",
+  "@importModeReplaceBody": {
+    "description": "What a replace does."
+  },
+  "importCountsTitle": "What the import would do",
+  "@importCountsTitle": {
+    "description": "Heading of the counts of the preview."
+  },
+  "importCountsDoneTitle": "What the import did",
+  "@importCountsDoneTitle": {
+    "description": "Heading of the counts of the summary."
+  },
+  "importDates": "The file goes from {first} to {last}.",
+  "@importDates": {
+    "description": "The date range of the file.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "importDatesOneDay": "Everything in the file is from {date}.",
+  "@importDatesOneDay": {
+    "description": "The date range of a file of one day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "importEmpty": "The file has no records.",
+  "@importEmpty": {
+    "description": "When a file is valid but empty."
+  },
+  "importEmptyReplace": "The file has no records: replacing would leave your journal empty.",
+  "@importEmptyReplace": {
+    "description": "When a file is valid but empty, in the preview of a replace."
+  },
+  "importKindExperiences": "Experiences",
+  "@importKindExperiences": {
+    "description": "A kind of record, above its counts."
+  },
+  "importKindSubstances": "Custom substances",
+  "@importKindSubstances": {
+    "description": "A kind of record, above its counts."
+  },
+  "importKindColors": "Substance colors",
+  "@importKindColors": {
+    "description": "A kind of record, above its counts."
+  },
+  "importKindReminders": "Reminders",
+  "@importKindReminders": {
+    "description": "A kind of record, above its counts."
+  },
+  "importCountNew": "New: {count}",
+  "@importCountNew": {
+    "description": "Records the import would add.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importCountAdded": "Added: {count}",
+  "@importCountAdded": {
+    "description": "Records the import added.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importCountHere": "Already here: {count}",
+  "@importCountHere": {
+    "description": "Records the device has already.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importCountUpdated": "Updated: {count}",
+  "@importCountUpdated": {
+    "description": "Records on the device the import changes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importCountConflict": "Different here, and yours stays: {count}",
+  "@importCountConflict": {
+    "description": "Conflicts: records the device has with other content.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importCountDeleted": "Deleted from this device: {count}",
+  "@importCountDeleted": {
+    "description": "Records a replace deletes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importCountUnreadable": "Deleted ones that cannot be read: {count}",
+  "@importCountUnreadable": {
+    "description": "Those of the deleted records that cannot be read.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importRemindersOff": "Reminders from the file are switched off.",
+  "@importRemindersOff": {
+    "description": "When the file has reminders."
+  },
+  "importNoticeFilled": "Titles or notes of the file put where yours were empty: {count}",
+  "@importNoticeFilled": {
+    "description": "A count of the preview and the summary.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importNoticeAdded": "Titles or notes of the file added at the end of your notes: {count}",
+  "@importNoticeAdded": {
+    "description": "A count of the preview and the summary.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importNoticeUnitCopied": "Custom units that mean another dose in the file, added next to yours: {count}",
+  "@importNoticeUnitCopied": {
+    "description": "A count of the preview and the summary.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importNoticeSubstanceCopied": "Custom substances with other units in the file, added next to yours: {count}",
+  "@importNoticeSubstanceCopied": {
+    "description": "A count of the preview and the summary.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importNoticePlanned": "Doses taken in the file that stay planned here: {count}. They are in no total until you mark them as taken.",
+  "@importNoticePlanned": {
+    "description": "Doses planned on the device and taken in the file that were not confirmed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssuesTitle": "About this file",
+  "@importIssuesTitle": {
+    "description": "Heading of what reading the file changed."
+  },
+  "importIssueZoneAssumed": "The file has no time zones, so every dose gets the zone this device has now. The moments are exact, but a dose logged in another zone shows another clock time.",
+  "@importIssueZoneAssumed": {
+    "description": "An issue of a PsychonautWiki Journal file."
+  },
+  "importIssueZoneUnknown": "The file has no time zones, and the zone of this device could not be read. The moments are exact, but every dose shows its time in UTC, which may not be the time on your clock.",
+  "@importIssueZoneUnknown": {
+    "description": "An issue of a PsychonautWiki Journal file: the UTC fallback is never silent."
+  },
+  "importIssueZeroDose": "Doses of zero, kept as unknown with the value in the notes: {count}",
+  "@importIssueZeroDose": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueNegativeDose": "Negative doses, kept as unknown with the value in the notes: {count}",
+  "@importIssueNegativeDose": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueDeviationDropped": "Deviations that fit no dose, moved to the notes: {count}",
+  "@importIssueDeviationDropped": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueDeviationEstimate": "Doses with a deviation, marked as estimates: {count}",
+  "@importIssueDeviationEstimate": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueEndBeforeStart": "Doses that ended before they started, with the two times swapped: {count}",
+  "@importIssueEndBeforeStart": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueFuture": "Doses in the future, kept as planned: {count}",
+  "@importIssueFuture": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueStaleUnit": "Doses in a custom unit the file does not have, with only the text of the unit kept: {count}",
+  "@importIssueStaleUnit": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueForeignUnit": "Doses in a custom unit of another substance, with only the text of the unit kept: {count}",
+  "@importIssueForeignUnit": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueUnitDoseUnknown": "Custom units whose dose cannot be used, kept with an unknown dose: {count}",
+  "@importIssueUnitDoseUnknown": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueUnitNotBase": "Doses in a custom unit that is not counted in the substance's base unit, with only the text of the unit kept: {count}",
+  "@importIssueUnitNotBase": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueUnitDeviation": "Deviations of custom units, not kept; the units are marked as estimates: {count}",
+  "@importIssueUnitDeviation": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueUnitRepeated": "Repeated custom units, left out: {count}",
+  "@importIssueUnitRepeated": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueUnitNote": "Notes of custom units, not kept: {count}",
+  "@importIssueUnitNote": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueSubstanceRepeated": "Repeated custom substances, left out: {count}",
+  "@importIssueSubstanceRepeated": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueSubstanceShadowed": "Custom substances with the name of one of Zadrya's, whose doses go to Zadrya's: {count}",
+  "@importIssueSubstanceShadowed": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueNotInCatalog": "Doses in the file of a substance Zadrya has no dose or duration data for: {count}",
+  "@importIssueNotInCatalog": {
+    "description": "A count. It is about the file: some of these doses may not be added.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueColorSkipped": "Substance colors that are repeated or have no name, left out: {count}",
+  "@importIssueColorSkipped": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueEmptyExperience": "Experiences without ingestions, placed at the date the file sorts them by: {count}",
+  "@importIssueEmptyExperience": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importIssueOverallRating": "Overall ratings, moved to the notes of the experience: {count}",
+  "@importIssueOverallRating": {
+    "description": "A count of what reading the file changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importQuestionsTitle": "Were these doses taken?",
+  "@importQuestionsTitle": {
+    "description": "Heading of the questions about planned doses."
+  },
+  "importQuestionsBody": "They are planned in your journal and taken in the file. Check the ones that were taken: they get the details of the file. The others stay planned and are in no total until you mark them as taken.",
+  "@importQuestionsBody": {
+    "description": "Explains the questions about planned doses."
+  },
+  "importQuestionTaken": "{substance}: it was taken",
+  "@importQuestionTaken": {
+    "description": "Checkbox of one planned dose.",
+    "placeholders": {
+      "substance": {
+        "type": "String"
+      }
+    }
+  },
+  "importQuestionPlanned": "Planned here: {dose}, {time}",
+  "@importQuestionPlanned": {
+    "description": "Which planned dose the question is about.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "importQuestionSame": "The file has the same details.",
+  "@importQuestionSame": {
+    "description": "When both versions of the dose are equal."
+  },
+  "importQuestionHere": "Here: {value}",
+  "@importQuestionHere": {
+    "description": "A field of the dose as the device has it.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "importQuestionInFile": "In the file: {value}",
+  "@importQuestionInFile": {
+    "description": "A field of the dose as the file has it.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "importQuestionAlreadyTaken": "Your journal already has an equal dose as taken: {dose}, {time}. If it is this one, leave the box clear: checking it would count the dose twice.",
+  "@importQuestionAlreadyTaken": {
+    "description": "Warning on a question when an equal taken dose is on the device.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "importQuestionsNone": "If you leave every box clear, none of them was taken.",
+  "@importQuestionsNone": {
+    "description": "Above the button that sends the answers."
+  },
+  "importQuestionsAnswered": "The numbers below include your answers.",
+  "@importQuestionsAnswered": {
+    "description": "Once the questions are answered."
+  },
+  "importQuestionsContinue": "Continue with these answers",
+  "@importQuestionsContinue": {
+    "description": "Button that sends the answers and makes the preview again."
+  },
+  "importFieldEnd": "End",
+  "@importFieldEnd": {
+    "description": "A field of a dose."
+  },
+  "importFieldZone": "Time zone",
+  "@importFieldZone": {
+    "description": "A field of a dose."
+  },
+  "importFieldStomach": "Stomach",
+  "@importFieldStomach": {
+    "description": "A field of a dose."
+  },
+  "importStomachEmpty": "Empty",
+  "@importStomachEmpty": {
+    "description": "Stomach fullness."
+  },
+  "importStomachQuarterFull": "Quarter full",
+  "@importStomachQuarterFull": {
+    "description": "Stomach fullness."
+  },
+  "importStomachHalfFull": "Half full",
+  "@importStomachHalfFull": {
+    "description": "Stomach fullness."
+  },
+  "importStomachFull": "Full",
+  "@importStomachFull": {
+    "description": "Stomach fullness."
+  },
+  "importStomachVeryFull": "Very full",
+  "@importStomachVeryFull": {
+    "description": "Stomach fullness."
+  },
+  "importNotGiven": "not given",
+  "@importNotGiven": {
+    "description": "A field of a dose without a value."
+  },
+  "importNotGivenKept": "not given, so yours stays",
+  "@importNotGivenKept": {
+    "description": "A field only the device has, which a confirmed dose keeps."
+  },
+  "importNotesAdded": "{notes} (added after yours)",
+  "@importNotesAdded": {
+    "description": "The notes of the file for a dose that has notes here.",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "importUnitMeaning": "{dose} ({meaning})",
+  "@importUnitMeaning": {
+    "description": "A dose in a custom unit and what one unit holds.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "meaning": {
+        "type": "String"
+      }
+    }
+  },
+  "importConfirmMerge": "Import now",
+  "@importConfirmMerge": {
+    "description": "Button that writes a merge."
+  },
+  "importReplaceTitle": "Before you replace your journal",
+  "@importReplaceTitle": {
+    "description": "Heading above the confirmation of a replace."
+  },
+  "importReplaceBody": "Every experience, ingestion, rating, note, substance color, and custom substance and unit on this device is deleted, and the file takes their place. It cannot be undone.",
+  "@importReplaceBody": {
+    "description": "What a replace deletes."
+  },
+  "importReplaceSettings": "Your reminders and settings are replaced too. That includes whether Zadrya checks GitHub for new substance data by itself: look at Settings afterwards.",
+  "@importReplaceSettings": {
+    "description": "When the file has settings."
+  },
+  "importReplaceKeeps": "Your reminders and settings stay: this kind of file has none.",
+  "@importReplaceKeeps": {
+    "description": "When the file has no settings."
+  },
+  "importReplaceExport": "If you may want what is on this device, export it first and check that the file arrived. This import waits for you here.",
+  "@importReplaceExport": {
+    "description": "Offers an export before a replace."
+  },
+  "importReplaceUnreadable": "Some records on this device cannot be read and are lost for good: {count}. You cannot export the journal first, because an export never leaves records out.",
+  "@importReplaceUnreadable": {
+    "description": "When a replace deletes rows nobody can read.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "importReplaceWord": "REPLACE",
+  "@importReplaceWord": {
+    "description": "The word to type to confirm a replace."
+  },
+  "importReplaceType": "Type {word} to replace your journal. It cannot be undone.",
+  "@importReplaceType": {
+    "description": "Above the field of the confirmation.",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "importReplaceAction": "Replace my journal now",
+  "@importReplaceAction": {
+    "description": "Button that writes a replace."
+  },
+  "importDoneMerge": "The file is in your journal",
+  "@importDoneMerge": {
+    "description": "Title of the summary of a merge."
+  },
+  "importDoneReplace": "Your journal was replaced",
+  "@importDoneReplace": {
+    "description": "Title of the summary of a replace."
+  },
+  "importDoneAction": "Done",
+  "@importDoneAction": {
+    "description": "Button that closes the summary."
+  },
+  "importNoteTitle": "Title",
+  "@importNoteTitle": {
+    "description": "Label of an experience title written into its notes, without the colon."
+  },
+  "importNoteCoordinates": "Coordinates: latitude {latitude}, longitude {longitude}",
+  "@importNoteCoordinates": {
+    "description": "Line written into the notes.",
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "importNoteLatitude": "Coordinates: latitude {latitude}",
+  "@importNoteLatitude": {
+    "description": "Line written into the notes when there is no longitude.",
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      }
+    }
+  },
+  "importNoteLongitude": "Coordinates: longitude {longitude}",
+  "@importNoteLongitude": {
+    "description": "Line written into the notes when there is no latitude.",
+    "placeholders": {
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "importNoteRating": "Overall rating: {rating}",
+  "@importNoteRating": {
+    "description": "Line written into the notes.",
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "importNoteDose": "Dose in the imported file: {dose}",
+  "@importNoteDose": {
+    "description": "Line written into the notes.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      }
+    }
+  },
+  "importNoteDeviation": "Deviation in the imported file: {deviation}",
+  "@importNoteDeviation": {
+    "description": "Line written into the notes.",
+    "placeholders": {
+      "deviation": {
+        "type": "String"
       }
     }
   },

@@ -7,7 +7,7 @@
 
 UC-12 is "pick a file, format detection, validation, preview with counts, merge or replace with confirmation" (docs/SPEC.md). ADR 0048 reads a file, ADR 0041 plans, ADR 0049 writes, and ADR 0044 says where the picker's copy goes. Left open: what holds the import together between the screens, when the copy is deleted, what each failure lets the user do, what happens to an import when its screen closes or a wipe starts, and what the wipe waits for.
 
-This record covers the flow without its screens. The words, the typed confirmation of a replace and the protection of the password screen (ADR 0039) belong to the screens.
+The first part of this record is the flow without its screens. The last part, The screens, says what they add: the words, the typed confirmation of a replace and the protection of the password (ADR 0039).
 
 ## Decision
 
@@ -89,6 +89,20 @@ Both are counts among the file issues (`ImportPlan.fileIssues`, ADR 0042), so th
 ### Words
 
 The words an import writes into notes (`ImportWording`) are given to `confirm` by the screens, in the language of the app at that moment.
+
+### The screens
+
+Settings > Import (`/settings/import`) shows each state of the flow. The spec leaves these points open:
+
+- **The password has a screen of its own**, on the root navigator and without a route, as in the export (ADR 0045), so its protection never stays on behind another tab. It holds the protection from the moment it opens until it is gone, also while a password is tried. It empties its field when a password is submitted and when it closes, and it closes by itself when the file is open or refused.
+- **It opens only while the Settings tab is shown.** A file from a cloud provider can arrive while the user reads another tab, and a password screen over that would come out of nowhere. It opens when they come back.
+- **Leaving cancels at once**, when the screen is popped (Back, the back swipe, the router) and not when its animation ends, by the mechanism of the export (`RouteLeave`). Another tab does not leave the import: it waits. Leaving while the import is written is told in a message, since the screen that would say it is gone: cancelled, or finished before it could be cancelled.
+- **The questions come before the counts**, as boxes that start unchecked, all answered with one button. While a box differs from the answers of the preview shown, the import cannot be confirmed: what is written is always what was read. An equal dose already taken here is shown with every question it answers (`takenHereFor`, ADR 0041).
+- **A replace is confirmed with a typed word of its own**, REPLACE, with the field of the wipe (ADR 0043). It is not the wipe's word, so nobody types it from habit. The word belongs to one preview: another mode, another answer or a changed journal asks for it again.
+- **A replace offers an export first**, opened over the import, which waits below it. When the journal has rows that cannot be read, no export can be made of it (ADR 0040): the screen says how many are lost for good, and does not offer what would fail.
+- **A replace says what happens to the settings.** Those of a Zadrya file take the place of the device's, the check for new substance data included; a PsychonautWiki Journal file has none, so they stay.
+- **A PsychonautWiki Journal file shows no zone of its own in a question**, since it has none: its times are shown in the zone of the dose on the device, which is the one that stays.
+- **Dates of the file** are shown with the clock of the system, as an approximation of the days: the file can have several zones.
 
 ## Consequences
 

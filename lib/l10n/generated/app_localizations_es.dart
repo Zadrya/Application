@@ -2179,9 +2179,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsWipe => 'Borrar todo';
 
   @override
-  String get settingsAvailableLater => 'Disponible en una versión posterior.';
-
-  @override
   String get exportTitle => 'Exportar datos';
 
   @override
@@ -2478,6 +2475,701 @@ class AppLocalizationsEs extends AppLocalizations {
       one: '1 fila de otro tipo',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get importSubtitle => 'Trae un diario desde un archivo.';
+
+  @override
+  String get importIntro =>
+      'Elige un archivo para ver qué haría la importación. Nada de tu diario cambia hasta que lo confirmes, y el archivo solo se lee en este dispositivo.';
+
+  @override
+  String get importFormatsTitle => 'Archivos que Zadrya puede leer';
+
+  @override
+  String get importFormatZadrya =>
+      'Una exportación de Zadrya, cifrada (.zadrya) o sin cifrar (.json).';
+
+  @override
+  String get importFormatPwj =>
+      'Una exportación de PsychonautWiki Journal (.json).';
+
+  @override
+  String get importPick => 'Elegir un archivo';
+
+  @override
+  String get importPickAnother => 'Elegir otro archivo';
+
+  @override
+  String get importStagePicking =>
+      'Esperando el archivo. Si viene de la nube, puede tardar un poco…';
+
+  @override
+  String get importStageReading => 'Leyendo el archivo…';
+
+  @override
+  String get importStageDecrypting =>
+      'Abriendo el archivo. Puede tardar unos segundos…';
+
+  @override
+  String get importStagePlanning => 'Comparando el archivo con tu diario…';
+
+  @override
+  String get importStageMerging => 'Añadiendo el archivo a tu diario…';
+
+  @override
+  String get importStageReplacing => 'Reemplazando tu diario por el archivo…';
+
+  @override
+  String get importStageStopping => 'Deteniendo la importación…';
+
+  @override
+  String get importCancelled =>
+      'Importación cancelada. No ha cambiado nada en tu diario.';
+
+  @override
+  String get importTooLate =>
+      'La importación terminó antes de poder cancelarla. \"Importar datos\" muestra lo que hizo.';
+
+  @override
+  String get importPasswordNeeded => 'Este archivo está cifrado.';
+
+  @override
+  String get importPasswordEnter => 'Escribir la contraseña';
+
+  @override
+  String get importPasswordTitle => 'Contraseña del archivo';
+
+  @override
+  String get importPasswordIntro =>
+      'Escribe la contraseña con la que se exportó el archivo, exactamente igual: cuentan las mayúsculas, los espacios y los acentos.';
+
+  @override
+  String get importPasswordOpen => 'Abrir el archivo';
+
+  @override
+  String importPasswordAttempts(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Quedan $countString intentos.',
+      one: 'Queda 1 intento. Si falla, tendrás que elegir el archivo otra vez.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importPasswordNotOpened =>
+      'El archivo no se ha abierto. O la contraseña no es correcta o el archivo está dañado: Zadrya no puede saber cuál de las dos cosas.';
+
+  @override
+  String get importPasswordOutOfMemory =>
+      'El dispositivo se quedó sin memoria al abrir el archivo. Eso no dice nada del archivo ni de la contraseña, y no se ha gastado ningún intento. Cierra otras apps e inténtalo de nuevo.';
+
+  @override
+  String get importPasswordFailed =>
+      'Algo ha fallado en este dispositivo al abrir el archivo. No se ha gastado ningún intento. Inténtalo de nuevo.';
+
+  @override
+  String get importRefusedTitle => 'Este archivo no se puede importar';
+
+  @override
+  String get importStoppedTitle => 'La importación se ha detenido';
+
+  @override
+  String get importNothingChanged => 'No ha cambiado nada en tu diario.';
+
+  @override
+  String get importRefusedTooLarge =>
+      'Es demasiado grande. Zadrya lee archivos de hasta 50 MB, y de hasta 256 MB una vez descomprimidos.';
+
+  @override
+  String get importRefusedUnreadable =>
+      'No se pudo leer desde donde está guardado. Comprueba que sigue ahí, o cópialo a este dispositivo, y elígelo otra vez.';
+
+  @override
+  String get importRefusedOutOfMemory =>
+      'El dispositivo se quedó sin memoria al leer el archivo. Eso no dice nada del archivo: consérvalo. Cierra otras apps y elígelo otra vez.';
+
+  @override
+  String get importRefusedUnknownFormat =>
+      'No es una exportación de Zadrya ni de PsychonautWiki Journal.';
+
+  @override
+  String get importRefusedNewer =>
+      'Se hizo con una versión más reciente de Zadrya. Actualiza la app e inténtalo de nuevo.';
+
+  @override
+  String get importRefusedDamaged =>
+      'Está incompleto, se ha modificado o no es válido, así que no se ha tomado nada de él. Si tienes otra copia, prueba con ella.';
+
+  @override
+  String get importRefusedPassword =>
+      'Ninguna de las contraseñas lo ha abierto. O no eran correctas o el archivo está dañado: Zadrya no puede saber cuál de las dos cosas. Elígelo otra vez para seguir probando.';
+
+  @override
+  String get importFailedPicking =>
+      'El sistema no ha entregado el archivo. Inténtalo de nuevo.';
+
+  @override
+  String get importFailedPickerBusy =>
+      'El sistema todavía está copiando el archivo que elegiste antes. Inténtalo de nuevo dentro de un momento.';
+
+  @override
+  String get importFailedReading =>
+      'Zadrya no ha podido prepararse para leer el archivo. El problema no es el archivo. Inténtalo de nuevo.';
+
+  @override
+  String get importFailedPlanning =>
+      'No se pudo hacer la vista previa en este dispositivo. El problema no es el archivo. Inténtalo de nuevo.';
+
+  @override
+  String get importFailedWriting =>
+      'No se pudo escribir la importación en este dispositivo. El problema no es el archivo. Comprueba que hay espacio libre e inténtalo de nuevo.';
+
+  @override
+  String get importTryAgain => 'Intentar de nuevo';
+
+  @override
+  String get importMergeRefusedTitle => 'Tu diario tiene registros dañados';
+
+  @override
+  String get importMergeRefusedBody =>
+      'El archivo está bien, pero no se puede añadir nada a tu diario mientras algunos de sus registros no se puedan leer o no encajen entre sí.';
+
+  @override
+  String get importMergeRefusedRows => 'Registros con un problema:';
+
+  @override
+  String get importMergeRefusedReplace =>
+      'Aún puedes reemplazar todo tu diario por el archivo. Antes verás qué se borra, y no pasa nada hasta que lo confirmes.';
+
+  @override
+  String get importMergeRefusedAction => 'Ver qué haría el reemplazo';
+
+  @override
+  String get importJournalChanged =>
+      'Tu diario ha cambiado después de la última vista previa, así que los números de aquí son nuevos. Vuelve a leerlos antes de seguir.';
+
+  @override
+  String get importModeTitle => 'Cómo importarlo';
+
+  @override
+  String get importModeMerge => 'Añadir a mi diario';
+
+  @override
+  String get importModeMergeBody =>
+      'Conserva todo lo que tienes y añade lo que falta.';
+
+  @override
+  String get importModeReplace => 'Reemplazar mi diario';
+
+  @override
+  String get importModeReplaceBody =>
+      'Borra tu diario de este dispositivo y pone el archivo en su lugar.';
+
+  @override
+  String get importCountsTitle => 'Qué haría la importación';
+
+  @override
+  String get importCountsDoneTitle => 'Qué ha hecho la importación';
+
+  @override
+  String importDates(String first, String last) {
+    return 'El archivo va del $first al $last.';
+  }
+
+  @override
+  String importDatesOneDay(String date) {
+    return 'Todo lo que hay en el archivo es del $date.';
+  }
+
+  @override
+  String get importEmpty => 'El archivo no tiene ningún registro.';
+
+  @override
+  String get importEmptyReplace =>
+      'El archivo no tiene ningún registro: el reemplazo dejaría tu diario vacío.';
+
+  @override
+  String get importKindExperiences => 'Experiencias';
+
+  @override
+  String get importKindSubstances => 'Sustancias personalizadas';
+
+  @override
+  String get importKindColors => 'Colores de sustancias';
+
+  @override
+  String get importKindReminders => 'Recordatorios';
+
+  @override
+  String importCountNew(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Nuevo: $countString';
+  }
+
+  @override
+  String importCountAdded(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Añadido: $countString';
+  }
+
+  @override
+  String importCountHere(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Ya está aquí: $countString';
+  }
+
+  @override
+  String importCountUpdated(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Actualizado: $countString';
+  }
+
+  @override
+  String importCountConflict(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Distinto aquí, y se queda lo tuyo: $countString';
+  }
+
+  @override
+  String importCountDeleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Borrado de este dispositivo: $countString';
+  }
+
+  @override
+  String importCountUnreadable(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Borrado que no se puede leer: $countString';
+  }
+
+  @override
+  String get importRemindersOff =>
+      'Los recordatorios del archivo quedan desactivados.';
+
+  @override
+  String importNoticeFilled(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Títulos o notas del archivo puestos donde los tuyos estaban vacíos: $countString';
+  }
+
+  @override
+  String importNoticeAdded(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Títulos o notas del archivo añadidos al final de tus notas: $countString';
+  }
+
+  @override
+  String importNoticeUnitCopied(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Unidades personalizadas que en el archivo son otra dosis, añadidas junto a las tuyas: $countString';
+  }
+
+  @override
+  String importNoticeSubstanceCopied(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Sustancias personalizadas con otras unidades en el archivo, añadidas junto a las tuyas: $countString';
+  }
+
+  @override
+  String importNoticePlanned(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis tomadas en el archivo que aquí siguen planeadas: $countString. No cuentan en ningún total hasta que las marques como tomadas.';
+  }
+
+  @override
+  String get importIssuesTitle => 'Sobre este archivo';
+
+  @override
+  String get importIssueZoneAssumed =>
+      'El archivo no tiene zonas horarias, así que cada dosis recibe la que tiene ahora este dispositivo. Los momentos son exactos, pero una dosis registrada en otra zona muestra otra hora.';
+
+  @override
+  String get importIssueZoneUnknown =>
+      'El archivo no tiene zonas horarias, y no se pudo leer la de este dispositivo. Los momentos son exactos, pero cada dosis muestra la hora en UTC, que puede no ser la de tu reloj.';
+
+  @override
+  String importIssueZeroDose(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis de cero, guardadas como desconocidas con el valor en las notas: $countString';
+  }
+
+  @override
+  String importIssueNegativeDose(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis negativas, guardadas como desconocidas con el valor en las notas: $countString';
+  }
+
+  @override
+  String importIssueDeviationDropped(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Desviaciones que no encajan con ninguna dosis, pasadas a las notas: $countString';
+  }
+
+  @override
+  String importIssueDeviationEstimate(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis con una desviación, marcadas como estimaciones: $countString';
+  }
+
+  @override
+  String importIssueEndBeforeStart(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis que terminaban antes de empezar, con las dos horas intercambiadas: $countString';
+  }
+
+  @override
+  String importIssueFuture(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis en el futuro, guardadas como planeadas: $countString';
+  }
+
+  @override
+  String importIssueStaleUnit(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis en una unidad personalizada que el archivo no tiene, de la que solo se conserva el texto: $countString';
+  }
+
+  @override
+  String importIssueForeignUnit(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis en una unidad personalizada de otra sustancia, de la que solo se conserva el texto: $countString';
+  }
+
+  @override
+  String importIssueUnitDoseUnknown(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Unidades personalizadas cuya dosis no se puede usar, guardadas con dosis desconocida: $countString';
+  }
+
+  @override
+  String importIssueUnitNotBase(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis en una unidad personalizada que no se cuenta en la unidad base de la sustancia, de la que solo se conserva el texto: $countString';
+  }
+
+  @override
+  String importIssueUnitDeviation(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Desviaciones de unidades personalizadas, no conservadas; las unidades se marcan como estimaciones: $countString';
+  }
+
+  @override
+  String importIssueUnitRepeated(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Unidades personalizadas repetidas, omitidas: $countString';
+  }
+
+  @override
+  String importIssueUnitNote(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Notas de unidades personalizadas, no conservadas: $countString';
+  }
+
+  @override
+  String importIssueSubstanceRepeated(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Sustancias personalizadas repetidas, omitidas: $countString';
+  }
+
+  @override
+  String importIssueSubstanceShadowed(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Sustancias personalizadas con el nombre de una de Zadrya, cuyas dosis pasan a la de Zadrya: $countString';
+  }
+
+  @override
+  String importIssueNotInCatalog(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Dosis en el archivo de una sustancia de la que Zadrya no tiene datos de dosis ni de duración: $countString';
+  }
+
+  @override
+  String importIssueColorSkipped(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Colores de sustancias repetidos o sin nombre, omitidos: $countString';
+  }
+
+  @override
+  String importIssueEmptyExperience(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Experiencias sin tomas, situadas en la fecha con la que las ordena el archivo: $countString';
+  }
+
+  @override
+  String importIssueOverallRating(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Valoraciones generales, pasadas a las notas de la experiencia: $countString';
+  }
+
+  @override
+  String get importQuestionsTitle => '¿Se tomaron estas dosis?';
+
+  @override
+  String get importQuestionsBody =>
+      'En tu diario están planeadas y en el archivo, tomadas. Marca las que se tomaron: recibirán los datos del archivo. Las demás siguen planeadas y no cuentan en ningún total hasta que las marques como tomadas.';
+
+  @override
+  String importQuestionTaken(String substance) {
+    return '$substance: se tomó';
+  }
+
+  @override
+  String importQuestionPlanned(String dose, String time) {
+    return 'Planeada aquí: $dose, $time';
+  }
+
+  @override
+  String get importQuestionSame => 'El archivo tiene los mismos datos.';
+
+  @override
+  String importQuestionHere(String value) {
+    return 'Aquí: $value';
+  }
+
+  @override
+  String importQuestionInFile(String value) {
+    return 'En el archivo: $value';
+  }
+
+  @override
+  String importQuestionAlreadyTaken(String dose, String time) {
+    return 'Tu diario ya tiene una dosis igual como tomada: $dose, $time. Si es esta, deja la casilla sin marcar: si la marcas, la dosis contaría dos veces.';
+  }
+
+  @override
+  String get importQuestionsNone =>
+      'Si no marcas ninguna casilla, no se tomó ninguna.';
+
+  @override
+  String get importQuestionsAnswered =>
+      'Los números de abajo incluyen tus respuestas.';
+
+  @override
+  String get importQuestionsContinue => 'Continuar con estas respuestas';
+
+  @override
+  String get importFieldEnd => 'Final';
+
+  @override
+  String get importFieldZone => 'Zona horaria';
+
+  @override
+  String get importFieldStomach => 'Estómago';
+
+  @override
+  String get importStomachEmpty => 'Vacío';
+
+  @override
+  String get importStomachQuarterFull => 'Un cuarto lleno';
+
+  @override
+  String get importStomachHalfFull => 'Medio lleno';
+
+  @override
+  String get importStomachFull => 'Lleno';
+
+  @override
+  String get importStomachVeryFull => 'Muy lleno';
+
+  @override
+  String get importNotGiven => 'sin indicar';
+
+  @override
+  String get importNotGivenKept => 'sin indicar, así que se queda lo tuyo';
+
+  @override
+  String importNotesAdded(String notes) {
+    return '$notes (se añade después de las tuyas)';
+  }
+
+  @override
+  String importUnitMeaning(String dose, String meaning) {
+    return '$dose ($meaning)';
+  }
+
+  @override
+  String get importConfirmMerge => 'Importar ahora';
+
+  @override
+  String get importReplaceTitle => 'Antes de reemplazar tu diario';
+
+  @override
+  String get importReplaceBody =>
+      'Se borran todas las experiencias, tomas, valoraciones, notas, colores de sustancias y sustancias y unidades personalizadas de este dispositivo, y el archivo ocupa su lugar. No se puede deshacer.';
+
+  @override
+  String get importReplaceSettings =>
+      'También se reemplazan tus recordatorios y ajustes. Eso incluye si Zadrya busca por sí sola nuevos datos de sustancias en GitHub: revisa después los Ajustes.';
+
+  @override
+  String get importReplaceKeeps =>
+      'Tus recordatorios y ajustes se quedan: este tipo de archivo no los tiene.';
+
+  @override
+  String get importReplaceExport =>
+      'Si crees que podrías querer lo que hay en este dispositivo, expórtalo antes y comprueba que el archivo ha llegado. Esta importación te espera aquí.';
+
+  @override
+  String importReplaceUnreadable(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Hay registros de este dispositivo que no se pueden leer y se pierden para siempre: $countString. No puedes exportar antes el diario, porque una exportación nunca deja registros fuera.';
+  }
+
+  @override
+  String get importReplaceWord => 'REEMPLAZAR';
+
+  @override
+  String importReplaceType(String word) {
+    return 'Escribe $word para reemplazar tu diario. No se puede deshacer.';
+  }
+
+  @override
+  String get importReplaceAction => 'Reemplazar mi diario ahora';
+
+  @override
+  String get importDoneMerge => 'El archivo está en tu diario';
+
+  @override
+  String get importDoneReplace => 'Tu diario se ha reemplazado';
+
+  @override
+  String get importDoneAction => 'Listo';
+
+  @override
+  String get importNoteTitle => 'Título';
+
+  @override
+  String importNoteCoordinates(String latitude, String longitude) {
+    return 'Coordenadas: latitud $latitude; longitud $longitude';
+  }
+
+  @override
+  String importNoteLatitude(String latitude) {
+    return 'Coordenadas: latitud $latitude';
+  }
+
+  @override
+  String importNoteLongitude(String longitude) {
+    return 'Coordenadas: longitud $longitude';
+  }
+
+  @override
+  String importNoteRating(String rating) {
+    return 'Valoración general: $rating';
+  }
+
+  @override
+  String importNoteDose(String dose) {
+    return 'Dosis en el archivo importado: $dose';
+  }
+
+  @override
+  String importNoteDeviation(String deviation) {
+    return 'Desviación en el archivo importado: $deviation';
   }
 
   @override

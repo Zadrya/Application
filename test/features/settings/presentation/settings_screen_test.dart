@@ -87,14 +87,7 @@ void main() {
     await scrollTo(tester, tile('Export data'));
     expect(tester.widget<ListTile>(tile('Export data')).enabled, isTrue);
     await scrollTo(tester, tile('Import data'));
-    expect(tester.widget<ListTile>(tile('Import data')).enabled, isFalse);
-    expect(
-      find.descendant(
-        of: tile('Import data'),
-        matching: find.text('Available in a later version.'),
-      ),
-      findsOneWidget,
-    );
+    expect(tester.widget<ListTile>(tile('Import data')).enabled, isTrue);
     await scrollTo(tester, tile('Wipe everything'));
     expect(tester.widget<ListTile>(tile('Wipe everything')).enabled, isTrue);
     await scrollTo(tester, tile('Licenses'));

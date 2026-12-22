@@ -3032,7 +3032,7 @@ abstract class AppLocalizations {
   /// **'Export data'**
   String get settingsExport;
 
-  /// Settings entry to import a journal; disabled until it is built.
+  /// Settings entry that opens the import (UC-12), and the title of its screen.
   ///
   /// In en, this message translates to:
   /// **'Import data'**
@@ -3043,12 +3043,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wipe everything'**
   String get settingsWipe;
-
-  /// Shown under a Settings entry that is not built yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Available in a later version.'**
-  String get settingsAvailableLater;
 
   /// Title of the export screen (UC-11).
   ///
@@ -3379,6 +3373,846 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 other row} other{{count} other rows}}'**
   String exportRowsOther(int count);
+
+  /// Under the Settings entry that opens the import (UC-12).
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in a journal from a file.'**
+  String get importSubtitle;
+
+  /// First text of the import screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file to see what importing it would do. Nothing in your journal changes until you confirm it, and the file is only read on this device.'**
+  String get importIntro;
+
+  /// Heading of the list of formats.
+  ///
+  /// In en, this message translates to:
+  /// **'Files Zadrya can read'**
+  String get importFormatsTitle;
+
+  /// One of the formats.
+  ///
+  /// In en, this message translates to:
+  /// **'An export of Zadrya, encrypted (.zadrya) or not (.json).'**
+  String get importFormatZadrya;
+
+  /// One of the formats.
+  ///
+  /// In en, this message translates to:
+  /// **'An export of PsychonautWiki Journal (.json).'**
+  String get importFormatPwj;
+
+  /// Button that opens the system file picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get importPick;
+
+  /// Button that starts the import again with another file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another file'**
+  String get importPickAnother;
+
+  /// Shown while the file picker is open or copies the file.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the file. One that comes from the cloud can take a while…'**
+  String get importStagePicking;
+
+  /// Progress of an import.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the file…'**
+  String get importStageReading;
+
+  /// Progress while the password is tried.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the file. This can take a few seconds…'**
+  String get importStageDecrypting;
+
+  /// Progress while the preview is made.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing the file with your journal…'**
+  String get importStagePlanning;
+
+  /// Progress while a merge is written.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding the file to your journal…'**
+  String get importStageMerging;
+
+  /// Progress while a replace is written.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacing your journal with the file…'**
+  String get importStageReplacing;
+
+  /// Shown after Cancel while a write is rolled back.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping the import…'**
+  String get importStageStopping;
+
+  /// Message after an import was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Import cancelled. Nothing in your journal was changed.'**
+  String get importCancelled;
+
+  /// Message when Cancel came after the import was written.
+  ///
+  /// In en, this message translates to:
+  /// **'The import finished before it could be cancelled. \"Import data\" shows what it did.'**
+  String get importTooLate;
+
+  /// Shown on the import screen behind the password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is encrypted.'**
+  String get importPasswordNeeded;
+
+  /// Button that opens the import password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the password'**
+  String get importPasswordEnter;
+
+  /// Title of the import password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'File password'**
+  String get importPasswordTitle;
+
+  /// Text of the import password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the password the file was exported with, exactly the same way: capitals, spaces and accents count.'**
+  String get importPasswordIntro;
+
+  /// Button that tries the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the file'**
+  String get importPasswordOpen;
+
+  /// How many wrong passwords the file still takes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attempt left. If it fails, you will have to choose the file again.} other{{count} attempts left.}}'**
+  String importPasswordAttempts(int count);
+
+  /// After a password that did not open the file.
+  ///
+  /// In en, this message translates to:
+  /// **'The file did not open. Either the password is wrong or the file is damaged: Zadrya cannot tell which.'**
+  String get importPasswordNotOpened;
+
+  /// After a password that could not be tried for lack of memory.
+  ///
+  /// In en, this message translates to:
+  /// **'This device ran out of memory while opening the file. That says nothing about the file or the password, and no attempt was used. Close other apps and try again.'**
+  String get importPasswordOutOfMemory;
+
+  /// After a password that could not be tried.
+  ///
+  /// In en, this message translates to:
+  /// **'Something failed on this device while opening the file. No attempt was used. Try again.'**
+  String get importPasswordFailed;
+
+  /// Title when the file is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'This file cannot be imported'**
+  String get importRefusedTitle;
+
+  /// Title when something failed on the device, not in the file.
+  ///
+  /// In en, this message translates to:
+  /// **'The import stopped'**
+  String get importStoppedTitle;
+
+  /// After every refusal or failure of an import.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your journal was changed.'**
+  String get importNothingChanged;
+
+  /// Why a file is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It is too large. Zadrya reads files of up to 50 MB, and up to 256 MB once decompressed.'**
+  String get importRefusedTooLarge;
+
+  /// Why a file is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be read from where it is stored. Check that it is still there, or copy it to this device, and choose it again.'**
+  String get importRefusedUnreadable;
+
+  /// When memory ran out. Never suggests that the file is damaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This device ran out of memory while reading the file. That says nothing about the file: keep it. Close other apps and choose it again.'**
+  String get importRefusedOutOfMemory;
+
+  /// Why a file is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not an export of Zadrya or of PsychonautWiki Journal.'**
+  String get importRefusedUnknownFormat;
+
+  /// Why a file is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It was made by a newer version of Zadrya. Update the app and try again.'**
+  String get importRefusedNewer;
+
+  /// Why a file is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It is incomplete, was changed or is not valid, so nothing was taken from it. If you have another copy, try that one.'**
+  String get importRefusedDamaged;
+
+  /// After the last password attempt.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the passwords opened it. Either they were wrong or the file is damaged: Zadrya cannot tell which. Choose it again to keep trying.'**
+  String get importRefusedPassword;
+
+  /// What failed on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not hand over the file. Try again.'**
+  String get importFailedPicking;
+
+  /// What failed on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'The system is still copying the file you chose before. Try again in a moment.'**
+  String get importFailedPickerBusy;
+
+  /// What failed on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya could not get ready to read the file. The file is not the problem. Try again.'**
+  String get importFailedReading;
+
+  /// What failed on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'The preview could not be made on this device. The file is not the problem. Try again.'**
+  String get importFailedPlanning;
+
+  /// What failed on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'The import could not be written on this device. The file is not the problem. Check that there is free space and try again.'**
+  String get importFailedWriting;
+
+  /// Button after a failure on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get importTryAgain;
+
+  /// Title when a merge is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal has damaged records'**
+  String get importMergeRefusedTitle;
+
+  /// Why a merge is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is fine, but nothing can be added to your journal while some of its records cannot be read or do not fit together.'**
+  String get importMergeRefusedBody;
+
+  /// Before the counts by kind, when a merge is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Records with a problem:'**
+  String get importMergeRefusedRows;
+
+  /// What is left when a merge is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still replace your whole journal with the file. First you will see what that deletes, and nothing happens until you confirm it.'**
+  String get importMergeRefusedReplace;
+
+  /// Button that makes the preview of a replace.
+  ///
+  /// In en, this message translates to:
+  /// **'See what replacing would do'**
+  String get importMergeRefusedAction;
+
+  /// At the top of a preview made again because the journal changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal changed after the last preview, so the numbers here are new. Read them again before you go on.'**
+  String get importJournalChanged;
+
+  /// Heading of the choice between merge and replace.
+  ///
+  /// In en, this message translates to:
+  /// **'How to import it'**
+  String get importModeTitle;
+
+  /// The merge.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to my journal'**
+  String get importModeMerge;
+
+  /// What a merge does.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps everything you have and adds what is missing.'**
+  String get importModeMergeBody;
+
+  /// The replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace my journal'**
+  String get importModeReplace;
+
+  /// What a replace does.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletes your journal from this device and puts the file in its place.'**
+  String get importModeReplaceBody;
+
+  /// Heading of the counts of the preview.
+  ///
+  /// In en, this message translates to:
+  /// **'What the import would do'**
+  String get importCountsTitle;
+
+  /// Heading of the counts of the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'What the import did'**
+  String get importCountsDoneTitle;
+
+  /// The date range of the file.
+  ///
+  /// In en, this message translates to:
+  /// **'The file goes from {first} to {last}.'**
+  String importDates(String first, String last);
+
+  /// The date range of a file of one day.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in the file is from {date}.'**
+  String importDatesOneDay(String date);
+
+  /// When a file is valid but empty.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has no records.'**
+  String get importEmpty;
+
+  /// When a file is valid but empty, in the preview of a replace.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has no records: replacing would leave your journal empty.'**
+  String get importEmptyReplace;
+
+  /// A kind of record, above its counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Experiences'**
+  String get importKindExperiences;
+
+  /// A kind of record, above its counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom substances'**
+  String get importKindSubstances;
+
+  /// A kind of record, above its counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance colors'**
+  String get importKindColors;
+
+  /// A kind of record, above its counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get importKindReminders;
+
+  /// Records the import would add.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {count}'**
+  String importCountNew(int count);
+
+  /// Records the import added.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {count}'**
+  String importCountAdded(int count);
+
+  /// Records the device has already.
+  ///
+  /// In en, this message translates to:
+  /// **'Already here: {count}'**
+  String importCountHere(int count);
+
+  /// Records on the device the import changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated: {count}'**
+  String importCountUpdated(int count);
+
+  /// Conflicts: records the device has with other content.
+  ///
+  /// In en, this message translates to:
+  /// **'Different here, and yours stays: {count}'**
+  String importCountConflict(int count);
+
+  /// Records a replace deletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted from this device: {count}'**
+  String importCountDeleted(int count);
+
+  /// Those of the deleted records that cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted ones that cannot be read: {count}'**
+  String importCountUnreadable(int count);
+
+  /// When the file has reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders from the file are switched off.'**
+  String get importRemindersOff;
+
+  /// A count of the preview and the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles or notes of the file put where yours were empty: {count}'**
+  String importNoticeFilled(int count);
+
+  /// A count of the preview and the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles or notes of the file added at the end of your notes: {count}'**
+  String importNoticeAdded(int count);
+
+  /// A count of the preview and the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom units that mean another dose in the file, added next to yours: {count}'**
+  String importNoticeUnitCopied(int count);
+
+  /// A count of the preview and the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom substances with other units in the file, added next to yours: {count}'**
+  String importNoticeSubstanceCopied(int count);
+
+  /// Doses planned on the device and taken in the file that were not confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses taken in the file that stay planned here: {count}. They are in no total until you mark them as taken.'**
+  String importNoticePlanned(int count);
+
+  /// Heading of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'About this file'**
+  String get importIssuesTitle;
+
+  /// An issue of a PsychonautWiki Journal file.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has no time zones, so every dose gets the zone this device has now. The moments are exact, but a dose logged in another zone shows another clock time.'**
+  String get importIssueZoneAssumed;
+
+  /// An issue of a PsychonautWiki Journal file: the UTC fallback is never silent.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has no time zones, and the zone of this device could not be read. The moments are exact, but every dose shows its time in UTC, which may not be the time on your clock.'**
+  String get importIssueZoneUnknown;
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses of zero, kept as unknown with the value in the notes: {count}'**
+  String importIssueZeroDose(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative doses, kept as unknown with the value in the notes: {count}'**
+  String importIssueNegativeDose(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Deviations that fit no dose, moved to the notes: {count}'**
+  String importIssueDeviationDropped(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses with a deviation, marked as estimates: {count}'**
+  String importIssueDeviationEstimate(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses that ended before they started, with the two times swapped: {count}'**
+  String importIssueEndBeforeStart(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses in the future, kept as planned: {count}'**
+  String importIssueFuture(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses in a custom unit the file does not have, with only the text of the unit kept: {count}'**
+  String importIssueStaleUnit(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses in a custom unit of another substance, with only the text of the unit kept: {count}'**
+  String importIssueForeignUnit(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom units whose dose cannot be used, kept with an unknown dose: {count}'**
+  String importIssueUnitDoseUnknown(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses in a custom unit that is not counted in the substance\'s base unit, with only the text of the unit kept: {count}'**
+  String importIssueUnitNotBase(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Deviations of custom units, not kept; the units are marked as estimates: {count}'**
+  String importIssueUnitDeviation(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated custom units, left out: {count}'**
+  String importIssueUnitRepeated(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes of custom units, not kept: {count}'**
+  String importIssueUnitNote(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated custom substances, left out: {count}'**
+  String importIssueSubstanceRepeated(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom substances with the name of one of Zadrya\'s, whose doses go to Zadrya\'s: {count}'**
+  String importIssueSubstanceShadowed(int count);
+
+  /// A count. It is about the file: some of these doses may not be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses in the file of a substance Zadrya has no dose or duration data for: {count}'**
+  String importIssueNotInCatalog(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance colors that are repeated or have no name, left out: {count}'**
+  String importIssueColorSkipped(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Experiences without ingestions, placed at the date the file sorts them by: {count}'**
+  String importIssueEmptyExperience(int count);
+
+  /// A count of what reading the file changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall ratings, moved to the notes of the experience: {count}'**
+  String importIssueOverallRating(int count);
+
+  /// Heading of the questions about planned doses.
+  ///
+  /// In en, this message translates to:
+  /// **'Were these doses taken?'**
+  String get importQuestionsTitle;
+
+  /// Explains the questions about planned doses.
+  ///
+  /// In en, this message translates to:
+  /// **'They are planned in your journal and taken in the file. Check the ones that were taken: they get the details of the file. The others stay planned and are in no total until you mark them as taken.'**
+  String get importQuestionsBody;
+
+  /// Checkbox of one planned dose.
+  ///
+  /// In en, this message translates to:
+  /// **'{substance}: it was taken'**
+  String importQuestionTaken(String substance);
+
+  /// Which planned dose the question is about.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned here: {dose}, {time}'**
+  String importQuestionPlanned(String dose, String time);
+
+  /// When both versions of the dose are equal.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has the same details.'**
+  String get importQuestionSame;
+
+  /// A field of the dose as the device has it.
+  ///
+  /// In en, this message translates to:
+  /// **'Here: {value}'**
+  String importQuestionHere(String value);
+
+  /// A field of the dose as the file has it.
+  ///
+  /// In en, this message translates to:
+  /// **'In the file: {value}'**
+  String importQuestionInFile(String value);
+
+  /// Warning on a question when an equal taken dose is on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal already has an equal dose as taken: {dose}, {time}. If it is this one, leave the box clear: checking it would count the dose twice.'**
+  String importQuestionAlreadyTaken(String dose, String time);
+
+  /// Above the button that sends the answers.
+  ///
+  /// In en, this message translates to:
+  /// **'If you leave every box clear, none of them was taken.'**
+  String get importQuestionsNone;
+
+  /// Once the questions are answered.
+  ///
+  /// In en, this message translates to:
+  /// **'The numbers below include your answers.'**
+  String get importQuestionsAnswered;
+
+  /// Button that sends the answers and makes the preview again.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with these answers'**
+  String get importQuestionsContinue;
+
+  /// A field of a dose.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get importFieldEnd;
+
+  /// A field of a dose.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get importFieldZone;
+
+  /// A field of a dose.
+  ///
+  /// In en, this message translates to:
+  /// **'Stomach'**
+  String get importFieldStomach;
+
+  /// Stomach fullness.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get importStomachEmpty;
+
+  /// Stomach fullness.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarter full'**
+  String get importStomachQuarterFull;
+
+  /// Stomach fullness.
+  ///
+  /// In en, this message translates to:
+  /// **'Half full'**
+  String get importStomachHalfFull;
+
+  /// Stomach fullness.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get importStomachFull;
+
+  /// Stomach fullness.
+  ///
+  /// In en, this message translates to:
+  /// **'Very full'**
+  String get importStomachVeryFull;
+
+  /// A field of a dose without a value.
+  ///
+  /// In en, this message translates to:
+  /// **'not given'**
+  String get importNotGiven;
+
+  /// A field only the device has, which a confirmed dose keeps.
+  ///
+  /// In en, this message translates to:
+  /// **'not given, so yours stays'**
+  String get importNotGivenKept;
+
+  /// The notes of the file for a dose that has notes here.
+  ///
+  /// In en, this message translates to:
+  /// **'{notes} (added after yours)'**
+  String importNotesAdded(String notes);
+
+  /// A dose in a custom unit and what one unit holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{dose} ({meaning})'**
+  String importUnitMeaning(String dose, String meaning);
+
+  /// Button that writes a merge.
+  ///
+  /// In en, this message translates to:
+  /// **'Import now'**
+  String get importConfirmMerge;
+
+  /// Heading above the confirmation of a replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you replace your journal'**
+  String get importReplaceTitle;
+
+  /// What a replace deletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Every experience, ingestion, rating, note, substance color, and custom substance and unit on this device is deleted, and the file takes their place. It cannot be undone.'**
+  String get importReplaceBody;
+
+  /// When the file has settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminders and settings are replaced too. That includes whether Zadrya checks GitHub for new substance data by itself: look at Settings afterwards.'**
+  String get importReplaceSettings;
+
+  /// When the file has no settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminders and settings stay: this kind of file has none.'**
+  String get importReplaceKeeps;
+
+  /// Offers an export before a replace.
+  ///
+  /// In en, this message translates to:
+  /// **'If you may want what is on this device, export it first and check that the file arrived. This import waits for you here.'**
+  String get importReplaceExport;
+
+  /// When a replace deletes rows nobody can read.
+  ///
+  /// In en, this message translates to:
+  /// **'Some records on this device cannot be read and are lost for good: {count}. You cannot export the journal first, because an export never leaves records out.'**
+  String importReplaceUnreadable(int count);
+
+  /// The word to type to confirm a replace.
+  ///
+  /// In en, this message translates to:
+  /// **'REPLACE'**
+  String get importReplaceWord;
+
+  /// Above the field of the confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {word} to replace your journal. It cannot be undone.'**
+  String importReplaceType(String word);
+
+  /// Button that writes a replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace my journal now'**
+  String get importReplaceAction;
+
+  /// Title of the summary of a merge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is in your journal'**
+  String get importDoneMerge;
+
+  /// Title of the summary of a replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal was replaced'**
+  String get importDoneReplace;
+
+  /// Button that closes the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get importDoneAction;
+
+  /// Label of an experience title written into its notes, without the colon.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get importNoteTitle;
+
+  /// Line written into the notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Coordinates: latitude {latitude}, longitude {longitude}'**
+  String importNoteCoordinates(String latitude, String longitude);
+
+  /// Line written into the notes when there is no longitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Coordinates: latitude {latitude}'**
+  String importNoteLatitude(String latitude);
+
+  /// Line written into the notes when there is no latitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Coordinates: longitude {longitude}'**
+  String importNoteLongitude(String longitude);
+
+  /// Line written into the notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall rating: {rating}'**
+  String importNoteRating(String rating);
+
+  /// Line written into the notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose in the imported file: {dose}'**
+  String importNoteDose(String dose);
+
+  /// Line written into the notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Deviation in the imported file: {deviation}'**
+  String importNoteDeviation(String deviation);
 
   /// Heading of the Settings section with the legal notice, privacy, version and licenses.
   ///

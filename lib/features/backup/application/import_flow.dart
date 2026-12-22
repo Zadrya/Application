@@ -270,6 +270,8 @@ class ImportFlow extends _$ImportFlow {
   /// import is just being committed: it then ends as done, and so does the
   /// onboarding it ends.
   Future<void> cancel() async {
+    // A screen that goes with the whole app cancels after the flow is gone.
+    if (!ref.mounted) return;
     final import = _current;
     if (import != null && state is ImportFlowWriting) {
       await import.writer?.stop();
