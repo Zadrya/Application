@@ -10,13 +10,15 @@ import 'package:zadrya/features/onboarding/application/app_database_provider.dar
 
 import '../../pump_app.dart';
 import '../dataset/application/fake_dataset_settings.dart';
+import '../onboarding/fake_initialization_ports.dart';
 
 /// Pumps the app over [db], an in-memory database from `openTestDatabase`
 /// that the test's `tearDown` closes, so the settings and the journal read
 /// and write real tables. Call [unmountApp] at the end of the test.
 ///
 /// The substance data section reads [datasetSettings], by default a fresh
-/// install's bundled dataset; [overrides] are added after these.
+/// install's bundled dataset; the app starts on [ports], by default over an
+/// onboarded device; [overrides] are added after these.
 Future<void> pumpAppWithDatabase(
   WidgetTester tester, {
   required AppDatabase db,
@@ -25,6 +27,7 @@ Future<void> pumpAppWithDatabase(
   double textScale = 1,
   SubstanceDataset? dataset,
   FakeDatasetState? datasetSettings,
+  FakeInitializationPorts? ports,
   List<Override> overrides = const [],
 }) async {
   await pumpApp(
@@ -33,6 +36,7 @@ Future<void> pumpAppWithDatabase(
     brightness: brightness,
     textScale: textScale,
     dataset: dataset,
+    ports: ports,
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       (datasetSettings ?? FakeDatasetState()).override,

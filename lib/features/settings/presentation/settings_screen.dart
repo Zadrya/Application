@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/app_version.dart';
+import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/domain/grouping_window_choices.dart';
 import 'package:zadrya/features/settings/presentation/dataset_section.dart';
@@ -78,12 +81,22 @@ class SettingsScreen extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.go(exportLocation),
             ),
-            for (final title in [l10n.settingsImport, l10n.settingsWipe])
-              ListTile(
-                enabled: false,
-                title: Text(title),
-                subtitle: Text(l10n.settingsAvailableLater),
+            ListTile(
+              enabled: false,
+              title: Text(l10n.settingsImport),
+              subtitle: Text(l10n.settingsAvailableLater),
+            ),
+            ListTile(
+              title: Text(l10n.settingsWipe),
+              subtitle: Text(l10n.wipeSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => unawaited(
+                openWipeScreen(
+                  context,
+                  onExport: () => context.go(exportLocation),
+                ),
               ),
+            ),
             const DatasetSettingsSection(),
             SettingsSectionHeading(l10n.settingsAboutSection),
             const _AboutSection(),

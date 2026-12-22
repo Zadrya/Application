@@ -8,6 +8,7 @@ import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/theme/night_palette.dart';
 import 'package:zadrya/features/backup/presentation/export_screen.dart';
+import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
@@ -69,9 +70,7 @@ void main() {
   setUp(() => db = openTestDatabase());
   tearDown(() => db.close());
 
-  appTest('lists every section, with the later entries disabled', (
-    tester,
-  ) async {
+  appTest('lists every section, with the later entry disabled', (tester) async {
     final semantics = tester.ensureSemantics();
     await openSettings(tester, db);
 
@@ -87,17 +86,17 @@ void main() {
     expect(find.text('12 hours'), findsOneWidget);
     await scrollTo(tester, tile('Export data'));
     expect(tester.widget<ListTile>(tile('Export data')).enabled, isTrue);
-    for (final title in ['Import data', 'Wipe everything']) {
-      await scrollTo(tester, tile(title));
-      expect(tester.widget<ListTile>(tile(title)).enabled, isFalse);
-      expect(
-        find.descendant(
-          of: tile(title),
-          matching: find.text('Available in a later version.'),
-        ),
-        findsOneWidget,
-      );
-    }
+    await scrollTo(tester, tile('Import data'));
+    expect(tester.widget<ListTile>(tile('Import data')).enabled, isFalse);
+    expect(
+      find.descendant(
+        of: tile('Import data'),
+        matching: find.text('Available in a later version.'),
+      ),
+      findsOneWidget,
+    );
+    await scrollTo(tester, tile('Wipe everything'));
+    expect(tester.widget<ListTile>(tile('Wipe everything')).enabled, isTrue);
     await scrollTo(tester, tile('Licenses'));
     expect(find.text('Not medical advice'), findsOneWidget);
     expect(find.text('Your journal stays on this device'), findsOneWidget);
@@ -107,6 +106,21 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('GPL-3.0-or-later'), findsWidgets);
+  });
+
+  appTest('the wipe offers the export first', (tester) async {
+    await openSettings(tester, db);
+    await scrollTo(tester, tile('Wipe everything'));
+    await tester.tap(tile('Wipe everything'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WipeScreen), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Export first'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Export first'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WipeScreen), findsNothing);
+    expect(find.byType(ExportScreen), findsOneWidget);
   });
 
   appTest('Export data opens the export', (tester) async {
