@@ -30,6 +30,12 @@ Notifications, widgets and Live Activities do not exist yet (Phase 6). Each of t
 
 - **Why not the plugin's own call.** `retrieveLostData` is not part of the API of `file_picker`, brings the file name into Dart, and removes it with `apply()`, which writes to the disk later: a process killed after the marker was retired would leave the name for good. The channel deletes the file itself, after a `commit()` that lets every earlier write of the plugin end, and answers whether it is gone.
 - **A copy still under way.** The plugin copies the file of a lost pick after the app is back, and stores its name only then. The channel first asks the plugin (`LostDataStore.retrieve`), which answers once that copy has ended, so neither the name nor the copy can appear after the wipe deleted them. The wipe waits 10 seconds at most. While the plugin still copies the file of a lost pick after 10 seconds, the outcome is `WipeUnfinished` at the files step, with `WorkStillRunning`, like any work that is not known to have ended: the other files are deleted, and closing the app ends the copy.
+- **When the plugin never answers.** It would leave `LostDataStore.retrieve` without an answer in two cases, and the app avoids both:
+  - A new pick during that copy. The plugin gives the copied file to the new pick and goes on believing, until the process ends, that it still copies. So the import waits for the start's deletion before it opens the picker (ADR 0050, A picker that is busy).
+  - Two questions at once: the plugin keeps only the last one. So calls at once share one question (`MethodChannelLostPickData`), and the start's deletion and the wipe get the same answer.
+
+  Should it still never answer, nothing waits for ever: the wipe and the import each stop waiting after 10 seconds.
+- **On the main thread.** The handler has no background task queue, although it writes a small file: the plugin learns of the lost pick on the main thread before any call of the new Dart side runs there, and on another thread the handler could answer just before the copy starts.
 - **It is required**, like the files of Application Support: if it cannot be deleted the wipe is unfinished.
 - The handler uses a class of the plugin and the name of its file. An update that changes either fails the build or `test/core/platform/lost_pick_data_test.dart`.
 

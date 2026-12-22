@@ -8,6 +8,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/time/time_zones.dart';
@@ -30,6 +31,7 @@ import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/dataset/domain/strict_json.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 
+import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../journal/data/journal_test_support.dart';
 import '../detection_cases.dart';
 import '../fake_import_file_picker.dart';
@@ -52,6 +54,7 @@ void main() {
 
   late Directory scratch;
   late FakeImportFilePicker picker;
+  late FakeLostPickData lostPick;
   late AppDatabase db;
   late _Statements statements;
   late WorkInFlight work;
@@ -71,6 +74,7 @@ void main() {
   setUp(() {
     scratch = Directory.systemTemp.createTempSync('import_flow_test');
     picker = FakeImportFilePicker(scratch);
+    lostPick = FakeLostPickData();
     statements = _Statements();
     db = AppDatabase(
       NativeDatabase.memory(
@@ -90,6 +94,7 @@ void main() {
       overrides: [
         workInFlightProvider.overrideWithValue(work),
         importFilePickerProvider.overrideWithValue(picker),
+        lostPickDataProvider.overrideWithValue(lostPick),
         exportStagingProvider.overrideWithValue(
           ExportStaging(
             roots: () async {
@@ -388,6 +393,46 @@ void main() {
         expect(state(), isA<ImportFlowPreview>());
       },
     );
+
+    test('waits until the system has copied the file of a lost pick, which '
+        'the plugin would give to this one', () async {
+      final copying = lostPick.copying = Completer<void>();
+      final picking = pickFile(bytesOf(_file));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(state(), isA<ImportFlowPicking>());
+      expect(picker.picks, 0);
+
+      copying.complete();
+      await picking;
+      expect(picker.picks, 1);
+      expect(state(), isA<ImportFlowPreview>());
+    });
+
+    test('while the file of a lost pick is copied for too long can be tried '
+        'again in a moment', () async {
+      final copying = lostPick.copying = Completer<void>();
+      flow().lostPickWait = const Duration(milliseconds: 20);
+      for (var tries = 0; tries < 2; tries++) {
+        await pickFile(bytesOf(_file));
+        expect(
+          stateAs<ImportFlowFailed>().problem,
+          ImportFlowProblem.pickerBusy,
+        );
+        expect(picker.picks, 0);
+      }
+
+      copying.complete();
+      await flow().pick();
+      expect(picker.picks, 1);
+      expect(state(), isA<ImportFlowPreview>());
+    });
+
+    test('is not stopped by data of a lost pick that cannot be '
+        'deleted', () async {
+      lostPick.fails = true;
+      await pickFile(bytesOf(_file));
+      expect(state(), isA<ImportFlowPreview>());
+    });
 
     test('deletes what an earlier pick left', () async {
       // After the sweep of the start, which would delete it too.
@@ -742,6 +787,15 @@ void main() {
       final picking = pickFile(bytesOf(_file));
       await pumpEventQueue();
       await expectCancelled(picking, swept.complete);
+      expect(picker.picks, 0);
+    });
+
+    test('while the file of a lost pick is copied ends at once, and keeps the '
+        'picker closed', () async {
+      final copying = lostPick.copying = Completer<void>();
+      final picking = pickFile(bytesOf(_file));
+      await pumpEventQueue();
+      await expectCancelled(picking, copying.complete);
       expect(picker.picks, 0);
     });
 

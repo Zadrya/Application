@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
@@ -147,6 +148,7 @@ void main() {
         clockProvider.overrideWithValue(clock),
         deviceTimeZoneProvider.overrideWithValue(const _Madrid()),
         importFilePickerProvider.overrideWithValue(picker),
+        lostPickDataProvider.overrideWithValue(FakeLostPickData()),
         exportStagingProvider.overrideWithValue(
           ExportStaging(roots: () async => [scratch]),
         ),

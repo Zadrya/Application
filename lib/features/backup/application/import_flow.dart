@@ -2,8 +2,10 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/core/work/work_in_flight.dart';
@@ -76,6 +78,11 @@ class ImportFlow extends _$ImportFlow {
   late WorkInFlight _work;
   _Import? _current;
 
+  /// How long [pick] waits for the system to copy the file of a lost pick
+  /// before it says that the picker is busy.
+  @visibleForTesting
+  Duration lostPickWait = const Duration(seconds: 10);
+
   /// The picks whose copy the system is writing.
   final _copying = <Future<void>>{};
 
@@ -104,6 +111,15 @@ class ImportFlow extends _$ImportFlow {
     try {
       // The sweep of the start would delete the new copy (ADR 0044).
       await ref.read(exportStartupSweepProvider.future);
+      if (!_isCurrent(import)) return;
+      // A file still copied for a lost pick would come as the answer of this
+      // one (ADR 0050).
+      await ref
+          .read(lostPickSweepProvider.future)
+          .timeout(
+            lostPickWait,
+            onTimeout: () => throw const ImportPickException(isBusy: true),
+          );
       if (!_isCurrent(import)) return;
       // Left by a pick that never answered.
       await picker.deleteCopies();
