@@ -550,7 +550,7 @@
   "importFormatPwj": "Una exportación de PsychonautWiki Journal (.json).",
   "importPick": "Elegir un archivo",
   "importPickAnother": "Elegir otro archivo",
-  "importStagePicking": "Esperando el archivo. Si viene de la nube, puede tardar un poco…",
+  "importStagePicking": "Esperando el selector de archivos del sistema, o el archivo. Si viene de la nube, puede tardar un poco…",
   "importStageReading": "Leyendo el archivo…",
   "importStageDecrypting": "Abriendo el archivo. Puede tardar unos segundos…",
   "importStagePlanning": "Comparando el archivo con tu diario…",

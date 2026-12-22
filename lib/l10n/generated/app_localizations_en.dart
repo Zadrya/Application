@@ -2484,7 +2484,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importStagePicking =>
-      'Waiting for the file. One that comes from the cloud can take a while…';
+      'Waiting for the system\'s file picker, or for the file. One that comes from the cloud can take a while…';
 
   @override
   String get importStageReading => 'Reading the file…';

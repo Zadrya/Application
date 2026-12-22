@@ -3416,10 +3416,10 @@ abstract class AppLocalizations {
   /// **'Choose another file'**
   String get importPickAnother;
 
-  /// Shown while the file picker is open or copies the file.
+  /// Shown before the file picker opens, which can take some seconds, while it is open and while it copies the file.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for the file. One that comes from the cloud can take a while…'**
+  /// **'Waiting for the system\'s file picker, or for the file. One that comes from the cloud can take a while…'**
   String get importStagePicking;
 
   /// Progress of an import.

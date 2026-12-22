@@ -95,7 +95,7 @@ void main() {
     });
 
     for (final (state, text) in <(ImportFlowState, String)>[
-      (const ImportFlowPicking(), 'Waiting for the file.'),
+      (const ImportFlowPicking(), 'Waiting for the system'),
       (const ImportFlowReading(), 'Reading the file'),
       (const ImportFlowPlanning(ImportMode.merge), 'Comparing the file'),
       (const ImportFlowWriting(ImportMode.merge), 'Adding the file'),
