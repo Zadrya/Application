@@ -47,7 +47,7 @@ UC-11 is "encrypted with a password by default; plain JSON after an explicit war
 ### Failures
 
 - Every failure is one of a closed list (`ExportProblem`), each with a plain message in both languages: rows that cannot be read, records that do not fit together, a database error, a file over the cap, a full device, a file that cannot be written, a share sheet that does not open, and anything else. Each message says that no file was made or shared. No message, log or error holds the text of the underlying error, the password, a path or journal content.
-- Rows that cannot be read are counted by table (ADR 0040). No partial export is ever offered: the owner settled it on 2026-12-16 (ADR 0040).
+- Rows that cannot be read as they were stored, or that belong to an experience that no longer exists, are counted by table (ADR 0040), with one message for both cases. No partial export is ever offered: the owner settled it on 2026-12-16 (ADR 0040).
 
 ## Consequences
 

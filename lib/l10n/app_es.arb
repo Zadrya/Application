@@ -526,7 +526,7 @@
   "exportNotShared": "El sistema indica que el archivo no se ha compartido. Puedes volver a exportar.",
   "exportUnconfirmed": "El sistema no indica si el archivo se ha compartido. Comprueba que ha llegado antes de contar con él como copia de seguridad.",
   "exportFailedTitle": "No se ha hecho la exportación",
-  "exportFailedRows": "Algunas filas de tu diario no se pudieron leer tal como se guardaron. Una copia sin ellas estaría incompleta, así que no se ha creado ningún archivo. No se ha cambiado nada en tu diario. Filas que no se pudieron leer:",
+  "exportFailedRows": "Algunas filas de tu diario no se pudieron leer tal como se guardaron, o pertenecen a una experiencia que ya no existe. Una copia sin ellas estaría incompleta, así que no se ha creado ningún archivo. No se ha cambiado nada en tu diario. Filas con problemas:",
   "exportFailedInvalid": "Algunos registros de tu diario no encajan entre sí, así que no se podría importar el archivo. No se ha creado ningún archivo ni se ha cambiado nada en tu diario.",
   "exportFailedJournal": "No se pudo leer tu diario. No se ha creado ningún archivo ni se ha cambiado nada. Inténtalo de nuevo.",
   "exportFailedTooLarge": "El archivo superaría los 50 MB que se pueden importar, así que no se ha creado.",

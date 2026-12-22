@@ -2293,7 +2293,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportFailedRows =>
-      'Some rows of your journal could not be read as they were stored. A backup without them would be incomplete, so no file was made. Nothing in your journal was changed. Rows that could not be read:';
+      'Some rows of your journal could not be read as they were stored, or belong to an experience that no longer exists. A backup without them would be incomplete, so no file was made. Nothing in your journal was changed. Rows with a problem:';
 
   @override
   String get exportFailedInvalid =>
