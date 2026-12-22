@@ -190,6 +190,26 @@ IncomingJournal mergeIncoming(Json c, [int minutes = 0]) {
   );
 }
 
+/// [journal] after the user wrote other titles and notes, as [edits] gives them
+/// by experience: `[title, notes]`.
+ExportDocument mergeEdited(ExportDocument journal, Json edits) {
+  final texts = {
+    for (final MapEntry(:key, :value) in edits.entries)
+      _id(key): (value! as List<Object?>).cast<String>(),
+  };
+  return appliedTo(
+    journal,
+    ImportPlan(
+      mode: ImportMode.merge,
+      counts: const {},
+      experienceTexts: {
+        for (final MapEntry(:key, value: [title, notes]) in texts.entries)
+          key: ExperienceText(title: title, notes: notes),
+      },
+    ),
+  );
+}
+
 /// The ids of the doses [c] confirms as taken.
 Set<String> mergeTaken(Json c) => {
   for (final id in (c['taken'] ?? const <Object?>[]) as List<Object?>)
@@ -299,6 +319,10 @@ Json planView(ImportPlan plan) {
             .map(asked)
             .toList(),
         'updates': plan.ingestionUpdates.map(updated).toList(),
+        'texts': {
+          for (final MapEntry(:key, :value) in plan.experienceTexts.entries)
+            name(key): [value.title, value.notesWith(titleLabel: 'Title')],
+        },
         'additions': [for (final id in plan.noteAdditions.keys) name(id)]
           ..sort(),
       }..removeWhere(
@@ -313,7 +337,11 @@ Json planView(ImportPlan plan) {
 }
 
 /// [local] once [plan], a merge, is written.
-ExportDocument appliedTo(ExportDocument local, ImportPlan plan) {
+ExportDocument appliedTo(
+  ExportDocument local,
+  ImportPlan plan, {
+  String titleLabel = 'Title',
+}) {
   final updates = {for (final i in plan.ingestionUpdates) i.id: i};
   List<T> of<T>(List<T> items, String id, String Function(T) experienceId) =>
       items.where((item) => experienceId(item) == id).toList();
@@ -323,9 +351,11 @@ ExportDocument appliedTo(ExportDocument local, ImportPlan plan) {
           id: e.id,
           createdAt: e.createdAt,
           sortAt: plan.sortAtUpdates[e.id] ?? e.sortAt,
-          title: e.title,
+          title: plan.experienceTexts[e.id]?.title ?? e.title,
           locationText: e.locationText,
-          notes: e.notes,
+          notes:
+              plan.experienceTexts[e.id]?.notesWith(titleLabel: titleLabel) ??
+              e.notes,
           isFavorite: e.isFavorite,
         ),
         ingestions: [
