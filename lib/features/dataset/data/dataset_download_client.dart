@@ -103,7 +103,10 @@ final class DownloadCancellation {
 ///   cancelled;
 /// - it sets no header of its own (no cookie, nothing about the device):
 ///   the HTTP client from `createDatasetHttpClient` adds only a fixed
-///   User-Agent, and no URL carries a query;
+///   User-Agent;
+/// - no URL the app builds carries a query. The one redirect GitHub answers
+///   a download with does: its location is signed by GitHub, with an expiry
+///   and the file name, and is followed as given;
 /// - a [DownloadCancellation] stops it at any point.
 ///
 /// It decides nothing about the content: `verifyRelease` does. The update

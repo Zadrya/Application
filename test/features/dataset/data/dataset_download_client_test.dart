@@ -98,6 +98,18 @@ void main() {
       });
     }
 
+    test('follows the signed address GitHub gives, with its query', () async {
+      const signed = '$assets/f1?sp=r&se=2026-12-12T10%3A00%3A00Z&sig=a%2Bb%3D';
+      github
+        ..redirect('$releases/download/$tag/manifest.json', signed)
+        ..serve(signed, [7]);
+      expect(await client.downloadManifest(tag), [7]);
+      expect(github.requests.map((r) => '${r.url}'), [
+        '$releases/download/$tag/manifest.json',
+        signed,
+      ]);
+    });
+
     test('refuses a second redirect', () async {
       github
         ..redirect('$releases/download/$tag/substances.json', '$assets/a')
