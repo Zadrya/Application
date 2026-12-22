@@ -217,6 +217,7 @@ class DatasetUpdate extends _$DatasetUpdate {
   Future<UpdateCheckResult?>? _running;
   bool _stopping = false;
   bool _startupChecked = false;
+  bool _automaticRevoked = false;
 
   @override
   DatasetUpdateState build() => const DatasetUpdateState();
@@ -228,6 +229,8 @@ class DatasetUpdate extends _$DatasetUpdate {
   /// The start-up check: at most once per run of the app, and only when the
   /// switch reads a stored `true` and a check is due. Anything that cannot
   /// be read means no check. Null when it did not run.
+  ///
+  /// It holds only while the switch stays on: see [automaticChecksOff].
   Future<UpdateCheckResult?> startupCheck() async {
     if (_startupChecked) return null;
     _startupChecked = true;
@@ -252,7 +255,21 @@ class DatasetUpdate extends _$DatasetUpdate {
     } on Object {
       return null;
     }
+    // Turned off while the settings were read.
+    if (_automaticRevoked) return null;
     return await _run(quiet: true);
+  }
+
+  /// The user turns the automatic checks off: from this call on, the
+  /// start-up check sends no request, whether it is running or still reads
+  /// the settings. A "Check now" goes on, as the user asked for it.
+  ///
+  /// Settings calls it before it stores the choice, so no request can follow
+  /// the moment the switch shows off. If storing then fails, the check stays
+  /// stopped: the user did not want it.
+  void automaticChecksOff() {
+    _automaticRevoked = true;
+    if (state.isRunning && state.quiet) cancel();
   }
 
   /// Stops the running check, if it can still stop.
@@ -315,6 +332,18 @@ class DatasetUpdate extends _$DatasetUpdate {
     );
     UpdateCheckResult result;
     DatasetDownloadClient? client;
+    // Settings calls automaticChecksOff itself; this also hears a switch
+    // turned off in any other way, or that can no longer be read.
+    final enabled = quiet
+        ? ref.listen(datasetUpdatesEnabledSettingProvider, (_, next) {
+            final read = next.value;
+            final on =
+                !next.hasError &&
+                (read == null ||
+                    read.source == SettingSource.stored && read.value);
+            if (!on) automaticChecksOff();
+          })
+        : null;
     try {
       client = ref.read(datasetDownloadClientFactoryProvider)();
       result =
@@ -350,6 +379,7 @@ class DatasetUpdate extends _$DatasetUpdate {
       result = const UpdateCheckResult(UpdateCheckOutcome.storageFailed);
     } finally {
       client?.close();
+      enabled?.close();
       _cancellation = null;
     }
     if (!ref.mounted) return result;

@@ -22,6 +22,9 @@ final class FakeUpdateState {
   /// How many times the user cancelled.
   int cancels = 0;
 
+  /// How many times the automatic checks were turned off.
+  int automaticOffs = 0;
+
   /// The override of `datasetUpdateProvider` over this state.
   Override get override =>
       datasetUpdateProvider.overrideWith(() => FakeDatasetUpdate(this));
@@ -53,6 +56,9 @@ class FakeDatasetUpdate extends DatasetUpdate {
     );
     return result;
   }
+
+  @override
+  void automaticChecksOff() => fake.automaticOffs++;
 
   /// Moves the running check to [phase].
   void enter(UpdatePhase phase) =>

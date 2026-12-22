@@ -52,6 +52,11 @@ class DatasetSettingsSection extends ConsumerWidget {
           provider: datasetUpdatesEnabledSettingProvider,
           title: l10n.datasetSettingsAutoTitle,
           subtitle: l10n.datasetSettingsAutoSubtitle,
+          beforeWrite: (on) {
+            if (!on) {
+              ref.read(datasetUpdateProvider.notifier).automaticChecksOff();
+            }
+          },
         ),
         const _CheckNow(),
         MergeSemantics(
