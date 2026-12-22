@@ -167,25 +167,40 @@ interface class ExportService {
     ExportRequest request, {
     required ExportCancellation cancellation,
     void Function(ExportStage stage)? onStage,
-  }) async {
-    if (_stops > 0) return const ExportCancelled();
+  }) {
+    if (_stops > 0) return Future.value(const ExportCancelled());
     final running = _Running(cancellation);
     _running.add(running);
+    // Not async, so that nothing here holds the password while the share
+    // sheet is open: only `_stage` gets it, and it ends before that.
+    return _finish(
+      running,
+      _stage(request, cancellation, onStage),
+      mimeType: switch (request) {
+        EncryptedExport() => 'application/octet-stream',
+        PlainExport() => 'application/json',
+      },
+      onStage: onStage,
+    );
+  }
+
+  /// Shares the file of [staging] as [mimeType], deletes it and ends
+  /// [running].
+  Future<ExportResult> _finish(
+    _Running running,
+    Future<StagedExport?> staging, {
+    required String mimeType,
+    required void Function(ExportStage stage)? onStage,
+  }) async {
     StagedExport? staged;
     try {
-      staged = await _stage(request, cancellation, onStage);
-      if (staged == null || cancellation.isCancelled) {
+      staged = await staging;
+      if (staged == null || running.cancellation.isCancelled) {
         return const ExportCancelled();
       }
       running.isSharing = true;
       onStage?.call(ExportStage.sharing);
-      final outcome = await _share.share(
-        staged.file,
-        mimeType: switch (request) {
-          EncryptedExport() => 'application/octet-stream',
-          PlainExport() => 'application/json',
-        },
-      );
+      final outcome = await _share.share(staged.file, mimeType: mimeType);
       return switch (outcome) {
         ShareOutcome.shared => const ExportShared(),
         ShareOutcome.dismissed => const ExportNotShared(),
