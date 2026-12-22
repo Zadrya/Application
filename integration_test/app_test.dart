@@ -43,6 +43,7 @@ import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
+import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -848,6 +849,74 @@ void main() {
         jsonDecode(utf8.decode(plain.bytes)),
         containsPair('formatVersion', 1),
       );
+    });
+
+    // UC-14 on the device: the real key store, database and files. The last
+    // test of this group; it goes through the first launch again, so it also
+    // leaves the app usable.
+    testWidgets('wipes everything and starts again', (tester) async {
+      await launchApp(tester);
+      await pumpUntilFound(tester, find.byType(JournalScreen));
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(JournalScreen)),
+      );
+      final logged = find.descendant(
+        of: find.byType(JournalScreen),
+        matching: find.text('Caffeine'),
+      );
+      await logCatalogDose(tester, l10n, substance: 'Caffeine', dose: '100');
+      await pollUntilFound(tester, logged);
+      await pollUntilSnackBarGone(tester, l10n.logSaved);
+      final oldKey = await keyStore.read();
+      final download = File('${directories.dataset.path}/left/over.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{}');
+
+      await tapVisible(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(l10n.settingsTab),
+        ),
+      );
+      await pumpUntilFound(tester, find.byType(SettingsScreen));
+      final entry = find.widgetWithText(ListTile, l10n.settingsWipe);
+      await scrollToIn(tester, entry, screen: find.byType(SettingsScreen));
+      await tester.tap(entry);
+      await pumpUntilFound(tester, find.byType(WipeScreen));
+
+      final hold = find.text(l10n.wipeHoldAction);
+      await tester.ensureVisible(hold);
+      await tester.pumpAndSettle();
+      await tester.longPress(hold);
+      final word = find.descendant(
+        of: find.byType(WipeScreen),
+        matching: find.byType(TextField),
+      );
+      await pumpUntilFound(tester, word);
+      await tester.enterText(word, l10n.wipeConfirmationWord);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, l10n.wipeAction),
+      );
+
+      await pumpUntilFound(tester, find.byType(WelcomeScreen));
+      expect(find.text(l10n.wipeCompletedTitle), findsOneWidget);
+      expect(await keyStore.read(), isNull);
+      expect(directories.databaseFile.existsSync(), isFalse);
+      expect(directories.wipeMarker.existsSync(), isFalse);
+      expect(download.existsSync(), isFalse);
+
+      await tapVisible(tester, find.text(l10n.ageConfirmation));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text(l10n.welcomeContinue));
+      await pumpUntilFound(tester, find.byType(ChoiceScreen));
+      await tapVisible(tester, find.text(l10n.startFresh));
+      await pumpUntilFound(tester, find.byType(JournalScreen));
+      expect(await keyStore.read(), isNot(oldKey));
+      expect(logged, findsNothing);
     });
   });
 
