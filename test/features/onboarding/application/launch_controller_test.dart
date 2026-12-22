@@ -573,6 +573,27 @@ void main() {
         }
       });
 
+      test('is over when a new wipe starts', () async {
+        final app = start(
+          FakeDevice.onboarded(),
+          fail: {PortOp.deleteKey: const KeyStoreUnavailable('locked')},
+        );
+        expect(await app.settled(), isA<LaunchReady>());
+        await app.controller.wipeAllData();
+        expect(told(app), isA<WipeCancelled>());
+
+        final gate = Completer<void>();
+        app.ports.failures.clear();
+        app.ports.pauses[PortOp.closeDatabase] = gate.future;
+        final second = app.controller.wipeAllData();
+        await pumpEventQueue();
+        expect(app.state, isA<LaunchInitializing>());
+        expect(told(app), isNull);
+
+        gate.complete();
+        expect(await second, const WipeCompleted());
+      });
+
       test('becomes completed when a retry finishes the wipe, and is over '
           'once the user goes on', () async {
         final app = start(

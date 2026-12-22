@@ -1144,6 +1144,11 @@ void main() {
         await opened.single.close();
         final key = store.storedKey;
         final gate = Completer<void>();
+        // The tear-down closes the ports, and would wait for a gate that a
+        // failed expectation left shut.
+        addTearDown(() {
+          if (!gate.isCompleted) gate.complete();
+        });
         final ports = portsFor(
           openDatabase: stuckOnClose(gate.future),
           closeTimeout: const Duration(milliseconds: 50),
