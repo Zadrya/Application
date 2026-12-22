@@ -42,6 +42,9 @@ final class FakeImportFilePicker implements ImportFilePicker {
   /// listed.
   bool failsToDeleteCopies = false;
 
+  /// How many times [deleteCopies] was called.
+  int cleanUps = 0;
+
   int _open = 0;
 
   /// How many times the picker was opened.
@@ -100,6 +103,8 @@ final class FakeImportFilePicker implements ImportFilePicker {
   }
 
   @override
-  Future<bool> deleteCopies() async =>
-      !failsToDeleteCopies && await _system.deleteCopies();
+  Future<bool> deleteCopies() async {
+    cleanUps++;
+    return !failsToDeleteCopies && await _system.deleteCopies();
+  }
 }
