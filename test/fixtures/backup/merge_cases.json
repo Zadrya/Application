@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions, with the equal taken dose on the device if there is one, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`.",
+  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions, with the equal taken dose on the device if there is one and how many additions its notes would get, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`.",
   "merge": [
     {
       "name": "the same journal again adds nothing",
@@ -1173,10 +1173,64 @@
           "i1"
         ],
         "plannedHereTakenInFile": [
-          "i1: 0 100.0 µg, in the file 0 100.0 µg"
+          "i1: 0 100.0 µg, in the file 0 100.0 µg, adding 1 to its notes"
         ]
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses (decided by the owner, 2026-12-22)"
+    },
+    {
+      "name": "PsychonautWiki Journal: a question names the additions a confirmed dose would bring",
+      "format": "pwjJson",
+      "additions": [
+        "i1"
+      ],
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "zone": "Asia/Tokyo"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "notices": {
+          "plannedHereTakenInFile": 1
+        },
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            1
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file 0 100.0 µg, adding 1 to its notes"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
     },
     {
       "name": "same id: an end, a stomach fullness or notes the file lacks are no conflict, nor are notes that hold the file's",

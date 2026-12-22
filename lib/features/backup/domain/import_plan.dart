@@ -157,6 +157,7 @@ final class PlannedHereTaken {
     this.unitHere,
     this.unitInFile,
     this.takenHere,
+    this.noteAdditions = const [],
   });
 
   /// The id of the ingestion on the device, to confirm it with.
@@ -185,6 +186,10 @@ final class PlannedHereTaken {
   /// the file, planned ones included, is not (ADR 0041, Planned doses).
   final Ingestion? takenHere;
 
+  /// What confirming it also adds to the notes, unless they hold it: the
+  /// [ImportPlan.noteAdditions] it would have.
+  final List<PwjNoteAddition> noteAdditions;
+
   @override
   bool operator ==(Object other) =>
       other is PlannedHereTaken &&
@@ -192,11 +197,26 @@ final class PlannedHereTaken {
       other.inFile == inFile &&
       other.unitHere == unitHere &&
       other.unitInFile == unitInFile &&
-      other.takenHere == takenHere;
+      other.takenHere == takenHere &&
+      _sameAdditions(other.noteAdditions, noteAdditions);
 
   @override
-  int get hashCode =>
-      Object.hash(here, inFile, unitHere, unitInFile, takenHere);
+  int get hashCode => Object.hash(
+    here,
+    inFile,
+    unitHere,
+    unitInFile,
+    takenHere,
+    Object.hashAll(noteAdditions),
+  );
+
+  static bool _sameAdditions(List<PwjNoteAddition> a, List<PwjNoteAddition> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 /// Whether the user is asked the same with [now] as with [before], so that the

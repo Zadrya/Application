@@ -4088,6 +4088,12 @@ abstract class AppLocalizations {
   /// **'{notes} (added after yours)'**
   String importNotesAdded(String notes);
 
+  /// What else confirming a dose writes into its notes, such as the original dose of a PsychonautWiki Journal file.
+  ///
+  /// In en, this message translates to:
+  /// **'Also added to your notes: {text}'**
+  String importNotesAlso(String text);
+
   /// A dose in a custom unit and what one unit holds.
   ///
   /// In en, this message translates to:

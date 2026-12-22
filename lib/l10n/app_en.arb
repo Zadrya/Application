@@ -3866,6 +3866,15 @@
       }
     }
   },
+  "importNotesAlso": "Also added to your notes: {text}",
+  "@importNotesAlso": {
+    "description": "What else confirming a dose writes into its notes, such as the original dose of a PsychonautWiki Journal file.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "importUnitMeaning": "{dose} ({meaning})",
   "@importUnitMeaning": {
     "description": "A dose in a custom unit and what one unit holds.",

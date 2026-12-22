@@ -130,12 +130,25 @@ void main() {
       asksTheSame([question], [PlannedHereTaken(here: one, inFile: one)]),
       isTrue,
     );
+    PlannedHereTaken adding(double dose) => PlannedHereTaken(
+      here: one,
+      inFile: one,
+      noteAdditions: [PwjOriginalDose(dose, 'mg')],
+    );
+    expect(adding(0), adding(0));
+    expect(adding(0).hashCode, adding(0).hashCode);
+    expect(adding(0), isNot(adding(-1)));
     for (final other in [
       PlannedHereTaken(here: two, inFile: one),
       PlannedHereTaken(here: one, inFile: two),
       PlannedHereTaken(here: one, inFile: one, unitHere: unit),
       PlannedHereTaken(here: one, inFile: one, unitInFile: unit),
       PlannedHereTaken(here: one, inFile: one, takenHere: two),
+      PlannedHereTaken(
+        here: one,
+        inFile: one,
+        noteAdditions: const [PwjOriginalDose(0, 'mg')],
+      ),
     ]) {
       expect(asksTheSame([question], [other]), isFalse);
     }
