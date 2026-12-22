@@ -446,5 +446,82 @@
         "databaseOpened": true
       }
     }
+  ],
+  "$importComment": "Reference cases of the import that ends the onboarding (docs/adr/0051-onboarding-import.md), from the choice screen of a fresh install. 'given' may name the one operation that fails ('fail', as above; the import's own are 'importRows' and 'commitImport') or say that the journal changed after the preview ('journalChanged'). 'expect' has the result of FirstLaunchInitializer.completeOnboardingWith (ready, failed with its step and failure, notDone when nothing was written, thrown when the import failed), what the device holds afterwards, and where the next start leads: the tabs, or the onboarding again.",
+  "imports": [
+    {
+      "name": "an import ends the onboarding with its data, and then the marker goes",
+      "source": "docs/adr/0051-onboarding-import.md: The import's rows and `onboarding.completed` are committed in one transaction, and only then is the marker removed",
+      "given": {},
+      "expect": {
+        "result": "ready",
+        "imported": true,
+        "onboardingDone": true,
+        "onboardingPending": false,
+        "nextStart": "tabs"
+      }
+    },
+    {
+      "name": "an import whose rows cannot be written leaves the onboarding as it was",
+      "source": "docs/adr/0051-onboarding-import.md: the write is rolled back, the launch stays at the choice, and the user can try again or start fresh",
+      "given": {"fail": {"importRows": "storageFailed"}},
+      "expect": {
+        "result": "thrown",
+        "imported": false,
+        "onboardingDone": false,
+        "onboardingPending": true,
+        "nextStart": "onboarding"
+      }
+    },
+    {
+      "name": "an import whose onboarding setting cannot be written is not imported either",
+      "source": "docs/adr/0051-onboarding-import.md: The import's rows and `onboarding.completed` are committed in one transaction",
+      "given": {"fail": {"markOnboardingDone": "storageFailed"}},
+      "expect": {
+        "result": "thrown",
+        "imported": false,
+        "onboardingDone": false,
+        "onboardingPending": true,
+        "nextStart": "onboarding"
+      }
+    },
+    {
+      "name": "an import that cannot be committed leaves the onboarding as it was",
+      "source": "docs/adr/0051-onboarding-import.md: The import's rows and `onboarding.completed` are committed in one transaction",
+      "given": {"fail": {"commitImport": "storageFailed"}},
+      "expect": {
+        "result": "thrown",
+        "imported": false,
+        "onboardingDone": false,
+        "onboardingPending": true,
+        "nextStart": "onboarding"
+      }
+    },
+    {
+      "name": "an import that finds a changed journal writes nothing and the onboarding goes on",
+      "source": "docs/adr/0051-onboarding-import.md: a changed journal is shown again",
+      "given": {"journalChanged": true},
+      "expect": {
+        "result": "notDone",
+        "imported": false,
+        "onboardingDone": false,
+        "onboardingPending": true,
+        "nextStart": "onboarding"
+      }
+    },
+    {
+      "name": "a marker that cannot be removed after an import stops the launch, and the next start removes it",
+      "source": "docs/adr/0051-onboarding-import.md: A marker that cannot be removed after the commit stops the launch at the onboarding step with its failure; The retry, or the next start, removes it; nothing is imported twice",
+      "given": {"fail": {"clearOnboardingPending": "storageFailed"}},
+      "expect": {
+        "result": "failed",
+        "step": "onboarding",
+        "failure": "storageFailed",
+        "imported": true,
+        "onboardingDone": true,
+        "onboardingPending": true,
+        "nextStart": "tabs"
+      }
+    }
   ]
 }
