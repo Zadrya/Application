@@ -29,7 +29,7 @@ Spec: UC-11. Design: docs/adr/0044-export-and-import-files.md and docs/adr/0045-
 
 On Android and on iOS, with at least one ingestion in the journal:
 
-1. Settings > "Export data" > "Export encrypted": type a password twice and export. The progress text is shown, the app stays responsive, and the share sheet opens with one `.zadrya` file. Note the time from the button to the sheet (ADR 0039).
+1. Settings > "Export data" > "Export encrypted": type a password twice and export. The progress text is shown, the app stays responsive, and the share sheet opens with one `.zadrya` file. Note the time from the button to the sheet (ADR 0039), also on the slowest phone supported: a wipe waits 10 seconds for a key derivation, twice, and is only finished by a retry when it takes longer (ADR 0043, ADR 0045).
 2. Save the file (Files, Drive or another app) and check there that it exists and is not empty.
 3. Export again and close the sheet without choosing: the app says the system reports no share, and the password is still in the fields.
 4. "Export without encryption": the warning appears, its button stays disabled until the box is checked, and the file shared is named `-unencrypted.json`.

@@ -102,16 +102,13 @@ void main() {
     StateError('none'),
   ]) {
     test('a sweep whose directory gives ${failure.runtimeType} is silent, and '
-        'clear fails', () async {
+        'clear cannot tell', () async {
       final failing = ExportStaging(
         roots: () async =>
             Error.throwWithStackTrace(failure, StackTrace.current),
       );
       await failing.sweep();
-      await expectLater(
-        failing.clear(),
-        throwsA(isA<ExportStagingException>()),
-      );
+      expect(await failing.clear(), isFalse);
     });
   }
 
@@ -125,33 +122,28 @@ void main() {
       await staging.stage('zadrya.zadrya', bytes);
       await put('share_plus/zadrya.zadrya');
       await put('other/kept');
-      await staging.clear();
+      expect(await staging.clear(), isTrue);
       expect(root.listSync().single.path, '${root.path}/other');
     });
 
     test('with nothing there, or no temporary directory, is fine', () async {
-      await staging.clear();
-      await ExportStaging(
+      expect(await staging.clear(), isTrue);
+      final missing = ExportStaging(
         roots: () async => [Directory('${root.path}/missing')],
-      ).clear();
+      );
+      expect(await missing.clear(), isTrue);
     });
 
-    for (final name in ['export-staging', 'share_plus']) {
-      test('fails when something stays in $name', () async {
+    for (final (name, gone) in [
+      ('export-staging', false),
+      ('share_plus', true),
+    ]) {
+      test('answers $gone when something stays in $name', () async {
         await put('$name/locked/zadrya.json');
         final locked = '${root.path}/$name/locked';
         await Process.run('chmod', ['500', locked]);
         addTearDown(() => Process.run('chmod', ['700', locked]));
-        await expectLater(
-          staging.clear(),
-          throwsA(
-            isA<ExportStagingException>().having(
-              (e) => '$e',
-              'text',
-              isNot(contains(root.path)),
-            ),
-          ),
-        );
+        expect(await staging.clear(), gone);
       });
     }
 

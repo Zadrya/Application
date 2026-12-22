@@ -145,20 +145,32 @@ final class ExportStartupSweepProvider
 String _$exportStartupSweepHash() =>
     r'b1352e5ee9a655c5d5e612f6d25d723256416182';
 
-/// The app's [ExportService]. Kept alive: an export left behind by its
-/// screen still has to delete its file.
+/// The app's [ExportService], which every export goes through. Kept alive:
+/// an export left behind by its screen still has to delete its file.
+///
+/// Its stop is registered with [WorkInFlight] for the wipe (ADR 0043), and
+/// stays registered: a service this provider ever replaced could still have
+/// an export under way.
 
 @ProviderFor(exportService)
 final exportServiceProvider = ExportServiceProvider._();
 
-/// The app's [ExportService]. Kept alive: an export left behind by its
-/// screen still has to delete its file.
+/// The app's [ExportService], which every export goes through. Kept alive:
+/// an export left behind by its screen still has to delete its file.
+///
+/// Its stop is registered with [WorkInFlight] for the wipe (ADR 0043), and
+/// stays registered: a service this provider ever replaced could still have
+/// an export under way.
 
 final class ExportServiceProvider
     extends $FunctionalProvider<ExportService, ExportService, ExportService>
     with $Provider<ExportService> {
-  /// The app's [ExportService]. Kept alive: an export left behind by its
-  /// screen still has to delete its file.
+  /// The app's [ExportService], which every export goes through. Kept alive:
+  /// an export left behind by its screen still has to delete its file.
+  ///
+  /// Its stop is registered with [WorkInFlight] for the wipe (ADR 0043), and
+  /// stays registered: a service this provider ever replaced could still have
+  /// an export under way.
   ExportServiceProvider._()
     : super(
         from: null,
@@ -192,4 +204,4 @@ final class ExportServiceProvider
   }
 }
 
-String _$exportServiceHash() => r'7029a72d503d27a5e4033a3294535e9cc6e09e5d';
+String _$exportServiceHash() => r'c8ebffdfb16a3ddc0bdcffd85a1813be670732bc';
