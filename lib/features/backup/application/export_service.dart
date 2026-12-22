@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:isolate';
 
 import 'package:flutter/services.dart';
@@ -79,6 +80,19 @@ final class ExportCancellation {
   void cancel() => _cancelled = true;
 }
 
+/// One export under way.
+final class _Running {
+  new(this.cancellation);
+
+  final ExportCancellation cancellation;
+
+  /// Whether the share sheet was given the file: nothing more is written.
+  bool isSharing = false;
+
+  /// Completes when the export ended and its file is gone.
+  final Completer<void> ended = Completer();
+}
+
 /// Makes one export and hands it to the share sheet (UC-11).
 ///
 /// Writing, checking and sealing the JSON run in other isolates. The
@@ -104,6 +118,39 @@ interface class ExportService {
   final Clock _clock;
   final ZadryaContainer _container;
   final ContainerRunner _run;
+  final Set<_Running> _running = {};
+  int _stops = 0;
+
+  /// Stops every export under way and completes once no export file is left
+  /// or can still be written, the share plugin's copies of earlier exports
+  /// included. The wipe (UC-14) awaits it before it deletes anything.
+  ///
+  /// An export that has not opened the share sheet yet is abandoned and
+  /// awaited, up to the end of its key derivation. One whose sheet is open
+  /// only loses its file: the sheet belongs to the system, which may never
+  /// answer (ADR 0045). An export asked for meanwhile is cancelled at once;
+  /// one asked for afterwards runs, so the caller lets none start.
+  ///
+  /// Throws an [ExportStagingException] when a file cannot be deleted. No
+  /// export is running then either, so a wipe goes on, and must not report
+  /// that everything was deleted unless it deletes that file itself.
+  Future<void> stop() async {
+    _stops++;
+    try {
+      await Future.wait([
+        for (final running in _running.toList()) _abandon(running),
+      ]);
+      await _staging.clear();
+    } finally {
+      _stops--;
+    }
+  }
+
+  /// Completes when [running] can no longer write its file.
+  Future<void> _abandon(_Running running) async {
+    running.cancellation.cancel();
+    if (!running.isSharing) await running.ended.future;
+  }
 
   /// Exports as [request] asks and returns how it ended; it never throws.
   /// [onStage] hears each stage as it starts. The staging file is deleted
@@ -113,12 +160,16 @@ interface class ExportService {
     required ExportCancellation cancellation,
     void Function(ExportStage stage)? onStage,
   }) async {
+    if (_stops > 0) return const ExportCancelled();
+    final running = _Running(cancellation);
+    _running.add(running);
     StagedExport? staged;
     try {
       staged = await _stage(request, cancellation, onStage);
       if (staged == null || cancellation.isCancelled) {
         return const ExportCancelled();
       }
+      running.isSharing = true;
       onStage?.call(ExportStage.sharing);
       final outcome = await _share.share(
         staged.file,
@@ -162,6 +213,8 @@ interface class ExportService {
       return ExportFailed(ExportProblem.unexpected);
     } finally {
       await staged?.delete();
+      _running.remove(running);
+      running.ended.complete();
     }
   }
 

@@ -103,6 +103,59 @@ void main() {
     ).sweep();
   });
 
+  group('clear', () {
+    Future<void> put(String path) async {
+      final file = File('${root.path}/$path');
+      await file.create(recursive: true);
+    }
+
+    test('leaves no staging file and no copy of the share plugin', () async {
+      await staging.stage('zadrya.zadrya', bytes);
+      await put('share_plus/zadrya.zadrya');
+      await put('other/kept');
+      await staging.clear();
+      expect(root.listSync().single.path, '${root.path}/other');
+    });
+
+    test('with nothing there, or no temporary directory, is fine', () async {
+      await staging.clear();
+      await ExportStaging(
+        roots: () async => [Directory('${root.path}/missing')],
+      ).clear();
+    });
+
+    for (final name in ['export-staging', 'share_plus']) {
+      test('fails when something stays in $name', () async {
+        await put('$name/locked/zadrya.json');
+        final locked = '${root.path}/$name/locked';
+        await Process.run('chmod', ['500', locked]);
+        addTearDown(() => Process.run('chmod', ['700', locked]));
+        await expectLater(
+          staging.clear(),
+          throwsA(
+            isA<ExportStagingException>().having(
+              (e) => '$e',
+              'text',
+              isNot(contains(root.path)),
+            ),
+          ),
+        );
+      });
+    }
+
+    test('a copy written during the deletion goes too', () async {
+      // As share_plus's thread can: after the deletion, before the check.
+      final copy = File('${root.path}/share_plus/zadrya.json');
+      final clearing = ExportStaging(
+        roots: () async => [
+          _ListedDirectory(root, () => copy.createSync(recursive: true)),
+        ],
+      );
+      await clearing.clear();
+      expect(root.listSync(), isEmpty);
+    });
+  });
+
   group('a failed write', () {
     Future<void> expectFailure(int? code, {required bool diskFull}) async {
       final failing = ExportStaging(
@@ -136,4 +189,29 @@ void main() {
       expect(Directory('${root.path}/export-staging').listSync(), isEmpty);
     });
   });
+}
+
+/// [directory], which calls [beforeFirstCopyCheck] before its second listing:
+/// the first one after the share plugin's copies were deleted.
+final class _ListedDirectory implements Directory {
+  new(this.directory, this.beforeFirstCopyCheck);
+
+  final Directory directory;
+  final void Function() beforeFirstCopyCheck;
+  int _listings = 0;
+
+  @override
+  String get path => directory.path;
+
+  @override
+  Stream<FileSystemEntity> list({
+    bool recursive = false,
+    bool followLinks = true,
+  }) {
+    if (++_listings == 2) beforeFirstCopyCheck();
+    return directory.list(recursive: recursive, followLinks: followLinks);
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
