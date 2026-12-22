@@ -4,17 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
-
-/// The directory of the staging files, under the temporary directory
-/// (docs/adr/0044-export-and-import-files.md). The one place that names it.
-const exportStagingDirectoryName = 'export';
-
-/// Where share_plus copies a shared file on Android before another app reads
-/// it, under the temporary directory (ADR 0044).
-const sharePluginDirectoryName = 'share_plus';
-
-/// Where file_picker copies a picked file, on Android and on iOS (ADR 0044).
-const pickerDirectoryNames = ['file_picker', 'flutter_file_picker'];
+import 'package:zadrya/core/platform/scratch_files.dart';
 
 /// The staging file could not be written. It carries no path and no text of
 /// the system error.
@@ -62,7 +52,7 @@ final class ExportStaging {
     Directory? own;
     try {
       final root = (await _roots()).first;
-      final staging = Directory('${root.path}/$exportStagingDirectoryName');
+      final staging = exportStagingDirectory(root);
       await staging.create(recursive: true);
       own = await staging.createTemp('export-');
       final file = File('${own.path}/$name');
@@ -78,17 +68,15 @@ final class ExportStaging {
 
   /// Deletes the share plugin's copy. Only when no share sheet opened: after
   /// a share, the chosen app may still be reading it.
-  Future<void> deleteShareCopies() => _delete(const [sharePluginDirectoryName]);
+  Future<void> deleteShareCopies() => _delete(const {sharePluginDirectoryName});
 
-  /// Deletes every staging file and every copy the plugins left, as each
-  /// start does. It never throws.
-  Future<void> sweep() => _sweeping ??= _delete(const [
-    exportStagingDirectoryName,
-    sharePluginDirectoryName,
-    ...pickerDirectoryNames,
-  ]).whenComplete(() => _sweeping = null);
+  /// Deletes every staging file and every copy the plugins left
+  /// ([journalCopyNames]), as each start does. It never throws.
+  Future<void> sweep() =>
+      _sweeping ??= _delete(journalCopyNames)
+          .whenComplete(() => _sweeping = null);
 
-  Future<void> _delete(List<String> names) async {
+  Future<void> _delete(Set<String> names) async {
     final List<Directory> roots;
     try {
       roots = await _roots();

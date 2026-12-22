@@ -28,7 +28,7 @@ void main() {
     final staged = await staging.stage('zadrya.zadrya', bytes);
 
     expect(staged.file.readAsBytesSync(), bytes);
-    expect(staged.file.path, startsWith('${root.path}/export/'));
+    expect(staged.file.path, startsWith('${root.path}/export-staging/'));
     expect(staged.file.uri.pathSegments.last, 'zadrya.zadrya');
 
     await staged.delete();
@@ -133,7 +133,7 @@ void main() {
         staging.stage('missing/a.zadrya', bytes),
         throwsA(isA<ExportStagingException>()),
       );
-      expect(Directory('${root.path}/export').listSync(), isEmpty);
+      expect(Directory('${root.path}/export-staging').listSync(), isEmpty);
     });
   });
 }
