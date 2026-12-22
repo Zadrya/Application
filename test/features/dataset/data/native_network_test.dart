@@ -17,7 +17,7 @@ final nativeNetworkUse = RegExp(
     r'\bjavax?\.net\.(?!(URI|URISyntaxException|URLEncoder|URLDecoder)\b)',
     r'\bandroid\.net\.http\b',
     r'\b(Http|Https|Jar)?URLConnection\b',
-    r'\b(openConnection|openStream)\b',
+    r'\b(openConnection|openStream|toURL)\b',
     r'\bInetAddress\b',
     r'\b(DownloadManager|HttpEngine)\b',
     r'\bandroidx?\.webkit\b',
@@ -39,8 +39,12 @@ final nativeNetworkUse = RegExp(
     r'\b(AVPlayer|AVURLAsset)\w*',
     r'\b(CKContainer|NSUbiquitousKeyValueStore|MCSession)\b',
     // Foundation reads an https URL with these as well as a file.
-    r'\b(NS)?(Data|String|Array|Dictionary|XMLParser)\s*\(\s*contentsOf\b',
+    // Collections have an append and an insert with the same label.
+    r'(?<!\b(append|insert)\s*\(\s*)\bcontentsOf\s*:',
     r'\b\w+WithContentsOfURL\b',
+    // The bytes and lines of a URL; `lines()` of a Kotlin text is a call.
+    r'\bresourceBytes\b',
+    r'\.\s*lines\b(?!\s*\()',
   ].join('|'),
 );
 
@@ -109,6 +113,8 @@ void main() {
       'java.net.URL(address).readText()',
       'URL("https://example.org/a").openStream()',
       'import java.net.http.HttpClient',
+      'URI(address).toURL().readText()',
+      'java.net.URI.create(address).toURL().readBytes()',
       'Socket("example.org", 443)',
       'SSLSocketFactory.getDefault()',
       'DatagramSocket()',
@@ -152,6 +158,11 @@ void main() {
       'try Data(contentsOf: url)',
       'try String(contentsOf: url, encoding: .utf8)',
       'NSData(contentsOf: url)',
+      'try Data.init(contentsOf: url)',
+      'let d: Data = try .init(contentsOf: url)',
+      'Data(\n  contentsOf: url\n)',
+      'for try await line in url.lines {}',
+      'for try await byte in url.resourceBytes {}',
       'NetServiceBrowser()',
       'AVPlayer(url: url)',
       'CKContainer.default()',
@@ -192,6 +203,8 @@ void main() {
       'import java.net.URI',
       'java.net.URLEncoder.encode(text, "UTF-8")',
       'items.append(contentsOf: others)',
+      'items.insert(contentsOf: others, at: 0)',
+      'for (line in text.lines()) {}',
       'FileInputStream(file)',
       'FileManager.default.contents(atPath: path)',
       'import androidx.glance.appwidget.GlanceAppWidget',
