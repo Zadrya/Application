@@ -531,20 +531,59 @@ void main() {
       }
     });
 
-    test('a replace deletes rows of an experience that is gone', () async {
-      await _seed(db, mergeDocument(_rich));
-      await db.customStatement('PRAGMA foreign_keys = OFF');
-      await db.customStatement('DELETE FROM experience');
-      await db.customStatement('PRAGMA foreign_keys = ON');
-      final plan = await import(_richFile(), ImportMode.replace);
-      expect(plan.counts[ImportRecordKind.experience]!.removed, 0);
-      expect(plan.counts[ImportRecordKind.ingestion]!.removed, 3);
-      expect(plan.counts[ImportRecordKind.timedNote]!.removed, 1);
-      await expectSound();
-      expect(
-        await countRows(db, 'ingestion'),
-        plan.counts[ImportRecordKind.ingestion]!.inserted,
-      );
+    group('whose experience does not exist', () {
+      // One of the two experiences goes, without its two doses, its rating and
+      // its note.
+      Future<void> orphan() async {
+        await _seed(db, mergeDocument(_rich));
+        await db.customStatement('PRAGMA foreign_keys = OFF');
+        await db.customStatement(
+          "DELETE FROM experience WHERE title = 'Private'",
+        );
+        await db.customStatement('PRAGMA foreign_keys = ON');
+        expect(await countRows(db, 'experience'), 1);
+      }
+
+      test('refuses a merge, with the counts and nothing written', () async {
+        await orphan();
+        final before = await _dump(db);
+        await expectLater(
+          writer.preview(_richFile(), ImportMode.merge),
+          throwsA(
+            isA<ImportJournalDamaged>().having(
+              (e) => e.unreadable,
+              'unreadable',
+              {
+                ImportRecordKind.ingestion: 2,
+                ImportRecordKind.shulginRating: 1,
+                ImportRecordKind.timedNote: 1,
+              },
+            ),
+          ),
+        );
+        expect(await _dump(db), before);
+      });
+
+      test('takes a replace, which counts them as unreadable', () async {
+        await orphan();
+        final file = _richFile();
+        final plan = await import(file, ImportMode.replace);
+        (int, int) lost(ImportRecordKind kind) =>
+            (plan.counts[kind]!.removed, plan.counts[kind]!.unreadable);
+        expect(lost(ImportRecordKind.experience), (1, 0));
+        expect(lost(ImportRecordKind.ingestion), (3, 2));
+        expect(lost(ImportRecordKind.shulginRating), (1, 1));
+        expect(lost(ImportRecordKind.timedNote), (1, 1));
+        await expectSound();
+        expect(
+          await readBack(),
+          _asRead(
+            _journal(file, reminders: file.reminders!),
+            plan,
+            settings: file.settings!,
+          ),
+        );
+      });
     });
 
     test('a reference to nothing refuses a merge, not a replace', () async {
