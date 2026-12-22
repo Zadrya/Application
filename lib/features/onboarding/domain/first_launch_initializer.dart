@@ -197,10 +197,12 @@ final class InitializationFailed extends InitializationResult {
 /// onboarding is unfinished, and a failure stops at its step with a typed
 /// [InitializationFailed].
 final class FirstLaunchInitializer {
-  /// Creates the machine over [_ports].
-  new(this._ports);
+  /// Creates the machine over [_ports]. [_endWork] ends the work in flight
+  /// before a pending wipe is finished, as in [DataWipe].
+  new(this._ports, {this._endWork});
 
   final InitializationPorts _ports;
+  final Future<bool> Function()? _endWork;
 
   InitializationReady? _ready;
 
@@ -212,8 +214,10 @@ final class FirstLaunchInitializer {
     void Function(InitializationStep step)? onStep,
   }) async {
     try {
-      await DataWipe(_ports)
-          .finishPending(onStart: () => onStep?.call(InitializationStep.wipe));
+      await DataWipe(
+        _ports,
+        endWork: _endWork,
+      ).finishPending(onStart: () => onStep?.call(InitializationStep.wipe));
       return null;
     } on InitializationFailure catch (failure) {
       return InitializationFailed(InitializationStep.wipe, failure);

@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
+import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
@@ -99,6 +100,7 @@ InitializationPorts initializationPorts(Ref ref) {
 class LaunchController extends _$LaunchController {
   late InitializationPorts _ports;
   late FirstLaunchInitializer _machine;
+  late WorkInFlight _work;
   bool _welcomeConfirmed = false;
   bool _busy = false;
   Future<void> Function()? _retry;
@@ -106,7 +108,8 @@ class LaunchController extends _$LaunchController {
   @override
   LaunchState build() {
     _ports = ref.watch(initializationPortsProvider);
-    _machine = FirstLaunchInitializer(_ports);
+    _work = ref.watch(workInFlightProvider);
+    _machine = FirstLaunchInitializer(_ports, endWork: _work.stopAll);
     _welcomeConfirmed = false;
     _busy = false;
     unawaited(Future.microtask(() => _guard(_start)));
@@ -132,7 +135,9 @@ class LaunchController extends _$LaunchController {
   /// to tell.
   ///
   /// Allowed when the launch is ready (from Settings) and when it failed
-  /// (the way out of a lost key, ADR 0013). First the launch leaves the
+  /// (the way out of a lost key, ADR 0013). First every feature stops the
+  /// work that writes files or the database ([WorkInFlight]), and none may
+  /// start any until the start finds no wipe pending; the launch leaves the
   /// tabs, so `appDatabaseProvider` and every provider over it stop serving
   /// the database; then the database is closed and the wipe runs; then the
   /// start runs again from scratch. A completed wipe ends on the welcome
@@ -147,14 +152,17 @@ class LaunchController extends _$LaunchController {
     }
     if (_busy) throw StateError('another launch action is running');
     _busy = true;
-    final wipe = DataWipe(_ports);
+    // Before the launch leaves the tabs: the stops still read the providers
+    // that end with them.
+    final workEnded = _work.stopAll();
+    final wipe = DataWipe(_ports, endWork: () => workEnded);
     var step = WipeStep.closeDatabase;
     WipeOutcome? outcome;
     try {
       _set(const LaunchInitializing(InitializationStep.wipe));
       outcome = await wipe.wipe(onStep: (next) => step = next);
       _welcomeConfirmed = false;
-      _machine = FirstLaunchInitializer(_ports);
+      _machine = FirstLaunchInitializer(_ports, endWork: _work.stopAll);
       await _start();
     } on Object catch (error) {
       // Only the type, as in _guard. The start finishes whatever the wipe
@@ -187,6 +195,8 @@ class LaunchController extends _$LaunchController {
       _fail(wipeFailed.step, wipeFailed.failure, _start);
       return;
     }
+    // No wipe is pending any more, whatever its outcome was.
+    _work.release();
     final bool exists;
     try {
       exists = await _ports.databaseExists();

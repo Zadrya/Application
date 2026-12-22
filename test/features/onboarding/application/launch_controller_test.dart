@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 
 import '../fake_initialization_ports.dart';
@@ -12,7 +13,10 @@ import '../fake_initialization_ports.dart';
 final class _App {
   new(this.ports) {
     container = ProviderContainer(
-      overrides: [initializationPortsProvider.overrideWithValue(ports)],
+      overrides: [
+        initializationPortsProvider.overrideWithValue(ports),
+        workInFlightProvider.overrideWithValue(work),
+      ],
     );
     container.listen(
       launchControllerProvider,
@@ -22,6 +26,7 @@ final class _App {
   }
 
   final FakeInitializationPorts ports;
+  final work = WorkInFlight(timeout: const Duration(milliseconds: 20));
   late final ProviderContainer container;
   final List<LaunchState> states = [];
 
@@ -375,6 +380,77 @@ void main() {
       expect(app.state, isA<LaunchReady>());
       expect(device.keyWrites, 1);
     });
+
+    test('stops the work in flight while the tabs still serve it, and closes '
+        'the database only when it has ended', () async {
+      final app = start(FakeDevice.onboarded());
+      expect(await app.settled(), isA<LaunchReady>());
+      final ended = Completer<void>();
+      LaunchState? atStop;
+      app.work.register(() {
+        atStop = app.state;
+        return ended.future;
+      });
+      app.ports.calls.clear();
+
+      final wipe = app.controller.wipeAllData();
+      await pumpEventQueue();
+      expect(atStop, isA<LaunchReady>());
+      expect(app.state, isA<LaunchInitializing>(), reason: 'no tab is left');
+      expect(app.ports.calls, [PortOp.isWipePending]);
+      expect(app.work.isHeld, isTrue);
+
+      ended.complete();
+      expect(await wipe, const WipeCompleted());
+      expect(app.work.isHeld, isFalse, reason: 'the wipe is over');
+    });
+
+    test('a cancelled wipe lets the features work again', () async {
+      final app = start(
+        FakeDevice.onboarded(),
+        fail: {PortOp.deleteKey: const KeyStoreUnavailable('locked')},
+      );
+      expect(await app.settled(), isA<LaunchReady>());
+      expect(await app.controller.wipeAllData(), isA<WipeCancelled>());
+      expect(app.work.isHeld, isFalse);
+    });
+
+    for (final (name, stop) in <(String, StopWork)>[
+      ('throws', () async => throw StateError('x')),
+      ('never returns', () => Completer<void>().future),
+    ]) {
+      test('a stop that $name does not keep the data: the key and the files '
+          'go, and the wipe is finished once the work has ended', () async {
+        final device = FakeDevice.onboarded()..privateFiles = true;
+        final app = start(device);
+        expect(await app.settled(), isA<LaunchReady>());
+        final remove = app.work.register(stop);
+
+        expect(
+          await app.controller.wipeAllData(),
+          const WipeUnfinished(WipeStep.files, StorageFailed('x')),
+        );
+        expect(device.hasKey || device.hasDatabase, isFalse);
+        expect(device.privateFiles, isFalse);
+        expect(device.wipePending, isTrue);
+        expect(app.state, isA<LaunchFailed>());
+        expect(app.work.isHeld, isTrue);
+
+        // It may have written a file meanwhile. Trying again does not help
+        // while it goes on.
+        device.privateFiles = true;
+        await app.controller.retry();
+        expect(app.state, isA<LaunchFailed>());
+        expect(device.keyWrites, 0);
+
+        device.privateFiles = true;
+        remove();
+        await app.controller.retry();
+        expect(app.state, isA<LaunchWelcome>());
+        expect(device.privateFiles || device.wipePending, isFalse);
+        expect(app.work.isHeld, isFalse);
+      });
+    }
 
     test('a key that cannot be deleted goes back to the tabs with the data '
         'intact', () async {
