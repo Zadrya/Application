@@ -15,7 +15,7 @@ import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 ///
 /// Of the device it takes only the number of rows [stored], by kind, and how
 /// many of them are [unreadable]: a journal nobody can read whole can still
-/// be replaced by a good backup (docs/adr/0041-import-merge-and-replace.md).
+/// be replaced by a good backup (docs/adr/0049-writing-an-import.md).
 ImportPlan planReplace(
   Map<ImportRecordKind, int> stored,
   IncomingJournal incoming, {
