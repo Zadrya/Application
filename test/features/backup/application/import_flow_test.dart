@@ -429,6 +429,23 @@ void main() {
       expect(state(), isA<ImportFlowPreview>());
     });
 
+    test('that was cancelled while it waited for a lost pick leaves the copies '
+        'to the pick after it', () async {
+      await container.read(exportStartupSweepProvider.future);
+      final copying = lostPick.copying = Completer<void>();
+      final first = pickFile(bytesOf(_file));
+      await pumpEventQueue();
+      await flow().cancel();
+      final second = flow().pick();
+      await pumpEventQueue();
+      copying.complete();
+      await first;
+      await second;
+      expect(picker.picks, 1);
+      expect(state(), isA<ImportFlowPreview>());
+      expect(picker.cleanUps, 2, reason: 'the second, before and after');
+    });
+
     test('is not stopped by data of a lost pick that cannot be '
         'deleted', () async {
       lostPick.fails = true;

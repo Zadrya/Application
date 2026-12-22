@@ -80,6 +80,7 @@ void main() {
   late FakeKeyStore keys;
   late PlatformInitializationPorts ports;
   late FakeImportFilePicker picker;
+  late FakeLostPickData lostPick;
   late WorkInFlight work;
   late ProviderContainer container;
 
@@ -110,11 +111,12 @@ void main() {
     );
     keys = FakeKeyStore();
     picker = FakeImportFilePicker(scratch);
+    lostPick = FakeLostPickData();
     work = WorkInFlight(timeout: const Duration(minutes: 1));
     ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(keys),
       backup: _CreatingBackupExclusion(),
-      lostPick: FakeLostPickData(),
+      lostPick: lostPick,
       directories: () async => dirs,
       scratchDirectories: () async => [scratch],
       datasetRepository: (db, directory) async => DatasetRepository(
@@ -148,7 +150,7 @@ void main() {
         clockProvider.overrideWithValue(clock),
         deviceTimeZoneProvider.overrideWithValue(const _Madrid()),
         importFilePickerProvider.overrideWithValue(picker),
-        lostPickDataProvider.overrideWithValue(FakeLostPickData()),
+        lostPickDataProvider.overrideWithValue(lostPick),
         exportStagingProvider.overrideWithValue(
           ExportStaging(roots: () async => [scratch]),
         ),
@@ -196,6 +198,31 @@ void main() {
 
     open.complete();
     await picking;
+    await expectNothingLeft();
+  });
+
+  test('an import that waits for the copy of a lost pick is dropped, and the '
+      'wipe waits for that copy itself', () async {
+    await openTabs();
+    lostPick.stored = true;
+    final copying = lostPick.copying = Completer<void>();
+    picker.file = plain;
+    final picking = flow().pick();
+    await pumpEventQueue();
+    expect(state(), isA<ImportFlowPicking>());
+
+    final wipe = controller().wipeAllData();
+    expect(state(), isA<ImportFlowIdle>());
+    await until(() => keys.storedKey == null);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(dirs.wipeMarker.existsSync(), isTrue, reason: 'not over yet');
+    expect(lostPick.stored, isTrue);
+
+    copying.complete();
+    expect(await wipe, const WipeCompleted());
+    await picking;
+    expect(picker.picks, 0);
+    expect(lostPick.stored, isFalse);
     await expectNothingLeft();
   });
 
