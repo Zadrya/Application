@@ -418,7 +418,7 @@
     },
     {
       "name": "a retired wipe marker that came back deletes nothing and is removed",
-      "source": "docs/adr/0043-wiping-all-data.md: A retired marker never authorizes a wipe: the next start only removes it, and a removal that fails does not stop the start",
+      "source": "docs/adr/0043-wiping-all-data.md: A retired marker never authorizes a wipe: the next start only writes `retired` over it again, synced, and removes it",
       "given": { "key": true, "database": true, "onboardingDone": true, "wipeRetired": true },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
@@ -433,7 +433,7 @@
     },
     {
       "name": "a retired wipe marker that cannot be removed does not stop the start",
-      "source": "docs/adr/0043-wiping-all-data.md: A retired marker never authorizes a wipe: the next start only removes it, and a removal that fails does not stop the start",
+      "source": "docs/adr/0043-wiping-all-data.md: A retired marker never authorizes a wipe: the next start only writes `retired` over it again, synced, and removes it; If that write fails, the marker is not removed. Neither failure stops the start",
       "given": { "key": true, "database": true, "onboardingDone": true, "wipeRetired": true, "fail": { "discardRetiredMarker": "storageFailed" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
