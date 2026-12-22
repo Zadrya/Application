@@ -665,6 +665,17 @@ final class _JournalMerge {
     }
   }
 
+  /// The taken doses on the device that are no dose of the file, for the
+  /// question about a planned one; once the ingestions are matched.
+  late final _Pool<Ingestion> _spareTaken = () {
+    final known = {for (final local in _known.values) local.id};
+    return _Pool<Ingestion>(
+      [for (final record in _merge._local.experiences) ...record.ingestions],
+      _doseKey,
+      (local) => local.isPlanned || known.contains(local.id),
+    );
+  }();
+
   void _know(_FileDose dose, Ingestion local) {
     _known[dose.ingestion.id] = local;
     _shared[dose.experience].update(
@@ -852,6 +863,7 @@ final class _JournalMerge {
             inFile: ingestion,
             unitHere: _merge._units[local.customUnitId],
             unitInFile: _merge._units[ingestion.customUnitId],
+            takenHere: _spareTaken.take(_doseKey(ingestion)),
           ),
         );
         if (_merge._taken.contains(local.id)) {
