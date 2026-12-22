@@ -194,18 +194,22 @@ class DatasetSettings extends _$DatasetSettings {
   /// A running update check is stopped first, so it can never install a
   /// download over the dataset the user asked for.
   Future<void> restoreBundled() async {
+    // These details may be rebuilt while it runs, which ends this ref.
+    final container = ref.container;
     try {
-      await ref.read(datasetUpdateProvider.notifier).stop();
-      final active = await ref.read(datasetRepositoryProvider).restoreBundled();
-      ref.read(chosenDatasetProvider.notifier).inUse = active;
-      ref.read(_fallbackShownProvider.notifier).reason = null;
-      ref.read(datasetUpdateProvider.notifier)
-        ..clearReady()
-        ..dismissResult();
+      await container.read(datasetUpdateProvider.notifier).stop();
+      await container
+          .read(datasetRepositoryProvider)
+          .restoreBundled(
+            whenChosen: (active) {
+              _putInUse(container, active);
+              container.read(datasetUpdateProvider.notifier).dismissResult();
+            },
+          );
     } finally {
-      ref
+      container
         ..invalidate(activeDatasetProvider)
-        ..invalidateSelf();
+        ..invalidate(datasetSettingsProvider);
     }
   }
 
@@ -216,15 +220,25 @@ class DatasetSettings extends _$DatasetSettings {
   /// notice says why, or a restore deleted it meanwhile. A failure
   /// propagates and changes nothing.
   Future<bool> useInstalled() async {
+    final container = ref.container;
     try {
-      final active = await ref.read(datasetRepositoryProvider).loadActive();
-      ref.read(chosenDatasetProvider.notifier).inUse = active;
-      ref.read(_fallbackShownProvider.notifier).reason = active.fallbackReason;
-      ref.read(datasetUpdateProvider.notifier).clearReady();
+      final active = await container
+          .read(datasetRepositoryProvider)
+          .loadActive(whenChosen: (active) => _putInUse(container, active));
       return active.source == DatasetSource.downloaded;
     } finally {
-      ref.invalidateSelf();
+      container.invalidate(datasetSettingsProvider);
     }
+  }
+
+  /// Makes [active], which the row now names, the dataset in use. It runs
+  /// before the repository starts another operation, so the row and what the
+  /// app shows always agree, and the last operation decides both.
+  static void _putInUse(ProviderContainer container, ActiveDataset active) {
+    container.read(chosenDatasetProvider.notifier).inUse = active;
+    container.read(_fallbackShownProvider.notifier).reason =
+        active.fallbackReason;
+    container.read(datasetUpdateProvider.notifier).clearReady();
   }
 }
 

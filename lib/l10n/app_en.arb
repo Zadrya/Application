@@ -2751,6 +2751,10 @@
   "@datasetUpdateUseFailed": {
     "description": "Message when activating the new substance data failed."
   },
+  "datasetUpdateUseWait": "A check is running. Use the new substance data once it has ended.",
+  "@datasetUpdateUseWait": {
+    "description": "Message when Use now is tapped while an update check runs."
+  },
   "datasetUpdateSetAside": "The new substance data could not be used, so the data that came with the app is in use. Your journal did not change.",
   "@datasetUpdateSetAside": {
     "description": "Message when the new substance data was refused at activation and the bundled data is in use instead."

@@ -14,14 +14,15 @@ import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
 import 'package:zadrya/features/dataset/data/dataset_download_client.dart';
-import 'package:zadrya/features/dataset/data/dataset_file_store.dart';
 import 'package:zadrya/features/dataset/data/dataset_repository.dart';
+import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 
 import '../../journal/data/journal_test_support.dart';
 import '../../onboarding/fake_initialization_ports.dart';
+import '../data/controlled_store.dart';
 import '../data/fake_github.dart';
 import '../domain/release_builder.dart';
 import '../domain/signing_helpers.dart';
@@ -32,6 +33,7 @@ void main() {
   late TestSigner signer;
   late AppDatabase db;
   late Directory temp;
+  late ControlledStore store;
   late DatasetRepository repository;
   late FakeGitHub github;
   late FixedClock clock;
@@ -43,9 +45,10 @@ void main() {
     db = openTestDatabase();
     temp = Directory.systemTemp.createTempSync('dataset_update_controller');
     clock = FixedClock(DateTime.utc(2026, 12, 12, 9));
+    store = ControlledStore(Directory('${temp.path}/dataset'));
     repository = DatasetRepository(
       database: db,
-      store: DatasetFileStore(Directory('${temp.path}/dataset')),
+      store: store,
       bundledBytes: () async => bundledBytes,
       schemas: schemas,
       pinnedKeys: [signer.pinned],
@@ -92,14 +95,62 @@ void main() {
         DatasetStatesCompanion(lastCheckAt: Value(at.millisecondsSinceEpoch)),
       );
 
-  Future<void> serveNewer() async => serveLatest(
+  Future<void> serveNewer([String version = '1.0.1']) async => serveLatest(
     github,
-    'dataset-v1.0.1',
+    'dataset-v$version',
     await signedRelease(
       signer,
-      encode(minimalDataset(datasetVersion: '1.0.1')),
+      encode(minimalDataset(datasetVersion: version)),
     ),
   );
+
+  /// Lets real I/O go on until [done] holds.
+  Future<void> until(bool Function() done) async {
+    for (var tries = 0; tries < 2000; tries++) {
+      if (done()) return;
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    fail('the expected step never came');
+  }
+
+  /// A container whose launch is ready and whose details are watched, as
+  /// Settings does, so that they rebuild while an operation runs.
+  Future<ProviderContainer> openSettings() async {
+    final c = container()
+      ..listen(chosenDatasetProvider, (_, _) {})
+      ..listen(datasetSettingsProvider, (_, _) {}, onError: (_, _) {});
+    await until(() => c.read(launchControllerProvider) is LaunchReady);
+    c.read(chosenDatasetProvider.notifier).inUse = await repository
+        .loadActive();
+    return c;
+  }
+
+  /// What is in memory, in the row, on disk and in the details agree.
+  Future<void> expectInUse(
+    ProviderContainer c,
+    String version,
+    DatasetSource source, {
+    String? ready,
+  }) async {
+    final chosen = c.read(chosenDatasetProvider)!;
+    expect('${chosen.loaded.dataset.datasetVersion}', version);
+    expect(chosen.source, source);
+    final row = (await repository.state())!;
+    expect(row.activeVersion, ready ?? version);
+    expect(row.source, ready == null ? source.name : 'downloaded');
+    expect(
+      store.root.existsSync()
+          ? store.root.listSync().map((e) => e.path.split('/').last)
+          : isEmpty,
+      row.source == 'downloaded' ? [row.sha256] : isEmpty,
+    );
+    final details = await c.read(datasetSettingsProvider.future);
+    expect(details.version, version);
+    expect(details.origin.name, source.name);
+    expect(details.waiting, ready != null);
+    expect(details.fallback, isNull);
+    expect(c.read(datasetUpdateProvider).ready?.toString(), ready);
+  }
 
   group('the start-up check never runs', () {
     for (final (name, json) in [
@@ -330,6 +381,88 @@ void main() {
     expect(c.read(datasetUpdateProvider).ready, isNull);
     expect((await repository.state())!.source, 'bundled');
     expect((await repository.loadActive()).fallbackReason, isNull);
+  });
+
+  group('one operation at a time, and the last request wins', () {
+    test('a restore asked for while "Use now" loads', () async {
+      await serveNewer();
+      final c = await openSettings();
+      await c.read(datasetUpdateProvider.notifier).checkNow();
+      store.holdRead = Completer();
+      final before = store.reads;
+
+      final use = c.read(datasetSettingsProvider.notifier).useInstalled();
+      await until(() => store.reads > before);
+      final restore = c.read(datasetSettingsProvider.notifier).restoreBundled();
+      await pumpEventQueue();
+      // The restore waits: nothing it would change has changed.
+      expect((await repository.state())!.source, 'downloaded');
+      store.holdRead!.complete();
+
+      expect(await use, isTrue);
+      await restore;
+      await expectInUse(c, '1.0.0', DatasetSource.bundled);
+    });
+
+    test('"Use now" asked for while a newer dataset is installed', () async {
+      await serveNewer();
+      final c = await openSettings();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      await notifier.checkNow();
+      await serveNewer('1.0.2');
+      store.holdWrite = Completer();
+      final before = store.writes;
+
+      final check = notifier.checkNow();
+      await until(() => store.writes > before);
+      final use = c.read(datasetSettingsProvider.notifier).useInstalled();
+      await pumpEventQueue();
+      expect(c.read(chosenDatasetProvider)!.source, DatasetSource.bundled);
+      store.holdWrite!.complete();
+
+      expect(await use, isTrue);
+      expect((await check)!.version, const SemanticVersion(1, 0, 2));
+      // The newer one is in use, and is no longer offered.
+      await expectInUse(c, '1.0.2', DatasetSource.downloaded);
+    });
+
+    test('a newer dataset installed while "Use now" loads', () async {
+      await serveNewer();
+      final c = await openSettings();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      await notifier.checkNow();
+      await serveNewer('1.0.2');
+      store.holdRead = Completer();
+      final before = store.reads;
+
+      final use = c.read(datasetSettingsProvider.notifier).useInstalled();
+      await until(() => store.reads > before);
+      final check = notifier.checkNow();
+      await until(
+        () => c.read(datasetUpdateProvider).phase == UpdatePhase.verifying,
+      );
+      await pumpEventQueue();
+      // The installation waits, so the files "Use now" reads are still there.
+      expect((await repository.state())!.activeVersion, '1.0.1');
+      store.holdRead!.complete();
+
+      expect(await use, isTrue);
+      expect((await check)!.version, const SemanticVersion(1, 0, 2));
+      await expectInUse(c, '1.0.1', DatasetSource.downloaded, ready: '1.0.2');
+    });
+
+    test('an operation that fails does not block the next one', () async {
+      await serveNewer();
+      final files = await signedRelease(
+        signer,
+        encode(minimalDataset(datasetVersion: '1.0.1')),
+      );
+      final refused = repository.install(files, tag: 'dataset-v9.9.9');
+      final restored = repository.restoreBundled();
+      await expectLater(refused, throwsA(isA<DatasetRejectedException>()));
+      expect((await restored).source, DatasetSource.bundled);
+      await repository.whenIdle();
+    });
   });
 
   test('a restore clears the last outcome', () async {

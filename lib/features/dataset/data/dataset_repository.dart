@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:zadrya/core/database/app_database.dart';
@@ -52,6 +54,12 @@ final class ActiveDataset {
 ///
 /// A refusal is a [DatasetRejectedException] and never changes the active
 /// dataset or the row.
+///
+/// These three run one at a time, in the order they were called: each reads
+/// the row, then acts on the files it names, so two at once could delete a
+/// release the other just recorded. Each tells its caller what it decided
+/// through a callback that runs before the next one starts, so what the app
+/// holds in memory always follows the row.
 final class DatasetRepository {
   /// Creates the repository.
   new({
@@ -75,6 +83,27 @@ final class DatasetRepository {
 
   LoadedDataset? _bundled;
 
+  /// Completes when the last operation queued ends; null when none runs.
+  Future<void>? _last;
+
+  /// Runs [action] once every operation queued before it has ended.
+  Future<T> _exclusive<T>(Future<T> Function() action) async {
+    final previous = _last;
+    final done = Completer<void>();
+    _last = done.future;
+    try {
+      if (previous != null) await previous;
+      return await action();
+    } finally {
+      if (identical(_last, done.future)) _last = null;
+      done.complete();
+    }
+  }
+
+  /// Completes when no operation writes files or the row: those already
+  /// queued have ended.
+  Future<void> whenIdle() => _exclusive(() async {});
+
   /// The bundled dataset, read and validated once. A bundled dataset that
   /// fails is a defect of the build, never a reason to trust a download: the
   /// error propagates.
@@ -88,7 +117,17 @@ final class DatasetRepository {
   /// Chooses the active dataset at start and records it. A stored download
   /// that fails in any way, typed or not, falls back to the bundled dataset
   /// with the reason; only a broken bundled dataset throws.
-  Future<ActiveDataset> loadActive() async {
+  ///
+  /// [whenChosen] hears the result before another operation starts.
+  Future<ActiveDataset> loadActive({
+    void Function(ActiveDataset active)? whenChosen,
+  }) => _exclusive(() async {
+    final active = await _loadActive();
+    whenChosen?.call(active);
+    return active;
+  });
+
+  Future<ActiveDataset> _loadActive() async {
     final bundled = await this.bundled();
     final row = await state();
     if (row != null && row.source == DatasetSource.downloaded.name) {
@@ -124,7 +163,19 @@ final class DatasetRepository {
   /// Verifies [files], the release tagged [tag], against the active and
   /// bundled versions, stores it and records it as the active dataset from
   /// the next [loadActive].
+  ///
+  /// [whenInstalled] hears the release before another operation starts.
   Future<VerifiedRelease> install(
+    ReleaseFiles files, {
+    required String tag,
+    void Function(VerifiedRelease release)? whenInstalled,
+  }) => _exclusive(() async {
+    final release = await _install(files, tag: tag);
+    whenInstalled?.call(release);
+    return release;
+  });
+
+  Future<VerifiedRelease> _install(
     ReleaseFiles files, {
     required String tag,
   }) async {
@@ -192,12 +243,21 @@ final class DatasetRepository {
   );
 
   /// Makes the bundled dataset active again and deletes downloaded ones.
-  Future<ActiveDataset> restoreBundled() async {
+  ///
+  /// [whenChosen] hears the result before another operation starts.
+  Future<ActiveDataset> restoreBundled({
+    void Function(ActiveDataset active)? whenChosen,
+  }) => _exclusive(() async {
     final bundled = await this.bundled();
     await _activateBundled(bundled, previous: await state());
     await _cleanUp();
-    return ActiveDataset(loaded: bundled, source: DatasetSource.bundled);
-  }
+    final active = ActiveDataset(
+      loaded: bundled,
+      source: DatasetSource.bundled,
+    );
+    whenChosen?.call(active);
+    return active;
+  });
 
   /// Deletes the stored releases other than [keep], as best it can. It runs
   /// after the row is committed, and the row alone decides which dataset is

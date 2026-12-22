@@ -2057,6 +2057,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The new substance data could not be loaded now. It will be tried again the next time the app opens. Nothing changed.';
 
   @override
+  String get datasetUpdateUseWait =>
+      'A check is running. Use the new substance data once it has ended.';
+
+  @override
   String get datasetUpdateSetAside =>
       'The new substance data could not be used, so the data that came with the app is in use. Your journal did not change.';
 

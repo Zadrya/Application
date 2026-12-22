@@ -82,13 +82,22 @@ void showNewDatasetReady(
 }
 
 /// Starts using the installed dataset now, and tells the user how it went
-/// in a snack bar of [messenger].
+/// in a snack bar of [messenger]. While a check runs it only says to wait:
+/// the check may be replacing that very dataset.
 Future<void> useNewDataset(
   ProviderContainer container,
   AppLocalizations l10n,
   ScaffoldMessengerState messenger,
 ) async {
   String message;
+  if (container.read(datasetUpdateProvider).isRunning) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(l10n.datasetUpdateUseWait), persist: false),
+      );
+    return;
+  }
   try {
     final inUse = await container
         .read(datasetSettingsProvider.notifier)

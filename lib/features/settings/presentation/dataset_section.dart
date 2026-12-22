@@ -139,7 +139,10 @@ class DatasetSettingsSection extends ConsumerWidget {
     } on Object {
       message = l10n.datasetSettingsRestoreFailed;
     }
-    messenger.showSnackBar(SnackBar(content: Text(message)));
+    // Over any other message, such as an offer to use the deleted download.
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -264,13 +267,16 @@ class _CheckNow extends ConsumerWidget {
             icon: Icons.download_done,
             text: l10n.datasetUpdateReady('$ready'),
             action: TextButton(
-              onPressed: () => unawaited(
-                useNewDataset(
-                  ProviderScope.containerOf(context, listen: false),
-                  l10n,
-                  ScaffoldMessenger.of(context),
-                ),
-              ),
+              // A running check may be replacing it.
+              onPressed: phase != null
+                  ? null
+                  : () => unawaited(
+                      useNewDataset(
+                        ProviderScope.containerOf(context, listen: false),
+                        l10n,
+                        ScaffoldMessenger.of(context),
+                      ),
+                    ),
               child: Text(l10n.datasetUpdateUseNow),
             ),
           ),
@@ -287,6 +293,8 @@ class _CheckNow extends ConsumerWidget {
     if (result == null || !result.outcome.isNewDataset || version == null) {
       return;
     }
+    // Already in use, or replaced by a restore.
+    if (container.read(datasetUpdateProvider).ready != version) return;
     // The user may have left Settings while it downloaded: a dialog would
     // then interrupt something else, such as logging an ingestion.
     if (!context.mounted ||
