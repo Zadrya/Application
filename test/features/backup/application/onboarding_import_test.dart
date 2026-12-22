@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
@@ -103,6 +104,7 @@ void main() {
   late AppDirectories dirs;
   late FakeKeyStore keys;
   late FakeImportFilePicker picker;
+  late FakeLostPickData lostPick;
 
   // One run of the app.
   late _Statements statements;
@@ -141,7 +143,7 @@ void main() {
     ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(keys),
       backup: _CreatingBackupExclusion(),
-      lostPick: FakeLostPickData(),
+      lostPick: lostPick,
       directories: () async => own,
       scratchDirectories: () async => [scratch],
       datasetRepository: (db, directory) async => DatasetRepository(
@@ -172,6 +174,7 @@ void main() {
         clockProvider.overrideWithValue(clock),
         deviceTimeZoneProvider.overrideWithValue(const _Madrid()),
         importFilePickerProvider.overrideWithValue(picker),
+        lostPickDataProvider.overrideWithValue(lostPick),
         exportStagingProvider.overrideWithValue(
           ExportStaging(roots: () async => [scratch]),
         ),
@@ -238,6 +241,7 @@ void main() {
     scratch = Directory('${temp.path}/cache')..createSync();
     dirs = directoriesIn('support');
     keys = FakeKeyStore();
+    lostPick = FakeLostPickData();
     picker = FakeImportFilePicker(scratch)..file = file;
   });
 
@@ -317,6 +321,23 @@ void main() {
     );
     expect(called, isFalse);
   });
+
+  test(
+    'finds the sweeps of the start done before the launch is ready',
+    () async {
+      lostPick.stored = true;
+      final left = File('${scratch.path}/file_picker/lost/a')
+        ..createSync(recursive: true);
+      await toChoice();
+      await container.read(lostPickSweepProvider.future);
+      await container.read(exportStartupSweepProvider.future);
+      expect(launch(), isA<LaunchChoice>());
+      expect(lostPick.stored, isFalse);
+      expect(left.existsSync(), isFalse);
+      await flow().pick();
+      expect(state(), isA<ImportFlowPreview>());
+    },
+  );
 
   test('is never a replace', () async {
     await toPreview();
