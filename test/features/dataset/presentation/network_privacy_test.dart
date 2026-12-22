@@ -35,8 +35,9 @@ const allowedHosts = {
   'release-assets.githubusercontent.com',
 };
 
-/// Records every HTTP client anything creates, the app's factory or not: an
-/// image that downloads builds its own.
+/// Counts the dart:io HTTP clients that Dart code creates while it is
+/// installed, by the app's factory or not: an image that downloads builds its
+/// own. Raw sockets and native code do not pass through it.
 final class RecordingHttp extends HttpOverrides {
   /// How many clients were created.
   int created = 0;
@@ -48,10 +49,11 @@ final class RecordingHttp extends HttpOverrides {
   }
 }
 
-/// The proof of no traffic of docs/adr/0046-dataset-update-flow.md: the app
-/// starts on the real dataset repository and settings over a test database,
-/// with a spied HTTP client in place of the only one it can build, and
-/// opens Settings.
+/// The run-time part of the tests against traffic of
+/// docs/adr/0046-dataset-update-flow.md: the app starts on the real dataset
+/// repository and settings over a test database, with a spied HTTP client in
+/// place of the one its factory builds, and opens Settings. Other screens,
+/// raw sockets, native code and dependencies are outside what it proves.
 void main() {
   final schemas = vendoredSchemas();
   final bundledBytes = File('assets/dataset/substances.json').readAsBytesSync();
@@ -199,7 +201,7 @@ void main() {
 
         expect(find.byType(SettingsScreen), findsOneWidget);
         expect(clientsBuilt, 0, reason: 'no HTTP client is even built');
-        expect(http.created, 0, reason: 'by anything else either');
+        expect(http.created, 0, reason: 'by other Dart code either');
         // The recorder does see a client, the app's own included.
         createDatasetHttpClient().close();
         expect(http.created, 1);
