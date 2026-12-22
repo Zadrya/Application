@@ -37,8 +37,8 @@ import UIKit
         }
       }
     }
-    // Covers the app switcher snapshot while the export password screen is
-    // shown (docs/adr/0039-export-kdf-and-cipher.md). Without the channel,
+    // Covers the app switcher snapshot while the export or import password
+    // screen is shown (docs/adr/0039-export-kdf-and-cipher.md). Without the channel,
     // Dart reports the protection as unavailable and the screen goes on.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SecureScreenChannel") {
       SecureScreenChannel.register(with: registrar.messenger(), screen: secureScreen)

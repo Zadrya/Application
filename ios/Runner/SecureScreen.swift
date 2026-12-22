@@ -3,8 +3,8 @@
 import Flutter
 import UIKit
 
-/// Hides the export password screen from the app switcher
-/// (docs/adr/0039-export-kdf-and-cipher.md, "Protecting the password screen").
+/// Hides the export and import password screens from the app switcher
+/// (docs/adr/0039-export-kdf-and-cipher.md, "Protecting the password screens").
 ///
 /// While enabled, an opaque view covers every window of a scene that is
 /// about to become inactive, so the snapshot iOS takes for the app switcher
