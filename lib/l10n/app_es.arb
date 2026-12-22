@@ -614,6 +614,7 @@
   "importCountDeleted": "Borrado de este dispositivo: {count}",
   "importCountUnreadable": "Borrado que no se puede leer: {count}",
   "importRemindersOff": "Los recordatorios del archivo quedan desactivados.",
+  "importSettingsLeft": "Tus ajustes se quedan como están: los del archivo no se importan.",
   "importNoticeFilled": "Títulos o notas del archivo puestos donde los tuyos estaban vacíos: {count}",
   "importNoticeAdded": "Títulos o notas del archivo añadidos al final de tus notas: {count}",
   "importNoticeUnitCopied": "Unidades personalizadas que en el archivo son otra dosis, añadidas junto a las tuyas: {count}",

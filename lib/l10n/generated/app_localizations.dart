@@ -3800,6 +3800,12 @@ abstract class AppLocalizations {
   /// **'Reminders from the file are switched off.'**
   String get importRemindersOff;
 
+  /// In the preview of adding a Zadrya file, which has settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your settings stay as they are: those in the file are not brought in.'**
+  String get importSettingsLeft;
+
   /// A count of the preview and the summary.
   ///
   /// In en, this message translates to:

@@ -135,6 +135,7 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
             counts: plan.counts,
             notices: _notices,
             fileIssues: plan.fileIssues,
+            leavesSettings: plan.leavesSettings,
             dates: importDatesText(
               l10n,
               Localizations.localeOf(context).toLanguageTag(),
@@ -346,6 +347,7 @@ class _Counts extends StatelessWidget {
     required this.fileIssues,
     required this.done,
     this.dates,
+    this.leavesSettings = false,
   });
 
   final ImportMode mode;
@@ -353,6 +355,9 @@ class _Counts extends StatelessWidget {
   final Map<ImportNotice, int> notices;
   final Map<PwjIssueKind, int> fileIssues;
   final String? dates;
+
+  /// Whether the file has settings that stay out.
+  final bool leavesSettings;
 
   /// Whether it was written, or only would be.
   final bool done;
@@ -399,6 +404,7 @@ class _Counts extends StatelessWidget {
             ),
         if ((counts[ImportRecordKind.reminder]?.inserted ?? 0) > 0)
           _line(Icons.info_outline, l10n.importRemindersOff),
+        if (leavesSettings) _line(Icons.info_outline, l10n.importSettingsLeft),
         for (final MapEntry(key: notice, value: count) in notices.entries)
           if (count > 0)
             _line(Icons.info_outline, importNoticeText(l10n, notice, count)),

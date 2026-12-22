@@ -329,6 +329,7 @@ final class ImportPlan {
     this.firstAt,
     this.lastAt,
     this.canExportFirst = true,
+    this.leavesSettings = false,
   }) : counts = Map.unmodifiable({
          for (final kind in ImportRecordKind.values)
            kind: counts[kind] ?? const ImportCounts(),
@@ -426,6 +427,10 @@ final class ImportPlan {
   /// confirmed for this plan. One whose substance differs is not here, only in
   /// [ImportNotice.plannedHereTakenInFile]: its dose is of something else.
   final List<PlannedHereTaken> plannedHereTakenInFile;
+
+  /// Whether the file has settings that are not imported: a merge keeps the
+  /// device's.
+  final bool leavesSettings;
 
   /// Whether an export can save the journal on the device before this import.
   /// It cannot when a row of it cannot be read or its records do not fit

@@ -239,6 +239,7 @@ final class _Merge {
       fileIssues: countIssues(_file),
       firstAt: first,
       lastAt: last,
+      leavesSettings: _file.settings != null,
     );
   }
 
