@@ -5,10 +5,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/backup/domain/export_document.dart';
+import 'package:zadrya/features/backup/domain/export_document_codec.dart';
 import 'package:zadrya/features/backup/domain/import_format.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
-import 'package:zadrya/features/backup/domain/import_replace.dart';
 import 'package:zadrya/features/backup/domain/incoming_journal.dart';
+import 'package:zadrya/features/backup/domain/plan_import.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/journal/domain/experience_grouping.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
@@ -258,16 +259,96 @@ _Json _view(ImportPlan plan) {
   return view;
 }
 
+/// [local] once [plan], a merge, is written.
+ExportDocument _applied(ExportDocument local, ImportPlan plan) {
+  List<T> of<T>(List<T> items, String id, String Function(T) experienceId) =>
+      items.where((item) => experienceId(item) == id).toList();
+  ExportedExperience record(Experience e, [ExportedExperience? held]) =>
+      ExportedExperience(
+        Experience(
+          id: e.id,
+          createdAt: e.createdAt,
+          sortAt: plan.sortAtUpdates[e.id] ?? e.sortAt,
+          title: e.title,
+          locationText: e.locationText,
+          notes: e.notes,
+          isFavorite: e.isFavorite,
+        ),
+        ingestions: [
+          ...?held?.ingestions,
+          ...of(plan.ingestions, e.id, (i) => i.experienceId),
+        ],
+        ratings: [
+          ...?held?.ratings,
+          ...of(plan.ratings, e.id, (r) => r.experienceId),
+        ],
+        timedNotes: [
+          ...?held?.timedNotes,
+          ...of(plan.timedNotes, e.id, (n) => n.experienceId),
+        ],
+      );
+  return ExportDocument(
+    exportedAt: local.exportedAt,
+    appVersion: local.appVersion,
+    datasetVersion: local.datasetVersion,
+    experiences: [
+      for (final held in local.experiences) record(held.experience, held),
+      for (final e in plan.experiences) record(e),
+    ],
+    customSubstances: [...local.customSubstances, ...plan.customSubstances],
+    customUnits: [...local.customUnits, ...plan.customUnits],
+    substanceColors: [...local.substanceColors, ...plan.substanceColors],
+    reminders: [...local.reminders, ...plan.reminders],
+  );
+}
+
 /// The import plan (docs/adr/0041-import-merge-and-replace.md), against
 /// merge_cases.json.
 void main() {
+  group('merge', () {
+    for (final c in _list(_cases, 'merge')) {
+      test(c['name']! as String, () {
+        expect(c['source'], isNotEmpty);
+        final device = _document(c['device']! as _Json);
+        final file = _incoming(c);
+        final plan = planImport(device, file, ImportMode.merge);
+        expect(_view(plan), c['expect']);
+
+        // Every record of the file is counted once.
+        int inFile(ImportRecordKind kind) => plan.counts[kind]!.inFile;
+        expect(inFile(ImportRecordKind.experience), file.experiences.length);
+        expect(
+          inFile(ImportRecordKind.ingestion),
+          file.experiences.expand((e) => e.ingestions).length,
+        );
+        expect(inFile(ImportRecordKind.customUnit), file.customUnits.length);
+        expect(
+          inFile(ImportRecordKind.customSubstance),
+          file.customSubstances.length,
+        );
+
+        // The result keeps every rule of a journal, and the same file adds
+        // nothing to it.
+        final merged = _applied(device, plan);
+        checkExportRules(merged);
+        final again = planImport(merged, file, ImportMode.merge);
+        for (final MapEntry(:key, :value) in again.counts.entries) {
+          expect(value.inserted, 0, reason: '${key.name} on a second import');
+        }
+        expect(again.sortAtUpdates, isEmpty);
+        expect(again.notices[ImportNotice.customUnitCopied], isNull);
+      });
+    }
+  });
+
   group('replace', () {
     for (final c in _list(_cases, 'replace')) {
       test(c['name']! as String, () {
         expect(c['source'], isNotEmpty);
-        final plan = planReplace(
+        final plan = planImport(
           _document(c['device']! as _Json),
           _incoming(c),
+          ImportMode.replace,
         );
         expect(_view(plan), c['expect']);
       });
@@ -276,16 +357,18 @@ void main() {
 
   group('range', () {
     for (final c in _list(_cases, 'range')) {
-      test(c['name']! as String, () {
-        expect(c['source'], isNotEmpty);
-        final plan = planReplace(_document(const {}), _incoming(c));
-        int? minutes(DateTime? at) => at == null ? null : _minutes(at);
-        expect([minutes(plan.firstAt), minutes(plan.lastAt)], c['expect']);
-      });
+      for (final mode in ImportMode.values) {
+        test('${c['name']} (${mode.name})', () {
+          expect(c['source'], isNotEmpty);
+          final plan = planImport(_document(const {}), _incoming(c), mode);
+          int? minutes(DateTime? at) => at == null ? null : _minutes(at);
+          expect([minutes(plan.firstAt), minutes(plan.lastAt)], c['expect']);
+        });
+      }
     }
   });
 
-  test('the issues of the file are counts per kind', () {
+  test('the issues of the file are counts per kind, in both modes', () {
     final file = IncomingJournal.fromPwj(
       const PwjMappedJournal(
         issues: [
@@ -295,10 +378,12 @@ void main() {
         ],
       ),
     );
-    expect(planReplace(_document(const {}), file).fileIssues, {
-      PwjIssueKind.zeroDose: 2,
-      PwjIssueKind.zoneAssumed: 1,
-    });
+    for (final mode in ImportMode.values) {
+      expect(planImport(_document(const {}), file, mode).fileIssues, {
+        PwjIssueKind.zeroDose: 2,
+        PwjIssueKind.zoneAssumed: 1,
+      });
+    }
   });
 
   test('counts compare by value and print', () {
@@ -307,4 +392,28 @@ void main() {
     expect(counts.hashCode, isNot(const ImportCounts().hashCode));
     expect('$counts', 'ImportCounts(+1, =0, !2, -0)');
   });
+
+  // A nested scan over equal doses would take minutes here.
+  test('a large file of equal doses is planned in linear time', () {
+    const count = 60000;
+    _Json journal(int from) => {
+      'experiences': [
+        {
+          'id': 'e$from',
+          'ingestions': [
+            for (var i = 0; i < count; i++) {'id': 'i${from + i}'},
+          ],
+        },
+      ],
+    };
+    final plan = planImport(
+      _document(journal(1)),
+      _incoming({'file': journal(count + 1)}),
+      ImportMode.merge,
+    );
+    expect(
+      plan.counts[ImportRecordKind.ingestion],
+      const ImportCounts(alreadyHere: count),
+    );
+  }, timeout: const Timeout(Duration(seconds: 30)));
 }
