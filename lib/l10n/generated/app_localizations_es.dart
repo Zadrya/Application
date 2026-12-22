@@ -2768,6 +2768,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Falta la clave de cifrado de tu diario, así que no se puede abrir. Zadrya no ha borrado nada y no sustituirá la clave.';
 
   @override
+  String get setupFailureKeyMalformed =>
+      'La clave de cifrado de tu diario está dañada, así que no se puede abrir. Zadrya no ha borrado nada y no sustituirá la clave.';
+
+  @override
   String get setupFailureBackup =>
       'Zadrya no ha podido excluir sus datos de las copias de seguridad en la nube, así que se ha detenido antes de guardar nada. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo.';
 

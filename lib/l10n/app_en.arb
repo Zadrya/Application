@@ -3537,6 +3537,10 @@
   "@setupFailureKeyMissing": {
     "description": "Error shown when a journal exists on the device but its encryption key is gone."
   },
+  "setupFailureKeyMalformed": "The encryption key of your journal is damaged, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.",
+  "@setupFailureKeyMalformed": {
+    "description": "Error shown when a journal exists on the device but the stored encryption key cannot be used."
+  },
   "setupFailureBackup": "Zadrya could not keep its data out of cloud backups, so it stopped before saving anything. Check that your device has free space and try again.",
   "@setupFailureBackup": {
     "description": "Error shown when the app cannot exclude its data folders from iCloud backups."

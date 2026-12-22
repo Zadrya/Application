@@ -55,6 +55,7 @@ Each failure has a typed state, a localized message and a retry when one can hel
 | --- | --- | --- |
 | `KeyStoreUnavailable` | Keychain or Keystore read, write or read-back | yes |
 | `KeyMissingForExistingDatabase` | a database without its key | yes (checks only) |
+| `StoredKeyMalformed` | a database whose stored key is damaged (docs/adr/0015-onboarding-recovery.md) | yes (reads it again) |
 | `BackupExclusionFailed` | ADR 0012, surfaced and never ignored; the database is not created or opened | yes |
 | `DatabaseUnreadable` | the key does not decrypt the file; the file is kept | no |
 | `DatabaseFromNewerApp` | the file is from a newer app; it is kept | no |

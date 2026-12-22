@@ -100,6 +100,7 @@ String failureMessage(AppLocalizations l10n, InitializationFailure failure) =>
     switch (failure) {
       KeyStoreUnavailable() => l10n.setupFailureKeyStore,
       KeyMissingForExistingDatabase() => l10n.setupFailureKeyMissing,
+      StoredKeyMalformed() => l10n.setupFailureKeyMalformed,
       BackupExclusionFailed() => l10n.setupFailureBackup,
       DatabaseUnreadable() => l10n.setupFailureDatabaseUnreadable,
       DatabaseFromNewerApp() => l10n.setupFailureDatabaseNewer,

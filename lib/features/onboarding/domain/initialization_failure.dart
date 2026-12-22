@@ -20,6 +20,11 @@ sealed class InitializationFailure implements Exception {
   /// deletes a database whose onboarding completed.
   bool get canRetry;
 
+  /// Whether the journal can no longer be opened because its key is lost, so
+  /// that the wipe of all data is the way out the screen offers (ADR 0013,
+  /// ADR 0043).
+  bool get offersWipe => false;
+
   /// A stable name for logs and tests (runtime type names are not stable in
   /// release builds).
   String get kind;
@@ -53,7 +58,27 @@ final class KeyMissingForExistingDatabase extends InitializationFailure {
   bool get canRetry => true;
 
   @override
+  bool get offersWipe => true;
+
+  @override
   String get kind => 'keyMissingForExistingDatabase';
+}
+
+/// A database exists, but the stored value is not a key (a damaged item). It
+/// may be a damaged copy of the right key, so it is kept, and the database
+/// too (ADR 0015). A retry only reads it again.
+final class StoredKeyMalformed extends InitializationFailure {
+  /// Creates the failure.
+  const new() : super('the stored key is malformed; nothing is created');
+
+  @override
+  bool get canRetry => true;
+
+  @override
+  bool get offersWipe => true;
+
+  @override
+  String get kind => 'storedKeyMalformed';
 }
 
 /// A private directory could not be excluded from cloud backups, so nothing

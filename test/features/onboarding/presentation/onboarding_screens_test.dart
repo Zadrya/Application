@@ -168,6 +168,7 @@ void main() {
         final failures = <InitializationFailure, String>{
           const KeyStoreUnavailable('x'): l10n.setupFailureKeyStore,
           const KeyMissingForExistingDatabase(): l10n.setupFailureKeyMissing,
+          const StoredKeyMalformed(): l10n.setupFailureKeyMalformed,
           const BackupExclusionFailed('x'): l10n.setupFailureBackup,
           const DatabaseUnreadable('x'): l10n.setupFailureDatabaseUnreadable,
           const DatabaseFromNewerApp('x'): l10n.setupFailureDatabaseNewer,
