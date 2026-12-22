@@ -503,7 +503,7 @@
   "exportWarningUnderstand": "Entiendo que cualquiera puede leer este archivo",
   "exportWarningConfirm": "Exportar sin cifrar",
   "exportWarningEncrypt": "Mejor cifrar",
-  "exportPasswordTitle": "Contraseña",
+  "exportPasswordTitle": "Contraseña de la exportación",
   "exportPasswordNoRecovery": "Esta contraseña no se puede recuperar. Si la pierdes, nadie podrá abrir el archivo, tampoco Zadrya.",
   "exportPasswordSameWay": "Para abrir el archivo tendrás que escribirla exactamente igual: cuentan las mayúsculas, los espacios y los acentos.",
   "exportPasswordLabel": "Contraseña",

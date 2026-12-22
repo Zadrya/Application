@@ -77,11 +77,24 @@ class _PasswordState extends ConsumerState<ExportPasswordScreen>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final failure = exportFailure;
+    final titleSize = theme.textTheme.titleLarge!.fontSize!;
+    // From the size of the title: Android scales large sizes less.
+    final titleScale =
+        MediaQuery.textScalerOf(context)
+            .clamp(minScaleFactor: 1, maxScaleFactor: 1.34)
+            .scale(titleSize) /
+        titleSize;
     return SecureScreenScope(
       onError: (_) => setState(() => _unprotected = true),
       child: Scaffold(
         appBar: AppBar(
-          title: Semantics(header: true, child: Text(l10n.exportPasswordTitle)),
+          // Room for a title of two lines, at the largest scale that the app
+          // bar gives its title: the Spanish one is long.
+          toolbarHeight: kToolbarHeight * titleScale,
+          title: Semantics(
+            header: true,
+            child: Text(l10n.exportPasswordTitle, softWrap: true, maxLines: 2),
+          ),
         ),
         body: SafeArea(
           child: isExporting

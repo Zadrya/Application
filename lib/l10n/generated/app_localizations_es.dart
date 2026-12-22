@@ -2229,7 +2229,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportWarningEncrypt => 'Mejor cifrar';
 
   @override
-  String get exportPasswordTitle => 'Contraseña';
+  String get exportPasswordTitle => 'Contraseña de la exportación';
 
   @override
   String get exportPasswordNoRecovery =>
