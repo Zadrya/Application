@@ -88,8 +88,18 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton(
+                      // Large text wraps: keep it off the border.
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 8,
+                        ),
+                      ),
                       onPressed: () => unawaited(_plain()),
-                      child: Text(l10n.exportPlainAction),
+                      child: Text(
+                        l10n.exportPlainAction,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ],
                 ),
