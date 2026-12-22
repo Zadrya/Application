@@ -227,6 +227,12 @@ final class MdmaCatalog implements PwjCatalog {
   Iterable<String> doseUnits(String canonicalName) => const ['mg'];
 }
 
+/// [id] as the cases write it, `i1`; one the test did not make stays as it is.
+String mergeName(String id) {
+  final match = _short.firstMatch(id);
+  return match == null ? id : '${_kinds[int.parse(match[1]!)]}${match[2]}';
+}
+
 /// [plan] as the cases write it.
 Json planView(ImportPlan plan) {
   // A copy is named after the record of the file it stands for.
@@ -239,8 +245,7 @@ Json planView(ImportPlan plan) {
   };
   String name(String id) {
     if (copies[id] case final original?) return 'copy of ${name(original)}';
-    final match = _short.firstMatch(id);
-    return match == null ? id : '${_kinds[int.parse(match[1]!)]}${match[2]}';
+    return mergeName(id);
   }
 
   Map<String, String> names(Map<String, String> ids) => {

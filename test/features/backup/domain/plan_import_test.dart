@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/export_document_codec.dart';
+import 'package:zadrya/features/backup/domain/import_merge.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
 import 'package:zadrya/features/backup/domain/import_replace.dart';
 import 'package:zadrya/features/backup/domain/incoming_journal.dart';
@@ -81,6 +82,28 @@ void main() {
         ).plannedHereTakenInFile;
         expect(asked('device'), isNotEmpty);
         expect(asksTheSame(asked('device'), asked('later')), c['same']);
+      });
+    }
+  });
+
+  group('the equal taken dose each question shows', () {
+    for (final c in jsonList(mergeCases, 'takenHere')) {
+      test(c['name']! as String, () {
+        expect(c['source'], isNotEmpty);
+        final questions = planImport(
+          mergeDocument(c['device']! as Json),
+          mergeIncoming(c),
+          ImportMode.merge,
+        ).plannedHereTakenInFile;
+        final shown = takenHereFor(questions);
+        expect(shown, hasLength(questions.length));
+        expect([
+          for (final (i, question) in questions.indexed)
+            [
+              mergeName(question.id),
+              if (shown[i] case final same?) mergeName(same.id),
+            ].join(': '),
+        ], c['shown']);
       });
     }
   });
