@@ -45,8 +45,9 @@ enum ExportStage {
 
 /// Why an export stopped without a file. Each has its own message.
 enum ExportProblem {
-  /// Some rows cannot be read as stored (ADR 0040, "Rows the journal cannot
-  /// read"); [ExportFailed.unreadableRows] counts them.
+  /// Some rows cannot be read as stored, or belong to an experience that does
+  /// not exist (ADR 0040, "Rows the journal cannot read");
+  /// [ExportFailed.unreadableRows] counts them.
   unreadableRows,
 
   /// The records do not form a document the import would accept.
