@@ -43,11 +43,17 @@ final class ZadryaContainer {
   /// A container with a fresh salt and nonce from [random] for every seal
   /// (`Random.secure()`, the operating system's generator, by default; tests
   /// fix it only to reproduce the vectors).
-  new({Random? random, @visibleForTesting this._run = Isolate.run})
-    : _random = random ?? Random.secure();
+  ///
+  /// Tests replace how the opened plaintext is decompressed, to fail there.
+  new({
+    Random? random,
+    @visibleForTesting this._run = Isolate.run,
+    @visibleForTesting this._decompress = decompressMember,
+  }) : _random = random ?? Random.secure();
 
   final Random _random;
   final ContainerRunner _run;
+  final Uint8List Function(Uint8List plaintext) _decompress;
 
   /// Compresses [json] as one gzip member and seals it with [password],
   /// using the export parameters, a fresh 16-byte salt and a fresh 12-byte
@@ -79,7 +85,8 @@ final class ZadryaContainer {
   /// and refusals): the header's, before any key derivation, then
   /// [ContainerRefusal.authenticationFailed], then
   /// [ContainerRefusal.corruptPlaintext] or [ContainerRefusal.tooLarge].
-  /// The document inside is not parsed here.
+  /// The document inside is not parsed here. An [OutOfMemoryError] is thrown as
+  /// it is: it says nothing about the file.
   ///
   /// The caller must already have refused a file over
   /// [maxContainerFileLength] without reading it (docs/SPEC.md, Import
@@ -90,7 +97,9 @@ final class ZadryaContainer {
       HeaderRefused(:final refusal) => throw ContainerException(refusal),
       HeaderAccepted(:final header) => header,
     };
-    return await _run(() => _open(header, file, password));
+    // Not this object, which the closure would send to the other isolate.
+    final decompress = _decompress;
+    return await _run(() => _open(header, file, password, decompress));
   }
 
   Uint8List _randomBytes(int length) => Uint8List.fromList([
@@ -162,6 +171,7 @@ Future<Uint8List> _open(
   ContainerHeader header,
   Uint8List file,
   String password,
+  Uint8List Function(Uint8List plaintext) decompress,
 ) async {
   final tagAt = file.length - ContainerHeader.tagLength;
   final box = SecretBox(
@@ -183,7 +193,7 @@ Future<Uint8List> _open(
     key.destroy();
   }
   try {
-    return decompressMember(
+    return decompress(
       plaintext is Uint8List ? plaintext : Uint8List.fromList(plaintext),
     );
   } on ContainerException {
@@ -191,8 +201,10 @@ Future<Uint8List> _open(
     // The tag verified, so the password is right and any other failure is
     // the file's: typed, or the caller would take it for one to try again
     // (docs/adr/0048-import-detection-and-reading.md, Unexpected failures).
-    // ignore: avoid_catches_without_on_clauses
-  } catch (_) {
+  } catch (error) {
+    // Except the device's limit: a user told that a good backup is damaged
+    // could delete it.
+    if (error is OutOfMemoryError) rethrow;
     throw const ContainerException(ContainerRefusal.corruptPlaintext);
   }
 }

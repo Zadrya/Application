@@ -120,6 +120,10 @@ final class ImportWrongPassword implements PasswordOutcome {
   final int attemptsLeft;
 }
 
+const _outOfMemory = ImportRefused(
+  ImportRefusal(ImportRefusalKind.outOfMemory),
+);
+
 /// Reads picked files. Detection, decryption and validation run in another
 /// isolate.
 final class ImportReader {
@@ -139,10 +143,23 @@ final class ImportReader {
   /// Reads [file]: refuses it over [maxContainerFileLength] without reading
   /// it, detects its format, and validates a JSON file at once. [pwj] is
   /// used only for a PsychonautWiki Journal export.
+  ///
+  /// Refuses with [ImportRefusalKind.outOfMemory] when the device runs out of
+  /// memory at any point: the same file may be read later.
   Future<ImportOpening> open(
     ImportFile file, {
     required PwjImportContext pwj,
   }) async {
+    try {
+      return await _open(file, pwj);
+      // The device's limit, not a mistake of this code.
+      // ignore: avoid_catching_errors
+    } on OutOfMemoryError {
+      return _outOfMemory;
+    }
+  }
+
+  Future<ImportOpening> _open(ImportFile file, PwjImportContext pwj) async {
     const tooLarge = ImportRefused(ImportRefusal(ImportRefusalKind.tooLarge));
     final Uint8List bytes;
     try {
@@ -178,17 +195,29 @@ final class EncryptedImport {
 
   /// Opens the file with [password]. A wrong one uses an attempt, and the
   /// last one refuses the file ([ImportRefusalKind.wrongPassword]). Any
-  /// other refusal uses none and is final, since the password was right.
+  /// other refusal uses none and is final, since the password was right, but
+  /// for [ImportRefusalKind.outOfMemory]: the file can then be tried again.
+  ///
+  /// [password] is passed on to the container and not kept while the document
+  /// is read.
   ///
   /// Throws a [StateError] while another attempt runs, and after the file
   /// was read or refused.
-  Future<PasswordOutcome> tryPassword(String password) async {
+  // Not async: the frame of an async function would hold the password until
+  // the whole document is read.
+  Future<PasswordOutcome> tryPassword(String password) {
     final bytes = _bytes;
-    if (bytes == null) throw StateError('the file was already read or refused');
-    if (_trying) throw StateError('another attempt is running');
+    if (bytes == null) {
+      return Future.error(StateError('the file was already read or refused'));
+    }
+    if (_trying) return Future.error(StateError('another attempt is running'));
     _trying = true;
+    return _read(_container.open(bytes, password));
+  }
+
+  Future<PasswordOutcome> _read(Future<Uint8List> opening) async {
     try {
-      final json = await _container.open(bytes, password);
+      final json = await opening;
       final outcome = await _readPlaintext(_run, json, _schema);
       _bytes = null;
       return outcome;
@@ -199,6 +228,10 @@ final class EncryptedImport {
       }
       _bytes = null;
       return ImportRefused(ImportRefusal.container(error.refusal));
+      // The device's limit, not a mistake of this code.
+      // ignore: avoid_catching_errors
+    } on OutOfMemoryError {
+      return _outOfMemory;
     } finally {
       _trying = false;
     }
@@ -249,13 +282,14 @@ Future<ImportResult> _readPlaintext(
 /// did not foresee: the bytes come from outside, so a missed check must not
 /// reach the screen as a crash, nor leave an encrypted file open to the same
 /// password for ever. Only the error's type is kept, since its message may
-/// quote the file.
+/// quote the file. Running out of memory is not the file's fault, and is thrown
+/// on to the reader.
 T _guarded<T extends ImportResult?>(T Function() read) {
   try {
     return read();
     // Every error, whatever its type: see above.
-    // ignore: avoid_catches_without_on_clauses
   } catch (error) {
+    if (error is OutOfMemoryError) rethrow;
     return ImportRefused(
       ImportRefusal(
         ImportRefusalKind.damaged,

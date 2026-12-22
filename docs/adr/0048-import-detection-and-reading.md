@@ -15,12 +15,13 @@ The import detects the format of a picked file, decrypts it and validates it bef
 
 ### Refusals
 
-The user is told one of six things (`ImportRefusalKind`). The name of the check and the path in the document go with it for logs and tests, never content, a file name or a storage error's message.
+The user is told one of seven things (`ImportRefusalKind`). The name of the check and the path in the document go with it for logs and tests, never content, a file name or a storage error's message.
 
 | Kind | When |
 | --- | --- |
 | `tooLarge` | Over 50 MB, or over 256 MiB once decompressed. |
 | `unreadable` | The storage fails while asking the size or reading. |
+| `outOfMemory` | The device ran out of memory (added 2026-12-22; see Running out of memory). |
 | `unknownFormat` | Not a container, and not JSON of either shape. |
 | `newerZadrya` | `newerContainer`, `newerFormat`, and `parametersOutOfRange` as ADR 0039 asks. Parameters below the bounds, which no Zadrya writes, get the same words. |
 | `damaged` | Every other refusal of a file whose format is known. |
@@ -41,6 +42,10 @@ Validation of a Zadrya document stops at its first 10 violations in document ord
 ### Unexpected failures
 
 The file comes from outside, so any error while detecting, decoding or mapping it that no check foresaw is a `damaged` refusal too. It keeps the error's type, never its message, which may quote the file. After the tag has verified, such a refusal is final like any other, gzip included: otherwise the right password could be tried for ever. A mistake of the app in the context it passes (zone, moment of import) is checked before and throws.
+
+### Running out of memory
+
+(Added 2026-12-22.) A 50 MB file can need several times its size, and a key derivation needs 64 MiB, so a phone can run out of memory over a file with nothing wrong. Calling that file damaged could make the user delete a good backup. So an `OutOfMemoryError` is never a `damaged` refusal: it has a kind of its own, `outOfMemory`, wherever it happens, and the file can be tried again. An encrypted file stays open for its password, no attempt is used, and this holds after the tag has verified too: the exception to "final" above. When the system ends the whole isolate instead, no refusal is made at all, and the flow says that the app failed, not the file (ADR 0050).
 
 ### Password attempts
 

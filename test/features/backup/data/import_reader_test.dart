@@ -136,6 +136,86 @@ void main() {
     });
   });
 
+  group('running out of memory is never a damaged file', () {
+    const outOfMemory = ImportRefusal(ImportRefusalKind.outOfMemory);
+    Matcher refused(ImportRefusal refusal) =>
+        isA<ImportRefused>().having((r) => r.refusal, 'refusal', refusal);
+
+    test('while the file is loaded', () async {
+      final opening = await inlineReader().open(
+        ImportFile(
+          length: () async => 2,
+          read: () async => throw const OutOfMemoryError(),
+        ),
+        pwj: context(),
+      );
+      expect(opening, refused(outOfMemory));
+    });
+
+    for (final (name, reader) in [
+      ('in this isolate', inlineReader),
+      ('in another isolate', () => ImportReader(schema: schema)),
+    ]) {
+      test('while its records are read, $name', () async {
+        final opening = await reader().open(
+          fileOf(pwjFile('concert-night.json')),
+          pwj: context(const _OutOfMemoryCatalog()),
+        );
+        expect(opening, refused(outOfMemory));
+      });
+    }
+
+    for (final (name, container) in [
+      (
+        'while the key is derived',
+        (bool Function() fail) => ZadryaContainer(
+          run: <R>(computation) async {
+            if (fail()) throw const OutOfMemoryError();
+            return await computation();
+          },
+        ),
+      ),
+      (
+        'after the password was found right',
+        (bool Function() fail) => ZadryaContainer(
+          run: inline,
+          decompress: (plaintext) => fail()
+              ? throw const OutOfMemoryError()
+              : decompressMember(plaintext),
+        ),
+      ),
+    ]) {
+      test(
+        '$name: no attempt is used and the password can be tried again',
+        () async {
+          var fail = true;
+          final opening =
+              await ImportReader(
+                schema: schema,
+                container: container(() => fail),
+                run: inline,
+              ).open(
+                fileOf(
+                  containerNamed('the export parameters, an ASCII password'),
+                ),
+                pwj: context(),
+              );
+          final file = (opening as ImportNeedsPassword).file;
+          expect(
+            await file.tryPassword('correct horse battery'),
+            refused(outOfMemory),
+          );
+          expect(file.attemptsLeft, 3);
+          fail = false;
+          expect(
+            await file.tryPassword('correct horse battery'),
+            isA<ImportRead>(),
+          );
+        },
+      );
+    }
+  });
+
   group('size and storage', () {
     Future<ImportRefusal> refusalOf(ImportFile file) async =>
         (await inlineReader().open(
@@ -389,4 +469,15 @@ final class _Catalog implements PwjCatalog {
 
   @override
   Iterable<String> doseUnits(String canonicalName) => const ['mg'];
+}
+
+/// A catalog whose lookup finds the memory exhausted.
+final class _OutOfMemoryCatalog implements PwjCatalog {
+  const new();
+
+  @override
+  String? canonicalName(String name) => throw const OutOfMemoryError();
+
+  @override
+  Iterable<String> doseUnits(String canonicalName) => const [];
 }

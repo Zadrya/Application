@@ -32,6 +32,10 @@ enum ImportRefusalKind {
   /// The file could not be read from storage.
   unreadable,
 
+  /// The device ran out of memory. It says nothing about the file, which can be
+  /// tried again.
+  outOfMemory,
+
   /// None of the three formats.
   unknownFormat,
 
