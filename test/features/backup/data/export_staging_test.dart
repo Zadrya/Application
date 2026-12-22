@@ -97,11 +97,23 @@ void main() {
     expect((await staging).file.existsSync(), isTrue);
   });
 
-  test('a sweep without a temporary directory is silent', () async {
-    await ExportStaging(
-      roots: () async => throw const FileSystemException('none'),
-    ).sweep();
-  });
+  for (final failure in [
+    const FileSystemException('none'),
+    StateError('none'),
+  ]) {
+    test('a sweep whose directory gives ${failure.runtimeType} is silent, and '
+        'clear fails', () async {
+      final failing = ExportStaging(
+        roots: () async =>
+            Error.throwWithStackTrace(failure, StackTrace.current),
+      );
+      await failing.sweep();
+      await expectLater(
+        failing.clear(),
+        throwsA(isA<ExportStagingException>()),
+      );
+    });
+  }
 
   group('clear', () {
     Future<void> put(String path) async {
@@ -180,6 +192,17 @@ void main() {
     test('no permission', () => expectFailure(13, diskFull: false));
     test('no system error', () => expectFailure(null, diskFull: false));
 
+    test('leaves nothing behind after an Error either', () async {
+      await IOOverrides.runZoned(
+        () => expectLater(
+          staging.stage('a.zadrya', bytes),
+          throwsA(isA<ExportStagingException>()),
+        ),
+        createFile: (_) => _BrokenFile(),
+      );
+      expect(Directory('${root.path}/export-staging').listSync(), isEmpty);
+    });
+
     test('leaves nothing behind', () async {
       // A name with a missing directory fails after the directory is made.
       await expectLater(
@@ -211,6 +234,19 @@ final class _ListedDirectory implements Directory {
     if (++_listings == 2) beforeFirstCopyCheck();
     return directory.list(recursive: recursive, followLinks: followLinks);
   }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A file whose write ends in an [Error], not an [Exception].
+final class _BrokenFile implements File {
+  @override
+  Future<File> writeAsBytes(
+    List<int> bytes, {
+    FileMode mode = FileMode.write,
+    bool flush = false,
+  }) async => throw StateError('broken');
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
