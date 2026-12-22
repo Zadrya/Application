@@ -2896,6 +2896,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The wipe stopped before it deleted anything, so your journal is still on this device. To try again, close Zadrya completely, open it and start the wipe again.';
 
   @override
+  String get wipeKeyRecoveredBody =>
+      'The encryption key can be read again, so Zadrya did not delete your journal. To delete it anyway, use \"Wipe everything\" in Settings once the journal opens.';
+
+  @override
+  String get wipeKeyUnknownBody =>
+      'The device did not say whether the encryption key is still there, so Zadrya did not delete your journal. Unlock the device and try again.';
+
+  @override
   String get wipeUnfinishedTitle => 'The wipe did not finish';
 
   @override

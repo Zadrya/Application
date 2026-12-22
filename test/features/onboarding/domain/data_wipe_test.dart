@@ -35,7 +35,7 @@ void main() {
       final expects = cases.map((c) => c['expect']! as Map<String, Object?>);
       expect(
         {for (final e in expects) e['outcome']},
-        {'completed', 'cancelled', 'unfinished'},
+        {'completed', 'cancelled', 'unfinished', 'notStarted'},
       );
       expect(
         {for (final e in expects) e['step']}..remove(null),
@@ -65,15 +65,25 @@ void main() {
         );
         final steps = <String>[];
 
-        final outcome = await DataWipe(
-          ports,
-          endWork: () async => given['workEnded'] as bool? ?? true,
-        ).wipe(onStep: (s) => steps.add(s.name));
+        final outcome =
+            await DataWipe(
+              ports,
+              endWork: () async => given['workEnded'] as bool? ?? true,
+            ).wipe(
+              keyWasLost: given['keyWasLost'] as bool? ?? false,
+              onStep: (s) => steps.add(s.name),
+            );
 
         expect(steps, want['steps']);
         switch (want['outcome']) {
           case 'completed':
             expect(outcome, const WipeCompleted());
+          case 'notStarted':
+            final failure = want['failure'] as String?;
+            expect(
+              outcome,
+              WipeNotStarted(failure == null ? null : failureNamed(failure)),
+            );
           case 'cancelled':
             expect(
               outcome,
@@ -327,6 +337,13 @@ void main() {
       );
       expect(const WipeCompleted().hashCode, const WipeCompleted().hashCode);
       expect(cancelled == unfinished, isFalse);
+      const notStarted = WipeNotStarted(KeyStoreUnavailable('a'));
+      expect(
+        notStarted.hashCode,
+        const WipeNotStarted(KeyStoreUnavailable('b')).hashCode,
+      );
+      expect(notStarted == const WipeNotStarted(), isFalse);
+      expect('$notStarted', startsWith('WipeNotStarted('));
       expect('$cancelled', startsWith('WipeCancelled(key, '));
       expect('$unfinished', startsWith('WipeUnfinished(files, '));
       expect('${const WipeCompleted()}', 'WipeCompleted()');
