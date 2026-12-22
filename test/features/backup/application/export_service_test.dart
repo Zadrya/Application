@@ -42,7 +42,7 @@ void main() {
   tearDown(() => root.delete(recursive: true));
 
   List<FileSystemEntity> staged() {
-    final directory = Directory('${root.path}/export');
+    final directory = Directory('${root.path}/export-staging');
     return directory.existsSync() ? directory.listSync() : const [];
   }
 

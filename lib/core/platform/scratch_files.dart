@@ -11,13 +11,17 @@ const exportStagingDirectoryName = 'export-staging';
 Directory exportStagingDirectory(Directory temporary) =>
     Directory('${temporary.path}/$exportStagingDirectoryName');
 
+/// Where share_plus copies a shared file on Android before another app reads
+/// it, inside the temporary directory (ADR 0044).
+const sharePluginDirectoryName = 'share_plus';
+
 /// The entries of the temporary and cache directories that can hold a copy of
 /// the journal: the export staging directory, the copy share_plus makes
 /// (Android), and the copies file_picker makes (Android, then iOS). See ADR
 /// 0044. A wipe is unfinished while one of them is left (ADR 0043).
 const Set<String> journalCopyNames = {
   exportStagingDirectoryName,
-  'share_plus',
+  sharePluginDirectoryName,
   'file_picker',
   'flutter_file_picker',
 };
