@@ -22,9 +22,9 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LostPickHandler.CHANNEL)
             .setMethodCallHandler(LostPickHandler(applicationContext))
-        // Only the export password screen turns this on
+        // Only the export and import password screens turn this on
         // (docs/adr/0039-export-kdf-and-cipher.md, "Protecting the password
-        // screen"): FLAG_SECURE blocks screenshots and recordings and blanks
+        // screens"): FLAG_SECURE blocks screenshots and recordings and blanks
         // the Recents thumbnail. Dart counts the users, so each call simply
         // sets or clears the flag, on the UI thread.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SECURE_SCREEN_CHANNEL)

@@ -38,9 +38,9 @@ class SecureScreenException implements Exception {
 }
 
 /// Hides the app from screenshots and the app switcher while a secret is on
-/// screen: only the export password screen uses it (docs/SPEC.md,
+/// screen: only the export and import password screens use it (docs/SPEC.md,
 /// Non-functional requirements; docs/adr/0039-export-kdf-and-cipher.md,
-/// "Protecting the password screen").
+/// "Protecting the password screens").
 ///
 /// Android sets `FLAG_SECURE` on the window (no screenshots or recordings, a
 /// blank Recents thumbnail). iOS covers the window with an opaque view while
@@ -148,8 +148,8 @@ void _reportSecureScreenError(Object error, StackTrace stack) {
 /// A failure never blocks the [child]: it goes to [onError] (an enable that
 /// failed, while the scope is shown) or to [FlutterError.reportError] (a
 /// disable that failed after the scope left, or an enable without
-/// [onError]). The export screen goes on without the protection, because
-/// its password field is obscured anyway (ADR 0039).
+/// [onError]). Both screens go on without the protection, because their
+/// password fields are obscured anyway (ADR 0039).
 class SecureScreenScope extends ConsumerStatefulWidget {
   /// Protects the screen while [child] is shown.
   const new({required this.child, this.onError, super.key});
