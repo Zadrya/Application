@@ -657,6 +657,8 @@
   "wipeCompletedBody": "Zadrya ha borrado de este dispositivo tu diario, su clave, todos los ajustes y sus archivos. Los archivos que exportaste o compartiste siguen donde estén.",
   "wipeCancelledTitle": "No se ha borrado nada",
   "wipeCancelledBody": "El borrado se ha detenido antes de borrar nada, así que tu diario sigue en este dispositivo. Para intentarlo de nuevo, cierra Zadrya del todo, ábrela y vuelve a empezar el borrado.",
+  "wipeKeyRecoveredBody": "La clave de cifrado se puede leer de nuevo, así que Zadrya no ha borrado tu diario. Para borrarlo de todos modos, usa \"Borrar todo\" en Ajustes cuando el diario se abra.",
+  "wipeKeyUnknownBody": "El dispositivo no ha dicho si la clave de cifrado sigue ahí, así que Zadrya no ha borrado tu diario. Desbloquea el dispositivo e inténtalo de nuevo.",
   "wipeUnfinishedTitle": "El borrado no ha terminado",
   "wipeUnfinishedBody": "Puede que parte de tus datos siga en este dispositivo.",
   "wipeUnfinishedAdvice": "Vuelve a intentar el borrado. Si no funciona, cierra Zadrya del todo, ábrela y compruébalo.",

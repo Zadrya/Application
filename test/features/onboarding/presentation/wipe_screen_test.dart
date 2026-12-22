@@ -343,6 +343,53 @@ void main() {
     expect(find.text(l10n.wipeUnfinishedBody), findsNothing);
   });
 
+  for (final locale in [english, spanish]) {
+    /// Confirms the wipe on the failure screen of a lost key, after [change].
+    Future<AppLocalizations> wipeAfter(
+      WidgetTester tester,
+      FakeDevice device,
+      void Function(FakeInitializationPorts ports) change,
+    ) async {
+      final ports = FakeInitializationPorts(device);
+      await pumpAppWithDatabase(tester, db: db, ports: ports, locale: locale);
+      final l10n = await messages(locale);
+      await tapVisible(tester, find.text(l10n.settingsWipe));
+      await confirm(tester, l10n);
+      change(ports);
+      await tapVisible(tester, deleteButton(l10n));
+      return l10n;
+    }
+
+    appTest('a key that is back before the wipe opens the journal and says '
+        'why (${locale.languageCode})', (tester) async {
+      final device = FakeDevice.onboarded()..hasKey = false;
+      final l10n = await wipeAfter(tester, device, (_) => device.hasKey = true);
+
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text(l10n.wipeCancelledTitle), findsOneWidget);
+      expect(find.text(l10n.wipeKeyRecoveredBody), findsOneWidget);
+      expect(device.hasDatabase, isTrue);
+    });
+
+    appTest('a key store that stops answering before the wipe deletes nothing '
+        'and says why (${locale.languageCode})', (tester) async {
+      final device = FakeDevice.onboarded()..hasKey = false;
+      final l10n = await wipeAfter(
+        tester,
+        device,
+        (ports) => ports.failures[PortOp.storedKeyState] =
+            const KeyStoreUnavailable('locked'),
+      );
+
+      expect(find.byType(SetupScreen), findsOneWidget);
+      expect(find.text(l10n.setupFailedTitle), findsOneWidget);
+      expect(find.text(l10n.wipeCancelledTitle), findsOneWidget);
+      expect(find.text(l10n.wipeKeyUnknownBody), findsOneWidget);
+      expect(device.hasDatabase, isTrue);
+    });
+  }
+
   testWidgets('a start that finds a wipe it cannot finish says so', (
     tester,
   ) async {

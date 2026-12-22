@@ -153,6 +153,28 @@ final class WipeCancelled extends WipeOutcome {
   String toString() => 'WipeCancelled(${step.name}, $failure)';
 }
 
+/// The wipe was asked for because the key was lost or damaged, and just
+/// before it started that was no longer certain: a valid key is stored again
+/// ([failure] is null), or the key store does not answer. Nothing was
+/// touched, since the journal may still open (ADR 0043).
+final class WipeNotStarted extends WipeOutcome {
+  /// Creates the outcome.
+  const new([this.failure]);
+
+  /// Why the key could not be read, or null when it was read.
+  final InitializationFailure? failure;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WipeNotStarted && other.failure?.kind == failure?.kind;
+
+  @override
+  int get hashCode => Object.hash(WipeNotStarted, failure?.kind);
+
+  @override
+  String toString() => 'WipeNotStarted($failure)';
+}
+
 /// The wipe stopped at [step], and the data cannot be called intact: part of
 /// it may be gone, or the next start may delete it. If the `wipe-pending`
 /// marker was written it stays, and the next start finishes the wipe; if it
@@ -214,7 +236,15 @@ final class DataWipe {
   /// Otherwise a failure cancels the wipe ([WipeCancelled]) as long as a
   /// valid key is read back and no pending marker can remain; in any other
   /// case it is [WipeUnfinished].
-  Future<WipeOutcome> wipe({void Function(WipeStep step)? onStep}) async {
+  ///
+  /// With [keyWasLost] the user asked for it because the journal could not be
+  /// opened without its key. The key is then read once more before anything
+  /// is touched, and the wipe only starts if it is still lost or damaged
+  /// ([WipeNotStarted] otherwise).
+  Future<WipeOutcome> wipe({
+    bool keyWasLost = false,
+    void Function(WipeStep step)? onStep,
+  }) async {
     var step = WipeStep.closeDatabase;
     void start(WipeStep next) {
       step = next;
@@ -226,6 +256,15 @@ final class DataWipe {
       resumed = await _ports.isWipePending();
     } on InitializationFailure catch (failure) {
       return WipeUnfinished(WipeStep.marker, failure);
+    }
+    if (keyWasLost && !resumed) {
+      try {
+        if (await _ports.storedKeyState() == StoredKeyState.valid) {
+          return const WipeNotStarted();
+        }
+      } on InitializationFailure catch (failure) {
+        return WipeNotStarted(failure);
+      }
     }
     final workEnded = await _endWork();
     try {

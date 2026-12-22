@@ -16,6 +16,7 @@ export 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart'
         InitializationStep,
         WipeCancelled,
         WipeCompleted,
+        WipeNotStarted,
         WipeOutcome,
         WipeStep,
         WipeUnfinished,
@@ -167,7 +168,10 @@ class LaunchController extends _$LaunchController {
   /// start runs again from scratch. A completed wipe ends on the welcome
   /// screen; a cancelled one goes back to the tabs, with the data intact; an
   /// unfinished one is finished by that start, and is then reported as
-  /// completed, or stops at its failure with a retry.
+  /// completed, or stops at its failure with a retry. From the failure of a
+  /// lost or damaged key, the wipe does not start if the key can be read
+  /// again or the store does not answer, and the start then opens the journal
+  /// or says why it cannot.
   ///
   /// Throws [StateError] in any other state, or while another action runs.
   Future<WipeOutcome> wipeAllData() async {
@@ -176,6 +180,10 @@ class LaunchController extends _$LaunchController {
     }
     if (_busy) throw StateError('another launch action is running');
     _busy = true;
+    final keyWasLost = switch (state) {
+      LaunchFailed(:final failure) => failure.offersWipe,
+      _ => false,
+    };
     ref.read(lastWipeProvider.notifier).dismiss();
     // Before the launch leaves the tabs: the stops still read the providers
     // that end with them.
@@ -185,7 +193,10 @@ class LaunchController extends _$LaunchController {
     WipeOutcome? outcome;
     try {
       _set(const LaunchInitializing(InitializationStep.wipe));
-      outcome = await wipe.wipe(onStep: (next) => step = next);
+      outcome = await wipe.wipe(
+        keyWasLost: keyWasLost,
+        onStep: (next) => step = next,
+      );
       // Before the start, which can bring the tabs back.
       _tell(outcome);
       _welcomeConfirmed = false;

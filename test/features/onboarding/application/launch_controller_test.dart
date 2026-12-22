@@ -593,6 +593,41 @@ void main() {
       });
     });
 
+    test('does not start when the lost key can be read again, and the journal '
+        'opens', () async {
+      final device = FakeDevice.onboarded()..hasKey = false;
+      final app = start(device);
+      expect(await app.settled(), isA<LaunchFailed>());
+
+      device.hasKey = true;
+      expect(await app.controller.wipeAllData(), const WipeNotStarted());
+
+      expect(app.state, isA<LaunchReady>());
+      expect(device.hasKey && device.hasDatabase, isTrue);
+      expect(device.wipePending, isFalse);
+      expect(app.work.isHeld, isFalse);
+    });
+
+    test('does not start when the key store no longer answers about a lost '
+        'key', () async {
+      final device = FakeDevice.onboarded()..hasKey = false;
+      final app = start(device);
+      expect(await app.settled(), isA<LaunchFailed>());
+
+      const failure = KeyStoreUnavailable('locked');
+      app.ports.failures[PortOp.storedKeyState] = failure;
+      expect(await app.controller.wipeAllData(), const WipeNotStarted(failure));
+
+      expect(
+        app.state,
+        isA<LaunchFailed>()
+            .having((s) => s.failure, 'failure', isA<KeyStoreUnavailable>())
+            .having((s) => s.wipePending, 'wipePending', isFalse),
+      );
+      expect(device.hasDatabase, isTrue);
+      expect(device.wipePending, isFalse);
+    });
+
     test('a failed start says whether a wipe was really pending', () async {
       for (final (op, pending) in [
         (PortOp.isWipePending, false),

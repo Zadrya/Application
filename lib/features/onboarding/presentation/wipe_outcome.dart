@@ -22,6 +22,10 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
     title: l10n.wipeCancelledTitle,
     body: l10n.wipeCancelledBody,
   ),
+  WipeNotStarted(:final failure) => (
+    title: l10n.wipeCancelledTitle,
+    body: failure == null ? l10n.wipeKeyRecoveredBody : l10n.wipeKeyUnknownBody,
+  ),
   WipeUnfinished() => (
     title: l10n.wipeUnfinishedTitle,
     body: '${l10n.wipeUnfinishedBody} ${l10n.wipeUnfinishedAdvice}',

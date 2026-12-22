@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'wipePending' (false when absent) says that an earlier wipe is pending, 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key, and 'workEnded' (true when absent) says whether the work in flight is certain to have ended. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', 'cancelled' or 'unfinished', with the step and the failure); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
+  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'wipePending' (false when absent) says that an earlier wipe is pending, 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key, 'workEnded' (true when absent) says whether the work in flight is certain to have ended, and 'keyWasLost' (false when absent) that the wipe was asked for because the key was lost or damaged. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', 'cancelled' or 'unfinished', with the step and the failure, or 'notStarted', with the failure if there was one); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
   "cases": [
     {
       "name": "a wipe closes the database, writes the marker, deletes the key, then the files, then the markers",
@@ -258,6 +258,98 @@
         "steps": [],
         "outcome": "unfinished", "step": "marker", "failure": "storageFailed",
         "key": true, "database": true, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a lost key that is stored again stops the wipe before it starts",
+      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more before anything is touched",
+      "given": {
+        "key": "valid",
+        "database": true,
+        "onboardingDone": true,
+        "keyWasLost": true
+      },
+      "expect": {
+        "steps": [],
+        "outcome": "notStarted",
+        "key": true,
+        "database": true,
+        "privateFiles": false,
+        "wipePending": false,
+        "onboardingPending": false
+      }
+    },
+    {
+      "name": "a key store that does not answer about a lost key stops the wipe before it starts",
+      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more before anything is touched",
+      "given": {
+        "key": "absent",
+        "database": true,
+        "onboardingDone": true,
+        "keyWasLost": true
+      },
+      "fail": {
+        "storedKeyState": "keyStoreUnavailable"
+      },
+      "expect": {
+        "steps": [],
+        "outcome": "notStarted",
+        "failure": "keyStoreUnavailable",
+        "key": false,
+        "database": true,
+        "privateFiles": false,
+        "wipePending": false,
+        "onboardingPending": false
+      }
+    },
+    {
+      "name": "a key that is still lost is wiped",
+      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more before anything is touched",
+      "given": {
+        "key": "absent",
+        "database": true,
+        "onboardingDone": true,
+        "keyWasLost": true
+      },
+      "expect": {
+        "steps": [
+          "closeDatabase",
+          "marker",
+          "key",
+          "files",
+          "markers"
+        ],
+        "outcome": "completed",
+        "key": false,
+        "database": false,
+        "privateFiles": false,
+        "wipePending": false,
+        "onboardingPending": false
+      }
+    },
+    {
+      "name": "a key that is still damaged is wiped",
+      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more before anything is touched",
+      "given": {
+        "key": "malformed",
+        "database": true,
+        "onboardingDone": true,
+        "keyWasLost": true
+      },
+      "expect": {
+        "steps": [
+          "closeDatabase",
+          "marker",
+          "key",
+          "files",
+          "markers"
+        ],
+        "outcome": "completed",
+        "key": false,
+        "database": false,
+        "privateFiles": false,
+        "wipePending": false,
+        "onboardingPending": false
       }
     }
   ],

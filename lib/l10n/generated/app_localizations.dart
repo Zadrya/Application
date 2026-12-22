@@ -4058,6 +4058,18 @@ abstract class AppLocalizations {
   /// **'The wipe stopped before it deleted anything, so your journal is still on this device. To try again, close Zadrya completely, open it and start the wipe again.'**
   String get wipeCancelledBody;
 
+  /// Told when a wipe asked for from the failure screen of a lost or damaged key did not start, because the key could be read again just before it. The title is wipeCancelledTitle. The quoted name is settingsWipe.
+  ///
+  /// In en, this message translates to:
+  /// **'The encryption key can be read again, so Zadrya did not delete your journal. To delete it anyway, use \"Wipe everything\" in Settings once the journal opens.'**
+  String get wipeKeyRecoveredBody;
+
+  /// Told when a wipe asked for from the failure screen of a lost or damaged key did not start, because the key store did not answer just before it. The title is wipeCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The device did not say whether the encryption key is still there, so Zadrya did not delete your journal. Unlock the device and try again.'**
+  String get wipeKeyUnknownBody;
+
   /// Told when a wipe stopped part way.
   ///
   /// In en, this message translates to:

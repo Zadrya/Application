@@ -3699,6 +3699,14 @@
   "@wipeCancelledBody": {
     "description": "Told when a wipe stopped before it deleted anything."
   },
+  "wipeKeyRecoveredBody": "The encryption key can be read again, so Zadrya did not delete your journal. To delete it anyway, use \"Wipe everything\" in Settings once the journal opens.",
+  "@wipeKeyRecoveredBody": {
+    "description": "Told when a wipe asked for from the failure screen of a lost or damaged key did not start, because the key could be read again just before it. The title is wipeCancelledTitle. The quoted name is settingsWipe."
+  },
+  "wipeKeyUnknownBody": "The device did not say whether the encryption key is still there, so Zadrya did not delete your journal. Unlock the device and try again.",
+  "@wipeKeyUnknownBody": {
+    "description": "Told when a wipe asked for from the failure screen of a lost or damaged key did not start, because the key store did not answer just before it. The title is wipeCancelledTitle."
+  },
   "wipeUnfinishedTitle": "The wipe did not finish",
   "@wipeUnfinishedTitle": {
     "description": "Told when a wipe stopped part way."

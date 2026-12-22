@@ -2915,6 +2915,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'El borrado se ha detenido antes de borrar nada, así que tu diario sigue en este dispositivo. Para intentarlo de nuevo, cierra Zadrya del todo, ábrela y vuelve a empezar el borrado.';
 
   @override
+  String get wipeKeyRecoveredBody =>
+      'La clave de cifrado se puede leer de nuevo, así que Zadrya no ha borrado tu diario. Para borrarlo de todos modos, usa \"Borrar todo\" en Ajustes cuando el diario se abra.';
+
+  @override
+  String get wipeKeyUnknownBody =>
+      'El dispositivo no ha dicho si la clave de cifrado sigue ahí, así que Zadrya no ha borrado tu diario. Desbloquea el dispositivo e inténtalo de nuevo.';
+
+  @override
   String get wipeUnfinishedTitle => 'El borrado no ha terminado';
 
   @override
