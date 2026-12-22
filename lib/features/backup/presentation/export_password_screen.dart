@@ -10,6 +10,10 @@ import 'package:zadrya/features/backup/domain/password_strength.dart';
 import 'package:zadrya/features/backup/presentation/export_run.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
+/// The largest scale an [AppBar] gives its title: `_kMaxTitleTextScaleFactor`
+/// in `app_bar.dart` of material_ui 1.12.0, which is private.
+const _maxTitleTextScale = 1.34;
+
 /// Asks for the password of an encrypted export and makes it (UC-11,
 /// docs/adr/0045-export-flow-and-plain-json-warning.md).
 ///
@@ -84,7 +88,7 @@ class _PasswordState extends ConsumerState<ExportPasswordScreen>
     // From the size of the title: Android scales large sizes less.
     final titleScale =
         MediaQuery.textScalerOf(context)
-            .clamp(minScaleFactor: 1, maxScaleFactor: 1.34)
+            .clamp(minScaleFactor: 1, maxScaleFactor: _maxTitleTextScale)
             .scale(titleSize) /
         titleSize;
     return SecureScreenScope(
@@ -92,8 +96,9 @@ class _PasswordState extends ConsumerState<ExportPasswordScreen>
       child: Scaffold(
         appBar: AppBar(
           // Room for a title of two lines, at the largest scale that the app
-          // bar gives its title: the Spanish one is long.
-          toolbarHeight: kToolbarHeight * titleScale,
+          // bar gives its title: the Spanish one is long. In whole pixels, so
+          // that the lines below stay sharp.
+          toolbarHeight: (kToolbarHeight * titleScale).ceilToDouble(),
           title: Semantics(
             header: true,
             child: Text(l10n.exportPasswordTitle, softWrap: true, maxLines: 2),
