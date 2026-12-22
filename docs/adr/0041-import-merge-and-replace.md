@@ -42,7 +42,7 @@ A planned dose does not count in any total or check, so it must not hide a taken
 
 - A dose the file has as taken never matches by content one the device only plans: both are kept.
 - A dose the file plans matches the same planned dose, else the same taken one. Taken doses are matched first.
-- With the same id, planned here and taken in the file, the device's row is kept like any conflict, and the plan carries the notice `plannedHereTakenInFile`. This is common: a future PsychonautWiki Journal dose is imported as planned (ADR 0042) and a later export has it in the past. The preview must say that these doses do not count until they are marked as taken.
+- With the same id, planned here and taken in the file, the device's row is kept like any conflict, and the plan carries the notice `plannedHereTakenInFile` with the ids of those rows on the device, so that the preview can name them. This is common: a future PsychonautWiki Journal dose is imported as planned (ADR 0042) and a later export has it in the past. The preview must say that these doses do not count until they are marked as taken.
 - An ingestion of a Zadrya file in the future that is not marked as planned (a clock that was wrong) stays taken: calling it planned would drop it from every total.
 
 ### Experiences

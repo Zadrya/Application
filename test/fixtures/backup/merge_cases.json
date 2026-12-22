@@ -266,7 +266,10 @@
         },
         "notices": {
           "plannedHereTakenInFile": 1
-        }
+        },
+        "plannedHereTakenInFile": [
+          "i1"
+        ]
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
     },

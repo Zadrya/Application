@@ -199,6 +199,7 @@ final class _Merge {
       sortAtUpdates: journal.sortAtUpdates,
       noteAdditions: journal.noteAdditions,
       experienceIds: journal.experienceIds,
+      plannedHereTakenInFile: journal.plannedHereTakenInFile,
       customSubstanceIds: _substanceIds,
       customUnitIds: _unitIds,
       notices: _notices,
@@ -440,6 +441,7 @@ final class _JournalMerge {
   final sortAtUpdates = <String, DateTime>{};
   final noteAdditions = <String, List<PwjNoteAddition>>{};
   final experienceIds = <String, String>{};
+  final plannedHereTakenInFile = <String>[];
 
   late final Map<String, ExportedExperience> _localById = {
     for (final record in _merge._local.experiences)
@@ -736,6 +738,7 @@ final class _JournalMerge {
     }
     if (local.isPlanned && !ingestion.isPlanned) {
       _merge._notice(ImportNotice.plannedHereTakenInFile);
+      plannedHereTakenInFile.add(local.id);
     }
     _merge._countSame(
       ImportRecordKind.ingestion,
