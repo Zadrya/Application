@@ -1,0 +1,880 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/core/work/work_in_flight.dart';
+import 'package:zadrya/features/backup/application/export_service.dart';
+import 'package:zadrya/features/backup/application/import_flow.dart';
+import 'package:zadrya/features/backup/data/export_staging.dart';
+import 'package:zadrya/features/backup/data/import_file_picker.dart';
+import 'package:zadrya/features/backup/data/import_reader.dart';
+import 'package:zadrya/features/backup/data/import_writer.dart';
+import 'package:zadrya/features/backup/data/zadrya_container.dart';
+import 'package:zadrya/features/backup/domain/container_header.dart';
+import 'package:zadrya/features/backup/domain/export_document_codec.dart';
+import 'package:zadrya/features/backup/domain/import_format.dart';
+import 'package:zadrya/features/backup/domain/import_plan.dart';
+import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
+import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/dataset/domain/json_schema.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/dataset/domain/strict_json.dart';
+import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+
+import '../../journal/data/journal_test_support.dart';
+import '../detection_cases.dart';
+import '../fake_import_file_picker.dart';
+import '../merge_cases.dart';
+
+/// The import flow (docs/adr/0050-import-flow.md) over the real reader, writer
+/// and an in-memory database; the isolates run in the test's own, so that a
+/// test can hold or fail each one.
+void main() {
+  final schema = JsonSchema.fromJson(
+    parseStrictJson(
+      File('docs/export/zadrya-export-v1.schema.json').readAsBytesSync(),
+    ),
+  );
+  final dataset = SubstanceDataset.fromJson(
+    parseStrictJson(File('assets/dataset/substances.json').readAsBytesSync()),
+  );
+  const password = 'correct horse battery';
+  final encrypted = containerNamed('the export parameters, an ASCII password');
+
+  late Directory scratch;
+  late FakeImportFilePicker picker;
+  late AppDatabase db;
+  late _Statements statements;
+  late WorkInFlight work;
+  late ProviderContainer container;
+  late List<ImportFlowState> states;
+
+  /// What the reading, the password and the planning go through.
+  late _Gate reading;
+  late _Gate decrypting;
+  late _Gate planning;
+
+  /// Awaited by the sweep of the start, if set.
+  Future<void>? sweep;
+  Object? datasetFailure;
+
+  setUp(() {
+    scratch = Directory.systemTemp.createTempSync('import_flow_test');
+    picker = FakeImportFilePicker(scratch);
+    statements = _Statements();
+    db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw.execute('PRAGMA foreign_keys = ON'),
+      ).interceptWith(statements),
+    );
+    work = WorkInFlight();
+    reading = _Gate();
+    decrypting = _Gate();
+    planning = _Gate();
+    sweep = null;
+    datasetFailure = null;
+    states = [];
+    container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        workInFlightProvider.overrideWithValue(work),
+        importFilePickerProvider.overrideWithValue(picker),
+        exportStagingProvider.overrideWithValue(
+          ExportStaging(
+            roots: () async {
+              await sweep;
+              return [scratch];
+            },
+          ),
+        ),
+        importReaderFactoryProvider.overrideWithValue(
+          () async => ImportReader(
+            schema: schema,
+            container: ZadryaContainer(run: decrypting.run),
+            run: reading.run,
+          ),
+        ),
+        importWriterFactoryProvider.overrideWithValue(
+          () => ImportWriter(db, run: planning.run, batchSize: 1),
+        ),
+        appDatabaseProvider.overrideWithValue(db),
+        activeDatasetProvider.overrideWith((ref) async {
+          if (datasetFailure case final failure?) {
+            Error.throwWithStackTrace(failure, StackTrace.current);
+          }
+          return dataset;
+        }),
+        deviceTimeZoneProvider.overrideWithValue(const _Tokyo()),
+        clockProvider.overrideWithValue(
+          FixedClock(DateTime.utc(2026, 12, 22, 9)),
+        ),
+      ],
+    )..listen(importFlowProvider, (_, next) => states.add(next));
+  });
+
+  tearDown(() async {
+    container.dispose();
+    await db.close();
+    scratch.deleteSync(recursive: true);
+  });
+
+  ImportFlow flow() => container.read(importFlowProvider.notifier);
+  ImportFlowState state() => container.read(importFlowProvider);
+  T stateAs<T extends ImportFlowState>() {
+    expect(state(), isA<T>());
+    return state() as T;
+  }
+
+  /// Waits for real files too, which no pump of the event queue does.
+  Future<void> until(bool Function() done) async {
+    for (var tries = 0; tries < 10000; tries++) {
+      if (done()) return;
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    fail('the expected step never came');
+  }
+
+  List<int> bytesOf(Json journal) =>
+      exportDocumentBytes(mergeDocument(journal));
+
+  /// Puts [journal] on the device.
+  Future<void> seed(Json journal) async {
+    final writer = ImportWriter(db, run: _here);
+    await writer.write(
+      await writer.preview(mergeIncoming({'file': journal}), ImportMode.merge),
+      wording: _wording,
+    );
+  }
+
+  Future<void> pickFile(List<int>? file) {
+    picker.file = file;
+    return flow().pick();
+  }
+
+  Future<List<Object?>> column(String sql) async => [
+    for (final row in await db.customSelect(sql).get()) row.data.values.first,
+  ];
+  Future<int> ingestions() => countRows(db, 'ingestion');
+
+  /// The import is over: no copy is left, and it takes no more actions.
+  Future<void> expectOver() async {
+    expect(picker.copies, isEmpty);
+    final over = state();
+    await flow().submitPassword(password);
+    await flow().choose(ImportMode.merge);
+    await flow().choose(ImportMode.replace);
+    await flow().answer(const {});
+    await flow().confirm(_wording);
+    expect(state(), same(over));
+  }
+
+  group('a file', () {
+    test(
+      'goes from the pick to the summary, and is deleted once in memory',
+      () async {
+        await seed(_device);
+        var copiesWhileParsed = <String>['unknown'];
+        reading.before = () async => copiesWhileParsed = picker.copies;
+        await pickFile(bytesOf(_file));
+        expect(copiesWhileParsed, isEmpty);
+        expect(picker.copies, isEmpty);
+        final preview = stateAs<ImportFlowPreview>();
+        expect(preview.plan.mode, ImportMode.merge);
+        expect(preview.plan.counts[ImportRecordKind.ingestion]!.inserted, 1);
+        expect(preview.canConfirm, isTrue);
+        expect(preview.journalChanged, isFalse);
+        expect(await ingestions(), 1, reason: 'nothing is written yet');
+
+        await flow().confirm(_wording);
+        final summary = stateAs<ImportFlowDone>().summary;
+        expect(summary.mode, ImportMode.merge);
+        expect(summary.counts, preview.plan.counts);
+        expect(summary.notices, preview.plan.notices);
+        expect(summary.fileIssues, isEmpty);
+        expect(await ingestions(), 2);
+        expect(states.map((s) => s.runtimeType), [
+          ImportFlowPicking,
+          ImportFlowReading,
+          ImportFlowPlanning,
+          ImportFlowPreview,
+          ImportFlowWriting,
+          ImportFlowDone,
+        ]);
+        await expectOver();
+        await flow().cancel();
+        expect(state(), isA<ImportFlowIdle>());
+      },
+    );
+
+    test('of PsychonautWiki Journal gets the device zone, the moment of the '
+        'import and the active dataset', () async {
+      await pickFile(
+        File('test/fixtures/backup/pwj/custom-units.json').readAsBytesSync(),
+      );
+      final plan = stateAs<ImportFlowPreview>().plan;
+      expect(plan.ingestions.map((i) => i.zoneId).toSet(), {'Asia/Tokyo'});
+      expect(plan.fileIssues[PwjIssueKind.zoneAssumed], 1);
+      await flow().confirm(_wording);
+      expect(stateAs<ImportFlowDone>().summary.fileIssues, plan.fileIssues);
+    });
+
+    test('that is not picked ends the import without an error', () async {
+      await pickFile(null);
+      expect(state(), isA<ImportFlowIdle>());
+      expect(states.map((s) => s.runtimeType), [
+        ImportFlowPicking,
+        ImportFlowIdle,
+      ]);
+      await expectOver();
+    });
+
+    test('that the system cannot give is a failure of the picker', () async {
+      picker.failure = const ImportPickException();
+      await pickFile(null);
+      final failed = stateAs<ImportFlowFailed>();
+      expect(failed.problem, ImportFlowProblem.picking);
+      expect(failed.keepsFile, isFalse);
+      await expectOver();
+
+      picker.failure = null;
+      await pickFile(bytesOf(_file));
+      expect(state(), isA<ImportFlowPreview>());
+    });
+
+    test('that is not a journal is refused', () async {
+      await pickFile('hello'.codeUnits);
+      expect(
+        stateAs<ImportFlowRefused>().refusal.kind,
+        ImportRefusalKind.unknownFormat,
+      );
+      await expectOver();
+    });
+
+    test('over 50,000,000 bytes is refused without being read', () async {
+      picker
+        ..length = maxContainerFileLength + 1
+        ..whileReading = () async => fail('the file was read');
+      await pickFile(bytesOf(_file));
+      expect(
+        stateAs<ImportFlowRefused>().refusal.kind,
+        ImportRefusalKind.tooLarge,
+      );
+      await expectOver();
+    });
+
+    test(
+      'that the storage cannot read is refused, and its copy goes',
+      () async {
+        picker.whileReading = () async => throw const FileSystemException('x');
+        await pickFile(bytesOf(_file));
+        expect(
+          stateAs<ImportFlowRefused>().refusal.kind,
+          ImportRefusalKind.unreadable,
+        );
+        await expectOver();
+      },
+    );
+
+    test('the device has no memory for can be picked again', () async {
+      reading.failure = const OutOfMemoryError();
+      await pickFile(bytesOf(_file));
+      expect(
+        stateAs<ImportFlowRefused>().refusal.kind,
+        ImportRefusalKind.outOfMemory,
+      );
+      await expectOver();
+      reading.failure = null;
+      await pickFile(bytesOf(_file));
+      expect(state(), isA<ImportFlowPreview>());
+    });
+
+    for (final (name, fail) in <(String, void Function())>[
+      ('no isolate', () => reading.failure = StateError('secret')),
+      ('no dataset', () => datasetFailure = const FormatException('secret')),
+    ]) {
+      test('is not to blame when the app has $name', () async {
+        fail();
+        await pickFile(bytesOf(_file));
+        final failed = stateAs<ImportFlowFailed>();
+        expect(failed.problem, ImportFlowProblem.reading);
+        expect(failed.keepsFile, isFalse);
+        await expectOver();
+      });
+    }
+  });
+
+  group('picking', () {
+    test(
+      'waits for the sweep of the start, which deletes the copies',
+      () async {
+        final swept = Completer<void>();
+        sweep = swept.future;
+        final picking = pickFile(bytesOf(_file));
+        // Long enough for the deletion of real files to end.
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(state(), isA<ImportFlowPicking>());
+        expect(picker.picks, 0);
+        swept.complete();
+        await picking;
+        expect(picker.picks, 1);
+        expect(state(), isA<ImportFlowPreview>());
+      },
+    );
+
+    test('deletes what an earlier pick left', () async {
+      // After the sweep of the start, which would delete it too.
+      await container.read(exportStartupSweepProvider.future);
+      File('${scratch.path}/file_picker/lost/a').createSync(recursive: true);
+      picker.whileOpen = () async => expect(picker.copies, isEmpty);
+      await pickFile(null);
+      expect(state(), isA<ImportFlowIdle>());
+    });
+
+    test('runs once at a time', () async {
+      final open = Completer<void>();
+      picker.whileOpen = () => open.future;
+      final first = pickFile(bytesOf(_file));
+      await until(() => picker.picks == 1);
+      await flow().pick();
+      open.complete();
+      await first;
+      expect(picker.picks, 1);
+      expect(state(), isA<ImportFlowPreview>());
+    });
+
+    test('again replaces a preview', () async {
+      await pickFile(bytesOf(_file));
+      await pickFile(null);
+      expect(state(), isA<ImportFlowIdle>());
+      await expectOver();
+    });
+
+    test('does nothing while a wipe holds the work', () async {
+      await work.stopAll();
+      await pickFile(bytesOf(_file));
+      expect(picker.picks, 0);
+      expect(state(), isA<ImportFlowIdle>());
+      work.release();
+      await flow().pick();
+      expect(state(), isA<ImportFlowPreview>());
+    });
+  });
+
+  group('a password', () {
+    test('opens an encrypted file after a wrong one', () async {
+      await pickFile(encrypted);
+      expect(picker.copies, isEmpty);
+      expect(stateAs<ImportFlowPassword>().attemptsLeft, 3);
+      expect(stateAs<ImportFlowPassword>().problem, isNull);
+
+      await flow().submitPassword('not the password');
+      expect(stateAs<ImportFlowPassword>().attemptsLeft, 2);
+      expect(
+        stateAs<ImportFlowPassword>().problem,
+        ImportPasswordProblem.notOpened,
+      );
+
+      final opening = flow().submitPassword(password);
+      expect(state(), isA<ImportFlowDecrypting>());
+      await flow().submitPassword(password); // One at a time.
+      await opening;
+      expect(state(), isA<ImportFlowPreview>());
+    });
+
+    test('that fails three times ends the import', () async {
+      await pickFile(encrypted);
+      for (var i = 0; i < 3; i++) {
+        await flow().submitPassword('not the password');
+      }
+      expect(
+        stateAs<ImportFlowRefused>().refusal.kind,
+        ImportRefusalKind.wrongPassword,
+      );
+      await expectOver();
+    });
+
+    test('of a damaged file is not asked again', () async {
+      await pickFile(containerNamed('two gzip members'));
+      await flow().submitPassword(password);
+      expect(
+        stateAs<ImportFlowRefused>().refusal.kind,
+        ImportRefusalKind.damaged,
+      );
+      await expectOver();
+    });
+
+    for (final (failure, problem) in [
+      (const OutOfMemoryError(), ImportPasswordProblem.outOfMemory),
+      (StateError('no isolate'), ImportPasswordProblem.failed),
+    ]) {
+      test('uses no attempt when the device fails: ${problem.name}', () async {
+        await pickFile(encrypted);
+        decrypting.failure = failure;
+        await flow().submitPassword(password);
+        expect(stateAs<ImportFlowPassword>().attemptsLeft, 3);
+        expect(stateAs<ImportFlowPassword>().problem, problem);
+        decrypting.failure = null;
+        await flow().submitPassword(password);
+        expect(state(), isA<ImportFlowPreview>());
+      });
+    }
+  });
+
+  group('the preview', () {
+    test('of a replace comes when it is chosen, and back', () async {
+      await seed(_device);
+      await pickFile(bytesOf(_file));
+      final merge = state();
+      await flow().choose(ImportMode.merge);
+      expect(state(), same(merge), reason: 'already chosen');
+
+      await flow().choose(ImportMode.replace);
+      final plan = stateAs<ImportFlowPreview>().plan;
+      expect(plan.mode, ImportMode.replace);
+      expect(plan.counts[ImportRecordKind.ingestion]!.removed, 1);
+      await flow().choose(ImportMode.merge);
+      expect(stateAs<ImportFlowPreview>().plan.mode, ImportMode.merge);
+
+      await flow().choose(ImportMode.replace);
+      await flow().confirm(_wording);
+      expect(stateAs<ImportFlowDone>().summary.mode, ImportMode.replace);
+      expect(await ingestions(), 1);
+    });
+
+    test('that cannot be made can be asked for again', () async {
+      planning.failure = StateError('secret');
+      await pickFile(bytesOf(_file));
+      final failed = stateAs<ImportFlowFailed>();
+      expect(failed.problem, ImportFlowProblem.planning);
+      expect(failed.keepsFile, isTrue);
+      expect(picker.copies, isEmpty);
+      planning.failure = null;
+      await flow().choose(ImportMode.merge);
+      expect(state(), isA<ImportFlowPreview>());
+    });
+
+    test('of a merge into a damaged journal is refused with its counts, and a '
+        'replace is offered', () async {
+      await seed(_device);
+      await db.customStatement("UPDATE ingestion SET route = ''");
+      await pickFile(bytesOf(_file));
+      expect(stateAs<ImportFlowMergeRefused>().unreadable, {
+        ImportRecordKind.ingestion: 1,
+      });
+      final refused = state();
+      await flow().choose(ImportMode.merge);
+      expect(state(), same(refused));
+      await flow().choose(ImportMode.replace);
+      final counts = stateAs<ImportFlowPreview>().plan.counts;
+      expect(counts[ImportRecordKind.ingestion]!.unreadable, 1);
+      await flow().confirm(_wording);
+      expect(state(), isA<ImportFlowDone>());
+    });
+  });
+
+  group('the questions about planned doses', () {
+    Future<String> ask() async {
+      await seed(_planned);
+      await pickFile(bytesOf(_takenInFile));
+      final preview = stateAs<ImportFlowPreview>();
+      expect(preview.answered, isFalse);
+      return preview.plan.plannedHereTakenInFile.first.id;
+    }
+
+    test('are answered before anything is written', () async {
+      await ask();
+      final asked = state();
+      await flow().confirm(_wording);
+      expect(state(), same(asked));
+      expect(
+        asked,
+        isA<ImportFlowPreview>().having(
+          (s) => s.canConfirm,
+          'canConfirm',
+          isFalse,
+        ),
+      );
+      await expectLater(flow().answer({'other'}), throwsArgumentError);
+      expect(state(), same(asked));
+    });
+
+    test('a dose that was taken becomes the one of the file', () async {
+      final id = await ask();
+      await flow().answer({id});
+      final preview = stateAs<ImportFlowPreview>();
+      expect(preview.taken, {id});
+      expect(preview.canConfirm, isTrue);
+      expect(preview.journalChanged, isFalse);
+      expect(preview.plan.ingestionUpdates.single.id, id);
+      await flow().confirm(_wording);
+      expect(state(), isA<ImportFlowDone>());
+      expect(
+        await column('SELECT is_planned FROM ingestion ORDER BY start_at'),
+        [0, 1],
+      );
+    });
+
+    test('a dose that was not taken stays planned', () async {
+      await ask();
+      await flow().answer(const {});
+      expect(stateAs<ImportFlowPreview>().answered, isTrue);
+      await flow().confirm(_wording);
+      expect(state(), isA<ImportFlowDone>());
+      expect(await column('SELECT is_planned FROM ingestion'), [1, 1]);
+    });
+
+    test('are asked again when the dose changed before the answer', () async {
+      final id = await ask();
+      await db.customStatement(
+        "UPDATE ingestion SET dose = 7 WHERE id = '$id'",
+      );
+      await flow().answer({id});
+      final preview = stateAs<ImportFlowPreview>();
+      expect(preview.journalChanged, isTrue);
+      expect(preview.canConfirm, isFalse);
+      expect(preview.taken, isEmpty);
+      expect(preview.plan.ingestionUpdates, isEmpty);
+      expect(preview.plan.plannedHereTakenInFile.first.here.dose, 7);
+    });
+
+    test('are asked again when the dose is planned no more', () async {
+      final id = await ask();
+      await db.customStatement(
+        "UPDATE ingestion SET is_planned = 0 WHERE id = '$id'",
+      );
+      await flow().answer({id});
+      final preview = stateAs<ImportFlowPreview>();
+      expect(preview.journalChanged, isTrue);
+      expect(preview.canConfirm, isFalse);
+      expect(preview.plan.plannedHereTakenInFile.single.id, isNot(id));
+    });
+
+    test('are asked again when the journal changed before the write', () async {
+      final id = await ask();
+      await flow().answer({id});
+      await insertRawExperience(db, '019b0000-0000-7000-8000-000000000001');
+      await flow().confirm(_wording);
+      final preview = stateAs<ImportFlowPreview>();
+      expect(preview.journalChanged, isTrue);
+      expect(preview.taken, isEmpty);
+      expect(preview.canConfirm, isFalse);
+      expect(await column('SELECT is_planned FROM ingestion'), [1, 1]);
+
+      await flow().answer({id});
+      expect(stateAs<ImportFlowPreview>().journalChanged, isFalse);
+      await flow().confirm(_wording);
+      expect(state(), isA<ImportFlowDone>());
+    });
+  });
+
+  test('a write that fails leaves the journal as it was, and can be tried '
+      'again', () async {
+    await seed(_device);
+    await pickFile(bytesOf(_file));
+    await db.customStatement(
+      'CREATE TRIGGER refuse BEFORE INSERT ON ingestion '
+      "BEGIN SELECT RAISE(ABORT, 'secret'); END",
+    );
+    await flow().confirm(_wording);
+    final failed = stateAs<ImportFlowFailed>();
+    expect(failed.problem, ImportFlowProblem.writing);
+    expect(failed.keepsFile, isTrue);
+    expect(await ingestions(), 1);
+
+    await db.customStatement('DROP TRIGGER refuse');
+    await flow().choose(ImportMode.merge);
+    await flow().confirm(_wording);
+    expect(state(), isA<ImportFlowDone>());
+    expect(await ingestions(), 2);
+  });
+
+  group('cancel', () {
+    /// Cancels, and checks that nothing that still ran shows or writes
+    /// anything once [release] lets it go on.
+    Future<void> expectCancelled(
+      Future<void> running,
+      void Function() release,
+    ) async {
+      final rows = await ingestions();
+      await flow().cancel();
+      expect(state(), isA<ImportFlowIdle>());
+      final seen = states.length;
+      release();
+      await running;
+      await pumpEventQueue();
+      expect(states, hasLength(seen));
+      expect(await ingestions(), rows);
+      await expectOver();
+    }
+
+    test('before the picker opens keeps it closed', () async {
+      final swept = Completer<void>();
+      sweep = swept.future;
+      final picking = pickFile(bytesOf(_file));
+      await pumpEventQueue();
+      await expectCancelled(picking, swept.complete);
+      expect(picker.picks, 0);
+    });
+
+    test('while the picker is open deletes the copy that comes later, and no '
+        'copy of the next pick', () async {
+      final open = Completer<void>();
+      final late = Completer<void>();
+      picker.whileOpen = () => late.future;
+      final first = pickFile(bytesOf(_file));
+      await until(() => picker.picks == 1);
+      await flow().cancel();
+
+      picker
+        ..whileOpen = null
+        ..whileCopying = () => open.future;
+      final second = flow().pick();
+      await until(() => picker.copies.isNotEmpty);
+      final copy = picker.copies.single;
+      // The first answers now, with nothing to hold it.
+      picker.whileCopying = null;
+      late.complete();
+      await first;
+      expect(picker.copies, [copy]);
+      expect(state(), isA<ImportFlowPicking>());
+
+      open.complete();
+      await second;
+      expect(state(), isA<ImportFlowPreview>());
+      expect(picker.copies, isEmpty);
+    });
+
+    test('while the file is read', () async {
+      final hold = Completer<void>();
+      picker.whileReading = () => hold.future;
+      final picking = pickFile(bytesOf(_file));
+      await until(() => state() is ImportFlowReading);
+      await expectCancelled(picking, hold.complete);
+    });
+
+    test('at the password', () async {
+      await pickFile(encrypted);
+      await expectCancelled(Future.value(), () {});
+    });
+
+    test('while a password is tried', () async {
+      await pickFile(encrypted);
+      final hold = decrypting.hold();
+      final trying = flow().submitPassword(password);
+      await pumpEventQueue();
+      await expectCancelled(trying, hold.complete);
+    });
+
+    test('while the preview is made', () async {
+      final hold = planning.hold();
+      final picking = pickFile(bytesOf(_file));
+      await planning.reached;
+      expect(state(), isA<ImportFlowPlanning>());
+      await expectCancelled(picking, hold.complete);
+    });
+
+    test('at the preview', () async {
+      await pickFile(bytesOf(_file));
+      await expectCancelled(Future.value(), () {});
+    });
+
+    test('while it is written takes everything back', () async {
+      await seed(_device);
+      await pickFile(bytesOf(_file));
+      final hold = statements.holdBatch();
+      final writing = flow().confirm(_wording);
+      await statements.reached;
+      expect(state(), isA<ImportFlowWriting>());
+      final cancelling = flow().cancel();
+      hold.complete();
+      await cancelling;
+      expect(state(), isA<ImportFlowIdle>());
+      await writing;
+      expect(await ingestions(), 1);
+      await expectOver();
+    });
+
+    test('too late to stop the write says that it is done', () async {
+      await seed(_device);
+      await pickFile(bytesOf(_file));
+      final hold = statements.holdCommit();
+      final writing = flow().confirm(_wording);
+      await statements.reached;
+      final cancelling = flow().cancel();
+      hold.complete();
+      await cancelling;
+      expect(state(), isA<ImportFlowDone>());
+      await writing;
+      expect(await ingestions(), 2);
+    });
+  });
+
+  test('the stop for a wipe deletes the copy by itself', () async {
+    final hold = Completer<void>();
+    picker.whileReading = () => hold.future;
+    final picking = pickFile(bytesOf(_file));
+    await until(() => state() is ImportFlowReading);
+    expect(picker.copies, isNotEmpty);
+    await work.stopAll();
+    expect(picker.copies, isEmpty);
+    expect(state(), isA<ImportFlowIdle>());
+    hold.complete();
+    await picking;
+    await expectOver();
+  });
+
+  test('nothing is shown or left once the app lets go of the flow', () async {
+    final open = Completer<void>();
+    picker.whileOpen = () => open.future;
+    final picking = pickFile(bytesOf(_file));
+    await until(() => picker.picks == 1);
+    container.dispose();
+    open.complete();
+    await picking;
+    expect(picker.copies, isEmpty);
+  });
+}
+
+Future<R> _here<R>(FutureOr<R> Function() computation) async =>
+    await computation();
+
+final _wording = ImportWording(
+  addition: (addition) => '[${addition.runtimeType}]',
+  titleLabel: 'Title',
+);
+
+/// The journal on the device.
+const Json _device = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {'id': 'i1'},
+      ],
+    },
+  ],
+};
+
+/// A file with one more dose.
+const Json _file = {
+  'experiences': [
+    {
+      'id': 'e2',
+      'ingestions': [
+        {'id': 'i2', 'at': 600},
+      ],
+    },
+  ],
+};
+
+const Json _planned = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {'id': 'i1', 'planned': true},
+        {'id': 'i2', 'at': 60, 'planned': true},
+      ],
+    },
+  ],
+};
+
+/// [_planned], with both doses taken.
+const Json _takenInFile = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {'id': 'i1'},
+        {'id': 'i2', 'at': 60},
+      ],
+    },
+  ],
+};
+
+/// Runs what would go to another isolate, and holds or fails it.
+final class _Gate {
+  Object? failure;
+  Future<void> Function()? before;
+  Completer<void>? _hold;
+  Completer<void> _reached = Completer();
+
+  /// Completes when something waits at the gate.
+  Future<void> get reached => _reached.future;
+
+  /// Holds what comes until the result completes.
+  Completer<void> hold() {
+    _reached = Completer();
+    return _hold = Completer();
+  }
+
+  Future<R> run<R>(FutureOr<R> Function() computation) async {
+    await before?.call();
+    if (_hold case final hold?) {
+      _hold = null;
+      _reached.complete();
+      await hold.future;
+    }
+    if (failure case final failure?) {
+      Error.throwWithStackTrace(failure, StackTrace.current);
+    }
+    return await computation();
+  }
+}
+
+/// Holds one batch or commit of the database.
+final class _Statements extends QueryInterceptor {
+  Completer<void>? _batch;
+  Completer<void>? _commit;
+  Completer<void> _reached = Completer();
+
+  Future<void> get reached => _reached.future;
+
+  Completer<void> holdBatch() {
+    _reached = Completer();
+    return _batch = Completer();
+  }
+
+  Completer<void> holdCommit() {
+    _reached = Completer();
+    return _commit = Completer();
+  }
+
+  Future<void> _wait(Completer<void>? hold) async {
+    if (hold == null) return;
+    _batch = _commit = null;
+    _reached.complete();
+    await hold.future;
+  }
+
+  @override
+  Future<void> runBatched(
+    QueryExecutor executor,
+    BatchedStatements statements,
+  ) async {
+    await _wait(_batch);
+    await super.runBatched(executor, statements);
+  }
+
+  @override
+  Future<void> commitTransaction(TransactionExecutor inner) async {
+    await _wait(_commit);
+    await super.commitTransaction(inner);
+  }
+}
+
+final class _Tokyo implements DeviceTimeZone {
+  const new();
+
+  @override
+  Future<DeviceZone> current() async => const DeviceZone('Asia/Tokyo');
+}

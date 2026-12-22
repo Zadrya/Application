@@ -63,5 +63,5 @@ Every format gives one `IncomingJournal`, in the record types of the export docu
 
 - `test/fixtures/backup/detection_cases.json` holds the cases, run on the detection alone and on the whole reader.
 - Detection, parsing, validation, mapping and decryption run in another isolate. The `PwjCatalog` given to the reader is sent there, so it must hold plain data only.
-- The reader does not delete the picker's copy (ADR 0044): the import screen does, after `open` returns, since an encrypted file stays in memory for its password attempts.
+- The reader does not delete the picker's copy (ADR 0044): the import flow does, as soon as the bytes are in memory (ADR 0050), since an encrypted file stays there for its password attempts.
 - An object with one PsychonautWiki Journal key and otherwise unrelated keys is read as that format (ADR 0042), possibly with no records. The preview's counts and the typed confirmation of a replace are what protect the journal there.
