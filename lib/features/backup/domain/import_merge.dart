@@ -673,10 +673,9 @@ final class _JournalMerge {
   ];
 
   /// The experience on the device that the one with [id] in the file merges
-  /// into: the one with its id, else the one that has most of its
-  /// ingestions, by [shared] (the one created first on a tie, then the smallest
-  /// id);
-  /// null when it is new.
+  /// into: the one with its id, else the one that has most of its ingestions,
+  /// by [shared] (on a tie the one created first, then the smallest id); null
+  /// when it is new.
   Experience? _target(String id, Map<String, int> shared) {
     if (_localById[id] case final same?) return same.experience;
     Experience? best;
