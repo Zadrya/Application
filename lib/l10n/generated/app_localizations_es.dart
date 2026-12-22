@@ -2801,7 +2801,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get wipeIntro =>
-      'Esto borra todo lo que Zadrya guarda en este dispositivo y te devuelve a la pantalla de bienvenida. No se puede deshacer: no hay ninguna otra copia de tu diario, salvo que la hayas exportado.';
+      'Esto borra todo lo que Zadrya guarda en este dispositivo y te devuelve a la pantalla de bienvenida. No se puede deshacer: no hay ninguna otra copia de tu diario, salvo que lo hayas exportado.';
 
   @override
   String get wipeDeletedTitle => 'Qué se borra';
