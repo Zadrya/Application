@@ -80,8 +80,11 @@ abstract interface class WipePorts {
   /// pending.
   Future<void> abandonWipe();
 
-  /// Removes a marker that is not pending, left by a removal that failed or
-  /// that a power loss undid. Never called while a wipe is pending.
+  /// Retires a marker that is not pending again, synced, and then removes it:
+  /// one left by a removal that failed or that a power loss undid, whose
+  /// retired content may never have reached the disk. Throws, without
+  /// removing it, when that write fails. Never called while a wipe is
+  /// pending.
   Future<void> discardRetiredMarker();
 }
 
@@ -253,8 +256,9 @@ final class DataWipe {
   }
 
   /// Finishes a wipe an earlier run left part way. Without a pending one it
-  /// only removes a retired marker, if there is one; that marker is harmless,
-  /// so failing to remove it is ignored and the next start tries again.
+  /// only retires a retired marker again, synced, and removes it, if there is
+  /// one. If that write fails the marker is not removed; it is harmless, so
+  /// either failure is ignored and the next start tries again.
   /// [onStart] is told when a pending wipe is found.
   ///
   /// Throws the [InitializationFailure] of the step that failed; the marker
