@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/onboarding/presentation/typed_confirmation.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Opens the wipe of all data (UC-14) over everything, on the root navigator,
@@ -39,15 +40,8 @@ class WipeScreen extends ConsumerStatefulWidget {
 }
 
 class _WipeScreenState extends ConsumerState<WipeScreen> {
-  final _word = TextEditingController();
   bool _held = false;
   bool _tappedOnly = false;
-
-  @override
-  void dispose() {
-    _word.dispose();
-    super.dispose();
-  }
 
   void _wipe() {
     final controller = ref.read(launchControllerProvider.notifier);
@@ -101,7 +95,14 @@ class _WipeScreenState extends ConsumerState<WipeScreen> {
               ],
               _Heading(l10n.wipeConfirmTitle),
               if (_held)
-                ..._typedStep(l10n)
+                TypedConfirmation(
+                  word: l10n.wipeConfirmationWord,
+                  body: l10n.wipeTypeBody(l10n.wipeConfirmationWord),
+                  action: l10n.wipeAction,
+                  icon: Icons.delete_forever_outlined,
+                  autofocus: true,
+                  onConfirmed: _wipe,
+                )
               else ...[
                 Text(l10n.wipeHoldBody),
                 const SizedBox(height: 12),
@@ -121,53 +122,6 @@ class _WipeScreenState extends ConsumerState<WipeScreen> {
         ),
       ),
     );
-  }
-
-  List<Widget> _typedStep(AppLocalizations l10n) {
-    final word = l10n.wipeConfirmationWord;
-    return [
-      Text(l10n.wipeTypeBody(word)),
-      const SizedBox(height: 8),
-      Text(l10n.wipeTypeHelper),
-      const SizedBox(height: 16),
-      // The help is a text like the others, not the small one of the
-      // decoration. As the field takes the focus at once, a screen reader
-      // starts there, so the field says it too.
-      Semantics(
-        hint: l10n.wipeTypeHelper,
-        child: TextField(
-          controller: _word,
-          autofocus: true,
-          // The keyboard must not change or complete what is typed: the word is
-          // compared as it is (ADR 0043).
-          autocorrect: false,
-          enableSuggestions: false,
-          smartDashesType: SmartDashesType.disabled,
-          smartQuotesType: SmartQuotesType.disabled,
-          textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            labelText: l10n.wipeTypeLabel(word),
-          ),
-        ),
-      ),
-      const SizedBox(height: 16),
-      ValueListenableBuilder(
-        valueListenable: _word,
-        builder: (context, value, _) {
-          final colors = Theme.of(context).colorScheme;
-          return FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.error,
-              foregroundColor: colors.onError,
-            ),
-            onPressed: wipeConfirmationMatches(value.text, word) ? _wipe : null,
-            icon: const Icon(Icons.delete_forever_outlined),
-            label: Text(l10n.wipeAction),
-          );
-        },
-      ),
-    ];
   }
 }
 
