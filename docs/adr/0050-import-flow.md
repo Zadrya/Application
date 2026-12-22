@@ -1,0 +1,82 @@
+# 50. The import flow
+
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-12)
+- Date: 2026-12-22
+
+## Context
+
+UC-12 is "pick a file, format detection, validation, preview with counts, merge or replace with confirmation" (docs/SPEC.md). ADR 0048 reads a file, ADR 0041 plans, ADR 0049 writes, and ADR 0044 says where the picker's copy goes. Left open: what holds the import together between the screens, when the copy is deleted, what each failure lets the user do, what happens to an import when its screen closes or a wipe starts, and what the wipe waits for.
+
+This record covers the flow without its screens. The words, the typed confirmation of a replace and the protection of the password screen (ADR 0039) belong to the screens.
+
+## Decision
+
+`ImportFlow` (`lib/features/backup/application/import_flow.dart`) is one notifier that lives as long as the app. The screens render its state (`ImportFlowState`, a sealed type) and call its actions; an action that does not fit the state does nothing. No state holds a password, a file name or the text of an error.
+
+### The steps
+
+| State | What the user can do |
+| --- | --- |
+| `ImportFlowIdle` | `pick` |
+| `ImportFlowPicking`, `ImportFlowReading`, `ImportFlowDecrypting`, `ImportFlowPlanning` | `cancel` |
+| `ImportFlowPassword` (attempts left, what happened to the last one) | `submitPassword`, `cancel` |
+| `ImportFlowPreview` (the plan, the answers, whether the journal changed) | `answer`, `choose`, `confirm`, `cancel` |
+| `ImportFlowMergeRefused` (rows that cannot be used, by kind) | `choose(replace)`, `cancel` |
+| `ImportFlowWriting` | `cancel` |
+| `ImportFlowDone` (a summary of counts) | `cancel`, `pick` |
+| `ImportFlowRefused` (`ImportRefusal`, ADR 0048) | `pick`, `cancel` |
+| `ImportFlowFailed` (picking, reading, planning, writing) | `choose` while the file is kept (planning, writing), `pick`, `cancel` |
+
+- The first preview is of a merge, which loses nothing. The user chooses a replace, and gets the preview of that.
+- A preview is planned again for every change (mode, answers), so what is confirmed is always a plan that was shown (ADR 0049).
+- **Refused is about the file, failed is about the device.** A failure never says that the file is damaged.
+
+### The questions about planned doses
+
+- A preview with questions (`plannedHereTakenInFile`, ADR 0041) can only be confirmed once the user has answered them, also when the answer is that no dose was taken. A dose left planned by oversight counts in no total or check, which understates what was taken.
+- All questions are answered at once, and the plan with the answers is shown before it can be confirmed.
+- The answers hold only for the questions that were asked (`asksTheSame`). When the journal changed so that a question did too, or when the write finds a changed journal (`ImportJournalChanged`), the new preview has no answers, says that the journal changed, and asks again.
+
+### The picker's copy
+
+- The picker waits for the sweep of the start (`exportStartupSweepProvider`), which would delete the new copy, and copies left by an earlier pick are deleted before it opens.
+- The copy is deleted as soon as its bytes are in memory, before they are parsed, and in any case before the flow leaves `ImportFlowReading`: after a refusal, a failure or a cancel too. An encrypted file waits for its password in memory only.
+- At the end of a pick every directory of `pickerDirectoryNames` is deleted, the iOS inbox included. A cancelled import deletes only its own copy, so it never takes the file of a later pick.
+- A copy that cannot be deleted does not stop the import: the next pick, the next start and the wipe try again.
+- On Android the system may end the app's activity while its picker is open. The plugin then copies the file with nobody to give it to. That copy stays in the app's private cache until the next pick, the next start or a wipe, and the user picks the file again. The plugin also keeps the name and address of that file in its own preferences (`flutter_file_picker_lost_data`), which hold no content; its Dart API to clear them is not part of `file_picker`, and a wipe does not reach them today.
+
+### The password
+
+`submitPassword` passes the password on to the container, and neither the flow nor the reader keeps a reference to it. The isolate that derives the key holds it until that isolate has decrypted and decompressed the file. Dart cannot wipe the string itself (ADR 0039, Keys and passwords in memory).
+
+A device failure while a password is tried (no memory, no isolate) uses no attempt and asks again, with its own reason.
+
+### Leaving
+
+`cancel` drops the file, the plan and the journal data, and what still runs ends unseen. While the import is written it stops the write, which is rolled back; when the write is already being committed it ends as done, so the app never says that nothing was imported when it was. The screens call `cancel` when they close.
+
+### A wipe
+
+The flow registers its stop with `WorkInFlight` (ADR 0043) and starts nothing while a wipe holds the work. The stop drops everything the flow holds before its first await, and then waits for:
+
+- a copy the system is writing, which file_picker reports on Android, where a file from a cloud provider can take long. On iOS the system makes the copy before the picker closes, and the plugin only moves it;
+- the writer (`ImportWriter.stop`, ADR 0049).
+
+It then deletes the copies. It does not wait for:
+
+- a picker that is open, since it may never answer, and waiting would leave every such wipe unfinished. A wipe cannot be asked for behind an open picker, so this is the case of a picker that went away without an answer. If one did answer later, the flow deletes the copy at once;
+- a file being read, a key derivation or a planning. They work in memory and write nothing; their result has nobody to take it. Until their isolate ends, a copy of the journal in the file stays in the memory of the app, as ADR 0049 accepts for the planning.
+
+### The catalog of a PsychonautWiki Journal file
+
+`DatasetPwjCatalog` copies the names and the dose units of the active dataset. A name is the catalog's only when it is exactly the same. An alias or another case is not (ADR 0042, Catalog).
+
+### Words
+
+The words an import writes into notes (`ImportWording`) are given to `confirm` by the screens, in the language of the app at that moment.
+
+## Consequences
+
+- The import of the first launch (UC-01) can use the same flow. It needs a way to pass `alongside` to `ImportWriter.write` (ADR 0049, ADR 0015) through `confirm`, and a database before the launch is ready (`importWriterFactoryProvider`). Neither is built here.
+- Answering questions plans the import again, 1 to 1.5 s for a large journal on the development machine (ADR 0049).
+- What only a device shows, such as where iOS puts the document picker's copy, is in `docs/manual-checks.md`.

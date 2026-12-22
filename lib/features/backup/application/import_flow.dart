@@ -1,0 +1,427 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/work/work_in_flight.dart';
+import 'package:zadrya/features/backup/application/export_service.dart';
+import 'package:zadrya/features/backup/data/export_schema_asset.dart';
+import 'package:zadrya/features/backup/data/import_file_picker.dart';
+import 'package:zadrya/features/backup/data/import_reader.dart';
+import 'package:zadrya/features/backup/data/import_writer.dart';
+import 'package:zadrya/features/backup/domain/import_flow_state.dart';
+import 'package:zadrya/features/backup/domain/import_format.dart';
+import 'package:zadrya/features/backup/domain/import_plan.dart';
+import 'package:zadrya/features/backup/domain/incoming_journal.dart';
+import 'package:zadrya/features/backup/domain/pwj/dataset_pwj_catalog.dart';
+import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+
+export 'package:zadrya/features/backup/data/import_writer.dart'
+    show ImportWording;
+export 'package:zadrya/features/backup/domain/import_flow_state.dart';
+
+part 'import_flow.g.dart';
+
+/// The system's file picker; tests override it.
+@Riverpod(keepAlive: true)
+ImportFilePicker importFilePicker(Ref ref) => const SystemImportFilePicker();
+
+/// Makes the reader of one import, over the export schema of the assets.
+@Riverpod(keepAlive: true)
+Future<ImportReader> Function() importReaderFactory(Ref ref) =>
+    () async => ImportReader(schema: await loadExportSchema(rootBundle));
+
+/// Makes the writer of one import, over the open database.
+@Riverpod(keepAlive: true)
+ImportWriter Function() importWriterFactory(Ref ref) =>
+    () => ImportWriter(ref.read(appDatabaseProvider));
+
+/// One import, from the pick to its end, with the journal data it holds.
+final class _Import {
+  ImportWriter? writer;
+
+  /// The encrypted file, until its password opens it.
+  EncryptedImport? encrypted;
+
+  /// The content of the file, once read.
+  IncomingJournal? journal;
+
+  /// The preview shown.
+  ImportPreview? preview;
+
+  /// The write under way.
+  Future<void>? writing;
+
+  void clear() {
+    encrypted = null;
+    journal = null;
+    preview = null;
+  }
+}
+
+/// The import of UC-12, step by step (docs/adr/0050-import-flow.md): the
+/// screens show its state and call its actions. An action that does not fit
+/// the state does nothing, so a second tap is harmless; none throws for what
+/// happens to the file, the journal or the device.
+///
+/// Kept alive, so that an import its screen left still deletes the picker's
+/// copy and is still stopped by a wipe. The screen calls [cancel] when it
+/// closes.
+@Riverpod(keepAlive: true)
+class ImportFlow extends _$ImportFlow {
+  late WorkInFlight _work;
+  _Import? _current;
+
+  /// The picks whose copy the system is writing.
+  final _copying = <Future<void>>{};
+
+  /// The writers of this import and of cancelled ones that have not ended.
+  final _writers = <ImportWriter>{};
+
+  @override
+  ImportFlowState build() {
+    final work = _work = ref.watch(workInFlightProvider);
+    ref
+      ..onDispose(work.register(_stop))
+      ..onDispose(_drop);
+    return const ImportFlowIdle();
+  }
+
+  /// Lets the user pick a file and reads it, up to the preview of a merge, the
+  /// password or a refusal. Not while an import is being read, planned or
+  /// written, nor during a wipe.
+  Future<void> pick() async {
+    if (_work.isHeld || _isBusy) return;
+    _drop();
+    final import = _current = _Import();
+    state = const ImportFlowPicking();
+    final picker = ref.read(importFilePickerProvider);
+    ImportOpening? opening;
+    try {
+      // The sweep of the start would delete the new copy (ADR 0044).
+      await ref.read(exportStartupSweepProvider.future);
+      if (!_isCurrent(import)) return;
+      // Left by a pick that never answered.
+      await picker.deleteCopies();
+      if (!_isCurrent(import)) return;
+      final picked = await _pickFrom(picker, import);
+      if (!_isCurrent(import)) return;
+      if (picked != null) {
+        state = const ImportFlowReading();
+        opening = await _open(picked, import);
+      }
+    } on ImportPickException {
+      _end(import, const ImportFlowFailed(ImportFlowProblem.picking));
+    } on Object {
+      _end(import, const ImportFlowFailed(ImportFlowProblem.reading));
+    } finally {
+      // Whatever happened. A cancelled import leaves the copies of a later one
+      // alone: its own is deleted where it was picked or read.
+      if (_isCurrent(import) || _current == null) await picker.deleteCopies();
+    }
+    if (!_isCurrent(import)) return;
+    switch (opening) {
+      case null:
+        _end(import, const ImportFlowIdle());
+      case ImportRead(:final journal):
+        import.journal = journal;
+        await _plan(import, ImportMode.merge);
+      case ImportNeedsPassword(:final file):
+        import.encrypted = file;
+        state = ImportFlowPassword(attemptsLeft: file.attemptsLeft);
+      case ImportRefused(:final refusal):
+        _end(import, ImportFlowRefused(refusal));
+    }
+  }
+
+  /// Tries [password], exactly as typed. It is only passed on to the key
+  /// derivation: no state, field or error keeps it.
+  // Not async, so that nothing here holds the password while the file is read.
+  Future<void> submitPassword(String password) {
+    final import = _current;
+    final file = import?.encrypted;
+    if (import == null || file == null || state is! ImportFlowPassword) {
+      return Future.value();
+    }
+    state = const ImportFlowDecrypting();
+    return _decrypted(import, file, file.tryPassword(password));
+  }
+
+  /// Makes the preview of an import by [mode], from a preview by the other
+  /// one, from a refused merge, or again after a failure.
+  Future<void> choose(ImportMode mode) async {
+    final import = _current;
+    if (import == null) return;
+    final canChoose = switch (state) {
+      ImportFlowPreview(:final plan) => plan.mode != mode,
+      ImportFlowMergeRefused() => mode == ImportMode.replace,
+      ImportFlowFailed(:final keepsFile) => keepsFile,
+      _ => false,
+    };
+    if (canChoose) await _plan(import, mode);
+  }
+
+  /// Answers every question of the preview: the doses of
+  /// [ImportPlan.plannedHereTakenInFile] whose ids are in [taken] were taken,
+  /// the others stay planned. The new preview includes the answers; when the
+  /// journal changed so that the questions did too, it asks them again.
+  ///
+  /// Throws an [ArgumentError] for an id that is not one of the questions.
+  Future<void> answer(Set<String> taken) async {
+    final import = _current;
+    final shown = state;
+    if (import == null || shown is! ImportFlowPreview) return;
+    final questions = shown.plan.plannedHereTakenInFile;
+    if (!questions.map((dose) => dose.id).toSet().containsAll(taken)) {
+      throw ArgumentError('not a dose the preview asks about');
+    }
+    if (questions.isEmpty) return;
+    await _plan(
+      import,
+      shown.plan.mode,
+      taken: Set.unmodifiable(taken),
+      asked: questions,
+    );
+  }
+
+  /// Writes the import of the preview, once its questions are answered.
+  /// [wording] words what goes into notes, in the user's language.
+  Future<void> confirm(ImportWording wording) async {
+    final import = _current;
+    final preview = import?.preview;
+    final shown = state;
+    if (import == null ||
+        preview == null ||
+        shown is! ImportFlowPreview ||
+        !shown.canConfirm) {
+      return;
+    }
+    state = ImportFlowWriting(shown.plan.mode);
+    await (import.writing = _write(import, preview, wording));
+  }
+
+  /// Leaves the import and drops all it holds. Nothing is written, unless the
+  /// import is just being committed: it then ends as done.
+  Future<void> cancel() async {
+    final import = _current;
+    if (import != null && state is ImportFlowWriting) {
+      await import.writer?.stop();
+      await import.writing;
+      return;
+    }
+    _drop();
+    state = const ImportFlowIdle();
+  }
+
+  bool get _isBusy => switch (state) {
+    ImportFlowPicking() ||
+    ImportFlowReading() ||
+    ImportFlowDecrypting() ||
+    ImportFlowPlanning() ||
+    ImportFlowWriting() => true,
+    _ => false,
+  };
+
+  bool _isCurrent(_Import import) => identical(_current, import);
+
+  /// The copy the user picked for [import], or null when there is none or the
+  /// import was left meanwhile.
+  Future<PickedImport?> _pickFrom(
+    ImportFilePicker picker,
+    _Import import,
+  ) async {
+    final copied = Completer<void>();
+    try {
+      final picked = await picker.pick(
+        onCopying: () => _copying.add(copied.future),
+      );
+      if (_isCurrent(import)) return picked;
+      await picked?.delete();
+      return null;
+    } finally {
+      _copying.remove(copied.future);
+      copied.complete();
+    }
+  }
+
+  /// Reads the copy [picked] and deletes it as soon as its bytes are in memory;
+  /// null when [import] was left before that.
+  Future<ImportOpening?> _open(PickedImport picked, _Import import) async {
+    final reader = ref.read(importReaderFactoryProvider)();
+    final zone = ref.read(deviceTimeZoneProvider).current();
+    final dataset = ref.read(activeDatasetProvider.future);
+    final clock = ref.read(clockProvider);
+    try {
+      await Future.wait([reader, zone, dataset]);
+      if (!_isCurrent(import)) return null;
+      return await (await reader).open(
+        ImportFile(
+          length: picked.file.length,
+          read: () async {
+            try {
+              return await picked.file.read();
+            } finally {
+              await picked.delete();
+            }
+          },
+        ),
+        pwj: PwjImportContext(
+          zoneId: (await zone).id,
+          importedAt: clock.now(),
+          catalog: DatasetPwjCatalog(await dataset),
+        ),
+      );
+    } finally {
+      await picked.delete();
+    }
+  }
+
+  Future<void> _decrypted(
+    _Import import,
+    EncryptedImport file,
+    Future<PasswordOutcome> trying,
+  ) async {
+    PasswordOutcome? outcome;
+    try {
+      outcome = await trying;
+    } on Object {
+      // An isolate that did not start, for example: the file is not to blame.
+    }
+    if (!_isCurrent(import)) return;
+    ImportFlowPassword again(ImportPasswordProblem problem) =>
+        ImportFlowPassword(attemptsLeft: file.attemptsLeft, problem: problem);
+    switch (outcome) {
+      case null:
+        state = again(ImportPasswordProblem.failed);
+      case ImportWrongPassword():
+        state = again(ImportPasswordProblem.notOpened);
+      case ImportRefused(:final refusal)
+          when refusal.kind == ImportRefusalKind.outOfMemory:
+        state = again(ImportPasswordProblem.outOfMemory);
+      case ImportRefused(:final refusal):
+        _end(import, ImportFlowRefused(refusal));
+      case ImportRead(:final journal):
+        import
+          ..encrypted = null
+          ..journal = journal;
+        await _plan(import, ImportMode.merge);
+    }
+  }
+
+  /// Shows the preview of [import] by [mode], with the doses [taken] confirmed
+  /// in answer to the questions [asked].
+  Future<void> _plan(
+    _Import import,
+    ImportMode mode, {
+    Set<String> taken = const {},
+    List<PlannedHereTaken>? asked,
+  }) async {
+    state = ImportFlowPlanning(mode);
+    import.preview = null;
+    final ImportFlowState next;
+    try {
+      final writer = import.writer ??= _newWriter();
+      final journal = import.journal!;
+      ImportPreview? preview;
+      var stands = false;
+      try {
+        preview = await writer.preview(journal, mode, taken: taken);
+        stands =
+            asked != null &&
+            asksTheSame(asked, preview.plan.plannedHereTakenInFile);
+      } on ImportQuestionOutdated {
+        // Asked again below.
+      }
+      if (!_isCurrent(import)) return;
+      if (asked != null && !stands) {
+        preview = await writer.preview(journal, mode);
+        if (!_isCurrent(import)) return;
+      }
+      import.preview = preview;
+      next = ImportFlowPreview(
+        preview!.plan,
+        taken: stands ? taken : const {},
+        answered: stands,
+        journalChanged: asked != null && !stands,
+      );
+    } on ImportJournalDamaged catch (error) {
+      if (_isCurrent(import)) state = ImportFlowMergeRefused(error.unreadable);
+      return;
+    } on Object {
+      if (_isCurrent(import)) {
+        state = const ImportFlowFailed(ImportFlowProblem.planning);
+      }
+      return;
+    }
+    state = next;
+  }
+
+  Future<void> _write(
+    _Import import,
+    ImportPreview preview,
+    ImportWording wording,
+  ) async {
+    import.preview = null;
+    final ImportOutcome outcome;
+    try {
+      outcome = await import.writer!.write(preview, wording: wording);
+    } on ImportStopped {
+      _end(import, const ImportFlowIdle());
+      return;
+    } on Object {
+      if (_isCurrent(import)) {
+        state = const ImportFlowFailed(ImportFlowProblem.writing);
+      }
+      return;
+    }
+    if (!_isCurrent(import)) return;
+    switch (outcome) {
+      case ImportWritten(:final plan):
+        _end(import, ImportFlowDone(ImportSummary.of(plan)));
+      case ImportJournalChanged(:final preview):
+        import.preview = preview;
+        state = ImportFlowPreview(preview.plan, journalChanged: true);
+    }
+  }
+
+  ImportWriter _newWriter() {
+    final writer = ref.read(importWriterFactoryProvider)();
+    _writers.add(writer);
+    return writer;
+  }
+
+  /// Ends [import] in [end], unless it was left before.
+  void _end(_Import import, ImportFlowState end) {
+    if (!_isCurrent(import)) return;
+    _drop();
+    state = end;
+  }
+
+  /// Leaves the current import: what still runs of it ends unseen, and the
+  /// journal data it held goes.
+  void _drop() {
+    final import = _current;
+    _current = null;
+    import?.clear();
+    if (import?.writer case final writer?) {
+      unawaited(writer.stop().whenComplete(() => _writers.remove(writer)));
+    }
+  }
+
+  /// Ends the import for a wipe ([StopWork]) and deletes the picker's copies.
+  ///
+  /// It waits for a copy the system is writing and for the writer, but not for
+  /// a picker that is open, which may never answer, nor for a file being read,
+  /// decrypted or planned: those only work in memory.
+  Future<void> _stop() async {
+    final picker = ref.read(importFilePickerProvider);
+    final ending = [..._copying, for (final writer in _writers) writer.stop()];
+    _drop();
+    state = const ImportFlowIdle();
+    await Future.wait(ending);
+    await picker.deleteCopies();
+  }
+}

@@ -60,7 +60,7 @@ Every operation is idempotent, so the same steps finish an interrupted wipe.
 - From that moment `WorkInFlight.isHeld` is true, and no feature starts such work. It is released when the start finds no wipe pending: after a completed wipe, after a cancelled one, and after the retry that finishes an unfinished one.
 - **A stop that throws, or that has not completed after 10 seconds**, says nothing about its work. Work that is not known to have ended does not hold back the key or the files, but the marker stays: a wipe the user confirmed always destroys the data, and is only called complete when no late file can follow. The outcome is `WipeUnfinished` at the files step, with `WorkStillRunning`, a failure of its own: its message tells the user to close the app completely and open it again, and never blames the storage. The start that follows asks the stops again and finishes the wipe if they now complete; else it stops at the wipe step with a retry, before any new key or journal exists. Closing the app ends the work for certain, and the next start then finishes the wipe. Waiting without a limit would let one defect block the wipe for ever, and removing the marker would leave the late file, or make a later clean-up delete files next to a new journal.
 
-The dataset work (checks, installs, "Use now" and restores, ADR 0046) and the export (ADR 0045) register theirs, each with a test. The slice of the import screens registers its own.
+The dataset work (checks, installs, "Use now" and restores, ADR 0046), the export (ADR 0045) and the import (ADR 0050) register theirs, each with a test.
 
 ### The marker
 
