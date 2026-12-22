@@ -20,6 +20,7 @@ import 'package:zadrya/features/onboarding/application/app_database_provider.dar
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 
+import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../../dataset/domain/release_builder.dart';
 import '../../journal/data/journal_test_support.dart';
@@ -122,6 +123,7 @@ void main() {
     ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(keys),
       backup: _CreatingBackupExclusion(),
+      lostPick: FakeLostPickData(),
       directories: () async => dirs,
       scratchDirectories: () async => [scratch],
       datasetRepository: (db, directory) async => DatasetRepository(

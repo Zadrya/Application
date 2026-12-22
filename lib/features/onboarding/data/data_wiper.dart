@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/platform/scratch_files.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/key_store.dart';
@@ -37,6 +39,8 @@ final class DataWiper {
   new({
     required this._keys,
     required this._directories,
+    required this._lostPick,
+    this._lostPickTimeout = const Duration(seconds: 10),
     Future<List<Directory>> Function()? scratchDirectories,
     void Function(FileSystemEntity entity)? deleteEntity,
   }) : _scratchDirectories = scratchDirectories ?? appScratchDirectories,
@@ -44,6 +48,11 @@ final class DataWiper {
 
   final DatabaseKeyManager _keys;
   final Future<AppDirectories> Function() _directories;
+  final LostPickData _lostPick;
+
+  /// How long [deletePrivateFiles] waits for the file of a lost pick that
+  /// Android still copies.
+  final Duration _lostPickTimeout;
   final Future<List<Directory>> Function() _scratchDirectories;
 
   /// Deletes one entry; tests replace it to fail, stop or watch a deletion.
@@ -91,12 +100,15 @@ final class DataWiper {
 
   /// Deletes every private file but the two markers: everything in
   /// `database/` (SQLite's side files before `zadrya.db`), everything else in
-  /// Application Support, then the contents of the scratch directories.
+  /// Application Support, then the contents of the scratch directories. Before
+  /// them, what the picker keeps about a lost pick ([LostPickData]): once that
+  /// is gone, no copy of its file can still appear in the cache.
   ///
-  /// Throws when anything is left in Application Support, or a possible copy
-  /// of the journal ([journalCopyNames]) in a scratch directory. Any other
-  /// scratch entry that cannot be deleted is left: it is not the app's, and
-  /// it must not block the app at every start (ADR 0043).
+  /// Throws when that could not be deleted, or not in time, and when anything
+  /// is left in Application Support, or a possible copy of the journal
+  /// ([journalCopyNames]) in a scratch directory. Any other scratch entry that
+  /// cannot be deleted is left: it is not the app's, and it must not block the
+  /// app at every start (ADR 0043).
   Future<void> deletePrivateFiles() async {
     final dirs = await _directories();
     if (!await isWipePending()) {
@@ -105,6 +117,7 @@ final class DataWiper {
     if (await _keyStored()) {
       throw StateError('files are never deleted while a key is stored');
     }
+    final lostPickFailure = await _clearLostPick();
     final List<Directory> scratch;
     try {
       scratch = await _scratchDirectories();
@@ -128,6 +141,20 @@ final class DataWiper {
       throw StorageFailed(
         'the private files could not be deleted: ${failures.first}',
       );
+    }
+    if (lostPickFailure != null) throw lostPickFailure;
+  }
+
+  /// Deletes what the picker keeps about a lost pick, and returns why it
+  /// could not. It is no reason to keep the other files.
+  Future<InitializationFailure?> _clearLostPick() async {
+    try {
+      await _lostPick.clear().timeout(_lostPickTimeout);
+      return null;
+    } on LostPickDataException {
+      return const StorageFailed('the data of a lost pick is still there');
+    } on TimeoutException {
+      return const WorkStillRunning('a lost pick is still being copied');
     }
   }
 

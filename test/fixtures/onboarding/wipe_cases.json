@@ -357,6 +357,35 @@
       }
     },
     {
+      "name": "a lost pick that is still being copied keeps the marker, with the key already gone",
+      "source": "docs/adr/0043-wiping-all-data.md: While the plugin still copies the file of a lost pick after 10 seconds, the outcome is `WipeUnfinished` at the files step, with `WorkStillRunning`",
+      "given": {
+        "key": "valid",
+        "database": true,
+        "onboardingDone": true,
+        "privateFiles": true
+      },
+      "fail": {
+        "deletePrivateFiles": "workStillRunning"
+      },
+      "expect": {
+        "steps": [
+          "closeDatabase",
+          "marker",
+          "key",
+          "files"
+        ],
+        "outcome": "unfinished",
+        "step": "files",
+        "failure": "workStillRunning",
+        "key": false,
+        "database": true,
+        "privateFiles": true,
+        "wipePending": true,
+        "onboardingPending": false
+      }
+    },
+    {
       "name": "a pending wipe is finished although the lost key is stored again",
       "source": "docs/adr/0043-wiping-all-data.md: A wipe that was already pending is never cancelled and its marker is never written again; unless an earlier wipe is already pending",
       "given": {

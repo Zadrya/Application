@@ -15,6 +15,7 @@ import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 
+import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 
 /// Serves the files of the working tree under their asset keys.
@@ -57,6 +58,7 @@ void main() {
     ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
       backup: _CreatingBackupExclusion(),
+      lostPick: FakeLostPickData(),
       directories: () async => dirs,
       scratchDirectories: () async => [cache],
       datasetRepository: (db, dir) => createDatasetRepository(

@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
@@ -29,8 +30,10 @@ class ZadryaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Started here and waited for by nothing on screen (ADR 0044).
-    ref.listen(exportStartupSweepProvider, (_, _) {});
+    // Started here and waited for by nothing on screen (ADR 0044, ADR 0050).
+    ref
+      ..listen(exportStartupSweepProvider, (_, _) {})
+      ..listen(lostPickSweepProvider, (_, _) {});
     final theme =
         ref.watch(themePreferenceSettingProvider).value?.value ??
         ThemePreference.system;

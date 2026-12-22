@@ -13,6 +13,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
 import 'package:zadrya/core/time/time_zones.dart';
@@ -642,6 +643,7 @@ void main() {
           final ports = PlatformInitializationPorts(
             keys: DatabaseKeyManager(keyStore),
             backup: BackupExclusion.forPlatform(),
+            lostPick: LostPickData.forPlatform(),
             datasetRepository: (database, directory) async => DatasetRepository(
               database: database,
               store: DatasetFileStore(directory),
@@ -871,6 +873,18 @@ void main() {
       final download = File('${directories.dataset.path}/left/over.json')
         ..createSync(recursive: true)
         ..writeAsStringSync('{}');
+      // What file_picker keeps when Android ends the app during a pick,
+      // planted as its own preferences file (ADR 0043).
+      final lostPick = File(
+        '${directories.support.parent.path}/shared_prefs/'
+        'flutter_file_picker_lost_data.xml',
+      );
+      if (Platform.isAndroid) {
+        lostPick.writeAsStringSync(
+          "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
+          '<map><string name="lost_result">{"files":[]}</string></map>',
+        );
+      }
 
       await tapVisible(
         tester,
@@ -908,6 +922,7 @@ void main() {
       expect(directories.databaseFile.existsSync(), isFalse);
       expect(directories.wipeMarker.existsSync(), isFalse);
       expect(download.existsSync(), isFalse);
+      expect(lostPick.existsSync(), isFalse);
 
       await tapVisible(tester, find.text(l10n.ageConfirmation));
       await tester.pumpAndSettle();

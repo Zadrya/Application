@@ -11,6 +11,7 @@ import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
+import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../fake_initialization_ports.dart';
 
@@ -41,6 +42,7 @@ void main() {
     final ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(FakeKeyStore()),
       backup: FakeBackupExclusion(),
+      lostPick: FakeLostPickData(),
       directories: () async => AppDirectories(
         database: Directory('${root.path}/database')..createSync(),
         dataset: Directory('${root.path}/dataset')..createSync(),

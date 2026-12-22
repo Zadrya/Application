@@ -20,6 +20,8 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LostPickHandler.CHANNEL)
+            .setMethodCallHandler(LostPickHandler(applicationContext))
         // Only the export password screen turns this on
         // (docs/adr/0039-export-kdf-and-cipher.md, "Protecting the password
         // screen"): FLAG_SECURE blocks screenshots and recordings and blanks
