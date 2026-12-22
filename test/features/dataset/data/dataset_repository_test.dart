@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -125,6 +126,23 @@ void main() {
       await repository().loadActive();
       expect(stored(), isEmpty);
     });
+  });
+
+  test('whenIdle also waits for an operation queued after it', () async {
+    final repo = repository();
+    await repo.loadActive();
+    store.holdWrite = Completer();
+    final install = repo.install(await release('1.0.1'), tag: 'dataset-v1.0.1');
+    final idle = repo.whenIdle();
+    var restored = false;
+    final restore = repo.restoreBundled(whenChosen: (_) => restored = true);
+    store.holdWrite!.complete();
+
+    await idle;
+
+    expect(restored, isTrue);
+    await install;
+    await restore;
   });
 
   group('at start', () {

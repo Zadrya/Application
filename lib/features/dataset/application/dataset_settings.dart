@@ -197,15 +197,17 @@ class DatasetSettings extends _$DatasetSettings {
     // These details may be rebuilt while it runs, which ends this ref.
     final container = ref.container;
     try {
-      await container.read(datasetUpdateProvider.notifier).stop();
-      await container
-          .read(datasetRepositoryProvider)
-          .restoreBundled(
-            whenChosen: (active) {
-              _putInUse(container, active);
-              container.read(datasetUpdateProvider.notifier).dismissResult();
-            },
-          );
+      final update = container.read(datasetUpdateProvider.notifier);
+      await update.replaceDataset(
+        () => container
+            .read(datasetRepositoryProvider)
+            .restoreBundled(
+              whenChosen: (active) {
+                _putInUse(container, active);
+                update.dismissResult();
+              },
+            ),
+      );
     } finally {
       container
         ..invalidate(activeDatasetProvider)
