@@ -17,15 +17,25 @@ Directory exportStagingDirectory(Directory temporary) =>
 /// it, inside the temporary directory (ADR 0044).
 const sharePluginDirectoryName = 'share_plus';
 
+/// Where a picked file can be copied, inside the temporary directories (ADR
+/// 0044): file_picker's own directory (Android, then iOS), and the inbox
+/// where iOS puts the copy the document picker makes for the app, named after
+/// its bundle identifier. file_picker moves that copy into its directory, but
+/// one it could not move, or whose request had ended, stays in the inbox.
+const Set<String> pickerDirectoryNames = {
+  'file_picker',
+  'flutter_file_picker',
+  'io.github.zadrya.app-Inbox',
+};
+
 /// The entries of the temporary and cache directories that can hold a copy of
 /// the journal: the export staging directory, the copy share_plus makes
-/// (Android), and the copies file_picker makes (Android, then iOS). See ADR
-/// 0044. A wipe is unfinished while one of them is left (ADR 0043).
+/// (Android), and those of [pickerDirectoryNames]. See ADR 0044. A wipe is
+/// unfinished while one of them is left (ADR 0043).
 const Set<String> journalCopyNames = {
   exportStagingDirectoryName,
   sharePluginDirectoryName,
-  'file_picker',
-  'flutter_file_picker',
+  ...pickerDirectoryNames,
 };
 
 /// Whether [entity], an entry of a temporary or cache directory, is one of

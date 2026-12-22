@@ -37,6 +37,15 @@ iOS (a device, or a simulator from the `ios` CI build):
 3. Leave the screen and open the app switcher again: the card shows the app's content.
 4. Take a screenshot on the password screen: iOS cannot block it, so it is taken, and the password field shows only dots.
 
+## Import: the copies of the picked file
+
+Spec: UC-12. Design: docs/adr/0044-export-and-import-files.md ("The iOS inbox") and docs/adr/0050-import-flow.md. Tests replace the system's document picker, so only a device shows where it puts its copies.
+
+1. iOS, with a development build and Xcode on another machine: import a file from iCloud Drive and one from "On My iPhone", and cancel the picker once. After each, download the app's container (Window > Devices and Simulators): `tmp/` has no file under `flutter_file_picker/` nor under any directory whose name ends in `-Inbox`. If there is an inbox with another name than `io.github.zadrya.app-Inbox`, add it to `pickerDirectoryNames` (`lib/core/platform/scratch_files.dart`).
+2. iOS: open the picker and pull its sheet down while it loads a large file from iCloud Drive. Do the check of step 1 again: a file left in the inbox must be gone after the next start.
+3. Android, with a debug build: import a file, and cancel the picker once. `adb shell run-as io.github.zadrya.app ls -R cache` shows no file under `file_picker/` after each.
+4. Android, with "Don't keep activities" on in the developer options: pick a file. The app comes back without the import, which has to be started again; the copy the plugin made then is gone after the next pick or the next start.
+
 ## Export: the system share sheet
 
 Spec: UC-11. Design: docs/adr/0044-export-and-import-files.md and docs/adr/0045-export-flow-and-plain-json-warning.md. The integration test replaces the system sheet, so this is the only check of the real one.

@@ -15,10 +15,26 @@ void main() {
   });
 
   test('the copies of the plugins are known by their exact name', () {
-    for (final name in ['share_plus', 'file_picker', 'flutter_file_picker']) {
+    for (final name in [
+      'share_plus',
+      'file_picker',
+      'flutter_file_picker',
+      'io.github.zadrya.app-Inbox',
+    ]) {
       expect(mayHoldJournalCopy(Directory('/cache/$name')), isTrue);
     }
     expect(mayHoldJournalCopy(Directory('/cache/WebView')), isFalse);
     expect(mayHoldJournalCopy(File('/share_plus/other')), isFalse);
+  });
+
+  test('the inbox of the iOS document picker is named after the app', () {
+    final app = RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = ([\w.]+);')
+        .allMatches(
+          File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync(),
+        )
+        .map((match) => match[1]!)
+        .where((id) => !id.endsWith('.RunnerTests'))
+        .toSet();
+    expect(pickerDirectoryNames, contains('${app.single}-Inbox'));
   });
 }

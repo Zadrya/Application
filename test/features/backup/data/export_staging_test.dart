@@ -50,6 +50,7 @@ void main() {
       'share_plus/a',
       'file_picker/uuid/b',
       'flutter_file_picker/c',
+      'io.github.zadrya.app-Inbox/e',
       'other/d',
     ]) {
       File('${root.path}/$name')
