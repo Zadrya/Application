@@ -85,6 +85,39 @@ void main() {
     }
   });
 
+  test('a question differs by any of the versions it shows', () {
+    final journal = mergeDocument(const {
+      'experiences': [
+        {
+          'id': 'e1',
+          'ingestions': [
+            {'id': 'i1'},
+            {'id': 'i2'},
+          ],
+        },
+      ],
+      'customUnits': [
+        {'id': 'u1', 'perUnit': 100},
+      ],
+    });
+    final [one, two] = journal.experiences.single.ingestions;
+    final unit = journal.customUnits.single;
+    final question = PlannedHereTaken(here: one, inFile: one);
+    expect(
+      asksTheSame([question], [PlannedHereTaken(here: one, inFile: one)]),
+      isTrue,
+    );
+    for (final other in [
+      PlannedHereTaken(here: two, inFile: one),
+      PlannedHereTaken(here: one, inFile: two),
+      PlannedHereTaken(here: one, inFile: one, unitHere: unit),
+      PlannedHereTaken(here: one, inFile: one, unitInFile: unit),
+      PlannedHereTaken(here: one, inFile: one, takenHere: two),
+    ]) {
+      expect(asksTheSame([question], [other]), isFalse);
+    }
+  });
+
   group('texts', () {
     for (final c in jsonList(mergeCases, 'texts')) {
       test(c['name']! as String, () {

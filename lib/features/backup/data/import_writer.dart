@@ -53,6 +53,10 @@ final class ImportPreview {
   final ImportPlan plan;
 
   final _StoredRows _stored;
+
+  /// Whether the journal on the device was the same for [other], row by row.
+  bool isOfSameJournalAs(ImportPreview other) =>
+      _stored.isSameAs(other._stored);
 }
 
 /// The result of [ImportWriter.write].

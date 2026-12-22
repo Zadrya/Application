@@ -291,9 +291,9 @@ void main() {
     await openTabs();
     picker.file = plain;
     await flow().pick();
-    expect(state(), isA<ImportFlowPreview>());
+    final seen = state() as ImportFlowPreview;
     expect(await controller().wipeAllData(), const WipeCompleted());
-    await flow().confirm(wording);
+    await flow().confirm(seen, wording);
     await expectNothingLeft();
   });
 
@@ -306,7 +306,7 @@ void main() {
     final other = container
         .read(appDatabaseProvider)
         .transaction(() => hold.future);
-    final writing = flow().confirm(wording);
+    final writing = flow().confirm(state() as ImportFlowPreview, wording);
     expect(state(), isA<ImportFlowWriting>());
     final wipe = controller().wipeAllData();
     await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -323,7 +323,7 @@ void main() {
     await openTabs();
     picker.file = plain;
     await flow().pick();
-    await flow().confirm(wording);
+    await flow().confirm(state() as ImportFlowPreview, wording);
     expect(state(), isA<ImportFlowDone>());
     expect(await controller().wipeAllData(), const WipeCompleted());
     await expectNothingLeft();

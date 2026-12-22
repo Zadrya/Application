@@ -94,9 +94,9 @@ final class ImportFlowPreview extends ImportFlowState {
   /// Whether the user answered the questions of [plan].
   final bool answered;
 
-  /// Whether the journal changed after the user saw or answered an earlier
-  /// preview, so that this one has to be read, and its questions answered,
-  /// again.
+  /// Whether the journal changed after the user saw an earlier preview, so
+  /// that this one has to be read again. Its questions are asked again too,
+  /// unless they are still the ones just answered ([answered]).
   final bool journalChanged;
 
   /// Whether the import can be confirmed: a question left open would leave a
@@ -146,6 +146,10 @@ enum ImportFlowProblem {
   /// The system gave no file.
   picking,
 
+  /// The system still copies the file of an earlier pick, which was left: the
+  /// user can try again in a moment.
+  pickerBusy,
+
   /// The app could not get ready to read the file.
   reading,
 
@@ -167,7 +171,9 @@ final class ImportFlowFailed extends ImportFlowState {
   /// Whether the file is still read, so that choosing merge or replace tries
   /// again; else the user picks it again.
   bool get keepsFile => switch (problem) {
-    ImportFlowProblem.picking || ImportFlowProblem.reading => false,
+    ImportFlowProblem.picking ||
+    ImportFlowProblem.pickerBusy ||
+    ImportFlowProblem.reading => false,
     ImportFlowProblem.planning || ImportFlowProblem.writing => true,
   };
 }

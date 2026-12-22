@@ -34,6 +34,16 @@ final class FakeImportFilePicker implements ImportFilePicker {
   /// See [whileOpen].
   Future<void> Function()? whileReading;
 
+  /// Whether a pick may start before the last one ended. The plugin refuses it
+  /// on both systems while a copy is being written.
+  bool allowsOverlap = false;
+
+  /// Whether [deleteCopies] deletes nothing, as when a directory cannot be
+  /// listed.
+  bool failsToDeleteCopies = false;
+
+  int _open = 0;
+
   /// How many times the picker was opened.
   int picks = 0;
 
@@ -51,6 +61,18 @@ final class FakeImportFilePicker implements ImportFilePicker {
 
   @override
   Future<PickedImport?> pick({void Function()? onCopying}) async {
+    if (_open > 0 && !allowsOverlap) {
+      throw const ImportPickException(isBusy: true);
+    }
+    _open++;
+    try {
+      return await _pick(onCopying);
+    } finally {
+      _open--;
+    }
+  }
+
+  Future<PickedImport?> _pick(void Function()? onCopying) async {
     final pick = ++picks;
     final (file, length, failure) = (this.file, this.length, this.failure);
     final reading = whileReading;
@@ -78,5 +100,6 @@ final class FakeImportFilePicker implements ImportFilePicker {
   }
 
   @override
-  Future<bool> deleteCopies() => _system.deleteCopies();
+  Future<bool> deleteCopies() async =>
+      !failsToDeleteCopies && await _system.deleteCopies();
 }

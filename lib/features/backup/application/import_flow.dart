@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/backup/data/export_schema_asset.dart';
@@ -113,8 +114,15 @@ class ImportFlow extends _$ImportFlow {
         state = const ImportFlowReading();
         opening = await _open(picked, import);
       }
-    } on ImportPickException {
-      _end(import, const ImportFlowFailed(ImportFlowProblem.picking));
+    } on ImportPickException catch (error) {
+      _end(
+        import,
+        ImportFlowFailed(
+          error.isBusy
+              ? ImportFlowProblem.pickerBusy
+              : ImportFlowProblem.picking,
+        ),
+      );
     } on Object {
       _end(import, const ImportFlowFailed(ImportFlowProblem.reading));
     } finally {
@@ -164,42 +172,43 @@ class ImportFlow extends _$ImportFlow {
     if (canChoose) await _plan(import, mode);
   }
 
-  /// Answers every question of the preview: the doses of
+  /// Answers every question of [seen], the preview the user read: the doses of
   /// [ImportPlan.plannedHereTakenInFile] whose ids are in [taken] were taken,
   /// the others stay planned. The new preview includes the answers; when the
-  /// journal changed so that the questions did too, it asks them again.
+  /// journal changed so that the questions did too, it asks them again. Does
+  /// nothing when [seen] is no longer the state.
   ///
   /// Throws an [ArgumentError] for an id that is not one of the questions.
-  Future<void> answer(Set<String> taken) async {
+  Future<void> answer(ImportFlowPreview seen, Set<String> taken) async {
     final import = _current;
-    final shown = state;
-    if (import == null || shown is! ImportFlowPreview) return;
-    final questions = shown.plan.plannedHereTakenInFile;
+    if (import == null || !identical(seen, state)) return;
+    final questions = seen.plan.plannedHereTakenInFile;
     if (!questions.map((dose) => dose.id).toSet().containsAll(taken)) {
       throw ArgumentError('not a dose the preview asks about');
     }
     if (questions.isEmpty) return;
     await _plan(
       import,
-      shown.plan.mode,
+      seen.plan.mode,
       taken: Set.unmodifiable(taken),
       asked: questions,
     );
   }
 
-  /// Writes the import of the preview, once its questions are answered.
-  /// [wording] words what goes into notes, in the user's language.
-  Future<void> confirm(ImportWording wording) async {
+  /// Writes the import of [seen], the preview the user read, once its questions
+  /// are answered. Does nothing when [seen] is no longer the state, so a second
+  /// tap never confirms a preview that took its place. [wording] words what
+  /// goes into notes, in the user's language.
+  Future<void> confirm(ImportFlowPreview seen, ImportWording wording) async {
     final import = _current;
     final preview = import?.preview;
-    final shown = state;
     if (import == null ||
         preview == null ||
-        shown is! ImportFlowPreview ||
-        !shown.canConfirm) {
+        !identical(seen, state) ||
+        !seen.canConfirm) {
       return;
     }
-    state = ImportFlowWriting(shown.plan.mode);
+    state = ImportFlowWriting(seen.plan.mode);
     await (import.writing = _write(import, preview, wording));
   }
 
@@ -210,6 +219,8 @@ class ImportFlow extends _$ImportFlow {
     if (import != null && state is ImportFlowWriting) {
       await import.writer?.stop();
       await import.writing;
+      // It may have failed, or found another journal, just before the stop.
+      _end(import, const ImportFlowIdle());
       return;
     }
     _drop();
@@ -256,6 +267,7 @@ class ImportFlow extends _$ImportFlow {
     final clock = ref.read(clockProvider);
     try {
       await Future.wait([reader, zone, dataset]);
+      final DeviceZone(id: zoneId, :isFallback) = await zone;
       if (!_isCurrent(import)) return null;
       return await (await reader).open(
         ImportFile(
@@ -269,12 +281,15 @@ class ImportFlow extends _$ImportFlow {
           },
         ),
         pwj: PwjImportContext(
-          zoneId: (await zone).id,
+          zoneId: zoneId,
+          zoneIsFallback: isFallback,
           importedAt: clock.now(),
           catalog: DatasetPwjCatalog(await dataset),
         ),
       );
     } finally {
+      // Also when it was never read. [pick] deletes every copy later, but that
+      // can fail where this does not.
       await picked.delete();
     }
   }
@@ -320,6 +335,7 @@ class ImportFlow extends _$ImportFlow {
     List<PlannedHereTaken>? asked,
   }) async {
     state = ImportFlowPlanning(mode);
+    final before = import.preview;
     import.preview = null;
     final ImportFlowState next;
     try {
@@ -345,7 +361,9 @@ class ImportFlow extends _$ImportFlow {
         preview!.plan,
         taken: stands ? taken : const {},
         answered: stands,
-        journalChanged: asked != null && !stands,
+        journalChanged:
+            asked != null &&
+            !(stands && before != null && preview.isOfSameJournalAs(before)),
       );
     } on ImportJournalDamaged catch (error) {
       if (_isCurrent(import)) state = ImportFlowMergeRefused(error.unreadable);
@@ -405,6 +423,8 @@ class ImportFlow extends _$ImportFlow {
   void _drop() {
     final import = _current;
     _current = null;
+    // Only for the memory: what still runs of the import checks that it is the
+    // current one, but keeps it alive until it ends.
     import?.clear();
     if (import?.writer case final writer?) {
       unawaited(writer.stop().whenComplete(() => _writers.remove(writer)));
