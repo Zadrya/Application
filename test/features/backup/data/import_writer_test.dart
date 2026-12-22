@@ -668,7 +668,93 @@ void main() {
       expect(await write, isA<ImportWritten>());
     });
 
+    test('leaves nothing to start in a journal that changed', () async {
+      // A stop at every point of a write that finds another journal and
+      // previews the import again.
+      final outcomes = <Type>{};
+      for (var wait = 0; wait < 80; wait++) {
+        await db.close();
+        final faults = _Faults();
+        open(faults);
+        var plannings = 0;
+        writer = ImportWriter(
+          db,
+          run: <R>(computation, {debugName}) {
+            plannings++;
+            return _here(computation);
+          },
+        );
+        await _seed(db, mergeDocument(_rich));
+        final preview = await writer.preview(_richFile(), ImportMode.merge);
+        await db.customStatement("UPDATE experience SET title = 'edited'");
+
+        final write = writer
+            .write(preview, wording: _wording)
+            .then<Object>((o) => o, onError: (Object error) => error);
+        for (var i = 0; i < wait; i++) {
+          await Future<void>.value();
+        }
+        await writer.stop();
+        final atStop = (plannings, faults.statements);
+        outcomes.add((await write).runtimeType);
+        await pumpEventQueue();
+        expect((plannings, faults.statements), atStop, reason: 'wait $wait');
+      }
+      expect(outcomes, {ImportStopped, ImportJournalChanged});
+    });
+
+    test('does not wait for the planning, whose plan is dropped', () async {
+      await _seed(db, mergeDocument(_rich));
+      final before = await _dump(db);
+      for (final fails in [false, true]) {
+        final planning = Completer<void>();
+        final go = Completer<void>();
+        writer = ImportWriter(
+          db,
+          run: <R>(computation, {debugName}) async {
+            planning.complete();
+            await go.future;
+            if (fails) throw const _Fault();
+            return await computation();
+          },
+        );
+        final preview = expectLater(
+          writer.preview(_richFile(), ImportMode.merge),
+          throwsA(isA<ImportStopped>()),
+        );
+        await planning.future;
+        await writer.stop();
+        await preview;
+        // The abandoned planning ends without a trace.
+        go.complete();
+        await pumpEventQueue();
+      }
+      expect(await _dump(db), before);
+    });
+
     test('returns at once when nothing runs', () => writer.stop());
+  });
+
+  test('the planning runs in an isolate of its own, errors included', () async {
+    writer = ImportWriter(db);
+    await _seed(db, mergeDocument(_rich));
+    final asked = await writer.preview(_richFile(), ImportMode.merge);
+    final taken = {asked.plan.plannedHereTakenInFile.single.id};
+    final file = _pwj(pwjCasesOf('files').first);
+    for (final (incoming, mode, confirmed) in [
+      (_richFile(), ImportMode.merge, taken),
+      (file, ImportMode.merge, const <String>{}),
+      (_richFile(), ImportMode.replace, const <String>{}),
+    ]) {
+      if (confirmed.isNotEmpty) {
+        await expectLater(
+          writer.preview(file, mode, taken: confirmed),
+          throwsA(isA<ImportQuestionOutdated>()),
+        );
+      }
+      await import(incoming, mode, confirmed);
+      await expectSound();
+    }
   });
 }
 
@@ -1015,6 +1101,9 @@ final class _Faults extends QueryInterceptor {
   int? _left;
   String? _failed;
 
+  /// How many statements ran.
+  int statements = 0;
+
   /// Called before each batch.
   void Function()? onBatch;
 
@@ -1030,6 +1119,7 @@ final class _Faults extends QueryInterceptor {
   }
 
   void _statement(String kind) {
+    statements++;
     final left = _left;
     if (left == null) return;
     if (left > 0) {

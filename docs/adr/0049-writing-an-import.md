@@ -40,7 +40,13 @@ A row that cannot be read as stored, a row whose experience does not exist, or a
 
 ### Ending an import
 
-`stop` refuses new previews and writes while it runs, makes a write under way roll back at its next batch, and completes when none is left. A write that is already committing completes first. It cancels before its first await and can be called again while an earlier call waits, as `StopWork` asks (`lib/core/work/work_in_flight.dart`, ADR 0043). The notifier of the import screen registers it with `WorkInFlight`, and starts nothing while a wipe holds the work back.
+`stop` refuses new previews and writes while it runs, makes a write under way roll back at its next batch, and completes when none reads or writes the database any more. A write that is already committing completes first, and so does a read of the journal.
+
+A write that finds a changed journal and the new preview it makes are one piece of work, so no reading or planning starts after `stop` has completed.
+
+The planning cannot be cancelled, and with a large journal on a slow phone it could outlast the wait of a wipe (ADR 0043), which would then report a failure although a preview writes nothing. So `stop` does not wait for it: the preview throws `ImportStopped` at once and its plan is dropped. What is left is an isolate that works on its own copy in memory, reads and writes nothing, and ends by itself; until then that copy of the journal is in the memory of the app, also after a wipe.
+
+`stop` cancels before its first await and can be called again while an earlier call waits, as `StopWork` asks (`lib/core/work/work_in_flight.dart`, ADR 0043). The notifier of the import screen registers it with `WorkInFlight`, and starts nothing while a wipe holds the work back.
 
 ### Large files
 
