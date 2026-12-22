@@ -2759,6 +2759,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importRemindersOff => 'Reminders from the file are switched off.';
 
   @override
+  String get importSettingsLeft =>
+      'Your settings stay as they are: those in the file are not brought in.';
+
+  @override
   String importNoticeFilled(int count) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);

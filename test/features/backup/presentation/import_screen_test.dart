@@ -335,6 +335,23 @@ void main() {
       expect(flow.confirmed, hasLength(1));
     });
 
+    appTest('says that the settings of a Zadrya file stay out of a merge', (
+      tester,
+    ) async {
+      useTallScreen(tester);
+      final left = find.textContaining('those in the file are not brought in');
+      await openAt(tester, ImportFlowPreview(planOf(file: fileJournal)));
+      expect(left, findsOneWidget);
+      for (final plan in [
+        planOf(file: fileJournal, mode: ImportMode.replace),
+        pwjPlan(),
+      ]) {
+        flow.show(ImportFlowPreview(plan));
+        await tester.pumpAndSettle();
+        expect(left, findsNothing);
+      }
+    });
+
     appTest('always says that the times are in UTC', (tester) async {
       useTallScreen(tester);
       final plan = pwjPlan(zoneIsFallback: true);

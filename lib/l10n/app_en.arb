@@ -3494,6 +3494,10 @@
   "@importRemindersOff": {
     "description": "When the file has reminders."
   },
+  "importSettingsLeft": "Your settings stay as they are: those in the file are not brought in.",
+  "@importSettingsLeft": {
+    "description": "In the preview of adding a Zadrya file, which has settings."
+  },
   "importNoticeFilled": "Titles or notes of the file put where yours were empty: {count}",
   "@importNoticeFilled": {
     "description": "A count of the preview and the summary.",

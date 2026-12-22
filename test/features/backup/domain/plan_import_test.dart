@@ -154,6 +154,20 @@ void main() {
     }
   });
 
+  test('a merge says when it leaves the settings of the file out', () {
+    ImportPlan plan(ImportMode mode, {bool isPwj = false}) => planImport(
+      mergeDocument(const {}),
+      mergeIncoming({
+        'file': const <String, Object?>{},
+        if (isPwj) 'format': 'pwjJson',
+      }),
+      mode,
+    );
+    expect(plan(ImportMode.merge).leavesSettings, isTrue);
+    expect(plan(ImportMode.merge, isPwj: true).leavesSettings, isFalse);
+    expect(plan(ImportMode.replace).leavesSettings, isFalse);
+  });
+
   test('a replace says when no export can save the journal first', () {
     final file = mergeIncoming(const {'file': <String, Object?>{}});
     expect(planReplace(const {}, file).canExportFirst, isTrue);

@@ -150,7 +150,8 @@ String importIssueText(
 };
 
 /// The title and the text of a refused file. Running out of memory is not the
-/// file's fault, so its title does not blame it either (ADR 0050).
+/// file's fault, nor is a wrong password, so their titles do not blame it
+/// either (ADR 0050).
 (String, String) importRefusalTexts(
   AppLocalizations l10n,
   ImportRefusalKind kind,

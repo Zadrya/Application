@@ -2779,6 +2779,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los recordatorios del archivo quedan desactivados.';
 
   @override
+  String get importSettingsLeft =>
+      'Tus ajustes se quedan como están: los del archivo no se importan.';
+
+  @override
   String importNoticeFilled(int count) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
