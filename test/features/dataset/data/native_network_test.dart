@@ -28,8 +28,9 @@ final nativeNetworkUse = RegExp(
     r'\b(MediaPlayer|ExoPlayer|VideoView)\b',
     r'\b(CL)?Geocoder\b',
     // Libraries, by class, package or Gradle coordinate.
-    '[Oo]k[Hh]ttp',
-    r'\b([Rr]etrofit|[Kk]tor|[Vv]olley|[Cc]ronet|[Gg]lide|[Pp]icasso)',
+    r'\b[Oo]k[Hh]ttp(\d|Client)?\b',
+    r'\b([Rr]etrofit\d?|[Kk]tor|[Vv]olley|[Cc]ronet(Engine)?)\b',
+    r'\b([Gg]lide|[Pp]icasso)\b',
     r'\b(Alamofire|AFNetworking|SDWebImage|Kingfisher)\b',
     r'\bAsyncImage\b',
     // Apple platforms.
@@ -220,6 +221,7 @@ void main() {
       'items.append(contentsOf: others)',
       'items.insert(contentsOf: others, at: 0)',
       'for (line in text.lines()) {}',
+      'val glideDuration = 3',
       'FileInputStream(file)',
       'FileManager.default.contents(atPath: path)',
       'import androidx.glance.appwidget.GlanceAppWidget',
