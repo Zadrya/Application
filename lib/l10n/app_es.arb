@@ -569,6 +569,7 @@
   "importPasswordOutOfMemory": "El dispositivo se quedó sin memoria al abrir el archivo. Eso no dice nada del archivo ni de la contraseña, y no se ha gastado ningún intento. Cierra otras apps e inténtalo de nuevo.",
   "importPasswordFailed": "Algo ha fallado en este dispositivo al abrir el archivo. No se ha gastado ningún intento. Inténtalo de nuevo.",
   "importRefusedTitle": "Este archivo no se puede importar",
+  "importNotOpenedTitle": "El archivo no se ha abierto",
   "importStoppedTitle": "La importación se ha detenido",
   "importNothingChanged": "No ha cambiado nada en tu diario.",
   "importRefusedTooLarge": "Es demasiado grande. Zadrya lee archivos de hasta 50 MB, y de hasta 256 MB una vez descomprimidos.",

@@ -103,6 +103,7 @@ Settings > Import (`/settings/import`) shows each state of the flow. The spec le
 - **A replace says what happens to the settings.** Those of a Zadrya file take the place of the device's, the check for new substance data included; a PsychonautWiki Journal file has none, so they stay.
 - **A PsychonautWiki Journal file shows no zone of its own in a question**, since it has none: its times are shown in the zone of the dose on the device, which is the one that stays.
 - **Dates of the file** are shown with the clock of the system, as an approximation of the days: the file can have several zones.
+- **Running out of password attempts does not blame the file.** The title says that it was not opened, not that it cannot be imported: it may be the right file and the wrong password.
 
 ## Consequences
 

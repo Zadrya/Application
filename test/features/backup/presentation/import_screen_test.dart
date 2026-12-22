@@ -134,16 +134,23 @@ void main() {
     for (final kind in ImportRefusalKind.values) {
       appTest(kind.name, (tester) async {
         await openAt(tester, ImportFlowRefused(ImportRefusal(kind)));
-        final blamesFile = kind != ImportRefusalKind.outOfMemory;
-        expect(
-          find.text('This file cannot be imported'),
-          blamesFile ? findsOneWidget : findsNothing,
-        );
-        expect(
-          find.text('The import stopped'),
-          blamesFile ? findsNothing : findsOneWidget,
-        );
-        if (!blamesFile) {
+        final title = switch (kind) {
+          ImportRefusalKind.outOfMemory => 'The import stopped',
+          // It may be the right file.
+          ImportRefusalKind.wrongPassword => 'The file was not opened',
+          _ => 'This file cannot be imported',
+        };
+        for (final other in {
+          'The import stopped',
+          'The file was not opened',
+          'This file cannot be imported',
+        }) {
+          expect(
+            find.text(other),
+            other == title ? findsOneWidget : findsNothing,
+          );
+        }
+        if (kind == ImportRefusalKind.outOfMemory) {
           expect(texts(), isNot(matches('damaged|not valid|incomplete')));
           expect(texts(), contains('keep it'));
         }

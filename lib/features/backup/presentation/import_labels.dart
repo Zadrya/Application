@@ -155,9 +155,11 @@ String importIssueText(
   AppLocalizations l10n,
   ImportRefusalKind kind,
 ) => (
-  kind == ImportRefusalKind.outOfMemory
-      ? l10n.importStoppedTitle
-      : l10n.importRefusedTitle,
+  switch (kind) {
+    ImportRefusalKind.outOfMemory => l10n.importStoppedTitle,
+    ImportRefusalKind.wrongPassword => l10n.importNotOpenedTitle,
+    _ => l10n.importRefusedTitle,
+  },
   switch (kind) {
     ImportRefusalKind.tooLarge => l10n.importRefusedTooLarge,
     ImportRefusalKind.unreadable => l10n.importRefusedUnreadable,
