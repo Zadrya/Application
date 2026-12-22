@@ -279,6 +279,29 @@ void main() {
       });
     }
 
+    test('during the encryption: no file is even started', () async {
+      final cancellation = ExportCancellation();
+      var asked = 0;
+      final result = await export(
+        service(
+          container: ZadryaContainer(
+            run: <R>(computation) async {
+              cancellation.cancel();
+              return await computation();
+            },
+          ),
+          roots: () async {
+            asked++;
+            return [root];
+          },
+        ),
+        request: const EncryptedExport(password),
+        cancellation: cancellation,
+      );
+      expect(result, isA<ExportCancelled>());
+      expect(asked, 0);
+    });
+
     test('while writing the file: it is deleted', () async {
       final cancellation = ExportCancellation();
       final result = await export(
@@ -411,6 +434,24 @@ void main() {
       expect(root.listSync(), isEmpty);
 
       expect(await export(exports), isA<ExportShared>(), reason: 'after it');
+    });
+
+    test('two at once: none starts until both have ended', () async {
+      final second = Completer<void>();
+      var asked = 0;
+      final exports = service(
+        roots: () async {
+          if (++asked == 2) await second.future;
+          return [root];
+        },
+      );
+      final stopping = [exports.stop(), exports.stop()];
+      await stopping.first;
+      expect(await export(exports), isA<ExportCancelled>());
+
+      second.complete();
+      await stopping.last;
+      expect(await export(exports), isA<ExportShared>());
     });
 
     test('fails when a file cannot be deleted, with no export left', () async {
