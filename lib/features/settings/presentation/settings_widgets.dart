@@ -253,6 +253,7 @@ class SettingSwitchTile extends ConsumerWidget {
     required this.provider,
     required this.title,
     this.subtitle,
+    this.beforeWrite,
     super.key,
   });
 
@@ -267,6 +268,10 @@ class SettingSwitchTile extends ConsumerWidget {
 
   /// A localized explanation under the title.
   final String? subtitle;
+
+  /// Called with the user's choice just before it is stored, for what must
+  /// not go on once the switch shows it.
+  final void Function(bool value)? beforeWrite;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -310,6 +315,7 @@ class SettingSwitchTile extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(failure)));
       return;
     }
+    beforeWrite?.call(value);
     try {
       await ref.read(settingsRepositoryProvider).write(settingKey, value);
     } on Object {

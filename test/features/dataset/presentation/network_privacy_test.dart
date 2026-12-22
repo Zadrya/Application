@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -113,11 +114,8 @@ void main() {
     fail('the app never reached the expected state');
   }
 
-  /// Starts the app and opens Settings; [whenStarted] runs in between.
-  Future<void> startAndOpenSettings(
-    WidgetTester tester, {
-    Future<void> Function()? whenStarted,
-  }) async {
+  /// Starts the app, until its tabs are on screen.
+  Future<void> startApp(WidgetTester tester) async {
     await pumpApp(
       tester,
       settle: false,
@@ -135,6 +133,14 @@ void main() {
       tester,
       () => find.byType(NavigationBar).evaluate().isNotEmpty,
     );
+  }
+
+  /// Starts the app and opens Settings; [whenStarted] runs in between.
+  Future<void> startAndOpenSettings(
+    WidgetTester tester, {
+    Future<void> Function()? whenStarted,
+  }) async {
+    await startApp(tester);
     await whenStarted?.call();
     await tester.pumpAndSettle();
     GoRouter.of(tester.element(find.byType(NavigationBar))).go('/settings');
@@ -200,6 +206,63 @@ void main() {
     );
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.textContaining('1.0.1 is ready'), findsOneWidget);
+  });
+
+  appTest('turning the switch off in Settings ends the start-up check: no '
+      'request follows', (tester) async {
+    await prepare(tester, json: 'true');
+    const latest = 'https://github.com/Zadrya/Data/releases/latest';
+    final answer = github.routes[latest]!;
+    final hold = Completer<void>();
+    github.routes[latest] = () async {
+      await hold.future;
+      return await answer();
+    };
+    await startApp(tester);
+    await pumpUntil(tester, () => github.requests.isNotEmpty);
+    GoRouter.of(tester.element(find.byType(NavigationBar))).go('/settings');
+    final tile = find.widgetWithText(SwitchListTile, 'Automatic update checks');
+    await pumpUntil(
+      tester,
+      () => find.byType(SettingsScreen).evaluate().isNotEmpty,
+    );
+    final position = tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(SettingsScreen),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+    await pumpUntil(tester, () {
+      if (tile.evaluate().isNotEmpty) return true;
+      position.jumpTo(position.pixels + 100);
+      return false;
+    });
+    await tester.ensureVisible(tile);
+    await pumpUntil(
+      tester,
+      () => tester.widget<SwitchListTile>(tile).onChanged != null,
+    );
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+
+    await tester.tap(tile);
+    hold.complete();
+    await pumpUntil(tester, () => !tester.widget<SwitchListTile>(tile).value);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(github.requests, hasLength(1));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(
+      (await tester.runAsync(repository.state))!.source,
+      'bundled',
+      reason: 'nothing was installed',
+    );
   });
 
   appTest('a start-up check that fails says nothing', (tester) async {

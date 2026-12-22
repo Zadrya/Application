@@ -316,6 +316,21 @@ void main() {
       expect(tester.widget<SwitchListTile>(switchTile()).value, isFalse);
     });
 
+    appTest('turning them off ends a start-up check before the choice is '
+        'stored', (tester) async {
+      final update = FakeUpdateState();
+      await openSection(tester, db, FakeDatasetState(), update: update);
+      await tapSwitch(tester);
+      await tester.pumpAndSettle();
+      expect(update.automaticOffs, 0, reason: 'turned on');
+
+      await tapSwitch(tester);
+      // At the tap itself: nothing has been written yet.
+      expect(update.automaticOffs, 1);
+      await tester.pumpAndSettle();
+      expect(await stored(tester, db), 'false');
+    });
+
     appTest('an invalid stored value reads as off, with a note', (
       tester,
     ) async {

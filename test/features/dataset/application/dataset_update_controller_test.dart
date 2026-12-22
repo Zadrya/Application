@@ -65,7 +65,7 @@ void main() {
     temp.deleteSync(recursive: true);
   });
 
-  ProviderContainer container() {
+  ProviderContainer container({Stream<SettingRead<bool>>? switchReads}) {
     final c = ProviderContainer(
       overrides: [
         initializationPortsProvider.overrideWithValue(
@@ -78,6 +78,8 @@ void main() {
           clientsBuilt++;
           return DatasetDownloadClient(github.client);
         }),
+        if (switchReads != null)
+          datasetUpdatesEnabledSettingProvider.overrideWith((_) => switchReads),
       ],
     );
     addTearDown(c.dispose);
@@ -381,6 +383,101 @@ void main() {
     expect(c.read(datasetUpdateProvider).ready, isNull);
     expect((await repository.state())!.source, 'bundled');
     expect((await repository.loadActive()).fallbackReason, isNull);
+  });
+
+  group('turning the switch off', () {
+    const latest = 'https://github.com/Zadrya/Data/releases/latest';
+
+    /// Serves 1.0.1, with the answer to the first request held.
+    Future<Completer<void>> holdFirstAnswer() async {
+      await serveNewer();
+      final answer = github.routes[latest]!;
+      final hold = Completer<void>();
+      github.routes[latest] = () async {
+        await hold.future;
+        return await answer();
+      };
+      return hold;
+    }
+
+    test('stops a running start-up check: no request follows', () async {
+      await storeSwitch('true');
+      final hold = await holdFirstAnswer();
+      final c = container();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      final check = notifier.startupCheck();
+      await until(() => github.requests.isNotEmpty);
+
+      notifier.automaticChecksOff();
+      await storeSwitch('false');
+      hold.complete();
+
+      expect((await check)!.outcome, UpdateCheckOutcome.cancelled);
+      await pumpEventQueue();
+      expect(github.requests, hasLength(1));
+      expect((await repository.state())!.source, 'bundled');
+    });
+
+    for (final json in ['false', '"no"']) {
+      test('in another way than Settings ($json) stops it too', () async {
+        await storeSwitch('true');
+        final hold = await holdFirstAnswer();
+        final c = container();
+        final check = c.read(datasetUpdateProvider.notifier).startupCheck();
+        await until(() => github.requests.isNotEmpty);
+
+        await storeSwitch(json);
+
+        expect((await check)!.outcome, UpdateCheckOutcome.cancelled);
+        hold.complete();
+        await pumpEventQueue();
+        expect(github.requests, hasLength(1));
+      });
+    }
+
+    test('stops it when the switch can no longer be read', () async {
+      await storeSwitch('true');
+      final hold = await holdFirstAnswer();
+      final reads = StreamController<SettingRead<bool>>();
+      addTearDown(reads.close);
+      final c = container(switchReads: reads.stream);
+      final check = c.read(datasetUpdateProvider.notifier).startupCheck();
+      await until(() => github.requests.isNotEmpty);
+
+      reads.addError(StateError('cannot be read'));
+
+      expect((await check)!.outcome, UpdateCheckOutcome.cancelled);
+      hold.complete();
+      await pumpEventQueue();
+      expect(github.requests, hasLength(1));
+    });
+
+    test('while the start-up check reads its settings prevents it', () async {
+      await storeSwitch('true');
+      await serveNewer();
+      final c = container();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      final check = notifier.startupCheck();
+      notifier.automaticChecksOff();
+
+      expect(await check, isNull);
+      expect(clientsBuilt, 0);
+      expect(github.requests, isEmpty);
+      expect((await repository.state())!.lastCheckAt, isNull);
+    });
+
+    test('leaves a "Check now" alone', () async {
+      await storeSwitch('true');
+      final hold = await holdFirstAnswer();
+      final c = container();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      final check = notifier.checkNow();
+      await until(() => github.requests.isNotEmpty);
+      notifier.automaticChecksOff();
+      await storeSwitch('false');
+      hold.complete();
+      expect((await check)!.outcome, UpdateCheckOutcome.installed);
+    });
   });
 
   group('one operation at a time, and the last request wins', () {
