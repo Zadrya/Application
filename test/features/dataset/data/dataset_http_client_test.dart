@@ -66,7 +66,14 @@ final networkUse = RegExp(
     r'\bhttp\s*\.\s*(get|head|post|put|patch|delete|read|readBytes)\b',
     // Other libraries with a network API, whatever they are used for.
     'package:(web|web_socket|web_socket_channel|dio)/',
+    'package:(cupertino_http|cronet_http)/',
     'dart:(html|js_interop)',
+    // Ways out of Dart, to C functions and other programs, and the web views
+    // of url_launcher.
+    'dart:ffi',
+    r'\bDynamicLibrary\b',
+    r'\bProcess\b',
+    r'\b(inAppWebView|inAppBrowserView)\b',
   ].join('|'),
 );
 
@@ -158,6 +165,13 @@ void main() {
       'http.Client()',
       'IOClient()',
       'RetryClient(inner)',
+      "import 'package:cupertino_http/cupertino_http.dart';",
+      "import 'package:cronet_http/cronet_http.dart';",
+      "import 'dart:ffi';",
+      "DynamicLibrary.open('libcurl.so')",
+      "Process.run('curl', [address])",
+      "Process.start('curl', [address])",
+      'launchUrl(uri, mode: LaunchMode.inAppWebView)',
     ]) {
       test('catches $snippet', () => expect(networkUses(snippet), isNotEmpty));
     }
@@ -170,7 +184,7 @@ void main() {
       "Image.asset('assets/a.png')",
       "const AssetImage('assets/a.png')",
       "final uri = Uri.https('github.com', '/Zadrya/Data');",
-      'launchUrl(uri)',
+      'launchUrl(uri, mode: LaunchMode.externalApplication)',
       'final networkUpdates = settings.networkUpdates;',
     ]) {
       test('allows $snippet', () => expect(networkUses(snippet), isEmpty));
