@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/widgets/route_leave.dart';
+import 'package:zadrya/core/widgets/wrapping_button.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/backup/presentation/export_password_screen.dart';
 import 'package:zadrya/features/backup/presentation/export_run.dart';
@@ -88,19 +89,9 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
                       body: l10n.exportPlainBody,
                     ),
                     const SizedBox(height: 12),
-                    OutlinedButton(
-                      // Large text wraps: keep it off the border.
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 8,
-                        ),
-                      ),
+                    WrappingButton.outlined(
+                      l10n.exportPlainAction,
                       onPressed: () => unawaited(_plain()),
-                      child: Text(
-                        l10n.exportPlainAction,
-                        textAlign: TextAlign.center,
-                      ),
                     ),
                   ],
                 ),

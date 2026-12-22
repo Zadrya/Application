@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
+import 'package:zadrya/core/widgets/wrapping_button.dart';
 import 'package:zadrya/features/backup/application/import_flow.dart';
 import 'package:zadrya/features/backup/domain/import_merge.dart'
     show takenHereFor;
@@ -123,9 +124,9 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
             else ...[
               Text(l10n.importQuestionsNone),
               const SizedBox(height: 12),
-              FilledButton(
+              WrappingButton(
+                l10n.importQuestionsContinue,
                 onPressed: () => widget.onAnswer({..._taken}),
-                child: Text(l10n.importQuestionsContinue),
               ),
             ],
           const SizedBox(height: 24),
@@ -144,9 +145,9 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
           ),
           if (_isAnswered) ..._confirmation(l10n, plan),
           const SizedBox(height: 12),
-          OutlinedButton(
+          WrappingButton.outlined(
+            MaterialLocalizations.of(context).cancelButtonLabel,
             onPressed: widget.onCancel,
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
           ),
         ]),
       ],
@@ -166,10 +167,7 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
     if (plan.mode == ImportMode.merge) {
       return [
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: widget.onConfirm,
-          child: Text(l10n.importConfirmMerge),
-        ),
+        WrappingButton(l10n.importConfirmMerge, onPressed: widget.onConfirm),
       ];
     }
     final unreadable = plan.counts.values.fold(0, (n, c) => n + c.unreadable);
@@ -195,9 +193,9 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
       else ...[
         Text(l10n.importReplaceExport),
         const SizedBox(height: 12),
-        OutlinedButton(
+        WrappingButton.outlined(
+          l10n.wipeExportAction,
           onPressed: widget.onExport,
-          child: Text(l10n.wipeExportAction),
         ),
       ],
       const SizedBox(height: 24),
@@ -272,11 +270,11 @@ class ImportSummaryView extends StatelessWidget {
             done: true,
           ),
           const SizedBox(height: 24),
-          FilledButton(onPressed: onClose, child: Text(l10n.importDoneAction)),
+          WrappingButton(l10n.importDoneAction, onPressed: onClose),
           const SizedBox(height: 12),
-          OutlinedButton(
+          WrappingButton.outlined(
+            l10n.importPickAnother,
             onPressed: onPickAnother,
-            child: Text(l10n.importPickAnother),
           ),
         ],
       ),
