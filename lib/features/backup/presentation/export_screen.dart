@@ -190,7 +190,7 @@ class _PlainWarningDialogState extends State<_PlainWarningDialog> {
           onPressed: _understood
               ? () => Navigator.of(context).pop(_PlainChoice.plain)
               : null,
-          child: Text(l10n.exportWarningConfirm),
+          child: Text(l10n.exportWarningConfirm, textAlign: TextAlign.center),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_PlainChoice.encrypt),
