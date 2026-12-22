@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
@@ -593,6 +594,30 @@ void main() {
       await notifier.stop();
       expect(await check, isNull);
       expect(github.requests, isEmpty);
+    });
+
+    test('nothing starts while a wipe holds the work back', () async {
+      await serveNewer();
+      // The launch is over: its start is what ends a hold.
+      final c = await openSettings();
+      final work = c.read(workInFlightProvider);
+      final reads = store.reads;
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      final settings = c.read(datasetSettingsProvider.notifier);
+      expect(await work.stopAll(), isTrue);
+
+      expect(await notifier.checkNow(), isNull);
+      await expectLater(settings.useInstalled(), throwsStateError);
+      await expectLater(settings.restoreBundled(), throwsStateError);
+      expect(clientsBuilt, 0);
+      expect(store.reads, reads);
+      expect(store.writesAsked, 0);
+
+      work.release();
+      expect(
+        (await notifier.checkNow())!.outcome,
+        UpdateCheckOutcome.installed,
+      );
     });
 
     test('does nothing when nothing runs, or before the launch', () async {

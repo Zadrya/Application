@@ -223,6 +223,8 @@ class DatasetSettings extends _$DatasetSettings {
   /// propagates and changes nothing.
   Future<bool> useInstalled() async {
     final container = ref.container;
+    // Also builds the notifier, whose stop waits for this operation.
+    container.read(datasetUpdateProvider.notifier).refuseWhileHeld();
     try {
       final active = await container
           .read(datasetRepositoryProvider)

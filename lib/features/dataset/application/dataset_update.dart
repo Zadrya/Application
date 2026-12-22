@@ -6,6 +6,7 @@ import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
 import 'package:zadrya/features/dataset/data/dataset_download_client.dart';
 import 'package:zadrya/features/dataset/data/dataset_http_client.dart';
@@ -222,13 +223,22 @@ class DatasetUpdate extends _$DatasetUpdate {
   /// How many callers keep every check from running now.
   int _stops = 0;
 
+  /// The [stop] that has not completed.
+  Future<void>? _stopped;
+
+  late WorkInFlight _work;
+
   /// The restores asked for that have not ended.
   final _replacements = <Future<void>>{};
   bool _startupChecked = false;
   bool _automaticRevoked = false;
 
   @override
-  DatasetUpdateState build() => const DatasetUpdateState();
+  DatasetUpdateState build() {
+    _work = ref.watch(workInFlightProvider);
+    ref.onDispose(_work.register(stop));
+    return const DatasetUpdateState();
+  }
 
   /// "Check now": always runs when asked, whatever the switch says. Null
   /// when a check already runs, or when a restore stopped this one.
@@ -293,39 +303,53 @@ class DatasetUpdate extends _$DatasetUpdate {
   void cancel() => _cancellation?.cancel();
 
   /// Stops every check and waits until nothing writes the dataset's files or
-  /// its row any more. For what deletes them: the wipe of all data (UC-14)
-  /// must await it before it deletes a file or closes the database.
+  /// its row any more. The wipe of all data (UC-14) calls it through
+  /// [WorkInFlight], before it closes the database and deletes the files.
   ///
   /// - A running check, and a start-up check that still reads the settings,
   ///   send no request from this call on. One that already verifies its
   ///   download finishes first, and is not reported.
-  /// - No check starts until it completes. After that only the user can start
-  ///   work ("Check now", "Use now" in Settings or in a snack bar, a restore;
-  ///   the start-up check is spent), so a caller that goes on deleting must
-  ///   not leave those within reach meanwhile.
   /// - A "Use now" or a restore asked for before it completes ends first.
+  /// - No check starts until it completes, and nothing at all while
+  ///   [WorkInFlight.isHeld].
   ///
-  /// It is safe to call at any time, also when nothing runs. Before the
-  /// launch is ready it does not wait for the launch, which chooses the
-  /// dataset itself.
-  Future<void> stop() => _withoutChecks(() async {
-    final DatasetRepository repository;
+  /// It is safe to call at any time, also when nothing runs. A call while
+  /// another one waits, waits for the same work: after the launch left the
+  /// tabs the repository can no longer be read.
+  Future<void> stop() =>
+      _stopped ??= _stop().whenComplete(() => _stopped = null);
+
+  Future<void> _stop() {
+    DatasetRepository? repository;
     try {
+      // Now: once the launch leaves the tabs it cannot be read.
       repository = ref.read(datasetRepositoryProvider);
     } on Object {
       // The launch is not ready: no check, "Use now" or restore can run.
-      return;
     }
-    do {
-      await Future.wait(_replacements.toList());
-      await repository.whenIdle();
-    } while (_replacements.isNotEmpty);
-  });
+    return _withoutChecks(() async {
+      do {
+        await Future.wait(_replacements.toList());
+        await repository?.whenIdle();
+      } while (_replacements.isNotEmpty);
+      // The next start chooses the dataset again, or there is none.
+      if (ref.mounted) state = const DatasetUpdateState();
+    });
+  }
+
+  /// Throws a [StateError] while a wipe is under way: nothing may put
+  /// another dataset in use, or write its files or its row.
+  void refuseWhileHeld() {
+    if (_work.isHeld) throw StateError('all data is being wiped');
+  }
 
   /// Runs [action], which replaces the dataset (a restore), once every check
   /// has ended, so that none can install a download over its result. No
   /// check starts until it completes, and [stop] waits for it.
+  ///
+  /// Throws a [StateError] while a wipe is under way.
   Future<T> replaceDataset<T>(Future<T> Function() action) async {
+    refuseWhileHeld();
     final done = Completer<void>();
     _replacements.add(done.future);
     try {
@@ -372,7 +396,7 @@ class DatasetUpdate extends _$DatasetUpdate {
   }
 
   Future<UpdateCheckResult?> _run({required bool quiet}) async {
-    if (state.isRunning || _stops > 0) return null;
+    if (state.isRunning || _stops > 0 || _work.isHeld) return null;
     final running = _running = _check(quiet: quiet);
     try {
       return await running;
