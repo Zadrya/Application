@@ -5,19 +5,45 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/dataset/data/dataset_http_client.dart';
 
-/// The files of `lib/` that may name an HTTP client: the factory and the
-/// download client that uses it (docs/adr/0046-dataset-update-flow.md).
-const httpFiles = {
-  'lib/features/dataset/data/dataset_http_client.dart',
-  'lib/features/dataset/data/dataset_download_client.dart',
+/// The only files of `lib/` that may name the network, each with the names it
+/// uses (docs/adr/0046-dataset-update-flow.md).
+const allowedUses = {
+  // Builds the client.
+  'lib/features/dataset/data/dataset_http_client.dart': {
+    'package:http/',
+    'http.Client',
+    'IOClient',
+    'HttpClient',
+    'createDatasetHttpClient',
+  },
+  // Sends with the client it is given, to the allowed hosts only.
+  'lib/features/dataset/data/dataset_download_client.dart': {
+    'package:http/',
+    'http.Client',
+  },
+  // Puts the first in the second.
+  'lib/features/dataset/application/dataset_update.dart': {
+    'createDatasetHttpClient',
+    'datasetDownloadClientFactory',
+    'datasetDownloadClientFactoryProvider',
+  },
+  'lib/features/dataset/application/dataset_update.g.dart': {
+    'datasetDownloadClientFactory',
+    'datasetDownloadClientFactoryProvider',
+  },
 };
 
-/// Every way Dart and Flutter code can open a connection or resolve a name:
-/// the clients of dart:io and of `package:http`, sockets, and the image and
-/// asset classes that download. A name counts in any form (a call, a
-/// tear-off such as `HttpClient.new`, a type, a library prefix before it).
+/// The known ways Dart and Flutter code opens a connection or resolves a
+/// name: the clients of dart:io and of `package:http`, sockets, the image and
+/// asset classes that download, and the app's own client. A name counts in
+/// any form (a call, a tear-off such as `HttpClient.new`, a type, a library
+/// prefix before it).
 final networkUse = RegExp(
   [
+    // The app's own client, which has no host allowlist (that is in
+    // DatasetDownloadClient), and the provider that builds one with it.
+    r'\bcreateDatasetHttpClient\b',
+    r'\bdatasetDownloadClientFactory(Provider)?\b',
     // dart:io.
     r'\bHttpClient(Request|Response)?\b',
     r'\bHttpServer\b',
@@ -99,6 +125,11 @@ void main() {
 
   group('the guard', () {
     for (final snippet in [
+      'await createDatasetHttpClient().post(uri, body: body);',
+      'final c = createDatasetHttpClient();',
+      'final make = createDatasetHttpClient;',
+      'ref.read(datasetDownloadClientFactoryProvider)()',
+      'final c = datasetDownloadClientFactory(ref)();',
       'final c = HttpClient();',
       'final make = HttpClient.new;',
       'final c = io.HttpClient(context: context);',
@@ -132,7 +163,6 @@ void main() {
     }
 
     for (final snippet in [
-      'final c = createDatasetHttpClient();',
       'on SocketException catch (error) {',
       'DownloadNetworkException() => offline,',
       '// HttpClient in a comment',
@@ -147,25 +177,16 @@ void main() {
     }
   });
 
-  test('no other file of the app can open a connection', () {
-    final offenders = <String, List<String>>{};
+  test('only the allowed files of lib/ name the network, each only with its '
+      'own names', () {
+    final found = <String, Set<String>>{};
     for (final file in Directory('lib').listSync(recursive: true)) {
       if (file is! File || !file.path.endsWith('.dart')) continue;
       final path = file.path.replaceAll(r'\', '/');
-      if (httpFiles.contains(path)) continue;
-      final uses = networkUses(file.readAsStringSync());
-      if (uses.isNotEmpty) offenders[path] = uses;
+      final uses = networkUses(file.readAsStringSync()).toSet();
+      if (uses.isNotEmpty) found[path] = uses;
     }
-    expect(offenders, isEmpty);
-  });
-
-  test('the download client builds no client of its own', () {
-    final uses = networkUses(
-      File('lib/features/dataset/data/dataset_download_client.dart')
-          .readAsStringSync(),
-    );
-    // The import and the type of the client it is given.
-    expect(uses.toSet(), {'package:http/', 'http.Client'});
+    expect(found, allowedUses);
   });
 }
 
