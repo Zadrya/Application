@@ -4,6 +4,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+/// The Apple frameworks that exist to use the network.
+const _frameworks = 'Network|CFNetwork|WebKit|SafariServices|CloudKit';
+
 /// The known ways Kotlin, Java, Swift, Objective-C and C code opens a
 /// connection, resolves a name or shows a web page. The app has no native
 /// networking: its only connection is the dataset download, in Dart
@@ -22,7 +25,8 @@ final nativeNetworkUse = RegExp(
     r'\b(DownloadManager|HttpEngine)\b',
     r'\bandroidx?\.webkit\b',
     r'\b(WebView|CustomTabsIntent)\b',
-    r'\b(MediaPlayer|ExoPlayer)\b',
+    r'\b(MediaPlayer|ExoPlayer|VideoView)\b',
+    r'\b(CL)?Geocoder\b',
     // Libraries, by class, package or Gradle coordinate.
     '[Oo]k[Hh]ttp',
     r'\b([Rr]etrofit|[Kk]tor|[Vv]olley|[Cc]ronet|[Gg]lide|[Pp]icasso)',
@@ -30,7 +34,10 @@ final nativeNetworkUse = RegExp(
     r'\bAsyncImage\b',
     // Apple platforms.
     r'\b(NS)?(Mutable)?URL(Session|Connection|Request|Download)\w*',
-    r'\bimport\s+(Network|CFNetwork|WebKit|SafariServices|CloudKit)\b',
+    // The second word is the kind in `import struct Network.NWEndpoint`.
+    '\\bimport\\s+(\\w+\\s+)?($_frameworks)\\b',
+    '<($_frameworks)/',
+    r'\b(sys/socket|netdb|netinet/in|arpa/inet)\.h\b',
     r'\b(NW|nw_)(Connection|Listener|Browser|connection|listener|browser)\w*',
     r'\bCF(Stream|ReadStream|WriteStream|HTTP|FTP|Host|NetService)\w*',
     r'\bgetStreamsTo(Host|HostWithName)\b',
@@ -136,6 +143,8 @@ void main() {
       'CustomTabsIntent.Builder().build()',
       'MediaPlayer.create(context, uri)',
       'Glide.with(context).load(address)',
+      'VideoView(context).setVideoURI(uri)',
+      'Geocoder(context)',
       'AsyncImage(model = address, contentDescription = null)',
       // iOS.
       'URLSession.shared.dataTask(with: url)',
@@ -148,6 +157,12 @@ void main() {
       'NWListener(using: .tcp)',
       'nw_connection_create(endpoint, parameters)',
       'import Network',
+      'import struct Network.NWEndpoint',
+      '@import WebKit;',
+      '#import <WebKit/WebKit.h>',
+      '#import <Network/Network.h>',
+      '#include <sys/socket.h>',
+      'CLGeocoder().geocodeAddressString(address)',
       'CFStreamCreatePairWithSocketToHost(nil, host, 443, &read, &write)',
       'CFReadStreamOpen(stream)',
       'CFSocketCreate(nil, 0, 0, 0, 0, nil, nil)',
