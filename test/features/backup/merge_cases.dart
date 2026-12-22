@@ -253,9 +253,11 @@ Json planView(ImportPlan plan) {
       '${name(i.id)} in ${name(i.experienceId)}'
       '${of(i.substanceRef)}${by(i.customUnitId)}';
   String dose(Ingestion i) => '${mergeMinutes(i.startAt)} ${i.dose} ${i.units}';
-  String asked(PlannedHereTaken d) =>
-      '${name(d.id)}: ${dose(d.here)}${by(d.unitHere?.id)}, '
-      'in the file ${dose(d.inFile)}${by(d.unitInFile?.id)}';
+  String asked(PlannedHereTaken d) => [
+    '${name(d.id)}: ${dose(d.here)}${by(d.unitHere?.id)}',
+    'in the file ${dose(d.inFile)}${by(d.unitInFile?.id)}',
+    if (d.takenHere case final same?) 'taken here as ${name(same.id)}',
+  ].join(', ');
   String updated(Ingestion i) => [
     '${ingestion(i)}: ${dose(i)} ${i.route.name}',
     if (i.isPlanned) 'planned',

@@ -155,6 +155,7 @@ final class PlannedHereTaken {
     required this.inFile,
     this.unitHere,
     this.unitInFile,
+    this.takenHere,
   });
 
   /// The id of the ingestion on the device, to confirm it with.
@@ -172,6 +173,12 @@ final class PlannedHereTaken {
 
   /// The same for [inFile]; it may not be on the device.
   final CustomUnit? unitInFile;
+
+  /// Another dose on the device, already taken, that is the same dose as
+  /// [inFile] and no other dose of the file: the user may have logged this one
+  /// by hand, and confirming it would then count it twice. Null when there is
+  /// none.
+  final Ingestion? takenHere;
 }
 
 /// A dose was confirmed as taken that is not one of
