@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/time/clock.dart';
@@ -215,7 +217,13 @@ final class DatasetUpdateState {
 class DatasetUpdate extends _$DatasetUpdate {
   DownloadCancellation? _cancellation;
   Future<UpdateCheckResult?>? _running;
-  bool _stopping = false;
+  Future<UpdateCheckResult?>? _startup;
+
+  /// How many callers keep every check from running now.
+  int _stops = 0;
+
+  /// The restores asked for that have not ended.
+  final _replacements = <Future<void>>{};
   bool _startupChecked = false;
   bool _automaticRevoked = false;
 
@@ -234,6 +242,15 @@ class DatasetUpdate extends _$DatasetUpdate {
   Future<UpdateCheckResult?> startupCheck() async {
     if (_startupChecked) return null;
     _startupChecked = true;
+    final check = _startup = _startupCheck();
+    try {
+      return await check;
+    } finally {
+      _startup = null;
+    }
+  }
+
+  Future<UpdateCheckResult?> _startupCheck() async {
     try {
       final enabled = await ref
           .read(settingsRepositoryProvider)
@@ -255,7 +272,7 @@ class DatasetUpdate extends _$DatasetUpdate {
     } on Object {
       return null;
     }
-    // Turned off while the settings were read.
+    // Turned off, or stopped, while the settings were read.
     if (_automaticRevoked) return null;
     return await _run(quiet: true);
   }
@@ -275,18 +292,60 @@ class DatasetUpdate extends _$DatasetUpdate {
   /// Stops the running check, if it can still stop.
   void cancel() => _cancellation?.cancel();
 
-  /// Stops the running check and waits until it has ended. One that already
-  /// verifies its download finishes first, but is not reported: the caller
-  /// replaces what it installed (a restore).
-  Future<void> stop() async {
-    final running = _running;
-    if (running == null) return;
-    _stopping = true;
+  /// Stops every check and waits until nothing writes the dataset's files or
+  /// its row any more. For what deletes them: the wipe of all data (UC-14)
+  /// must await it before it deletes a file or closes the database.
+  ///
+  /// - A running check, and a start-up check that still reads the settings,
+  ///   send no request from this call on. One that already verifies its
+  ///   download finishes first, and is not reported.
+  /// - No check starts until it completes. After that only the user can start
+  ///   work ("Check now", "Use now" in Settings or in a snack bar, a restore;
+  ///   the start-up check is spent), so a caller that goes on deleting must
+  ///   not leave those within reach meanwhile.
+  /// - A "Use now" or a restore asked for before it completes ends first.
+  ///
+  /// It is safe to call at any time, also when nothing runs. Before the
+  /// launch is ready it does not wait for the launch, which chooses the
+  /// dataset itself.
+  Future<void> stop() => _withoutChecks(() async {
+    final DatasetRepository repository;
+    try {
+      repository = ref.read(datasetRepositoryProvider);
+    } on Object {
+      // The launch is not ready: no check, "Use now" or restore can run.
+      return;
+    }
+    do {
+      await Future.wait(_replacements.toList());
+      await repository.whenIdle();
+    } while (_replacements.isNotEmpty);
+  });
+
+  /// Runs [action], which replaces the dataset (a restore), once every check
+  /// has ended, so that none can install a download over its result. No
+  /// check starts until it completes, and [stop] waits for it.
+  Future<T> replaceDataset<T>(Future<T> Function() action) async {
+    final done = Completer<void>();
+    _replacements.add(done.future);
+    try {
+      return await _withoutChecks(action);
+    } finally {
+      _replacements.remove(done.future);
+      done.complete();
+    }
+  }
+
+  Future<T> _withoutChecks<T>(Future<T> Function() action) async {
+    _stops++;
+    _automaticRevoked = true;
     cancel();
     try {
-      await running;
+      await _startup;
+      await _running;
+      return await action();
     } finally {
-      _stopping = false;
+      _stops--;
     }
   }
 
@@ -313,12 +372,12 @@ class DatasetUpdate extends _$DatasetUpdate {
   }
 
   Future<UpdateCheckResult?> _run({required bool quiet}) async {
-    if (state.isRunning) return null;
+    if (state.isRunning || _stops > 0) return null;
     final running = _running = _check(quiet: quiet);
     try {
       return await running;
     } finally {
-      _running = null;
+      if (identical(_running, running)) _running = null;
     }
   }
 
@@ -383,7 +442,7 @@ class DatasetUpdate extends _$DatasetUpdate {
       _cancellation = null;
     }
     if (!ref.mounted) return result;
-    if (_stopping) {
+    if (_stops > 0) {
       state = const DatasetUpdateState();
       ref.invalidate(datasetSettingsProvider);
       return null;

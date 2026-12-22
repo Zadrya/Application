@@ -100,9 +100,13 @@ final class DatasetRepository {
     }
   }
 
-  /// Completes when no operation writes files or the row: those already
-  /// queued have ended.
-  Future<void> whenIdle() => _exclusive(() async {});
+  /// Completes when no operation writes files or the row: every one queued
+  /// has ended, also those queued while it waits.
+  Future<void> whenIdle() async {
+    while (_last != null) {
+      await _last;
+    }
+  }
 
   /// The bundled dataset, read and validated once. A bundled dataset that
   /// fails is a defect of the build, never a reason to trust a download: the

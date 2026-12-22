@@ -480,6 +480,130 @@ void main() {
     });
   });
 
+  group('stop, for a restore and the wipe', () {
+    test('waits for the installation, and reports nothing', () async {
+      await serveNewer();
+      store.holdWrite = Completer();
+      final c = container();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      final check = notifier.checkNow();
+      await until(() => store.writes == 1);
+
+      var stopped = false;
+      final stop = notifier.stop().then((_) => stopped = true);
+      await pumpEventQueue();
+      expect(stopped, isFalse, reason: 'the installation still writes');
+      expect(await notifier.checkNow(), isNull, reason: 'none may start');
+      store.holdWrite!.complete();
+      await stop;
+
+      expect(await check, isNull);
+      expect(c.read(datasetUpdateProvider), const DatasetUpdateState());
+      // Nothing writes any more: the files can be deleted.
+      final requests = github.requests.length;
+      store.root.deleteSync(recursive: true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(store.root.existsSync(), isFalse);
+      expect(github.requests, hasLength(requests));
+    });
+
+    test('waits for a "Use now"', () async {
+      await serveNewer();
+      final c = container();
+      await c.read(datasetUpdateProvider.notifier).checkNow();
+      store.holdRead = Completer();
+      final use = c.read(datasetSettingsProvider.notifier).useInstalled();
+      await until(() => store.reads > 0);
+      var stopped = false;
+      final stop = c
+          .read(datasetUpdateProvider.notifier)
+          .stop()
+          .then((_) => stopped = true);
+      await pumpEventQueue();
+      expect(stopped, isFalse);
+      // No check runs, and still none may start.
+      final requests = github.requests.length;
+      expect(await c.read(datasetUpdateProvider.notifier).checkNow(), isNull);
+      expect(github.requests, hasLength(requests));
+      store.holdRead!.complete();
+      await stop;
+      expect(await use, isTrue);
+    });
+
+    test('waits for a check that only records its time', () async {
+      await serveNewer();
+      final c = container();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      final check = notifier.checkNow();
+      await notifier.stop();
+
+      // It writes the row on its own, not as an operation of the repository.
+      expect(c.read(datasetUpdateProvider).isRunning, isFalse);
+      expect(await check, isNull);
+      expect(github.requests, isEmpty);
+    });
+
+    test('waits for a restore that itself waits for a check', () async {
+      await serveNewer();
+      store.holdWrite = Completer();
+      final c = container();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      final check = notifier.checkNow();
+      await until(() => store.writes == 1);
+      // In this order the stop goes on first once the check has ended, when
+      // the restore has not reached the repository yet.
+      final stop = notifier.stop();
+      final restore = c.read(datasetSettingsProvider.notifier).restoreBundled();
+      await pumpEventQueue();
+      store.holdWrite!.complete();
+      await stop;
+
+      // Set as the last step of the restore.
+      expect(c.read(chosenDatasetProvider)?.source, DatasetSource.bundled);
+      expect(await check, isNull);
+      await restore;
+    });
+
+    test('waits for what is asked for while it waits', () async {
+      await serveNewer();
+      final c = container();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      await notifier.checkNow();
+      store.holdRead = Completer();
+      final use = c.read(datasetSettingsProvider.notifier).useInstalled();
+      await until(() => store.reads > 0);
+      final stop = notifier.stop();
+      await pumpEventQueue();
+      final restore = c.read(datasetSettingsProvider.notifier).restoreBundled();
+      await pumpEventQueue();
+      store.holdRead!.complete();
+      await stop;
+
+      expect(c.read(chosenDatasetProvider)?.source, DatasetSource.bundled);
+      expect(await use, isTrue);
+      await restore;
+    });
+
+    test('prevents a start-up check that still reads its settings', () async {
+      await storeSwitch('true');
+      await serveNewer();
+      final c = container();
+      final notifier = c.read(datasetUpdateProvider.notifier);
+      final check = notifier.startupCheck();
+      await notifier.stop();
+      expect(await check, isNull);
+      expect(github.requests, isEmpty);
+    });
+
+    test('does nothing when nothing runs, or before the launch', () async {
+      await container().read(datasetUpdateProvider.notifier).stop();
+      final early = ProviderContainer();
+      addTearDown(early.dispose);
+      TestWidgetsFlutterBinding.ensureInitialized();
+      await early.read(datasetUpdateProvider.notifier).stop();
+    });
+  });
+
   group('one operation at a time, and the last request wins', () {
     test('a restore asked for while "Use now" loads', () async {
       await serveNewer();
