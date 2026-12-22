@@ -5,6 +5,7 @@
 /// plan's (docs/adr/0041-import-merge-and-replace.md).
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 
@@ -172,6 +173,9 @@ final class ImportWriter {
   final int _batchSize;
 
   final Set<Future<void>> _running = {};
+
+  /// Gives up the plannings under way.
+  final Set<void Function()> _planning = {};
   int _stops = 0;
 
   /// The import of [incoming] by [mode] into the journal as it is now.
@@ -186,7 +190,13 @@ final class ImportWriter {
     IncomingJournal incoming,
     ImportMode mode, {
     Set<String> taken = const {},
-  }) => _tracked(() async {
+  }) => _tracked(() => _preview(incoming, mode, taken));
+
+  Future<ImportPreview> _preview(
+    IncomingJournal incoming,
+    ImportMode mode,
+    Set<String> taken,
+  ) async {
     final (stored, local, unreadable) = await _database.transaction(() async {
       final stored = await _storedRows();
       final (local, unreadable) = await _readJournal();
@@ -196,17 +206,19 @@ final class ImportWriter {
     if (mode == ImportMode.merge && local == null) {
       throw ImportJournalDamaged(unreadable);
     }
-    final plan = await _plan(
-      _run,
-      incoming,
-      mode,
-      taken: taken,
-      local: local,
-      stored: stored.counts,
-      unreadable: unreadable,
+    final plan = await _unlessStopped(
+      _plan(
+        _run,
+        incoming,
+        mode,
+        taken: taken,
+        local: local,
+        stored: stored.counts,
+        unreadable: unreadable,
+      ),
     );
     return ImportPreview._(incoming, plan, stored);
-  });
+  }
 
   /// Writes [preview] in one transaction: all of it, or nothing. When the
   /// journal is no longer the one it was made from, nothing is written and the
@@ -221,30 +233,38 @@ final class ImportWriter {
     ImportPreview preview, {
     required ImportWording wording,
     Future<void> Function()? alongside,
-  }) async {
-    final written = await _tracked(
-      () => _database.write(() async {
-        if (!(await _storedRows()).isSameAs(preview._stored)) return false;
-        await _apply(preview.plan, wording);
-        await alongside?.call();
-        return true;
-      }),
-    );
+  }) => _tracked(() async {
+    final written = await _database.write(() async {
+      if (!(await _storedRows()).isSameAs(preview._stored)) return false;
+      await _apply(preview.plan, wording);
+      await alongside?.call();
+      return true;
+    });
     if (written) return ImportWritten(preview.plan);
+    // Still the same work for [stop]: nothing may start once it completed.
+    _checkNotStopped();
     return ImportJournalChanged(
-      await this.preview(preview._incoming, preview.plan.mode),
+      await _preview(preview._incoming, preview.plan.mode, const {}),
     );
-  }
+  });
 
-  /// Ends the imports under way and completes once none can write any more.
+  /// Ends the imports under way and completes once none reads or writes the
+  /// database any more.
   /// The wipe (UC-14) awaits it before it deletes anything (ADR 0043).
   ///
   /// A write under way is rolled back at its next batch and throws
-  /// [ImportStopped]; one that is already committing completes. An import
-  /// asked for meanwhile is refused; one asked for afterwards runs, so the
-  /// caller lets none start.
+  /// [ImportStopped]; one that is already committing completes, and so does a
+  /// read of the journal. The planning cannot be cancelled and touches no
+  /// database, so it is not waited for: its preview throws [ImportStopped] at
+  /// once, and its isolate ends by itself with nobody to take the plan.
+  ///
+  /// An import asked for meanwhile is refused; one asked for afterwards runs,
+  /// so the caller lets none start.
   Future<void> stop() async {
     _stops++;
+    for (final giveUp in _planning) {
+      giveUp();
+    }
     try {
       await Future.wait(_running.toList());
     } finally {
@@ -254,6 +274,22 @@ final class ImportWriter {
 
   void _checkNotStopped() {
     if (_stops > 0) throw const ImportStopped();
+  }
+
+  /// The result of [planning], or [ImportStopped] as soon as [stop] is called.
+  Future<T> _unlessStopped<T>(Future<T> planning) async {
+    final stopped = Completer<T>();
+    void giveUp() {
+      if (!stopped.isCompleted) stopped.completeError(const ImportStopped());
+    }
+
+    _planning.add(giveUp);
+    try {
+      // The one that comes later is ignored, an error too.
+      return await Future.any([planning, stopped.future]);
+    } finally {
+      _planning.remove(giveUp);
+    }
   }
 
   /// Runs [action] so that [stop] waits for it, with typed failures only.
@@ -345,8 +381,7 @@ final class ImportWriter {
               when !holdsText(own, line))
             line,
       ].join('\n');
-      if (added.isEmpty) return own;
-      return own.isEmpty ? added : '$own\n\n$added';
+      return addToNotes(own, [added]);
     }
 
     // A record comes after those it refers to.
