@@ -53,7 +53,7 @@ Every action first checks that the launch is still where the import began. If no
 
 - After the commit the launch goes to the tabs, or to its failure when the marker stays.
 - The router then takes the import screens away. So the summary is kept outside the flow, in `lastOnboardingImportProvider`, until a screen dismisses it, as `lastWipeProvider` does for a wipe. The flow itself ends in `ImportFlowIdle`, so an import from Settings never starts with the end of this one.
-- The summary holds counts only. A wipe drops it.
+- The summary holds counts only, and lives only in memory. A wipe drops it. An app killed after the commit opens the tabs without it, and so without the notice that settings were not imported; the data itself is all there.
 - Cancelled, or failed: the write is rolled back, the launch stays at the choice, and the user can try again or start fresh. A cancel that comes when the import is already being committed does not undo it: the onboarding is done.
 
 ### What the flow needs at that point
@@ -67,4 +67,5 @@ Every action first checks that the launch is still where the import began. If no
 
 - `importFlowProvider` has the same actions and states for both imports, so the same screens serve both. In the first launch they never get `ImportFlowDone` or `ImportFlowMergeRefused`, must not offer a replace, and should say that settings are not imported.
 - Someone who moves to a new phone with a Zadrya file and had substance names hidden has to hide them again. The summary should tell them that settings were not imported.
+- Nothing shows substance names outside the app yet. Phase 6 must settle this before the first widget, notification or Live Activity does: the owner decides whether an import in the first launch restores that setting or asks about it.
 - An older version of the app that left an onboarding halfway without a marker behaves the same: the setting and the data still land together.
