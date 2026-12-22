@@ -577,7 +577,7 @@ void main() {
         result,
         isA<InitializationFailed>()
             .having((r) => r.step, 'step', InitializationStep.key)
-            .having((r) => r.failure, 'failure', isA<KeyStoreUnavailable>()),
+            .having((r) => r.failure, 'failure', isA<StoredKeyMalformed>()),
       );
       expect(store.malformed, isTrue);
       expect(store.deletes, 0);

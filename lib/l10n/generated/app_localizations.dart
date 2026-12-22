@@ -3824,6 +3824,12 @@ abstract class AppLocalizations {
   /// **'The encryption key of your journal is missing, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.'**
   String get setupFailureKeyMissing;
 
+  /// Error shown when a journal exists on the device but the stored encryption key cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'The encryption key of your journal is damaged, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.'**
+  String get setupFailureKeyMalformed;
+
   /// Error shown when the app cannot exclude its data folders from iCloud backups.
   ///
   /// In en, this message translates to:

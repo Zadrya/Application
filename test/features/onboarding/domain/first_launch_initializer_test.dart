@@ -16,6 +16,7 @@ InitializationFailure failureNamed(String kind) => switch (kind) {
   'databaseFromNewerApp' => const DatabaseFromNewerApp('injected'),
   'bundledDatasetInvalid' => const BundledDatasetInvalid('injected'),
   'storageFailed' => const StorageFailed('injected'),
+  'storedKeyMalformed' => const StoredKeyMalformed(),
   _ => throw ArgumentError.value(kind, 'kind'),
 };
 
@@ -88,6 +89,7 @@ void main() {
       expect({for (final e in expects) e['failure']}..remove(null), {
         'keyStoreUnavailable',
         'keyMissingForExistingDatabase',
+        'storedKeyMalformed',
         'backupExclusionFailed',
         'databaseUnreadable',
         'databaseFromNewerApp',
@@ -501,7 +503,7 @@ void main() {
           await machine.initialize(),
           const InitializationFailed(
             InitializationStep.key,
-            KeyStoreUnavailable('malformed'),
+            StoredKeyMalformed(),
           ),
         );
       }
@@ -621,6 +623,7 @@ void main() {
       final retryable = {
         const KeyStoreUnavailable('x'): true,
         const KeyMissingForExistingDatabase(): true,
+        const StoredKeyMalformed(): true,
         const BackupExclusionFailed('x'): true,
         const StorageFailed('x'): true,
         const WorkStillRunning(): true,
@@ -630,6 +633,12 @@ void main() {
       };
       for (final MapEntry(key: failure, value: canRetry) in retryable.entries) {
         expect(failure.canRetry, canRetry, reason: failure.kind);
+        expect(
+          failure.offersWipe,
+          failure is KeyMissingForExistingDatabase ||
+              failure is StoredKeyMalformed,
+          reason: failure.kind,
+        );
         expect('$failure', startsWith('InitializationFailure.${failure.kind}'));
       }
     });

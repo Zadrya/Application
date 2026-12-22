@@ -2749,6 +2749,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The encryption key of your journal is missing, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.';
 
   @override
+  String get setupFailureKeyMalformed =>
+      'The encryption key of your journal is damaged, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.';
+
+  @override
   String get setupFailureBackup =>
       'Zadrya could not keep its data out of cloud backups, so it stopped before saving anything. Check that your device has free space and try again.';
 

@@ -44,7 +44,9 @@ The user is not asked again to confirm their age before the new key is created: 
 At the key step:
 
 - **No database:** the value is deleted (`DatabaseKeyManager.discardMalformedKey`) and a new key is created. A crash between the two leaves no key and no database, a fresh install. `discardMalformedKey` reads the value again, deletes it only if it is malformed, and refuses to delete a valid key. The data layer also checks that no database exists before calling it.
-- **A database:** unchanged, `KeyStoreUnavailable`, and the value is never touched, whether or not the database has a marker. Replacing a key can never open a database, and a malformed value could be a damaged copy of the right key that a later version might recover.
+- **A database:** `StoredKeyMalformed`, and the value is never touched, whether or not the database has a marker. Replacing a key can never open a database, and a malformed value could be a damaged copy of the right key that a later version might recover.
+
+(Amended 2026-12-22: this case used to report `KeyStoreUnavailable`, like a store that does not answer. It has its own failure and message now, because only a lost or damaged key offers the wipe of docs/adr/0043-wiping-all-data.md as the way out: a store that does not answer may answer later.)
 
 A store that cannot be read at all is unchanged too (`KeyStoreUnavailable`, nothing deleted).
 

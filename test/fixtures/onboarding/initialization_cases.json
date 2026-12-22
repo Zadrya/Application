@@ -169,14 +169,14 @@
       }
     },
     {
-      "name": "a malformed key with a database fails as before and is kept",
-      "source": "docs/adr/0015-onboarding-recovery.md: A database: unchanged, `KeyStoreUnavailable`, and the value is never touched",
+      "name": "a malformed key with a database fails closed and is kept",
+      "source": "docs/adr/0015-onboarding-recovery.md: A database: `StoredKeyMalformed`, and the value is never touched",
       "given": { "key": true, "keyMalformed": true, "database": true, "onboardingDone": true },
       "expect": {
         "steps": ["key"],
         "result": "failed",
         "step": "key",
-        "failure": "keyStoreUnavailable",
+        "failure": "storedKeyMalformed",
         "keyDiscarded": false,
         "keyWritten": false,
         "databaseOpened": false
@@ -197,14 +197,14 @@
       }
     },
     {
-      "name": "a malformed key with a database and the marker fails as before: neither the key nor the database is deleted",
-      "source": "docs/adr/0015-onboarding-recovery.md: A database: unchanged, `KeyStoreUnavailable`, and the value is never touched, whether or not the database has a marker",
+      "name": "a malformed key with a database and the marker fails closed: neither the key nor the database is deleted",
+      "source": "docs/adr/0015-onboarding-recovery.md: A database: `StoredKeyMalformed`, and the value is never touched, whether or not the database has a marker",
       "given": { "key": true, "keyMalformed": true, "database": true, "onboardingDone": false, "onboardingPending": true },
       "expect": {
         "steps": ["key"],
         "result": "failed",
         "step": "key",
-        "failure": "keyStoreUnavailable",
+        "failure": "storedKeyMalformed",
         "keyDiscarded": false,
         "databaseDiscarded": false,
         "onboardingPending": true,

@@ -310,7 +310,7 @@ final class FirstLaunchInitializer {
         if (await _ports.databaseExists()) {
           // The value may be a damaged copy of the only key that opens the
           // database: never replace it (ADR 0009, ADR 0015).
-          throw const KeyStoreUnavailable('the stored key is malformed');
+          throw const StoredKeyMalformed();
         }
         // Without a database the value protects nothing (ADR 0015).
         await _ports.discardMalformedKey();
