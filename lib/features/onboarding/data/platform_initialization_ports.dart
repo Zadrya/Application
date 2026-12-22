@@ -8,6 +8,7 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/database/database_opener.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/key_store.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
@@ -91,6 +92,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   new({
     required this._keys,
     required this._backup,
+    required this._lostPick,
     Future<AppDirectories> Function()? directories,
     Future<DatasetRepository> Function(AppDatabase database, Directory dir)?
     datasetRepository,
@@ -99,11 +101,13 @@ final class PlatformInitializationPorts implements InitializationPorts {
     this._inBackground = true,
     this._openDatabaseFile = openAppDatabase,
     this._closeTimeout = const Duration(seconds: 10),
+    this._lostPickTimeout = const Duration(seconds: 10),
   }) : _directories = directories ?? appDirectories,
        _datasetRepository = datasetRepository ?? _productionRepository;
 
   final DatabaseKeyManager _keys;
   final BackupExclusion _backup;
+  final LostPickData _lostPick;
   final Future<AppDirectories> Function() _directories;
   final Future<DatasetRepository> Function(AppDatabase, Directory)
   _datasetRepository;
@@ -112,12 +116,17 @@ final class PlatformInitializationPorts implements InitializationPorts {
 
   /// How long [closeDatabase] waits for the database to close.
   final Duration _closeTimeout;
+
+  /// How long the wipe waits for a lost pick (see [DataWiper]).
+  final Duration _lostPickTimeout;
   final Future<List<Directory>> Function()? _scratchDirectories;
   final void Function(FileSystemEntity entity)? _deleteEntity;
 
   late final DataWiper _wiper = DataWiper(
     keys: _keys,
     directories: _dirs,
+    lostPick: _lostPick,
+    lostPickTimeout: _lostPickTimeout,
     scratchDirectories: _scratchDirectories,
     deleteEntity: _deleteEntity,
   );

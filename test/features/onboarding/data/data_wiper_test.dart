@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:zadrya/features/onboarding/data/platform_initialization_ports.da
 import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
+import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../fake_initialization_ports.dart';
 
@@ -27,6 +29,7 @@ void main() {
   late Directory cache;
   late Directory scratch;
   late FakeKeyStore store;
+  late FakeLostPickData lostPick;
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('zadrya_wipe_');
@@ -37,6 +40,7 @@ void main() {
     cache = Directory('${temp.path}/cache')..createSync();
     scratch = Directory('${temp.path}/tmp')..createSync();
     store = FakeKeyStore(key: DatabaseKey.generate());
+    lostPick = FakeLostPickData();
   });
 
   tearDown(() => temp.deleteSync(recursive: true));
@@ -47,6 +51,8 @@ void main() {
   }) => DataWiper(
     keys: DatabaseKeyManager(store),
     directories: () async => dirs,
+    lostPick: lostPick,
+    lostPickTimeout: const Duration(milliseconds: 20),
     scratchDirectories: scratchDirectories ?? () async => [cache, scratch],
     deleteEntity: deleteEntity,
   );
@@ -81,6 +87,7 @@ void main() {
 
   test('a full wipe leaves only the empty directories it keeps', () async {
     populate(onboardingPending: true);
+    lostPick.stored = true;
     final wipe = wiper();
 
     expect(await wipe.isWipePending(), isFalse);
@@ -89,6 +96,7 @@ void main() {
     await wipe.deleteKey();
     expect(store.storedKey, isNull);
     await wipe.deletePrivateFiles();
+    expect(lostPick.stored, isFalse);
     expect(filesLeft(), [
       'support/database/onboarding-pending',
       'support/database/wipe-pending',
@@ -424,6 +432,77 @@ void main() {
       await wipe.deletePrivateFiles();
 
       expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+  });
+
+  group('what the picker keeps about a lost pick (ADR 0043)', () {
+    /// Populates the device and runs the wipe up to its files.
+    Future<DataWiper> ready() async {
+      populate();
+      lostPick.stored = true;
+      final wipe = wiper();
+      await wipe.markWipePending();
+      await wipe.deleteKey();
+      return wipe;
+    }
+
+    test('that cannot be deleted protects no file, and leaves the wipe '
+        'unfinished until it can', () async {
+      final wipe = await ready();
+      lostPick.fails = true;
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<StorageFailed>()),
+      );
+      expect(filesLeft(), ['support/database/wipe-pending']);
+
+      lostPick.fails = false;
+      await wipe.deletePrivateFiles();
+      expect(lostPick.stored, isFalse);
+    });
+
+    test('while its file is still copied is work still running: the files go, '
+        'and the copy is deleted once it has ended', () async {
+      final wipe = await ready();
+      lostPick.copying = Completer<void>();
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<WorkStillRunning>()),
+      );
+      expect(filesLeft(), ['support/database/wipe-pending']);
+
+      File('${cache.path}/file_picker/late.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{}');
+      lostPick.copying!.complete();
+      await wipe.deletePrivateFiles();
+      expect(filesLeft(), ['support/database/wipe-pending']);
+      expect(lostPick.stored, isFalse);
+    });
+
+    test('goes before the files, so a copy that ended meanwhile is deleted '
+        'too', () async {
+      final wipe = await ready();
+      lostPick.onClear = () => File('${cache.path}/file_picker/late.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{}');
+
+      await wipe.deletePrivateFiles();
+
+      expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+
+    test('is not touched while a key is stored or without the '
+        'marker', () async {
+      lostPick.stored = true;
+      final wipe = wiper();
+
+      await expectLater(wipe.deletePrivateFiles(), throwsStateError);
+      await wipe.markWipePending();
+      await expectLater(wipe.deletePrivateFiles(), throwsStateError);
+      expect(lostPick.stored, isTrue);
     });
   });
 

@@ -20,6 +20,7 @@ import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
+import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../fake_initialization_ports.dart' show PortOp, SimulatedCrash;
 
@@ -181,6 +182,7 @@ void main() {
   late AppDirectories dirs;
   late FakeKeyStore store;
   late _CreatingBackupExclusion backup;
+  late FakeLostPickData lostPick;
   final opened = <PlatformInitializationPorts>[];
 
   setUp(() {
@@ -192,6 +194,7 @@ void main() {
     );
     store = FakeKeyStore();
     backup = _CreatingBackupExclusion();
+    lostPick = FakeLostPickData();
   });
 
   tearDown(() async {
@@ -214,6 +217,7 @@ void main() {
     final ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
       backup: backup,
+      lostPick: lostPick,
       directories: directories ?? () async => dirs,
       scratchDirectories: () async => [scratch],
       deleteEntity: deleteEntity,
@@ -920,6 +924,7 @@ void main() {
           ..writeAsStringSync('{}');
         File('${temp.path}/plugin.state').writeAsStringSync('x');
         File('${scratch.path}/export.zadrya').writeAsStringSync('export');
+        lostPick.stored = true;
         await ports.close();
         return store.storedKey!;
       }
@@ -978,6 +983,7 @@ void main() {
               expect(await secrets(), isEmpty, reason: reason);
               expect(File('${temp.path}/plugin.state').existsSync(), isFalse);
               expect(scratch.listSync(), isEmpty, reason: reason);
+              expect(lostPick.stored, isFalse, reason: reason);
             } else {
               // Killed before the marker: nothing happened.
               expect(store.storedKey, oldKey, reason: reason);
@@ -986,6 +992,23 @@ void main() {
           }
         });
       }
+
+      test('killed while it deletes the data of a lost pick is finished by '
+          'the next start', () async {
+        await onboarded();
+        lostPick.onClear = () =>
+            throw SimulatedCrash(PortOp.deletePrivateFiles);
+        await expectLater(
+          DataWipe(portsFor()).wipe(),
+          throwsA(isA<SimulatedCrash>()),
+        );
+        expect(lostPick.stored && dirs.databaseFile.existsSync(), isTrue);
+
+        lostPick.onClear = null;
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(lostPick.stored, isFalse);
+        expect(await secrets(), isEmpty);
+      });
 
       test('whose key delete was lost after its files were deleted deletes '
           'the key again', () async {

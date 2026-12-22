@@ -19,9 +19,21 @@ This record covers the core of the wipe (domain, data and application layers) an
 - **Everything in `database/`**: `zadrya.db` and its `-wal`, `-shm` and `-journal` files, and any other file there. Every app setting lives in the database (`setting`), and so does `dataset_state`, so they go with it.
 - **Everything else in Application Support**: `dataset/` (the downloaded datasets, ADR 0011) and any other file or directory, whoever wrote it. The app writes nothing else there today; a later feature or a plugin that does is covered without a change here.
 - **The contents of the temporary and cache directories** (`getTemporaryDirectory`, `getApplicationCacheDirectory`, and on iOS also the process temporary directory, `NSTemporaryDirectory`) and of the documents directory: the export staging file and the share and picker copies of ADR 0044 (`share_plus/`, `file_picker/`, `flutter_file_picker/`, `io.github.zadrya.app-Inbox/`), and anything else a crash left there. The directories themselves stay; the app writes nothing to the documents directory, so emptying it only removes what a plugin left.
+- **What the Android file picker keeps about a lost pick.** When Android ends the activity while its picker is open, file_picker stores the name and the address of the picked file in preferences of its own, `shared_prefs/flutter_file_picker_lost_data.xml`, and a file name can be sensitive. The app never uses them, since the user starts the import again (ADR 0050), so every start deletes them too (`lostPickSweepProvider`). See A lost pick below.
 - **The two markers** next to the database, last (see the order below).
 
 Notifications, widgets and Live Activities do not exist yet (Phase 6). Each of them adds its own step to the file deletion step below and to this record when it lands, before the markers are removed.
+
+### A lost pick
+
+`shared_prefs/` is not in Application Support, and it also holds the encrypted key and the values `flutter_secure_storage` needs to read it, so it is never emptied: a channel of the app (`LostPickData`, answered by `LostPickHandler.kt`) deletes that one file by name.
+
+- **Why not the plugin's own call.** `retrieveLostData` is not part of the API of `file_picker`, brings the file name into Dart, and removes it with `apply()`, which writes to the disk later: a process killed after the marker was retired would leave the name for good. The channel deletes the file itself, after a `commit()` that lets every earlier write of the plugin end, and answers whether it is gone.
+- **A copy still under way.** The plugin copies the file of a lost pick after the app is back, and stores its name only then. The channel first asks the plugin (`LostDataStore.retrieve`), which answers once that copy has ended, so neither the name nor the copy can appear after the wipe deleted them. The wipe waits 10 seconds at most. While the plugin still copies the file of a lost pick after 10 seconds, the outcome is `WipeUnfinished` at the files step, with `WorkStillRunning`, like any work that is not known to have ended: the other files are deleted, and closing the app ends the copy.
+- **It is required**, like the files of Application Support: if it cannot be deleted the wipe is unfinished.
+- The handler uses a class of the plugin and the name of its file. An update that changes either fails the build or `test/core/platform/lost_pick_data_test.dart`.
+
+On iOS the picker keeps nothing but its copies in the temporary directory. Of the other plugins, only `flutter_secure_storage` stores anything outside the directories above: the key, which the wipe deletes, and on Android what it wraps its values with (What stays).
 
 ### When a file cannot be deleted
 
@@ -48,7 +60,7 @@ The wipe is the state machine `DataWipe` (`lib/features/onboarding/domain/data_w
 1. **Close the database.** The launch leaves the tabs first, so nothing reads or writes the journal from here on. Closing waits for the database's own isolate, which answers only when the statement it runs has ended (an open transaction does not hold it), and never if that isolate is stuck. So the wait has a limit, 10 seconds: past it the step fails with `WorkStillRunning`, like any close that fails, before anything was deleted. The connection that did not close is remembered, and no later attempt deletes a file before it has closed: its late write could leave a journal file of the old database next to a new one. Closing the app ends it.
 2. **Write the `wipe-pending` marker**, `database/wipe-pending`, holding `pending` (see The marker), with a flush. From here on the wipe is the user's confirmed request, and the device remembers it.
 3. **Delete the key**, then read the key store back and require it to be empty. From here on the app cannot read the data: the key store no longer returns the key the database is encrypted with. On Android that does not yet prove that the key has left the disk (see Consequences).
-4. **Delete the files**: `database/` except the markers (SQLite's side files before `zadrya.db`, as ADR 0015 does), the rest of Application Support, then the temporary, cache and documents contents. The data layer checks again that no key is stored and that the database is closed before deleting anything.
+4. **Delete the files**: what the picker keeps about a lost pick, then `database/` except the markers (SQLite's side files before `zadrya.db`, as ADR 0015 does), the rest of Application Support, then the temporary, cache and documents contents. The data layer checks again that no key is stored and that the database is closed before deleting anything.
 5. **Remove the markers**: `onboarding-pending` (ADR 0015: a wipe deletes it together with the database, after it), then `wipe-pending`, last: it is retired first, durably, and only then removed. The data layer checks again that no key is stored and no database file is left.
 
 Every operation is idempotent, so the same steps finish an interrupted wipe.
