@@ -184,6 +184,30 @@ final class PlannedHereTaken {
   /// later, 200 mg against 2 pills of 100 mg, or one that is another dose of
   /// the file, planned ones included, is not (ADR 0041, Planned doses).
   final Ingestion? takenHere;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlannedHereTaken &&
+      other.here == here &&
+      other.inFile == inFile &&
+      other.unitHere == unitHere &&
+      other.unitInFile == unitInFile &&
+      other.takenHere == takenHere;
+
+  @override
+  int get hashCode =>
+      Object.hash(here, inFile, unitHere, unitInFile, takenHere);
+}
+
+/// Whether the user is asked the same with [now] as with [before], so that the
+/// answers still hold: the same doses, with everything the questions show
+/// (docs/adr/0050-import-flow.md, The questions about planned doses).
+bool asksTheSame(List<PlannedHereTaken> before, List<PlannedHereTaken> now) {
+  if (before.length != now.length) return false;
+  for (var i = 0; i < now.length; i++) {
+    if (before[i] != now[i]) return false;
+  }
+  return true;
 }
 
 /// A dose was confirmed as taken that is not one of

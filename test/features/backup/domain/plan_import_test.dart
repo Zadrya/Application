@@ -70,6 +70,21 @@ void main() {
     }
   });
 
+  group('the questions about planned doses hold while they are the same', () {
+    for (final c in jsonList(mergeCases, 'questions')) {
+      test(c['name']! as String, () {
+        expect(c['source'], isNotEmpty);
+        List<PlannedHereTaken> asked(String device) => planImport(
+          mergeDocument(c[device]! as Json),
+          mergeIncoming(c),
+          ImportMode.merge,
+        ).plannedHereTakenInFile;
+        expect(asked('device'), isNotEmpty);
+        expect(asksTheSame(asked('device'), asked('later')), c['same']);
+      });
+    }
+  });
+
   group('texts', () {
     for (final c in jsonList(mergeCases, 'texts')) {
       test(c['name']! as String, () {
