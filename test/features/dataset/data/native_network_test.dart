@@ -81,8 +81,48 @@ List<String> nativeNetworkUses(String source) => [
     match[0]!,
 ];
 
-/// Source files, and the Gradle scripts that add libraries.
+/// The Gradle plugins of Flutter's template.
+const _templatePlugins =
+    r'com\.android\.application|org\.jetbrains\.kotlin\.android|'
+    r'dev\.flutter\.flutter-(gradle-plugin|plugin-loader)';
+
+/// The Swift package that Flutter generates for the plugins in pubspec.lock.
+const _flutterPackage =
+    'Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage';
+
+/// The ways a build in android/ or ios/ adds a library or a build plugin that
+/// pubspec.lock, and so `make dependencies`, does not list. The plugins and
+/// the package that Flutter's template declares are the only ones allowed.
+final nativeDependency = RegExp(
+  [
+    // Gradle: every configuration is filled through a `dependencies` handler
+    // (`dependencies = (` lists the targets of an Xcode project).
+    r'\b(dependencies(?!\s*=\s*\()|getDependencies|buildscript)\b',
+    // Gradle plugins, which can add libraries too.
+    '\\bid\\s*\\(?\\s*["\'](?!($_templatePlugins)["\'])[^"\']*',
+    r'\balias\s*\(',
+    r'\bkotlin\s*\(',
+    r'\bapply\s*(\(|\{|from\b|plugin\b)',
+    // Xcode: Swift packages and binary frameworks.
+    r'\bXCRemoteSwiftPackageReference\b',
+    '\\bXCLocalSwiftPackageReference;\\s*relativePath = (?!$_flutterPackage;)',
+    r'\.xcframework\b',
+    // Package.swift and Podfile.
+    r'\.package\s*\(',
+    r'''\bpod\s*\(?\s*["']''',
+  ].map((pattern) => '(?:$pattern)').join('|'),
+);
+
+/// The libraries that the build file [source] adds, outside the comments that
+/// start a line.
+List<String> nativeDependencies(String source) => [
+  for (final match in nativeDependency.allMatches(withoutComments(source)))
+    match[0]!,
+];
+
+/// Source files, and the files that can add a library to a build.
 const _extensions = {
+  'pbxproj', 'Podfile', //
   'kt', 'kts', 'java', 'gradle', 'swift', 'h', 'm', 'mm', 'c', 'cc', 'cpp', //
 };
 
@@ -106,7 +146,7 @@ List<File> nativeSources(Directory directory) => [
       if (entry is Directory)
         ...nativeSources(entry)
       else if (entry is File &&
-          _extensions.contains(entry.path.split('.').last))
+          _extensions.contains(entry.path.split(RegExp(r'[./\\]')).last))
         entry,
 ];
 
@@ -234,6 +274,43 @@ void main() {
       );
     }
 
+    for (final snippet in [
+      'dependencies {\n  implementation("io.sentry:sentry-android:8.0.0")\n}',
+      "dependencies { implementation files('libs/a.jar') }",
+      'project.dependencies.add("implementation", "a:b:1")',
+      'buildscript { repositories { google() } }',
+      'plugins { id("com.google.gms.google-services") version "4.4.2" }',
+      "id 'io.sentry.android.gradle'",
+      'alias(libs.plugins.sentry)',
+      'kotlin("plugin.serialization")',
+      'apply(from = "https://example.org/a.gradle.kts")',
+      "apply plugin: 'io.sentry.android.gradle'",
+      'isa = XCRemoteSwiftPackageReference;',
+      'isa = XCLocalSwiftPackageReference;\n\trelativePath = ../Other;',
+      'path = Vendor/Sentry.xcframework;',
+      '.package(url: "https://example.org/a", from: "1.0.0")',
+      "pod 'Sentry'",
+    ]) {
+      test(
+        'catches the library in ${snippet.replaceAll('\n', ' | ')}',
+        () => expect(nativeDependencies(snippet), isNotEmpty),
+      );
+    }
+
+    for (final snippet in [
+      '// dependencies { }',
+      'id("com.android.application") version "9.5.3" apply false',
+      'id("dev.flutter.flutter-gradle-plugin")',
+      'kotlin {\n  compilerOptions {}\n}',
+      'isa = XCLocalSwiftPackageReference;\n\trelativePath = $_flutterPackage;',
+      '\t\t\tdependencies = (\n\t\t\t);',
+    ]) {
+      test(
+        'allows ${snippet.replaceAll('\n', ' | ')} in a build',
+        () => expect(nativeDependencies(snippet), isEmpty),
+      );
+    }
+
     test('reads no generated file', () {
       final root = Directory.systemTemp.createTempSync('native_network');
       addTearDown(() => root.deleteSync(recursive: true));
@@ -245,6 +322,7 @@ void main() {
         '.symlinks/plugins/a/A.swift',
         'Flutter/ephemeral/Packages/A.swift',
         'app/build/generated/A.kt',
+        'Pods/Pods.xcodeproj/project.pbxproj',
         'Runner/notes.txt',
       ]) {
         File('${root.path}/$path')
@@ -261,12 +339,19 @@ void main() {
     });
   });
 
+  final sources = {
+    for (final directory in [Directory('android'), Directory('ios')])
+      for (final file in nativeSources(directory))
+        file.path.replaceAll(r'\', '/'): file.readAsStringSync(),
+  };
+
+  /// The matches of [search] in each source that has any.
+  Map<String, List<String>> offenders(List<String> Function(String) search) => {
+    for (final MapEntry(key: path, value: source) in sources.entries)
+      if (search(source) case final found when found.isNotEmpty) path: found,
+  };
+
   test('no native source of the app names the network', () {
-    final sources = {
-      for (final directory in [Directory('android'), Directory('ios')])
-        for (final file in nativeSources(directory))
-          file.path.replaceAll(r'\', '/'): file.readAsStringSync(),
-    };
     // The search does find the app's sources, in each language.
     expect(
       sources.keys,
@@ -275,13 +360,19 @@ void main() {
         'android/app/src/main/kotlin/io/github/zadrya/app/MainActivity.kt',
         'ios/Runner/AppDelegate.swift',
         'ios/Runner/Runner-Bridging-Header.h',
+        'ios/Runner.xcodeproj/project.pbxproj',
       ]),
     );
-    final offenders = <String, List<String>>{};
-    for (final MapEntry(key: path, value: source) in sources.entries) {
-      final uses = nativeNetworkUses(source);
-      if (uses.isNotEmpty) offenders[path] = uses;
-    }
-    expect(offenders, isEmpty);
+    expect(offenders(nativeNetworkUses), isEmpty);
+  });
+
+  test('the native builds add no library of their own', () {
+    expect(
+      offenders(nativeDependencies),
+      isEmpty,
+      reason:
+          'make dependencies does not see it: review its network use, then '
+          'allow it here by name',
+    );
   });
 }
