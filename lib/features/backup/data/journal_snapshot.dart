@@ -19,15 +19,16 @@ import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 
 /// The export is refused because some stored rows cannot be read as they
-/// are: the journal reads would skip or change them (ADR 0026). It carries
-/// only counts, by table of schema v1, never a row's content.
+/// are: the journal reads would skip or change them (ADR 0026), or their
+/// experience does not exist. It carries only counts, by table of schema v1,
+/// never a row's content.
 final class JournalSnapshotException implements Exception {
   /// Creates the refusal with the number of rows of each table.
   new(Map<String, int> unreadableRows)
     : unreadableRows = Map.unmodifiable(unreadableRows);
 
-  /// The rows that could not be read as stored, by table name, such as
-  /// `ingestion`.
+  /// The rows that could not be read as stored or whose experience does not
+  /// exist, by table name, such as `ingestion`. A row counts once.
   final Map<String, int> unreadableRows;
 
   /// The number of such rows.
@@ -56,11 +57,13 @@ String _tableName(JournalTable table) => switch (table) {
 ///
 /// Throws a [JournalSnapshotException] when any row cannot be read as stored
 /// (a skipped row, a zone read as UTC, a dropped deviation, a reminder or
-/// color the export cannot hold): a backup that silently lost or changed a
-/// row could be trusted as complete. Throws an [ExportDocumentException]
-/// when the rows break a rule of [checkExportRules], so the export never
-/// writes a file its own reader refuses, and a [JournalStorageException]
-/// with only the error's type when the database fails.
+/// color the export cannot hold), or when an ingestion, rating or timed note
+/// belongs to an experience that is not stored: a backup that silently lost
+/// or changed a row could be trusted as complete. Throws an
+/// [ExportDocumentException] when the rows break a rule of
+/// [checkExportRules], so the export never writes a file its own reader
+/// refuses, and a [JournalStorageException] with only the error's type when
+/// the database fails.
 Future<ExportDocument> readJournalSnapshot(
   AppDatabase database, {
   required String appVersion,
@@ -104,8 +107,20 @@ final class _Snapshot {
   final AppDatabase _db;
   final _unreadable = <String, int>{};
 
-  void _count(String table) =>
-      _unreadable.update(table, (n) => n + 1, ifAbsent: () => 1);
+  void _count(String table, [int rows = 1]) =>
+      _unreadable.update(table, (n) => n + rows, ifAbsent: () => rows);
+
+  /// Counts the rows of [table], grouped as [byExperience], whose experience
+  /// is not in [stored]: leaving them out would make a partial backup.
+  void _countOrphans(
+    JournalTable table,
+    Map<String, List<Object>> byExperience,
+    Set<String> stored,
+  ) {
+    for (final MapEntry(key: id, value: rows) in byExperience.entries) {
+      if (!stored.contains(id)) _count(_tableName(table), rows.length);
+    }
+  }
 
   /// The values of [rows], counting the rows with a problem.
   List<T> _values<T>(Iterable<MappedRow<T>> rows) {
@@ -142,14 +157,13 @@ final class _Snapshot {
     required DateTime exportedAt,
   }) async {
     final db = _db;
-    final experiences = _values(
-      (await (db.select(db.experiences)..orderBy([
-                (t) => OrderingTerm.asc(t.sortAt),
-                (t) => OrderingTerm.asc(t.id),
-              ]))
-              .get())
-          .map(experienceFromRow),
-    );
+    final experienceRows =
+        await (db.select(db.experiences)..orderBy([
+              (t) => OrderingTerm.asc(t.sortAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+            .get();
+    final experiences = _values(experienceRows.map(experienceFromRow));
     final ingestions = _values(
       (await (db.select(db.ingestions)..orderBy([
                 (t) => OrderingTerm.asc(t.startAt),
@@ -233,11 +247,18 @@ final class _Snapshot {
     ];
     final settings = await _settings();
 
-    if (_unreadable.isNotEmpty) throw JournalSnapshotException(_unreadable);
-
     final ingestionsOf = _byExperience(ingestions, (i) => i.experienceId);
     final ratingsOf = _byExperience(ratings, (r) => r.experienceId);
     final notesOf = _byExperience(notes, (n) => n.experienceId);
+    // Every stored experience, readable or not: one that cannot be read is
+    // counted itself, and its rows are not missing theirs.
+    final stored = {for (final row in experienceRows) row.id};
+    _countOrphans(JournalTable.ingestion, ingestionsOf, stored);
+    _countOrphans(JournalTable.shulginRating, ratingsOf, stored);
+    _countOrphans(JournalTable.timedNote, notesOf, stored);
+
+    if (_unreadable.isNotEmpty) throw JournalSnapshotException(_unreadable);
+
     final document = ExportDocument(
       exportedAt: exportedAt,
       appVersion: appVersion,

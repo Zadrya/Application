@@ -163,8 +163,8 @@ void main() {
     );
   });
 
-  test('rows whose experience does not exist are left out', () async {
-    final expected = await _seed(db);
+  test('rows whose experience does not exist refuse the export', () async {
+    await _seed(db);
     final gone = _id(0xe9);
     // Foreign keys stop such rows in the app: only a damaged database has
     // them.
@@ -195,8 +195,25 @@ void main() {
             ),
           ),
         );
-    expect(await countRows(db, 'ingestion'), 4);
-    expect(await snapshot(), expected(now));
+    await insertRawIngestion(db, id: _id(10), experienceId: gone);
+    // Unreadable as well: still one row, counted once.
+    await insertRawIngestion(
+      db,
+      id: _id(11),
+      experienceId: gone,
+      tz: 'Mars/Olympus Mons',
+    );
+    await expectLater(
+      snapshot(),
+      unreadable({'ingestion': 3, 'shulgin_rating': 1, 'timed_note': 1}),
+    );
+  });
+
+  test('a skipped experience is counted, not its readable rows', () async {
+    // An instant no DateTime holds: the row is there, but cannot be read.
+    await insertRawExperience(db, _id(0xe1), createdAt: 8640000000000001);
+    await insertRawIngestion(db, id: _id(1), experienceId: _id(0xe1));
+    await expectLater(snapshot(), unreadable({'experience': 1}));
   });
 
   test('settings: only stored values that decode, written again', () async {
