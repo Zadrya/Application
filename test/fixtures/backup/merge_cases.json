@@ -1,0 +1,451 @@
+{
+  "$comment": "Reference cases of the import plan (planReplace, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. `range`: the first and last moment, in minutes.",
+  "replace": [
+    {
+      "name": "everything of the file, as it is, instead of everything on the device; reminders off",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          },
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 60
+              }
+            ]
+          }
+        ],
+        "colors": [
+          [
+            "LSD",
+            2
+          ]
+        ],
+        "reminders": [
+          {
+            "id": "m1"
+          },
+          {
+            "id": "m2"
+          }
+        ],
+        "settings": {
+          "theme": "dark"
+        }
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ratings": [
+              {
+                "id": "r1",
+                "at": 1,
+                "option": "plus"
+              }
+            ],
+            "notes": [
+              {
+                "id": "n1",
+                "at": 1,
+                "text": "x"
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              },
+              {
+                "id": "i2"
+              }
+            ]
+          }
+        ],
+        "customSubstances": [
+          {
+            "id": "s1",
+            "name": "Tea",
+            "units": "g"
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 100
+          }
+        ],
+        "colors": [
+          [
+            "LSD",
+            1
+          ]
+        ],
+        "reminders": [
+          {
+            "id": "m1",
+            "enabled": true
+          }
+        ],
+        "settings": {
+          "theme": "light"
+        }
+      },
+      "expect": {
+        "experiences": [
+          "e1"
+        ],
+        "ingestions": [
+          "i1 in e1",
+          "i2 in e1"
+        ],
+        "ratings": [
+          "r1 in e1"
+        ],
+        "timedNotes": [
+          "n1 in e1"
+        ],
+        "customSubstances": [
+          "s1"
+        ],
+        "customUnits": [
+          "u1"
+        ],
+        "colors": [
+          "LSD 1"
+        ],
+        "reminders": [
+          "m1 off"
+        ],
+        "settings": {
+          "theme": "light"
+        },
+        "deletes": [
+          "experience",
+          "ingestion",
+          "shulginRating",
+          "timedNote",
+          "customSubstance",
+          "customUnit",
+          "substanceColor",
+          "reminder"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0,
+            2
+          ],
+          "ingestion": [
+            2,
+            0,
+            0,
+            2
+          ],
+          "shulginRating": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "timedNote": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "customSubstance": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "customUnit": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "substanceColor": [
+            1,
+            0,
+            0,
+            1
+          ],
+          "reminder": [
+            1,
+            0,
+            0,
+            2
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Replace"
+    },
+    {
+      "name": "a PsychonautWiki Journal file says nothing about reminders and settings: the device's stay",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          },
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 60
+              }
+            ]
+          }
+        ],
+        "colors": [
+          [
+            "LSD",
+            2
+          ]
+        ],
+        "reminders": [
+          {
+            "id": "m1"
+          },
+          {
+            "id": "m2"
+          }
+        ],
+        "settings": {
+          "theme": "dark"
+        }
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "format": "pwjJson",
+      "additions": [
+        "i1"
+      ],
+      "expect": {
+        "experiences": [
+          "e1"
+        ],
+        "ingestions": [
+          "i1 in e1"
+        ],
+        "deletes": [
+          "experience",
+          "ingestion",
+          "shulginRating",
+          "timedNote",
+          "customSubstance",
+          "customUnit",
+          "substanceColor"
+        ],
+        "additions": [
+          "i1"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0,
+            2
+          ],
+          "ingestion": [
+            1,
+            0,
+            0,
+            2
+          ],
+          "substanceColor": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Replace; docs/adr/0048-import-detection-and-reading.md, The result"
+    },
+    {
+      "name": "a file without settings of its own resets them",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          },
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 60
+              }
+            ]
+          }
+        ],
+        "colors": [
+          [
+            "LSD",
+            2
+          ]
+        ],
+        "reminders": [
+          {
+            "id": "m1"
+          },
+          {
+            "id": "m2"
+          }
+        ],
+        "settings": {
+          "theme": "dark"
+        }
+      },
+      "file": {
+        "experiences": []
+      },
+      "expect": {
+        "settings": {},
+        "deletes": [
+          "experience",
+          "ingestion",
+          "shulginRating",
+          "timedNote",
+          "customSubstance",
+          "customUnit",
+          "substanceColor",
+          "reminder"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "ingestion": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "substanceColor": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "reminder": [
+            0,
+            0,
+            0,
+            2
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Replace"
+    }
+  ],
+  "range": [
+    {
+      "name": "the first and last start, a planned one included",
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 30
+              },
+              {
+                "id": "i2",
+                "at": 10
+              }
+            ]
+          },
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 900,
+                "planned": true
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        10,
+        900
+      ],
+      "source": "docs/adr/0041-import-merge-and-replace.md, The preview"
+    },
+    {
+      "name": "an experience without ingestions counts with its sort time",
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 30
+              }
+            ]
+          },
+          {
+            "id": "e2",
+            "sortAt": 5,
+            "ingestions": []
+          }
+        ]
+      },
+      "expect": [
+        5,
+        30
+      ],
+      "source": "docs/adr/0041-import-merge-and-replace.md, The preview"
+    },
+    {
+      "name": "no experience, no range",
+      "file": {
+        "experiences": []
+      },
+      "expect": [
+        null,
+        null
+      ],
+      "source": "docs/adr/0041-import-merge-and-replace.md, The preview"
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+/// What an import does to the journal (UC-12), decided before anything is
+/// written: the write applies it in one transaction and the preview shows
+/// its counts (docs/adr/0041-import-merge-and-replace.md). `planImport`
+/// (plan_import.dart) makes it.
+library;
+
+import 'package:meta/meta.dart';
+import 'package:zadrya/features/backup/domain/export_document.dart';
+import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/journal/domain/models/experience.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
+import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+
+/// How the file joins the journal.
+enum ImportMode {
+  /// Adds what the device lacks; nothing on the device is changed or lost.
+  merge,
+
+  /// The file takes the place of the journal on the device.
+  replace,
+}
+
+/// The kinds of record an import holds, one per user table.
+enum ImportRecordKind {
+  /// `experience`.
+  experience,
+
+  /// `ingestion`.
+  ingestion,
+
+  /// `shulgin_rating`.
+  shulginRating,
+
+  /// `timed_note`.
+  timedNote,
+
+  /// `custom_substance`.
+  customSubstance,
+
+  /// `custom_unit`.
+  customUnit,
+
+  /// `substance_color`.
+  substanceColor,
+
+  /// `reminder`.
+  reminder,
+}
+
+/// Something about a merge the preview has to say, counted per kind.
+enum ImportNotice {
+  /// The device has the ingestion as planned and the file, with the same id,
+  /// as taken. The device's row is kept, so the dose does not count until
+  /// the user marks it as taken.
+  plannedHereTakenInFile,
+
+  /// A custom unit with the id of one on the device but another dose per
+  /// unit, substance or estimate flag, added under a new id because an
+  /// imported dose is counted in it.
+  customUnitCopied,
+
+  /// A custom substance with the id of one on the device but other units,
+  /// added under a new id because an imported record uses it.
+  customSubstanceCopied,
+}
+
+/// What happens to the records of one kind. Every record of the file is in
+/// exactly one of [inserted], [alreadyHere] and [keptLocal].
+@immutable
+final class ImportCounts {
+  /// Creates the counts.
+  const new({
+    this.inserted = 0,
+    this.alreadyHere = 0,
+    this.keptLocal = 0,
+    this.removed = 0,
+  });
+
+  /// Records of the file that are added.
+  final int inserted;
+
+  /// Records of the file the device already has with the same content.
+  final int alreadyHere;
+
+  /// Conflicts: records of the file the device has with other content; the
+  /// device's version is kept.
+  final int keptLocal;
+
+  /// Records on the device that a replace deletes.
+  final int removed;
+
+  /// The records of the file.
+  int get inFile => inserted + alreadyHere + keptLocal;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ImportCounts &&
+      other.inserted == inserted &&
+      other.alreadyHere == alreadyHere &&
+      other.keptLocal == keptLocal &&
+      other.removed == removed;
+
+  @override
+  int get hashCode => Object.hash(inserted, alreadyHere, keptLocal, removed);
+
+  @override
+  String toString() =>
+      'ImportCounts(+$inserted, =$alreadyHere, !$keptLocal, -$removed)';
+}
+
+/// The plan of one import. The write deletes the tables of [deletes], then
+/// inserts the lists, in the order of the fields (a record comes after those
+/// it refers to), then sets [sortAtUpdates].
+@immutable
+final class ImportPlan {
+  /// Creates the plan, keeping unmodifiable copies of the collections.
+  new({
+    required this.mode,
+    required Map<ImportRecordKind, ImportCounts> counts,
+    Iterable<CustomSubstance> customSubstances = const [],
+    Iterable<CustomUnit> customUnits = const [],
+    Iterable<Experience> experiences = const [],
+    Iterable<Ingestion> ingestions = const [],
+    Iterable<ShulginRating> ratings = const [],
+    Iterable<TimedNote> timedNotes = const [],
+    Iterable<ExportedSubstanceColor> substanceColors = const [],
+    Iterable<ExportedReminder> reminders = const [],
+    Set<ImportRecordKind> deletes = const {},
+    Map<String, DateTime> sortAtUpdates = const {},
+    Map<String, List<PwjNoteAddition>> noteAdditions = const {},
+    Map<String, String> experienceIds = const {},
+    Map<String, String> customSubstanceIds = const {},
+    Map<String, String> customUnitIds = const {},
+    Map<ImportNotice, int> notices = const {},
+    Map<PwjIssueKind, int> fileIssues = const {},
+    this.settings,
+    this.firstAt,
+    this.lastAt,
+  }) : counts = Map.unmodifiable({
+         for (final kind in ImportRecordKind.values)
+           kind: counts[kind] ?? const ImportCounts(),
+       }),
+       customSubstances = List.unmodifiable(customSubstances),
+       customUnits = List.unmodifiable(customUnits),
+       experiences = List.unmodifiable(experiences),
+       ingestions = List.unmodifiable(ingestions),
+       ratings = List.unmodifiable(ratings),
+       timedNotes = List.unmodifiable(timedNotes),
+       substanceColors = List.unmodifiable(substanceColors),
+       reminders = List.unmodifiable(reminders),
+       deletes = Set.unmodifiable(deletes),
+       sortAtUpdates = Map.unmodifiable(sortAtUpdates),
+       noteAdditions = Map.unmodifiable(noteAdditions),
+       experienceIds = Map.unmodifiable(experienceIds),
+       customSubstanceIds = Map.unmodifiable(customSubstanceIds),
+       customUnitIds = Map.unmodifiable(customUnitIds),
+       notices = Map.unmodifiable(notices),
+       fileIssues = Map.unmodifiable(fileIssues);
+
+  /// Merge or replace.
+  final ImportMode mode;
+
+  /// The kinds whose rows on the device are deleted first; empty for a
+  /// merge. A kind the file's format does not have is not in it.
+  final Set<ImportRecordKind> deletes;
+
+  /// The custom substances to insert.
+  final List<CustomSubstance> customSubstances;
+
+  /// The custom units to insert.
+  final List<CustomUnit> customUnits;
+
+  /// The experiences to insert, with their sort time.
+  final List<Experience> experiences;
+
+  /// The ingestions to insert, in inserted experiences or in ones already on
+  /// the device.
+  final List<Ingestion> ingestions;
+
+  /// The ratings to insert.
+  final List<ShulginRating> ratings;
+
+  /// The timed notes to insert.
+  final List<TimedNote> timedNotes;
+
+  /// The substance colors to insert.
+  final List<ExportedSubstanceColor> substanceColors;
+
+  /// The reminders to insert, every one disabled.
+  final List<ExportedReminder> reminders;
+
+  /// The new `sort_at` of the experiences on the device that gain an
+  /// ingestion, by id, when it changes.
+  final Map<String, DateTime> sortAtUpdates;
+
+  /// What to append to the notes of an inserted experience or ingestion, by
+  /// its id.
+  final Map<String, List<PwjNoteAddition>> noteAdditions;
+
+  /// The stored preferences that take the place of the device's; null leaves
+  /// the device's as they are.
+  final Map<String, Object?>? settings;
+
+  /// The experience on the device each merged experience of the file goes
+  /// into, by its id in the file, when the two ids differ.
+  final Map<String, String> experienceIds;
+
+  /// The id each custom substance of the file has on the device after the
+  /// import, by its id in the file, when the two differ.
+  final Map<String, String> customSubstanceIds;
+
+  /// The same for the custom units.
+  final Map<String, String> customUnitIds;
+
+  /// What happens to the records of each kind; every kind has an entry.
+  final Map<ImportRecordKind, ImportCounts> counts;
+
+  /// The notices of a merge, by kind; a kind without any has no entry.
+  final Map<ImportNotice, int> notices;
+
+  /// What reading the file changed, by kind, whether or not the record is
+  /// inserted; a kind without any has no entry.
+  final Map<PwjIssueKind, int> fileIssues;
+
+  /// The earliest moment in the file: the start of an ingestion, or the sort
+  /// time of an experience without any. Null when it has no experience.
+  final DateTime? firstAt;
+
+  /// The latest such moment; in the future when the file has planned doses.
+  final DateTime? lastAt;
+}
