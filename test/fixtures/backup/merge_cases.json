@@ -2696,6 +2696,365 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Ratings and timed notes"
     },
     {
+      "name": "the same timed note in two colors in the file, one on the device: the other color is added",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n1",
+                "at": 10,
+                "text": "music",
+                "color": 2
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n2",
+                "at": 10,
+                "text": "music",
+                "color": 1
+              },
+              {
+                "id": "n3",
+                "at": 10,
+                "text": "music",
+                "color": 2
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "timedNotes": [
+          "n2 in e1"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ],
+          "timedNote": [
+            1,
+            1,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, One for one"
+    },
+    {
+      "name": "the same in the other file order, for timed notes",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n1",
+                "at": 10,
+                "text": "music",
+                "color": 2
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n2",
+                "at": 10,
+                "text": "music",
+                "color": 2
+              },
+              {
+                "id": "n3",
+                "at": 10,
+                "text": "music",
+                "color": 1
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "timedNotes": [
+          "n3 in e1"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ],
+          "timedNote": [
+            1,
+            1,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, One for one"
+    },
+    {
+      "name": "the color of a timed note pairs before its timeline switch does",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n1",
+                "at": 10,
+                "text": "music",
+                "color": 1,
+                "timeline": false
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n2",
+                "at": 10,
+                "text": "music",
+                "color": 2,
+                "timeline": false
+              },
+              {
+                "id": "n3",
+                "at": 10,
+                "text": "music",
+                "color": 1
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "timedNotes": [
+          "n2 in e1"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ],
+          "timedNote": [
+            1,
+            0,
+            1
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, One for one"
+    },
+    {
+      "name": "two colors in the file and a third on the device: the smallest id is the duplicate",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n1",
+                "at": 10,
+                "text": "music",
+                "color": 3
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "notes": [
+              {
+                "id": "n3",
+                "at": 10,
+                "text": "music",
+                "color": 1
+              },
+              {
+                "id": "n2",
+                "at": 10,
+                "text": "music",
+                "color": 2
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "timedNotes": [
+          "n3 in e1"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ],
+          "timedNote": [
+            1,
+            0,
+            1
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, One for one"
+    },
+    {
+      "name": "two equal ratings in the file, one on the device: the smallest id is the duplicate",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ratings": [
+              {
+                "id": "r1",
+                "at": 10,
+                "option": "plus"
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ratings": [
+              {
+                "id": "r3",
+                "at": 10,
+                "option": "plus"
+              },
+              {
+                "id": "r2",
+                "at": 10,
+                "option": "plus"
+              }
+            ],
+            "ingestions": [
+              {
+                "id": "i1"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ratings": [
+          "r3 in e1"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            1,
+            0
+          ],
+          "shulginRating": [
+            1,
+            1,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, One for one"
+    },
+    {
       "name": "an experience that matches two goes into the one with more of its doses, and none is lost",
       "device": {
         "experiences": [

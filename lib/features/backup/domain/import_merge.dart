@@ -128,11 +128,11 @@ Object _unitKey(CustomUnit unit) => (
 Object _substanceKey(CustomSubstance substance) =>
     (_fold(substance.name), substance.units.trim());
 
-Object _ratingKey(String experienceId, ShulginRating rating) =>
-    (experienceId, rating.at.millisecondsSinceEpoch, rating.option);
+Object _ratingKey(ShulginRating rating) =>
+    (rating.experienceId, rating.at.millisecondsSinceEpoch, rating.option);
 
-Object _noteKey(String experienceId, TimedNote note) =>
-    (experienceId, note.at.millisecondsSinceEpoch, note.text);
+Object _noteKey(TimedNote note) =>
+    (note.experienceId, note.at.millisecondsSinceEpoch, note.text);
 
 /// One merge; [plan] runs once.
 final class _Merge {
@@ -467,15 +467,36 @@ final class _JournalMerge {
     _matchIngestions(mapped);
 
     final targets = _targets();
-    final localRatings = _index(
-      (record) => record.ratings,
-      (rating) => rating.id,
-      (rating) => _ratingKey(rating.experienceId, rating),
+    // In the experiences they go into.
+    final ratingsOf = [
+      for (final (i, record) in incoming.indexed)
+        [
+          for (final rating in record.ratings)
+            _ratingIn(rating, targets[i]?.id ?? rating.experienceId),
+        ],
+    ];
+    final notesOf = [
+      for (final (i, record) in incoming.indexed)
+        [
+          for (final note in record.timedNotes)
+            _noteIn(note, targets[i]?.id ?? note.experienceId),
+        ],
+    ];
+    final knownRatings = _match<ShulginRating>(
+      file: ratingsOf,
+      local: _merge._local.experiences.map((record) => record.ratings),
+      id: (rating) => rating.id,
+      alike: [_ratingKey],
     );
-    final localNotes = _index(
-      (record) => record.timedNotes,
-      (note) => note.id,
-      (note) => _noteKey(note.experienceId, note),
+    final knownNotes = _match<TimedNote>(
+      file: notesOf,
+      local: _merge._local.experiences.map((record) => record.timedNotes),
+      id: (note) => note.id,
+      alike: [
+        (note) => (_noteKey(note), note.colorArgb, note.showInTimeline),
+        (note) => (_noteKey(note), note.colorArgb),
+        _noteKey,
+      ],
     );
     final gained = <String, List<Ingestion>>{};
     for (final (i, record) in incoming.indexed) {
@@ -493,11 +514,11 @@ final class _JournalMerge {
         _merge._count(ImportRecordKind.ingestion, _Outcome.inserted);
         if (target != null) (gained[experienceId] ??= []).add(added);
       }
-      for (final rating in record.ratings) {
-        _addRating(rating, experienceId, localRatings);
+      for (final rating in ratingsOf[i]) {
+        _addRating(rating, knownRatings[rating.id]);
       }
-      for (final note in record.timedNotes) {
-        _addNote(note, experienceId, localNotes);
+      for (final note in notesOf[i]) {
+        _addNote(note, knownNotes[note.id]);
       }
     }
     for (final MapEntry(key: id, value: added) in gained.entries) {
@@ -771,78 +792,93 @@ final class _JournalMerge {
     }
   }
 
-  (Map<String, T>, _Pool<T>) _index<T>(
-    List<T> Function(ExportedExperience) of,
-    String Function(T) id,
-    Object Function(T) key,
-  ) {
-    final locals = [
-      for (final record in _merge._local.experiences) ...of(record),
-    ];
-    final fileIds = {
-      for (final record in _merge._file.experiences)
-        for (final item in of(record)) id(item),
-    };
-    return (
-      {for (final local in locals) id(local): local},
-      _Pool(locals, key, (local) => fileIds.contains(id(local))),
-    );
+  /// The record on the device each one of [file] is, by its id in the file:
+  /// the one with its [id], else one with the same key, one for one, by each
+  /// key of [alike] in turn, the most alike first. What is still tied goes by
+  /// id, so the order of the file does not matter. The others are new.
+  static Map<String, T> _match<T extends Object>({
+    required Iterable<List<T>> file,
+    required Iterable<List<T>> local,
+    required String Function(T) id,
+    required List<Object Function(T)> alike,
+  }) {
+    final locals = [for (final items in local) ...items];
+    final byId = {for (final item in locals) id(item): item};
+    final known = <String, T>{};
+    var left = <T>[];
+    for (final item in file.expand((items) => items)) {
+      if (byId[id(item)] case final same?) {
+        known[id(item)] = same;
+      } else {
+        left.add(item);
+      }
+    }
+    left.sort((a, b) => id(a).compareTo(id(b)));
+    final used = {...known.keys};
+    for (final key in alike) {
+      if (left.isEmpty) break;
+      final pool = _Pool(locals, key, (item) => used.contains(id(item)));
+      final unmatched = <T>[];
+      for (final item in left) {
+        if (pool.take(key(item)) case final match?) {
+          known[id(item)] = match;
+          used.add(id(match));
+        } else {
+          unmatched.add(item);
+        }
+      }
+      left = unmatched;
+    }
+    return known;
   }
 
-  void _addRating(
-    ShulginRating source,
-    String experienceId,
-    (Map<String, ShulginRating>, _Pool<ShulginRating>) locals,
-  ) {
+  static ShulginRating _ratingIn(ShulginRating rating, String experienceId) =>
+      rating.experienceId == experienceId
+      ? rating
+      : ShulginRating(
+          id: rating.id,
+          experienceId: experienceId,
+          at: rating.at,
+          option: rating.option,
+        );
+
+  static TimedNote _noteIn(TimedNote note, String experienceId) =>
+      note.experienceId == experienceId
+      ? note
+      : TimedNote(
+          id: note.id,
+          experienceId: experienceId,
+          at: note.at,
+          text: note.text,
+          colorArgb: note.colorArgb,
+          showInTimeline: note.showInTimeline,
+        );
+
+  /// Adds [rating], or counts it when the device has it as [local].
+  void _addRating(ShulginRating rating, ShulginRating? local) {
     const kind = ImportRecordKind.shulginRating;
-    final rating = source.experienceId == experienceId
-        ? source
-        : ShulginRating(
-            id: source.id,
-            experienceId: experienceId,
-            at: source.at,
-            option: source.option,
-          );
-    final (byId, pool) = locals;
-    if (byId[rating.id] case final local?) {
-      _merge._countSame(kind, same: local == rating);
-    } else if (pool.take(_ratingKey(experienceId, rating)) != null) {
-      _merge._count(kind, _Outcome.alreadyHere);
-    } else {
+    if (local == null) {
       ratings.add(rating);
       _merge._count(kind, _Outcome.inserted);
+    } else {
+      _merge._countSame(kind, same: local.id != rating.id || local == rating);
     }
   }
 
-  void _addNote(
-    TimedNote source,
-    String experienceId,
-    (Map<String, TimedNote>, _Pool<TimedNote>) locals,
-  ) {
+  /// Adds [note], or counts it when the device has it as [local].
+  void _addNote(TimedNote note, TimedNote? local) {
     const kind = ImportRecordKind.timedNote;
-    final note = source.experienceId == experienceId
-        ? source
-        : TimedNote(
-            id: source.id,
-            experienceId: experienceId,
-            at: source.at,
-            text: source.text,
-            colorArgb: source.colorArgb,
-            showInTimeline: source.showInTimeline,
-          );
-    final (byId, pool) = locals;
-    if (byId[note.id] case final local?) {
-      _merge._countSame(kind, same: local == note);
-    } else if (pool.take(_noteKey(experienceId, note)) case final local?) {
-      _merge._countSame(
-        kind,
-        same:
-            local.colorArgb == note.colorArgb &&
-            local.showInTimeline == note.showInTimeline,
-      );
-    } else {
+    if (local == null) {
       timedNotes.add(note);
       _merge._count(kind, _Outcome.inserted);
+    } else {
+      _merge._countSame(
+        kind,
+        same: local.id == note.id
+            ? local == note
+            : local.colorArgb == note.colorArgb &&
+                  local.showInTimeline == note.showInTimeline,
+      );
     }
   }
 
