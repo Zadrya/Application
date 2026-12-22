@@ -127,22 +127,28 @@ class _WipeScreenState extends ConsumerState<WipeScreen> {
     final word = l10n.wipeConfirmationWord;
     return [
       Text(l10n.wipeTypeBody(word)),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _word,
-        autofocus: true,
-        // The keyboard must not change or complete what is typed: the word is
-        // compared as it is (ADR 0043).
-        autocorrect: false,
-        enableSuggestions: false,
-        smartDashesType: SmartDashesType.disabled,
-        smartQuotesType: SmartQuotesType.disabled,
-        textCapitalization: TextCapitalization.characters,
-        decoration: InputDecoration(
-          border: const OutlineInputBorder(),
-          labelText: l10n.wipeTypeLabel(word),
-          helperText: l10n.wipeTypeHelper,
-          helperMaxLines: 4,
+      const SizedBox(height: 8),
+      Text(l10n.wipeTypeHelper),
+      const SizedBox(height: 16),
+      // The help is a text like the others, not the small one of the
+      // decoration. As the field takes the focus at once, a screen reader
+      // starts there, so the field says it too.
+      Semantics(
+        hint: l10n.wipeTypeHelper,
+        child: TextField(
+          controller: _word,
+          autofocus: true,
+          // The keyboard must not change or complete what is typed: the word is
+          // compared as it is (ADR 0043).
+          autocorrect: false,
+          enableSuggestions: false,
+          smartDashesType: SmartDashesType.disabled,
+          smartQuotesType: SmartQuotesType.disabled,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(
+            border: const OutlineInputBorder(),
+            labelText: l10n.wipeTypeLabel(word),
+          ),
         ),
       ),
       const SizedBox(height: 16),

@@ -28,7 +28,7 @@ void main() {
   const screens = [
     // name, height at 100 %, height at 200 %
     ('wipe', 1140.0, 3120.0),
-    ('wipe_typed', 1210.0, 3340.0),
+    ('wipe_typed', 1230.0, 3380.0),
     ('wipe_key_lost', 560.0, 1240.0),
     ('wipe_unfinished', 430.0, 900.0),
   ];
