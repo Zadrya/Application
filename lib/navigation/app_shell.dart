@@ -3,6 +3,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/dataset/presentation/dataset_startup_check.dart';
+import 'package:zadrya/features/onboarding/presentation/wipe_outcome.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The scaffold around the five tabs: the current branch above a bottom
@@ -40,48 +41,50 @@ class AppShell extends StatelessWidget {
     final onJournal = navigationShell.currentIndex == journalBranchIndex;
     // The optional start-up dataset check runs once the tabs are on screen
     // (docs/adr/0046-dataset-update-flow.md).
-    return DatasetStartupCheck(
-      child: PopScope(
-        canPop: onJournal,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) navigationShell.goBranch(journalBranchIndex);
-        },
-        child: Scaffold(
-          body: navigationShell,
-          bottomNavigationBar: Semantics(
-            container: true,
-            explicitChildNodes: true,
-            label: l10n.mainNavigationLabel,
-            child: NavigationBar(
-              selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: navigationShell.goBranch,
-              destinations: [
-                for (final (icon, selectedIcon, label) in [
-                  (
-                    Icons.event_note_outlined,
-                    Icons.event_note,
-                    l10n.journalTab,
-                  ),
-                  (Icons.science_outlined, Icons.science, l10n.substancesTab),
-                  (
-                    Icons.insert_chart_outlined,
-                    Icons.insert_chart,
-                    l10n.statsTab,
-                  ),
-                  (Icons.menu_book_outlined, Icons.menu_book, l10n.guidesTab),
-                  (Icons.settings_outlined, Icons.settings, l10n.settingsTab),
-                ])
-                  DefaultTextStyle.merge(
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    child: NavigationDestination(
-                      icon: Icon(icon),
-                      selectedIcon: Icon(selectedIcon),
-                      label: label,
+    return WipeOutcomeOnTabs(
+      child: DatasetStartupCheck(
+        child: PopScope(
+          canPop: onJournal,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) navigationShell.goBranch(journalBranchIndex);
+          },
+          child: Scaffold(
+            body: navigationShell,
+            bottomNavigationBar: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              label: l10n.mainNavigationLabel,
+              child: NavigationBar(
+                selectedIndex: navigationShell.currentIndex,
+                onDestinationSelected: navigationShell.goBranch,
+                destinations: [
+                  for (final (icon, selectedIcon, label) in [
+                    (
+                      Icons.event_note_outlined,
+                      Icons.event_note,
+                      l10n.journalTab,
                     ),
-                  ),
-              ],
+                    (Icons.science_outlined, Icons.science, l10n.substancesTab),
+                    (
+                      Icons.insert_chart_outlined,
+                      Icons.insert_chart,
+                      l10n.statsTab,
+                    ),
+                    (Icons.menu_book_outlined, Icons.menu_book, l10n.guidesTab),
+                    (Icons.settings_outlined, Icons.settings, l10n.settingsTab),
+                  ])
+                    DefaultTextStyle.merge(
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      child: NavigationDestination(
+                        icon: Icon(icon),
+                        selectedIcon: Icon(selectedIcon),
+                        label: label,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

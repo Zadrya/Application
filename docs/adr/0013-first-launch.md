@@ -45,7 +45,7 @@ Every step is idempotent, and `initialize` decides what to do from what the devi
 ### The cases ADR 0009 left open
 
 - **iOS reinstall (a key and no database):** the stored key is reused, read back and used to create the new database. This is safe: without a database the key protects nothing yet, and it is `ThisDeviceOnly`. A key that a failed `createKey` could not clean up (ADR 0009) is reused the same way when no database exists.
-- **A database and no key:** `KeyMissingForExistingDatabase`. No key is created, since a new key would not open the file, and the database is never deleted (amended by `docs/adr/0015-onboarding-recovery.md`: a database whose onboarding never completed is deleted and created again). The screen says that nothing was deleted and offers "Try again", which only checks again (useful if the key store was briefly unavailable). Recovery from a key that is really lost is the wipe of UC-14, which the user chooses.
+- **A database and no key:** `KeyMissingForExistingDatabase`. No key is created, since a new key would not open the file, and the database is never deleted (amended by `docs/adr/0015-onboarding-recovery.md`: a database whose onboarding never completed is deleted and created again). The screen says that nothing was deleted and offers "Try again", which only checks again (useful if the key store was briefly unavailable). Recovery from a key that is really lost is the wipe of UC-14, which the user chooses and this screen offers (docs/adr/0043-wiping-all-data.md, "The screen").
 
 ### Failures
 

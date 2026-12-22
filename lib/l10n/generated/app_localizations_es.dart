@@ -2796,6 +2796,136 @@ class AppLocalizationsEs extends AppLocalizations {
       'Algo que Zadrya todavía estaba haciendo, como una exportación o una descarga, no se ha detenido a tiempo y aún podría dejar un archivo. Cierra Zadrya del todo, para que no siga en segundo plano, y vuelve a abrirla.';
 
   @override
+  String get wipeSubtitle =>
+      'Borra de este dispositivo tu diario, su clave y todos los ajustes.';
+
+  @override
+  String get wipeIntro =>
+      'Esto borra todo lo que Zadrya guarda en este dispositivo y te devuelve a la pantalla de bienvenida. No se puede deshacer: no hay ninguna otra copia de tu diario, salvo que la hayas exportado.';
+
+  @override
+  String get wipeDeletedTitle => 'Qué se borra';
+
+  @override
+  String get wipeDeletedJournal =>
+      'Todo tu diario: experiencias, tomas, valoraciones, notas y tus sustancias y unidades personalizadas.';
+
+  @override
+  String get wipeDeletedSettings => 'Todos los ajustes.';
+
+  @override
+  String get wipeDeletedKey =>
+      'La clave de cifrado. Es lo primero que se borra: sin ella, nadie puede leer lo que quede del diario.';
+
+  @override
+  String get wipeDeletedFiles =>
+      'Los datos de sustancias descargados y los archivos temporales.';
+
+  @override
+  String get wipeKeptTitle => 'Qué no puede borrar Zadrya';
+
+  @override
+  String get wipeKeptExports =>
+      'Los archivos que ya hayas exportado o compartido, y las copias que se hayan hecho de ellos. Tienes que borrarlos tú.';
+
+  @override
+  String get wipeKeptTraces =>
+      'Los restos de archivos borrados que el almacenamiento del dispositivo puede conservar un tiempo. Los del diario están cifrados y su clave ya no existe; los de una exportación sin cifrar no están cifrados.';
+
+  @override
+  String get wipeKeptSystemFiles =>
+      'Los archivos temporales que no ha escrito Zadrya y que el sistema no deja borrar.';
+
+  @override
+  String get wipeKeptPowerLoss =>
+      'Si el dispositivo se queda sin energía justo después, parte del borrado puede deshacerse. Abre Zadrya después para comprobarlo y vuelve a borrar si queda algo.';
+
+  @override
+  String get wipeExportTitle => '¿Quieres guardar antes una copia?';
+
+  @override
+  String get wipeExportBody =>
+      'Si crees que podrías querer tu diario más adelante, expórtalo antes de borrarlo y comprueba que el archivo ha llegado.';
+
+  @override
+  String get wipeExportAction => 'Exportar antes';
+
+  @override
+  String get wipeExportUnavailable =>
+      'Ahora no se puede abrir tu diario, así que no se puede exportar. Si el dispositivo estaba bloqueado o acaba de encenderse, vuelve atrás y reinténtalo antes de borrarlo.';
+
+  @override
+  String get wipeConfirmTitle => 'Confirmar';
+
+  @override
+  String get wipeHoldBody =>
+      'Todavía no se borra nada. Antes se te pedirá que escribas una palabra.';
+
+  @override
+  String get wipeHoldAction => 'Mantén pulsado para continuar';
+
+  @override
+  String get wipeHoldHint =>
+      'Con un lector de pantalla, un pulsador o un teclado, actívalo una vez.';
+
+  @override
+  String get wipeHoldReminder =>
+      'Mantén el botón pulsado un momento: no basta con tocarlo.';
+
+  @override
+  String get wipeConfirmationWord => 'BORRAR';
+
+  @override
+  String wipeTypeBody(String word) {
+    return 'Escribe $word para borrarlo todo. No se puede deshacer.';
+  }
+
+  @override
+  String wipeTypeLabel(String word) {
+    return 'Escribe $word';
+  }
+
+  @override
+  String get wipeTypeHelper =>
+      'Solo la palabra, sin espacios. Da igual en mayúsculas o en minúsculas.';
+
+  @override
+  String get wipeAction => 'Borrar todo ahora';
+
+  @override
+  String get wipeOffer =>
+      'Si reintentarlo no sirve, solo un archivo exportado puede devolverte el diario. Para volver a usar Zadrya en este dispositivo, borra antes todo.';
+
+  @override
+  String get wipeInProgress =>
+      'Borrando todo. No cierres Zadrya hasta que termine…';
+
+  @override
+  String get wipeCompletedTitle => 'Se ha borrado todo';
+
+  @override
+  String get wipeCompletedBody =>
+      'Zadrya ha borrado de este dispositivo tu diario, su clave, todos los ajustes y sus archivos. Los archivos que exportaste o compartiste siguen donde estén.';
+
+  @override
+  String get wipeCancelledTitle => 'No se ha borrado nada';
+
+  @override
+  String get wipeCancelledBody =>
+      'El borrado se ha detenido antes de borrar nada, así que tu diario sigue en este dispositivo. Para intentarlo de nuevo, cierra Zadrya del todo, ábrela y vuelve a empezar el borrado.';
+
+  @override
+  String get wipeUnfinishedTitle => 'El borrado no ha terminado';
+
+  @override
+  String get wipeUnfinishedBody =>
+      'Puede que parte de tus datos siga en este dispositivo.';
+
+  @override
+  String get wipeUnfinishedAdvice =>
+      'Vuelve a intentar el borrado. Si no funciona, cierra Zadrya del todo, ábrela y compruébalo.';
+
+  @override
   String get choiceTitle => '¿Cómo quieres empezar?';
 
   @override

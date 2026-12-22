@@ -64,6 +64,75 @@ final class InitializationPortsProvider
 String _$initializationPortsHash() =>
     r'09bec6398aca7bd3a7df99992650eb1daee3c8e7';
 
+/// The outcome of the last wipe, until the user has been told
+/// (docs/adr/0043-wiping-all-data.md, "The screen"); null when there is
+/// nothing to tell. The screen that asked for the wipe is gone by then, so
+/// the screens where the start can end show it.
+
+@ProviderFor(LastWipe)
+final lastWipeProvider = LastWipeProvider._();
+
+/// The outcome of the last wipe, until the user has been told
+/// (docs/adr/0043-wiping-all-data.md, "The screen"); null when there is
+/// nothing to tell. The screen that asked for the wipe is gone by then, so
+/// the screens where the start can end show it.
+final class LastWipeProvider extends $NotifierProvider<LastWipe, WipeOutcome?> {
+  /// The outcome of the last wipe, until the user has been told
+  /// (docs/adr/0043-wiping-all-data.md, "The screen"); null when there is
+  /// nothing to tell. The screen that asked for the wipe is gone by then, so
+  /// the screens where the start can end show it.
+  LastWipeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lastWipeProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lastWipeHash();
+
+  @$internal
+  @override
+  LastWipe create() => LastWipe();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(WipeOutcome? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<WipeOutcome?>(value),
+    );
+  }
+}
+
+String _$lastWipeHash() => r'8f8c1fc5c6f1b14512dfe688e98874fcd3873b35';
+
+/// The outcome of the last wipe, until the user has been told
+/// (docs/adr/0043-wiping-all-data.md, "The screen"); null when there is
+/// nothing to tell. The screen that asked for the wipe is gone by then, so
+/// the screens where the start can end show it.
+
+abstract class _$LastWipe extends $Notifier<WipeOutcome?> {
+  WipeOutcome? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<WipeOutcome?, WipeOutcome?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<WipeOutcome?, WipeOutcome?>,
+              WipeOutcome?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// Drives the app from its start to the five tabs.
 ///
 /// At start: when no database exists this is a first launch (or an iOS
@@ -121,7 +190,7 @@ final class LaunchControllerProvider
   }
 }
 
-String _$launchControllerHash() => r'5ffb3ace9ef3a23e85c89748b97c9c5bdcab91d2';
+String _$launchControllerHash() => r'1ae72b62d52138986e8bd83457643f5a3aba8651';
 
 /// Drives the app from its start to the five tabs.
 ///

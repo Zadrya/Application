@@ -9,7 +9,7 @@ UC-14 (docs/SPEC.md) reads: "Settings → long press → confirm by typing a wor
 
 The spec does not say which files count as the user's data, how an interrupted wipe is finished, how it fits the first launch (ADR 0013) and its marker of an unfinished onboarding (ADR 0015), what happens when the key cannot be deleted, or how the typed word is compared. ADR 0013 also names the wipe as the only way out of `KeyMissingForExistingDatabase`, a database whose key is lost.
 
-This record covers the core of the wipe (domain, data and application layers). The screen, its strings and its place in Settings are the next slice.
+This record covers the core of the wipe (domain, data and application layers) and its screen (The screen, added 2026-12-22).
 
 ## Decision
 
@@ -107,7 +107,19 @@ The action runs the start again after any other outcome: after `WipeCancelled` t
 
 ### The confirmation word
 
-The word is localized ("DELETE" in English, "BORRAR" in Spanish) and belongs to the screen. The domain only compares: `wipeConfirmationMatches(input, expected)` is true when both are equal after Unicode default lower-casing (`String.toLowerCase`, which is not locale-sensitive), and never for an empty word. Nothing is trimmed or normalized: a space, a newline or another spelling is a different word, so the user types exactly the word shown, in any case.
+The word is localized ("DELETE" in English, "BORRAR" in Spanish) and belongs to the screen (`wipeConfirmationWord` in the ARB files). The domain only compares: `wipeConfirmationMatches(input, expected)` is true when both are equal after Unicode default lower-casing (`String.toLowerCase`, which is not locale-sensitive), and never for an empty word. Nothing is trimmed or normalized: a space, a newline or another spelling is a different word, so the user types exactly the word shown, in any case.
+
+### The screen
+
+`WipeScreen` (`lib/features/onboarding/presentation/`) opens from Settings > "Wipe everything" and from the failure screen of `KeyMissingForExistingDatabase` and of `StoredKeyMalformed` (`InitializationFailure.offersWipe`). It opens over everything, on the root navigator, without a route of its own: outside the ready state the router allows only the setup screen, and one screen for both ways in keeps one confirmation. No other failure offers it: a store that does not answer, a full disk or a database from a newer app can still give the journal back, and the data of `DatabaseUnreadable` is kept untouched as ADR 0013 decided.
+
+- **What it says before anything else:** what is deleted, that it cannot be undone, and what the app cannot delete: files already exported or shared; the traces that flash storage keeps of deleted files, unencrypted ones for a plain export; temporary files that are not the app's and that the system refuses to delete; and what a power loss just after the wipe can undo (Consequences).
+- **The export comes first.** From Settings the screen offers it. From a failure screen the journal cannot be opened, so the screen says that it cannot be exported and, since a key store can fail for a moment, to try again before wiping.
+- **Two confirmations.** A button that must be held (the long press of UC-14), then the word. The long press is on this screen and not on the Settings entry, where nothing would tell the user to hold it. A tap only says that the button must be held. Nothing is touched before the last button, and Back leaves.
+- **Whoever cannot hold a button activates it once instead.** Holding is not possible, or not reliable, with a screen reader, switch access, voice control or a keyboard. The semantics node of the button has a tap action that does what the long press does; only assistive technologies call it, since a finger acts on the button itself. Enter, Space and the select key do the same. A hint says so. This does not weaken the confirmation: the word still has to be typed, and that is what no accident does.
+- **The keyboard must not change the word.** Autocorrect, suggestions and smart punctuation are off, and the comparison stays exact (above).
+- **While it runs** the setup screen says that everything is being deleted, and system Back is blocked. The user can still leave the app or kill it: the marker covers that.
+- **The outcome is told where the start ends,** because the screen that asked is gone by then. `LastWipe` keeps it until then: `WipeCompleted` on the welcome screen; `WipeCancelled` ("Nothing was deleted") in a dialog over the tabs; `WipeUnfinished` on the failure screen, whose heading says that the wipe did not finish, with the message of the failure and a retry. A start that finds an earlier wipe and cannot finish it shows the same, and one that finishes it says that everything was deleted. No text says that the next start will finish a wipe: it may fail again.
 
 ## Consequences
 

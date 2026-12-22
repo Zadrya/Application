@@ -549,6 +549,50 @@ void main() {
       expect(device.hasDatabase, isFalse);
     });
 
+    group('the outcome to tell', () {
+      WipeOutcome? told(_App app) => app.container.read(lastWipeProvider);
+
+      test('is the true one after each kind of wipe', () async {
+        for (final (fail, outcome) in [
+          (null, isA<WipeCompleted>()),
+          (
+            {PortOp.deleteKey: const KeyStoreUnavailable('locked')},
+            isA<WipeCancelled>(),
+          ),
+          (
+            {PortOp.deletePrivateFiles: const StorageFailed('busy')},
+            isA<WipeUnfinished>(),
+          ),
+        ]) {
+          final app = start(FakeDevice.onboarded(), fail: fail);
+          expect(await app.settled(), isA<LaunchReady>());
+          expect(told(app), isNull);
+
+          expect(await app.controller.wipeAllData(), outcome);
+          expect(told(app), outcome);
+        }
+      });
+
+      test('becomes completed when a retry finishes the wipe, and is over '
+          'once the user goes on', () async {
+        final app = start(
+          FakeDevice.onboarded(),
+          fail: {PortOp.deletePrivateFiles: const StorageFailed('busy')},
+        );
+        expect(await app.settled(), isA<LaunchReady>());
+        await app.controller.wipeAllData();
+        expect(told(app), isA<WipeUnfinished>());
+
+        app.ports.failures.clear();
+        await app.controller.retry();
+        expect(app.state, isA<LaunchWelcome>());
+        expect(told(app), const WipeCompleted());
+
+        await app.controller.confirmWelcome();
+        expect(told(app), isNull);
+      });
+    });
+
     test('a start finishes a wipe left part way before the welcome '
         'screen', () async {
       final device = FakeDevice(hasDatabase: true, wipePending: true);
