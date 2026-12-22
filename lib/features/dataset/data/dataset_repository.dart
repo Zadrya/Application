@@ -57,9 +57,11 @@ final class ActiveDataset {
 ///
 /// These three run one at a time, in the order they were called: each reads
 /// the row, then acts on the files it names, so two at once could delete a
-/// release the other just recorded. Each tells its caller what it decided
-/// through a callback that runs before the next one starts, so what the app
-/// holds in memory always follows the row.
+/// release the other just recorded. [recordCheck] takes its turn with them, or
+/// one that read the row before it would write the earlier time back. Each of
+/// the three tells its caller what it decided through a callback that runs
+/// before the next one starts, so what the app holds in memory always follows
+/// the row.
 final class DatasetRepository {
   /// Creates the repository.
   new({
@@ -217,7 +219,7 @@ final class DatasetRepository {
   /// (docs/adr/0046-dataset-update-flow.md), whatever its outcome will be.
   /// Throws a [StateError] when no `dataset_state` row exists: a check is
   /// then never sent, since it could not be recorded.
-  Future<void> recordCheck(DateTime at) async {
+  Future<void> recordCheck(DateTime at) => _exclusive(() async {
     final updated = await _database.write(
       () =>
           (_database.update(
@@ -231,7 +233,7 @@ final class DatasetRepository {
     if (updated == 0) {
       throw StateError('no dataset_state row records the check');
     }
-  }
+  });
 
   /// Reads the manifest of the release of version [release] before its
   /// dataset is downloaded, with this app's schemas and version: it may only
