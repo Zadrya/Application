@@ -42,6 +42,11 @@ enum PwjIssueKind {
   /// was given. Reported once, when there is an ingestion.
   zoneAssumed,
 
+  /// As [zoneAssumed], but the device's zone could not be read either, so
+  /// every ingestion gets `UTC` (ADR 0026: never silently). Reported instead of
+  /// [zoneAssumed].
+  zoneUnknown,
+
   /// A dose of zero, stored as unknown; the value goes to the notes.
   zeroDose,
 
@@ -95,6 +100,11 @@ enum PwjIssueKind {
   /// A custom substance named like a catalog substance: its ingestions
   /// refer to the catalog substance.
   customSubstanceShadowed,
+
+  /// An ingestion of a name the catalog does not have in that very spelling,
+  /// custom substances included: the app has no dose or duration data for it.
+  /// The interaction checks still resolve aliases and case (ADR 0019).
+  substanceNotInCatalog,
 
   /// A second color for a substance, or a color of a blank name: left out.
   substanceColorSkipped,
@@ -295,6 +305,7 @@ PwjImport mapPwjFile(
   required String zoneId,
   required DateTime importedAt,
   required PwjCatalog catalog,
+  bool zoneIsFallback = false,
 }) => switch (readPwjExport(bytes)) {
   PwjRefused refused => PwjNotImported(refused),
   PwjRead(:final export) => PwjMapped(
@@ -304,6 +315,7 @@ PwjImport mapPwjFile(
       importedAt: importedAt,
       ids: PwjIds.import(),
       catalog: catalog,
+      zoneIsFallback: zoneIsFallback,
     ),
   ),
 };
@@ -313,19 +325,34 @@ final _epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
 /// Maps [export]. [zoneId] is the zone every ingestion gets (the device's
 /// zone at import; the file has none), [importedAt] the moment of import
 /// (UTC, whole milliseconds), [ids] the id generator and [catalog] the
-/// active catalog.
+/// active catalog. [zoneIsFallback] says that the device's zone could not be
+/// read and [zoneId] stands in for it.
 PwjMappedJournal mapPwjExport(
   PwjExport export, {
   required String zoneId,
   required DateTime importedAt,
   required PwjIds ids,
   required PwjCatalog catalog,
-}) => _Mapper(zoneId, importedAt, ids, catalog).map(export);
+  bool zoneIsFallback = false,
+}) => _Mapper(
+  zoneId,
+  importedAt,
+  ids,
+  catalog,
+  zoneIsFallback: zoneIsFallback,
+).map(export);
 
 final class _Mapper {
-  new(this._zoneId, this._importedAt, this._ids, this._catalog);
+  new(
+    this._zoneId,
+    this._importedAt,
+    this._ids,
+    this._catalog, {
+    required this._zoneIsFallback,
+  });
 
   final String _zoneId;
+  final bool _zoneIsFallback;
   final DateTime _importedAt;
   final PwjIds _ids;
   final PwjCatalog _catalog;
@@ -367,7 +394,10 @@ final class _Mapper {
         _experience(export.experiences[i], 'experiences[$i]'),
     ];
     if (experiences.any((record) => record.ingestions.isNotEmpty)) {
-      _issues.insert(0, const PwjIssue(PwjIssueKind.zoneAssumed, ''));
+      final kind = _zoneIsFallback
+          ? PwjIssueKind.zoneUnknown
+          : PwjIssueKind.zoneAssumed;
+      _issues.insert(0, PwjIssue(kind, ''));
     }
     return PwjMappedJournal(
       experiences: experiences,
@@ -599,6 +629,9 @@ final class _Mapper {
     }
     final isPlanned = start.isAfter(_importedAt);
     if (isPlanned) _issue(PwjIssueKind.futureIngestion, path);
+    if (_catalog.canonicalName(source.substanceName) == null) {
+      _issue(PwjIssueKind.substanceNotInCatalog, path);
+    }
 
     return Ingestion(
       id: id,

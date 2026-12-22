@@ -32,6 +32,7 @@ void main() {
     return mapPwjExport(
       (reading as PwjRead).export,
       zoneId: zoneId,
+      zoneIsFallback: c['zoneIsFallback'] as bool? ?? false,
       importedAt: importedAt,
       ids: PwjIds(seed),
       catalog: catalog,

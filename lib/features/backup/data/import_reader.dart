@@ -57,13 +57,23 @@ final class PwjImportContext {
   /// Creates the context. Throws an [ArgumentError] when [zoneId] is not an
   /// IANA zone or [importedAt] is not whole UTC milliseconds, so a mistake
   /// of the app is never reported as a damaged file.
-  new({required this.zoneId, required this.importedAt, required this.catalog}) {
+  new({
+    required this.zoneId,
+    required this.importedAt,
+    required this.catalog,
+    this.zoneIsFallback = false,
+  }) {
     checkZoneId(zoneId, 'zoneId');
     checkInstant(importedAt, 'importedAt');
   }
 
   /// The zone every imported ingestion gets.
   final String zoneId;
+
+  /// Whether [zoneId] is only the fallback for a device zone that could not be
+  /// read (`DeviceZone.isFallback`): the preview then says so
+  /// ([PwjIssueKind.zoneUnknown]).
+  final bool zoneIsFallback;
 
   /// The moment of the import.
   final DateTime importedAt;
@@ -318,6 +328,7 @@ ImportResult _readPwj(Object? json, PwjImportContext context) =>
           mapPwjExport(
             export,
             zoneId: context.zoneId,
+            zoneIsFallback: context.zoneIsFallback,
             importedAt: context.importedAt,
             ids: PwjIds.import(),
             catalog: context.catalog,
