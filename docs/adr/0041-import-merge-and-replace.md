@@ -34,7 +34,7 @@ The route, the end, the estimate, the zone, the stomach and the notes are not pa
 
 ### One for one
 
-A record on the device stands for at most one record of the file. Ids are matched first, and a record matched by id is not matched again by content. So two equal doses in the file and one on the device give two: the user logged two. Duplicates inside the file are all kept, for the same reason. This holds for ratings, timed notes, custom substances and units too.
+A record on the device stands for at most one record of the file. Ids are matched first, and a record matched by id is not matched again by content. Among records with the same dose, the most alike are paired first: every other field equal, then the route, end and estimate, then the route, then any. So a dose taken by another route is never the one left out while its equal is added, and the order of the file does not matter: what is still tied goes by id. So two equal doses in the file and one on the device give two: the user logged two. Duplicates inside the file are all kept, for the same reason. This holds for ratings, timed notes, custom substances and units too.
 
 ### Planned doses
 
@@ -50,7 +50,7 @@ A planned dose does not count in any total or check, so it must not hide a taken
 An experience of the file goes into:
 
 1. the experience with its id;
-2. else the one that holds most of its duplicate ingestions; on a tie the earliest, then the smallest id;
+2. else the one that holds most of its duplicate ingestions. A dose the device has in several experiences is matched, among equally alike ones, in the one that the experience's other doses point to; when they point nowhere, in the first. On a tie the earliest, then the smallest id;
 3. else it is new.
 
 Its other ingestions, ratings and notes go with it, so an experience that matches two loses nothing. Several experiences of the file may go into one. The title, location, notes and favorite mark on the device stay. When the ids differ, only text the file has and the device lacks, or has otherwise, is a conflict. An experience without ingestions is added.
