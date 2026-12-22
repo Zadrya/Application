@@ -2,6 +2,20 @@
 
 Requirements whose verification in docs/SPEC.md is a manual review, with the steps to follow before a release that touches them. Record the device, the OS version and the result in the release's pull request.
 
+## Wipe everything
+
+Spec: UC-14. Design: docs/adr/0043-wiping-all-data.md, "The screen". The integration test wipes a real device from Settings; these are the things it cannot see.
+
+On Android and on iOS, with a debug build and some ingestions in the journal:
+
+1. Settings > "Wipe everything": tap the first button. The screen says that a tap is not enough. Hold it: the field appears, with the keyboard open. Type the word with the system keyboard, also in lower case: the keyboard neither corrects it nor adds a space, and the last button is enabled only for the whole word.
+2. Go back before the last button and open the Journal: everything is still there.
+3. With TalkBack, and with VoiceOver, repeat step 1 without holding anything: a double tap on the first button is enough, its hint is read, the focus goes to the field, and the word is still asked for. Repeat with Switch Access (Android) and Switch Control (iOS).
+4. Wipe. The progress text is shown, Back does nothing on Android, and the welcome screen says that everything was deleted.
+5. Android: `adb shell run-as io.github.zadrya.app ls -R files cache` shows no database, dataset or export file. Go through the first launch again: the journal is empty.
+6. With journal data again, wipe and kill the app while the progress is shown (`adb shell am force-stop io.github.zadrya.app`, or the app switcher on iOS). Open it: it ends on the welcome screen, never on the old journal. If the kill came before the wipe wrote its marker, the journal opens intact: try again.
+7. Android, for the failure screen: with journal data, stop the app, run `adb shell run-as io.github.zadrya.app rm -r shared_prefs` and open the app. It says that the key is missing and offers "Wipe everything"; the screen says that the journal cannot be exported. Wipe: the welcome screen follows.
+
 ## Export and import password screens: screenshots and the app switcher
 
 Spec: Non-functional requirements, Security ("Screenshots and app switcher not hidden (no lock), except on the export and import password screens"). Design: docs/adr/0039-export-kdf-and-cipher.md, "Protecting the password screens".
