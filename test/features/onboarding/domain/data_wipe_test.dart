@@ -178,6 +178,27 @@ void main() {
       expect(await wipe, const WipeCompleted());
     });
 
+    test('a lost key that comes back while the database closes is seen, and '
+        'the journal is kept', () async {
+      final device = FakeDevice.onboarded()..hasKey = false;
+      final closed = Completer<void>();
+      final ports = FakeInitializationPorts(
+        device,
+        pauses: {PortOp.closeDatabase: closed.future},
+      );
+
+      final wipe = DataWipe(ports).wipe(keyWasLost: true);
+      await pumpEventQueue();
+      expect(ports.calls.last, PortOp.closeDatabase);
+      device.hasKey = true;
+      closed.complete();
+
+      expect(await wipe, const WipeNotStarted());
+      expect(device.hasKey && device.hasDatabase, isTrue);
+      expect(device.wipePending, isFalse);
+      expect(ports.calls.last, PortOp.storedKeyState);
+    });
+
     test('a cancelled wipe can be run again, and then completes', () async {
       final device = FakeDevice.onboarded();
       final ports = FakeInitializationPorts(

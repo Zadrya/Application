@@ -261,8 +261,8 @@
       }
     },
     {
-      "name": "a lost key that is stored again stops the wipe before it starts",
-      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more before anything is touched",
+      "name": "a lost key that is stored again stops the wipe before its marker is written",
+      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more, after the database closed and right before the marker is written",
       "given": {
         "key": "valid",
         "database": true,
@@ -270,7 +270,9 @@
         "keyWasLost": true
       },
       "expect": {
-        "steps": [],
+        "steps": [
+          "closeDatabase"
+        ],
         "outcome": "notStarted",
         "key": true,
         "database": true,
@@ -280,8 +282,8 @@
       }
     },
     {
-      "name": "a key store that does not answer about a lost key stops the wipe before it starts",
-      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more before anything is touched",
+      "name": "a key store that does not answer about a lost key stops the wipe before its marker is written",
+      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more, after the database closed and right before the marker is written",
       "given": {
         "key": "absent",
         "database": true,
@@ -292,7 +294,9 @@
         "storedKeyState": "keyStoreUnavailable"
       },
       "expect": {
-        "steps": [],
+        "steps": [
+          "closeDatabase"
+        ],
         "outcome": "notStarted",
         "failure": "keyStoreUnavailable",
         "key": false,
@@ -304,7 +308,7 @@
     },
     {
       "name": "a key that is still lost is wiped",
-      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more before anything is touched",
+      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more, after the database closed and right before the marker is written",
       "given": {
         "key": "absent",
         "database": true,
@@ -329,7 +333,7 @@
     },
     {
       "name": "a key that is still damaged is wiped",
-      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more before anything is touched",
+      "source": "docs/adr/0043-wiping-all-data.md: The key is read once more, after the database closed and right before the marker is written",
       "given": {
         "key": "malformed",
         "database": true,
@@ -340,6 +344,32 @@
         "steps": [
           "closeDatabase",
           "marker",
+          "key",
+          "files",
+          "markers"
+        ],
+        "outcome": "completed",
+        "key": false,
+        "database": false,
+        "privateFiles": false,
+        "wipePending": false,
+        "onboardingPending": false
+      }
+    },
+    {
+      "name": "a pending wipe is finished although the lost key is stored again",
+      "source": "docs/adr/0043-wiping-all-data.md: A wipe that was already pending is never cancelled and its marker is never written again; unless an earlier wipe is already pending",
+      "given": {
+        "key": "valid",
+        "database": true,
+        "onboardingDone": true,
+        "privateFiles": true,
+        "wipePending": true,
+        "keyWasLost": true
+      },
+      "expect": {
+        "steps": [
+          "closeDatabase",
           "key",
           "files",
           "markers"

@@ -154,9 +154,10 @@ final class WipeCancelled extends WipeOutcome {
 }
 
 /// The wipe was asked for because the key was lost or damaged, and just
-/// before it started that was no longer certain: a valid key is stored again
-/// ([failure] is null), or the key store does not answer. Nothing was
-/// touched, since the journal may still open (ADR 0043).
+/// before its marker was written that was no longer certain: a valid key is
+/// stored again ([failure] is null), or the key store does not answer.
+/// Nothing was written or deleted, since the journal may still open
+/// (ADR 0043); the database is closed, and the next start opens it.
 final class WipeNotStarted extends WipeOutcome {
   /// Creates the outcome.
   const new([this.failure]);
@@ -238,9 +239,10 @@ final class DataWipe {
   /// case it is [WipeUnfinished].
   ///
   /// With [keyWasLost] the user asked for it because the journal could not be
-  /// opened without its key. The key is then read once more before anything
-  /// is touched, and the wipe only starts if it is still lost or damaged
-  /// ([WipeNotStarted] otherwise).
+  /// opened without its key. The key is then read once more, after the work
+  /// ended and the database closed and right before the marker is written, so
+  /// that the answer is not an old one. The wipe only goes on if the key is
+  /// still lost or damaged ([WipeNotStarted] otherwise).
   Future<WipeOutcome> wipe({
     bool keyWasLost = false,
     void Function(WipeStep step)? onStep,
@@ -257,20 +259,15 @@ final class DataWipe {
     } on InitializationFailure catch (failure) {
       return WipeUnfinished(WipeStep.marker, failure);
     }
-    if (keyWasLost && !resumed) {
-      try {
-        if (await _ports.storedKeyState() == StoredKeyState.valid) {
-          return const WipeNotStarted();
-        }
-      } on InitializationFailure catch (failure) {
-        return WipeNotStarted(failure);
-      }
-    }
     final workEnded = await _endWork();
     try {
       start(WipeStep.closeDatabase);
       await _ports.closeDatabase();
       if (!resumed) {
+        if (keyWasLost) {
+          final notStarted = await _keyNoLongerLost();
+          if (notStarted != null) return notStarted;
+        }
         start(WipeStep.marker);
         await _ports.markWipePending();
       }
@@ -292,6 +289,19 @@ final class DataWipe {
       return WipeUnfinished(step, failure);
     }
     return const WipeCompleted();
+  }
+
+  /// Why a wipe asked for because of a lost key must not go on: a valid key
+  /// is stored again, or the store does not answer. Null when the key is
+  /// still lost or damaged.
+  Future<WipeNotStarted?> _keyNoLongerLost() async {
+    try {
+      return await _ports.storedKeyState() == StoredKeyState.valid
+          ? const WipeNotStarted()
+          : null;
+    } on InitializationFailure catch (failure) {
+      return WipeNotStarted(failure);
+    }
   }
 
   /// Finishes a wipe an earlier run left part way. Without a pending one it
