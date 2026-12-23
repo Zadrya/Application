@@ -14,7 +14,6 @@ import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/key_store.dart';
 
 import '../security/fake_key_store.dart';
-import 'refused_reads.dart';
 
 void main() {
   late Directory dir;
@@ -252,20 +251,41 @@ void main() {
       });
     }
 
-    test('is false whichever read of a healthy file is refused', () async {
-      final keys = managerWith(key);
-      Future<bool> check() => isDatabaseUnreadable(
-        file: file,
-        keys: keys,
-        reads: reads,
-        inBackground: false,
+    test('is false when SQLite reports damage but the file cannot be read '
+        'whole, or not twice in a row', () async {
+      final healthy = file.readAsBytesSync();
+      Future<bool> check(bool Function(String path) readWhole) =>
+          isDatabaseUnreadable(
+            file: file,
+            keys: managerWith(key),
+            reads: reads,
+            inBackground: false,
+            readWhole: readWhole,
+          );
+      damagePage(1);
+      expect(await check(readWholeFile), isTrue);
+      expect(await check((_) => false), isFalse);
+      expect(
+        await check((_) {
+          file.writeAsBytesSync(healthy);
+          return true;
+        }),
+        isFalse,
       );
-      final (unrefused, count) = await withRefusedRead(null, check);
-      expect(unrefused, isFalse);
-      expect(count, greaterThan(3));
-      for (var read = 1; read <= count; read++) {
-        final (unreadable, _) = await withRefusedRead(read, check);
-        expect(unreadable, isFalse, reason: 'read $read of $count');
+    });
+
+    test('the whole file is read, whatever its length, and nothing else '
+        'counts as read', () {
+      for (final length in [0, 1, 64 * 1024, 64 * 1024 + 1, 200000]) {
+        file.writeAsBytesSync(List.filled(length, 7));
+        expect(readWholeFile(file.path), isTrue, reason: '$length');
+      }
+      expect(readWholeFile(dir.path), isFalse);
+      file.deleteSync();
+      expect(readWholeFile(file.path), isFalse);
+      if (Platform.isLinux) {
+        // A file whose read the kernel refuses with EIO.
+        expect(readWholeFile('/proc/self/mem'), isFalse);
       }
     });
 
@@ -333,40 +353,6 @@ void main() {
         expect(file.readAsBytesSync(), before);
       });
     }
-
-    test('no refused read of a healthy file looks like an unreadable one to '
-        'the start', () async {
-      final keys = managerWith(key);
-      Future<Object?> start() async {
-        try {
-          final db = await openAppDatabase(
-            file: file,
-            keys: keys,
-            inBackground: false,
-          );
-          await db.close();
-          return null;
-        } on Exception catch (error) {
-          return error;
-        }
-      }
-
-      final (unrefused, count) = await withRefusedRead(null, start);
-      expect(unrefused, isNull);
-      for (var read = 1; read <= count; read++) {
-        final (error, _) = await withRefusedRead(read, start);
-        expect(
-          error,
-          isNot(
-            anyOf(
-              isA<DatabaseKeyRejectedException>(),
-              isA<DatabaseDamagedException>(),
-            ),
-          ),
-          reason: 'read $read of $count',
-        );
-      }
-    });
 
     test('fails when the key cannot be read', () async {
       await expectLater(

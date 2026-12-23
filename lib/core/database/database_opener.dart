@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:drift/drift.dart';
 import 'package:drift/isolate.dart' show DriftIsolate;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqlite3/sqlite3.dart' show Database, SqliteException;
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/database_exception.dart';
@@ -71,16 +72,24 @@ Database _open(String path, DatabaseKey key, {bool create = true}) =>
 QueryExecutor Function() _opener(String path, String keyHex) =>
     () => NativeDatabase.opened(_open(path, DatabaseKey.fromHex(keyHex)));
 
-/// Whether the database in [file] certainly cannot be read with the stored key:
-/// SQLite rejects the key or reports damage when the file is opened or when one
-/// of [reads] runs, the statements the caller could not do without. The last
-/// check before a journal is erased because it cannot be opened
-/// (docs/adr/0061-unreadable-database.md), so anything else is false: a file
-/// that can be read, one from a newer app, damage that [reads] do not meet, no
-/// file, a file that cannot be opened now, or any other error. Creates no file.
+/// Whether the database in [file] certainly cannot be read with the stored
+/// key. Asked before the start says so, and again right before a journal is
+/// erased because of it (docs/adr/0061-unreadable-database.md).
 ///
-/// Only an error SQLite throws counts. Its own checks (`PRAGMA quick_check`)
-/// report a read that the system refused as a row of text, like damage.
+/// True only when three things happen in a row:
+/// 1. SQLite rejects the key or reports damage when the file is opened or when
+///    one of [reads] runs, the statements the caller could not do without;
+/// 2. every byte of the file can be read without SQLite ([readWhole]);
+/// 3. SQLite says the same when it tries again.
+///
+/// The second and the third are there because SQLite gives the code of a
+/// damaged file for some reads that the system refused too (`EIO`), so that a
+/// passing error of the storage looks like a damaged journal.
+///
+/// Anything else is false: a file that can be read, one from a newer app,
+/// damage that [reads] do not meet, no file, a file that cannot be opened now,
+/// or any other error. Creates no file. Only an error SQLite throws counts: its
+/// own checks (`PRAGMA quick_check`) report a refused read as a row of text.
 ///
 /// Runs on a background isolate unless [inBackground] is false. Throws a
 /// `KeyStoreException` when the key cannot be read.
@@ -89,9 +98,11 @@ Future<bool> isDatabaseUnreadable({
   required DatabaseKeyManager keys,
   required List<String> reads,
   bool inBackground = true,
+  @visibleForTesting bool Function(String path) readWhole = readWholeFile,
 }) async {
   final key = await keys.readKey();
-  final check = _unreadableCheck(file.absolute.path, key.toHex(), reads);
+  final path = file.absolute.path;
+  final check = _unreadableCheck(path, key.toHex(), reads, readWhole);
   return inBackground ? await Isolate.run(check) : check();
 }
 
@@ -100,7 +111,14 @@ bool Function() _unreadableCheck(
   String path,
   String keyHex,
   List<String> reads,
-) => () {
+  bool Function(String path) readWhole,
+) =>
+    () =>
+        _sqliteCannotRead(path, keyHex, reads) &&
+        readWhole(path) &&
+        _sqliteCannotRead(path, keyHex, reads);
+
+bool _sqliteCannotRead(String path, String keyHex, List<String> reads) {
   final Database db;
   try {
     db = _open(path, DatabaseKey.fromHex(keyHex), create: false);
@@ -116,4 +134,31 @@ bool Function() _unreadableCheck(
   } finally {
     db.close();
   }
-};
+}
+
+/// Whether every byte of the file at [path] can be read now: no read fails,
+/// and there are as many bytes as the file is long, before and after. The
+/// content, which is encrypted, goes through one buffer and nowhere else.
+///
+/// Closing the file drops the locks this process has on it (POSIX), so no
+/// statement may be running on it.
+@visibleForTesting
+bool readWholeFile(String path) {
+  final file = File(path);
+  try {
+    final length = file.lengthSync();
+    final reader = file.openSync();
+    var total = 0;
+    try {
+      final buffer = Uint8List(64 * 1024);
+      for (var read = -1; read != 0; total += read) {
+        read = reader.readIntoSync(buffer);
+      }
+    } finally {
+      reader.closeSync();
+    }
+    return total == length && file.lengthSync() == length;
+  } on FileSystemException {
+    return false;
+  }
+}
