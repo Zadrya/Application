@@ -308,6 +308,8 @@ Iterable<PlannedNotification> _redose(
     if (isUnknown || last == null || !last.curve.redoseAt.isAfter(now)) {
       continue;
     }
+    // A dose without a curve sets no end to its effects, however short its
+    // known phases are, so one taken shortly before counts too.
     final since = last.dose.startAt.subtract(unknownEffectsWindow);
     if (doses.any(
       (dose) =>
