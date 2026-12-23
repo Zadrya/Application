@@ -301,11 +301,16 @@ Tests: `test/core/domain/app_link_test.dart`.
 
 ## Reminders and alerts
 
-Tests: `test/features/reminders/domain/reminder_test.dart`.
+Tests: `test/features/reminders/domain/reminder_test.dart` and `reminder_planner_test.dart`.
 
 | Rule | Source | Code | Reference cases |
 | --- | --- | --- | --- |
 | Each kind of reminder has its own schedule and parameters, every key required, bounded, and none of another kind | `docs/SPEC.md`, Reminders and alerts; `docs/adr/0054-reminder-model-and-planner.md` (Model) | `lib/features/reminders/domain/reminder.dart` | `test/fixtures/reminders/reminder.json`: every case |
+| Hydration comes at every interval from the first dose of the running stretch of effects, before they end, and never without duration data | `docs/SPEC.md`, Reminders and alerts; `docs/adr/0054-reminder-model-and-planner.md` (Planner) | `lib/features/reminders/domain/reminder_planner.dart` | `test/fixtures/reminders/planner.json`, `hydration`: every case |
+| A supplement comes every day at the wall clock time of the device's zone, never early and never twice a day | `docs/SPEC.md`, Reminders and alerts; `docs/adr/0054-reminder-model-and-planner.md` (Planner) | `lib/features/reminders/domain/reminder_planner.dart` | `test/fixtures/reminders/planner.json`, `supplement`: every case |
+| The redose alert comes when the last offset of the substance starts, marked as an estimate for an approximate curve; a dose without a curve silences it | `docs/SPEC.md`, Reminders and alerts; `docs/adr/0017-curve-model.md`; `docs/adr/0054-reminder-model-and-planner.md` (Planner) | `lib/features/reminders/domain/reminder_planner.dart` | `test/fixtures/reminders/planner.json`, `redose`: every case |
+| The frequency alert comes with a dose just logged that leaves the count of the window at the threshold or above, counted as Stats does | `docs/SPEC.md`, Reminders and alerts; `docs/adr/0022-stats.md`; `docs/adr/0054-reminder-model-and-planner.md` (Planner) | `lib/features/reminders/domain/reminder_planner.dart` | `test/fixtures/reminders/planner.json`, `frequency`: every case |
+| Only the user's own doses that happened count, in every kind; only times after now, nearest first, at most 64 | `docs/adr/0054-reminder-model-and-planner.md` (Planner) | `lib/features/reminders/domain/reminder_planner.dart` | `test/fixtures/reminders/planner.json`, `all`: every case; the cases about a companion's or a planned dose; the 64 in `reminder_planner_test.dart` |
 
 ## Spec rules without a reference case
 
@@ -315,5 +320,4 @@ These rules of `docs/SPEC.md` have no domain code and no reference case yet. Eac
 - Phase 4 (journal search): search by title, notes, substance and location (`docs/SPEC.md`, Journal).
 - Phase 4 (time zone of an ingestion): picking a zone other than the device's when logging (`docs/SPEC.md`, UC-02 edge cases: retroactive ingestion in another time zone): the form logs in the device's zone and says when it is the UTC fallback (`docs/adr/0027-logging-an-ingestion.md`, Time); a zone picker is left to a later slice.
 - Phase 5 (wipe): the key is destroyed first, so a failure part way leaves the data unreadable (`docs/SPEC.md`, UC-14).
-- Phase 6 (alerts): frequency alert, a threshold of uses per substance within a window of days (`docs/SPEC.md`, Reminders and alerts).
-- Phase 6 (reminders and Live Activity): hydration reminder during an active experience, and the end of a Live Activity when the last ingestion's offset ends (`docs/SPEC.md`, Reminders and alerts; UC-10): the curve gives the times (`offsetStartAt`, `effectsEndAt`), but no case pins the rule that reads them.
+- Phase 6 (Live Activity): the end of a Live Activity when the last ingestion's offset ends (`docs/SPEC.md`, UC-10): the curve gives the time (`effectsEndAt`), but no case pins the rule that reads it.

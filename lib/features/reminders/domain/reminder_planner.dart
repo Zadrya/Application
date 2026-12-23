@@ -1,0 +1,348 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+/// Which notifications to schedule for the reminders and alerts of
+/// docs/SPEC.md (docs/adr/0054-reminder-model-and-planner.md, Planner).
+library;
+
+import 'dart:math' as math;
+
+import 'package:meta/meta.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
+import 'package:zadrya/features/stats/domain/stats_period.dart';
+import 'package:zadrya/features/stats/domain/substance_stats.dart';
+import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
+
+/// The most notifications iOS keeps pending for one app.
+const maxPendingNotifications = 64;
+
+/// How long before the dose that sets a redose time another dose of the
+/// substance without a curve still counts: the time the spec assumes when it
+/// knows no duration (docs/SPEC.md, Confirmed defaults, 24 h).
+const unknownEffectsWindow = Duration(hours: 24);
+
+/// The difference between the device's local time and UTC at an instant,
+/// daylight saving included.
+typedef UtcOffsetAt = Duration Function(DateTime instant);
+
+/// A notification to schedule. It holds identifiers and no text, so that
+/// whoever writes the text decides whether a substance is named.
+@immutable
+final class PlannedNotification {
+  /// Creates the notification.
+  const new({
+    required this.at,
+    required this.kind,
+    required this.reminderId,
+    this.experienceId,
+    this.substanceRef,
+    this.isEstimate = false,
+  });
+
+  /// When it fires at the earliest, in UTC.
+  final DateTime at;
+
+  /// The kind of its reminder.
+  final ReminderKind kind;
+
+  /// The reminder it comes from.
+  final String reminderId;
+
+  /// The experience it is about; null for a supplement.
+  final String? experienceId;
+
+  /// The substance of an alert, as `Ingestion.substanceRef`: a dataset name
+  /// is in clear here, so it is never shown without asking the setting that
+  /// hides names. Null for a reminder.
+  final String? substanceRef;
+
+  /// Whether [at] comes from an approximate curve (the longest total).
+  final bool isEstimate;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlannedNotification &&
+      other.at == at &&
+      other.kind == kind &&
+      other.reminderId == reminderId &&
+      other.experienceId == experienceId &&
+      other.substanceRef == substanceRef &&
+      other.isEstimate == isEstimate;
+
+  @override
+  int get hashCode =>
+      Object.hash(at, kind, reminderId, experienceId, substanceRef, isEstimate);
+}
+
+/// The notifications to have pending at [now] for the enabled [reminders],
+/// nearest first, at most [limit].
+///
+/// Only the user's own ingestions that happened count, whatever is in
+/// [ingestions]. [timelineOf] gives the curve model's result for one of
+/// them, [activeUntil] the end of its effects (`calendarActiveUntil`),
+/// [localDateOf] its date as Stats counts it, and [offsetAt] the device's
+/// local time. [justLogged] holds the ingestions the user logged, or marked
+/// as taken, since the last plan: only they can set off a frequency alert,
+/// so that planning again never repeats one.
+List<PlannedNotification> planNotifications({
+  required Iterable<Reminder> reminders,
+  required Iterable<Ingestion> ingestions,
+  required DateTime now,
+  required UtcOffsetAt offsetAt,
+  required SubstanceTimeline Function(Ingestion ingestion) timelineOf,
+  required DateTime Function(Ingestion ingestion) activeUntil,
+  required LocalDateOf localDateOf,
+  Set<String> justLogged = const {},
+  int limit = maxPendingNotifications,
+}) {
+  final own = [
+    for (final ingestion in ingestions)
+      if (const StatsFilter().keeps(ingestion)) ingestion,
+  ];
+  final planned = <PlannedNotification>[
+    for (final reminder in _onePerSlot(reminders))
+      ...switch (reminder) {
+        HydrationReminder() => _hydration(
+          reminder,
+          own,
+          now,
+          activeUntil,
+          limit,
+        ),
+        SupplementReminder() => _supplement(reminder, now, offsetAt, limit),
+        RedoseAlert() => _redose(reminder, own, now, timelineOf, activeUntil),
+        FrequencyAlert() => _frequency(
+          reminder,
+          own,
+          now,
+          _civilDate(now, offsetAt),
+          localDateOf,
+          justLogged,
+        ),
+      },
+  ]..sort(_nearestFirst);
+  return List.unmodifiable(planned.take(limit));
+}
+
+/// The enabled reminders, the oldest (smallest id) of each slot. The
+/// repository keeps one enabled per slot; a row changed outside it must not
+/// notify twice.
+Iterable<Reminder> _onePerSlot(Iterable<Reminder> reminders) {
+  final slots = <Object>{};
+  return [
+    for (final reminder
+        in reminders.where((r) => r.enabled).toList()
+          ..sort((a, b) => a.id.compareTo(b.id)))
+      if (reminder.slot == null || slots.add(reminder.slot!)) reminder,
+  ];
+}
+
+/// The alerts go first at the same moment: they are the ones to keep when
+/// there are too many.
+const List<ReminderKind> _byImportance = [
+  ReminderKind.frequency,
+  ReminderKind.redose,
+  ReminderKind.supplement,
+  ReminderKind.hydration,
+];
+
+int _nearestFirst(PlannedNotification a, PlannedNotification b) {
+  final byTime = a.at.compareTo(b.at);
+  if (byTime != 0) return byTime;
+  final byKind = _byImportance
+      .indexOf(a.kind)
+      .compareTo(_byImportance.indexOf(b.kind));
+  if (byKind != 0) return byKind;
+  final byReminder = a.reminderId.compareTo(b.reminderId);
+  return byReminder != 0
+      ? byReminder
+      : (a.substanceRef ?? '').compareTo(b.substanceRef ?? '');
+}
+
+typedef _Active = ({Ingestion ingestion, DateTime until});
+
+/// Every interval from the first dose of the stretch of overlapping effects
+/// that is running, while it lasts.
+Iterable<PlannedNotification> _hydration(
+  HydrationReminder reminder,
+  List<Ingestion> own,
+  DateTime now,
+  DateTime Function(Ingestion) activeUntil,
+  int limit,
+) sync* {
+  final doses =
+      [
+          for (final ingestion in own)
+            (ingestion: ingestion, until: activeUntil(ingestion)),
+        ].where((dose) => dose.until.isAfter(dose.ingestion.startAt)).toList()
+        ..sort((a, b) => _oldestFirst(a.ingestion, b.ingestion));
+  var stretch = <_Active>[];
+  DateTime? end;
+  for (final dose in doses) {
+    if (end != null && dose.ingestion.startAt.isAfter(end)) {
+      stretch = [];
+      end = null;
+    }
+    stretch.add(dose);
+    if (end == null || dose.until.isAfter(end)) end = dose.until;
+  }
+  if (end == null) return;
+  final start = stretch.first.ingestion.startAt;
+  final interval = Duration(minutes: reminder.everyMinutes);
+  final passed =
+      now.difference(start).inMicroseconds ~/ interval.inMicroseconds;
+  final first = math.max(0, passed) + 1;
+  for (var n = first; n < first + limit; n++) {
+    final at = start.add(interval * n);
+    if (!at.isBefore(end)) return;
+    yield PlannedNotification(
+      at: at,
+      kind: reminder.kind,
+      reminderId: reminder.id,
+      experienceId: stretch
+          .lastWhere(
+            (dose) =>
+                !dose.ingestion.startAt.isAfter(at) && dose.until.isAfter(at),
+          )
+          .ingestion
+          .experienceId,
+    );
+  }
+}
+
+/// Every day at the time of day, on the device's clock.
+Iterable<PlannedNotification> _supplement(
+  SupplementReminder reminder,
+  DateTime now,
+  UtcOffsetAt offsetAt,
+  int limit,
+) sync* {
+  final today = _civilDate(now, offsetAt);
+  DateTime? last;
+  // Two days more than the limit: today's time may have passed, and a date the
+  // zone skipped gives none.
+  for (var day = 0; day <= limit + 1; day++) {
+    final at = _instantOf(
+      _addDays(today, day).add(Duration(minutes: reminder.minuteOfDay)),
+      offsetAt,
+    );
+    // The time of a skipped date is that of the next one.
+    if (!at.isAfter(now) || at == last) continue;
+    last = at;
+    yield PlannedNotification(
+      at: at,
+      kind: reminder.kind,
+      reminderId: reminder.id,
+    );
+  }
+}
+
+/// One alert per substance, when the last offset of its doses starts.
+Iterable<PlannedNotification> _redose(
+  RedoseAlert reminder,
+  List<Ingestion> own,
+  DateTime now,
+  SubstanceTimeline Function(Ingestion) timelineOf,
+  DateTime Function(Ingestion) activeUntil,
+) sync* {
+  final bySubstance = <String, List<Ingestion>>{};
+  for (final ingestion in own) {
+    (bySubstance[ingestion.substanceRef] ??= []).add(ingestion);
+  }
+  for (final MapEntry(key: substance, value: doses) in bySubstance.entries) {
+    ({Ingestion dose, IntensityCurve curve})? last;
+    var isUnknown = false;
+    // A redose time is never after the end of the effects, so the doses
+    // that ended cannot set a time to come.
+    for (final dose
+        in doses.where((dose) => activeUntil(dose).isAfter(now)).toList()
+          ..sort(_oldestFirst)) {
+      switch (timelineOf(dose)) {
+        case MissingDurationData():
+          isUnknown = true;
+        case final IntensityCurve curve:
+          if (last == null || !curve.redoseAt.isBefore(last.curve.redoseAt)) {
+            last = (dose: dose, curve: curve);
+          }
+      }
+    }
+    if (isUnknown || last == null || !last.curve.redoseAt.isAfter(now)) {
+      continue;
+    }
+    final since = last.dose.startAt.subtract(unknownEffectsWindow);
+    if (doses.any(
+      (dose) =>
+          (dose.endAt ?? dose.startAt).isAfter(since) &&
+          timelineOf(dose) is MissingDurationData,
+    )) {
+      continue;
+    }
+    yield PlannedNotification(
+      at: last.curve.redoseAt,
+      kind: reminder.kind,
+      reminderId: reminder.id,
+      experienceId: last.dose.experienceId,
+      substanceRef: substance,
+      isEstimate: last.curve.isApproximate,
+    );
+  }
+}
+
+/// Now, when a dose just logged leaves the count of the window at the
+/// threshold or above.
+Iterable<PlannedNotification> _frequency(
+  FrequencyAlert reminder,
+  List<Ingestion> own,
+  DateTime now,
+  DateTime today,
+  LocalDateOf localDateOf,
+  Set<String> justLogged,
+) sync* {
+  final filter = StatsFilter(substanceRef: reminder.substanceRef);
+  final from = _addDays(today, 1 - reminder.windowDays);
+  final counted = <Ingestion>[];
+  for (final ingestion in own.where(filter.keeps)) {
+    final date = localDateOf(ingestion);
+    checkCivilDate(date, 'localDateOf');
+    if (!date.isBefore(from) && !date.isAfter(today)) counted.add(ingestion);
+  }
+  final logged = [
+    for (final ingestion in counted)
+      if (justLogged.contains(ingestion.id)) ingestion,
+  ]..sort(_oldestFirst);
+  if (counted.length < reminder.uses || logged.isEmpty) return;
+  yield PlannedNotification(
+    at: now,
+    kind: reminder.kind,
+    reminderId: reminder.id,
+    experienceId: logged.last.experienceId,
+    substanceRef: reminder.substanceRef,
+  );
+}
+
+int _oldestFirst(Ingestion a, Ingestion b) {
+  final byStart = a.startAt.compareTo(b.startAt);
+  return byStart != 0 ? byStart : a.id.compareTo(b.id);
+}
+
+/// The device's date at [instant], as midnight UTC of the date.
+DateTime _civilDate(DateTime instant, UtcOffsetAt offsetAt) {
+  final local = instant.add(offsetAt(instant));
+  return DateTime.utc(local.year, local.month, local.day);
+}
+
+DateTime _addDays(DateTime date, int days) =>
+    DateTime.utc(date.year, date.month, date.day + days);
+
+/// The first instant at which the device's clock shows [wall] (written as if
+/// it were UTC). When the clock jumps over [wall], the time as late after
+/// the jump as [wall] is after its start: later, never earlier.
+DateTime _instantOf(DateTime wall, UtcOffsetAt offsetAt) {
+  // No offset reaches a day, so these are the offsets around the instant.
+  final before = offsetAt(wall.subtract(const Duration(days: 1)));
+  final after = offsetAt(wall.add(const Duration(days: 1)));
+  final first = wall.subtract(before);
+  if (offsetAt(first) == before) return first;
+  final second = wall.subtract(after);
+  return offsetAt(second) == after ? second : first;
+}

@@ -1,0 +1,2005 @@
+{
+  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; transdermal and Partial have phases that make no curve; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
+  "roas": {
+    "Example": [
+      {
+        "route": "oral",
+        "duration": {
+          "onset": {
+            "min": 20,
+            "max": 40
+          },
+          "comeup": {
+            "min": 20,
+            "max": 40
+          },
+          "peak": {
+            "min": 60,
+            "max": 120
+          },
+          "offset": {
+            "min": 60,
+            "max": 120
+          },
+          "total": {
+            "min": 180,
+            "max": 300
+          }
+        }
+      },
+      {
+        "route": "sublingual",
+        "duration": {
+          "total": {
+            "min": 60,
+            "max": 120
+          }
+        }
+      },
+      {
+        "route": "transdermal",
+        "duration": {
+          "onset": {
+            "min": 60,
+            "max": 60
+          },
+          "peak": {
+            "min": 1440,
+            "max": 2880
+          }
+        }
+      }
+    ],
+    "Total": [
+      {
+        "route": "oral",
+        "duration": {
+          "total": {
+            "min": 120,
+            "max": 240
+          }
+        }
+      }
+    ],
+    "Partial": [
+      {
+        "route": "oral",
+        "duration": {
+          "onset": {
+            "min": 30,
+            "max": 60
+          },
+          "peak": {
+            "min": 60,
+            "max": 120
+          }
+        }
+      }
+    ]
+  },
+  "hydration": [
+    {
+      "name": "every hour from the dose until its effects end",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/SPEC.md, Reminders and alerts: hydration during an active experience. The effects end 320 minutes after the dose, at 23:20"
+    },
+    {
+      "name": "a reminder due exactly now has passed",
+      "now": "2026-12-01T19:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: only times after now"
+    },
+    {
+      "name": "a redose keeps the rhythm and extends it",
+      "now": "2026-12-01T20:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T20:30Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: counted from the first dose of the stretch. The second dose ends at 01:50"
+    },
+    {
+      "name": "the experience is that of the last dose still active",
+      "now": "2026-12-01T22:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "at": "2026-12-01T22:30Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T02:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T03:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: about the experience of the last dose taken that is active then"
+    },
+    {
+      "name": "effects that ended do not set the rhythm of the next dose",
+      "now": "2026-12-01T18:20Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T06:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "Total",
+          "at": "2026-12-01T18:20Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T19:20Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-01T20:20Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: counted from the first dose of the stretch. The second ends at 22:20, which is too late for a reminder"
+    },
+    {
+      "name": "known phases count without a curve",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Partial",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: the end of the calendar's activity (docs/adr/0021-calendar-aggregation.md). 60 + 120 minutes end at 21:00"
+    },
+    {
+      "name": "no duration data, no reminder",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "insufflated",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: without duration data nobody knows that an experience is active"
+    },
+    {
+      "name": "the effects are over",
+      "now": "2026-12-01T23:20Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/SPEC.md, Reminders and alerts: hydration during an active experience"
+    },
+    {
+      "name": "a companion's dose is no experience of the user",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "who": "Alex",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: only the user's own doses count (owner)"
+    },
+    {
+      "name": "a planned dose has not happened",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "planned": true,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: planned doses are ignored"
+    },
+    {
+      "name": "a reminder that is off",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          },
+          "enabled": false
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/SPEC.md, Reminders and alerts: all off by default"
+    },
+    {
+      "name": "two hydration reminders: the oldest only",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 9,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 30
+          }
+        },
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 120
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: one enabled reminder per slot, the smallest id"
+    }
+  ],
+  "supplement": [
+    {
+      "name": "every day at nine in Madrid",
+      "now": "2026-12-01T20:00Z",
+      "limit": 3,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-03T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-04T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/SPEC.md, Reminders and alerts: a supplement routine at a configurable time. Madrid is UTC+1 in winter"
+    },
+    {
+      "name": "today when the time has not come",
+      "now": "2026-12-01T07:59Z",
+      "limit": 2,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2026-12-01T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, supplement: every day"
+    },
+    {
+      "name": "tomorrow when the time is exactly now",
+      "now": "2026-12-01T08:00Z",
+      "limit": 1,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: only times after now"
+    },
+    {
+      "name": "the same wall clock time after summer time ends",
+      "now": "2026-10-24T05:00Z",
+      "limit": 3,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2026-10-24T07:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-10-25T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-10-26T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, supplement: wall clock time. Madrid leaves UTC+2 for UTC+1 on 2026-10-25 at 01:00 UTC"
+    },
+    {
+      "name": "a time the clock jumps over comes as much later",
+      "now": "2027-03-27T00:00Z",
+      "limit": 3,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 150
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2027-03-27T01:30Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2027-03-28T01:30Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2027-03-29T00:30Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, supplement: never early. On 2027-03-28 Madrid goes from 02:00 to 03:00 at 01:00 UTC, so 02:30 becomes 03:30"
+    },
+    {
+      "name": "a time that comes twice rings the first time",
+      "now": "2026-10-24T22:00Z",
+      "limit": 2,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 150
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2026-10-25T00:30Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-10-26T01:30Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, supplement: once a day. 02:30 is at 00:30 and 01:30 UTC on 2026-10-25"
+    },
+    {
+      "name": "and not again the second time",
+      "now": "2026-10-25T00:45Z",
+      "limit": 1,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 150
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2026-10-26T01:30Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, supplement: once a day"
+    },
+    {
+      "name": "in another zone the clock there counts",
+      "now": "2026-12-01T20:00Z",
+      "limit": 2,
+      "zone": "America/New_York",
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2026-12-02T14:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-03T14:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, supplement: the zone the device is in. New York is UTC-5 in winter"
+    },
+    {
+      "name": "the date is the device's, not the one in UTC",
+      "now": "2026-12-01T20:00Z",
+      "limit": 1,
+      "zone": "Pacific/Kiritimati",
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2026-12-02T19:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, supplement: the zone the device is in. Kiritimati is UTC+14: it is 10:00 on December 2 there"
+    },
+    {
+      "name": "a date the zone skipped does not ring twice",
+      "now": "2011-12-29T22:00Z",
+      "limit": 2,
+      "zone": "Pacific/Apia",
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2011-12-30T19:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2011-12-31T19:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, supplement: once a day. Samoa went from UTC-10 to UTC+14 and had no 2011-12-30"
+    },
+    {
+      "name": "two supplements at one time are two reminders",
+      "now": "2026-12-01T20:00Z",
+      "limit": 2,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        },
+        {
+          "id": 5,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        }
+      ],
+      "ingestions": [],
+      "expect": [
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "supplement",
+          "reminder": 5
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: supplements have no slot"
+    }
+  ],
+  "redose": [
+    {
+      "name": "when the last offset can start",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/SPEC.md, Reminders and alerts: when the curve enters offset; docs/adr/0017-curve-model.md: every phase at its maximum, 40 + 40 + 120 minutes"
+    },
+    {
+      "name": "an approximate curve: the longest total, as an estimate",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Total",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Total",
+          "estimate": true
+        }
+      ],
+      "source": "docs/adr/0017-curve-model.md: an approximate curve falls back to the end of the longest total, 240 minutes"
+    },
+    {
+      "name": "another dose moves it later",
+      "now": "2026-12-01T20:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T23:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the latest time of all its doses"
+    },
+    {
+      "name": "a time range counts from its end",
+      "now": "2026-12-01T19:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "end": "2026-12-01T19:00Z",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T22:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0017-curve-model.md: measured from the end of a time range"
+    },
+    {
+      "name": "two routes: the later one decides, and says it is an estimate",
+      "now": "2026-12-01T20:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "route": "sublingual",
+          "at": "2026-12-01T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example",
+          "estimate": true
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the latest time of all its doses. By mouth it is 21:20"
+    },
+    {
+      "name": "two routes: the earlier one makes no estimate of it",
+      "now": "2026-12-01T18:30Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "sublingual",
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T18:30Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:50Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the latest time of all its doses. Under the tongue it is 20:00"
+    },
+    {
+      "name": "one alert for each substance",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "substance": "Total",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        },
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Total",
+          "estimate": true
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: one per substance"
+    },
+    {
+      "name": "no duration data, no alert",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "insufflated",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: missing data gives no alert, never an invented time"
+    },
+    {
+      "name": "phases without a curve, no alert",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Partial",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: missing data gives no alert, never an invented time"
+    },
+    {
+      "name": "another dose of it without a curve silences the alert",
+      "now": "2026-12-01T20:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "route": "insufflated",
+          "at": "2026-12-01T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: nobody knows when that dose wears off"
+    },
+    {
+      "name": "so does one less than 24 hours before",
+      "now": "2026-12-02T17:59Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "insufflated",
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "at": "2026-12-02T17:59Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: 24 hours when no duration is known"
+    },
+    {
+      "name": "but not one 24 hours before",
+      "now": "2026-12-02T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "insufflated",
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "at": "2026-12-02T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 2,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: 24 hours when no duration is known"
+    },
+    {
+      "name": "an older one still does while its known phases last",
+      "now": "2026-12-03T00:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "transdermal",
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "at": "2026-12-03T00:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: nobody knows when that dose wears off. Its onset and peak last up to 49 hours, until 19:00"
+    },
+    {
+      "name": "one of another substance does not",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "substance": "Partial",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: one per substance"
+    },
+    {
+      "name": "the time has passed",
+      "now": "2026-12-01T21:20Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: only times after now"
+    },
+    {
+      "name": "a planned redose does not move it",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "planned": true,
+          "at": "2026-12-01T19:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: planned doses are ignored"
+    },
+    {
+      "name": "a companion's dose neither sets nor moves it",
+      "now": "2026-12-01T19:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "who": "Alex",
+          "at": "2026-12-01T19:00Z"
+        },
+        {
+          "id": 3,
+          "who": "Alex",
+          "substance": "Total",
+          "at": "2026-12-01T19:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: only the user's own doses count (owner)"
+    }
+  ],
+  "frequency": [
+    {
+      "name": "the third use in a week, a redose counted",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        3
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-05T20:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-08T20:00Z",
+          "kind": "frequency",
+          "reminder": 4,
+          "experience": 2,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/SPEC.md, Reminders and alerts: threshold of uses per substance within a window of days; docs/adr/0022-stats.md: every ingestion, a redose included"
+    },
+    {
+      "name": "two uses are below the threshold",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        3
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/SPEC.md, Reminders and alerts: threshold of uses"
+    },
+    {
+      "name": "every use above the threshold alerts",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        3
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 2,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-05T20:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-08T20:00Z",
+          "kind": "frequency",
+          "reminder": 4,
+          "experience": 2,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, frequency: at the threshold or above"
+    },
+    {
+      "name": "planning again without a new dose does not repeat it",
+      "now": "2026-12-08T20:00Z",
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-05T20:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, frequency: only a dose just logged sets it off"
+    },
+    {
+      "name": "two doses logged at once are one alert",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        2,
+        3
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-05T20:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-08T20:00Z",
+          "kind": "frequency",
+          "reminder": 4,
+          "experience": 2,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, frequency: one alert, about the last of them"
+    },
+    {
+      "name": "the first day of the window counts, from its midnight",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        3
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T23:30Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-08T20:00Z",
+          "kind": "frequency",
+          "reminder": 4,
+          "experience": 2,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0022-stats.md: today and the days before it. Seven days to December 8 start on December 2, 01T23:30 UTC is 00:30 on December 2 in Madrid"
+    },
+    {
+      "name": "the day before the window does not",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        3
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T22:59Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0022-stats.md: today and the days before it"
+    },
+    {
+      "name": "the date is that of the zone the dose was logged in",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        3
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "zone": "America/New_York",
+          "at": "2026-12-02T04:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0022-stats.md: the date in the zone it was logged in. 02T04:00 UTC is 23:00 on December 1 in New York"
+    },
+    {
+      "name": "an old dose logged late does not set it off",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        4
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 4,
+          "experience": 3,
+          "at": "2026-12-01T12:00Z"
+        },
+        {
+          "id": 1,
+          "at": "2026-12-05T20:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, frequency: only a dose of the window"
+    },
+    {
+      "name": "a dose of the window logged late does",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        1
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-05T20:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-08T20:00Z",
+          "kind": "frequency",
+          "reminder": 4,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, frequency: only a dose of the window"
+    },
+    {
+      "name": "planned doses and a companion's are no uses",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        3
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "planned": true,
+          "at": "2026-12-05T20:00Z"
+        },
+        {
+          "id": 2,
+          "who": "Alex",
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        },
+        {
+          "id": 4,
+          "at": "2026-12-07T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: only the user's own doses count (owner); planned doses are ignored"
+    },
+    {
+      "name": "nor are uses of another substance",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        3
+      ],
+      "reminders": [
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Total",
+          "at": "2026-12-05T20:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/SPEC.md, Reminders and alerts: per substance"
+    },
+    {
+      "name": "two rules for one substance: the oldest only",
+      "now": "2026-12-08T20:00Z",
+      "justLogged": [
+        3
+      ],
+      "reminders": [
+        {
+          "id": 6,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 2,
+            "windowDays": 7
+          }
+        },
+        {
+          "id": 4,
+          "kind": "frequency",
+          "params": {
+            "substanceRef": "Example",
+            "uses": 3,
+            "windowDays": 7
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-05T20:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-05T22:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-08T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-08T20:00Z",
+          "kind": "frequency",
+          "reminder": 4,
+          "experience": 2,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: one enabled reminder per slot, the smallest id"
+    }
+  ],
+  "all": [
+    {
+      "name": "nearest first, and no more than the limit",
+      "now": "2026-12-01T18:00Z",
+      "limit": 5,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 1230
+          },
+          "params": {
+            "label": ""
+          }
+        },
+        {
+          "id": 2,
+          "kind": "redose"
+        },
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T19:30Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-01T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: nearest first. 20:30 in Madrid is 19:30 UTC"
+    },
+    {
+      "name": "at the same moment the alerts go first",
+      "now": "2026-12-01T18:00Z",
+      "limit": 2,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 1340
+          },
+          "params": {
+            "label": ""
+          }
+        },
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 200
+          }
+        },
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        },
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: the alerts first at the same moment. 22:20 in Madrid is 21:20 UTC"
+    },
+    {
+      "name": "no reminders, no notifications",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/SPEC.md, Reminders and alerts: all off by default"
+    }
+  ]
+}
