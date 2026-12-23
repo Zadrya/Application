@@ -438,6 +438,22 @@ void main() {
       expect(device.hasKey && device.hasDatabase, isTrue);
     });
 
+    appTest('a key store that stops answering about an unreadable database '
+        'is what the message names (${locale.languageCode})', (tester) async {
+      final device = FakeDevice.onboarded()..databaseUnreadable = true;
+      final l10n = await wipeAfter(
+        tester,
+        device,
+        (ports) => ports.failures[PortOp.storedKeyState] =
+            const KeyStoreUnavailable('locked'),
+      );
+
+      expect(find.byType(SetupScreen), findsOneWidget);
+      expect(find.text(l10n.wipeKeyUnknownBody), findsOneWidget);
+      expect(find.text(l10n.unreadableNotConfirmedBody), findsNothing);
+      expect(device.hasKey && device.hasDatabase, isTrue);
+    });
+
     appTest('a database that never opens and is never confirmed unreadable '
         'says what is left to do (${locale.languageCode})', (tester) async {
       final device = FakeDevice.onboarded()

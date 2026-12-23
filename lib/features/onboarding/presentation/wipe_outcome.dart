@@ -21,6 +21,10 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
     title: l10n.wipeCancelledTitle,
     body: l10n.wipeCancelledBody,
   ),
+  WipeNotStarted(failure: KeyStoreUnavailable()) => (
+    title: l10n.wipeCancelledTitle,
+    body: l10n.wipeKeyUnknownBody,
+  ),
   WipeNotStarted(loss: JournalLoss.database) => (
     title: l10n.wipeCancelledTitle,
     body: l10n.unreadableNotConfirmedBody,
