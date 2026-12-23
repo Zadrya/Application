@@ -24,6 +24,12 @@ Finder switchTile([String title = 'Hide substance names']) =>
 Finder inTile(String text) =>
     find.descendant(of: switchTile(), matching: find.textContaining(text));
 
+/// A database provider that throws, as `appDatabaseProvider` does until the
+/// launch is ready.
+final closedDatabase = Provider<AppDatabase>(
+  (ref) => throw StateError('closed'),
+);
+
 /// Opens Settings and scrolls to the switch.
 Future<void> openSwitch(
   WidgetTester tester,
@@ -221,6 +227,92 @@ void main() {
     expect(inTile('the default is in use'), findsNothing);
   });
 
+  appTest('after a read error the names stay hidden through every failed '
+      'retry, until one succeeds', (tester) async {
+    await tester.runAsync(() => storeSetting(db, key, 'false'));
+    await openSwitch(tester, db);
+    expect(isOn(tester), isFalse);
+    final visible = <bool>[];
+    final reads = <AsyncValue<SettingRead<bool>>>[];
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsScreen)),
+    );
+    final subscriptions = [
+      container.listen(
+        substanceNamesVisibleProvider,
+        (_, value) => visible.add(value),
+      ),
+      container.listen(
+        hideSubstanceNamesSettingProvider,
+        (_, value) => reads.add(value),
+      ),
+    ];
+    addTearDown(() {
+      for (final subscription in subscriptions) {
+        subscription.close();
+      }
+    });
+
+    final create = (await tester.runAsync(
+      () async =>
+          (await db
+                  .customSelect(
+                    "SELECT sql FROM sqlite_master WHERE name = 'setting'",
+                  )
+                  .getSingle())
+              .read<String>('sql'),
+    ))!;
+    await tester.runAsync(() async {
+      await db.customStatement('DROP TABLE setting');
+      db.notifyUpdates({TableUpdate.onTable(db.settings)});
+    });
+    await tester.pump();
+    // Riverpod reads again after 200, 400 and 800 ms: all of them fail.
+    for (var elapsed = 0; elapsed < 2000; elapsed += 50) {
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(isOn(tester), isTrue, reason: 'after $elapsed ms');
+      expect(tester.widget<SwitchListTile>(switchTile()).onChanged, isNull);
+      expect(inTile('This setting could not be read'), findsOneWidget);
+    }
+    expect(visible, [false]);
+    expect(reads.length, greaterThan(3), reason: 'it was read again');
+    expect(reads.every((read) => read.hasError), isTrue);
+
+    await tester.runAsync(() async {
+      // Without telling the stream, so that only a retry can find it.
+      await db.customStatement(create);
+      await db.customStatement(
+        'INSERT INTO setting ("key", value) VALUES (?, ?)',
+        [key, 'false'],
+      );
+    });
+    // The next read comes within 6.4 s, the longest delay.
+    for (var i = 0; i < 70; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(isOn(tester), isFalse);
+    expect(tester.widget<SwitchListTile>(switchTile()).onChanged, isNotNull);
+    expect(inTile('This setting could not be read'), findsNothing);
+    expect(visible, [false, true]);
+  });
+
+  appTest('without an open database the names are shown as hidden, and the '
+      'switch says so', (tester) async {
+    await openSwitch(
+      tester,
+      db,
+      overrides: [
+        settingsRepositoryProvider.overrideWith(
+          (ref) => SettingsRepository(ref.watch(closedDatabase)),
+        ),
+      ],
+    );
+    expect(isOn(tester), isTrue);
+    expect(tester.widget<SwitchListTile>(switchTile()).onChanged, isNull);
+    expect(namesVisible(tester), isFalse);
+    expect(inTile('so substance names are hidden'), findsOneWidget);
+  });
+
   appTest('a failed write is reported and changes nothing', (tester) async {
     await openSwitch(tester, db);
     await tester.runAsync(() => db.customStatement('DROP TABLE setting'));
@@ -230,6 +322,30 @@ void main() {
       findsOneWidget,
     );
     expect(isOn(tester), isFalse);
+  });
+
+  appTest('a read error in Spanish, at 200 % text', (tester) async {
+    await tester.runAsync(() => db.customStatement('DROP TABLE setting'));
+    final spanish = switchTile('Ocultar los nombres de las sustancias');
+    await openSwitch(
+      tester,
+      db,
+      locale: const Locale('es', 'ES'),
+      textScale: 2,
+      tile: spanish,
+    );
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<SwitchListTile>(spanish).value, isTrue);
+    expect(
+      find.descendant(
+        of: spanish,
+        matching: find.text(
+          'No se pudo leer este ajuste, así que los nombres de las sustancias '
+          'se ocultan y ahora no se puede cambiar. No se ha modificado nada.',
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   appTest('in Spanish, at 200 % text', (tester) async {
