@@ -23,7 +23,7 @@ The owner decided that the app offers to erase and start again whenever it canno
 | the key store does not answer, or cannot decrypt what it holds | `KeyStoreUnavailable` | yes | no |
 | the file cannot be opened, read or written: no storage left, no permission, an I/O error, a busy file | `StorageFailed` | yes | no |
 | a migration fails, whatever the error | `StorageFailed` | yes | no |
-| the SQLite library has no cipher, or refuses a setting | `StorageFailed` | yes | no |
+| the SQLite library has no cipher, refuses a setting, or cannot parse an intact schema | `StorageFailed` | yes | no |
 | the file is from a newer app | `DatabaseFromNewerApp` | no | no |
 | the bundled dataset is invalid | `BundledDatasetInvalid` | no | no |
 | a directory cannot be excluded from backups | `BackupExclusionFailed` | yes | no |
@@ -31,7 +31,8 @@ The owner decided that the app offers to erase and start again whenever it canno
 
 Only those two SQLite result codes count, never the text of an error, an unknown error or a timeout. A failure that is not in the first four rows never offers the wipe.
 
-- **Why damage is certain enough.** Every page carries an HMAC (SQLCipher 4, ADR 0010), so SQLite only reports one of these codes when what it read is not what was written with this key. A read that the system refuses has another code.
+- **Why damage is certain enough.** Every page carries an HMAC (SQLCipher 4, ADR 0010), so a page that is not what was written with this key gives one of these codes. A read that the system refuses has another code.
+- **Code 11 is not always damage.** SQLite also gives it for an intact schema whose SQL it cannot parse, for example one of a newer app that uses newer syntax. So `PRAGMA user_version`, which does not parse the schema, is read first, and a newer version is `DatabaseFromNewerApp` before the schema is read. For a version this app knows, a schema that cannot be read is read once more as plain rows (`PRAGMA writable_schema`, which changes nothing by itself): if its pages can be read, the file is not damaged but this build cannot parse it, and that is `StorageFailed`, without the offer.
 - **A failed migration stays out** even when SQLite reports damage in it: it runs in one transaction (ADR 0013), so the file is as it was, and an app update may open it.
 - **The app must not blame a healthy file.** A build whose SQLite library lacks the cipher reads every encrypted file as "not a database". `openEncryptedSqlite` therefore checks the cipher before it reads the file, and that failure is `StorageFailed`. A library that has the cipher but reads the format differently cannot be told apart at run time, so a small database written by an earlier build is a test fixture (`test/fixtures/database/encrypted_file.json`) that every later build must open.
 
