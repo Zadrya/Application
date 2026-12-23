@@ -130,18 +130,28 @@ final class ActiveWithNames extends ActiveContent {
 @immutable
 final class SurfaceCurve {
   /// Creates the curve. Throws an [ArgumentError] unless [startAt] is whole
-  /// UTC milliseconds and [points] are [surfaceCurvePoints] values from 0 to
-  /// 100 that reach 100.
+  /// UTC milliseconds, [points] are [surfaceCurvePoints] values from 0 to
+  /// 100 or null that reach 100, and [partial] are indices of [points] above
+  /// zero, in order.
   new({
     required this.startAt,
-    required List<int> points,
+    required List<int?> points,
     required this.isApproximate,
-  }) : points = List.unmodifiable(points) {
+    List<int> partial = const [],
+  }) : points = List.unmodifiable(points),
+       partial = List.unmodifiable(partial) {
     checkInstant(startAt, 'startAt');
     if (points.length != surfaceCurvePoints ||
-        points.any((p) => p < 0 || p > 100) ||
+        points.any((p) => p != null && (p < 0 || p > 100)) ||
         !points.contains(100)) {
       throw ArgumentError.value(points, 'points', 'not a normalized curve');
+    }
+    var previous = -1;
+    for (final i in partial) {
+      if (i <= previous || i >= points.length || (points[i] ?? 0) == 0) {
+        throw ArgumentError.value(partial, 'partial', 'not of these points');
+      }
+      previous = i;
     }
   }
 
@@ -149,8 +159,15 @@ final class SurfaceCurve {
   /// [ActiveContent.showUntil].
   final DateTime startAt;
 
-  /// The heights, in percent of the highest one.
-  final List<int> points;
+  /// The heights, in percent of the highest one. Null where no height is
+  /// known but the effects may last: a surface leaves a gap or a dashed
+  /// stretch there, never a line at zero nor a solid one across it.
+  final List<int?> points;
+
+  /// The [points] that are not the whole, by index: they have a height, but
+  /// the effects of another dose, which has none there, may last. A surface
+  /// draws them dashed, as less than there may be.
+  final List<int> partial;
 
   /// Whether a part comes from a total duration only, to be drawn as an
   /// estimate (docs/adr/0017-curve-model.md).
@@ -163,13 +180,22 @@ final class SurfaceCurve {
         other.isApproximate != isApproximate) {
       return false;
     }
-    for (final (i, point) in points.indexed) {
-      if (other.points[i] != point) return false;
-    }
-    return true;
+    return _sameList(other.points, points) && _sameList(other.partial, partial);
   }
 
   @override
-  int get hashCode =>
-      Object.hash(startAt, isApproximate, Object.hashAll(points));
+  int get hashCode => Object.hash(
+    startAt,
+    isApproximate,
+    Object.hashAll(points),
+    Object.hashAll(partial),
+  );
+}
+
+bool _sameList(List<int?> a, List<int?> b) {
+  if (a.length != b.length) return false;
+  for (final (i, value) in a.indexed) {
+    if (b[i] != value) return false;
+  }
+  return true;
 }

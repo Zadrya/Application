@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Zadrya/Application/blob/main/docs/surfaces/surface-content-v1.schema.json",
-  "$comment": "The file the widgets, the iOS Live Activity and the Android ongoing notification read, version 1 (docs/adr/0053-content-of-surfaces-outside-the-app.md). UTF-8 JSON without a byte order mark, at most 4096 bytes. Instants are integer UTC milliseconds since the Unix epoch. Only the keywords of the app's JsonSchema validator are used. Rules a schema cannot state: showUntil is after lastTakenAt; substance has at most 60 Unicode code points; curve is only there when isEndKnown is true; curve.startAt is not after lastTakenAt; points has exactly 33 values and one of them is 100. A reader that finds anything else, another version included, shows nothing.",
+  "$comment": "The file the widgets, the iOS Live Activity and the Android ongoing notification read, version 1 (docs/adr/0053-content-of-surfaces-outside-the-app.md). UTF-8 JSON without a byte order mark, at most 4096 bytes. Instants are integer UTC milliseconds since the Unix epoch. Only the keywords of the app's JsonSchema validator are used. Rules a schema cannot state: showUntil is after lastTakenAt; substance has at most 60 Unicode code points; curve is only there when isEndKnown is true; curve.startAt is not after lastTakenAt; points has exactly 33 values and one of them is 100; partial is strictly increasing, and each index names a point above 0. A reader that finds anything else, another version included, shows nothing.",
   "title": "Zadrya surface content, version 1",
   "oneOf": [
     { "$ref": "#/$defs/none" },
@@ -68,7 +68,7 @@
           "description": "The mini curve; absent when a dose has none.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["startAt", "isApproximate", "points"],
+          "required": ["startAt", "isApproximate", "points", "partial"],
           "properties": {
             "startAt": {
               "description": "The instant of the first point; the last is at showUntil, the others evenly between.",
@@ -79,10 +79,20 @@
               "type": "boolean"
             },
             "points": {
-              "description": "Heights in percent of the highest.",
+              "description": "Heights in percent of the highest. Null where no height is known but the effects may last: draw a gap or a dashed stretch there, never a line at zero, nor a solid line across it.",
               "type": "array",
               "minItems": 33,
-              "items": { "type": "integer", "minimum": 0, "maximum": 100 }
+              "items": {
+                "oneOf": [
+                  { "type": "integer", "minimum": 0, "maximum": 100 },
+                  { "type": "null" }
+                ]
+              }
+            },
+            "partial": {
+              "description": "Indices of the points that are not the whole: the effects of another dose, which has no height there, may last. Draw them dashed.",
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0, "maximum": 32 }
             }
           }
         }

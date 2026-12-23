@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of lib/features/surfaces/domain/surface_content_rule.dart (surfaceContentAt). Each case has the clock ('now'), the ingestions (missing fields from 'defaults', short identifiers as in test/fixtures/journal), 'namesVisible' (true when missing), 'windowMinutes', the grouping window (720 when missing), and 'customNames'. 'durations' gives each substance's oral durations as [min, max] minutes; Caffeine has a route without durations. 'expect' has the fields of the content, and no others. Worked by hand for MDMA at 20:00: longest onset 60 + come-up 30 + peak 150 + offset 120 = 360 minutes, so it ends at 02:00, and the 33 points are 11.25 minutes apart: 0 up to 60 minutes, a straight rise to 100 at 90, 100 up to 240 and a straight fall to 0 at 360. A point takes a higher corner of the curve between it and the point before (240 is before point 22, at 247.5, which is 100 and not 94). Ayahuasca has an onset and a total only: 0 up to 40, 100 at 200, 0 at 360. Doses of one substance add up at one height each, and every substance is a percentage of its own peak.",
+  "$comment": "Reference cases of lib/features/surfaces/domain/surface_content_rule.dart (surfaceContentAt). Each case has the clock ('now'), the ingestions (missing fields from 'defaults', short identifiers as in test/fixtures/journal), 'namesVisible' (true when missing), 'windowMinutes', the grouping window (720 when missing), and 'customNames'. 'durations' gives each substance's oral durations as [min, max] minutes; Caffeine has a route without durations. 'expect' has the fields of the content, and no others. Worked by hand for MDMA at 20:00: longest onset 60 + come-up 30 + peak 150 + offset 120 = 360 minutes, so it ends at 02:00, and the 33 points are 11.25 minutes apart: 0 up to 60 minutes, a straight rise to 100 at 90, 100 up to 240 and a straight fall to 0 at 360. A point takes a higher corner of the curve between it and the point before (240 is before point 22, at 247.5, which is 100 and not 94). Ayahuasca has an onset and a total only: 0 up to 40, 100 at 200, 0 at 360. Heights are rounded up. Doses of one substance add up at one height each, and every substance is a percentage of its own peak. A point is null when no dose has a height there but one is past its shape and not past its effects; 'partial' lists the points where another dose does have a height. LongTotal's shape ends after 120 minutes and its effects after 300, so of its points, 9.375 minutes apart, those from point 13 (121.875) on are null.",
   "defaults": {
     "substanceRef": "MDMA",
     "route": "oral",
@@ -23,8 +23,17 @@
     "Ayahuasca": {"onset": [20, 40], "total": [240, 360]},
     "Nicotine": {"onset": [0, 1], "comeup": [1, 2], "peak": [2, 3], "offset": [5, 14]},
     "Partial": {"onset": [10, 30], "peak": [60, 90]},
-    "Caffeine": null,
-    "PartialLong": {"onset": [30, 60], "peak": [600, 900]}
+    "PartialLong": {"onset": [30, 60], "peak": [600, 900]},
+    "LongTotal": {
+      "onset": [5, 10],
+      "comeup": [10, 20],
+      "peak": [20, 30],
+      "offset": [30, 60],
+      "total": [120, 300]
+    },
+    "LongPhases": {"onset": [30, 60], "peak": [600, 900], "total": [240, 360]},
+    "SlowComeup": {"onset": [5, 10], "comeup": [100, 200], "peak": [5, 11], "offset": [50, 100]},
+    "Caffeine": null
   },
   "cases": [
     {
@@ -47,7 +56,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 75, 66, 57, 47, 38, 29, 19, 10, 0],
+          "partial": []
         }
       },
       "source": "docs/SPEC.md, Widgets and Live Activities: Active experience widget (mini curve and time since the last ingestion)"
@@ -65,7 +75,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 75, 66, 57, 47, 38, 29, 19, 10, 0],
+          "partial": []
         }
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: no dose size can be read from the curve"
@@ -83,7 +94,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 75, 66, 57, 47, 38, 29, 19, 10, 0],
+          "partial": []
         }
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: no dose size can be read from the curve"
@@ -101,7 +113,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 75, 66, 57, 47, 38, 29, 19, 10, 0],
+          "partial": []
         }
       },
       "source": "docs/SPEC.md, UC-10: it ends on its own when the last ingestion's offset ends"
@@ -141,7 +154,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 75, 66, 57, 47, 38, 29, 19, 10, 0],
+          "partial": []
         }
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: only the user's own doses count"
@@ -169,7 +183,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 75, 66, 57, 47, 38, 29, 19, 10, 0],
+          "partial": []
         }
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: nor a planned one"
@@ -228,7 +243,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 17, 41, 50, 50, 50, 50, 58, 81, 100, 100, 100, 100, 100, 100, 89, 83, 77, 71, 65, 63, 45, 38, 29, 23, 18, 12, 6, 0]
+          "points": [0, 0, 0, 0, 0, 18, 41, 50, 50, 50, 50, 58, 82, 100, 100, 100, 100, 100, 100, 89, 83, 77, 72, 66, 63, 45, 38, 30, 24, 18, 12, 6, 0],
+          "partial": []
         }
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: every dose has one height"
@@ -249,7 +265,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 75, 66, 57, 47, 38, 29, 19, 10, 0],
+          "partial": []
         }
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: an experience is active until its last dose to end is"
@@ -267,7 +284,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": true,
-          "points": [0, 0, 0, 0, 3, 10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 88, 95, 100, 91, 84, 77, 70, 63, 56, 49, 42, 35, 28, 21, 14, 7, 0]
+          "points": [0, 0, 0, 0, 4, 11, 18, 25, 32, 39, 46, 53, 60, 67, 74, 81, 88, 95, 100, 92, 85, 78, 71, 64, 57, 50, 43, 36, 29, 22, 15, 8, 0],
+          "partial": []
         }
       },
       "source": "docs/adr/0017-curve-model.md: Total only"
@@ -384,6 +402,129 @@
         "showUntil": "2026-12-06T08:00:00.000Z"
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: the sum of only some phases is a lower bound"
+    },
+    {
+      "name": "four phases and a longer total: no height after the phases, never zero",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "LongTotal"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T01:00:00.000Z",
+        "substance": "LongTotal",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 44, 91, 100, 100, 100, 100, 75, 60, 44, 29, 13, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+          "partial": []
+        }
+      },
+      "source": "docs/adr/0031-timeline-painter.md, Reading: A drawn zero must never read as \"the effects are over\" while a conservative end has not passed"
+    },
+    {
+      "name": "known phases longer than the total: no height after the approximate shape",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "LongPhases"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T12:00:00.000Z",
+        "substance": "LongPhases",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": true,
+          "points": [0, 0, 0, 20, 40, 60, 80, 100, 80, 60, 40, 20, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+          "partial": []
+        }
+      },
+      "source": "docs/adr/0031-timeline-painter.md, Reading: A drawn zero must never read as \"the effects are over\" while a conservative end has not passed"
+    },
+    {
+      "name": "between two doses: a gap, then heights that are not the whole",
+      "now": "2026-12-06T00:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "LongTotal"},
+        {"id": "i2", "startAt": "2026-12-05T23:20:00.000Z", "substanceRef": "LongTotal"}
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T23:20:00.000Z",
+        "showUntil": "2026-12-06T04:20:00.000Z",
+        "substance": "LongTotal",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 29, 100, 100, 100, 70, 44, 18, null, null, null, null, null, null, 44, 100, 100, 100, 65, 39, 13, null, null, null, null, null, null, null, null, null, null, null, null],
+          "partial": [14, 15, 16, 17, 18, 19]
+        }
+      },
+      "source": "docs/adr/0031-timeline-painter.md, Reading: A drawn zero must never read as \"the effects are over\" while a conservative end has not passed"
+    },
+    {
+      "name": "the effects of one dose are over before the next: a true zero",
+      "now": "2026-12-06T02:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "LongTotal"},
+        {"id": "i2", "startAt": "2026-12-06T02:00:00.000Z"}
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-06T02:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 63, 100, 100, 50, 13, null, null, null, null, null, null, null, null, 0, 0, 0, 0, 0, 25, 100, 100, 100, 100, 100, 100, 100, 100, 75, 57, 38, 19, 0],
+          "partial": []
+        }
+      },
+      "source": "docs/adr/0031-timeline-painter.md, Reading: A drawn zero must never read as \"the effects are over\" while a conservative end has not passed"
+    },
+    {
+      "name": "a height under one percent is one, never zero",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "SlowComeup"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T01:21:00.000Z",
+        "substance": "SlowComeup",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 56, 61, 66, 71, 76, 81, 86, 91, 96, 100, 100, 100, 81, 71, 61, 51, 41, 31, 21, 11, 0],
+          "partial": []
+        }
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: A positive height is rounded up"
+    },
+    {
+      "name": "approximate when any substance is, whatever the order",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Ayahuasca"},
+        {"id": "i2", "startAt": "2026-12-05T20:30:00.000Z"}
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:30:00.000Z",
+        "showUntil": "2026-12-06T02:30:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": true,
+          "points": [0, 0, 0, 0, 6, 14, 21, 29, 36, 66, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 82, 72, 61, 51, 41, 31, 21, 11, 0],
+          "partial": []
+        }
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: A curve with a part drawn from a total only"
     },
     {
       "name": "a time range counts from its end",
@@ -516,7 +657,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 75, 66, 57, 47, 38, 29, 19, 10, 0],
+          "partial": []
         }
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: Two active experiences"
