@@ -52,7 +52,7 @@ void main() {
     (
       'import_questions',
       1840,
-      4340,
+      4620,
       ImportFlowPreview(
         planOf(device: plannedJournal, file: takenJournal),
         journalChanged: true,
@@ -60,8 +60,8 @@ void main() {
     ),
     (
       'import_questions_similar',
-      1900,
-      4720,
+      1980,
+      5120,
       ImportFlowPreview(planOf(device: plannedSimilar, file: similarJournal)),
     ),
     (

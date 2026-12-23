@@ -25,8 +25,9 @@ import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
 
 /// The plan of adding to the journal [local] what [incoming] has and it lacks;
 /// nothing on the device is deleted, and only the planned doses confirmed in
-/// [taken] (`planImport`) and the text of merged experiences change. Linear in
-/// the number of records: every match is a hash lookup.
+/// [taken] (`planImport`) and the text of merged experiences change. Every
+/// match by id or content is a hash lookup; similar doses are compared only
+/// within their time slots.
 ImportPlan planMerge(
   ExportDocument local,
   IncomingJournal incoming, {

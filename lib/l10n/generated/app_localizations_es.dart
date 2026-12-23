@@ -3037,7 +3037,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get importQuestionsBody =>
-      'En tu diario están planeadas, y el archivo las tiene, o tiene otras parecidas, como tomadas. Marca las que se tomaron: recibirán los datos del archivo. Las demás siguen planeadas y no cuentan en ningún total hasta que las marques como tomadas.';
+      'En tu diario están planeadas, y el archivo las tiene, o tiene otras parecidas, como tomadas. Marca una casilla solo si la dosis del archivo es esa misma: recibirá los datos del archivo. Si fueron dos dosis distintas, déjala sin marcar. Las que dejes sin marcar siguen planeadas y no cuentan en ningún total hasta que las marques como tomadas.';
 
   @override
   String importQuestionTaken(String substance) {
@@ -3078,7 +3078,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String importQuestionSimilarTaken(String dose, String time) {
-    return 'Tu diario ya tiene una dosis parecida como tomada: $dose, $time. Si es la del archivo, contará dos veces respondas lo que respondas: borra una de las dos después de importar.';
+    return 'Tu diario ya tiene una dosis parecida como tomada: $dose, $time. Si es la del archivo, contará dos veces respondas lo que respondas: después de importar, borra la que tu diario ya tenía como tomada.';
   }
 
   @override

@@ -3016,7 +3016,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importQuestionsBody =>
-      'They are planned in your journal, and the file has them, or similar ones, as taken. Check the ones that were taken: they get the details of the file. The others stay planned and are in no total until you mark them as taken.';
+      'They are planned in your journal, and the file has them, or similar ones, as taken. Check a box only if the dose in the file is this same one: it gets the details of the file. If they were two different doses, leave it clear. The ones you leave clear stay planned and are in no total until you mark them as taken.';
 
   @override
   String importQuestionTaken(String substance) {
@@ -3057,7 +3057,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String importQuestionSimilarTaken(String dose, String time) {
-    return 'Your journal already has a similar dose as taken: $dose, $time. If it is the one in the file, it counts twice whatever you answer: delete one of the two after the import.';
+    return 'Your journal already has a similar dose as taken: $dose, $time. If it is the one in the file, it counts twice whatever you answer: after the import, delete the one your journal already had as taken.';
   }
 
   @override
