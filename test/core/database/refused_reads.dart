@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 import 'dart:ffi';
+import 'dart:io';
 
 // Not exported by package:sqlite3: SQLite's own test hook, which replaces the
 // system calls of its file layer in the library the app uses.
@@ -28,6 +29,12 @@ final Pointer<Void> Function(int, int) _allocate = DynamicLibrary.process()
 final void Function(Pointer<Void>) _free = DynamicLibrary.process()
     .lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>(
       'free',
+    );
+
+/// Where the C library keeps `errno` for this thread.
+final Pointer<Int> Function() _errno = DynamicLibrary.process()
+    .lookupFunction<Pointer<Int> Function(), Pointer<Int> Function()>(
+      Platform.isMacOS ? '__error' : '__errno_location',
     );
 
 typedef _PreadNative = IntPtr Function(
@@ -61,15 +68,80 @@ final class _Vfs extends Struct {
   external Pointer<Void> nextSystemCall;
 }
 
-/// Runs [body] while the operating system refuses SQLite's read number
-/// [refuse], counted from 1, of any file, once; null refuses none. Returns the
-/// result and how many reads there were.
+/// An error the operating system gives for a refused read.
+enum ReadError {
+  /// Not permitted.
+  eperm(1),
+
+  /// Permission denied.
+  eacces(13),
+
+  /// An input or output error of the storage. SQLite reports some of these as
+  /// damage: the same code as a page that fails its HMAC.
+  eio(5);
+
+  new(this.errno);
+
+  /// Its number, the same on Linux and macOS.
+  final int errno;
+}
+
+/// Which of SQLite's reads the operating system refuses, counted from 1, and
+/// how many there were.
+final class RefusedReads {
+  /// Refuses none, and only counts.
+  new none() : first = 0, error = ReadError.eio, last = 0, page = null;
+
+  /// Refuses only read number [first].
+  new once(this.first, this.error) : last = first, page = null;
+
+  /// Refuses read number [first] and every later one.
+  new from(this.first, this.error) : last = null, page = null;
+
+  /// Refuses every read of page [page], counted from 1, as a bad sector does.
+  new ofPage(int this.page, this.error) : first = 1, last = null;
+
+  /// The first read that is refused.
+  final int first;
+
+  /// The last one, or null for no end.
+  final int? last;
+
+  /// The page whose reads are refused, or null for any.
+  final int? page;
+
+  /// What the refused reads fail with.
+  final ReadError error;
+
+  /// How many reads there were.
+  int count = 0;
+
+  /// Whether a read now of the whole file would be refused, by SQLite or not.
+  bool get refusesWholeFile {
+    final last = this.last;
+    return count + 1 >= first && (last == null || count + 1 <= last);
+  }
+
+  bool _refuses(int offset, int bytes) {
+    final page = this.page;
+    if (page == null) return refusesWholeFile;
+    return offset < page * 4096 && offset + bytes > (page - 1) * 4096;
+  }
+
+  @override
+  String toString() => page != null
+      ? '${error.name}, page $page'
+      : '${error.name}, read $first${last == null ? ' and later' : ''}';
+}
+
+/// Runs [body] while the operating system refuses SQLite's reads of any file
+/// as [refused] says, with its errno.
 ///
 /// The real library and the real file are used: only the system call `pread`
 /// of SQLite's file layer is replaced, and only on this isolate, so [body]
 /// must be synchronous or open the database on it.
-Future<(T, int)> withRefusedRead<T>(
-  int? refuse,
+Future<T> withRefusedReads<T>(
+  RefusedReads refused,
   Future<T> Function() body,
 ) async {
   final vfs = _unixVfs();
@@ -87,15 +159,21 @@ Future<(T, int)> withRefusedRead<T>(
   final original = get(vfs, name)
       .cast<NativeFunction<_PreadNative>>()
       .asFunction<int Function(int, Pointer<Void>, int, int)>();
-  var reads = 0;
-  final replacement = NativeCallable<_PreadNative>.isolateLocal(
-    (int fd, Pointer<Void> buffer, int count, int offset) =>
-        ++reads == refuse ? -1 : original(fd, buffer, count, offset),
-    exceptionalReturn: -1,
-  );
+  final replacement = NativeCallable<_PreadNative>.isolateLocal((
+    int fd,
+    Pointer<Void> buffer,
+    int count,
+    int offset,
+  ) {
+    final refuses = refused._refuses(offset, count);
+    refused.count++;
+    if (!refuses) return original(fd, buffer, count, offset);
+    _errno().value = refused.error.errno;
+    return -1;
+  }, exceptionalReturn: -1);
   set(vfs, name, replacement.nativeFunction.cast());
   try {
-    return (await body(), reads);
+    return await body();
   } finally {
     // Null puts SQLite's own call back.
     set(vfs, name, nullptr);

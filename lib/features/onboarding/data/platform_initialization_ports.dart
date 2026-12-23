@@ -385,9 +385,9 @@ final class PlatformInitializationPorts implements InitializationPorts {
     } on KeyStoreException catch (error) {
       throw KeyStoreUnavailable(error.message);
     } on DatabaseKeyRejectedException catch (error) {
-      throw DatabaseUnreadable(error.message);
+      throw await _confirmed(error.message);
     } on DatabaseDamagedException catch (error) {
-      throw DatabaseUnreadable(error.message);
+      throw await _confirmed(error.message);
     } on DatabaseTooNewException catch (error) {
       throw DatabaseFromNewerApp(error.message);
     } on DatabaseEngineException catch (error) {
@@ -426,7 +426,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     } on DatasetRejectedException catch (error) {
       throw BundledDatasetInvalid('$error');
     } on Exception catch (error) {
-      _throwIfUnreadable(error);
+      if (saysDatabaseUnreadable(error)) throw await _confirmed(_damagedPage);
       throw StorageFailed('dataset_state could not be recorded: $error');
     }
   }
@@ -443,7 +443,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
       // again, which is the safe side.
       return row?.value == 'true';
     } on Exception catch (error) {
-      _throwIfUnreadable(error);
+      if (saysDatabaseUnreadable(error)) throw await _confirmed(_damagedPage);
       throw StorageFailed('the onboarding setting could not be read: $error');
     }
   }
@@ -467,17 +467,27 @@ final class PlatformInitializationPorts implements InitializationPorts {
     }
   }
 
-  /// Damage that opening the file did not reach stops the start as the same
-  /// failure as damage that it did (ADR 0061).
-  static void _throwIfUnreadable(Exception error) {
-    if (saysDatabaseUnreadable(error)) {
-      throw const DatabaseUnreadable('a page the start needs is damaged');
-    }
-  }
+  static const _damagedPage = 'a page the start needs is damaged';
+
+  /// What a start stops with after SQLite said that the file is damaged or
+  /// not a database under its key, as [detail] tells: [DatabaseUnreadable]
+  /// only once [_isUnreadable] confirms it, because a passing error of the
+  /// storage can look the same (ADR 0061), else [StorageFailed].
+  ///
+  /// The database may be open: its statement has failed and ended, so it holds
+  /// no lock that reading the file could drop.
+  Future<InitializationFailure> _confirmed(String detail) async =>
+      await _isUnreadable()
+      ? DatabaseUnreadable(detail)
+      : const StorageFailed('a second reading did not confirm the damage');
 
   @override
   Future<bool> isDatabaseUnreadable() async {
     _requireClosed();
+    return await _isUnreadable();
+  }
+
+  Future<bool> _isUnreadable() async {
     final file = (await _dirs()).databaseFile;
     try {
       return await _checkDatabaseFile(

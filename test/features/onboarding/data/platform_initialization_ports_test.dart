@@ -22,6 +22,7 @@ import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
+import '../../../core/database/refused_reads.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../fake_initialization_ports.dart' show PortOp, SimulatedCrash;
@@ -852,8 +853,8 @@ void main() {
       expect(found.length, lessThan(pages));
     });
 
-    test('damage only a write of the start meets stops it each time, and '
-        'the last check never confirms it', () async {
+    test('damage only a write of the start meets is a storage failure, never '
+        'an offer', () async {
       openEncryptedSqlite(dirs.databaseFile.path, key)
         ..execute('DELETE FROM dataset_state')
         ..close();
@@ -870,7 +871,7 @@ void main() {
       for (var attempt = 0; attempt < 2; attempt++) {
         expect(
           await FirstLaunchInitializer(ports).initialize(),
-          stopsAt(InitializationStep.datasetState, unreadable),
+          stopsAt(InitializationStep.datasetState, isA<StorageFailed>()),
         );
         expect(
           await DataWipe(ports).wipe(loss: JournalLoss.database),
@@ -879,6 +880,80 @@ void main() {
         expect(store.storedKey, key);
         expect(dirs.databaseFile.existsSync(), isTrue);
         expect(dirs.wipeMarker.existsSync(), isFalse);
+      }
+    });
+
+    group('is not what a refused read is called', () {
+      /// The ports, whose own read of the file is refused when SQLite's are.
+      PlatformInitializationPorts refusedPorts(RefusedReads refused) =>
+          portsFor(
+            checkDatabase:
+                ({
+                  required file,
+                  required keys,
+                  required reads,
+                  inBackground = true,
+                }) => isDatabaseUnreadable(
+                  file: file,
+                  keys: keys,
+                  reads: reads,
+                  inBackground: inBackground,
+                  readWhole: (path) =>
+                      !refused.refusesWholeFile && readWholeFile(path),
+                ),
+          );
+
+      Future<bool> atStart(RefusedReads refused) async {
+        final ports = refusedPorts(refused);
+        final result = await withRefusedReads(
+          refused,
+          FirstLaunchInitializer(ports).initialize,
+        );
+        await ports.close();
+        return result is InitializationFailed &&
+            result.failure is DatabaseUnreadable;
+      }
+
+      Future<bool> atLastCheck(RefusedReads refused) =>
+          withRefusedReads(refused, refusedPorts(refused).isDatabaseUnreadable);
+
+      void cannotParse() => openEncryptedSqlite(dirs.databaseFile.path, key)
+        ..execute('PRAGMA writable_schema = ON')
+        ..execute(
+          "UPDATE sqlite_master SET sql = sql || ' FUTURE OPTION' "
+          "WHERE name = 'experience'",
+        )
+        ..close();
+
+      for (final (file, prepare) in [
+        ('a healthy file', () {}),
+        ('an intact schema that cannot be parsed', cannotParse),
+      ]) {
+        for (final (moment, isUnreadable) in [
+          ('at start', atStart),
+          ('in the last check', atLastCheck),
+        ]) {
+          for (final error in ReadError.values) {
+            test('$file, $moment, ${error.name}', () async {
+              prepare();
+              final all = RefusedReads.none();
+              expect(await isUnreadable(all), isFalse);
+              expect(all.count, greaterThan(3));
+              final wrong = <String>[
+                for (var read = 1; read <= all.count; read++)
+                  for (final refused in [
+                    RefusedReads.once(read, error),
+                    RefusedReads.from(read, error),
+                  ])
+                    if (await isUnreadable(refused)) '$refused',
+                for (var page = 1; page <= healthy.length ~/ 4096; page++)
+                  if (await isUnreadable(RefusedReads.ofPage(page, error)))
+                    '${error.name}, page $page',
+              ];
+              expect(wrong, isEmpty, reason: 'of ${all.count} reads');
+            });
+          }
+        }
       }
     });
 
