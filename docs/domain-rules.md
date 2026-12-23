@@ -245,12 +245,13 @@ Tests: `test/features/surfaces/domain/name_visibility_test.dart`.
 
 ## Content of surfaces outside the app
 
-Tests: `test/features/surfaces/domain/surface_content_rule_test.dart` and `surface_content_test.dart` next to it.
+Tests: `test/features/surfaces/domain/surface_content_rule_test.dart`, `surface_content_test.dart` and `surface_content_codec_test.dart` next to it.
 
 | Rule | Source | Code | Reference cases |
 | --- | --- | --- | --- |
 | What a widget, the Live Activity and the ongoing notification show: of the user's own doses that happened, the active experience with the latest dose, active until its longest effects end, or for the grouping window without durations; the last dose's time and name, and a curve that errs late and tells no dose size | `docs/SPEC.md`, Widgets and Live Activities, UC-10; `docs/adr/0053-content-of-surfaces-outside-the-app.md` | `lib/features/surfaces/domain/surface_content_rule.dart` | `test/fixtures/surfaces/surface_content.json`: every case |
 | While names are hidden, or a custom substance has no readable name, only the time of the last dose and an end rounded up to whole hours | `docs/adr/0052-substance-names-outside-the-app.md` (What hidden means); `docs/adr/0053-content-of-surfaces-outside-the-app.md` (Names hidden) | `lib/features/surfaces/domain/surface_content_rule.dart`, `lib/features/surfaces/domain/surface_content.dart` | `test/fixtures/surfaces/surface_content.json`: "names hidden: only the time, and an end rounded up to whole hours"; "names hidden: a dose of 20 minutes shows for an hour"; "a custom substance without a readable name: hidden, never its identifier" |
+| The file the native surfaces read: version 1, strict, and anything else shows nothing; shown from the last dose until its end by the clock | `docs/adr/0053-content-of-surfaces-outside-the-app.md` (The file, Time) | `lib/features/surfaces/domain/surface_content_codec.dart`, `lib/features/surfaces/domain/surface_content.dart` (`visibleAt`) | `test/fixtures/surfaces/surface_content_file.json`: every case |
 
 ## Backup (export and import)
 
