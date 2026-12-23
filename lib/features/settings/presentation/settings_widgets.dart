@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
-/// A section heading of the settings, announced as a heading.
+/// A section heading of the settings, announced as a heading of its own.
 class SettingsSectionHeading extends StatelessWidget {
   /// Creates the heading.
   const new(this.text, {super.key});
@@ -17,10 +17,11 @@ class SettingsSectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-      child: Semantics(
-        header: true,
+    return Semantics(
+      container: true,
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
         child: Text(
           text,
           style: theme.textTheme.titleSmall!.copyWith(
@@ -126,24 +127,29 @@ class SettingChoiceTile<T extends Object> extends ConsumerWidget {
     final current = read?.value ?? settingKey.defaultValue;
     final failed = state.hasError;
     final ready = read != null && !failed;
-    return ListTile(
-      enabled: ready,
-      title: Text(title),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label(current)),
-          if (note case final note?) ...[const SizedBox(height: 4), Text(note)],
-          if (failed)
-            SettingsStatusLine(text: l10n.settingsReadFailed)
-          else if (read?.source == SettingSource.invalid)
-            SettingsStatusLine(
-              text: l10n.settingsInvalidValue,
-              icon: Icons.warning_amber_outlined,
-            ),
-        ],
+    return MergeSemantics(
+      child: ListTile(
+        enabled: ready,
+        title: Text(title),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label(current)),
+            if (note case final note?) ...[
+              const SizedBox(height: 4),
+              Text(note),
+            ],
+            if (failed)
+              SettingsStatusLine(text: l10n.settingsReadFailed)
+            else if (read?.source == SettingSource.invalid)
+              SettingsStatusLine(
+                text: l10n.settingsInvalidValue,
+                icon: Icons.warning_amber_outlined,
+              ),
+          ],
+        ),
+        onTap: ready ? () => _choose(context, ref, read) : null,
       ),
-      onTap: ready ? () => _choose(context, ref, read) : null,
     );
   }
 
