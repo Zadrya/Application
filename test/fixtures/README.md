@@ -40,6 +40,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
 - `settings/`: `settings_rules.json`, the grouping window choices and the custom unit input (ADR 0029).
 - `surfaces/`: `name_visibility.json`, when substance names may be shown outside the app (ADR 0052).
 - `backup/pwj/`: PsychonautWiki Journal v11.11 export files, the input of the UC-01 and UC-12 import. They are input files, not reference cases: `tool/pwj_fixtures.py` writes them byte for byte as v11.11 would (`python3 -I tool/pwj_fixtures.py --check`, in `make test-scripts`, keeps them in step), `cases.json` gives each file what it shows, its expected counts and its `source` (the upstream file it follows), and `test/features/backup/pwj_export_fixtures_test.dart` checks every file against `docs/pwj-export-format.md`. `edited-values.json` holds values v11.11 reads but never writes, one per import rule. `backup/pwj_mapping.json` holds the reference cases of the import itself: the shape check, the reading refusals, the ids (of the generator and of mapped records), each fixture's counts once mapped and the mapping rules (ADR 0042), read by the tests in `test/features/backup/domain/pwj/`.
+- `links/`: `app_links.json`, the text of a link into the app and what is refused (ADR 0056).
 - `stats/`: `periods.json` (the periods and their bars), `substance_stats.json` (frequency and totals) and `dose_history.json` (the history with time between doses), ADR 0022.
 
 ## Reference cases for domain rules

@@ -1,0 +1,23 @@
+{
+  "$comment": "Reference cases of the text of a link into the app (AppLink.tryParse and AppLink.text, lib/core/domain/app_link.dart; docs/adr/0056-deep-links.md, The link). 'text' is what the native side gives. 'expect' is the place: 'logIngestion', or 'experience' with its 'id'; null when the text is refused. An accepted text is also what the link writes.",
+  "cases": [
+    { "name": "one experience", "text": "experience:0197a3c2-1b4d-7e5f-8a6b-0c1d2e3f4a5b", "expect": { "place": "experience", "id": "0197a3c2-1b4d-7e5f-8a6b-0c1d2e3f4a5b" }, "source": "docs/SPEC.md, Architecture and stack: typed routes and deep links from widgets and notifications; docs/adr/0056-deep-links.md: experience:<id>" },
+    { "name": "log an ingestion", "text": "log-ingestion", "expect": { "place": "logIngestion" }, "source": "docs/SPEC.md, Architecture and stack: typed routes and deep links from widgets and notifications; docs/adr/0056-deep-links.md: log-ingestion" },
+    { "name": "an empty text", "text": "", "expect": null, "source": "docs/adr/0056-deep-links.md: anything else is refused" },
+    { "name": "an unknown place", "text": "settings", "expect": null, "source": "docs/adr/0056-deep-links.md: anything else is refused" },
+    { "name": "an experience without an id", "text": "experience:", "expect": null, "source": "docs/adr/0056-deep-links.md: anything else is refused" },
+    { "name": "an id that is not a UUIDv7", "text": "experience:0197a3c2-1b4d-4e5f-8a6b-0c1d2e3f4a5b", "expect": null, "source": "docs/adr/0056-deep-links.md: the id is a canonical UUIDv7" },
+    { "name": "a name instead of an id", "text": "experience:MDMA", "expect": null, "source": "docs/adr/0056-deep-links.md: a link carries ids only" },
+    { "name": "an id in upper case", "text": "experience:0197A3C2-1B4D-7E5F-8A6B-0C1D2E3F4A5B", "expect": null, "source": "docs/adr/0056-deep-links.md: the id is a canonical UUIDv7" },
+    { "name": "a place in another case", "text": "Log-Ingestion", "expect": null, "source": "docs/adr/0056-deep-links.md: anything else is refused" },
+    { "name": "an extra part after the id", "text": "experience:0197a3c2-1b4d-7e5f-8a6b-0c1d2e3f4a5b/edit", "expect": null, "source": "docs/adr/0056-deep-links.md: anything else is refused" },
+    { "name": "a query after the id", "text": "experience:0197a3c2-1b4d-7e5f-8a6b-0c1d2e3f4a5b?title=Night", "expect": null, "source": "docs/adr/0056-deep-links.md: anything else is refused" },
+    { "name": "a substance to log", "text": "log-ingestion:MDMA", "expect": null, "source": "docs/adr/0056-deep-links.md: a link carries ids only" },
+    { "name": "a line end after a good link", "text": "log-ingestion\n", "expect": null, "source": "docs/adr/0056-deep-links.md: nothing is trimmed" },
+    { "name": "a line end after a good id", "text": "experience:0197a3c2-1b4d-7e5f-8a6b-0c1d2e3f4a5b\n", "expect": null, "source": "docs/adr/0056-deep-links.md: nothing is trimmed" },
+    { "name": "a space before a good link", "text": " log-ingestion", "expect": null, "source": "docs/adr/0056-deep-links.md: nothing is trimmed" },
+    { "name": "a percent-encoded separator", "text": "experience%3A0197a3c2-1b4d-7e5f-8a6b-0c1d2e3f4a5b", "expect": null, "source": "docs/adr/0056-deep-links.md: nothing is decoded" },
+    { "name": "a URL", "text": "zadrya://experience/0197a3c2-1b4d-7e5f-8a6b-0c1d2e3f4a5b", "expect": null, "source": "docs/adr/0056-deep-links.md: a link is not a URL" },
+    { "name": "a location of the router", "text": "/journal/experience/0197a3c2-1b4d-7e5f-8a6b-0c1d2e3f4a5b", "expect": null, "source": "docs/adr/0056-deep-links.md: a link is not a location of the router" }
+  ]
+}
