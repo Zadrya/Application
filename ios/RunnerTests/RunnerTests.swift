@@ -330,3 +330,32 @@ final class SecureScreenTests: XCTestCase {
     XCTAssertFalse(screen.isCovered)
   }
 }
+
+/// Whether the container of the app group, which the app will share with its
+/// widgets, resolves where the tests run (docs/adr/0057-ios-widget-extension.md).
+///
+/// A pass means yes and a failure means no: do not turn the failure into a
+/// skip, because the design of the shared data depends on the answer. The
+/// "app group:" line says what was found, and tool/ios-native-test.sh shows
+/// it. It also asks for a group that no entitlement names: when that one
+/// resolves too, the simulator does not check entitlements, and a pass says
+/// nothing about a signed app on a device. Nothing is written.
+final class AppGroupTests: XCTestCase {
+  func testTheAppGroupContainerResolves() {
+    let files = FileManager.default
+    let declared = files.containerURL(
+      forSecurityApplicationGroupIdentifier: "group.io.github.zadrya.app")
+    let undeclared = files.containerURL(
+      forSecurityApplicationGroupIdentifier: "group.io.github.zadrya.app.undeclared")
+    let exists = declared.map { files.fileExists(atPath: $0.path) } ?? false
+    let found =
+      "app group: container \(declared?.path ?? "nil"), exists on disk: \(exists), "
+      + "undeclared group \(undeclared?.path ?? "nil")"
+    print(found)
+    XCTAssertNotNil(
+      declared,
+      "\(found). The container does not resolve in this build: with "
+        + "CODE_SIGNING_ALLOWED=NO Xcode leaves the entitlements out")
+    XCTAssertTrue(exists, "\(found). The container resolves to a missing directory")
+  }
+}
