@@ -7,8 +7,10 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/substances/application/substance_catalog.dart';
 import 'package:zadrya/features/surfaces/application/surface_content_provider.dart';
 
 import '../../journal/data/journal_test_support.dart';
@@ -19,37 +21,60 @@ import '../../substances/presentation/screen_dataset.dart';
 const custom = '019ad2a0-0000-7000-8000-0000000000f1';
 final taken = DateTime.utc(2026, 12, 5, 20);
 
+final class _Reads extends ProviderObserver {
+  new(this.read);
+
+  final Set<Object> read;
+
+  @override
+  void didAddProvider(ProviderObserverContext context, Object? value) =>
+      read.add(context.provider);
+}
+
 void main() {
   late AppDatabase db;
+  late bool datasetReadable;
+  late DateTime now;
+
+  /// Every provider the content made the container read.
+  late Set<Object> read;
 
   setUp(() async {
     db = openTestDatabase();
+    datasetReadable = true;
+    now = DateTime.utc(2026, 12, 5, 21);
+    read = {};
     await insertRawExperience(db, uuid('e1'));
   });
   tearDown(() => db.close());
 
-  Future<void> dose(String id, {String substance = 'MDMA'}) =>
-      insertRawIngestion(
-        db,
-        id: uuid(id),
-        experienceId: uuid('e1'),
-        substanceRef: substance,
-        startAt: taken.millisecondsSinceEpoch,
-      );
+  Future<void> dose(
+    String id, {
+    String substance = 'MDMA',
+    String experience = 'e1',
+    DateTime? at,
+    String? consumer,
+  }) => insertRawIngestion(
+    db,
+    id: uuid(id),
+    experienceId: uuid(experience),
+    substanceRef: substance,
+    startAt: (at ?? taken).millisecondsSinceEpoch,
+    consumerName: consumer,
+  );
 
   Future<void> settled() => pumpEventQueue(times: 50);
 
   /// The container, and every value the provider gives from the first on.
-  (ProviderContainer, List<SurfaceContent?>) listen({bool withDataset = true}) {
+  (ProviderContainer, List<SurfaceContent?>) listen() {
     final container = ProviderContainer(
+      observers: [_Reads(read)],
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        clockProvider.overrideWithValue(
-          FixedClock(DateTime.utc(2026, 12, 5, 21)),
-        ),
+        clockProvider.overrideWithValue(FixedClock(now)),
         activeDatasetProvider.overrideWith(
           (ref) async =>
-              withDataset ? screenDataset : throw StateError('unreadable'),
+              datasetReadable ? screenDataset : throw StateError('unreadable'),
         ),
       ],
     );
@@ -111,7 +136,8 @@ void main() {
 
   test('without the dataset the end is not known', () async {
     await dose('i1');
-    final (_, values) = listen(withDataset: false);
+    datasetReadable = false;
+    final (_, values) = listen();
     await settled();
     final content = values.last! as ActiveWithNames;
     expect(content.isEndKnown, isFalse);
@@ -136,6 +162,90 @@ void main() {
           );
       await settled();
       expect((values.last! as ActiveWithNames).substance, 'My blend');
+    },
+  );
+
+  test('a stored blank consumer is the user', () async {
+    await dose('i1', consumer: '  ');
+    final (_, values) = listen();
+    await settled();
+    expect(values.last, isA<ActiveWithNames>());
+  });
+
+  test("the user's grouping window, and the default after it cannot be "
+      'read', () async {
+    await storeSetting(db, 'journal.groupingWindowMinutes', '120');
+    await dose('i1', substance: 'Caffeine');
+    final (container, values) = listen();
+    await settled();
+    DateTime end() => (values.last! as ActiveContent).showUntil;
+    expect(end(), taken.add(const Duration(hours: 2)));
+
+    await db.customStatement('DROP TABLE setting');
+    db.notifyUpdates({TableUpdate.onTable(db.settings)});
+    await settled();
+    expect(container.read(groupingWindowSettingProvider).hasError, isTrue);
+    expect(end(), taken.add(const Duration(hours: 12)));
+  });
+
+  test('a custom name goes when the names can no longer be read', () async {
+    await db
+        .into(db.customSubstances)
+        .insert(
+          CustomSubstancesCompanion.insert(
+            id: custom,
+            name: 'My blend',
+            units: 'mg',
+          ),
+        );
+    await dose('i1', substance: custom);
+    final (container, values) = listen();
+    await settled();
+    expect((values.last! as ActiveWithNames).substance, 'My blend');
+    // The unit rows refer to the table, so they go first.
+    await db.customStatement('DROP TABLE custom_unit');
+    await db.customStatement('DROP TABLE custom_substance');
+    db.notifyUpdates({TableUpdate.onTable(db.customSubstances)});
+    await settled();
+    expect(container.read(customSubstancesProvider).hasError, isTrue);
+    expect(values.last, isA<ActiveWithoutNames>());
+  });
+
+  test('durations go when the dataset can no longer be read', () async {
+    await dose('i1');
+    final (container, values) = listen();
+    await settled();
+    expect((values.last! as ActiveWithNames).isEndKnown, isTrue);
+    datasetReadable = false;
+    container.invalidate(activeDatasetProvider);
+    await settled();
+    expect(container.read(substanceCatalogProvider).hasError, isTrue);
+    expect((values.last! as ActiveWithNames).isEndKnown, isFalse);
+  });
+
+  test('reads the whole of an active experience, and no other', () async {
+    final old = taken.subtract(const Duration(days: 5));
+    await insertRawExperience(db, uuid('e2'));
+    await dose('i1', at: old);
+    await dose('i2');
+    await dose('i3', experience: 'e2', at: old);
+    final (_, values) = listen();
+    await settled();
+    expect((values.last! as ActiveWithNames).curve!.startAt, old);
+    expect(read, contains(experienceIngestionsProvider(uuid('e1'))));
+    expect(read, isNot(contains(experienceIngestionsProvider(uuid('e2')))));
+    expect(read, isNot(contains(allIngestionsProvider)));
+  });
+
+  test(
+    'finds a dose older than the grouping window that still lasts',
+    () async {
+      now = DateTime.utc(2026, 12, 6, 1, 30);
+      await storeSetting(db, 'journal.groupingWindowMinutes', '60');
+      await dose('i1');
+      final (_, values) = listen();
+      await settled();
+      expect(values.last, isA<ActiveWithNames>());
     },
   );
 }
