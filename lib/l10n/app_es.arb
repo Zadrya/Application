@@ -85,7 +85,7 @@
   "logSaved": "Toma registrada",
   "logUndo": "Deshacer",
   "logUndone": "Toma eliminada",
-  "logUndoNeedsJournal": "No se ha deshecho: eliminarlo dejaría su experiencia vacía. Abre la experiencia en el diario para borrarlo.",
+  "logUndoNeedsJournal": "No se ha deshecho: eliminarla dejaría su experiencia vacía. Abre la experiencia en el diario para borrarla.",
   "logUndoFailed": "No se pudo deshacer. La toma sigue registrada; abre su experiencia en el diario para borrarla.",
   "logUndoAlreadyRemoved": "Ya estaba eliminada: esta toma ya no está en el diario.",
   "logSaveFailed": "No se pudo guardar la toma. No se ha registrado nada.",

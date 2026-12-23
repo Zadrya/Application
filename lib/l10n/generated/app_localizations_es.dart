@@ -327,7 +327,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logUndoNeedsJournal =>
-      'No se ha deshecho: eliminarlo dejaría su experiencia vacía. Abre la experiencia en el diario para borrarlo.';
+      'No se ha deshecho: eliminarla dejaría su experiencia vacía. Abre la experiencia en el diario para borrarla.';
 
   @override
   String get logUndoFailed =>
