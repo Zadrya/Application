@@ -77,13 +77,14 @@ final class PlannedNotification {
 /// The notifications to have pending at [now] for the enabled [reminders],
 /// nearest first, at most [limit].
 ///
-/// Only the user's own ingestions that happened count, whatever is in
-/// [ingestions]. [timelineOf] gives the curve model's result for one of
-/// them, [activeUntil] the end of its effects (`calendarActiveUntil`),
-/// [localDateOf] its date as Stats counts it, and [offsetAt] the device's
-/// local time. [justLogged] holds the ingestions the user logged, or marked
-/// as taken, since the last plan: only they can set off a frequency alert,
-/// so that planning again never repeats one.
+/// Only the user's own ingestions that happened count (not planned, and
+/// started by [now]), whatever is in [ingestions]. [timelineOf] gives the
+/// curve model's result for one of them, [activeUntil] the end of its effects
+/// (`calendarActiveUntil`), [localDateOf] its date in the zone it was logged
+/// in, as Stats counts it, and [offsetAt] the device's local time.
+/// [justLogged] holds the ingestions the user logged, or marked as taken,
+/// since the last plan: only they can set off a frequency alert, so that
+/// planning again never repeats one.
 List<PlannedNotification> planNotifications({
   required Iterable<Reminder> reminders,
   required Iterable<Ingestion> ingestions,
@@ -97,7 +98,9 @@ List<PlannedNotification> planNotifications({
 }) {
   final own = [
     for (final ingestion in ingestions)
-      if (const StatsFilter().keeps(ingestion)) ingestion,
+      if (const StatsFilter().keeps(ingestion) &&
+          !ingestion.startAt.isAfter(now))
+        ingestion,
   ];
   final planned = <PlannedNotification>[
     for (final reminder in _onePerSlot(reminders))
@@ -304,7 +307,9 @@ Iterable<PlannedNotification> _frequency(
   for (final ingestion in own.where(filter.keeps)) {
     final date = localDateOf(ingestion);
     checkCivilDate(date, 'localDateOf');
-    if (!date.isBefore(from) && !date.isAfter(today)) counted.add(ingestion);
+    // No last day: a dose that happened can be dated tomorrow, by the zone it
+    // was logged in.
+    if (!date.isBefore(from)) counted.add(ingestion);
   }
   final logged = [
     for (final ingestion in counted)
