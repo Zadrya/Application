@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of EffectDuration.of (lib/features/substances/domain/curve/effect_duration.dart; docs/adr/0017-curve-model.md, Amendment 2026-12-23): how long effects last at the longest, in minutes after the last moment taken, and whether that is their end or only a lower bound. 'cases': 'duration' is a duration object of substances.json, or null for a route without one; 'expect' is null when it says nothing about the effects, or 'minutes' and 'isEndKnown'. 'bundled': every route of the bundled dataset whose end is not known although it has some duration (some phases but not all four, and no total), read by hand from assets/dataset/substances.json, with the sum of its known phase maxima. The test fails when a new dataset adds or removes such a route, so that the list is reviewed.",
+  "$comment": "Reference cases of EffectDuration.of (lib/features/substances/domain/curve/effect_duration.dart; docs/adr/0017-curve-model.md, Amendment 2026-12-23): how long effects last at the longest, in minutes after the last moment taken, and whether that is their end or only a lower bound. 'cases': 'duration' is a duration object of substances.json, or null for a route without one; 'expect' is null when it says nothing about the effects, or 'minutes' and 'isEndKnown'. 'bundled': every route of the bundled dataset whose end is not known although it has some duration (some phases but not all four, and no total), read by hand from assets/dataset/substances.json, with the sum of its known phase maxima and, in 'active', longestActiveMinutes of it (docs/adr/0019-interaction-engine.md, Logging check: the later of that sum and 24 h, 1440 minutes, plus its afterglow maximum). The test fails when a new dataset adds or removes such a route, so that the list is reviewed.",
   "cases": [
     { "name": "all four phases: their sum is the end", "duration": { "onset": { "min": 20, "max": 40 }, "comeup": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "offset": { "min": 60, "max": 120 }, "afterglow": { "min": 60, "max": 120 } }, "expect": { "minutes": 320, "isEndKnown": true }, "source": "docs/adr/0017-curve-model.md (When effects end): 40 + 40 + 120 + 120, the afterglow left out" },
     { "name": "a total alone is the end", "duration": { "total": { "min": 180, "max": 300 } }, "expect": { "minutes": 300, "isEndKnown": true }, "source": "docs/adr/0017-curve-model.md (Total only)" },
@@ -13,15 +13,15 @@
     { "name": "no durations", "duration": null, "expect": null, "source": "docs/adr/0017-curve-model.md (Missing data)" }
   ],
   "bundled": [
-    { "substance": "2C-E", "route": "insufflated", "minutes": 362 },
-    { "substance": "Carisoprodol", "route": "oral", "minutes": 360 },
-    { "substance": "DET", "route": "oral", "minutes": 330 },
-    { "substance": "Datura", "route": "oral", "minutes": 240 },
-    { "substance": "Dextropropoxyphene", "route": "oral", "minutes": 270 },
-    { "substance": "Efavirenz", "route": "smoked", "minutes": 125 },
-    { "substance": "Ibogaine", "route": "oral", "minutes": 2340 },
-    { "substance": "Pethidine", "route": "oral", "minutes": 420 },
-    { "substance": "SAM-e", "route": "oral", "minutes": 180 },
-    { "substance": "Sufentanil", "route": "intravenous", "minutes": 12 }
+    { "substance": "2C-E", "route": "insufflated", "minutes": 362, "active": 1680 },
+    { "substance": "Carisoprodol", "route": "oral", "minutes": 360, "active": 2160 },
+    { "substance": "DET", "route": "oral", "minutes": 330, "active": 1920 },
+    { "substance": "Datura", "route": "oral", "minutes": 240, "active": 1440 },
+    { "substance": "Dextropropoxyphene", "route": "oral", "minutes": 270, "active": 1800 },
+    { "substance": "Efavirenz", "route": "smoked", "minutes": 125, "active": 2160 },
+    { "substance": "Ibogaine", "route": "oral", "minutes": 2340, "active": 6660 },
+    { "substance": "Pethidine", "route": "oral", "minutes": 420, "active": 2040 },
+    { "substance": "SAM-e", "route": "oral", "minutes": 180, "active": 1440 },
+    { "substance": "Sufentanil", "route": "intravenous", "minutes": 12, "active": 1440 }
   ]
 }
