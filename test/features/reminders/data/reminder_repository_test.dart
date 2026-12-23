@@ -33,7 +33,13 @@ void main() {
 
   setUp(() {
     db = openTestDatabase();
-    repository = ReminderRepository(db);
+    // Each identifier is a millisecond after the last: those of the same
+    // millisecond sort at random, and reads are in their order.
+    var now = DateTime.utc(2026, 12, 23);
+    repository = ReminderRepository(
+      db,
+      ids: UuidV7(clock: () => now = now.add(const Duration(milliseconds: 1))),
+    );
   });
 
   tearDown(() => db.close());
