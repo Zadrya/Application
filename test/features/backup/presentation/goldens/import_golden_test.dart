@@ -18,12 +18,12 @@ import '../../../settings/settings_test_support.dart';
 import '../../fake_export.dart';
 import '../../fake_import_flow.dart';
 
-/// The import screens (UC-12, ADR 0050) in English and Spanish, dark and
-/// light, at 100 % and 200 % text: the start, the password after a wrong one,
-/// the preview of a file with notices about it, the questions about planned
-/// doses, a replace with its typed confirmation, a journal nothing can be
-/// added to, a refused file and the summary. Each surface is tall enough for
-/// the whole screen.
+/// The import screens (UC-12, ADR 0050) in English and Spanish, dark and light,
+/// at 100 % and 200 % text: the start, the password after a wrong one, the
+/// preview of a file with notices about it, the questions about planned doses,
+/// a replace with its typed confirmation, one of a journal that cannot be
+/// exported first, a journal nothing can be added to, a refused file and the
+/// summary. Each surface is tall enough for the whole screen.
 void main() {
   late AppDatabase db;
   setUpAll(initializeTimeZoneDatabase);
@@ -68,6 +68,12 @@ void main() {
           mode: ImportMode.replace,
         ),
       ),
+    ),
+    (
+      'import_replace_no_export',
+      1500,
+      3440,
+      ImportFlowPreview(unexportablePlan()),
     ),
     (
       'import_damaged',

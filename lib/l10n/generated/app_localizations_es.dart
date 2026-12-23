@@ -3137,7 +3137,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get importReplaceNoExport =>
-      'Hay registros de este dispositivo que no se pueden leer o que no encajan entre sí, así que no se puede exportar: no puedes guardar antes el diario.';
+      'Hay registros de este dispositivo que no se pueden leer o que no encajan entre sí, así que no puedes exportar antes tu diario.';
 
   @override
   String get importReplaceWord => 'REEMPLAZAR';

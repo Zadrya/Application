@@ -4163,7 +4163,7 @@ abstract class AppLocalizations {
   /// Before a replace, when the journal on the device cannot be exported and the replace deletes no unreadable record.
   ///
   /// In en, this message translates to:
-  /// **'Some records on this device cannot be read or do not fit together, so no export of it can be made: you cannot save the journal first.'**
+  /// **'Some records on this device cannot be read or do not fit together, so your journal cannot be exported first.'**
   String get importReplaceNoExport;
 
   /// The word to type to confirm a replace.
