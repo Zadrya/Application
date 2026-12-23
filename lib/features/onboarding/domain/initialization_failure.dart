@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+/// What the app would need to open the journal and cannot get, when the wipe
+/// of all data is the way out it offers (docs/adr/0061-unreadable-database.md).
+enum JournalLoss {
+  /// The key: none is stored, or the stored value is not a key.
+  key,
+
+  /// The database: the stored key does not open the file, or the file is
+  /// damaged. The app cannot tell which.
+  database,
+}
+
 /// Why the first-launch initialization stopped (docs/SPEC.md, UC-01;
 /// docs/adr/0013-first-launch.md).
 ///
@@ -20,10 +31,14 @@ sealed class InitializationFailure implements Exception {
   /// deletes a database whose onboarding completed.
   bool get canRetry;
 
-  /// Whether the journal can no longer be opened because its key is lost, so
-  /// that the wipe of all data is the way out the screen offers (ADR 0013,
-  /// ADR 0043).
-  bool get offersWipe => false;
+  /// What is lost when the journal cannot be read, or null when it may still
+  /// open: only a loss offers the wipe, so a failure that is not certain is
+  /// never one (ADR 0061).
+  JournalLoss? get journalLoss => null;
+
+  /// Whether the wipe of all data is a way out the screen offers, after the
+  /// retry (ADR 0043, ADR 0061).
+  bool get offersWipe => journalLoss != null;
 
   /// A stable name for logs and tests (runtime type names are not stable in
   /// release builds).
@@ -58,7 +73,7 @@ final class KeyMissingForExistingDatabase extends InitializationFailure {
   bool get canRetry => true;
 
   @override
-  bool get offersWipe => true;
+  JournalLoss get journalLoss => JournalLoss.key;
 
   @override
   String get kind => 'keyMissingForExistingDatabase';
@@ -75,7 +90,7 @@ final class StoredKeyMalformed extends InitializationFailure {
   bool get canRetry => true;
 
   @override
-  bool get offersWipe => true;
+  JournalLoss get journalLoss => JournalLoss.key;
 
   @override
   String get kind => 'storedKeyMalformed';
@@ -94,14 +109,18 @@ final class BackupExclusionFailed extends InitializationFailure {
   String get kind => 'backupExclusionFailed';
 }
 
-/// The stored key does not decrypt the database, or the file is not a Zadrya
-/// database. The file is kept untouched.
+/// The stored key does not open the database, or the file is damaged: SQLite
+/// said so, on opening it or on reading what the start needs (ADR 0061). The
+/// file is kept. A retry reads it again.
 final class DatabaseUnreadable extends InitializationFailure {
   /// Creates the failure.
   const new(super.detail);
 
   @override
-  bool get canRetry => false;
+  bool get canRetry => true;
+
+  @override
+  JournalLoss get journalLoss => JournalLoss.database;
 
   @override
   String get kind => 'databaseUnreadable';

@@ -144,7 +144,7 @@ Fourteen use cases cover the MVP. Each lists its main flow and the edge cases Cl
 2. The encryption key is generated, the database created and the bundled dataset loaded.
 3. Option to import data from PsychonautWiki Journal or start fresh.
 
-Edge cases: failure writing to the Keychain or Keystore (clear message and retry, never an unencrypted database); app closed mid-initialization (idempotent process).
+Edge cases: failure writing to the Keychain or Keystore (clear message and retry, never an unencrypted database); app closed mid-initialization (idempotent process); a database that cannot be read at a later start (retry first, then the offer to wipe everything as in UC-14 and start again, never without the typed confirmation).
 
 **UC-02 Log an ingestion**
 

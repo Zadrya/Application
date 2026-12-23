@@ -21,6 +21,10 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
     title: l10n.wipeCancelledTitle,
     body: l10n.wipeCancelledBody,
   ),
+  WipeNotStarted(loss: JournalLoss.database) => (
+    title: l10n.wipeCancelledTitle,
+    body: l10n.unreadableNotConfirmedBody,
+  ),
   WipeNotStarted(:final failure) => (
     title: l10n.wipeCancelledTitle,
     body: failure == null ? l10n.wipeKeyRecoveredBody : l10n.wipeKeyUnknownBody,

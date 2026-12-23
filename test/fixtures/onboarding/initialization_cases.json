@@ -282,7 +282,7 @@
     },
     {
       "name": "a database the key does not decrypt is reported and kept",
-      "source": "docs/adr/0013-first-launch.md: `DatabaseUnreadable` | the key does not decrypt the file; the file is kept | no",
+      "source": "docs/adr/0061-unreadable-database.md: SQLite says that the file is not a database under this key",
       "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "openDatabase": "databaseUnreadable" } },
       "expect": {
         "steps": ["key", "backupExclusion", "database"],
@@ -341,6 +341,20 @@
         "result": "failed",
         "step": "datasetState",
         "failure": "storageFailed",
+        "keyWritten": false,
+        "databaseOpened": true
+      }
+    },
+    {
+      "name": "damage that opening the database did not reach stops the start at the step that found it, and nothing is deleted",
+      "source": "docs/adr/0061-unreadable-database.md: SQLite says that the file is malformed (code 11), on opening it or on one of the start's own statements",
+      "given": { "key": true, "database": true, "onboardingDone": true, "fail": { "isOnboardingDone": "databaseUnreadable" } },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "failed",
+        "step": "onboarding",
+        "failure": "databaseUnreadable",
+        "databaseDiscarded": false,
         "keyWritten": false,
         "databaseOpened": true
       }

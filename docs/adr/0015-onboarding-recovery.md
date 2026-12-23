@@ -12,6 +12,8 @@ ADR 0013 left two dead ends of the first launch to the owner:
 
 The owner decided to allow both recoveries: deleting a database whose onboarding never completed, and deleting and recreating an unreadable key when no database exists. Every rule of ADR 0009 and ADR 0013 still holds otherwise: a key is never replaced while a database exists, and a database whose onboarding completed is never deleted.
 
+(Amended 2026-12-23 by docs/adr/0061-unreadable-database.md: no start deletes a completed database by itself, but when it cannot be read the user can wipe it, with the typed confirmation of docs/adr/0043-wiping-all-data.md.)
+
 ## Decision
 
 ### An unfinished onboarding is recorded outside the database

@@ -11,6 +11,7 @@ final class FakeDevice {
     this.hasKey = false,
     this.keyMalformed = false,
     this.hasDatabase = false,
+    this.databaseUnreadable = false,
     this.onboardingDone = false,
     this.onboardingPending = false,
     bool wipePending = false,
@@ -39,6 +40,10 @@ final class FakeDevice {
 
   /// Whether the database file exists.
   bool hasDatabase;
+
+  /// Whether the stored key does not open the database, or the file is
+  /// damaged (ADR 0061); only with [hasDatabase].
+  bool databaseUnreadable;
 
   /// Whether the private directories are excluded from backups.
   bool excluded = false;
@@ -147,6 +152,7 @@ enum PortOp {
   commitImport,
   clearOnboardingPending,
   closeDatabase,
+  isDatabaseUnreadable,
   isWipePending,
   markWipePending,
   deleteKey,
@@ -372,6 +378,7 @@ final class FakeInitializationPorts implements InitializationPorts {
     if (!device.hasDatabase && !device.onboardingPending) {
       throw StateError('the database created without the marker');
     }
+    if (device.databaseUnreadable) throw const DatabaseUnreadable('damaged');
     device
       ..hasDatabase = true
       ..databaseOpens += 1;
@@ -449,6 +456,17 @@ final class FakeInitializationPorts implements InitializationPorts {
   }
 
   @override
+  Future<bool> isDatabaseUnreadable() async {
+    await _enter(PortOp.isDatabaseUnreadable);
+    if (_opened) throw StateError('the file checked with the database open');
+    if (!device.hasKey || device.keyMalformed) {
+      throw StateError('the file checked without a valid key');
+    }
+    _leave(PortOp.isDatabaseUnreadable);
+    return device.databaseUnreadable;
+  }
+
+  @override
   Future<bool> isWipePending() async {
     await _enter(PortOp.isWipePending);
     _leave(PortOp.isWipePending);
@@ -493,6 +511,7 @@ final class FakeInitializationPorts implements InitializationPorts {
     }
     device
       ..hasDatabase = false
+      ..databaseUnreadable = false
       ..privateFiles = false
       ..excluded = false
       ..datasetRecorded = false

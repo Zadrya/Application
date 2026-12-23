@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/database/database_opener.dart';
+import 'package:zadrya/core/database/encrypted_sqlite.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
@@ -71,6 +72,16 @@ typedef OpenDatabase = Future<AppDatabase> Function({
   bool inBackground,
 });
 
+/// Checks the database file, as [isDatabaseUnreadable] does.
+typedef CheckDatabase = Future<bool> Function({
+  required File file,
+  required DatabaseKeyManager keys,
+  bool inBackground,
+});
+
+/// The app's check; in the class below its name is that of the port.
+const CheckDatabase _checkDatabase = isDatabaseUnreadable;
+
 /// The app's directories: `database/` and `dataset/` in Application Support.
 Future<AppDirectories> appDirectories() async {
   final support = await getApplicationSupportDirectory();
@@ -100,6 +111,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     this._deleteEntity,
     this._inBackground = true,
     this._openDatabaseFile = openAppDatabase,
+    this._checkDatabaseFile = _checkDatabase,
     this._closeTimeout = const Duration(seconds: 10),
     this._lostPickTimeout = const Duration(seconds: 10),
   }) : _directories = directories ?? appDirectories,
@@ -113,6 +125,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   _datasetRepository;
   final bool _inBackground;
   final OpenDatabase _openDatabaseFile;
+  final CheckDatabase _checkDatabaseFile;
 
   /// How long [closeDatabase] waits for the database to close.
   final Duration _closeTimeout;
@@ -363,6 +376,8 @@ final class PlatformInitializationPorts implements InitializationPorts {
       throw KeyStoreUnavailable(error.message);
     } on DatabaseKeyRejectedException catch (error) {
       throw DatabaseUnreadable(error.message);
+    } on DatabaseDamagedException catch (error) {
+      throw DatabaseUnreadable(error.message);
     } on DatabaseTooNewException catch (error) {
       throw DatabaseFromNewerApp(error.message);
     } on DatabaseEngineException catch (error) {
@@ -371,6 +386,8 @@ final class PlatformInitializationPorts implements InitializationPorts {
       // Only the type: a SqliteException prints its statement, and one from
       // the connection set-up (for example across the background isolate)
       // could be the `PRAGMA key` statement, which holds the key (ADR 0009).
+      // A failed migration ends here whatever its error, damage included: it
+      // was rolled back, and another version may open the file (ADR 0061).
       throw StorageFailed(
         'the database could not be opened (${error.runtimeType})',
       );
@@ -399,6 +416,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     } on DatasetRejectedException catch (error) {
       throw BundledDatasetInvalid('$error');
     } on Exception catch (error) {
+      _throwIfUnreadable(error);
       throw StorageFailed('dataset_state could not be recorded: $error');
     }
   }
@@ -415,6 +433,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
       // again, which is the safe side.
       return row?.value == 'true';
     } on Exception catch (error) {
+      _throwIfUnreadable(error);
       throw StorageFailed('the onboarding setting could not be read: $error');
     }
   }
@@ -435,6 +454,32 @@ final class PlatformInitializationPorts implements InitializationPorts {
       );
     } on Exception catch (error) {
       throw StorageFailed('the onboarding setting could not be saved: $error');
+    }
+  }
+
+  /// Damage that opening the file did not reach stops the start as the same
+  /// failure as damage that it did (ADR 0061).
+  static void _throwIfUnreadable(Exception error) {
+    if (saysDatabaseUnreadable(error)) {
+      throw const DatabaseUnreadable('a page the start needs is damaged');
+    }
+  }
+
+  @override
+  Future<bool> isDatabaseUnreadable() async {
+    _requireClosed();
+    final file = (await _dirs()).databaseFile;
+    try {
+      return await _checkDatabaseFile(
+        file: file,
+        keys: _keys,
+        inBackground: _inBackground,
+      );
+    } on KeyStoreException catch (error) {
+      throw KeyStoreUnavailable(error.message);
+    } on Exception {
+      // Not known, so not certain: nothing may be deleted because of it.
+      return false;
     }
   }
 

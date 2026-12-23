@@ -753,18 +753,21 @@ void main() {
         const BackupExclusionFailed('x'): true,
         const StorageFailed('x'): true,
         const WorkStillRunning(): true,
-        const DatabaseUnreadable('x'): false,
+        const DatabaseUnreadable('x'): true,
         const DatabaseFromNewerApp('x'): false,
         const BundledDatasetInvalid('x'): false,
       };
       for (final MapEntry(key: failure, value: canRetry) in retryable.entries) {
         expect(failure.canRetry, canRetry, reason: failure.kind);
-        expect(
-          failure.offersWipe,
-          failure is KeyMissingForExistingDatabase ||
-              failure is StoredKeyMalformed,
-          reason: failure.kind,
-        );
+        // Only what is certain (ADR 0061): every other failure is null.
+        final loss = switch (failure) {
+          KeyMissingForExistingDatabase() ||
+          StoredKeyMalformed() => JournalLoss.key,
+          DatabaseUnreadable() => JournalLoss.database,
+          _ => null,
+        };
+        expect(failure.journalLoss, loss, reason: failure.kind);
+        expect(failure.offersWipe, loss != null, reason: failure.kind);
         expect('$failure', startsWith('InitializationFailure.${failure.kind}'));
       }
     });
