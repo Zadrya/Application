@@ -17,9 +17,6 @@ COVERAGE_MIN ?= 85
 # Device for integration tests, empty for the only one connected.
 DEVICE ?=
 MERGED_MANIFESTS := build/app/intermediates/merged_manifest
-# What `make permissions` reads of each iOS target besides Runner's Info.plist:
-# a new target in a folder of its own is found without a change here.
-IOS_PRIVACY_FILES = $(filter-out ios/Runner/Info.plist,$(wildcard ios/*/Info.plist)) $(wildcard ios/*/*.entitlements)
 # Golden images are rendered and compared on Linux x64 only, as in CI's test job:
 # font rasterization differs on macOS. Elsewhere `make test` skips them and
 # `make goldens` runs them in Docker (tool/goldens.sh, CLAUDE.md).
@@ -131,7 +128,7 @@ permissions: build-android-debug ## Check the merged manifests, and the Info.pli
 	tool/check-permissions.sh \
 		$(MERGED_MANIFESTS)/debug/processDebugMainManifest/AndroidManifest.xml \
 		$(MERGED_MANIFESTS)/release/processReleaseMainManifest/AndroidManifest.xml \
-		ios/Runner/Info.plist tool/permissions.allowed $(IOS_PRIVACY_FILES)
+		ios
 
 orientation: permissions ## Check iPhone-only and portrait-only in the Xcode project, Info.plist and the merged manifests
 	tool/check-orientation.sh ios/Runner/Info.plist ios/Runner.xcodeproj/project.pbxproj \

@@ -2,9 +2,10 @@
 #
 # Permissions and privacy keys the app may declare, checked by
 # tool/check-permissions.sh against the merged Android manifests, and the
-# Info.plist and .entitlements files of every iOS target. Any addition fails CI (docs/SPEC.md, "Non-functional
-# requirements": no location, contacts, camera or microphone permissions, no
-# network except the optional signed dataset download).
+# Info.plist and .entitlements files of every iOS target. Any addition fails
+# CI (docs/SPEC.md, "Non-functional requirements": no location, contacts,
+# camera or microphone permissions, no network except the optional signed
+# dataset download).
 #
 # Format: <scope> <name>  # why it is needed
 #   android        allowed in every Android build (debug and release)

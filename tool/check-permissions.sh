@@ -10,22 +10,24 @@
 # release manifest only `android` entries. Merged manifests include what every
 # plugin adds, so they come from a build (`make permissions` builds them).
 #
-# Usage: tool/check-permissions.sh <debug manifest> <release manifest> <Info.plist> [allowlist [file...]]
-#   file  another Info.plist (an app extension's), or an .entitlements file
+# Usage: tool/check-permissions.sh <debug manifest> <release manifest> <ios> [allowlist]
+#   ios  the folder of the Xcode project: checks every Info.plist and
+#        entitlements file its build settings name, and fails when one could
+#        be missed (tool/ios_privacy_files.py); or a single Info.plist
 set -euo pipefail
 
-if [[ $# -lt 3 ]]; then
-  echo "usage: $0 <debug manifest> <release manifest> <Info.plist> [allowlist [file...]]" >&2
+if [[ $# -lt 3 || $# -gt 4 ]]; then
+  echo "usage: $0 <debug manifest> <release manifest> <ios folder or Info.plist> [allowlist]" >&2
   exit 2
 fi
 debug_manifest="$1"
 release_manifest="$2"
-info_plist="$3"
+ios="$3"
 allowlist="${4:-tool/permissions.allowed}"
-more_files=("${@:5}")
+tool_dir="$(dirname "$0")"
 
-for file in "$debug_manifest" "$release_manifest" "$info_plist" "$allowlist" ${more_files[@]+"${more_files[@]}"}; do
-  if [[ ! -f "$file" ]]; then
+for file in "$debug_manifest" "$release_manifest" "$ios" "$allowlist"; do
+  if [[ ! -f "$file" && ! ("$file" == "$ios" && -d "$file") ]]; then
     echo "error: $file not found" >&2
     exit 2
   fi
@@ -114,7 +116,6 @@ allowed() {
     | LC_ALL=C sort -u
 }
 
-failures=0
 # compare <label> <found> <allowed>
 compare() {
   local unexpected
@@ -130,20 +131,34 @@ compare() {
 
 debug_found="$(manifest_permissions "$debug_manifest")" || exit 2
 release_found="$(manifest_permissions "$release_manifest")" || exit 2
-plist_found="$(plist_privacy_keys "$info_plist")" || exit 2
+failures=0
+if [[ -d "$ios" ]]; then
+  status=0
+  # Its errors do not stop the check: the files it found are read too.
+  ios_files="$(python3 -I "$tool_dir/ios_privacy_files.py" "$ios")" || status=$?
+  if ((status == 1)); then
+    failures=1
+  elif ((status != 0)); then
+    exit 2
+  fi
+else
+  ios_files="plist"$'\t'"$ios"
+fi
 
 compare "the debug Android manifest" "$debug_found" "$(allowed android android-debug)"
 compare "the release Android manifest" "$release_found" "$(allowed android)"
-compare "Info.plist" "$plist_found" "$(allowed ios)"
-for file in ${more_files[@]+"${more_files[@]}"}; do
-  if [[ "$file" == *.entitlements ]]; then
-    found="$(entitlements "$file")" || exit 2
-    compare "$file" "$found" "$(allowed ios-entitlement)"
-  else
-    found="$(plist_privacy_keys "$file")" || exit 2
-    compare "$file" "$found" "$(allowed ios)"
-  fi
-done
+while IFS=$'\t' read -r kind file; do
+  case "$kind" in
+    plist)
+      found="$(plist_privacy_keys "$file")" || exit 2
+      compare "$file" "$found" "$(allowed ios)"
+      ;;
+    entitlements)
+      found="$(entitlements "$file")" || exit 2
+      compare "$file" "$found" "$(allowed ios-entitlement)"
+      ;;
+  esac
+done <<<"$ios_files"
 
 if ((failures > 0)); then
   echo "Every permission is a privacy decision: discuss it in a pull request before adding it to $allowlist." >&2
