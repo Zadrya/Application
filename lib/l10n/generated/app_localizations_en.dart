@@ -3528,7 +3528,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupFailureStorage =>
-      'Zadrya could not read or write its files. Check that your device has free space and try again.';
+      'Zadrya could not read or write its files. Check that your device has free space, restart it and try again.\n\nIf it keeps happening, check whether there is an update of Zadrya: a newer version may fix it.\n\nOnly if nothing helps and you decide to give up your journal, remove Zadrya and its data from the device and install it again. That deletes the journal on this device, and it cannot be undone.';
 
   @override
   String get setupFailureWorkRunning =>

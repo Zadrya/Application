@@ -34,7 +34,7 @@ void main() {
     ('wipe_key_lost', 750.0, 1980.0),
     ('wipe_unreadable', 780.0, 2080.0),
     ('wipe_not_confirmed', 1200.0, 3300.0),
-    ('wipe_unfinished', 430.0, 900.0),
+    ('wipe_unfinished', 690.0, 1780.0),
   ];
 
   for (final (screen, height100, height200) in screens) {

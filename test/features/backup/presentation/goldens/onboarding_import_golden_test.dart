@@ -33,7 +33,7 @@ void main() {
     ('onboarding_choice', 400.0, 700.0),
     ('onboarding_import_preview', 760.0, 1500.0),
     ('onboarding_import_summary', 720.0, 1400.0),
-    ('onboarding_import_saved', 520.0, 1100.0),
+    ('onboarding_import_saved', 740.0, 1970.0),
   ];
 
   for (final (screen, height100, height200) in screens) {
