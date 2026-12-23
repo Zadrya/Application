@@ -40,3 +40,26 @@ The spec has two reminders, "hydration during an active experience, and a supple
 - A new reminder is refused (`ReminderSlotTaken`) when a stored one has its slot, on or off: the screen edits that one. The same holds for an alert that moves to another substance.
 - Two rows an import left with one slot stay, and can be edited or deleted. Turning one on is refused while the other is on; the app never turns one off by itself.
 - Deleting a custom substance deletes its frequency alert, as it deletes its color.
+
+### Planner
+
+`planNotifications` (`lib/features/reminders/domain/reminder_planner.dart`) is a pure function from the reminders, the ingestions, the curve model's results, the device's clock and the current time to the notifications to have pending. It keeps no state: the caller replaces everything pending with the new plan.
+
+- **What counts**: only the user's own doses (owner), and only those that happened. Planned doses are ignored.
+- **When**: only times after now, nearest first, at most 64, which is what iOS keeps pending. At the same moment the frequency alert goes first, then the redose alert, the supplement and hydration. A later notification can be left out until the next plan.
+- **One per slot**: if two enabled rows hold one slot in spite of the repository, the one with the smallest id counts.
+- **Hydration**: every interval, counted from the first dose of the stretch of overlapping effects that is running, strictly before its end. The end is the calendar's (`calendarActiveUntil`, ADR 0021), without the afterglow. A redose keeps the rhythm. The notification is about the experience of the last dose taken that is active then. A dose without any duration data gives no active time, so it gives no reminder.
+- **Supplement**: every day at the wall clock time of the zone the device is in. A time the clock jumps over comes as much later as the jump, never earlier; a time that comes twice rings the first time only; a date the zone skipped does not ring twice.
+- **Redose**: one alert per substance, over all routes and experiences, at the latest start of the offset of all its doses, so another dose moves it later. With an approximate curve that is the end of the longest total (ADR 0017), and the notification is marked as an estimate. Its text never calls a redose safe: it only says that the effects are estimated to be wearing off (owner).
+- **No redose alert on missing data**: when a dose of the substance has no curve, nobody knows when it wears off, so its known phases, or 24 hours when it has none, silence the alert of the substance. 24 hours is the time the spec assumes when it knows no duration.
+- **Frequency**: the count of Stats (ADR 0022), a redose included, by the local date of the zone each dose was logged in, over today and the days before it that fill the window. It fires at once when the count is at the threshold or above and a dose just logged (`justLogged`) is in the window, so every further use alerts again and planning again does not.
+- **The output has no text**: identifiers, the kind and the estimate mark only. `substanceRef` is a dataset name in clear, so whoever writes the text asks the setting that hides names first.
+
+## Consequences
+
+- Nothing calls the planner yet. The slice that schedules must plan again at every start and after any change of the journal, the reminders, the dataset or the device's zone, and pass the ingestions logged since the last plan.
+- A frequency alert is lost when the app dies between storing a dose and planning. Repeating one at every start would be worse.
+- Times are instants. After travel west, a supplement planned before it would ring early on the local clock until the next plan, so the scheduling slice should hand supplements to the system by wall clock time if it can.
+- When the device's zone is only the `UTC` fallback, the caller passes the system's local offset, never the one of UTC (ADR 0032).
+- Without exact alarms a notification can come late, never early (owner).
+- Once a release has shipped an export, a new key or a wider limit is a new `formatVersion` (ADR 0040).
