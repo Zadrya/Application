@@ -60,6 +60,22 @@ void main() {
   bool receive(WidgetTester tester, String text) =>
       container(tester).read(appLinkInboxProvider.notifier).receive(text);
 
+  /// A surface on which every part of a long screen is built.
+  void tallSurface(WidgetTester tester) {
+    tester.view
+      ..physicalSize = const Size(400, 4000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  /// Taps the [action] of the item [name] of the experience shown.
+  Future<void> openMenu(WidgetTester tester, String name, String action) async {
+    await tester.tap(find.byTooltip('Actions for $name').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(action).last);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> back(WidgetTester tester) async {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -201,6 +217,45 @@ void main() {
       expect(
         find.byType(LogIngestionScreen, skipOffstage: false),
         findsNothing,
+      );
+    });
+
+    appTest('opens no second form over the one that the Journal opened, with '
+        'what was typed', (tester) async {
+      tallSurface(tester);
+      await pumpAppWithDatabase(tester, db: db, overrides: journalOverrides);
+      await tester.tap(find.byTooltip('Log ingestion'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Notes'), 'typed');
+
+      receive(tester, _log);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byType(LogIngestionScreen, skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(find.text('typed'), findsOneWidget);
+    });
+
+    appTest('to an experience that is being edited leaves the edit in front', (
+      tester,
+    ) async {
+      tallSurface(tester);
+      final seeded = await seedExperience(tester, db);
+      await openExperience(tester, db, seeded.experienceId);
+      await openMenu(tester, 'MDMA', 'Edit');
+      final dose = find.widgetWithText(TextField, 'Dose');
+      await tester.enterText(dose, '99');
+
+      receive(tester, 'experience:${seeded.experienceId}');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit ingestion'), findsOneWidget);
+      expect(find.text('99'), findsOneWidget);
+      expect(
+        find.byType(ExperienceScreen, skipOffstage: false),
+        findsOneWidget,
       );
     });
 
