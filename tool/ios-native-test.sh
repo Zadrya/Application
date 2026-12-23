@@ -10,6 +10,12 @@
 # xcodebuild leaves out of its log: the reason of a failure and what a test
 # prints would be lost.
 #
+# The app is signed ad hoc, so that it has its entitlements: without signing
+# Xcode leaves them out and the app group does not resolve (ADR 0057). The
+# identity "-" needs no Apple account, certificate, team or profile. xcodebuild
+# puts this build in its own DerivedData, not in build/ios, where flutter put
+# the unsigned one, so that app is not the one tested.
+#
 # The full xcodebuild log goes to a file; the console shows each test case,
 # the totals and what the app group test found (ADR 0057), and the last 200
 # lines of the log on a failure. A run that passes fewer than MIN_TESTS test
@@ -56,7 +62,7 @@ xcodebuild test \
   -destination "id=$udid" \
   -only-testing:RunnerTests \
   -parallel-testing-enabled NO \
-  CODE_SIGNING_ALLOWED=NO >"$log" 2>&1 || status=$?
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES >"$log" 2>&1 || status=$?
 
 # Xcode prints "Test Case '...' passed" for serial runs and "Test case '...'
 # passed on 'Clone 1 of ...'" for parallel ones, so the match ignores case.
