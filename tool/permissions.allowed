@@ -21,6 +21,13 @@
 # needs it in debug builds (hot reload, breakpoints, integration tests).
 android android.permission.INTERNET
 
+# Reminders and alerts (docs/adr/0055-notification-delivery.md), all off by
+# default: to show local notifications, which the user is asked for, and to set
+# the pending ones again after the phone restarts (allowed by the owner). No
+# exact alarm permission: a notification may come late, never early.
+android android.permission.POST_NOTIFICATIONS
+android android.permission.RECEIVE_BOOT_COMPLETED
+
 # Added by androidx.core, a dependency of the Flutter embedding: a
 # signature-level permission of the app itself that protects its own
 # non-exported dynamic broadcast receivers. It grants no access to anything.

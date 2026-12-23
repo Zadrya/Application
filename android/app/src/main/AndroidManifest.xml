@@ -1,8 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Only for the optional download of the signed substance dataset
          (UC-13, ADR 0046): off by default, or when the user taps "Check
          now". Listed in tool/permissions.allowed. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Reminders and alerts (docs/adr/0055-notification-delivery.md): to show
+         them, and to set them again after a restart. No exact alarm. The
+         system vibrates for a channel by itself, so the permission that
+         flutter_local_notifications declares is removed. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.VIBRATE" tools:node="remove"/>
     <!-- No Auto Backup and no device transfer (ADR 0012): allowBackup and
          fullBackupContent for Android 11 and earlier, dataExtractionRules for
          Android 12 and later. tool/check-backup.sh enforces all three. -->
@@ -43,6 +51,20 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- flutter_local_notifications: shows a pending notification, and sets
+             the pending ones again after a restart or an update of the app.
+             Only the system calls them. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

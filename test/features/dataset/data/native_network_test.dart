@@ -178,6 +178,9 @@ const allowedXcodeLibraries = <String, String>{};
 const allowedGradleLibraries = <String, String>{
   'testImplementation("org.testng:testng:7.12.0")':
       'runs the Kotlin unit tests, never in the app',
+  'com.android.tools:desugar_jdk_libs':
+      'java.time for old Android versions, a part of OpenJDK that '
+      'flutter_local_notifications needs (ADR 0055)',
 };
 
 /// The Xcode project [code] without the [allowed] system frameworks: their
