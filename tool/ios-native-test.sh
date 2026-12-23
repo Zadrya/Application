@@ -12,10 +12,9 @@
 #
 # The full xcodebuild log goes to a file; the console shows each test case,
 # the totals and what the app group test found (ADR 0057), and the last 200
-# lines of the log on a failure. A run that
-# passes fewer than MIN_TESTS test cases fails, so a target, a class or a case
-# that silently drops out of the scheme cannot pass: raise MIN_TESTS when you
-# add cases.
+# lines of the log on a failure. A run that passes fewer than MIN_TESTS test
+# cases fails, so a target, a class or a case that silently drops out of the
+# scheme cannot pass: raise MIN_TESTS when you add cases.
 #
 # Usage: tool/ios-native-test.sh
 # Environment: RUNNER_TEMP (where the log goes), MIN_TESTS (default 25).
@@ -62,7 +61,11 @@ xcodebuild test \
 # Xcode prints "Test Case '...' passed" for serial runs and "Test case '...'
 # passed on 'Clone 1 of ...'" for parallel ones, so the match ignores case.
 case_pattern="test case '[^']+' (passed|failed)"
-grep -iE "$case_pattern|^Executed [0-9]+ tests?|^app group: |error:" "$log" || true
+grep -iE "$case_pattern|^Executed [0-9]+ tests?|app group: |error:" "$log" || true
+# The app's own output can share a line with another process, or be lost.
+if ! grep -q "app group: " "$log"; then
+  echo "warning: the log has no \"app group:\" line, so what AppGroupTests found is not shown: only its result says whether the container resolves" >&2
+fi
 if ((status != 0)); then
   echo "::group::last 200 lines of the xcodebuild log"
   tail -n 200 "$log"

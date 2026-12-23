@@ -352,6 +352,8 @@ final class AppGroupTests: XCTestCase {
       "app group: container \(declared?.path ?? "nil"), exists on disk: \(exists), "
       + "undeclared group \(undeclared?.path ?? "nil")"
     print(found)
+    // Otherwise the line can stay in the buffer when the app is stopped.
+    fflush(stdout)
     XCTAssertNotNil(
       declared,
       "\(found). The container does not resolve in this build: with "
