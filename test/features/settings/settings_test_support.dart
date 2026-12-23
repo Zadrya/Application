@@ -28,6 +28,7 @@ Future<void> pumpAppWithDatabase(
   SubstanceDataset? dataset,
   FakeDatasetState? datasetSettings,
   FakeInitializationPorts? ports,
+  bool settle = true,
   List<Override> overrides = const [],
 }) async {
   await pumpApp(
@@ -37,6 +38,7 @@ Future<void> pumpAppWithDatabase(
     textScale: textScale,
     dataset: dataset,
     ports: ports,
+    settle: settle,
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       (datasetSettings ?? FakeDatasetState()).override,
