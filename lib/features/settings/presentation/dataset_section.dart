@@ -29,12 +29,7 @@ class DatasetSettingsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The section is one child of the settings list: each part needs
-        // its own semantics node, as the list gives its direct children.
-        Semantics(
-          container: true,
-          child: SettingsSectionHeading(l10n.datasetSettingsSection),
-        ),
+        SettingsSectionHeading(l10n.datasetSettingsSection),
         if (state.hasError)
           Semantics(
             container: true,

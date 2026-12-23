@@ -178,6 +178,9 @@ void main() {
       final dataset = FakeDatasetState();
       await openSection(tester, db, dataset);
       expect(find.text('1.0.0'), findsOneWidget);
+      // The error is shorter than the details: keep its place on screen.
+      await tester.ensureVisible(find.text('1.0.0'));
+      await tester.pumpAndSettle();
 
       dataset.failRead = true;
       ProviderScope.containerOf(
