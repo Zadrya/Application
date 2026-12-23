@@ -13,8 +13,9 @@ import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The root of the Settings tab, in sections: appearance, journal, Lock
-/// Screen visibility (ADR 0052), data, substance data (ADR 0046) and about (docs/SPEC.md, "MVP functional
-/// scope": Settings; docs/adr/0029-settings-screen.md).
+/// Screen visibility (ADR 0052), data, substance data (ADR 0046) and about
+/// (docs/SPEC.md, "MVP functional scope": Settings;
+/// docs/adr/0029-settings-screen.md).
 class SettingsScreen extends StatelessWidget {
   /// Creates the screen.
   const new({super.key});
