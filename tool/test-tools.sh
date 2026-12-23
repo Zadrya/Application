@@ -1114,6 +1114,50 @@ expect "gradle-retry: any test runner output stops a retry" 7 "$dir" gradle_retr
 gradle_attempts 1
 expect "gradle-retry: a 429 without a failed build is not retried" 7 "$dir" gradle_retry_run "> Could not GET 'https://x/y.pom'.\n   > Received status code 429 from server" ok
 gradle_attempts 1
+# A plugin that was not found: Gradle's text is the same for a refused download
+# and for a plugin that does not exist, so a stubbed curl answers for the
+# repositories. $ANSWERS has one "<part of the address> <status>" per line,
+# and an address without a line cannot be reached.
+mkdir "$dir/bin"
+cat >"$dir/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+echo "${*: -1}" >>"$ASKED"
+while read -r part status; do
+  [[ "${*: -1}" == *"$part"* ]] && { printf '%s' "$status"; exit 0; }
+done <<<"$ANSWERS"
+printf '000'
+exit 6
+STUB
+chmod +x "$dir/bin/curl"
+no_plugin="$(gradle_failure "Plugin [id: 'com.android.application', version: '9.5.3', apply false] was not found in any of the following sources:\n\n- Gradle Core Plugins (plugin is not in 'org.gradle' namespace)\n- Plugin Repositories (could not resolve plugin artifact 'com.android.application:com.android.application.gradle.plugin:9.5.3')\n  Searched in the following repositories:\n    Google\n    MavenRepo\n")"
+# plugin_run <answers> <plan lines...>
+plugin_run() {
+  local answers="$1"
+  shift
+  : >"$dir/asked"
+  ANSWERS="$answers" ASKED="$dir/asked" PATH="$dir/bin:$PATH" gradle_retry_run "$@"
+}
+expect "gradle-retry: a plugin not found that a repository has is retried" 0 "$dir" \
+  plugin_run $'dl.google.com 200\nrepo.maven 404' "$no_plugin" ok
+because "Google answers 200 for com.android.application"
+gradle_attempts 2
+expect "gradle-retry: a plugin not found while a repository answers 429 is retried" 0 "$dir" \
+  plugin_run $'dl.google.com 404\nrepo.maven 429' "$no_plugin" ok
+gradle_attempts 2
+expect "gradle-retry: it asks for the plugin's marker file" 0 "$dir" \
+  grep -qxF "https://repo.maven.apache.org/maven2/com/android/application/com.android.application.gradle.plugin/9.5.3/com.android.application.gradle.plugin-9.5.3.pom" asked
+expect "gradle-retry: a plugin that does not exist fails at once" 7 "$dir" \
+  plugin_run $'dl.google.com 404\nrepo.maven 404' "$no_plugin" ok
+gradle_attempts 1
+expect "gradle-retry: a repository Gradle did not search is not asked" 7 "$dir" \
+  plugin_run $'dl.google.com 404\nrepo.maven 404\nplugins.gradle.org 200' "$no_plugin" ok
+gradle_attempts 1
+expect "gradle-retry: a plugin not found with no repository in reach fails at once" 7 "$dir" \
+  plugin_run "" "$no_plugin" ok
+gradle_attempts 1
+expect "gradle-retry: a plugin found nowhere after tests ran is not retried" 7 "$dir" \
+  plugin_run "dl.google.com 200" "$no_plugin\n00:31 +0 -1: the app starts [E]" ok
+gradle_attempts 1
 delays="" expect "gradle-retry: no delays means a single attempt" 7 "$dir" gradle_retry_run "$too_many" ok
 gradle_attempts 1
 delays="1 x" expect "gradle-retry: a non-integer delay is refused" 2 "$dir" gradle_retry_run ok

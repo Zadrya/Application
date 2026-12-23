@@ -25,6 +25,14 @@
 # real build or test failure is never retried or hidden. Wrap builds only,
 # never a command that also runs tests.
 #
+# A refused download of a Gradle plugin has no such cause: Gradle says only
+# "Plugin [id: ...] was not found in any of the following sources", the same
+# text, to the letter, as for a plugin that does not exist (seen with Gradle
+# 9.9.4 against a server answering 429, 503 and 404). So the script asks the
+# repositories that Gradle searched for the plugin's marker file. It is a
+# download failure when one has the file, or answers 429, 500, 502, 503 or
+# 504; when all say that it does not exist, or none can be reached, it is not.
+#
 # Usage: tool/gradle-retry.sh <command> [<argument>...]
 # Environment: GRADLE_RETRY_DELAYS, the pause in seconds before each retry
 # (default "60 180": at most three attempts and four minutes of waiting, which
@@ -50,6 +58,41 @@ build_failed='BUILD FAILED|Gradle task [[:alnum:]:]+ failed with exit code'
 tests_ran='✅|❌|(^|[[:space:]])[0-9]+:[0-9]+ \+[0-9]+|\[E\]$'
 resolution='Could not (resolve|download|get resource|GET|HEAD) '
 transient='Received status code (429|500|502|503|504) from server|[Rr]ead timed out|[Cc]onnect(ion)? timed out|Connection reset|Remote host terminated the handshake'
+plugin='^Plugin \[id: .*was not found in any of the following sources'
+artifact="could not resolve plugin artifact '([^:']+):([^:']+):([^:']+)'"
+
+# plugin_refused: whether the log is of a plugin that Gradle did not find
+# although a repository it searched has it, or refuses to say
+plugin_refused() {
+  grep -qE "$plugin" "$log" || return 1
+  local line name url id path status
+  line="$(grep -oE "$artifact" "$log" | head -n 1)"
+  [[ "$line" =~ $artifact ]] || return 1
+  id="${BASH_REMATCH[1]}"
+  path="${id//./\/}/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}/${BASH_REMATCH[2]}-${BASH_REMATCH[3]}.pom"
+  while IFS='|' read -r name url; do
+    grep -qE "^ +$name\$" "$log" || continue
+    status="$(curl --silent --location --head --max-time 20 --output /dev/null \
+      --write-out '%{http_code}' "$url/$path")" || true
+    echo "gradle-retry: $name answers ${status:-nothing} for $id" >&2
+    case "$status" in
+      200 | 429 | 500 | 502 | 503 | 504) return 0 ;;
+    esac
+  done <<'REPOSITORIES'
+Google|https://dl.google.com/dl/android/maven2
+MavenRepo|https://repo.maven.apache.org/maven2
+Gradle Central Plugin Repository|https://plugins.gradle.org/m2
+REPOSITORIES
+  return 1
+}
+
+# download_failed: whether the log is of a build that a download ended
+download_failed() {
+  grep -qE "$build_failed" "$log" || return 1
+  if grep -qE "$tests_ran" "$log"; then return 1; fi
+  if grep -qE "$resolution" "$log" && grep -qE "$transient" "$log"; then return 0; fi
+  plugin_refused
+}
 
 attempt=1
 while :; do
@@ -58,8 +101,7 @@ while :; do
   if ((status == 0)); then
     exit 0
   fi
-  if ! grep -qE "$build_failed" "$log" || ! grep -qE "$resolution" "$log" \
-    || ! grep -qE "$transient" "$log" || grep -qE "$tests_ran" "$log"; then
+  if ! download_failed; then
     exit "$status"
   fi
   if ((attempt > ${#delays[@]})); then
