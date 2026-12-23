@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/substances/domain/curve/effect_duration.dart';
+import 'package:zadrya/features/substances/domain/interactions/active_window.dart';
 
 Map<String, Object?> _json(String path) =>
     jsonDecode(File(path).readAsStringSync()) as Map<String, Object?>;
@@ -43,6 +44,7 @@ void main() {
               'substance': substance.name,
               'route': roa.route.name,
               'minutes': minutes,
+              'active': longestActiveMinutes(roa.duration),
             },
     ], unorderedEquals(fixture['bundled']! as List<Object?>));
   });

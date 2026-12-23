@@ -1,7 +1,7 @@
 {
-  "$comment": "Reference cases of LoggingCheck.run (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). 'dataset' is a synthetic dataset: 'Logged' is the substance being logged (unless a case names another in 'logged') and lists Long and Partial as dangerous, Short and OnsetLong as unsafe and NoDurations as uncertain; Quiet lists only an other target and nobody lists it. Each substance gives its routes under their names (oral, sublingual, ...) as the duration object of substances.json ({} for a route without durations); a substance without a route key, or with null, has no route. Every ingestion gives 'substance', 'at' and optionally 'end' in minutes relative to the logging time (2026-12-02T12:00:00Z; negative is before it), and optionally 'route' (oral unless given), 'consumer' and 'planned'; a substance outside the dataset is a custom id (019ad2a0-0000-7000-8000-0000000000c2 or ...c3). 'options' may set 'consumer' (who is logging, null for me), 'allConsumers' and 'windowHours' (24 unless given). 'expect' lists the entries in order (highest level first, then the most recent ingestion first), each with the 'substance', its 'level', the indexes of its 'ingestions' in the window (latest first) and 'stillActive' (at least one is inside its interaction window by its curve), plus 'requiresConfirmation'. Worked by hand: Long's longest shape lasts 20 + 20 + 120 + 120 = 280 minutes, its longest total 300, so its effects end 300 minutes after the last moment taken and its afterglow 300 + 1200 = 1500 minutes (25 h) after it (docs/adr/0017-curve-model.md, When effects end); Short's effects end 40 minutes after it and it has no afterglow; NoDurations has a route without durations and Quiet has no route, so only the 24 h rule applies to them. Partial is shaped like Ibogaine's oral route (onset, peak and afterglow, no come-up, offset or total), which gives no curve: its longest active time is 180 + 2160 + 4320 = 6660 minutes. OnsetLong's onset (300) lasts longer than its total (100 to 200), which gives no curve either: max(300, 200) + 1200 = 1500 minutes. TotalLong also has no curve (its onset, 300, lasts as long as its shortest total, 250), and its longest total (600) is longer than its known phases (300 + 100): 600 + 1200 = 1800 minutes. PhasesLong has a total and an onset shorter than it, so the curve model draws an approximate curve over the longest total only: its afterglowEndAt is 360 + 600 = 960 minutes after the dose, while its known phases sum to 60 + 900 = 960 minutes and its durations end is 960 + 600 = 1560 minutes. TwoRoutes lasts 60 minutes orally and 100 + 2000 = 2100 sublingually. A backdated log reaches forward by the logged substance's own longest active time over its routes: Long's 1500 minutes, TwoRoutes' 2100, Logged's none.",
+  "$comment": "Reference cases of LoggingCheck.run (lib/features/substances/domain/interactions/; docs/adr/0019-interaction-engine.md). 'dataset' is a synthetic dataset: 'Logged' is the substance being logged (unless a case names another in 'logged') and lists, among others, Long, Partial and Pethidine as dangerous, Short, OnsetLong and Datura as unsafe and NoDurations and AfterglowOnly as uncertain; Quiet lists only an other target and nobody lists it. Each substance gives its routes under their names (oral, sublingual, ...) as the duration object of substances.json ({} for a route without durations); a substance without a route key, or with null, has no route. Every ingestion gives 'substance', 'at' and optionally 'end' in minutes relative to the logging time (2026-12-02T12:00:00Z; negative is before it), and optionally 'route' (oral unless given), 'consumer' and 'planned'; a substance outside the dataset is a custom id (019ad2a0-0000-7000-8000-0000000000c2 or ...c3). 'options' may set 'consumer' (who is logging, null for me), 'allConsumers' and 'windowHours' (24 unless given). 'expect' lists the entries in order (highest level first, then the most recent ingestion first), each with the 'substance', its 'level', the indexes of its 'ingestions' in the window (latest first) and 'stillActive' (at least one is inside its interaction window by its curve), plus 'requiresConfirmation'. Worked by hand: Long's longest shape lasts 20 + 20 + 120 + 120 = 280 minutes, its longest total 300, so its effects end 300 minutes after the last moment taken and its afterglow 300 + 1200 = 1500 minutes (25 h) after it (docs/adr/0017-curve-model.md, When effects end); Short's effects end 40 minutes after it and it has no afterglow; NoDurations has a route without durations and Quiet has no route, so only the 24 h rule applies to them. Partial is shaped like Ibogaine's oral route (onset, peak and afterglow, no come-up, offset or total), which gives no curve: its known phases, 180 + 2160 = 2340 minutes, are longer than the 24 h assumed when nobody knows when effects end, so its longest active time is 2340 + 4320 = 6660 minutes. Datura and Pethidine have the durations of their bundled oral routes: some phases and no total, so their sums (240 and 420 minutes) are only lower bounds and the 24 h stand for their effects; Pethidine's 600 minutes of afterglow follow them. AfterglowOnly has only an afterglow, of 60 minutes. OnsetLong's onset (300) lasts longer than its total (100 to 200), which gives no curve either: max(300, 200) + 1200 = 1500 minutes. TotalLong also has no curve (its onset, 300, lasts as long as its shortest total, 250), and its longest total (600) is longer than its known phases (300 + 100): 600 + 1200 = 1800 minutes. PhasesLong has a total and an onset shorter than it, so the curve model draws an approximate curve over the longest total only: its afterglowEndAt is 360 + 600 = 960 minutes after the dose, while its known phases sum to 60 + 900 = 960 minutes and its durations end is 960 + 600 = 1560 minutes. TwoRoutes lasts 60 minutes orally and 100 + 2000 = 2100 sublingually. A backdated log reaches forward by the logged substance's own longest active time over its routes: Long's 1500 minutes, TwoRoutes' 2100, Logged's none.",
   "dataset": {
-    "Logged": {"dangerous": ["substance:Long", "substance:Partial", "substance:TwoRoutes"], "unsafe": ["substance:OnsetLong", "substance:Short"], "uncertain": ["substance:NoDurations", "substance:PhasesLong", "substance:TotalLong"], "oral": null},
+    "Logged": {"dangerous": ["substance:Long", "substance:Partial", "substance:Pethidine", "substance:TwoRoutes"], "unsafe": ["substance:Datura", "substance:OnsetLong", "substance:Short"], "uncertain": ["substance:AfterglowOnly", "substance:NoDurations", "substance:PhasesLong", "substance:TotalLong"], "oral": null},
     "Long": {"dangerous": ["substance:Logged"], "oral": {"onset": {"min": 10, "max": 20}, "comeup": {"min": 10, "max": 20}, "peak": {"min": 60, "max": 120}, "offset": {"min": 60, "max": 120}, "total": {"min": 180, "max": 300}, "afterglow": {"min": 600, "max": 1200}}},
     "Short": {"unsafe": ["substance:Logged"], "oral": {"onset": {"min": 5, "max": 5}, "comeup": {"min": 5, "max": 5}, "peak": {"min": 10, "max": 10}, "offset": {"min": 10, "max": 10}, "total": {"min": 30, "max": 40}}},
     "NoDurations": {"uncertain": ["substance:Logged"], "oral": {}},
@@ -10,6 +10,9 @@
     "PhasesLong": {"uncertain": ["substance:Logged"], "oral": {"onset": {"min": 30, "max": 60}, "peak": {"min": 600, "max": 900}, "total": {"min": 240, "max": 360}, "afterglow": {"min": 600, "max": 600}}},
     "TotalLong": {"uncertain": ["substance:Logged"], "oral": {"onset": {"min": 300, "max": 300}, "peak": {"min": 100, "max": 100}, "total": {"min": 250, "max": 600}, "afterglow": {"min": 1200, "max": 1200}}},
     "TwoRoutes": {"dangerous": ["substance:Logged"], "oral": {"total": {"min": 60, "max": 60}}, "sublingual": {"total": {"min": 100, "max": 100}, "afterglow": {"min": 2000, "max": 2000}}},
+    "Datura": {"unsafe": ["substance:Logged"], "oral": {"onset": {"min": 20, "max": 120}, "comeup": {"min": 60, "max": 120}}},
+    "Pethidine": {"dangerous": ["substance:Logged"], "oral": {"onset": {"min": 30, "max": 60}, "peak": {"min": 240, "max": 360}, "afterglow": {"min": 120, "max": 600}}},
+    "AfterglowOnly": {"uncertain": ["substance:Logged"], "oral": {"afterglow": {"min": 30, "max": 60}}},
     "Quiet": {"uncertain": ["other:Grapefruit"]}
   },
   "cases": [
@@ -41,7 +44,7 @@
       "name": "a route with only some phases still keeps a long afterglow in the window",
       "ingestions": [{"substance": "Partial", "at": -1800}],
       "expect": {"entries": [{"substance": "Partial", "level": "dangerous", "ingestions": [0], "stillActive": true}], "requiresConfirmation": true},
-      "source": "docs/adr/0019-interaction-engine.md: without a curve, the active end is the larger of the summed known phases and the total, plus the afterglow; Ibogaine taken 30 h ago is still active"
+      "source": "docs/adr/0019-interaction-engine.md: without a curve, an end that is not known is never earlier than the summed known phases, here longer than 24 h, plus the afterglow; Ibogaine taken 30 h ago is still active"
     },
     {
       "name": "an onset as long as the total still gives an active end",
@@ -68,6 +71,43 @@
       "ingestions": [{"substance": "Partial", "at": -8000, "end": -6600}],
       "expect": {"entries": [{"substance": "Partial", "level": "dangerous", "ingestions": [0], "stillActive": true}], "requiresConfirmation": true},
       "source": "docs/adr/0019-interaction-engine.md: the partial-durations end is measured from the end of a time range; 6660 minutes after the end is 60 minutes after the logging time, while after the start it was 1340 minutes before"
+    },
+    {
+      "name": "without a known end, a dose past its known phases may still be active",
+      "ingestions": [{"substance": "Datura", "at": -300}],
+      "expect": {"entries": [{"substance": "Datura", "level": "unsafe", "ingestions": [0], "stillActive": true}], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md (Logging check): Datura's onset and come-up (240 minutes) do not say when its effects end, so it may be active for 24 h"
+    },
+    {
+      "name": "without a known end or an afterglow, the dose is over after 24 h",
+      "ingestions": [{"substance": "Datura", "at": -1439}, {"substance": "Datura", "at": -1441}],
+      "expect": {"entries": [{"substance": "Datura", "level": "unsafe", "ingestions": [0], "stillActive": true}], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md (Logging check): nothing is known after its phases, so the 24 h of docs/SPEC.md (Confirmed defaults) stand for the effects, as without durations"
+    },
+    {
+      "name": "without a known end, the afterglow follows the 24 h",
+      "ingestions": [{"substance": "Pethidine", "at": -2030}, {"substance": "Pethidine", "at": -2050}],
+      "expect": {"entries": [{"substance": "Pethidine", "level": "dangerous", "ingestions": [0], "stillActive": true}], "requiresConfirmation": true},
+      "source": "docs/adr/0019-interaction-engine.md (Logging check): Pethidine's known phases (420 minutes) are no end, so its 600 minutes of afterglow follow the 24 h: 1440 + 600 = 2040 minutes"
+    },
+    {
+      "name": "without a known end, the 24 h count from the end of a time range",
+      "ingestions": [{"substance": "Datura", "at": -1700, "end": -1430}],
+      "expect": {"entries": [{"substance": "Datura", "level": "unsafe", "ingestions": [0], "stillActive": true}], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md (Logging check): measured from the last moment taken; 1440 minutes after the end is 10 minutes after the logging time"
+    },
+    {
+      "name": "an afterglow alone follows 24 h of unknown effects",
+      "ingestions": [{"substance": "AfterglowOnly", "at": -1490}, {"substance": "AfterglowOnly", "at": -1510}],
+      "expect": {"entries": [{"substance": "AfterglowOnly", "level": "uncertain", "ingestions": [0], "stillActive": true}], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md (Logging check): the afterglow follows effects of unknown length: 1440 + 60 = 1500 minutes"
+    },
+    {
+      "name": "a backdated log without a known end reaches forward 24 h and its afterglow",
+      "logged": "Pethidine",
+      "ingestions": [{"substance": "Logged", "at": 2030}, {"substance": "Logged", "at": 2040}],
+      "expect": {"entries": [{"substance": "Logged", "level": "dangerous", "ingestions": [0], "stillActive": false}], "requiresConfirmation": true},
+      "source": "docs/adr/0019-interaction-engine.md (Logging check): the logged substance's own end is counted the same way: 1440 + 600 = 2040 minutes, exclusive"
     },
     {
       "name": "without a curve, a total longer than the known phases sets the end",

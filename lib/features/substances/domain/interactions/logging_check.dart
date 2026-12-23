@@ -28,7 +28,8 @@ final class WindowEntry {
   final List<Ingestion> ingestions;
 
   /// Whether at least one of [ingestions] has effects or after effects that
-  /// are still running at the logging time, by its curve.
+  /// are still running at the logging time, or may be when nobody knows when
+  /// they end ([activeEndOf]).
   final bool stillActive;
 }
 

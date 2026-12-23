@@ -77,7 +77,8 @@ final class NoRedoseTime extends RedoseSuggestion {
 ///
 /// Only the ingestions of that substance and consumer count, planned ones
 /// included, so a second plan follows the first. One whose effects and
-/// after effects ended before [now] ([activeEndOf]) is left out; so is one
+/// after effects ended before [now] ([activeEndOf], which never takes known
+/// phases for the end when others are missing) is left out; so is one
 /// without duration data that was taken more than [defaultInteractionWindow]
 /// before [now]. Each route of the rest is built as a curve: when one has
 /// none, there is no suggestion ([NoRedoseTime]), never an invented one.
