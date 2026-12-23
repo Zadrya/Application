@@ -904,7 +904,11 @@ void main() {
         tester,
         ImportFlowPreview(planImport(device, file, ImportMode.replace)),
       );
-      expect(find.textContaining('reminders and settings stay'), findsOne);
+      expect(
+        find.textContaining('other reminders and your settings'),
+        findsOne,
+      );
+      expect(find.textContaining('Your reminders and settings'), findsNothing);
       expect(find.textContaining('1 frequency alert is deleted'), findsOne);
     });
 

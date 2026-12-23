@@ -3135,6 +3135,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your reminders and settings stay: this kind of file has none.';
 
   @override
+  String get importReplaceKeepsOthers =>
+      'Your other reminders and your settings stay: this kind of file has none.';
+
+  @override
   String importReplaceAlerts(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

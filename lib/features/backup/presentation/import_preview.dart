@@ -230,7 +230,9 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
       Text(
         plan.settings != null
             ? l10n.importReplaceSettings
-            : l10n.importReplaceKeeps,
+            : plan.reminderDeletes.isEmpty
+            ? l10n.importReplaceKeeps
+            : l10n.importReplaceKeepsOthers,
       ),
       if (plan.reminderDeletes.isNotEmpty) ...[
         const SizedBox(height: 8),

@@ -3964,9 +3964,13 @@
   "@importReplaceKeeps": {
     "description": "When the file has no settings."
   },
+  "importReplaceKeepsOthers": "Your other reminders and your settings stay: this kind of file has none.",
+  "@importReplaceKeepsOthers": {
+    "description": "In the place of importReplaceKeeps when importReplaceAlerts follows."
+  },
   "importReplaceAlerts": "{count, plural, =1{1 frequency alert is deleted, because this file does not have its custom substance.} other{{count} frequency alerts are deleted, because this file does not have their custom substances.}}",
   "@importReplaceAlerts": {
-    "description": "After importReplaceKeeps: the reminders that do not stay.",
+    "description": "After importReplaceKeepsOthers: the reminders that do not stay.",
     "placeholders": {
       "count": {
         "type": "int"

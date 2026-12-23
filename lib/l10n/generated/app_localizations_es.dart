@@ -3156,6 +3156,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tus recordatorios y ajustes se quedan: este tipo de archivo no los tiene.';
 
   @override
+  String get importReplaceKeepsOthers =>
+      'Tus demás recordatorios y tus ajustes se quedan: este tipo de archivo no los tiene.';
+
+  @override
   String importReplaceAlerts(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
