@@ -60,6 +60,11 @@ All files were read in the local pub cache, `~/.pub-cache/hosted/pub.dev/<packag
 | file_picker_platform_interface | 4.5.0 | MIT | (c) 2018 Miguel Ruivo |
 | file_picker_web | 4.4.0 | MIT | (c) 2018 Miguel Ruivo |
 | fl_chart | 1.3.2 | MIT | 2022 Flutter 4 Fun |
+| flutter_local_notifications | 23.2.0 | BSD-3-Clause | 2018 Michael Bui |
+| flutter_local_notifications_linux | 9.0.0 | BSD-3-Clause | 2018 Michael Bui |
+| flutter_local_notifications_platform_interface | 13.0.0 | BSD-3-Clause | 2020 Michael Bui |
+| flutter_local_notifications_web | 2.1.1 | BSD-3-Clause | 2020 Michael Bui |
+| flutter_local_notifications_windows | 4.1.0 | BSD-3-Clause | 2024 Michael Bui |
 | flutter_riverpod | 3.5.0 | MIT | 2020 Remi Rousselet |
 | flutter_secure_storage | 11.2.0 | BSD-3-Clause | 2017 German Saprykin |
 | flutter_secure_storage_darwin | 0.4.3 | BSD-3-Clause | 2025 Julian Steenbakker |

@@ -43,7 +43,7 @@ cryptography                # Cryptography: Argon2id, AES-GCM, Ed25519, SHA-256
 http                        # Dataset download (the only network connection), Dart team, BSD-3-Clause, no telemetry
 path_provider               # Application Support directory for the downloaded dataset, Flutter team, BSD-3-Clause, no networking
 fl_chart                    # Stats charts (UC-08), MIT, pure Dart painting on the canvas, no networking or telemetry; pulls in equatable
-flutter_local_notifications # Notifications
+flutter_local_notifications # Notifications: local only, BSD-3-Clause, no networking or telemetry (docs/adr/0055-notification-delivery.md)
 timezone                    # Notifications and calendar: time zones
 file_picker                 # Files: import
 share_plus                  # Files: export through the system sheet

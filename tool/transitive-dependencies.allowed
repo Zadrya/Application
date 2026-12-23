@@ -38,6 +38,12 @@
 # file_picker_linux, which talks to the desktop portal over the local session
 # bus; none of them is compiled into the Android or iOS app.
 #
+# The flutter_local_notifications packages (app) hand local notifications to
+# the system. The Java, Objective-C and Dart sources of 23.2.0 were read: no
+# network call, no remote push, no analytics
+# (docs/adr/0055-notification-delivery.md). Only the Android and iOS code of
+# the main package is compiled into the app.
+#
 # Not a pub package, so not listed below: flutter_secure_storage's Android
 # build.gradle still declares com.google.crypto.tink:tink-android 1.23.0, which
 # its sources no longer use. It ships in the APK with gson 2.13.2, jsr305
@@ -90,6 +96,10 @@ file_picker_platform_interface # app: from file_picker
 file_picker_web               # app: from file_picker (web only)
 fixnum                        # app: from uuid
 flutter_driver
+flutter_local_notifications_linux # app: from flutter_local_notifications (Linux only, local session bus)
+flutter_local_notifications_platform_interface # app: from flutter_local_notifications
+flutter_local_notifications_web # app: from flutter_local_notifications (web only)
+flutter_local_notifications_windows # app: from flutter_local_notifications (Windows only)
 flutter_secure_storage_darwin # app: from flutter_secure_storage (iOS Keychain)
 flutter_secure_storage_linux  # app: from flutter_secure_storage (Linux only)
 flutter_secure_storage_platform_interface # app: from flutter_secure_storage
