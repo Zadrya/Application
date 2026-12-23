@@ -1,0 +1,519 @@
+{
+  "$comment": "Reference cases of lib/features/surfaces/domain/surface_content_rule.dart (surfaceContentAt). Each case has the clock ('now'), the ingestions (missing fields from 'defaults', short identifiers as in test/fixtures/journal), 'namesVisible' (true when missing), 'windowMinutes', the grouping window (720 when missing), and 'customNames'. 'durations' gives each substance's oral durations as [min, max] minutes; Caffeine has a route without durations. 'expect' has the fields of the content, and no others. Worked by hand for MDMA at 20:00: longest onset 60 + come-up 30 + peak 150 + offset 120 = 360 minutes, so it ends at 02:00, and the 33 points are 11.25 minutes apart: 0 up to 60 minutes, a straight rise to 100 at 90, 100 up to 240 and a straight fall to 0 at 360. A point takes a higher corner of the curve between it and the point before (240 is before point 22, at 247.5, which is 100 and not 94). Ayahuasca has an onset and a total only: 0 up to 40, 100 at 200, 0 at 360. Doses of one substance add up at one height each, and every substance is a percentage of its own peak.",
+  "defaults": {
+    "substanceRef": "MDMA",
+    "route": "oral",
+    "dose": 100,
+    "units": "mg",
+    "isEstimate": false,
+    "endAt": null,
+    "zoneId": "Europe/Madrid",
+    "consumerName": null,
+    "isPlanned": false,
+    "customUnitId": null
+  },
+  "durations": {
+    "MDMA": {
+      "onset": [20, 60],
+      "comeup": [15, 30],
+      "peak": [90, 150],
+      "offset": [60, 120],
+      "total": [180, 360]
+    },
+    "Ayahuasca": {"onset": [20, 40], "total": [240, 360]},
+    "Nicotine": {"onset": [0, 1], "comeup": [1, 2], "peak": [2, 3], "offset": [5, 14]},
+    "Partial": {"onset": [10, 30], "peak": [60, 90]},
+    "Caffeine": null
+  },
+  "cases": [
+    {
+      "name": "no dose at all",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [],
+      "expect": {"state": "none"},
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: nothing is active"
+    },
+    {
+      "name": "one dose: its name, its time, its latest end and its curve",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+        }
+      },
+      "source": "docs/SPEC.md, Widgets and Live Activities: Active experience widget (mini curve and time since the last ingestion)"
+    },
+    {
+      "name": "another dose size gives the same content",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "dose": 300}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+        }
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: no dose size can be read from the curve"
+    },
+    {
+      "name": "an unknown dose gives the same content",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "dose": null}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+        }
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: no dose size can be read from the curve"
+    },
+    {
+      "name": "active until just before the end",
+      "now": "2026-12-06T01:59:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+        }
+      },
+      "source": "docs/SPEC.md, UC-10: it ends on its own when the last ingestion's offset ends"
+    },
+    {
+      "name": "over at the end itself",
+      "now": "2026-12-06T02:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"}],
+      "expect": {"state": "none"},
+      "source": "docs/SPEC.md, UC-10: it ends on its own when the last ingestion's offset ends"
+    },
+    {
+      "name": "a companion's dose never counts",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "consumerName": "Alex"}],
+      "expect": {"state": "none"},
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: only the user's own doses count"
+    },
+    {
+      "name": "a companion's later dose in the same experience changes nothing",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"},
+        {
+          "id": "i2",
+          "startAt": "2026-12-05T20:50:00.000Z",
+          "consumerName": "Alex",
+          "substanceRef": "Caffeine"
+        }
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+        }
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: only the user's own doses count"
+    },
+    {
+      "name": "a planned dose never counts, also once its time has passed",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "isPlanned": true}],
+      "expect": {"state": "none"},
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: nor a planned one"
+    },
+    {
+      "name": "a planned redose changes nothing",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"},
+        {"id": "i2", "startAt": "2026-12-05T22:00:00.000Z", "isPlanned": true}
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+        }
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: nor a planned one"
+    },
+    {
+      "name": "a dose after now, when the clock was set back, has not happened",
+      "now": "2026-12-05T19:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"}],
+      "expect": {"state": "none"},
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: a dose in the future of the clock is left out"
+    },
+    {
+      "name": "names hidden: only the time, and an end rounded up to whole hours",
+      "now": "2026-12-05T21:00:00.000Z",
+      "namesVisible": false,
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"}],
+      "expect": {
+        "state": "active",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z"
+      },
+      "source": "docs/adr/0052-substance-names-outside-the-app.md: Hidden means neutral text only: that something is active or due, and when"
+    },
+    {
+      "name": "names hidden: a dose of 20 minutes shows for an hour",
+      "now": "2026-12-05T20:30:00.000Z",
+      "namesVisible": false,
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Nicotine"}],
+      "expect": {
+        "state": "active",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-05T21:00:00.000Z"
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: rounded up to whole hours after the last dose"
+    },
+    {
+      "name": "names shown: the same dose is over after 20 minutes",
+      "now": "2026-12-05T20:30:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Nicotine"}],
+      "expect": {"state": "none"},
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: a dose is active until its longest effects end"
+    },
+    {
+      "name": "two doses: the time of the last, the latest end, one height each",
+      "now": "2026-12-05T22:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "dose": 50},
+        {"id": "i2", "startAt": "2026-12-05T21:30:00.000Z", "dose": 200}
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T21:30:00.000Z",
+        "showUntil": "2026-12-06T03:30:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 0, 0, 0, 17, 41, 50, 50, 50, 50, 58, 81, 100, 100, 100, 100, 100, 100, 89, 83, 77, 71, 65, 63, 45, 38, 29, 23, 18, 12, 6, 0]
+        }
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: every dose has one height"
+    },
+    {
+      "name": "a short last dose: the longer effects of an earlier one still count",
+      "now": "2026-12-05T23:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"},
+        {"id": "i2", "startAt": "2026-12-05T22:00:00.000Z", "substanceRef": "Nicotine"}
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T22:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z",
+        "substance": "Nicotine",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+        }
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: an experience is active until its last dose to end is"
+    },
+    {
+      "name": "durations from the total only: the curve is approximate",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Ayahuasca"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z",
+        "substance": "Ayahuasca",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": true,
+          "points": [0, 0, 0, 0, 3, 10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 88, 95, 100, 91, 84, 77, 70, 63, 56, 49, 42, 35, 28, 21, 14, 7, 0]
+        }
+      },
+      "source": "docs/adr/0017-curve-model.md: Total only"
+    },
+    {
+      "name": "no duration data: active for the grouping window, no curve, the end not known",
+      "now": "2026-12-06T07:59:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Caffeine"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z",
+        "substance": "Caffeine",
+        "isEndKnown": false
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: No duration data"
+    },
+    {
+      "name": "no duration data: over at the end of the grouping window",
+      "now": "2026-12-06T08:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Caffeine"}],
+      "expect": {"state": "none"},
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: No duration data"
+    },
+    {
+      "name": "the user's own grouping window is used",
+      "now": "2026-12-05T23:00:00.000Z",
+      "windowMinutes": 240,
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Caffeine"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T00:00:00.000Z",
+        "substance": "Caffeine",
+        "isEndKnown": false
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: the grouping window in the settings"
+    },
+    {
+      "name": "a custom route has no duration data",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "route": "custom:patch"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": false
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: No duration data"
+    },
+    {
+      "name": "one dose with durations, one without: no curve and no known end",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"},
+        {"id": "i2", "startAt": "2026-12-05T20:30:00.000Z", "substanceRef": "Caffeine"}
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:30:00.000Z",
+        "showUntil": "2026-12-06T08:30:00.000Z",
+        "substance": "Caffeine",
+        "isEndKnown": false
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: one dose without a curve leaves the experience without one"
+    },
+    {
+      "name": "phases that shape no curve still give the end",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Partial"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-05T22:00:00.000Z",
+        "substance": "Partial",
+        "isEndKnown": true
+      },
+      "source": "docs/adr/0021-calendar-aggregation.md: Active interval"
+    },
+    {
+      "name": "a time range counts from its end",
+      "now": "2026-12-05T22:00:00.000Z",
+      "ingestions": [
+        {
+          "id": "i1",
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "substanceRef": "Partial",
+          "endAt": "2026-12-05T21:30:00.000Z"
+        }
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T21:30:00.000Z",
+        "showUntil": "2026-12-05T23:30:00.000Z",
+        "substance": "Partial",
+        "isEndKnown": true
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: the last moment taken"
+    },
+    {
+      "name": "two active experiences: the one with the latest dose",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"},
+        {
+          "id": "i2",
+          "experience": "e2",
+          "startAt": "2026-12-05T20:30:00.000Z",
+          "substanceRef": "Partial"
+        }
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:30:00.000Z",
+        "showUntil": "2026-12-05T22:30:00.000Z",
+        "substance": "Partial",
+        "isEndKnown": true
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: Two active experiences"
+    },
+    {
+      "name": "two active experiences, in the other order",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [
+        {
+          "id": "i2",
+          "experience": "e2",
+          "startAt": "2026-12-05T20:30:00.000Z",
+          "substanceRef": "Partial"
+        },
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"}
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:30:00.000Z",
+        "showUntil": "2026-12-05T22:30:00.000Z",
+        "substance": "Partial",
+        "isEndKnown": true
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: Two active experiences"
+    },
+    {
+      "name": "the latest dose is over: the other active experience is shown",
+      "now": "2026-12-05T23:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"},
+        {
+          "id": "i2",
+          "experience": "e2",
+          "startAt": "2026-12-05T20:30:00.000Z",
+          "substanceRef": "Partial"
+        }
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T02:00:00.000Z",
+        "substance": "MDMA",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+        }
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: Two active experiences"
+    },
+    {
+      "name": "two doses at one moment: the one stored later, whatever the order",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [
+        {
+          "id": "i2",
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "substanceRef": "Partial",
+          "experience": "e2"
+        },
+        {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"}
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-05T22:00:00.000Z",
+        "substance": "Partial",
+        "isEndKnown": true
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: then the start, then the identifier"
+    },
+    {
+      "name": "a custom substance shows its name",
+      "now": "2026-12-05T21:00:00.000Z",
+      "customNames": {"019ad2a0-0000-7000-8000-0000000000f1": "My blend"},
+      "ingestions": [
+        {
+          "id": "i1",
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "substanceRef": "019ad2a0-0000-7000-8000-0000000000f1"
+        }
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z",
+        "substance": "My blend",
+        "isEndKnown": false
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: the name of a custom substance"
+    },
+    {
+      "name": "a custom substance without a readable name: hidden, never its identifier",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [
+        {
+          "id": "i1",
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "substanceRef": "019ad2a0-0000-7000-8000-0000000000f1"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z"
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: never its identifier"
+    },
+    {
+      "name": "a long custom name is cut to 60 characters",
+      "now": "2026-12-05T21:00:00.000Z",
+      "customNames": {
+        "019ad2a0-0000-7000-8000-0000000000f1": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+      },
+      "ingestions": [
+        {
+          "id": "i1",
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "substanceRef": "019ad2a0-0000-7000-8000-0000000000f1"
+        }
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z",
+        "substance": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn…",
+        "isEndKnown": false
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: cut to 60"
+    }
+  ]
+}
