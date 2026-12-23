@@ -75,11 +75,11 @@
               "$ref": "#/$defs/instant"
             },
             "isApproximate": {
-              "description": "Whether the curve must be drawn as an estimate.",
+              "description": "Whether the whole curve is an estimate: draw it at half opacity.",
               "type": "boolean"
             },
             "points": {
-              "description": "Heights in percent of the highest. Null where no height is known but the effects may last: draw a gap or a dashed stretch there, never a line at zero, nor a solid line across it.",
+              "description": "Heights in percent of the highest. Null where no height is known but the effects may last: leave a gap there, never a line at zero, nor one across it. A height without a neighbor that has one is drawn as a dot.",
               "type": "array",
               "minItems": 33,
               "items": {
@@ -90,7 +90,7 @@
               }
             },
             "partial": {
-              "description": "Indices of the points that are not the whole: the effects of another dose, which has no height there, may last. Draw them dashed.",
+              "description": "Indices of the points that are not the whole: the effects of another dose, which has no height there, may last. A segment with one of them at either end is dashed.",
               "type": "array",
               "items": { "type": "integer", "minimum": 0, "maximum": 32 }
             }

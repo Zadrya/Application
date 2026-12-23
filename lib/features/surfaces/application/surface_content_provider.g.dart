@@ -9,8 +9,15 @@ part of 'surface_content_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// What the surfaces outside the app show, computed again when the journal,
-/// the dataset or a setting it reads changes, and null until all have been
-/// read once (docs/adr/0053-content-of-surfaces-outside-the-app.md).
+/// the dataset or a setting it reads changes
+/// (docs/adr/0053-content-of-surfaces-outside-the-app.md).
+///
+/// Null while something it needs has not been read: at the start, and for a
+/// moment when a dose begins a new experience or the dataset changes. That is
+/// not [NothingActive]: a new value follows, and whoever writes the content
+/// keeps the last one until then. If names were hidden meanwhile, a content
+/// with a name is replaced at once by the one without, its end rounded up as
+/// the ADR says.
 ///
 /// It reads the doses that can still be active and the whole of their
 /// experiences, never the whole journal.
@@ -28,8 +35,15 @@ part of 'surface_content_provider.dart';
 final surfaceContentProvider = SurfaceContentProvider._();
 
 /// What the surfaces outside the app show, computed again when the journal,
-/// the dataset or a setting it reads changes, and null until all have been
-/// read once (docs/adr/0053-content-of-surfaces-outside-the-app.md).
+/// the dataset or a setting it reads changes
+/// (docs/adr/0053-content-of-surfaces-outside-the-app.md).
+///
+/// Null while something it needs has not been read: at the start, and for a
+/// moment when a dose begins a new experience or the dataset changes. That is
+/// not [NothingActive]: a new value follows, and whoever writes the content
+/// keeps the last one until then. If names were hidden meanwhile, a content
+/// with a name is replaced at once by the one without, its end rounded up as
+/// the ADR says.
 ///
 /// It reads the doses that can still be active and the whole of their
 /// experiences, never the whole journal.
@@ -48,8 +62,15 @@ final class SurfaceContentProvider
         $FunctionalProvider<SurfaceContent?, SurfaceContent?, SurfaceContent?>
     with $Provider<SurfaceContent?> {
   /// What the surfaces outside the app show, computed again when the journal,
-  /// the dataset or a setting it reads changes, and null until all have been
-  /// read once (docs/adr/0053-content-of-surfaces-outside-the-app.md).
+  /// the dataset or a setting it reads changes
+  /// (docs/adr/0053-content-of-surfaces-outside-the-app.md).
+  ///
+  /// Null while something it needs has not been read: at the start, and for a
+  /// moment when a dose begins a new experience or the dataset changes. That is
+  /// not [NothingActive]: a new value follows, and whoever writes the content
+  /// keeps the last one until then. If names were hidden meanwhile, a content
+  /// with a name is replaced at once by the one without, its end rounded up as
+  /// the ADR says.
   ///
   /// It reads the doses that can still be active and the whole of their
   /// experiences, never the whole journal.

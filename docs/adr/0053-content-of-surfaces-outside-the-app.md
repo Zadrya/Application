@@ -32,7 +32,7 @@ The curve is the experience's: 33 evenly spaced heights, from its first dose to 
 
 - It takes the longest shape of every dose, the late edge of the timeline's shading (ADR 0017), and not the expected one the timeline draws as its line. A surface has no room for the shading, and a line that falls early could suggest a redose. The widget therefore falls later than the line in the app.
 - The drawn shape can end long before the effects do: when the total is longer than the four phases, or the known phases longer than the total (ADR 0017, Amendment 2026-12-11). That is so for heroin, kratom, alcohol and MDMA, among others, and also between two doses. As in the timeline (ADR 0031, Reading), a drawn zero must never read as "the effects are over" while a conservative end has not passed. So each dose is checked on its own, and from the end of its shape to the end of its effects:
-  - a point where no dose has a height is **null**: nothing is known to draw, but the effects may last. The surface must leave a gap or draw a dashed stretch there, and no line at zero, nor a solid line that joins the points on either side. When it can, it says that effects may last until the end;
+  - a point where no dose has a height is **null**: nothing is known to draw, but the effects may last. The surface must leave a gap there: no line at zero, and none that joins the points on either side. When it can, it says that effects may last until the end;
   - a point where another dose has a height keeps it, and is listed in **`partial`**: the height is not the whole. The surface must draw it dashed, not as the solid line. The timeline does the same with its dotted segment under the curve. Making these points null too would hide the peak of a redose.
 - A positive height is rounded up to a whole percent, so effects that have begun or not ended never read as zero. A zero is then only an onset before any effect, a time after every end, or the end itself.
 - Phases of zero minutes can leave the peak after the end of the effects (an onset and nothing else). There is no curve then.
@@ -41,6 +41,15 @@ The curve is the experience's: 33 evenly spaced heights, from its first dose to 
 - One dose without a curve leaves the experience without one: a line that ignores it would say it has no effects.
 - A curve with a part drawn from a total only is marked `isApproximate`, and the surface must draw it as an estimate.
 - A corner between two points goes to the later one, so a short peak is never lost, nor drawn early.
+
+How a surface draws the points, the same on both systems:
+
+- The line has a segment between two neighboring points that both have a height (zero included), and nowhere else: none touches a null.
+- A segment is dashed when either of its ends is in `partial`, and solid otherwise.
+- A point with a height and no neighbor that has one is drawn as a dot, so that a short peak between two gaps is seen.
+- `isApproximate` changes the whole line, not its dashes: it is drawn at half opacity, and the surface calls it an estimate where it has room for a text. The dashes keep their meaning in it.
+
+The first native reader adds vectors for this: the segments and dots expected of a curve.
 
 ### Names hidden
 
@@ -67,7 +76,7 @@ Readers are strict: another version, a missing, unknown or null field, a value o
 
 ### Providing it
 
-`surfaceContentProvider` gives the content, or null until everything has been read once. It listens to `substanceNamesVisibleProvider`, so hiding the names changes the content at once. A journal that cannot be read gives nothing active: an old content with a name must not outlive the switch. A dataset that cannot be read leaves every duration unknown.
+`surfaceContentProvider` gives the content, or null while something it needs has not been read: at the start, and again for a moment when a dose begins a new experience or the dataset changes. Null is not "nothing active": a new value follows, and until then the writer keeps what is shown, with one exception. When names are hidden meanwhile, it replaces a content with a name at once by the one without, with its end rounded up to whole hours after `lastTakenAt` as under Names hidden: the exact end would say too much. It listens to `substanceNamesVisibleProvider`, so hiding the names changes the content at once. A journal that cannot be read gives nothing active: an old content with a name must not outlive the switch. A dataset that cannot be read leaves every duration unknown.
 
 It does not read the whole journal at each change. It reads the doses of the longest time any route lasts, or of the grouping window when that is longer (`surfaceReach`), and then the whole of the experiences those doses belong to, since an older dose moves the start of the curve and can make the end unknown.
 
