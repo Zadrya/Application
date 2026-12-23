@@ -161,7 +161,9 @@ final gradlePlugin = RegExp(
     r'\b(google|mavenCentral|gradlePluginPortal)\s*\{',
     r'\b(google|mavenCentral|gradlePluginPortal)\s*\(\s*(\)\s*[{.]|[^)\s])',
     // The same, on a repository taken from elsewhere.
-    r'\b(MavenArtifactRepository|setUrl|artifactUrls)\b',
+    r'\b(MavenArtifactRepository|setUrl|artifactUrls|url)\b',
+    // One of them as a value, to change it later: not a statement of its own.
+    r'(?<=[^\s{};)]\s*)\b(google|mavenCentral|gradlePluginPortal)\s*\(',
   ].join('|'),
 );
 
@@ -483,6 +485,11 @@ void main() {
           'repositories { mavenCentral().setUrl("https://example.org") }',
           'repositories { with(mavenCentral()) { setUrl("https://a.org") } }',
           'repositories { (mavenCentral() as MavenArtifactRepository) }',
+          'repositories { with(mavenCentral()) { url = uri("https://a.org") } }',
+          'val r = mavenCentral(); r.url = uri("https://a.org")',
+          'r.url = uri("https://a.org")',
+          'with(mavenCentral()) { change(this) }',
+          'val r =\n    mavenCentral()',
           "repositories { mavenCentral artifactUrls: ['https://a.org'] }",
           'repositories { google { url = uri("https://example.org") } }',
           'repositories { gradlePluginPortal { url = uri(address) } }',
