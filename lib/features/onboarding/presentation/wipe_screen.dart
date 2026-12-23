@@ -10,8 +10,9 @@ import 'package:zadrya/features/onboarding/presentation/typed_confirmation.dart'
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Opens the wipe of all data (UC-14) over everything, on the root navigator,
-/// from Settings or from the failure screen of a lost key
-/// (docs/adr/0043-wiping-all-data.md, "The screen").
+/// from Settings or from the failure screen of a journal that cannot be read
+/// (docs/adr/0043-wiping-all-data.md, "The screen";
+/// docs/adr/0061-unreadable-database.md).
 ///
 /// [onExport] leads to the export; without it the screen says that the
 /// journal cannot be opened, so it cannot be exported.
@@ -92,6 +93,9 @@ class _WipeScreenState extends ConsumerState<WipeScreen> {
                   onPressed: _export,
                   child: Text(l10n.wipeExportAction),
                 ),
+              ] else ...[
+                const SizedBox(height: 8),
+                Text(l10n.unreadableImportLater),
               ],
               _Heading(l10n.wipeConfirmTitle),
               if (_held)

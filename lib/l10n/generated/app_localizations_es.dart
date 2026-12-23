@@ -3526,7 +3526,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get setupFailureKeyMissing =>
-      'Falta la clave de cifrado de tu diario, así que no se puede abrir. Zadrya no ha borrado nada y no sustituirá la clave.';
+      'Zadrya no encuentra la clave de cifrado de tu diario, así que el diario de este dispositivo no se puede abrir. Zadrya no ha borrado nada y no sustituirá la clave.';
 
   @override
   String get setupFailureKeyMalformed =>
@@ -3538,7 +3538,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get setupFailureDatabaseUnreadable =>
-      'Tu diario no se puede descifrar con la clave de este dispositivo. Zadrya no lo ha modificado ni borrado.';
+      'El diario de este dispositivo no se puede abrir. O la clave de este dispositivo no es la correcta o el archivo está dañado: Zadrya no puede saber cuál de las dos cosas pasa. No ha borrado nada.';
 
   @override
   String get setupFailureDatabaseNewer =>
@@ -3654,8 +3654,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get wipeAction => 'Borrar todo ahora';
 
   @override
-  String get wipeOffer =>
-      'Si reintentarlo no sirve, solo un archivo exportado puede devolverte el diario. Para volver a usar Zadrya en este dispositivo, borra antes todo.';
+  String get unreadableOfferTitle => 'Borrar todo y empezar de nuevo';
+
+  @override
+  String get unreadableOfferBody =>
+      'Si reintentarlo no sirve, puedes borrar todo lo que Zadrya guarda en este dispositivo y empezar de nuevo con un diario vacío.';
+
+  @override
+  String get unreadableNoRecovery =>
+      'Sin su clave, nadie puede recuperar este diario, ni siquiera quienes hacen Zadrya.';
+
+  @override
+  String get unreadableNoUndo => 'El borrado no se puede deshacer.';
+
+  @override
+  String get unreadableImportLater =>
+      'Si tienes un archivo exportado, podrás importarlo después.';
 
   @override
   String get wipeInProgress =>

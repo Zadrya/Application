@@ -4742,10 +4742,10 @@ abstract class AppLocalizations {
   /// **'Your device\'s secure storage did not respond, so Zadrya stopped before saving anything. Nothing was stored without encryption. Unlock your device and try again.'**
   String get setupFailureKeyStore;
 
-  /// Error shown when a journal exists on the device but its encryption key is gone.
+  /// Error shown when a journal exists on the device but no encryption key is found. Do not say that the key is gone: the app only knows that it does not find it.
   ///
   /// In en, this message translates to:
-  /// **'The encryption key of your journal is missing, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.'**
+  /// **'Zadrya cannot find the encryption key of your journal, so the journal on this device cannot be opened. Zadrya has not deleted anything and will not replace the key.'**
   String get setupFailureKeyMissing;
 
   /// Error shown when a journal exists on the device but the stored encryption key cannot be used.
@@ -4760,10 +4760,10 @@ abstract class AppLocalizations {
   /// **'Zadrya could not keep its data out of cloud backups, so it stopped before saving anything. Check that your device has free space and try again.'**
   String get setupFailureBackup;
 
-  /// Error shown when the stored key does not open the journal.
+  /// Error shown when the journal cannot be read with the stored key. The app does not know the cause, so name both.
   ///
   /// In en, this message translates to:
-  /// **'Your journal cannot be decrypted with the key on this device. Zadrya has not changed or deleted it.'**
+  /// **'The journal on this device cannot be opened. Either the key on this device is not the right one or the file is damaged: Zadrya cannot tell which. It has not deleted anything.'**
   String get setupFailureDatabaseUnreadable;
 
   /// Error shown when the journal was written by a newer version of the app.
@@ -4946,11 +4946,35 @@ abstract class AppLocalizations {
   /// **'Delete everything now'**
   String get wipeAction;
 
-  /// Above the button that opens the wipe of all data, on the failure screen of a lost or damaged key.
+  /// Heading of the offer to wipe all data, below the retry, on the failure screen of a journal that cannot be opened.
   ///
   /// In en, this message translates to:
-  /// **'If trying again does not help, only an exported file can bring your journal back. To use Zadrya again on this device, wipe everything first.'**
-  String get wipeOffer;
+  /// **'Wipe and start again'**
+  String get unreadableOfferTitle;
+
+  /// First text of the offer to wipe all data when the journal cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'If trying again does not help, you can wipe everything Zadrya keeps on this device and start again with an empty journal.'**
+  String get unreadableOfferBody;
+
+  /// Part of the offer to wipe all data when the journal cannot be opened. Shown for a lost key and for a damaged file, so do not say that the key is lost.
+  ///
+  /// In en, this message translates to:
+  /// **'Without its key, nobody can recover this journal, not even the people who make Zadrya.'**
+  String get unreadableNoRecovery;
+
+  /// Part of the offer to wipe all data when the journal cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'The wipe cannot be undone.'**
+  String get unreadableNoUndo;
+
+  /// Part of the offer to wipe all data when the journal cannot be opened, and of the wipe screen it leads to.
+  ///
+  /// In en, this message translates to:
+  /// **'If you have an exported file, you can import it afterwards.'**
+  String get unreadableImportLater;
 
   /// Shown, with a progress indicator, while all data is wiped.
   ///
