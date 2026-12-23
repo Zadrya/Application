@@ -354,16 +354,12 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       consumerName: taken.consumerName,
     );
     if (check.entries.isNotEmpty) {
-      final proceed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => InteractionWarningScreen(
-            check: check,
-            nameOf: (ref) => substanceName(l10n, names, ref),
-          ),
-        ),
+      final proceed = await showInteractionWarning(
+        context,
+        check: check,
+        nameOf: (ref) => substanceName(l10n, names, ref),
       );
-      if (proceed != true || !mounted) return;
+      if (!proceed || !mounted) return;
     }
     final time = formatInZone(context, taken.endAt ?? taken.startAt, zone);
     final repository = ref.read(ingestionRepositoryProvider);

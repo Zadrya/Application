@@ -9,6 +9,7 @@ import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/data/ingestion_repository.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/app_shell.dart';
 
@@ -105,7 +106,10 @@ void main() {
               );
             }
             await expectLater(
-              find.byType(AppShell),
+              // The warning covers the tabs, bar included.
+              find.byType(
+                screen == 'log_warning' ? InteractionWarningScreen : AppShell,
+              ),
               matchesGoldenFile('$name.png'),
             );
             await closeApp(tester);

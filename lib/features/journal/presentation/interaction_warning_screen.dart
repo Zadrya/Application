@@ -7,6 +7,23 @@ import 'package:zadrya/features/substances/domain/interactions/interaction_index
 import 'package:zadrya/features/substances/domain/interactions/logging_check.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
+/// Shows the [InteractionWarningScreen] of [check] and returns whether to log.
+///
+/// Over everything, on the root navigator: a link waits until it closes, so
+/// nothing hides a safety warning (docs/adr/0056-deep-links.md).
+Future<bool> showInteractionWarning(
+  BuildContext context, {
+  required LoggingCheck check,
+  required String Function(String ref) nameOf,
+}) async =>
+    await Navigator.of(context, rootNavigator: true).push<bool>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => InteractionWarningScreen(check: check, nameOf: nameOf),
+      ),
+    ) ??
+    false;
+
 /// The interaction warning of UC-02, shown before an ingestion is saved
 /// when other substances are in the interaction window (ADR 0019,
 /// docs/adr/0027-logging-an-ingestion.md). It pops true to log, false or
