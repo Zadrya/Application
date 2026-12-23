@@ -20,13 +20,24 @@ sealed class DatabaseOpenException implements Exception {
 }
 
 /// The key does not decrypt the file: a wrong key, or a file that is not a
-/// Zadrya database (a plain SQLite file, another app's file, corruption).
+/// Zadrya database (a plain SQLite file, another app's file, damage in the
+/// first page).
 final class DatabaseKeyRejectedException extends DatabaseOpenException {
   /// Creates the exception.
   const new(super.message, [super.cause]);
 
   @override
   String get _kind => 'DatabaseKeyRejectedException';
+}
+
+/// SQLite reports the file as damaged: it is cut short, or what it holds is
+/// not what was written with this key.
+final class DatabaseDamagedException extends DatabaseOpenException {
+  /// Creates the exception.
+  const new(super.message, [super.cause]);
+
+  @override
+  String get _kind => 'DatabaseDamagedException';
 }
 
 /// The SQLite library in use cannot encrypt, or refused a required setting.

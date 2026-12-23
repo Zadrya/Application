@@ -165,6 +165,94 @@ void main() {
     expect(await db.select(db.ingestions).get(), isEmpty);
   });
 
+  group('isDatabaseUnreadable', () {
+    late DatabaseKey key;
+
+    setUp(() async {
+      key = DatabaseKey.generate();
+      final db = await openAppDatabase(file: file, keys: managerWith(key));
+      await db.close();
+    });
+
+    /// Writes over some bytes in the middle of a page, counted from 1.
+    void damagePage(int page) => file.openSync(mode: FileMode.append)
+      ..setPositionSync((page - 1) * 4096 + 100)
+      ..writeFromSync(List.filled(16, 0x55))
+      ..closeSync();
+
+    for (final inBackground in [true, false]) {
+      final where = inBackground ? 'in the background' : 'on this isolate';
+
+      Future<bool> check([DatabaseKey? other]) => isDatabaseUnreadable(
+        file: file,
+        keys: managerWith(other ?? key),
+        inBackground: inBackground,
+      );
+
+      test('is true for another key and for damage anywhere, and changes '
+          'nothing, $where', () async {
+        final healthy = file.readAsBytesSync();
+        final last = healthy.length ~/ 4096;
+        expect(await check(DatabaseKey.generate()), isTrue);
+        for (final (name, damage) in <(String, void Function())>[
+          ('the first page', () => damagePage(1)),
+          ('the second page', () => damagePage(2)),
+          ('the last page', () => damagePage(last)),
+          (
+            'cut to a few bytes',
+            () => file.writeAsBytesSync(healthy.sublist(0, 100)),
+          ),
+          (
+            'cut in the middle',
+            () => file.writeAsBytesSync(healthy.sublist(0, 10 * 4096 + 7)),
+          ),
+          (
+            'zeros',
+            () => file.writeAsBytesSync(List.filled(healthy.length, 0)),
+          ),
+        ]) {
+          file.writeAsBytesSync(healthy);
+          damage();
+          final damaged = file.readAsBytesSync();
+          expect(await check(), isTrue, reason: name);
+          expect(file.readAsBytesSync(), damaged, reason: name);
+        }
+      });
+
+      test('is false for a healthy file, one from a newer app, no file and '
+          'a path that is not a file, $where', () async {
+        expect(await check(), isFalse);
+        openEncryptedSqlite(file.path, key)
+          ..execute('PRAGMA user_version = 99')
+          ..close();
+        expect(await check(), isFalse);
+
+        file.deleteSync();
+        expect(await check(), isFalse);
+        expect(file.existsSync(), isFalse);
+
+        Directory(file.path).createSync();
+        expect(await check(), isFalse);
+      });
+    }
+
+    test('fails when the key cannot be read', () async {
+      await expectLater(
+        isDatabaseUnreadable(file: file, keys: managerWith(null)),
+        throwsA(isA<DatabaseKeyMissingException>()),
+      );
+      await expectLater(
+        isDatabaseUnreadable(
+          file: file,
+          keys: DatabaseKeyManager(
+            FakeKeyStore(fault: FakeKeyStoreFault.failRead),
+          ),
+        ),
+        throwsA(isA<KeyStoreReadException>()),
+      );
+    });
+  });
+
   group('schema creation is atomic and resumable', () {
     /// The schema objects of the encrypted file at [path], by name.
     Map<String, String?> schemaOf(String path, DatabaseKey key) {
