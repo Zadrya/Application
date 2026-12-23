@@ -246,6 +246,9 @@ class _ChoiceDialog<T extends Object> extends StatelessWidget {
 /// fail closed and visibly"): disabled while it loads and when it cannot be
 /// read, showing the value in use; an invalid stored value shows the
 /// default with a note; a failed write is reported and changes nothing.
+///
+/// Give [whenUnreadable] when the app does not use the default for a value
+/// that is invalid or cannot be read.
 class SettingSwitchTile extends ConsumerWidget {
   /// Creates the tile.
   const new({
@@ -253,6 +256,7 @@ class SettingSwitchTile extends ConsumerWidget {
     required this.provider,
     required this.title,
     this.subtitle,
+    this.whenUnreadable,
     this.beforeWrite,
     super.key,
   });
@@ -269,6 +273,11 @@ class SettingSwitchTile extends ConsumerWidget {
   /// A localized explanation under the title.
   final String? subtitle;
 
+  /// What is in use, and the localized notes that say so, when the stored
+  /// value is invalid or cannot be read; the default and the general notes
+  /// when null.
+  final ({bool value, String invalid, String readFailed})? whenUnreadable;
+
   /// Called with the user's choice just before it is stored, for what must
   /// not go on once the switch shows it.
   final void Function(bool value)? beforeWrite;
@@ -280,8 +289,10 @@ class SettingSwitchTile extends ConsumerWidget {
     final read = state.value;
     final failed = state.hasError;
     final ready = read != null && !failed;
+    final invalid = read?.source == SettingSource.invalid;
+    final inUse = read?.value ?? settingKey.defaultValue;
     return SwitchListTile(
-      value: read?.value ?? settingKey.defaultValue,
+      value: failed || invalid ? whenUnreadable?.value ?? inUse : inUse,
       onChanged: ready ? (value) => _write(context, ref, value) : null,
       // The thumb shows a mark too, so the state never depends on color.
       thumbIcon: WidgetStateProperty.resolveWith(
@@ -295,10 +306,12 @@ class SettingSwitchTile extends ConsumerWidget {
         children: [
           if (subtitle case final subtitle?) Text(subtitle),
           if (failed)
-            SettingsStatusLine(text: l10n.settingsReadFailed)
-          else if (read?.source == SettingSource.invalid)
             SettingsStatusLine(
-              text: l10n.settingsInvalidValue,
+              text: whenUnreadable?.readFailed ?? l10n.settingsReadFailed,
+            )
+          else if (invalid)
+            SettingsStatusLine(
+              text: whenUnreadable?.invalid ?? l10n.settingsInvalidValue,
               icon: Icons.warning_amber_outlined,
             ),
         ],

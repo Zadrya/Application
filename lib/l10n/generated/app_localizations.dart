@@ -3020,6 +3020,36 @@ abstract class AppLocalizations {
   /// **'{hours} h {minutes} min'**
   String settingsHoursMinutes(int hours, int minutes);
 
+  /// Heading of the Settings section about what is visible outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock Screen visibility'**
+  String get settingsLockScreenSection;
+
+  /// Switch: hide substance names outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide substance names'**
+  String get settingsHideNamesTitle;
+
+  /// Under the switch settingsHideNamesTitle. It must be true whether or not the app has widgets, notifications or Live Activities yet, so it never says that they exist. Live Activities is Apple's name for them.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything Zadrya shows on the Lock Screen or in widgets, notifications and Live Activities can name substances. While this is on, it never does, nor does it show a title, route, dose, person or color that could give them away.'**
+  String get settingsHideNamesSubtitle;
+
+  /// Under the switch settingsHideNamesTitle, shown as on, when its stored value is invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved value could not be understood, so substance names stay hidden until you turn this off.'**
+  String get settingsHideNamesInvalid;
+
+  /// Under the switch settingsHideNamesTitle, shown as on and disabled, when its stored value cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'This setting could not be read, so substance names stay hidden and it cannot be changed now. Nothing was changed.'**
+  String get settingsHideNamesReadFailed;
+
   /// Heading of the Settings section with export, import and wipe.
   ///
   /// In en, this message translates to:

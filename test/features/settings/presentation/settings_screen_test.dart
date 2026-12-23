@@ -282,14 +282,15 @@ void main() {
     await tester.pumpAndSettle();
     // ...then the table is back, without telling the stream: a write would
     // now succeed, so only the re-check before it can stop it.
+    // No time may pass from here: Riverpod soon reads a failed setting again.
     await tester.runAsync(() => db.customStatement(create));
-    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byType(AlertDialog),
         matching: find.text('Light'),
       ),
     );
+    await tester.pump();
     await tester.pumpAndSettle();
 
     expect(

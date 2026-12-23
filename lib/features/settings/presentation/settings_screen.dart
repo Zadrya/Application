@@ -12,8 +12,8 @@ import 'package:zadrya/features/settings/presentation/dataset_section.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
-/// The root of the Settings tab, in sections: appearance, journal, data,
-/// substance data (ADR 0046) and about (docs/SPEC.md, "MVP functional
+/// The root of the Settings tab, in sections: appearance, journal, Lock
+/// Screen visibility (ADR 0052), data, substance data (ADR 0046) and about (docs/SPEC.md, "MVP functional
 /// scope": Settings; docs/adr/0029-settings-screen.md).
 class SettingsScreen extends StatelessWidget {
   /// Creates the screen.
@@ -76,6 +76,19 @@ class SettingsScreen extends StatelessWidget {
               subtitle: Text(l10n.settingsCustomUnitsSubtitle),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.go(customUnitsLocation),
+            ),
+            SettingsSectionHeading(l10n.settingsLockScreenSection),
+            SettingSwitchTile(
+              settingKey: SettingKey.hideSubstanceNames,
+              provider: hideSubstanceNamesSettingProvider,
+              title: l10n.settingsHideNamesTitle,
+              subtitle: l10n.settingsHideNamesSubtitle,
+              // Names are hidden when the choice is not known (ADR 0052).
+              whenUnreadable: (
+                value: true,
+                invalid: l10n.settingsHideNamesInvalid,
+                readFailed: l10n.settingsHideNamesReadFailed,
+              ),
             ),
             SettingsSectionHeading(l10n.settingsDataSection),
             ListTile(
