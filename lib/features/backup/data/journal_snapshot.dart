@@ -16,6 +16,7 @@ import 'package:zadrya/features/journal/data/journal_exception.dart';
 import 'package:zadrya/features/journal/data/journal_read.dart';
 import 'package:zadrya/features/journal/data/row_mapping.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
+import 'package:zadrya/features/reminders/data/reminder_mapping.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 
 /// The export is refused because some stored rows cannot be read as they
@@ -45,6 +46,7 @@ String _tableName(JournalTable table) => switch (table) {
   JournalTable.timedNote => 'timed_note',
   JournalTable.customSubstance => 'custom_substance',
   JournalTable.customUnit => 'custom_unit',
+  JournalTable.reminder => 'reminder',
 };
 
 /// Reads every user table of [database] in one transaction and builds the
@@ -145,9 +147,6 @@ final class _Snapshot {
     } on ArgumentError {
       _count(table);
       return null;
-    } on StrictJsonException {
-      _count(table);
-      return null;
     }
   }
 
@@ -223,28 +222,11 @@ final class _Snapshot {
             ),
           ),
     ];
-    final reminders = [
-      for (final row in await (db.select(
+    final reminders = _values(
+      (await (db.select(
         db.reminders,
-      )..orderBy([(t) => OrderingTerm.asc(t.id)])).get())
-        ?_record('reminder', () {
-          final kind = ReminderKind.parse(row.kind);
-          final schedule = parseStrictJsonText(row.schedule);
-          final params = parseStrictJsonText(row.params);
-          if (kind == null ||
-              schedule is! Map<String, Object?> ||
-              params is! Map<String, Object?>) {
-            throw ArgumentError.value(row.id, 'reminder', 'not exportable');
-          }
-          return ExportedReminder(
-            id: row.id,
-            kind: kind,
-            enabled: row.enabled,
-            schedule: schedule,
-            params: params,
-          );
-        }),
-    ];
+      )..orderBy([(t) => OrderingTerm.asc(t.id)])).get()).map(reminderFromRow),
+    );
     final settings = await _settings();
 
     final ingestionsOf = _byExperience(ingestions, (i) => i.experienceId);

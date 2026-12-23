@@ -18,6 +18,7 @@ import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 
 /// Why a document is refused, in the reading order of ADR 0040 (steps 8
 /// to 10). The names match `test/fixtures/backup/`.
@@ -335,7 +336,7 @@ final class _Reader {
               if (kind == null) {
                 throw ArgumentError.value(r['kind'], 'kind', 'unknown');
               }
-              return ExportedReminder(
+              return Reminder.fromJson(
                 id: r['id']! as String,
                 kind: kind,
                 enabled: r['enabled']! as bool,
@@ -509,5 +510,12 @@ void checkExportRules(ExportDocument document) {
       r'$.reminders'
       '[$i].id',
     );
+    if (r is FrequencyAlert) {
+      known(
+        r.substanceRef,
+        r'$.reminders'
+        '[$i].params.substanceRef',
+      );
+    }
   }
 }

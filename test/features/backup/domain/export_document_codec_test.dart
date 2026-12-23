@@ -15,6 +15,7 @@ import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 
 /// The export document against the sample exports of
 /// test/fixtures/backup/samples/ (ADR 0040): every valid one is read and
@@ -231,7 +232,7 @@ void main() {
     ExportDocument copy({
       List<ExportedExperience>? experiences,
       List<CustomUnit>? customUnits,
-      List<ExportedReminder>? reminders,
+      List<Reminder>? reminders,
     }) => ExportDocument(
       exportedAt: base.exportedAt,
       appVersion: base.appVersion,
@@ -370,34 +371,6 @@ void main() {
         () => ExportedSubstanceColor(substanceRef: 'MDMA', colorArgb: -1),
         throwsArgumentError,
       );
-    });
-
-    test('a reminder needs a UUIDv7 and JSON objects', () {
-      ExportedReminder make({
-        String? id,
-        Map<String, Object?> schedule = const {},
-      }) => ExportedReminder(
-        id: id ?? _id(0xd1),
-        kind: ReminderKind.redose,
-        enabled: true,
-        schedule: schedule,
-        params: const {},
-      );
-      expect(() => make(id: 'reminder'), throwsArgumentError);
-      expect(() => make(schedule: {'at': double.nan}), throwsArgumentError);
-      expect(() => make(schedule: {'at': DateTime(2026)}), throwsArgumentError);
-      final reminder = make(
-        schedule: {
-          'times': [1, 2.5, 'x', true, null],
-          'nested': {'a': 1},
-        },
-      );
-      expect(
-        () => (reminder.schedule['times']! as List<Object?>).add(3),
-        throwsUnsupportedError,
-      );
-      expect(ReminderKind.parse('redose'), ReminderKind.redose);
-      expect(ReminderKind.parse('sleep'), isNull);
     });
 
     test('JSON equality and hash ignore key order and int or double', () {
@@ -555,14 +528,14 @@ ExportDocument _everyField() {
       ExportedSubstanceColor(substanceRef: substance, colorArgb: 0xff00ff00),
     ],
     reminders: [
-      ExportedReminder(
-        id: _id(0xd1),
-        kind: ReminderKind.hydration,
-        enabled: true,
-        schedule: const {'everyMinutes': 60},
-        params: const {
-          'amounts': [250, 500],
-        },
+      HydrationReminder(id: _id(0xd1), enabled: true),
+      SupplementReminder(id: _id(0xd2), minuteOfDay: 540, label: 'Magnesium'),
+      RedoseAlert(id: _id(0xd3)),
+      FrequencyAlert(
+        id: _id(0xd4),
+        substanceRef: substance,
+        uses: 3,
+        windowDays: 30,
       ),
     ],
     settings: const {

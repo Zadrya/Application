@@ -118,8 +118,39 @@
       "id": "019ad2a0-0000-7000-8000-0000000000d1",
       "kind": "hydration",
       "enabled": false,
+      "schedule": {
+        "everyMinutes": 60
+      },
+      "params": {}
+    },
+    {
+      "id": "019ad2a0-0000-7000-8000-0000000000d2",
+      "kind": "supplement",
+      "enabled": true,
+      "schedule": {
+        "minuteOfDay": 540
+      },
+      "params": {
+        "label": "Magnesium"
+      }
+    },
+    {
+      "id": "019ad2a0-0000-7000-8000-0000000000d3",
+      "kind": "redose",
+      "enabled": true,
       "schedule": {},
       "params": {}
+    },
+    {
+      "id": "019ad2a0-0000-7000-8000-0000000000d4",
+      "kind": "frequency",
+      "enabled": false,
+      "schedule": {},
+      "params": {
+        "substanceRef": "019ad2a0-0000-7000-8000-0000000000c5",
+        "uses": 3,
+        "windowDays": 30
+      }
     }
   ]
 }

@@ -17,6 +17,7 @@ import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 
 /// How the file joins the journal.
 enum ImportMode {
@@ -327,7 +328,7 @@ final class ImportPlan {
     Iterable<ShulginRating> ratings = const [],
     Iterable<TimedNote> timedNotes = const [],
     Iterable<ExportedSubstanceColor> substanceColors = const [],
-    Iterable<ExportedReminder> reminders = const [],
+    Iterable<Reminder> reminders = const [],
     Set<ImportRecordKind> deletes = const {},
     Iterable<Ingestion> ingestionUpdates = const [],
     Map<String, ExperienceText> experienceTexts = const {},
@@ -399,7 +400,7 @@ final class ImportPlan {
   final List<ExportedSubstanceColor> substanceColors;
 
   /// The reminders to insert, every one disabled.
-  final List<ExportedReminder> reminders;
+  final List<Reminder> reminders;
 
   /// The ingestions on the device that change, whole, with the id and the
   /// experience they have there: the planned doses confirmed as taken.

@@ -4,9 +4,9 @@
 /// (docs/adr/0041-import-merge-and-replace.md).
 library;
 
-import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 
 /// The issues of [incoming], as counts per kind.
 Map<PwjIssueKind, int> countIssues(IncomingJournal incoming) {
@@ -38,12 +38,5 @@ Map<PwjIssueKind, int> countIssues(IncomingJournal incoming) {
 
 /// [reminder], off: every reminder is off until the user turns it on
 /// (docs/SPEC.md, Reminders and alerts).
-ExportedReminder switchedOff(ExportedReminder reminder) => !reminder.enabled
-    ? reminder
-    : ExportedReminder(
-        id: reminder.id,
-        kind: reminder.kind,
-        enabled: false,
-        schedule: reminder.schedule,
-        params: reminder.params,
-      );
+Reminder switchedOff(Reminder reminder) =>
+    reminder.enabled ? reminder.withEnabled(enabled: false) : reminder;

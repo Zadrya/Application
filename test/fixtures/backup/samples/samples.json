@@ -264,6 +264,34 @@
       "source": "docs/adr/0040-export-file-layout-and-versioning.md: schedule and params are JSON objects, not text"
     },
     {
+      "name": "a schedule with a key no kind has",
+      "file": "invalid/reminder-unknown-schedule-key.json",
+      "path": "$.reminders[2].schedule",
+      "keyword": "additionalProperties",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md: unknown keys are refused"
+    },
+    {
+      "name": "a hydration reminder every 29 minutes",
+      "file": "invalid/reminder-hydration-too-often.json",
+      "path": "$.reminders[0].schedule.everyMinutes",
+      "keyword": "minimum",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: from 30 to 360 minutes"
+    },
+    {
+      "name": "a supplement at 24:00",
+      "file": "invalid/reminder-time-after-midnight.json",
+      "path": "$.reminders[1].schedule.minuteOfDay",
+      "keyword": "maximum",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: minutes 0 to 1439"
+    },
+    {
+      "name": "a frequency alert for zero uses",
+      "file": "invalid/reminder-threshold-zero.json",
+      "path": "$.reminders[3].params.uses",
+      "keyword": "minimum",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: 1 to 100 uses"
+    },
+    {
       "name": "a setting the app does not know",
       "file": "invalid/setting-unknown-key.json",
       "path": "$.settings",
@@ -369,6 +397,27 @@
       "expect": "invalidRecord",
       "path": "$.experiences[0].ingestions[0]",
       "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: every record builds its journal value type (the route rule)"
+    },
+    {
+      "name": "a hydration reminder with a time of day",
+      "file": "refused/reminder-key-of-another-kind.json",
+      "expect": "invalidRecord",
+      "path": "$.reminders[0]",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: a key of another kind is refused"
+    },
+    {
+      "name": "a supplement without its label",
+      "file": "refused/reminder-key-missing.json",
+      "expect": "invalidRecord",
+      "path": "$.reminders[1]",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: every key is required"
+    },
+    {
+      "name": "a frequency alert about a custom substance the file does not have",
+      "file": "refused/unknown-custom-substance-of-reminder.json",
+      "expect": "unknownCustomSubstance",
+      "path": "$.reminders[3].params.substanceRef",
+      "source": "docs/adr/0040-export-file-layout-and-versioning.md, The document: a substanceRef shaped as a UUIDv7 names an exported custom substance"
     }
   ]
 }

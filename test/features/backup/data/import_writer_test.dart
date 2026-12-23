@@ -17,6 +17,7 @@ import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/journal/data/row_mapping.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 
 import '../../journal/data/journal_test_support.dart';
 import '../domain/pwj/pwj_cases.dart';
@@ -1030,7 +1031,7 @@ Future<Map<String, List<String>>> _dump(AppDatabase db) async => {
 
 ExportDocument _journal(
   IncomingJournal file, {
-  required List<ExportedReminder> reminders,
+  required List<Reminder> reminders,
 }) => ExportDocument(
   exportedAt: mergeTime(0),
   appVersion: '1.0.0',
@@ -1098,12 +1099,8 @@ ExportDocument _asRead(
     substanceColors: sorted(journal.substanceColors, (c) => c.substanceRef),
     reminders: sorted([
       for (final m in journal.reminders)
-        ExportedReminder(
-          id: m.id,
-          kind: m.kind,
+        m.withEnabled(
           enabled: m.enabled && !(remindersOff && added.contains(m.id)),
-          schedule: m.schedule,
-          params: m.params,
         ),
     ], (m) => m.id),
     settings: settings,

@@ -41,6 +41,7 @@ SCHEMA = os.path.join(ROOT, "docs", "export", "zadrya-export-v1.schema.json")
 SOURCE = "tool/backup-vectors.py"
 ADR_KDF = "docs/adr/0039-export-kdf-and-cipher.md"
 ADR_LAYOUT = "docs/adr/0040-export-file-layout-and-versioning.md"
+ADR_REMINDERS = "docs/adr/0054-reminder-model-and-planner.md, Model"
 
 MAGIC = b"ZDRY"
 HEADER = struct.Struct(">4sBBBIIBB16s12s")
@@ -400,10 +401,24 @@ def every_table():
             {"substanceRef": "MDMA", "colorArgb": 4294940672},
             {"substanceRef": uuid(0xC5), "colorArgb": 0},
         ],
-        "reminders": [{
-            "id": uuid(0xD1), "kind": "hydration", "enabled": False,
-            "schedule": {}, "params": {},
-        }],
+        "reminders": [
+            {
+                "id": uuid(0xD1), "kind": "hydration", "enabled": False,
+                "schedule": {"everyMinutes": 60}, "params": {},
+            },
+            {
+                "id": uuid(0xD2), "kind": "supplement", "enabled": True,
+                "schedule": {"minuteOfDay": 540}, "params": {"label": "Magnesium"},
+            },
+            {
+                "id": uuid(0xD3), "kind": "redose", "enabled": True,
+                "schedule": {}, "params": {},
+            },
+            {
+                "id": uuid(0xD4), "kind": "frequency", "enabled": False, "schedule": {},
+                "params": {"substanceRef": uuid(0xC5), "uses": 3, "windowDays": 30},
+            },
+        ],
         "settings": {
             "journal.groupingWindowMinutes": 720,
             "privacy.hideSubstanceNames": True,
@@ -550,6 +565,15 @@ INVALID = [
      "$.reminders[0].kind", "enum", "schema v1: CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency'))"),
     ("reminder-schedule-as-text", "a schedule written as JSON text", change("reminders|0|schedule", "{}"),
      "$.reminders[0].schedule", "type", ADR_LAYOUT + ": schedule and params are JSON objects, not text"),
+    ("reminder-unknown-schedule-key", "a schedule with a key no kind has", change("reminders|2|schedule|hour", 9),
+     "$.reminders[2].schedule", "additionalProperties", ADR_LAYOUT + ": unknown keys are refused"),
+    ("reminder-hydration-too-often", "a hydration reminder every 29 minutes",
+     change("reminders|0|schedule|everyMinutes", 29),
+     "$.reminders[0].schedule.everyMinutes", "minimum", ADR_REMINDERS + ": from 30 to 360 minutes"),
+    ("reminder-time-after-midnight", "a supplement at 24:00", change("reminders|1|schedule|minuteOfDay", 1440),
+     "$.reminders[1].schedule.minuteOfDay", "maximum", ADR_REMINDERS + ": minutes 0 to 1439"),
+    ("reminder-threshold-zero", "a frequency alert for zero uses", change("reminders|3|params|uses", 0),
+     "$.reminders[3].params.uses", "minimum", ADR_REMINDERS + ": 1 to 100 uses"),
     ("setting-unknown-key", "a setting the app does not know", change("settings|onboarding.completed", True),
      "$.settings", "additionalProperties", ADR_LAYOUT + ": only known preferences, never internal state"),
     ("setting-window-above-72-hours", "a grouping window above 72 h",
@@ -625,6 +649,15 @@ REFUSED = [
     ("ingestion-dataset-route-in-other-case", "a dataset route written in another case",
      change(I + "route", "Oral"),
      "invalidRecord", S, CROSS + ": every record builds its journal value type (the route rule)"),
+    ("reminder-key-of-another-kind", "a hydration reminder with a time of day",
+     change("reminders|0|schedule|minuteOfDay", 540),
+     "invalidRecord", "$.reminders[0]", ADR_REMINDERS + ": a key of another kind is refused"),
+    ("reminder-key-missing", "a supplement without its label", remove("reminders|1|params|label"),
+     "invalidRecord", "$.reminders[1]", ADR_REMINDERS + ": every key is required"),
+    ("unknown-custom-substance-of-reminder", "a frequency alert about a custom substance the file does not have",
+     change("reminders|3|params|substanceRef", uuid(0xC6)),
+     "unknownCustomSubstance", "$.reminders[3].params.substanceRef",
+     CROSS + ": a substanceRef shaped as a UUIDv7 names an exported custom substance"),
 ]
 
 
