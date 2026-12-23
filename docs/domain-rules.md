@@ -243,6 +243,15 @@ Tests: `test/features/surfaces/domain/name_visibility_test.dart`.
 | --- | --- | --- | --- |
 | Substance names may be shown outside the app only when the setting that hides them is absent or validly stored as false; a stored true, a value that cannot be understood, an error or no value yet hide them | `docs/SPEC.md`, Widgets and Live Activities ("Substance names visible by default; a Settings toggle hides them"); `docs/adr/0052-substance-names-outside-the-app.md` (When names may be shown) | `lib/features/surfaces/domain/name_visibility.dart` | `test/fixtures/surfaces/name_visibility.json`: every case |
 
+## Content of surfaces outside the app
+
+Tests: `test/features/surfaces/domain/surface_content_rule_test.dart` and `surface_content_test.dart` next to it.
+
+| Rule | Source | Code | Reference cases |
+| --- | --- | --- | --- |
+| What a widget, the Live Activity and the ongoing notification show: of the user's own doses that happened, the active experience with the latest dose, active until its longest effects end, or for the grouping window without durations; the last dose's time and name, and a curve that errs late and tells no dose size | `docs/SPEC.md`, Widgets and Live Activities, UC-10; `docs/adr/0053-content-of-surfaces-outside-the-app.md` | `lib/features/surfaces/domain/surface_content_rule.dart` | `test/fixtures/surfaces/surface_content.json`: every case |
+| While names are hidden, or a custom substance has no readable name, only the time of the last dose and an end rounded up to whole hours | `docs/adr/0052-substance-names-outside-the-app.md` (What hidden means); `docs/adr/0053-content-of-surfaces-outside-the-app.md` (Names hidden) | `lib/features/surfaces/domain/surface_content_rule.dart`, `lib/features/surfaces/domain/surface_content.dart` | `test/fixtures/surfaces/surface_content.json`: "names hidden: only the time, and an end rounded up to whole hours"; "names hidden: a dose of 20 minutes shows for an hour"; "a custom substance without a readable name: hidden, never its identifier" |
+
 ## Backup (export and import)
 
 Tests: `test/features/backup/export_schema_test.dart`, `test/features/backup/crypto_vectors_test.dart`, `test/features/backup/domain/container_header_test.dart` (the header and its refusals), `test/features/backup/data/zadrya_container_test.dart` (the whole container, sealed and opened), `test/features/backup/data/gzip_member_test.dart` (where the gzip member ends, and the cap), `test/features/backup/domain/export_document_codec_test.dart` (the export document, read and written), `test/features/backup/domain/password_strength_test.dart` (the export password and its strength meter), `test/features/backup/domain/pwj/pwj_reader_test.dart`, `pwj_ids_test.dart` and `pwj_mapping_test.dart` next to it (the PsychonautWiki Journal import: shape and reading, ids, mapping), `test/features/backup/domain/plan_import_test.dart` (the merge and replace plan).
@@ -320,4 +329,3 @@ These rules of `docs/SPEC.md` have no domain code and no reference case yet. Eac
 - Phase 4 (journal search): search by title, notes, substance and location (`docs/SPEC.md`, Journal).
 - Phase 4 (time zone of an ingestion): picking a zone other than the device's when logging (`docs/SPEC.md`, UC-02 edge cases: retroactive ingestion in another time zone): the form logs in the device's zone and says when it is the UTC fallback (`docs/adr/0027-logging-an-ingestion.md`, Time); a zone picker is left to a later slice.
 - Phase 5 (wipe): the key is destroyed first, so a failure part way leaves the data unreadable (`docs/SPEC.md`, UC-14).
-- Phase 6 (Live Activity): the end of a Live Activity when the last ingestion's offset ends (`docs/SPEC.md`, UC-10): the curve gives the time (`effectsEndAt`), but no case pins the rule that reads it.
