@@ -4169,7 +4169,7 @@ abstract class AppLocalizations {
   /// When the file has settings.
   ///
   /// In en, this message translates to:
-  /// **'Your reminders and settings are replaced too. That includes whether Zadrya checks GitHub for new substance data by itself: look at Settings afterwards.'**
+  /// **'Your reminders and settings are replaced too, except one: whether Zadrya checks GitHub for new substance data by itself stays as it is on this device.'**
   String get importReplaceSettings;
 
   /// When the file has no settings.

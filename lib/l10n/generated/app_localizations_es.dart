@@ -3135,7 +3135,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get importReplaceSettings =>
-      'También se reemplazan tus recordatorios y ajustes. Eso incluye si Zadrya busca por sí sola nuevos datos de sustancias en GitHub: revisa después los Ajustes.';
+      'También se reemplazan tus recordatorios y ajustes, excepto uno: si Zadrya busca por sí sola nuevos datos de sustancias en GitHub se queda como está en este dispositivo.';
 
   @override
   String get importReplaceKeeps =>

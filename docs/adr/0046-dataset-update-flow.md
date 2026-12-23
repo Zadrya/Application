@@ -75,7 +75,7 @@ One check, the same for "Check now" and the start-up check, one at a time (`Data
 
 ## Consequences
 
-- `dataset.updates.enabled` joins the settings keys: export (UC-11), import (UC-12) and wipe (UC-14) must include it like the others. The export schema lists it in `settings` as a boolean. ADR 0040 makes a new setting a new `formatVersion`, but no export format has shipped in any release yet, so formatVersion 1 is extended in place instead of bumped.
+- `dataset.updates.enabled` joins the settings keys: export (UC-11), import (UC-12) and wipe (UC-14) must include it like the others, except that no import changes the device's choice (ADR 0041, Replace). The export schema lists it in `settings` as a boolean. ADR 0040 makes a new setting a new `formatVersion`, but no export format has shipped in any release yet, so formatVersion 1 is extended in place instead of bumped.
 - `isCheckDue` and `fallbackNoticeOf` have reference cases in `test/fixtures/dataset/`. A new `DatasetRejectedException` subtype does not compile until `fallbackNoticeOf` maps it.
 - The release app declares INTERNET from now on, so the system no longer keeps it offline while the updates are off. The tests above check the start, the settings and the app's own sources for known network names; they do not prove that a dependency never connects.
 - GitHub sees the IP address of every device that checks. The privacy policy and the store listings must say so.

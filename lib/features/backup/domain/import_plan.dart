@@ -9,6 +9,7 @@ library;
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/import_texts.dart';
+import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
@@ -404,7 +405,8 @@ final class ImportPlan {
   final Map<String, List<PwjNoteAddition>> noteAdditions;
 
   /// The stored preferences that take the place of the device's; null leaves
-  /// the device's as they are.
+  /// the device's as they are. [datasetUpdatesSetting] is never among them: the
+  /// device's stays, whatever the file says.
   final Map<String, Object?>? settings;
 
   /// The experience on the device each merged experience of the file goes

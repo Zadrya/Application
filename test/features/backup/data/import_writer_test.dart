@@ -112,7 +112,14 @@ void main() {
           _asRead(
             _journal(file, reminders: file.reminders ?? device.reminders),
             plan,
-            settings: file.settings ?? device.settings,
+            settings: switch (file.settings) {
+              null => device.settings,
+              final settings => {
+                ...settings,
+                // The device's, whatever the file says.
+                datasetUpdatesSetting: device.settings[datasetUpdatesSetting],
+              }..removeWhere((_, value) => value == null),
+            },
             remindersOff: file.reminders != null,
           ),
         );

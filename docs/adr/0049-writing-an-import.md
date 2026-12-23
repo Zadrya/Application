@@ -25,7 +25,7 @@ ADR 0041 decides what an import adds, changes or replaces, as an `ImportPlan` th
 - A replace deletes the tables of the plan, children first. Then, in both modes, the records are inserted, each after those it refers to, and then the rows the plan changes are updated: confirmed doses, texts, sort times. Foreign keys stay on.
 - Inserts are plain: an id that is already there fails the import, and is never written over. The one exception is a color, which replaces a row left by a deleted custom substance (ADR 0041, Consequences).
 - Reminders are written switched off, whatever the plan says.
-- A replace with settings deletes the stored preferences (`SettingKey`) and writes the file's. Every other row of `setting`, `onboarding.completed` among them, and `dataset_state` stay. A value this app cannot read is left out, so it reads as its default.
+- A replace with settings deletes the stored preferences (`SettingKey`) and writes the file's, except the automatic check for dataset updates, which stays the device's (ADR 0041, Replace). Every other row of `setting`, `onboarding.completed` among them, and `dataset_state` stay. A value this app cannot read is left out, so it reads as its default.
 - A notes addition that the notes hold already is not written again.
 - `alongside` runs last in the same transaction. The import of the first launch passes the write of `onboarding.completed` (`markOnboardingDone`), so that both land or neither does, and removes the `onboarding-pending` marker only afterwards (ADR 0015).
 - Any failure rolls everything back and is typed. An `ImportWriteException` holds at most counts, or the type of the underlying error: its message could quote the journal.
