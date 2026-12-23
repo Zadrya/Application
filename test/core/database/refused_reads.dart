@@ -43,6 +43,7 @@ typedef _PreadNative = IntPtr Function(
   Size count,
   Int64 offset,
 );
+typedef _OpenNative = Int Function(Pointer<Uint8> path, Int flags, Int mode);
 typedef _SetSystemCall = Int Function(
   Pointer<_Vfs>,
   Pointer<Uint8>,
@@ -90,16 +91,28 @@ enum ReadError {
 /// how many there were.
 final class RefusedReads {
   /// Refuses none, and only counts.
-  new none() : first = 0, error = ReadError.eio, last = 0, page = null;
+  new none({this.suffix = ''})
+    : first = 0,
+      error = ReadError.eio,
+      last = 0,
+      page = null;
 
   /// Refuses only read number [first].
-  new once(this.first, this.error) : last = first, page = null;
+  new once(this.first, this.error, {this.suffix = ''})
+    : last = first,
+      page = null;
 
   /// Refuses read number [first] and every later one.
-  new from(this.first, this.error) : last = null, page = null;
+  new from(this.first, this.error, {this.suffix = ''})
+    : last = null,
+      page = null;
 
-  /// Refuses every read of page [page], counted from 1, as a bad sector does.
-  new ofPage(int this.page, this.error) : first = 1, last = null;
+  /// Refuses every read of page [page] of the database, counted from 1, as a
+  /// bad sector does.
+  new ofPage(int this.page, this.error)
+    : first = 1,
+      last = null,
+      suffix = '.db';
 
   /// The first read that is refused.
   final int first;
@@ -110,36 +123,51 @@ final class RefusedReads {
   /// The page whose reads are refused, or null for any.
   final int? page;
 
+  /// How the paths end of the files whose reads are refused and counted:
+  /// empty for every file, `-journal` for the rollback journal.
+  final String suffix;
+
   /// What the refused reads fail with.
   final ReadError error;
 
   /// How many reads there were.
   int count = 0;
 
-  /// Whether a read now of the whole file would be refused, by SQLite or not.
-  bool get refusesWholeFile {
+  /// Whether a read now of the whole file at [path] would be refused, by
+  /// SQLite or not.
+  bool refusesWholeFile(String path) {
+    if (!path.endsWith(suffix)) return false;
     final last = this.last;
     return count + 1 >= first && (last == null || count + 1 <= last);
   }
 
-  bool _refuses(int offset, int bytes) {
+  bool _refuses(String path, int offset, int bytes) {
+    if (!path.endsWith(suffix)) return false;
     final page = this.page;
-    if (page == null) return refusesWholeFile;
+    final refused = page == null
+        ? refusesWholeFile(path)
+        : _touches(page, offset, bytes);
+    count++;
+    return refused;
+  }
+
+  static bool _touches(int page, int offset, int bytes) {
     return offset < page * 4096 && offset + bytes > (page - 1) * 4096;
   }
 
   @override
   String toString() => page != null
       ? '${error.name}, page $page'
-      : '${error.name}, read $first${last == null ? ' and later' : ''}';
+      : '${error.name}, read $first${suffix.isEmpty ? '' : ' of $suffix'}'
+            '${last == null ? ' and later' : ''}';
 }
 
 /// Runs [body] while the operating system refuses SQLite's reads of any file
 /// as [refused] says, with its errno.
 ///
 /// The real library and the real file are used: only the system call `pread`
-/// of SQLite's file layer is replaced, and only on this isolate, so [body]
-/// must be synchronous or open the database on it.
+/// of SQLite's file layer is replaced, and `open`, to know which file is read,
+/// and only on this isolate, so [body] must open the database on it.
 Future<T> withRefusedReads<T>(
   RefusedReads refused,
   Future<T> Function() body,
@@ -159,26 +187,42 @@ Future<T> withRefusedReads<T>(
   final original = get(vfs, name)
       .cast<NativeFunction<_PreadNative>>()
       .asFunction<int Function(int, Pointer<Void>, int, int)>();
+  final openName = _nativeString('open');
+  final originalOpen = get(vfs, openName)
+      .cast<NativeFunction<_OpenNative>>()
+      .asFunction<int Function(Pointer<Uint8>, int, int)>();
+  final paths = <int, String>{};
+  final opens = NativeCallable<_OpenNative>.isolateLocal((
+    Pointer<Uint8> path,
+    int flags,
+    int mode,
+  ) {
+    final fd = originalOpen(path, flags, mode);
+    if (fd >= 0) paths[fd] = _dartString(path);
+    return fd;
+  }, exceptionalReturn: -1);
   final replacement = NativeCallable<_PreadNative>.isolateLocal((
     int fd,
     Pointer<Void> buffer,
     int count,
     int offset,
   ) {
-    final refuses = refused._refuses(offset, count);
-    refused.count++;
+    final refuses = refused._refuses(paths[fd] ?? '', offset, count);
     if (!refuses) return original(fd, buffer, count, offset);
     _errno().value = refused.error.errno;
     return -1;
   }, exceptionalReturn: -1);
+  set(vfs, openName, opens.nativeFunction.cast());
   set(vfs, name, replacement.nativeFunction.cast());
   try {
     return await body();
   } finally {
     // Null puts SQLite's own call back.
     set(vfs, name, nullptr);
+    set(vfs, openName, nullptr);
     replacement.close();
-    for (final name in names) {
+    opens.close();
+    for (final name in [...names, openName]) {
       _free(name.cast());
     }
   }
