@@ -66,13 +66,13 @@ On Android and on iOS, with some ingestions in the journal and an encrypted expo
 
 Spec: UC-01. Design: docs/adr/0051-onboarding-import.md, "The screens". The integration test ends a first launch with an import, with the system's picker replaced; these are the things it cannot see.
 
-Until Phase 6 adds the switch that hides substance names, make the export with hidden names like this: export without a password, set `privacy.hideSubstanceNames` to `true` in the `settings` of the file, import it in Settings as a replace, and export again with a password.
+To make the export with hidden names, turn on Settings > "Hide substance names" and export with a password.
 
 On Android and on iOS, on a fresh install (or after a wipe), with an encrypted export of Zadrya that has hidden substance names and an export of PsychonautWiki Journal saved on the device:
 
 1. Go through the welcome screen, tap "Import a journal" and pick the Zadrya export. The password screen opens by itself, and is protected as in the checks of the password screens above.
 2. Leave the password screen with Back (Android) or the back swipe (iOS), and then the import: the choice is shown, and "Start fresh" and "Import a journal" both still work.
-3. Import the Zadrya export. The preview offers no replace, and says that the choice to hide substance names is imported and other settings are not. Confirm: the tabs open with the summary over them, which says it again. Close it: the journal has the data of the file. Close the app and open it: the summary does not come back.
+3. Import the Zadrya export. The preview offers no replace, and says that the choice to hide substance names is imported and other settings are not. Confirm: the tabs open with the summary over them, which says it again. Close it: the journal has the data of the file, and Settings > "Hide substance names" is on. Close the app and open it: the summary does not come back.
 4. Wipe, and repeat step 3 with the PsychonautWiki Journal export: it says that no setting is imported and that hidden names are not hidden here.
 5. Wipe, start an import of a large journal (thousands of ingestions) and kill the app while it is written (`adb shell am force-stop io.github.zadrya.app`, or the app switcher on iOS). Open it: it shows the welcome screen, or the tabs with the whole journal, and never the tabs with a part of it.
 6. With TalkBack, and with VoiceOver, repeat step 3: each button of the choice is read with what it does, and the focus goes to the summary when it opens and to the tabs when it closes.

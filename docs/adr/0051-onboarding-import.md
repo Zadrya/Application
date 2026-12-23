@@ -79,5 +79,5 @@ Every action first checks that the launch is still where the import began. If no
 
 - `importFlowProvider` has the same actions and states for both imports, so the same screens serve both. In the first launch they never get `ImportFlowDone` or `ImportFlowMergeRefused`.
 - Someone who comes from PsychonautWiki Journal has to hide substance names again: its file does not say whether they were hidden.
-- The app has no switch for hidden names yet, and shows no names outside itself. Both come with Phase 6; until then only an edited file hides them.
+- Names hidden by an import are shown again with the switch in Settings (docs/adr/0052-substance-names-outside-the-app.md).
 - An older version of the app that left an onboarding halfway without a marker behaves the same: the setting and the data still land together.
