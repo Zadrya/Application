@@ -3964,6 +3964,15 @@
   "@importReplaceKeeps": {
     "description": "When the file has no settings."
   },
+  "importReplaceAlerts": "{count, plural, =1{1 frequency alert is deleted, because this file does not have its custom substance.} other{{count} frequency alerts are deleted, because this file does not have their custom substances.}}",
+  "@importReplaceAlerts": {
+    "description": "After importReplaceKeeps: the reminders that do not stay.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importReplaceExport": "If you may want what is on this device, export it first and check that the file arrived. This import waits for you here.",
   "@importReplaceExport": {
     "description": "Offers an export before a replace."

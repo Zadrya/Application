@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. A reminder is hydration `every` 60 minutes, or the frequency alert of its `substance` (3 uses in 30 days). `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment; an updated record is then already here, but for the `conflictsAgain` ones, which another rule counts as conflicts. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions (`in the file as i2` for a similar dose under another id), with the equal or similar taken dose on the device if there is one and how many additions its notes would get, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal or similar taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`.",
+  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. A reminder is hydration `every` 60 minutes, or the frequency alert of its `substance` (3 uses in 30 days). `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. `reminderDeletes` are the reminders a replace deletes although the others stay. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment; an updated record is then already here, but for the `conflictsAgain` ones, which another rule counts as conflicts. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions (`in the file as i2` for a similar dose under another id), with the equal or similar taken dose on the device if there is one and how many additions its notes would get, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal or similar taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`.",
   "merge": [
     {
       "name": "the same journal again adds nothing",
@@ -8713,6 +8713,87 @@
         }
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Replace; docs/adr/0048-import-detection-and-reading.md, The result"
+    },
+    {
+      "name": "a frequency alert goes with its custom substance, also when the file leaves the reminders",
+      "device": {
+        "experiences": [],
+        "customSubstances": [
+          {
+            "id": "s1",
+            "name": "Tea",
+            "units": "g"
+          },
+          {
+            "id": "s2",
+            "name": "Cocoa",
+            "units": "g"
+          }
+        ],
+        "reminders": [
+          {
+            "id": "m1",
+            "substance": "s1",
+            "enabled": true
+          },
+          {
+            "id": "m2",
+            "substance": "s2",
+            "enabled": true
+          },
+          {
+            "id": "m3",
+            "substance": "MDMA",
+            "enabled": true
+          },
+          {
+            "id": "m4"
+          }
+        ]
+      },
+      "file": {
+        "experiences": [],
+        "customSubstances": [
+          {
+            "id": "s2",
+            "name": "Cocoa",
+            "units": "g"
+          }
+        ]
+      },
+      "format": "pwjJson",
+      "expect": {
+        "customSubstances": [
+          "s2"
+        ],
+        "deletes": [
+          "experience",
+          "ingestion",
+          "shulginRating",
+          "timedNote",
+          "customSubstance",
+          "customUnit",
+          "substanceColor"
+        ],
+        "reminderDeletes": [
+          "m1"
+        ],
+        "counts": {
+          "customSubstance": [
+            1,
+            0,
+            0,
+            2
+          ],
+          "reminder": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Replace"
     },
     {
       "name": "a file without settings of its own resets them",

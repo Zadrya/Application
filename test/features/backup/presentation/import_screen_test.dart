@@ -11,6 +11,7 @@ import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/backup/application/import_flow.dart';
 import 'package:zadrya/features/backup/domain/import_format.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
+import 'package:zadrya/features/backup/domain/plan_import.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/backup/presentation/export_screen.dart';
 import 'package:zadrya/features/backup/presentation/import_labels.dart';
@@ -882,6 +883,29 @@ void main() {
       await tester.pump();
       await tap(tester, replace);
       expect(flow.confirmed, [same(first), same(second)]);
+    });
+
+    appTest('says which reminders do not stay', (tester) async {
+      useTallScreen(tester);
+      final file = mergeIncoming(const {
+        'format': 'pwjJson',
+        'file': <String, Object?>{},
+      });
+      final device = mergeDocument(const {
+        'customSubstances': [
+          {'id': 's1', 'name': 'Tea', 'units': 'g'},
+        ],
+        'reminders': [
+          {'id': 'm1', 'substance': 's1'},
+          {'id': 'm2'},
+        ],
+      });
+      await openAt(
+        tester,
+        ImportFlowPreview(planImport(device, file, ImportMode.replace)),
+      );
+      expect(find.textContaining('reminders and settings stay'), findsOne);
+      expect(find.textContaining('1 frequency alert is deleted'), findsOne);
     });
 
     appTest('offers an export first, and waits for it', (tester) async {

@@ -152,6 +152,14 @@ final class _StoredRows {
     for (final MapEntry(:key, :value) in _rows.entries) key: value.length,
   };
 
+  /// The `substanceRef` of the frequency alerts that can be read, by id.
+  Map<String, String> get alertSubstances => alertSubstancesOf(
+    _rows[ImportRecordKind.reminder]!
+        .cast<ReminderRow>()
+        .map((row) => reminderFromRow(row).value)
+        .nonNulls,
+  );
+
   bool isSameAs(_StoredRows other) => ImportRecordKind.values.every((kind) {
     final here = _rows[kind]!;
     final there = other._rows[kind]!;
@@ -219,6 +227,7 @@ final class ImportWriter {
         taken: taken,
         local: local,
         stored: stored.counts,
+        alertSubstances: stored.alertSubstances,
         unreadable: unreadable,
       ),
     );
@@ -382,6 +391,9 @@ final class ImportWriter {
       _checkNotStopped();
       await db.delete(_tables[kind]!).go();
     }
+    await _inBatches(plan.reminderDeletes, (batch, part) {
+      batch.deleteWhere(db.reminders, (r) => r.id.isIn(part));
+    });
 
     // Additions the notes hold already were written by an earlier import.
     String notes(String id, String own) {
@@ -429,6 +441,8 @@ final class ImportWriter {
       db.reminders,
       // Off, whatever the plan says.
       plan.reminders.map((r) => reminderToRow(r.withEnabled(enabled: false))),
+      // Over an alert left by a deleted custom substance (ADR 0041).
+      mode: InsertMode.insertOrReplace,
     );
 
     await _update(db.ingestions, {
@@ -544,7 +558,8 @@ final class ImportWriter {
 
 /// A function of its own, so what it sends to the other isolate holds its
 /// arguments and nothing else. [local] is null only for a replace, which
-/// needs no more of the device than its counts.
+/// needs no more of the device than its counts and what its frequency alerts
+/// are about.
 Future<ImportPlan> _plan(
   ContainerRunner run,
   IncomingJournal incoming,
@@ -553,6 +568,7 @@ Future<ImportPlan> _plan(
   required ExportDocument? local,
   required Map<ImportRecordKind, int> stored,
   required Map<ImportRecordKind, int> unreadable,
+  required Map<String, String> alertSubstances,
 }) => switch (mode) {
   ImportMode.merge => run(
     () => planImport(local!, incoming, mode, taken: taken),
@@ -564,6 +580,7 @@ Future<ImportPlan> _plan(
     incoming,
     stored: stored,
     unreadable: unreadable,
+    alertSubstances: alertSubstances,
     canExportFirst: local != null,
   ),
 };
@@ -574,12 +591,14 @@ Future<ImportPlan> _planReplace(
   IncomingJournal incoming, {
   required Map<ImportRecordKind, int> stored,
   required Map<ImportRecordKind, int> unreadable,
+  required Map<String, String> alertSubstances,
   required bool canExportFirst,
 }) => run(
   () => planReplace(
     stored,
     incoming,
     unreadable: unreadable,
+    alertSubstances: alertSubstances,
     canExportFirst: canExportFirst,
   ),
 );

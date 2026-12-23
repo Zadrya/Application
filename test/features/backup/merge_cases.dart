@@ -327,6 +327,7 @@ Json planView(ImportPlan plan) {
               ],
         },
         'deletes': [for (final kind in plan.deletes) kind.name],
+        'reminderDeletes': plan.reminderDeletes.map(name).toList(),
         'sortAt': {
           for (final MapEntry(:key, :value) in plan.sortAtUpdates.entries)
             name(key): mergeMinutes(value),
