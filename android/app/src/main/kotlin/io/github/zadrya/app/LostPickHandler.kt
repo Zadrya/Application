@@ -36,7 +36,7 @@ class LostPickHandler(private val context: Context) : MethodChannel.MethodCallHa
                     deleteAndAnswer(result)
 
                 override fun notImplemented() = deleteAndAnswer(result)
-            },
+            }
         )
     }
 

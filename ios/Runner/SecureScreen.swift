@@ -40,7 +40,7 @@ final class SecureScreen {
         forName: UIScene.didActivateNotification, object: nil, queue: nil
       ) { [weak self] _ in
         self?.uncover()
-      },
+      }
     ]
   }
 

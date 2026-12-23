@@ -34,10 +34,12 @@ class MainActivity : FlutterActivity() {
                         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                         result.success(null)
                     }
+
                     "disable" -> runOnUiThread {
                         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                         result.success(null)
                     }
+
                     else -> result.notImplemented()
                 }
             }
