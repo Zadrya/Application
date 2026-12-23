@@ -18,7 +18,10 @@ const maxCalendarDots = 3;
 /// dataset, or the dataset could not be read): the last moment taken (the
 /// end of a time range, or the start) plus [longestEffectMinutes] of its
 /// route. That is the curve model's `effectsEndAt` when the route has a
-/// curve, and still ends late when the known phases shape none. Without any
+/// curve. When nobody knows when the effects end
+/// ([EffectDuration.isEndKnown]), it is only as far as they are known to
+/// reach: a record shows no guessed day, so never read it as the time the
+/// dose is over (`activeEndOf` is for that). Without any
 /// duration (a custom route, a route the substance does not list, or no
 /// data), it is the last moment taken.
 DateTime calendarActiveUntil(Ingestion ingestion, List<Roa>? roas) {

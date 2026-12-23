@@ -14,7 +14,7 @@ The calendar is a "monthly grid with dots per substance (up to 3 plus "+N"), int
 
 - **Reads.** The screen reads only the journal data layer's stream providers (ADR 0026): every ingestion, the experiences, the custom substances and the substance colors, plus the active dataset for durations and the clock and device zone. `calendarSource` gathers the ingestions once per change of the journal or the dataset.
 - **120 Hz.** `calendarMonthGrid` computes one month per year, month, week start and filter, synchronously over a loaded source, so a new page never draws a loading frame; the month `PageView` keeps the months on each side built (`allowImplicitScrolling`), which computes them before a swipe reaches them. `build` only reads these results. The end of activity needs no curve (below), so gathering thousands of ingestions builds none. A widget test with 2000 ingestions checks that a month change shows no progress indicator, gathers nothing again and computes at most the one new neighbouring month.
-- **Active interval.** `calendarActiveUntil` (`lib/features/journal/domain/calendar_screen_rules.dart`) is the Phase 4 adapter that ADR 0021 asks for: the last moment taken (the end of a time range, or the start) plus `longestEffectMinutes` of its route, the larger of the sum of the known phases (onset, come-up, peak, offset) and the total, each at the larger of its bounds, without the afterglow. Where the route has a curve this is exactly the curve model's `effectsEndAt` (ADR 0017, every phase at its maximum; the reference cases check both), and where the known phases shape no curve it still ends late rather than at the start. Only a route with none of those durations, a custom route and a substance outside the dataset end at the last moment taken. Each ingestion gets its own end; the sum of several doses does not move it, because each dose's own end is already the latest.
+- **Active interval.** `calendarActiveUntil` (`lib/features/journal/domain/calendar_screen_rules.dart`) is the Phase 4 adapter that ADR 0021 asks for: the last moment taken (the end of a time range, or the start) plus `longestEffectMinutes` of its route, the larger of the sum of the known phases (onset, come-up, peak, offset) and the total, each at the larger of its bounds, without the afterglow. Where the route has a curve this is exactly the curve model's `effectsEndAt` (ADR 0017, every phase at its maximum; the reference cases check both), and where some phases are missing and there is no total it is only as far as the effects are known to reach (Amendment 2026-12-23). Only a route with none of those durations, a custom route and a substance outside the dataset end at the last moment taken. Each ingestion gets its own end; the sum of several doses does not move it, because each dose's own end is already the latest.
 - **Dataset that cannot be read.** The calendar still shows the journal, with each dose on the day it started only, and says so above the month: the durations are missing, not the doses.
 - **Today** is the date of the clock in the device's zone (`currentDeviceZone`). Until the platform channel answers, when it could only give its UTC fallback (`DeviceZone.isFallback`, which is not the device's zone), or when the time zone database does not know the zone, the system's local time gives the date, so the screen never waits on the channel and never shows the UTC date as today.
 
@@ -54,3 +54,19 @@ The calendar is a "monthly grid with dots per substance (up to 3 plus "+N"), int
 - The substance palette, when the logging slice adds it, needs no change here: stored colors are used as they are, and the outline ring keeps any of them visible.
 - The calendar re-reads today only when the screen is built; a screen left open across midnight keeps the old "today" ring until the next rebuild.
 - The experience screen (UC-03) should add a link from each experience in the day sheet.
+
+## Amendment 2026-12-23: effects whose end is not known
+
+### Context
+
+This ADR said that a dose whose known phases shape no curve "still ends late". It does not: with phases missing and no total, their sum is the shortest the effects can be (ADR 0017, Amendment 2026-12-23). Datura, oral, taken at 15:00 is on that day only, by an onset and a come-up of 4 h, although its effects can go on into the next day. The interaction check and the redose suggestion count such effects as 24 h (ADR 0019, ADR 0036).
+
+### Decision
+
+- The calendar does not take the 24 h over. It is a record, and a day it marks rests on durations the dataset gives. With 24 h, every dose of the ten bundled routes without a known end would continue on the next day, Sufentanil by injection (12 minutes of known effects) included, while a dose without any duration data stays on its own day (ADR 0021). A guessed day would be a false entry in the diary.
+- An unknown end therefore shows the days the known phases reach: never fewer than a dose without durations, and never fewer than before this amendment. The effects can reach later days that it does not show.
+- Nothing that protects the user may read `calendarActiveUntil` as the time a dose is over: the interaction check and the redose suggestion read `activeEndOf`, and anything else asks `EffectDuration.isEndKnown` first.
+
+### Consequences
+
+- No day of the calendar changes. A dose of these routes can still miss a day that its effects reached; the calendar does not say so, and a line in the day sheet could.
