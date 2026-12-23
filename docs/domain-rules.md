@@ -36,7 +36,7 @@ Tests: `test/features/substances/domain/dose/dose_classification_test.dart`, `te
 
 ## Curve model
 
-Tests: `test/features/substances/domain/curve/intensity_curve_test.dart`.
+Tests: `test/features/substances/domain/curve/intensity_curve_test.dart` and `test/features/substances/domain/curve/effect_duration_test.dart`.
 
 | Rule | Source | Code | Reference cases |
 | --- | --- | --- | --- |
@@ -49,6 +49,7 @@ Tests: `test/features/substances/domain/curve/intensity_curve_test.dart`.
 | Readings: shading for uncertainty, percent of peak, equivalent dose | `docs/SPEC.md`, Timeline (shading for duration uncertainty; drag to see the percentage of peak and the equivalent dose); `docs/adr/0017-curve-model.md` (Uncertainty, Reading) | `lib/features/substances/domain/curve/intensity_curve.dart` | `test/fixtures/substances/intensity_curve.json`: "one common dose"; "reversed ranges are read in order"; "a total that outlasts the four phases ends the effects"; "known phases that outlast the total end the effects"; "phases of zero minutes last 0.1 minutes"; "one-sided ranges take the known bound for both" |
 | Redose time: the latest offset start, or the end of the longest total for an approximate curve (never early) | `docs/SPEC.md`, Reminders and alerts (safe redose time alert, when the curve enters offset); `docs/adr/0017-curve-model.md` (When effects end) | `lib/features/substances/domain/curve/intensity_curve.dart` | `test/fixtures/substances/intensity_curve.json`: "one common dose"; "a strong dose is higher and longer"; "a planned redose is included and flagged"; "ingestions out of order start at the earliest"; "onset and total only give an approximate curve"; "a total alone gives an approximate curve" |
 | Effects end: every phase at its maximum, from the end of a time range, no earlier than the known phases (never early) | `docs/adr/0017-curve-model.md` (When effects end; Amendment 2026-12-11) | `lib/features/substances/domain/curve/intensity_curve.dart` | `test/fixtures/substances/intensity_curve.json`: "a total that outlasts the four phases ends the effects"; "known phases that outlast the total end the effects"; "known phases that outlast the total, from the end of a time range"; "known phases that add up to the total change nothing"; "a known come-up and offset count toward the end"; "bundled Kratom, oral: the offset outlasts the total"; "bundled Oxycodone, intravenous: one minute past the total" |
+| How long effects last at the longest, and whether that is their end: known with all four phases or a total, otherwise only a lower bound | `docs/adr/0017-curve-model.md` (When effects end; Amendment 2026-12-23) | `lib/features/substances/domain/curve/effect_duration.dart` | `test/fixtures/substances/effect_duration.json` (`cases`): "all four phases: their sum is the end"; "a total alone is the end"; "some phases and a longer total: the total is the end"; "some phases that outlast the total: their sum is the end"; "onset and come-up only: a lower bound"; "three phases of four: a lower bound"; "a bound given alone counts as the maximum"; "a phase without bounds is missing"; "an afterglow alone says nothing about the effects"; "no durations". (`bundled`): the ten routes of the bundled dataset whose end is not known |
 
 ## Timeline layout
 
