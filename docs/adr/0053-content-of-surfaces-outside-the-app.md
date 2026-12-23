@@ -69,7 +69,7 @@ It does not follow the clock. The slice that writes the file computes it again w
 The slice that writes the file must meet all of these, and otherwise must not write:
 
 - It is written only while a widget is installed, and deleted when the last one goes. iOS does not tell the app when a widget is removed, so there it is checked at every start, every return to the foreground and before every write.
-- Its directory is excluded from backups before the first write (`BackupExclusion.ensureExcluded`, ADR 0012), and on Android it is in the backup rules. A failure means no file.
+- Its directory is excluded from backups before the first write and at every start, as in ADR 0012, and on Android it is in the backup rules. A failure means no file. `BackupExclusion` refuses a path outside Application Support today, so it must first learn the directory shared with the iOS extension.
 - The wipe has its own step for it (ADR 0043), since a directory shared with an extension is outside those the wipe empties, and the writer registers its stop with `workInFlightProvider`.
 - It is replaced whole (a temporary file in the same directory, then a rename), and holds only the current content: no history and no second copy.
 - When names become hidden, the file is written again and the surfaces reload at once.
