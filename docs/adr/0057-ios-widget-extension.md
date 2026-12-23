@@ -30,11 +30,13 @@ Shared `UserDefaults` are a file in the same container, which the system rewrite
 
 ## Whether the container resolves in CI
 
-The CI builds are unsigned. With `CODE_SIGNING_ALLOWED=NO`, Xcode's build system (published as swift-build) stops before it handles entitlements, also those it puts in a simulator binary, so the build needs no team or profile, and the app it makes claims no group. Whether the simulator gives it the container all the same is not known here.
+`AppGroupTests` asks for the container and **its result is the answer**: it fails when the container does not resolve, and is not skipped. It also asks for a group that no entitlement names, which tells whether the simulator checks entitlements at all. `tool/ios-native-test.sh` shows what it found; for that the Swift tests run in one simulator instead of parallel clones, whose output xcodebuild leaves out.
 
-`AppGroupTests` asks, and **its result is the answer**: it fails when the container does not resolve, and is not skipped. It also asks for a group that no entitlement names, which tells whether the simulator checks entitlements at all. `tool/ios-native-test.sh` shows what it found; for that the Swift tests run in one simulator instead of parallel clones, whose output xcodebuild leaves out.
+**In an unsigned build it does not resolve** (run 51343151213, 2026-12-23): both groups gave nil, and the simulator logged "client is not entitled". With `CODE_SIGNING_ALLOWED=NO`, Xcode's build system (published as swift-build) stops before it handles entitlements, also those it puts in a simulator binary.
 
-If the container does not resolve, the next slice has to choose: let the simulator build of the Swift tests sign ad hoc, which needs no account, or give the code that shares data its directory from outside, so that tests use another one.
+**So the Swift tests are signed ad hoc**, with the identity `-`, in `tool/ios-native-test.sh` only. That needs no Apple account, certificate, team or profile. The simulator build and the release build of CI stay unsigned. The alternative was to give the code that shares data its directory from outside: tests would then never touch the real container.
+
+That the container resolves in the signed tests is still to be confirmed by a CI run.
 
 ## Consequences
 

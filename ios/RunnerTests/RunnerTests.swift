@@ -356,8 +356,8 @@ final class AppGroupTests: XCTestCase {
     fflush(stdout)
     XCTAssertNotNil(
       declared,
-      "\(found). The container does not resolve in this build: with "
-        + "CODE_SIGNING_ALLOWED=NO Xcode leaves the entitlements out")
+      "\(found). The container does not resolve: a build that is not signed, not "
+        + "even ad hoc, has no entitlements")
     XCTAssertTrue(exists, "\(found). The container resolves to a missing directory")
   }
 }
