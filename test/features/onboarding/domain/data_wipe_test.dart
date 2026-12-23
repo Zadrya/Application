@@ -55,6 +55,7 @@ void main() {
           onboardingDone: given['onboardingDone']! as bool,
           onboardingPending: given['onboardingPending'] as bool? ?? false,
           privateFiles: given['privateFiles'] as bool? ?? false,
+          databaseUnreadable: given['databaseUnreadable'] as bool? ?? false,
           keyKeptOnDelete: given['keyKeptOnDelete'] as bool? ?? false,
           wipePending: given['wipePending'] as bool? ?? false,
         );
@@ -64,15 +65,15 @@ void main() {
           failuresAfter: failuresOf(c['failAfter']),
         );
         final steps = <String>[];
+        final loss = switch (given['loss']) {
+          final String name => JournalLoss.values.byName(name),
+          _ => null,
+        };
 
-        final outcome =
-            await DataWipe(
-              ports,
-              endWork: () async => given['workEnded'] as bool? ?? true,
-            ).wipe(
-              keyWasLost: given['keyWasLost'] as bool? ?? false,
-              onStep: (s) => steps.add(s.name),
-            );
+        final outcome = await DataWipe(
+          ports,
+          endWork: () async => given['workEnded'] as bool? ?? true,
+        ).wipe(loss: loss, onStep: (s) => steps.add(s.name));
 
         expect(steps, want['steps']);
         switch (want['outcome']) {
@@ -82,7 +83,10 @@ void main() {
             final failure = want['failure'] as String?;
             expect(
               outcome,
-              WipeNotStarted(failure == null ? null : failureNamed(failure)),
+              WipeNotStarted(
+                loss!,
+                failure == null ? null : failureNamed(failure),
+              ),
             );
           case 'cancelled':
             expect(
@@ -187,16 +191,34 @@ void main() {
         pauses: {PortOp.closeDatabase: closed.future},
       );
 
-      final wipe = DataWipe(ports).wipe(keyWasLost: true);
+      final wipe = DataWipe(ports).wipe(loss: JournalLoss.key);
       await pumpEventQueue();
       expect(ports.calls.last, PortOp.closeDatabase);
       device.hasKey = true;
       closed.complete();
 
-      expect(await wipe, const WipeNotStarted());
+      expect(await wipe, const WipeNotStarted(JournalLoss.key));
       expect(device.hasKey && device.hasDatabase, isTrue);
       expect(device.wipePending, isFalse);
       expect(ports.calls.last, PortOp.storedKeyState);
+    });
+
+    test('an unreadable database is checked once, after it closed and right '
+        'before the marker', () async {
+      final device = FakeDevice.onboarded()..databaseUnreadable = true;
+      final ports = FakeInitializationPorts(device);
+
+      expect(
+        await DataWipe(ports).wipe(loss: JournalLoss.database),
+        const WipeCompleted(),
+      );
+      expect(ports.calls.take(5), [
+        PortOp.isWipePending,
+        PortOp.closeDatabase,
+        PortOp.storedKeyState,
+        PortOp.isDatabaseUnreadable,
+        PortOp.markWipePending,
+      ]);
     });
 
     test('a cancelled wipe can be run again, and then completes', () async {
@@ -306,41 +328,49 @@ void main() {
     );
   });
 
-  group('a wipe killed after any operation is finished by the next start', () {
-    for (final crash in PortOp.values) {
-      test('killed after ${crash.name}', () async {
-        final device = FakeDevice.onboarded()..privateFiles = true;
-        final killed = FakeInitializationPorts(device, crashAfter: crash);
-        try {
-          await DataWipe(killed).wipe();
-        }
-        // The simulated crash is an Error on purpose; only the test catches
-        // it, as the process death it stands for.
-        // ignore: avoid_catching_errors
-        on SimulatedCrash catch (crashed) {
-          expect(crashed.op, crash);
-        }
+  for (final (why, loss) in [
+    ('', null),
+    (' of an unreadable database', JournalLoss.database),
+  ]) {
+    group('a wipe$why killed after any operation is finished by the next '
+        'start', () {
+      for (final crash in PortOp.values) {
+        test('killed after ${crash.name}', () async {
+          final device = FakeDevice.onboarded()
+            ..privateFiles = true
+            ..databaseUnreadable = loss == JournalLoss.database;
+          final killed = FakeInitializationPorts(device, crashAfter: crash);
+          try {
+            await DataWipe(killed).wipe(loss: loss);
+          }
+          // The simulated crash is an Error on purpose; only the test catches
+          // it, as the process death it stands for.
+          // ignore: avoid_catching_errors
+          on SimulatedCrash catch (crashed) {
+            expect(crashed.op, crash);
+          }
 
-        // The key goes first: once a file is gone, so is the key.
-        if (!device.hasDatabase || !device.privateFiles) {
-          expect(device.hasKey, isFalse);
-        }
-        await DataWipe(FakeInitializationPorts(device)).finishPending();
+          // The key goes first: once a file is gone, so is the key.
+          if (!device.hasDatabase || !device.privateFiles) {
+            expect(device.hasKey, isFalse);
+          }
+          await DataWipe(FakeInitializationPorts(device)).finishPending();
 
-        final wiped = !device.hasKey && !device.hasDatabase;
-        // From the marker on, the wipe is never forgotten.
-        expect(wiped, killed.calls.contains(PortOp.markWipePending));
-        if (wiped) {
-          expect(device.privateFiles || device.onboardingPending, isFalse);
-        } else {
-          // Killed before the marker: nothing happened.
-          expect(device.hasKey && device.hasDatabase, isTrue);
-          expect(device.privateFiles, isTrue);
-        }
-        expect(device.wipePending, isFalse);
-      });
-    }
-  });
+          final wiped = !device.hasKey && !device.hasDatabase;
+          // From the marker on, the wipe is never forgotten.
+          expect(wiped, killed.calls.contains(PortOp.markWipePending));
+          if (wiped) {
+            expect(device.privateFiles || device.onboardingPending, isFalse);
+          } else {
+            // Killed before the marker: nothing happened.
+            expect(device.hasKey && device.hasDatabase, isTrue);
+            expect(device.privateFiles, isTrue);
+          }
+          expect(device.wipePending, isFalse);
+        });
+      }
+    });
+  }
 
   group('outcomes', () {
     test('compare by step and failure kind, and print them', () {
@@ -358,12 +388,23 @@ void main() {
       );
       expect(const WipeCompleted().hashCode, const WipeCompleted().hashCode);
       expect(cancelled == unfinished, isFalse);
-      const notStarted = WipeNotStarted(KeyStoreUnavailable('a'));
+      const notStarted = WipeNotStarted(
+        JournalLoss.key,
+        KeyStoreUnavailable('a'),
+      );
       expect(
         notStarted.hashCode,
-        const WipeNotStarted(KeyStoreUnavailable('b')).hashCode,
+        const WipeNotStarted(
+          JournalLoss.key,
+          KeyStoreUnavailable('b'),
+        ).hashCode,
       );
-      expect(notStarted == const WipeNotStarted(), isFalse);
+      expect(notStarted == const WipeNotStarted(JournalLoss.key), isFalse);
+      expect(
+        const WipeNotStarted(JournalLoss.key) ==
+            const WipeNotStarted(JournalLoss.database),
+        isFalse,
+      );
       expect('$notStarted', startsWith('WipeNotStarted('));
       expect('$cancelled', startsWith('WipeCancelled(key, '));
       expect('$unfinished', startsWith('WipeUnfinished(files, '));

@@ -57,11 +57,13 @@ Each failure has a typed state, a localized message and a retry when one can hel
 | `KeyMissingForExistingDatabase` | a database without its key | yes (checks only) |
 | `StoredKeyMalformed` | a database whose stored key is damaged (docs/adr/0015-onboarding-recovery.md) | yes (reads it again) |
 | `BackupExclusionFailed` | ADR 0012, surfaced and never ignored; the database is not created or opened | yes |
-| `DatabaseUnreadable` | the key does not decrypt the file; the file is kept | no |
+| `DatabaseUnreadable` | the key does not decrypt the file, or the file is damaged (docs/adr/0061-unreadable-database.md); the file is kept | yes (reads it again) |
 | `DatabaseFromNewerApp` | the file is from a newer app; it is kept | no |
 | `BundledDatasetInvalid` | a defect of the build | no |
 | `StorageFailed` | file system or unexpected errors, including any error the controller did not expect, so the start never hangs on the progress screen | yes |
 | `WorkStillRunning` | work that did not stop before a wipe (docs/adr/0043-wiping-all-data.md); the message says to close the app completely and open it again | yes |
+
+(Amended 2026-12-23 by docs/adr/0061-unreadable-database.md: `DatabaseUnreadable` can be retried, covers a damaged file, and offers the wipe after the retry, as `KeyMissingForExistingDatabase` and `StoredKeyMalformed` do. No other failure offers it. A file is kept until the user confirms that wipe.)
 
 Messages are in the ARB files and never contain technical details; `detail` stays in English for tests and is never shown or logged.
 

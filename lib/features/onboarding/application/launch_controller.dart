@@ -199,18 +199,18 @@ class LaunchController extends _$LaunchController {
   /// [LastWipe] keeps for the screens to tell.
   ///
   /// Allowed when the launch is ready (from Settings) and when it failed
-  /// (the way out of a lost key, ADR 0013). First every feature stops the
-  /// work that writes files or the database ([WorkInFlight]), and none may
-  /// start any until the start finds no wipe pending; the launch leaves the
-  /// tabs, so `appDatabaseProvider` and every provider over it stop serving
-  /// the database; then the database is closed and the wipe runs; then the
-  /// start runs again from scratch. A completed wipe ends on the welcome
-  /// screen; a cancelled one goes back to the tabs, with the data intact; an
-  /// unfinished one is finished by that start, and is then reported as
-  /// completed, or stops at its failure with a retry. From the failure of a
-  /// lost or damaged key, the wipe does not start if the key can be read
-  /// again or the store does not answer, and the start then opens the journal
-  /// or says why it cannot.
+  /// (the way out of a journal that cannot be read, ADR 0061). First every
+  /// feature stops the work that writes files or the database
+  /// ([WorkInFlight]), and none may start any until the start finds no wipe
+  /// pending; the launch leaves the tabs, so `appDatabaseProvider` and every
+  /// provider over it stop serving the database; then the database is closed
+  /// and the wipe runs; then the start runs again from scratch. A completed
+  /// wipe ends on the welcome screen; a cancelled one goes back to the tabs,
+  /// with the data intact; an unfinished one is finished by that start, and is
+  /// then reported as completed, or stops at its failure with a retry. From the
+  /// failure of a journal that cannot be read, the wipe does not start if what
+  /// was lost is back or cannot be confirmed (ADR 0061), and the start then
+  /// opens the journal or says why it cannot.
   ///
   /// Throws [StateError] in any other state, or while another action runs.
   Future<WipeOutcome> wipeAllData() async {
@@ -219,9 +219,9 @@ class LaunchController extends _$LaunchController {
     }
     if (_busy) throw StateError('another launch action is running');
     _busy = true;
-    final keyWasLost = switch (state) {
-      LaunchFailed(:final failure) => failure.offersWipe,
-      _ => false,
+    final loss = switch (state) {
+      LaunchFailed(:final failure) => failure.journalLoss,
+      _ => null,
     };
     ref.read(lastWipeProvider.notifier).dismiss();
     // Before the launch leaves the tabs: the stops still read the providers
@@ -232,10 +232,7 @@ class LaunchController extends _$LaunchController {
     WipeOutcome? outcome;
     try {
       _set(const LaunchInitializing(InitializationStep.wipe));
-      outcome = await wipe.wipe(
-        keyWasLost: keyWasLost,
-        onStep: (next) => step = next,
-      );
+      outcome = await wipe.wipe(loss: loss, onStep: (next) => step = next);
       // Before the start, which can bring the tabs back.
       _tell(outcome);
       _welcomeConfirmed = false;

@@ -3684,6 +3684,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El dispositivo no ha dicho si la clave de cifrado sigue ahí, así que Zadrya no ha borrado tu diario. Desbloquea el dispositivo e inténtalo de nuevo.';
 
   @override
+  String get unreadableNotConfirmedBody =>
+      'Justo antes de borrar nada, Zadrya no ha podido confirmar que tu diario no se puede abrir, así que no lo ha borrado. Si el diario se abre y aun así quieres borrarlo, usa \"Borrar todo\" en Ajustes.';
+
+  @override
   String get wipeUnfinishedTitle => 'El borrado no ha terminado';
 
   @override

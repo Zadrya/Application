@@ -92,8 +92,12 @@ class _Failure extends ConsumerWidget {
     final wipeUnfinished =
         step == InitializationStep.wipe &&
         (wipePending || ref.watch(lastWipeProvider) is WipeUnfinished);
+    // Not when the journal cannot be read: the retry reads it again then, and
+    // whether the import is safe is not known.
     final importSaved =
-        failure.canRetry && ref.watch(lastOnboardingImportProvider) != null;
+        failure.canRetry &&
+        !failure.offersWipe &&
+        ref.watch(lastOnboardingImportProvider) != null;
     return OnboardingLayout(
       children: [
         if (!wipeUnfinished) const WipeOutcomeCard(),

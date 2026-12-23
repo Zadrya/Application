@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'wipePending' (false when absent) says that an earlier wipe is pending, 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key, 'workEnded' (true when absent) says whether the work in flight is certain to have ended, and 'keyWasLost' (false when absent) that the wipe was asked for because the key was lost or damaged. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', 'cancelled' or 'unfinished', with the step and the failure, or 'notStarted', with the failure if there was one); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
+  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'wipePending' (false when absent) says that an earlier wipe is pending, 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key, 'workEnded' (true when absent) says whether the work in flight is certain to have ended, 'databaseUnreadable' (false when absent) that the stored key does not open the database or the file is damaged, and 'loss' (absent for a wipe from Settings) what the wipe was asked for because of: 'key' (lost or damaged) or 'database'. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', 'cancelled' or 'unfinished', with the step and the failure, or 'notStarted', with the failure if there was one); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
   "cases": [
     {
       "name": "a wipe closes the database, writes the marker, deletes the key, then the files, then the markers",
@@ -267,7 +267,7 @@
         "key": "valid",
         "database": true,
         "onboardingDone": true,
-        "keyWasLost": true
+        "loss": "key"
       },
       "expect": {
         "steps": [
@@ -288,7 +288,7 @@
         "key": "absent",
         "database": true,
         "onboardingDone": true,
-        "keyWasLost": true
+        "loss": "key"
       },
       "fail": {
         "storedKeyState": "keyStoreUnavailable"
@@ -313,7 +313,7 @@
         "key": "absent",
         "database": true,
         "onboardingDone": true,
-        "keyWasLost": true
+        "loss": "key"
       },
       "expect": {
         "steps": [
@@ -338,7 +338,7 @@
         "key": "malformed",
         "database": true,
         "onboardingDone": true,
-        "keyWasLost": true
+        "loss": "key"
       },
       "expect": {
         "steps": [
@@ -394,7 +394,7 @@
         "onboardingDone": true,
         "privateFiles": true,
         "wipePending": true,
-        "keyWasLost": true
+        "loss": "key"
       },
       "expect": {
         "steps": [
@@ -409,6 +409,79 @@
         "privateFiles": false,
         "wipePending": false,
         "onboardingPending": false
+      }
+    },
+    {
+      "name": "a database that still cannot be read is wiped",
+      "source": "docs/adr/0061-unreadable-database.md: It must fail with one of the two codes, or the check must report damage",
+      "given": { "key": "valid", "database": true, "databaseUnreadable": true, "onboardingDone": true, "privateFiles": true, "loss": "database" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "outcome": "completed",
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a database that can be read again stops the wipe before its marker is written",
+      "source": "docs/adr/0061-unreadable-database.md: In any other case, an unknown error included, the outcome is `WipeNotStarted`",
+      "given": { "key": "valid", "database": true, "databaseUnreadable": false, "onboardingDone": true, "privateFiles": true, "loss": "database" },
+      "expect": {
+        "steps": ["closeDatabase"],
+        "outcome": "notStarted",
+        "key": true, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a database whose key is gone since stops the wipe before its marker is written",
+      "source": "docs/adr/0061-unreadable-database.md: the key store must still hold a valid key",
+      "given": { "key": "absent", "database": true, "databaseUnreadable": true, "onboardingDone": true, "privateFiles": true, "loss": "database" },
+      "expect": {
+        "steps": ["closeDatabase"],
+        "outcome": "notStarted",
+        "key": false, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a database whose key is damaged since stops the wipe before its marker is written",
+      "source": "docs/adr/0061-unreadable-database.md: the key store must still hold a valid key",
+      "given": { "key": "malformed", "database": true, "databaseUnreadable": true, "onboardingDone": true, "privateFiles": true, "loss": "database" },
+      "expect": {
+        "steps": ["closeDatabase"],
+        "outcome": "notStarted",
+        "key": true, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a key store that does not answer about an unreadable database stops the wipe before its marker is written",
+      "source": "docs/adr/0061-unreadable-database.md: the key store must still hold a valid key",
+      "given": { "key": "valid", "database": true, "databaseUnreadable": true, "onboardingDone": true, "privateFiles": true, "loss": "database" },
+      "fail": { "storedKeyState": "keyStoreUnavailable" },
+      "expect": {
+        "steps": ["closeDatabase"],
+        "outcome": "notStarted",
+        "failure": "keyStoreUnavailable",
+        "key": true, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a key that cannot be deleted cancels the wipe of an unreadable database",
+      "source": "docs/adr/0061-unreadable-database.md: `LaunchController.wipeAllData` runs `DataWipe` with its rules",
+      "given": { "key": "valid", "database": true, "databaseUnreadable": true, "onboardingDone": true, "privateFiles": true, "loss": "database" },
+      "fail": { "deleteKey": "keyStoreUnavailable" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key"],
+        "outcome": "cancelled", "step": "key", "failure": "keyStoreUnavailable",
+        "key": true, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a pending wipe is finished although the database can be read again",
+      "source": "docs/adr/0061-unreadable-database.md: `LaunchController.wipeAllData` runs `DataWipe` with its rules",
+      "given": { "key": "valid", "database": true, "databaseUnreadable": false, "onboardingDone": true, "privateFiles": true, "loss": "database", "wipePending": true },
+      "expect": {
+        "steps": ["closeDatabase", "key", "files", "markers"],
+        "outcome": "completed",
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
       }
     }
   ],

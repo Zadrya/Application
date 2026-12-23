@@ -288,9 +288,11 @@ void main() {
     final l10n = await messages(english);
     for (final failure in <InitializationFailure>[
       const KeyStoreUnavailable('x'),
-      const DatabaseUnreadable('x'),
+      const BackupExclusionFailed('x'),
       const DatabaseFromNewerApp('x'),
+      const BundledDatasetInvalid('x'),
       const StorageFailed('x'),
+      const WorkStillRunning(),
     ]) {
       await pumpApp(
         tester,
@@ -370,6 +372,22 @@ void main() {
       expect(find.text(l10n.wipeCancelledTitle), findsOneWidget);
       expect(find.text(l10n.wipeKeyRecoveredBody), findsOneWidget);
       expect(device.hasDatabase, isTrue);
+    });
+
+    appTest('a database that can be read again before the wipe opens the '
+        'journal and says why (${locale.languageCode})', (tester) async {
+      final device = FakeDevice.onboarded()..databaseUnreadable = true;
+      final l10n = await wipeAfter(
+        tester,
+        device,
+        (_) => device.databaseUnreadable = false,
+      );
+
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text(l10n.wipeCancelledTitle), findsOneWidget);
+      expect(find.text(l10n.unreadableNotConfirmedBody), findsOneWidget);
+      expect(device.hasKey && device.hasDatabase, isTrue);
     });
 
     appTest('a key store that stops answering before the wipe deletes nothing '

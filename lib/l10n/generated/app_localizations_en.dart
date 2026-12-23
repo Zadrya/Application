@@ -3662,6 +3662,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The device did not say whether the encryption key is still there, so Zadrya did not delete your journal. Unlock the device and try again.';
 
   @override
+  String get unreadableNotConfirmedBody =>
+      'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings.';
+
+  @override
   String get wipeUnfinishedTitle => 'The wipe did not finish';
 
   @override

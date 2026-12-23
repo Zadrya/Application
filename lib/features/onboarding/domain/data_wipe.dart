@@ -44,6 +44,12 @@ abstract interface class WipePorts {
   /// What the key store holds. Reads it; creates and deletes nothing.
   Future<StoredKeyState> storedKeyState();
 
+  /// Whether the database file certainly cannot be read with the stored key:
+  /// another key, or damage anywhere in the file (ADR 0061). False for a file
+  /// that opens and for any failure that does not prove it. Called only with
+  /// the database closed; changes nothing.
+  Future<bool> isDatabaseUnreadable();
+
   /// Closes the database if it is open, so that nothing reads or writes it
   /// any more and its files can be deleted.
   Future<void> closeDatabase();
@@ -153,27 +159,33 @@ final class WipeCancelled extends WipeOutcome {
   String toString() => 'WipeCancelled(${step.name}, $failure)';
 }
 
-/// The wipe was asked for because the key was lost or damaged, and just
-/// before its marker was written that was no longer certain: a valid key is
-/// stored again ([failure] is null), or the key store does not answer.
-/// Nothing was written or deleted, since the journal may still open
-/// (ADR 0043); the database is closed, and the next start opens it.
+/// The wipe was asked for because the journal could not be read, and just
+/// before its marker was written that was no longer certain: what was lost is
+/// back or could not be confirmed ([failure] is null), or the key store does
+/// not answer. Nothing was written or deleted, since the journal may still
+/// open (ADR 0043, ADR 0061); the database is closed, and the next start opens
+/// it.
 final class WipeNotStarted extends WipeOutcome {
   /// Creates the outcome.
-  const new([this.failure]);
+  const new(this.loss, [this.failure]);
+
+  /// What the wipe was asked for because of.
+  final JournalLoss loss;
 
   /// Why the key could not be read, or null when it was read.
   final InitializationFailure? failure;
 
   @override
   bool operator ==(Object other) =>
-      other is WipeNotStarted && other.failure?.kind == failure?.kind;
+      other is WipeNotStarted &&
+      other.loss == loss &&
+      other.failure?.kind == failure?.kind;
 
   @override
-  int get hashCode => Object.hash(WipeNotStarted, failure?.kind);
+  int get hashCode => Object.hash(WipeNotStarted, loss, failure?.kind);
 
   @override
-  String toString() => 'WipeNotStarted($failure)';
+  String toString() => 'WipeNotStarted(${loss.name}, $failure)';
 }
 
 /// The wipe stopped at [step], and the data cannot be called intact: part of
@@ -238,13 +250,13 @@ final class DataWipe {
   /// valid key is read back and no pending marker can remain; in any other
   /// case it is [WipeUnfinished].
   ///
-  /// With [keyWasLost] the user asked for it because the journal could not be
-  /// opened without its key. The key is then read once more, after the work
-  /// ended and the database closed and right before the marker is written, so
-  /// that the answer is not an old one. The wipe only goes on if the key is
-  /// still lost or damaged ([WipeNotStarted] otherwise).
+  /// With [loss] the user asked for it because the journal could not be read.
+  /// What was lost is then checked once more, after the work ended and the
+  /// database closed and right before the marker is written, so that the
+  /// answer is not an old one. The wipe only goes on if it is still lost
+  /// ([WipeNotStarted] otherwise).
   Future<WipeOutcome> wipe({
-    bool keyWasLost = false,
+    JournalLoss? loss,
     void Function(WipeStep step)? onStep,
   }) async {
     var step = WipeStep.closeDatabase;
@@ -264,8 +276,8 @@ final class DataWipe {
       start(WipeStep.closeDatabase);
       await _ports.closeDatabase();
       if (!resumed) {
-        if (keyWasLost) {
-          final notStarted = await _keyNoLongerLost();
+        if (loss != null) {
+          final notStarted = await _noLongerLost(loss);
           if (notStarted != null) return notStarted;
         }
         start(WipeStep.marker);
@@ -291,16 +303,22 @@ final class DataWipe {
     return const WipeCompleted();
   }
 
-  /// Why a wipe asked for because of a lost key must not go on: a valid key
-  /// is stored again, or the store does not answer. Null when the key is
-  /// still lost or damaged.
-  Future<WipeNotStarted?> _keyNoLongerLost() async {
+  /// Why a wipe asked for because of [loss] must not go on: what was lost is
+  /// back or cannot be confirmed, or the key store does not answer. Null when
+  /// it is still lost.
+  ///
+  /// A database is only unreadable with a valid key: without one something
+  /// else is wrong than what the user was told, and the start says what.
+  Future<WipeNotStarted?> _noLongerLost(JournalLoss loss) async {
     try {
-      return await _ports.storedKeyState() == StoredKeyState.valid
-          ? const WipeNotStarted()
-          : null;
+      final hasKey = await _ports.storedKeyState() == StoredKeyState.valid;
+      final stillLost = switch (loss) {
+        JournalLoss.key => !hasKey,
+        JournalLoss.database => hasKey && await _ports.isDatabaseUnreadable(),
+      };
+      return stillLost ? null : WipeNotStarted(loss);
     } on InitializationFailure catch (failure) {
-      return WipeNotStarted(failure);
+      return WipeNotStarted(loss, failure);
     }
   }
 

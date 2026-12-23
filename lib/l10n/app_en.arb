@@ -4639,6 +4639,10 @@
   "@wipeKeyUnknownBody": {
     "description": "Told when a wipe asked for from the failure screen of a lost or damaged key did not start, because the key store did not answer just before it. The title is wipeCancelledTitle."
   },
+  "unreadableNotConfirmedBody": "Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings.",
+  "@unreadableNotConfirmedBody": {
+    "description": "Told when a wipe asked for because the journal could not be opened did not start, because a last check did not confirm it. The title is wipeCancelledTitle. The quoted name is settingsWipe."
+  },
   "wipeUnfinishedTitle": "The wipe did not finish",
   "@wipeUnfinishedTitle": {
     "description": "Told when a wipe stopped part way."

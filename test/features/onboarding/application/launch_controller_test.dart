@@ -732,7 +732,10 @@ void main() {
       expect(await app.settled(), isA<LaunchFailed>());
 
       device.hasKey = true;
-      expect(await app.controller.wipeAllData(), const WipeNotStarted());
+      expect(
+        await app.controller.wipeAllData(),
+        const WipeNotStarted(JournalLoss.key),
+      );
 
       expect(app.state, isA<LaunchReady>());
       expect(device.hasKey && device.hasDatabase, isTrue);
@@ -748,7 +751,10 @@ void main() {
 
       const failure = KeyStoreUnavailable('locked');
       app.ports.failures[PortOp.storedKeyState] = failure;
-      expect(await app.controller.wipeAllData(), const WipeNotStarted(failure));
+      expect(
+        await app.controller.wipeAllData(),
+        const WipeNotStarted(JournalLoss.key, failure),
+      );
 
       expect(
         app.state,
@@ -758,6 +764,57 @@ void main() {
       );
       expect(device.hasDatabase, isTrue);
       expect(device.wipePending, isFalse);
+    });
+
+    test('from a database that cannot be read, ends on the welcome '
+        'screen', () async {
+      final device = FakeDevice.onboarded()..databaseUnreadable = true;
+      final app = start(device);
+      expect(
+        await app.settled(),
+        isA<LaunchFailed>().having(
+          (s) => s.failure,
+          'failure',
+          isA<DatabaseUnreadable>(),
+        ),
+      );
+      expect(device.hasKey && device.hasDatabase, isTrue);
+      expect(app.ports.calls, isNot(contains(PortOp.markWipePending)));
+
+      expect(await app.controller.wipeAllData(), const WipeCompleted());
+
+      expect(app.state, isA<LaunchWelcome>());
+      expect(device.hasKey || device.hasDatabase, isFalse);
+      expect(device.wipePending, isFalse);
+    });
+
+    test('does not start when the database can be read after all, and the '
+        'journal opens', () async {
+      final device = FakeDevice.onboarded()..databaseUnreadable = true;
+      final app = start(device);
+      expect(await app.settled(), isA<LaunchFailed>());
+
+      device.databaseUnreadable = false;
+      expect(
+        await app.controller.wipeAllData(),
+        const WipeNotStarted(JournalLoss.database),
+      );
+
+      expect(app.state, isA<LaunchReady>());
+      expect(device.hasKey && device.hasDatabase, isTrue);
+      expect(device.wipePending, isFalse);
+    });
+
+    test('a retry opens a database that can be read again', () async {
+      final device = FakeDevice.onboarded()..databaseUnreadable = true;
+      final app = start(device);
+      expect(await app.settled(), isA<LaunchFailed>());
+
+      await app.controller.retry();
+      expect(app.state, isA<LaunchFailed>());
+      device.databaseUnreadable = false;
+      await app.controller.retry();
+      expect(app.state, isA<LaunchReady>());
     });
 
     test('a failed start says whether a wipe was really pending', () async {

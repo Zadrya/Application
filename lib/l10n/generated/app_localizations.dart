@@ -4994,6 +4994,12 @@ abstract class AppLocalizations {
   /// **'The device did not say whether the encryption key is still there, so Zadrya did not delete your journal. Unlock the device and try again.'**
   String get wipeKeyUnknownBody;
 
+  /// Told when a wipe asked for because the journal could not be opened did not start, because a last check did not confirm it. The title is wipeCancelledTitle. The quoted name is settingsWipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings.'**
+  String get unreadableNotConfirmedBody;
+
   /// Told when a wipe stopped part way.
   ///
   /// In en, this message translates to:

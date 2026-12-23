@@ -9,7 +9,9 @@ import 'package:drift/drift.dart'
 import 'package:drift/native.dart' show NativeDatabase;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' show SqliteException;
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/database/database_opener.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
@@ -110,6 +112,9 @@ final class _CrashingPorts implements InitializationPorts {
   Future<void> closeDatabase() =>
       _run(PortOp.closeDatabase, inner.closeDatabase);
   @override
+  Future<bool> isDatabaseUnreadable() =>
+      _run(PortOp.isDatabaseUnreadable, inner.isDatabaseUnreadable);
+  @override
   Future<bool> isWipePending() =>
       _run(PortOp.isWipePending, inner.isWipePending);
   @override
@@ -140,6 +145,7 @@ final List<PortOp> startOps = [
       PortOp.importRows,
       PortOp.commitImport,
       PortOp.closeDatabase,
+      PortOp.isDatabaseUnreadable,
       PortOp.markWipePending,
       PortOp.deleteKey,
       PortOp.deletePrivateFiles,
@@ -216,6 +222,7 @@ void main() {
     Future<AppDirectories> Function()? directories,
     void Function(FileSystemEntity entity)? deleteEntity,
     OpenDatabase openDatabase = openAppDatabase,
+    CheckDatabase checkDatabase = isDatabaseUnreadable,
     Duration closeTimeout = const Duration(seconds: 10),
   }) {
     final ports = PlatformInitializationPorts(
@@ -232,6 +239,7 @@ void main() {
       ),
       inBackground: false,
       openDatabaseFile: openDatabase,
+      checkDatabaseFile: checkDatabase,
       closeTimeout: closeTimeout,
     );
     opened.add(ports);
@@ -701,6 +709,177 @@ void main() {
     expect(dirs.databaseFile.readAsBytesSync(), bytes);
   });
 
+  group('a database that cannot be read (ADR 0061)', () {
+    late DatabaseKey key;
+    late List<int> healthy;
+
+    setUp(() async {
+      await launch(portsFor());
+      await opened.single.close();
+      key = store.storedKey!;
+      healthy = dirs.databaseFile.readAsBytesSync();
+    });
+
+    /// The first page, from 1, of the b-tree of [table].
+    int pageOf(String table) {
+      final raw = openEncryptedSqlite(dirs.databaseFile.path, key);
+      try {
+        return raw
+                .select('SELECT rootpage FROM sqlite_master WHERE name = ?', [
+                  table,
+                ])
+                .single
+                .values
+                .single!
+            as int;
+      } finally {
+        raw.close();
+      }
+    }
+
+    void damagePage(int page) =>
+        dirs.databaseFile.openSync(mode: FileMode.append)
+          ..setPositionSync((page - 1) * 4096 + 100)
+          ..writeFromSync(List.filled(16, 0x55))
+          ..closeSync();
+
+    Matcher stopsAt(InitializationStep step, Matcher failure) =>
+        isA<InitializationFailed>()
+            .having((r) => r.step, 'step', step)
+            .having((r) => r.failure, 'failure', failure);
+
+    final unreadable = isA<DatabaseUnreadable>();
+
+    for (final (name, step, damage) in [
+      (
+        'whose first page is damaged',
+        InitializationStep.database,
+        () => damagePage(1),
+      ),
+      (
+        'cut short',
+        InitializationStep.database,
+        () => dirs.databaseFile.writeAsBytesSync(healthy.sublist(0, 40000)),
+      ),
+      (
+        'whose dataset_state is damaged',
+        InitializationStep.datasetState,
+        () => damagePage(pageOf('dataset_state')),
+      ),
+      (
+        'whose settings are damaged',
+        InitializationStep.onboarding,
+        () => damagePage(pageOf('setting')),
+      ),
+    ]) {
+      test('$name stops the start, is kept, and is wiped only when '
+          'asked', () async {
+        damage();
+        final damaged = dirs.databaseFile.readAsBytesSync();
+        final ports = portsFor();
+
+        for (var attempt = 0; attempt < 2; attempt++) {
+          expect(
+            await FirstLaunchInitializer(ports).initialize(),
+            stopsAt(step, unreadable),
+          );
+          expect(dirs.databaseFile.readAsBytesSync(), damaged);
+          expect(store.storedKey, key);
+          expect(dirs.wipeMarker.existsSync(), isFalse);
+        }
+
+        expect(
+          await DataWipe(ports).wipe(loss: JournalLoss.database),
+          const WipeCompleted(),
+        );
+        expect(store.storedKey, isNull);
+        expect(dirs.databaseFile.existsSync(), isFalse);
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(store.storedKey, isNot(key));
+      });
+
+      test('$name that can be read again is not wiped', () async {
+        damage();
+        final ports = portsFor();
+        expect(
+          await FirstLaunchInitializer(ports).initialize(),
+          stopsAt(step, unreadable),
+        );
+
+        await ports.close();
+        dirs.databaseFile.writeAsBytesSync(healthy);
+        expect(
+          await DataWipe(ports).wipe(loss: JournalLoss.database),
+          const WipeNotStarted(JournalLoss.database),
+        );
+
+        expect(dirs.wipeMarker.existsSync(), isFalse);
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(store.storedKey, key);
+      });
+    }
+
+    test('in the background is found as on this isolate', () async {
+      damagePage(pageOf('setting'));
+      final db = await openAppDatabase(
+        file: dirs.databaseFile,
+        keys: DatabaseKeyManager(store),
+      );
+      addTearDown(db.close);
+      await expectLater(
+        db.select(db.settings).get(),
+        throwsA(predicate(saysDatabaseUnreadable)),
+      );
+    });
+
+    test('is not what any other error on opening it is called', () async {
+      final corrupt = SqliteException(extendedResultCode: 11, message: 'x');
+      for (final error in <Exception>[
+        // A migration that fails, whatever its error.
+        corrupt,
+        for (final code in [5, 7, 10, 13, 14])
+          SqliteException(extendedResultCode: code, message: 'x'),
+        const DatabaseEngineException('no cipher'),
+        const FileSystemException('no storage left'),
+      ]) {
+        final ports = portsFor(
+          openDatabase: ({
+            required file,
+            required keys,
+            inBackground = true,
+          }) async => throw error,
+        );
+        expect(
+          await FirstLaunchInitializer(ports).initialize(),
+          stopsAt(InitializationStep.database, isA<StorageFailed>()),
+        );
+      }
+    });
+
+    test('is not assumed when the last check fails', () async {
+      final ports = portsFor(
+        checkDatabase: ({
+          required file,
+          required keys,
+          inBackground = true,
+        }) async => throw const FileSystemException('busy'),
+      );
+      expect(await ports.isDatabaseUnreadable(), isFalse);
+
+      store.fault = FakeKeyStoreFault.failRead;
+      await expectLater(
+        portsFor().isDatabaseUnreadable(),
+        throwsA(isA<KeyStoreUnavailable>()),
+      );
+    });
+
+    test('is checked only once it is closed', () async {
+      final ports = portsFor();
+      await ports.openDatabase();
+      await expectLater(ports.isDatabaseUnreadable(), throwsStateError);
+    });
+  });
+
   test('a database from a newer app is kept', () async {
     await launch(portsFor());
     await opened.single.close();
@@ -948,6 +1127,44 @@ void main() {
         PortOp.deletePrivateFiles,
         PortOp.clearWipeMarkers,
       ];
+
+      for (final first in [...wipeOps, PortOp.isDatabaseUnreadable]) {
+        test('of an unreadable database killed after ${first.name} is '
+            'finished by the next start, or never began', () async {
+          final oldKey = await onboarded();
+          final file = dirs.databaseFile;
+          final cut = file.readAsBytesSync().sublist(0, 40000);
+          file.writeAsBytesSync(cut);
+          await expectLater(
+            DataWipe(_CrashingPorts(portsFor(), first))
+                .wipe(loss: JournalLoss.database),
+            throwsA(isA<SimulatedCrash>()),
+          );
+          final started =
+              dirs.wipeMarker.existsSync() || store.storedKey == null;
+
+          final result = await launch(portsFor());
+
+          if (started) {
+            expect(result, isA<InitializationReady>());
+            expect(store.storedKey, isNot(oldKey));
+            expect(await secrets(), isEmpty);
+            expect(scratch.listSync(), isEmpty);
+          } else {
+            expect(
+              result,
+              isA<InitializationFailed>().having(
+                (r) => r.failure,
+                'failure',
+                isA<DatabaseUnreadable>(),
+              ),
+            );
+            expect(store.storedKey, oldKey);
+            expect(file.readAsBytesSync(), cut);
+          }
+          expect(dirs.wipeMarker.existsSync(), isFalse);
+        });
+      }
 
       for (final first in wipeOps) {
         test('killed after ${first.name}, then a start killed after each '
