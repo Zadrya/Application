@@ -41,7 +41,9 @@ One link waits until the tabs are there, and a newer one takes its place. It is 
 
 - **The place is pushed on the tab that is shown**, whichever it is. Back returns to the screen that was there (ADR 0030), with what was typed in it. Switching to the Journal tab first would show the place where it belongs, but would leave the user elsewhere after Back. The price is that an experience can be open under another tab's icon.
 - **A place already on top is not opened again.** A second empty form over a half filled one would look like lost input. If the user is editing the experience of the link, the edit stays in front.
-- **While something covers the tabs, the link waits** until it closes: the password screens, the wipe, the summary of an import, or a dialog. They are on the root navigator, and none of them is closed or covered by a link. A picker that opens another one keeps the link waiting for both. If the wipe is confirmed, the link is dropped.
+- **While something covers the tabs, the link waits** until it closes: the password screens, the wipe, the summary of an import, a dialog, or the interaction warning. They are on the root navigator, and none of them is closed or covered by a link. The interaction warning was moved there for this: nothing may hide a safety warning. A picker that opens another one keeps the link waiting for both. If the wipe is confirmed, the link is dropped.
+- **Everything inside a tab is opened over**: its pages, bottom sheets, popup and dropdown menus, the substance picker, the form that edits an ingestion or plans a redose, and the page of licences. Each stays below as it was, and Back returns to it.
+- **A screen that writes closes only itself.** A link can open while a form saves or an experience is deleted, and the pop after the write would close the place of the link instead. A screen that leaves after an await uses `LeaveOwnRoute` (`lib/core/widgets/leave_own_route.dart`). A page the router owns cannot be taken from below another one, so it closes when it is shown again, and offers no second save until then.
 
 ### An experience that is gone
 

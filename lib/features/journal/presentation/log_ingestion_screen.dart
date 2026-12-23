@@ -866,14 +866,12 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
       consumerName: normalizeConsumerName(_consumer.text, companions),
     );
     if (check.entries.isNotEmpty) {
-      final proceed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) =>
-              InteractionWarningScreen(check: check, nameOf: nameOf),
-        ),
+      final proceed = await showInteractionWarning(
+        context,
+        check: check,
+        nameOf: nameOf,
       );
-      if (proceed != true || !mounted) return;
+      if (!proceed || !mounted) return;
     }
     setState(() {
       _saving = true;

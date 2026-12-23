@@ -14,9 +14,14 @@ import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/backup/presentation/export_password_screen.dart';
 import 'package:zadrya/features/backup/presentation/export_screen.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/data/ingestion_repository.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/presentation/experience_screen.dart';
+import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/journal/presentation/redose_sheet.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
@@ -259,6 +264,39 @@ void main() {
       );
     });
 
+    appTest('opens over a sheet, and Back brings the sheet back', (
+      tester,
+    ) async {
+      tallSurface(tester);
+      final seeded = await seedExperience(tester, db);
+      await openExperience(tester, db, seeded.experienceId);
+      final plan = find.text('Plan a redose');
+      await tester.tap(plan);
+      await tester.pumpAndSettle();
+      expect(find.byType(RedoseChoiceSheet), findsOneWidget);
+      final choices = tester
+          .widget<RedoseChoiceSheet>(find.byType(RedoseChoiceSheet))
+          .choices;
+
+      receive(tester, _log);
+      await tester.pumpAndSettle();
+      expect(find.byType(LogIngestionScreen), findsOneWidget);
+      expect(find.byType(RedoseChoiceSheet), findsNothing);
+      await back(tester);
+
+      expect(find.byType(LogIngestionScreen), findsNothing);
+      final sheet = find.byType(RedoseChoiceSheet);
+      expect(sheet, findsOneWidget);
+      expect(tester.widget<RedoseChoiceSheet>(sheet).choices, choices);
+      // It still answers the screen that asked.
+      await tester.tap(
+        find.descendant(of: sheet, matching: find.byType(ListTile)).first,
+      );
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(find.byType(LogIngestionScreen), findsOneWidget);
+    });
+
     appTest('to an experience that is gone says so', (tester) async {
       await pumpAppWithDatabase(tester, db: db, overrides: journalOverrides);
 
@@ -342,6 +380,53 @@ void main() {
 
       await back(tester);
       expect(find.byType(LogIngestionScreen), findsOneWidget);
+    });
+
+    appTest('waits for the interaction warning', (tester) async {
+      tallSurface(tester);
+      await tester.runAsync(
+        () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
+          IngestionDraft(
+            substanceRef: 'Phenelzine',
+            route: const DatasetRoute(AdministrationRoute.oral),
+            units: 'mg',
+            dose: 10,
+            startAt: logNow.subtract(const Duration(hours: 1)),
+            zoneId: 'Europe/Madrid',
+          ),
+        ),
+      );
+      await pumpAppWithDatabase(
+        tester,
+        db: db,
+        dataset: logDataset,
+        overrides: journalOverrides,
+      );
+      await tester.tap(find.byTooltip('Log ingestion'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose a substance'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'MDMA');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Dose'), '100');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.byType(InteractionWarningScreen), findsOneWidget);
+
+      receive(tester, _gone);
+      await tester.pumpAndSettle();
+      expect(find.byType(InteractionWarningScreen), findsOneWidget);
+      expect(find.byType(ExperienceScreen, skipOffstage: false), findsNothing);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExperienceScreen), findsOneWidget);
+      await back(tester);
+      expect(find.byType(LogIngestionScreen), findsOneWidget);
+      expect(await tester.runAsync(() => countRows(db, 'ingestion')), 1);
     });
 
     appTest('is dropped by the wipe', (tester) async {
