@@ -710,12 +710,32 @@ void main() {
       expect(downloaded, findsNothing);
 
       // 3. The next start verifies the stored files again and uses them,
-      // without a request.
+      // without a request. A read error is looked for after every frame,
+      // because a retry can soon replace it with the details.
+      final readFailed = find.text(
+        l10n.datasetSettingsReadFailed,
+        skipOffstage: false,
+      );
+      var sawReadError = false;
+      var watching = true;
+      void watchForReadError(Duration _) {
+        if (!watching) return;
+        sawReadError = sawReadError || readFailed.evaluate().isNotEmpty;
+        tester.binding.addPostFrameCallback(watchForReadError);
+      }
+
+      addTearDown(() => watching = false);
+      tester.binding.addPostFrameCallback(watchForReadError);
       await openSettings();
       // The section fills in once the database has answered, which can take
       // longer than a scroll to the end of the list: wait for the text.
       await scrollToIn(tester, checkNow, screen: settings);
-      await pollUntilFound(tester, downloaded);
+      await pollUntil(
+        tester,
+        () => sawReadError || downloaded.evaluate().isNotEmpty,
+        description: 'the source of the substance data, or its read error',
+      );
+      expect(sawReadError, isFalse, reason: 'the section showed a read error');
       await scrollToIn(tester, downloaded, screen: settings);
       expect(find.text('$newVersion'), findsOneWidget);
       expect(github.requests, hasLength(sent));
