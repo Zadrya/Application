@@ -1,0 +1,262 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/core/domain/app_link.dart';
+
+part 'local_notifications.g.dart';
+
+/// The system did not do what [LocalNotifications] asked.
+///
+/// It carries nothing of the platform error, which can hold the text of a
+/// notification.
+final class LocalNotificationsException implements Exception {
+  /// Creates the failure.
+  const new();
+
+  @override
+  String toString() => 'LocalNotificationsException()';
+}
+
+/// A notification as the system shows it.
+@immutable
+final class LocalNotification {
+  /// Creates the notification.
+  const new({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.channelName,
+    this.link,
+  });
+
+  /// Its id, from 0 to [LocalNotifications.idCount] - 1. One with the id of
+  /// another takes its place.
+  final int id;
+
+  /// Its title.
+  final String title;
+
+  /// Its text.
+  final String body;
+
+  /// The name of its Android channel, which the system settings show.
+  final String channelName;
+
+  /// What a tap opens. Only a link can go with a notification, so nothing
+  /// else can end up in what the system keeps (ADR 0056).
+  final AppLink? link;
+}
+
+/// The notifications the system keeps for the app, pending and shown
+/// (docs/adr/0055-notification-delivery.md).
+///
+/// Every operation throws only a [LocalNotificationsException].
+abstract interface class LocalNotifications {
+  /// How many ids there are. The Android handler cancels the alarm of each.
+  static const idCount = 256;
+
+  /// Whether the user lets the app show notifications. Never asks.
+  Future<bool> isAllowed();
+
+  /// Asks the user, when the system still lets the app ask, and says whether
+  /// notifications are allowed.
+  Future<bool> ask();
+
+  /// Shows [notification] now.
+  Future<void> show(LocalNotification notification);
+
+  /// Shows [notification] at [at] or later, never earlier.
+  Future<void> schedule(LocalNotification notification, DateTime at);
+
+  /// The ids of those that wait for their time.
+  Future<Set<int>> pendingIds();
+
+  /// The ids of those on show.
+  Future<Set<int>> shownIds();
+
+  /// Cancels the one with [id], pending or shown.
+  Future<void> cancel(int id);
+
+  /// Cancels those that wait for their time.
+  Future<void> cancelPending();
+
+  /// Cancels every one, pending and shown, and leaves none of their text in
+  /// the app's files. The wipe runs it too (ADR 0043).
+  Future<void> cancelAll();
+}
+
+/// The implementation over flutter_local_notifications and, for what the
+/// plugin leaves on Android, `NotificationDataHandler.kt`.
+final class PluginLocalNotifications implements LocalNotifications {
+  /// Creates the implementation.
+  new();
+
+  /// The name of the platform channel, shared with the native handler.
+  static const channelName = 'io.github.zadrya.app/notification_data';
+
+  /// The drawable of the small icon, kept by `res/raw/keep.xml`.
+  static const iconName = 'ic_notification';
+
+  static const _channel = MethodChannel(channelName);
+
+  final _plugin = FlutterLocalNotificationsPlugin();
+  Future<void>? _ready;
+
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  IOSFlutterLocalNotificationsPlugin? get _ios => _plugin
+      .resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin
+      >();
+
+  @override
+  Future<bool> isAllowed() => _guard(
+    () async => switch (defaultTargetPlatform) {
+      TargetPlatform.android => await _android!.areNotificationsEnabled(),
+      _ => (await _ios!.checkPermissions())?.isEnabled,
+    },
+  ).then((allowed) => allowed ?? false);
+
+  @override
+  Future<bool> ask() => _guard(
+    () async => switch (defaultTargetPlatform) {
+      TargetPlatform.android =>
+        await _android!.requestNotificationsPermission(),
+      _ => await _ios!.requestPermissions(alert: true, sound: true),
+    },
+  ).then((allowed) => allowed ?? false);
+
+  @override
+  Future<void> show(LocalNotification notification) => _guard(() async {
+    await _initialized();
+    await _show(notification);
+  });
+
+  @override
+  Future<void> schedule(LocalNotification notification, DateTime at) =>
+      _guard(() async {
+        await _initialized();
+        final time = _wholeSecond(at);
+        if (!time.isAfter(DateTime.now())) return await _show(notification);
+        await _plugin.zonedSchedule(
+          id: notification.id,
+          title: notification.title,
+          body: notification.body,
+          scheduledDate: tz.TZDateTime.from(time, tz.UTC),
+          notificationDetails: _details(notification),
+          // The owner allows no exact alarm: late, never early (ADR 0054).
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: notification.link?.text,
+        );
+      });
+
+  @override
+  Future<Set<int>> pendingIds() => _guard(
+    () async => {
+      for (final request in await _plugin.pendingNotificationRequests())
+        request.id,
+    },
+  );
+
+  @override
+  Future<Set<int>> shownIds() => _guard(
+    () async => {
+      for (final shown in await _plugin.getActiveNotifications()) ?shown.id,
+    },
+  );
+
+  @override
+  Future<void> cancel(int id) => _guard(() => _plugin.cancel(id: id));
+
+  @override
+  Future<void> cancelPending() => _guard(_plugin.cancelAllPendingNotifications);
+
+  @override
+  Future<void> cancelAll() async {
+    LocalNotificationsException? failure;
+    try {
+      await _guard(_plugin.cancelAll);
+    } on LocalNotificationsException catch (error) {
+      // The handler still deletes what the plugin may have failed to read.
+      failure = error;
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final gone = await _guard(() => _channel.invokeMethod<Object?>('clear'));
+      if (gone != true) throw const LocalNotificationsException();
+    }
+    if (failure != null) throw failure;
+  }
+
+  Future<void> _show(LocalNotification notification) => _plugin.show(
+    id: notification.id,
+    title: notification.title,
+    body: notification.body,
+    notificationDetails: _details(notification),
+    payload: notification.link?.text,
+  );
+
+  static NotificationDetails _details(LocalNotification notification) =>
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'reminders',
+          notification.channelName,
+          icon: iconName,
+          visibility: NotificationVisibility.private,
+          // Only the name follows the language: the system keeps the rest as
+          // the user left it.
+          channelAction: AndroidNotificationChannelAction.update,
+        ),
+        iOS: const DarwinNotificationDetails(presentBadge: false),
+      );
+
+  /// The plugin's defaults ask for the permission on iOS while it is
+  /// initialized: only [ask] does.
+  Future<void> _initialized() async {
+    try {
+      await (_ready ??= _plugin.initialize(
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings(iconName),
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestSoundPermission: false,
+            requestBadgePermission: false,
+            defaultPresentBadge: false,
+          ),
+        ),
+      ));
+    } on Object {
+      _ready = null;
+      rethrow;
+    }
+  }
+
+  /// [at], or the next whole second: both systems drop the rest, which would
+  /// be early.
+  static DateTime _wholeSecond(DateTime at) {
+    const second = Duration.microsecondsPerSecond;
+    return DateTime.fromMicrosecondsSinceEpoch(
+      (at.microsecondsSinceEpoch / second).ceil() * second,
+      isUtc: true,
+    );
+  }
+
+  /// Runs [call]; any error of it becomes the typed one, without its text.
+  static Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on Object {
+      throw const LocalNotificationsException();
+    }
+  }
+}
+
+/// The app's [LocalNotifications]; tests override it.
+@Riverpod(keepAlive: true)
+LocalNotifications localNotifications(Ref ref) => PluginLocalNotifications();
