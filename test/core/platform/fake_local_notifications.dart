@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:zadrya/core/platform/local_notifications.dart';
+
+/// The system's notifications, in memory. It outlives the gateway and the
+/// ports of one run, as the system outlives a process.
+final class FakeLocalNotifications implements LocalNotifications {
+  /// Those that wait, by id, with their time.
+  final pending = <int, (LocalNotification, DateTime)>{};
+
+  /// Those on show, by id.
+  final shown = <int, LocalNotification>{};
+
+  /// The name of each call, in order.
+  final calls = <String>[];
+
+  /// What the user allows.
+  bool allowed = true;
+
+  /// The calls that fail and change nothing.
+  final failing = <String>{};
+
+  /// Called at the start of each call, with its name: a test makes it wait,
+  /// or changes something meanwhile.
+  Future<void>? Function(String call)? onCall;
+
+  /// Every text the system holds.
+  Iterable<String> get texts => [
+    for (final (notification, _) in pending.values) notification.body,
+    for (final notification in shown.values) notification.body,
+  ];
+
+  /// The time of [id] comes.
+  void deliver(int id) => shown[id] = pending.remove(id)!.$1;
+
+  Future<void> _called(String call) async {
+    calls.add(call);
+    await onCall?.call(call);
+    if (failing.contains(call)) throw const LocalNotificationsException();
+  }
+
+  @override
+  Future<bool> isAllowed() async {
+    await _called('isAllowed');
+    return allowed;
+  }
+
+  @override
+  Future<bool> ask() async {
+    await _called('ask');
+    return allowed;
+  }
+
+  @override
+  Future<void> show(LocalNotification notification) async {
+    await _called('show');
+    shown[notification.id] = notification;
+  }
+
+  @override
+  Future<void> schedule(LocalNotification notification, DateTime at) async {
+    await _called('schedule');
+    pending[notification.id] = (notification, at);
+  }
+
+  @override
+  Future<Set<int>> pendingIds() async {
+    await _called('pendingIds');
+    return pending.keys.toSet();
+  }
+
+  @override
+  Future<Set<int>> shownIds() async {
+    await _called('shownIds');
+    return shown.keys.toSet();
+  }
+
+  @override
+  Future<void> cancel(int id) async {
+    await _called('cancel');
+    pending.remove(id);
+    shown.remove(id);
+  }
+
+  @override
+  Future<void> cancelPending() async {
+    await _called('cancelPending');
+    pending.clear();
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    await _called('cancelAll');
+    pending.clear();
+    shown.clear();
+  }
+}
