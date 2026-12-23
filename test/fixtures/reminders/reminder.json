@@ -1,0 +1,289 @@
+{
+  "$comment": "Reference cases of Reminder.fromJson (lib/features/reminders/domain/reminder.dart; docs/adr/0054-reminder-model-and-planner.md, Model): the 'schedule' and 'params' of a row of 'kind'. 'expect' is 'valid', and the reminder then writes both back as they were, or the name of the field or object that is refused.",
+  "cases": [
+    {
+      "name": "hydration every hour",
+      "kind": "hydration",
+      "schedule": {
+        "everyMinutes": 60
+      },
+      "params": {},
+      "expect": "valid",
+      "source": "docs/SPEC.md, Reminders and alerts: hydration during an active experience"
+    },
+    {
+      "name": "hydration at the shortest interval",
+      "kind": "hydration",
+      "schedule": {
+        "everyMinutes": 30
+      },
+      "params": {},
+      "expect": "valid",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: from 30 to 360 minutes"
+    },
+    {
+      "name": "hydration at the longest interval",
+      "kind": "hydration",
+      "schedule": {
+        "everyMinutes": 360
+      },
+      "params": {},
+      "expect": "valid",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: from 30 to 360 minutes"
+    },
+    {
+      "name": "hydration too often",
+      "kind": "hydration",
+      "schedule": {
+        "everyMinutes": 29
+      },
+      "params": {},
+      "expect": "everyMinutes",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: from 30 to 360 minutes"
+    },
+    {
+      "name": "hydration too seldom",
+      "kind": "hydration",
+      "schedule": {
+        "everyMinutes": 361
+      },
+      "params": {},
+      "expect": "everyMinutes",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: from 30 to 360 minutes"
+    },
+    {
+      "name": "hydration without an interval",
+      "kind": "hydration",
+      "schedule": {},
+      "params": {},
+      "expect": "everyMinutes",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: every key is required"
+    },
+    {
+      "name": "an interval that is not a whole number",
+      "kind": "hydration",
+      "schedule": {
+        "everyMinutes": 60.5
+      },
+      "params": {},
+      "expect": "everyMinutes",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: whole minutes"
+    },
+    {
+      "name": "hydration with a time of day",
+      "kind": "hydration",
+      "schedule": {
+        "everyMinutes": 60,
+        "minuteOfDay": 540
+      },
+      "params": {},
+      "expect": "schedule",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: a key of another kind is refused"
+    },
+    {
+      "name": "a supplement at nine",
+      "kind": "supplement",
+      "schedule": {
+        "minuteOfDay": 540
+      },
+      "params": {
+        "label": "Magnesium"
+      },
+      "expect": "valid",
+      "source": "docs/SPEC.md, Reminders and alerts: a supplement routine at a configurable time"
+    },
+    {
+      "name": "a supplement at midnight, without a label",
+      "kind": "supplement",
+      "schedule": {
+        "minuteOfDay": 0
+      },
+      "params": {
+        "label": ""
+      },
+      "expect": "valid",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: the label may be empty"
+    },
+    {
+      "name": "a supplement in the last minute of the day",
+      "kind": "supplement",
+      "schedule": {
+        "minuteOfDay": 1439
+      },
+      "params": {
+        "label": ""
+      },
+      "expect": "valid",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: from 0 to 1439"
+    },
+    {
+      "name": "a supplement at 24:00",
+      "kind": "supplement",
+      "schedule": {
+        "minuteOfDay": 1440
+      },
+      "params": {
+        "label": ""
+      },
+      "expect": "minuteOfDay",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: from 0 to 1439"
+    },
+    {
+      "name": "a supplement before midnight",
+      "kind": "supplement",
+      "schedule": {
+        "minuteOfDay": -1
+      },
+      "params": {
+        "label": ""
+      },
+      "expect": "minuteOfDay",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: from 0 to 1439"
+    },
+    {
+      "name": "a supplement with its label left out",
+      "kind": "supplement",
+      "schedule": {
+        "minuteOfDay": 540
+      },
+      "params": {},
+      "expect": "label",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: every key is required"
+    },
+    {
+      "name": "the redose alert has no settings of its own",
+      "kind": "redose",
+      "schedule": {},
+      "params": {},
+      "expect": "valid",
+      "source": "docs/SPEC.md, Reminders and alerts: when the curve enters offset"
+    },
+    {
+      "name": "a redose alert with a delay",
+      "kind": "redose",
+      "schedule": {
+        "everyMinutes": 60
+      },
+      "params": {},
+      "expect": "schedule",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: a key of another kind is refused"
+    },
+    {
+      "name": "a redose alert for one substance",
+      "kind": "redose",
+      "schedule": {},
+      "params": {
+        "substanceRef": "MDMA"
+      },
+      "expect": "params",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: a key of another kind is refused"
+    },
+    {
+      "name": "three uses in thirty days",
+      "kind": "frequency",
+      "schedule": {},
+      "params": {
+        "substanceRef": "MDMA",
+        "uses": 3,
+        "windowDays": 30
+      },
+      "expect": "valid",
+      "source": "docs/SPEC.md, Reminders and alerts: configurable threshold of uses per substance within a window of days"
+    },
+    {
+      "name": "the smallest rule",
+      "kind": "frequency",
+      "schedule": {},
+      "params": {
+        "substanceRef": "MDMA",
+        "uses": 1,
+        "windowDays": 1
+      },
+      "expect": "valid",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: 1 to 100 uses, 1 to 365 days"
+    },
+    {
+      "name": "the largest rule",
+      "kind": "frequency",
+      "schedule": {},
+      "params": {
+        "substanceRef": "MDMA",
+        "uses": 100,
+        "windowDays": 365
+      },
+      "expect": "valid",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: 1 to 100 uses, 1 to 365 days"
+    },
+    {
+      "name": "a threshold of zero",
+      "kind": "frequency",
+      "schedule": {},
+      "params": {
+        "substanceRef": "MDMA",
+        "uses": 0,
+        "windowDays": 30
+      },
+      "expect": "uses",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: 1 to 100 uses"
+    },
+    {
+      "name": "a threshold above 100",
+      "kind": "frequency",
+      "schedule": {},
+      "params": {
+        "substanceRef": "MDMA",
+        "uses": 101,
+        "windowDays": 30
+      },
+      "expect": "uses",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: 1 to 100 uses"
+    },
+    {
+      "name": "a window of no day",
+      "kind": "frequency",
+      "schedule": {},
+      "params": {
+        "substanceRef": "MDMA",
+        "uses": 3,
+        "windowDays": 0
+      },
+      "expect": "windowDays",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: 1 to 365 days"
+    },
+    {
+      "name": "a window above a year",
+      "kind": "frequency",
+      "schedule": {},
+      "params": {
+        "substanceRef": "MDMA",
+        "uses": 3,
+        "windowDays": 366
+      },
+      "expect": "windowDays",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: 1 to 365 days"
+    },
+    {
+      "name": "a rule for a blank substance",
+      "kind": "frequency",
+      "schedule": {},
+      "params": {
+        "substanceRef": " ",
+        "uses": 3,
+        "windowDays": 30
+      },
+      "expect": "substanceRef",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: one substance"
+    },
+    {
+      "name": "a rule without a substance",
+      "kind": "frequency",
+      "schedule": {},
+      "params": {
+        "uses": 3,
+        "windowDays": 30
+      },
+      "expect": "substanceRef",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: every key is required"
+    }
+  ]
+}

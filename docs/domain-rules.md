@@ -299,6 +299,14 @@ Tests: `test/core/domain/app_link_test.dart`.
 | --- | --- | --- | --- |
 | A link names one of a closed set of places, with an id at most; any other text is refused, never trimmed, decoded or guessed | `docs/SPEC.md`, Architecture and stack (deep links from widgets and notifications); `docs/adr/0056-deep-links.md` (The link) | `lib/core/domain/app_link.dart` | `test/fixtures/links/app_links.json`: every case |
 
+## Reminders and alerts
+
+Tests: `test/features/reminders/domain/reminder_test.dart`.
+
+| Rule | Source | Code | Reference cases |
+| --- | --- | --- | --- |
+| Each kind of reminder has its own schedule and parameters, every key required, bounded, and none of another kind | `docs/SPEC.md`, Reminders and alerts; `docs/adr/0054-reminder-model-and-planner.md` (Model) | `lib/features/reminders/domain/reminder.dart` | `test/fixtures/reminders/reminder.json`: every case |
+
 ## Spec rules without a reference case
 
 These rules of `docs/SPEC.md` have no domain code and no reference case yet. Each is listed with the phase of the build that implements it, and gets its cases, test-first, in that slice.
