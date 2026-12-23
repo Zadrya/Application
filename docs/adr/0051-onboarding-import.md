@@ -7,7 +7,7 @@
 
 UC-01 ends with "Option to import data from PsychonautWiki Journal or start fresh" (docs/SPEC.md). ADR 0015 allows an import while the `onboarding-pending` marker exists only if the marker goes after the data and the onboarding setting are committed. ADR 0049 gave the writer `alongside` for that setting, and ADR 0050 left two things open: how `confirm` passes it, and which database an import uses before the launch is ready.
 
-This record covers the import without its screens, its button and its words.
+The last part, "The screens", says how the first launch offers the import and what it tells the user.
 
 ## Decision
 
@@ -63,9 +63,20 @@ Every action first checks that the launch is still where the import began. If no
 - The sweep of the start does not depend on the launch, and `pick` waits for it (ADR 0050).
 - The stop for a wipe is registered with `WorkInFlight` as for any import. A wipe cannot be asked for at the choice, but the stop holds there too: it rolls the write back, and the launch stays at the choice.
 
+### The screens
+
+- **The choice offers both ways in**: "Import a journal", from a file of Zadrya or of PsychonautWiki Journal, and "Start fresh". The button is no longer named after PsychonautWiki Journal alone, as UC-01 words it, since the same import reads both formats.
+- **The import is a page above the choice** (`/start/import`), so Back returns to the choice. It is the screen of Settings (`ImportScreen.onboarding`), with the same password screen and the same protection (ADR 0050). The router lets it stay only while the launch is `LaunchChoice`.
+- **It offers no replace and no export**, since there is nothing to replace. A question about a planned dose is still asked should the journal not be empty after all.
+- **It says twice that settings are not imported**, before the confirmation and in the summary, and names the one that matters most: substance names that were hidden are not hidden here. It says so for every file, also one without settings, so the user never has to know which kind has them.
+- **The summary opens over the tabs, once**, as a page and not a dialog, since the counts are long at large text sizes. It offers no other import. `lastOnboardingImportProvider` is emptied when the page opens, so nothing shows it again. The mechanism is the one that tells the outcome of a wipe (`TellOnTabs`).
+- **Between the commit and the tabs the screen stays as it was**, with the progress of the write. The flow is idle by then, and showing its start would offer to import again.
+- **Leaving while the import is written** says that it was cancelled only when it was. When the cancel comes too late, the summary over the tabs tells the user, and no message contradicts it. Until the write has ended the choice is already shown, but "Start fresh" does nothing: it must not cross the write, and the message or the tabs follow as soon as it has ended.
+- **When the last step fails after the commit**, the failure screen first says that the import is saved and that trying again imports nothing twice. The retry opens the tabs with the summary.
+
 ## Consequences
 
-- `importFlowProvider` has the same actions and states for both imports, so the same screens serve both. In the first launch they never get `ImportFlowDone` or `ImportFlowMergeRefused`, must not offer a replace, and should say that settings are not imported.
-- Someone who moves to a new phone with a Zadrya file and had substance names hidden has to hide them again. The summary should tell them that settings were not imported.
+- `importFlowProvider` has the same actions and states for both imports, so the same screens serve both. In the first launch they never get `ImportFlowDone` or `ImportFlowMergeRefused`.
+- Someone who moves to a new phone with a Zadrya file and had substance names hidden has to hide them again.
 - Nothing shows substance names outside the app yet. Phase 6 must settle this before the first widget, notification or Live Activity does: the owner decides whether an import in the first launch restores that setting or asks about it.
 - An older version of the app that left an onboarding halfway without a marker behaves the same: the setting and the data still land together.
