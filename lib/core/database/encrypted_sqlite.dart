@@ -20,10 +20,11 @@ const _sqliteNotADatabase = 26;
 /// needed, and returns the open connection.
 ///
 /// In order: the cipher scheme comes from the URI; `PRAGMA key` with the raw
-/// 256-bit key is the first statement; a read of the schema fails if the key
-/// is wrong; the connection must report the expected cipher and legacy
-/// version (a plain SQLite library ignores `PRAGMA key` and would write clear
-/// text); then foreign keys and secure delete are turned on and checked.
+/// 256-bit key is the first statement; the connection must report the expected
+/// cipher and legacy version (a plain SQLite library ignores `PRAGMA key`,
+/// would write clear text and would blame the key for an encrypted file); a
+/// read of the schema fails if the key is wrong; then foreign keys and secure
+/// delete are turned on and checked.
 ///
 /// Throws [DatabaseKeyRejectedException] when the key does not decrypt the
 /// file and [DatabaseEngineException] when the library cannot encrypt or a
@@ -55,6 +56,11 @@ Database openEncryptedSqlite(
       // No cause: a SqliteException prints its statement, which holds the key.
       throw const DatabaseEngineException('the key could not be set');
     }
+    // Before the file is read: these pragmas do not read it, and a library
+    // without this cipher would call every healthy journal undecipherable.
+    _require(db, 'PRAGMA cipher', cipherParameters['cipher']!);
+    // SQLite3MultipleCiphers answers this pragma with text.
+    _require(db, 'PRAGMA legacy', cipherParameters['legacy']!);
     try {
       db.select('SELECT count(*) FROM sqlite_master');
     } on SqliteException catch (error) {
@@ -65,9 +71,6 @@ Database openEncryptedSqlite(
       }
       rethrow;
     }
-    _require(db, 'PRAGMA cipher', cipherParameters['cipher']!);
-    // SQLite3MultipleCiphers answers this pragma with text.
-    _require(db, 'PRAGMA legacy', cipherParameters['legacy']!);
     db
       ..execute('PRAGMA foreign_keys = ON')
       ..execute('PRAGMA secure_delete = ON');

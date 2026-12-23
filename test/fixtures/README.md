@@ -14,6 +14,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `samples/`: sample exports for `docs/export/zadrya-export-v1.schema.json`, valid, invalid and refused; `samples.json` lists each with its `source`, for an invalid one the `path` and `keyword` of its one violation, and for a refused one (accepted by the schema, refused by a rule of ADR 0040 a schema cannot state) the refusal it `expect`s and its `path`.
 
   Run the script again after a change to the schema or the format, and commit its output with the change.
+- `database/`: `encrypted_file.json`, a small encrypted database that pins the format on disk (ADR 0061); never written again to make a test pass.
 - `onboarding/`: `initialization_cases.json`, the UC-01 first launch, its recovery and the import that ends it (ADR 0013, ADR 0015, ADR 0051), and `wipe_cases.json`, the UC-14 wipe and its confirmation word (ADR 0043).
 - `journal/`:
   - `value_types.json`: the `Ingestion`, `Experience`, `ShulginRating`, `TimedNote`, `CustomSubstance` and `CustomUnit` value types;
