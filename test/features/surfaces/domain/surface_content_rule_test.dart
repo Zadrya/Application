@@ -145,4 +145,15 @@ void main() {
     expect(gaps, greaterThan(50));
     expect(unknown, greaterThan(10));
   });
+
+  test('the reach is the longest any route lasts, or the window', () {
+    final roas = [...?roasOf('PartialLong'), ...?roasOf('Caffeine')];
+    const window = Duration(hours: 12);
+    expect(surfaceReach(roas, window), const Duration(minutes: 960));
+    expect(surfaceReach(const [], window), window);
+    expect(
+      surfaceReach(roas, const Duration(hours: 72)),
+      const Duration(hours: 72),
+    );
+  });
 }

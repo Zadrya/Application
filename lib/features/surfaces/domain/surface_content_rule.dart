@@ -85,6 +85,14 @@ SurfaceContent surfaceContentAt(
   );
 }
 
+/// How long before now a dose can have been taken and still be active: the
+/// longest that any route of [roas] lasts, or [window] when that is longer.
+/// An older dose matters only as part of an experience with a later one.
+Duration surfaceReach(Iterable<Roa> roas, Duration window) => roas
+    .map((roa) => longestEffectMinutes(roa.duration) ?? 0)
+    .map((minutes) => Duration(milliseconds: (minutes * 60000).ceil()))
+    .fold(window, (a, b) => a > b ? a : b);
+
 /// Whether [durations] give an end of the effects: all four phases, or the
 /// total. The sum of only some phases is a lower bound, not an end.
 bool _isEndKnown(PhaseDurations? durations) {

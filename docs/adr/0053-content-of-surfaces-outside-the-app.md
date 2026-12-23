@@ -69,7 +69,17 @@ Readers are strict: another version, a missing, unknown or null field, a value o
 
 `surfaceContentProvider` gives the content, or null until everything has been read once. It listens to `substanceNamesVisibleProvider`, so hiding the names changes the content at once. A journal that cannot be read gives nothing active: an old content with a name must not outlive the switch. A dataset that cannot be read leaves every duration unknown.
 
-It does not follow the clock. The slice that writes the file computes it again when the app comes to the foreground and when the content ends.
+It does not read the whole journal at each change. It reads the doses of the longest time any route lasts, or of the grouping window when that is longer (`surfaceReach`), and then the whole of the experiences those doses belong to, since an older dose moves the start of the curve and can make the end unknown.
+
+It does not follow the clock. The slice that writes the file must:
+
+- compute it again when the app comes to the foreground, and when the content shown ends, while the app runs: another experience may still be active;
+- compute it off the UI isolate, or show with a profile that it fits a frame. The cost that is left grows with the time ranges of one experience: with 200 of them the review measured 368 ms in debug mode. The rule is pure, so it can run in another isolate, given the ingestions and the routes of their substances;
+- write once for a burst of changes, such as an import.
+
+### Nothing to show
+
+An empty surface must not say that nothing is active, in words or by a picture. The content can have ended while another experience goes on, the file can be missing, damaged or of another version, and a companion's dose is never in it. The neutral text says at most to open the app. `none` means that there is nothing to show, not that it is safe to take something.
 
 ### Conditions for storing it
 
@@ -88,6 +98,6 @@ A Live Activity and a notification need no file: the app gives the content to th
 
 - The widget, Live Activity and notification slices only draw this content and add no rule of their own. Each tests its reader against the vectors.
 - Ending a Live Activity manually is the state of that surface, not of this content.
-- When the shown experience ends before another active one, a widget is empty until the app runs again.
+- When the shown experience ends before another active one, a widget is empty until the app runs again, which is why an empty surface never says "nothing active".
 - A row of the journal that cannot be read is not counted, so a last dose in such a row is missing here. The app's screens report those rows; a surface has no room to.
 - When the bundled dataset changes, the counts above change, not the decision.
