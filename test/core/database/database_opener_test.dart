@@ -302,6 +302,72 @@ void main() {
       );
     });
 
+    for (final (name, version, failure) in [
+      ('a newer app', 99, isA<DatabaseTooNewException>()),
+      ('this version', 1, isA<DatabaseEngineException>()),
+    ]) {
+      test('a schema of $name that SQLite cannot parse is not '
+          'damage', () async {
+        openEncryptedSqlite(file.path, key)
+          ..execute('PRAGMA writable_schema = ON')
+          ..execute(
+            "UPDATE sqlite_master SET sql = sql || ' FUTURE OPTION' "
+            "WHERE name = 'experience'",
+          )
+          ..execute('PRAGMA user_version = $version')
+          ..close();
+        final before = file.readAsBytesSync();
+
+        await expectLater(
+          openAppDatabase(file: file, keys: managerWith(key)),
+          throwsA(failure),
+        );
+        expect(
+          await isDatabaseUnreadable(
+            file: file,
+            keys: managerWith(key),
+            reads: reads,
+          ),
+          isFalse,
+        );
+        expect(file.readAsBytesSync(), before);
+      });
+    }
+
+    test('no refused read of a healthy file looks like an unreadable one to '
+        'the start', () async {
+      final keys = managerWith(key);
+      Future<Object?> start() async {
+        try {
+          final db = await openAppDatabase(
+            file: file,
+            keys: keys,
+            inBackground: false,
+          );
+          await db.close();
+          return null;
+        } on Exception catch (error) {
+          return error;
+        }
+      }
+
+      final (unrefused, count) = await withRefusedRead(null, start);
+      expect(unrefused, isNull);
+      for (var read = 1; read <= count; read++) {
+        final (error, _) = await withRefusedRead(read, start);
+        expect(
+          error,
+          isNot(
+            anyOf(
+              isA<DatabaseKeyRejectedException>(),
+              isA<DatabaseDamagedException>(),
+            ),
+          ),
+          reason: 'read $read of $count',
+        );
+      }
+    });
+
     test('fails when the key cannot be read', () async {
       await expectLater(
         isDatabaseUnreadable(file: file, keys: managerWith(null), reads: reads),

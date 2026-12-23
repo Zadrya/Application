@@ -37,22 +37,14 @@ Future<AppDatabase> openAppDatabase({
   // Checked here first, on this isolate, so errors keep their types: across
   // the isolate boundary they would arrive as DriftRemoteException. The
   // background isolate repeats the same steps on its own connection.
-  final check = openEncryptedSqlite(path, key);
-  try {
-    final version = check.select('PRAGMA user_version').single.values.single;
-    if (version is int && version > AppDatabase.currentSchemaVersion) {
-      throw DatabaseTooNewException(version, AppDatabase.currentSchemaVersion);
-    }
-  } finally {
-    check.close();
-  }
+  _open(path, key).close();
 
   final QueryExecutor executor;
   if (inBackground) {
     final isolate = await DriftIsolate.spawn(_opener(path, key.toHex()));
     executor = await isolate.connect(singleClientMode: true);
   } else {
-    executor = NativeDatabase.opened(openEncryptedSqlite(path, key));
+    executor = NativeDatabase.opened(_open(path, key));
   }
 
   final database = AppDatabase(executor);
@@ -66,20 +58,26 @@ Future<AppDatabase> openAppDatabase({
   return database;
 }
 
+Database _open(String path, DatabaseKey key, {bool create = true}) =>
+    openEncryptedSqlite(
+      path,
+      key,
+      create: create,
+      supportedVersion: AppDatabase.currentSchemaVersion,
+    );
+
 /// Built outside [openAppDatabase] so the closure sent to the isolate
 /// captures only the path and the key.
 QueryExecutor Function() _opener(String path, String keyHex) =>
-    () => NativeDatabase.opened(
-      openEncryptedSqlite(path, DatabaseKey.fromHex(keyHex)),
-    );
+    () => NativeDatabase.opened(_open(path, DatabaseKey.fromHex(keyHex)));
 
-/// Whether the database in [file] certainly cannot be read with the stored
-/// key: SQLite rejects the key or reports damage when the file is opened or
-/// when one of [reads] runs, the statements the caller could not do without.
-/// The last check before a journal is erased because it cannot be opened
+/// Whether the database in [file] certainly cannot be read with the stored key:
+/// SQLite rejects the key or reports damage when the file is opened or when one
+/// of [reads] runs, the statements the caller could not do without. The last
+/// check before a journal is erased because it cannot be opened
 /// (docs/adr/0061-unreadable-database.md), so anything else is false: a file
-/// that can be read, damage that [reads] do not meet, no file, a file that
-/// cannot be opened now, or any other error. Creates no file.
+/// that can be read, one from a newer app, damage that [reads] do not meet, no
+/// file, a file that cannot be opened now, or any other error. Creates no file.
 ///
 /// Only an error SQLite throws counts. Its own checks (`PRAGMA quick_check`)
 /// report a read that the system refused as a row of text, like damage.
@@ -105,7 +103,7 @@ bool Function() _unreadableCheck(
 ) => () {
   final Database db;
   try {
-    db = openEncryptedSqlite(path, DatabaseKey.fromHex(keyHex), create: false);
+    db = _open(path, DatabaseKey.fromHex(keyHex), create: false);
   } on DatabaseOpenException catch (error) {
     return error is DatabaseKeyRejectedException ||
         error is DatabaseDamagedException;
