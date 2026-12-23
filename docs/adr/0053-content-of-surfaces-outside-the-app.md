@@ -1,0 +1,86 @@
+# 53. Content of the surfaces outside the app
+
+- Status: accepted (owner's decisions of 2026-12-23; the rest decided under the owner's delegated autonomy, 2026-12-12)
+- Date: 2026-12-23
+
+## Context
+
+The spec asks for an "active experience widget (mini curve and time since the last ingestion)", a Live Activity and an Android ongoing notification (docs/SPEC.md, "Widgets and Live Activities"), which end "when the last ingestion's offset ends, or manually" (UC-10). They run outside the app: they cannot open the encrypted database, they are drawn on the Lock Screen, and they redraw for hours while the app is not running.
+
+The owner decided that only the user's own doses count, never a companion's nor a planned one; that hidden names leave no name, title, route, dose, person, color or note, not even an identifier; and that an unencrypted copy of the content may exist outside the database only while a widget is installed, so it holds the least a surface needs.
+
+This ADR covers the content and its file format. Nothing is written yet.
+
+## Decision
+
+### What is active
+
+`surfaceContentAt` (`lib/features/surfaces/domain/surface_content_rule.dart`) is pure:
+
+- Of the ingestions, only the user's own count (ADR 0038), and not a planned one. An unplanned dose in the future of the clock is left out too: the clock was set back.
+- A dose is active until its longest effects end, the calendar's rule (`calendarActiveUntil`, ADR 0021). An experience is active until its last dose to end is: a short last dose never ends it while an earlier one lasts.
+- No duration data: the dose is active for the grouping window in the settings, counted from the last moment taken. There is no curve, and `isEndKnown` is false for the whole experience: the surface stops there, but never shows it as an end.
+- Two active experiences: the one with the latest dose is shown, by the last moment taken, then the start, then the identifier. Once it is over the other is shown, when the app next computes the content.
+
+### What is shown
+
+With names: the substance of the last dose, the last moment taken (the end of a time range), the end, whether that end is known, and the curve. Not the title, route, dose, color, notes or the other substances: no surface needs them. The name of a custom substance is cut to 60 characters; one that cannot be read gives the content without names, never its identifier.
+
+The curve is the experience's: 33 evenly spaced heights, from its first dose to the end, in percent of the highest.
+
+- It takes the longest shape of every dose, the late edge of the timeline's shading (ADR 0017), and not the expected one the timeline draws as its line. A surface has no room for the shading, and a line that falls early could suggest a redose. The widget therefore falls later than the line in the app.
+- Every dose has one height, and the longest shape does not depend on the dose, so no dose size can be read from the curve. How many doses there were, and when, can be.
+- Substances and routes are not added (ADR 0017). Each is a percentage of its own peak, and the highest is drawn, so the curve is zero only when all are.
+- One dose without a curve leaves the experience without one: a line that ignores it would say it has no effects.
+- A curve with a part drawn from a total only is marked `isApproximate`, and the surface must draw it as an estimate.
+- A corner between two points goes to the later one, so a short peak is never lost, nor drawn early.
+
+### Names hidden
+
+`ActiveWithoutNames` has two fields, the last moment taken and when to stop showing. It has no parameter for anything else, so no caller can pass a name, and the file has no such field, not even an empty one.
+
+The curve is left out. A shape alone can identify a substance: of the 198 routes of the bundled dataset with all four phases, 154 have longest phases that no other route has, and the dataset is public. The rounding below would be pointless next to it.
+
+The end is a length, which also tells: of the 394 routes with durations, 60 have a longest length no other route has. So it is rounded up to whole hours after the last dose, which leaves 11, all of them longer than 16 hours. The surface can stay up to an hour longer than with names, which errs late. It never shows this end.
+
+What the content still gives away while names are hidden: that something was taken, when, and roughly how long it lasts. A long length still narrows the candidates.
+
+### Time
+
+- Every instant is absolute UTC. The surface computes the elapsed time when it draws, and nothing in the content is a relative text or a local time, so a zone change alters nothing.
+- From `showUntil` on, and before `lastTakenAt` (the clock was set back), it shows nothing (`SurfaceContent.visibleAt`). A clock set forward ends it early, and a clock set back within the interval shows too short a time: nothing on the device can tell.
+
+### The file
+
+UTF-8 JSON, described by `docs/surfaces/surface-content-v1.schema.json`, whose `$comment` lists the rules a schema cannot state. Three states: `none`, `active` (names hidden) and `activeNamed`. At most 4096 bytes; the largest real one is under 1 KiB.
+
+Readers are strict: another version, a missing, unknown or null field, a value out of range or damaged JSON all read as nothing to show, never as a part of the content. Any change to the format, an added field included, is a new version. The app and its widgets are updated together, so no reader supports two versions; after an update the surface is empty until the app writes the file again.
+
+`test/fixtures/surfaces/surface_content_file.json` holds the vectors for the Dart, Swift and Kotlin readers.
+
+### Providing it
+
+`surfaceContentProvider` gives the content, or null until everything has been read once. It listens to `substanceNamesVisibleProvider`, so hiding the names changes the content at once. A journal that cannot be read gives nothing active: an old content with a name must not outlive the switch. A dataset that cannot be read leaves every duration unknown.
+
+It does not follow the clock. The slice that writes the file computes it again when the app comes to the foreground and when the content ends.
+
+### Conditions for storing it
+
+The slice that writes the file must meet all of these, and otherwise must not write:
+
+- It is written only while a widget is installed, and deleted when the last one goes. iOS does not tell the app when a widget is removed, so there it is checked at every start, every return to the foreground and before every write.
+- Its directory is excluded from backups before the first write (`BackupExclusion.ensureExcluded`, ADR 0012), and on Android it is in the backup rules. A failure means no file.
+- The wipe has its own step for it (ADR 0043), since a directory shared with an extension is outside those the wipe empties, and the writer registers its stop with `workInFlightProvider`.
+- It is replaced whole (a temporary file in the same directory, then a rename), and holds only the current content: no history and no second copy.
+- When names become hidden, the file is written again and the surfaces reload at once.
+- Nothing about it is logged.
+
+A Live Activity and a notification need no file: the app gives the content to the system.
+
+## Consequences
+
+- The widget, Live Activity and notification slices only draw this content and add no rule of their own. Each tests its reader against the vectors.
+- Ending a Live Activity manually is the state of that surface, not of this content.
+- When the shown experience ends before another active one, a widget is empty until the app runs again.
+- A row of the journal that cannot be read is not counted, so a last dose in such a row is missing here. The app's screens report those rows; a surface has no room to.
+- When the bundled dataset changes, the counts above change, not the decision.
