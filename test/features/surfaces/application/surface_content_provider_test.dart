@@ -2,6 +2,7 @@
 
 import 'package:drift/drift.dart' show TableUpdate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
@@ -66,7 +67,9 @@ void main() {
   Future<void> settled() => pumpEventQueue(times: 50);
 
   /// The container, and every value the provider gives from the first on.
-  (ProviderContainer, List<SurfaceContent?>) listen() {
+  (ProviderContainer, List<SurfaceContent?>) listen({
+    List<Override> overrides = const [],
+  }) {
     final container = ProviderContainer(
       observers: [_Reads(read)],
       overrides: [
@@ -76,6 +79,7 @@ void main() {
           (ref) async =>
               datasetReadable ? screenDataset : throw StateError('unreadable'),
         ),
+        ...overrides,
       ],
     );
     addTearDown(container.dispose);
@@ -132,6 +136,35 @@ void main() {
     db.notifyUpdates({TableUpdate.onTable(db.ingestions)});
     await settled();
     expect(values.last, const NothingActive());
+  });
+
+  test('an experience that cannot be read shows nothing', () async {
+    await dose('i1');
+    final (_, values) = listen(
+      overrides: [
+        experienceIngestionsProvider(uuid('e1'))
+            .overrideWith((ref) => Stream.error(StateError('unreadable'))),
+      ],
+    );
+    await settled();
+    expect(values.last, const NothingActive());
+  });
+
+  test('a dose that begins an experience gives null, then its content; '
+      'never nothing active', () async {
+    await dose('i1');
+    final (_, values) = listen();
+    await settled();
+    values.clear();
+    await insertRawExperience(db, uuid('e2'));
+    await dose('i2', experience: 'e2', at: DateTime.utc(2026, 12, 5, 20, 30));
+    await settled();
+    expect(values, contains(null));
+    expect(
+      (values.last! as ActiveWithNames).lastTakenAt,
+      DateTime.utc(2026, 12, 5, 20, 30),
+    );
+    expect(values, isNot(contains(const NothingActive())));
   });
 
   test('without the dataset the end is not known', () async {
