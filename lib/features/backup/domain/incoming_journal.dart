@@ -8,6 +8,7 @@ import 'package:zadrya/features/journal/domain/experience_grouping.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 
 /// The name, in the file and in the database, of the setting that hides
 /// substance names outside the app.
@@ -78,7 +79,7 @@ final class IncomingJournal {
   final List<ExportedSubstanceColor> substanceColors;
 
   /// The reminders; null for PsychonautWiki Journal.
-  final List<ExportedReminder>? reminders;
+  final List<Reminder>? reminders;
 
   /// The stored preferences, by `SettingKey.name`; null for PsychonautWiki
   /// Journal.

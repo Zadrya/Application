@@ -9,12 +9,13 @@ import 'package:zadrya/features/backup/data/export_schema_asset.dart';
 
 /// The bundled export schema is the published one (docs/export/, ADR 0040),
 /// byte for byte, and pinned: a change to the schema must come with a
-/// reviewed change of this hash and a new formatVersion.
+/// reviewed change of this hash and, once a release has shipped an export, a
+/// new formatVersion.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const pinned =
-      'eba6f283fd3a0db696b3851aa2fb1494ba63e11a3b86f9c005bd5315a6f05f33';
+      '5eb17f31a2f69c117506f06dd2b96c8faa86860bb3feca863a97b316c69ae254';
 
   String sha256Hex(List<int> bytes) => const DartSha256()
       .hashSync(bytes)

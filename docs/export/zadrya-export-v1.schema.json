@@ -278,7 +278,7 @@
       }
     },
     "reminder": {
-      "description": "The reminder table. The shape of schedule and params is set by the reminders slice (Phase 6); until then they are JSON objects (ADR 0040).",
+      "description": "The reminder table. Which keys schedule and params have depends on the kind (docs/adr/0054-reminder-model-and-planner.md, Model): hydration has schedule.everyMinutes, supplement has schedule.minuteOfDay and params.label, frequency has params.substanceRef, params.uses and params.windowDays, and redose has none. Every key of the kind is required and no other is allowed; the import checks that, not this schema (ADR 0040).",
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "kind", "enabled", "schedule", "params"],
@@ -286,8 +286,38 @@
         "id": { "$ref": "#/$defs/uuidV7" },
         "kind": { "enum": ["hydration", "supplement", "redose", "frequency"] },
         "enabled": { "type": "boolean" },
-        "schedule": { "type": "object" },
-        "params": { "type": "object" }
+        "schedule": {
+          "description": "When it fires; empty when the journal decides.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "everyMinutes": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 360
+            },
+            "minuteOfDay": {
+              "description": "Minutes after midnight, wall clock time.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1439
+            }
+          }
+        },
+        "params": {
+          "description": "What it is about.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "label": { "$ref": "#/$defs/text" },
+            "substanceRef": {
+              "description": "A canonical dataset name, or the id of a custom substance.",
+              "$ref": "#/$defs/notBlank"
+            },
+            "uses": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "windowDays": { "type": "integer", "minimum": 1, "maximum": 365 }
+          }
+        }
       }
     },
     "settings": {

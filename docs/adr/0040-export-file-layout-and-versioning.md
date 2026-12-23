@@ -2,6 +2,7 @@
 
 - Status: accepted (decided under the owner's delegated autonomy, 2026-12-11)
 - Date: 2026-12-12
+- Amended: 2026-12-23 by ADR 0054 (the shape of `reminders`, before any release ships an export)
 
 ## Context
 
@@ -47,9 +48,9 @@ The schema is `docs/export/zadrya-export-v1.schema.json`, draft 2020-12, written
 - Every field is required, and a nullable column is written as `null`, never left out, so a missing field is never read as "unknown". Unknown keys are refused everywhere (`additionalProperties: false`).
 - `appVersion` and `datasetVersion` are `x.y.z`. Identifiers are canonical lowercase UUIDv7. Text that the value types refuse when blank (substance, route, names, units, a companion, the stomach) must have a character that Dart's `String.trim` keeps; other text may be empty.
 - `settings` holds only the preferences of `SettingKey` (`lib/features/settings/data/settings_repository.dart`) that are stored, with their JSON values; an absent key keeps the importing app's default (an import never changes `dataset.updates.enabled`: ADR 0041, Replace). The exporter writes only the settings whose stored value decodes, encoded again from the decoded value (`SettingKey.decode`, then `encode`), and leaves out one that does not, so a bad stored setting never blocks a backup. Device state is not exported: `onboarding.completed`, and `dataset_state` (only its version, as `datasetVersion`).
-- `reminders` mirrors its table. Nothing writes reminders yet; `schedule` and `params` are JSON objects until the reminders slice (Phase 6) defines them. If that happens after a release whose exports may hold reminders, it is a new `formatVersion`.
+- `reminders` mirrors its table. `schedule` and `params` are JSON objects with the keys of their kind (docs/adr/0054-reminder-model-and-planner.md, Model). The schema closes both objects and bounds every value; that a reminder has exactly the keys of its kind is checked when its value type is built (`invalidRecord`), because a `oneOf` per kind would cost more on a hostile file and `JsonSchema.withIntegers` does not follow it.
 
-Rules a JSON Schema cannot state are checked by the import after the schema, before the preview, and refuse the whole file: every identifier is unique within its table; `customUnitId` names an exported custom unit; a `substanceRef` shaped as a UUIDv7 names an exported custom substance; `substanceColors` has one entry per `substanceRef`; and every record must build its journal value type (ADR 0014: `endAt` not before `startAt`, a deviation only with an estimated dose, the route rule). The import recomputes `sortAt` from the ingestions (ADR 0018). An exporter never writes a file its own reader would refuse: it validates its document against the schema before sealing it.
+Rules a JSON Schema cannot state are checked by the import after the schema, before the preview, and refuse the whole file: every identifier is unique within its table; `customUnitId` names an exported custom unit; a `substanceRef` shaped as a UUIDv7, the one of a frequency alert included, names an exported custom substance; `substanceColors` has one entry per `substanceRef`; and every record must build its journal value type (ADR 0014: `endAt` not before `startAt`, a deviation only with an estimated dose, the route rule). The import recomputes `sortAt` from the ingestions (ADR 0018). An exporter never writes a file its own reader would refuse: it validates its document against the schema before sealing it.
 
 ### Versions
 
@@ -58,7 +59,7 @@ The container version (byte 4) describes the binary layout and the ids; `formatV
 - **Newer.** A container version above 1, or a `formatVersion` above the newest the app knows, is refused with "made by a newer Zadrya", and nothing of the file is read beyond what is needed to know it: the container version is checked before any key derivation, and `formatVersion` is read from the parsed top-level object before the schema is applied.
 - **Older.** Each released `formatVersion` keeps its schema, frozen, as `docs/export/zadrya-export-v<N>.schema.json`. An older document is validated against its own schema and migrated in the domain, one pure step per version, to the current one, then validated again. Each released container version keeps its reader.
 - `formatVersion` changes for anything an older reader would refuse or misread: a new key (every object is closed), a new setting, a changed meaning. The container version changes for any change of layout, KDF, cipher or limits that older readers cannot apply.
-- Until a release ships an export, formatVersion 1 may still change in place: ADR 0046 adds the `dataset.updates.enabled` setting to it without a new version, since no export has shipped.
+- Until a release ships an export, formatVersion 1 may still change in place: ADR 0046 adds the `dataset.updates.enabled` setting to it without a new version, since no export has shipped, and ADR 0054 gives reminders their shape (on 2026-12-23 the repository has no release and no tag).
 
 ### Reading order and refusals
 

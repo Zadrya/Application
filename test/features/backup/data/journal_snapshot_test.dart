@@ -19,6 +19,7 @@ import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 
 import '../../journal/data/journal_test_support.dart';
@@ -281,12 +282,13 @@ void main() {
       await reminder(0xd1, 'hydration', '[]');
       await reminder(0xd2, 'redose', '{"a": 1, "a": 2}');
       await reminder(0xd3, 'redose', '{}');
+      await reminder(0xd4, 'hydration', '{"everyMinutes": 5}');
       await db.customStatement(
         "UPDATE reminder SET id = upper(id) WHERE id = '${_id(0xd3)}'",
       );
       await expectLater(
         snapshot(),
-        unreadable({'substance_color': 1, 'reminder': 3}),
+        unreadable({'substance_color': 1, 'reminder': 4}),
       );
     });
   });
@@ -426,13 +428,7 @@ Future<ExportDocument Function(DateTime)> _seed(AppDatabase db) async {
     substanceRef: substance,
     colorArgb: 0xff00ff00,
   );
-  final reminder = ExportedReminder(
-    id: _id(0xd1),
-    kind: ReminderKind.hydration,
-    enabled: false,
-    schedule: const {'everyMinutes': 60},
-    params: const {},
-  );
+  final reminder = HydrationReminder(id: _id(0xd1));
 
   await db.batch((b) {
     b

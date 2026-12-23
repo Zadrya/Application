@@ -21,6 +21,9 @@ enum JournalTable {
 
   /// `custom_unit`.
   customUnit,
+
+  /// `reminder`.
+  reminder,
 }
 
 /// Why a stored row was left out of a read (ADR 0014, "Reading rows the

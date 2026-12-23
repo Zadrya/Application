@@ -33,7 +33,7 @@ Bytes that are not strict JSON are `damaged` when they start as a JSON object do
 
 ### Whole numbers
 
-JSON Schema counts `1.0` and `1e3` as integers, and so does the published export schema, so a file that another tool rewrote that way is valid. The reader follows that verdict: wherever the schema says `integer` (instants, colors, the grouping window, `formatVersion`), a whole decimal is read as the integer, before the records and the settings are built. `formatVersion` is converted before the version check, so `2.0` is a newer Zadrya, not damage. Only exact values convert: beyond ±(2^53 - 1) the file is damaged, as an integer written out there already is (ADR 0040, strict JSON). Real numbers, such as doses, and the free-form `schedule` and `params` of a reminder stay as written.
+JSON Schema counts `1.0` and `1e3` as integers, and so does the published export schema, so a file that another tool rewrote that way is valid. The reader follows that verdict: wherever the schema says `integer` (instants, colors, the grouping window, `formatVersion`), a whole decimal is read as the integer, before the records and the settings are built. `formatVersion` is converted before the version check, so `2.0` is a newer Zadrya, not damage. Only exact values convert: beyond ±(2^53 - 1) the file is damaged, as an integer written out there already is (ADR 0040, strict JSON). Real numbers, such as doses, stay as written.
 
 ### Bounds
 

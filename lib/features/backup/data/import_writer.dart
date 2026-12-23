@@ -26,6 +26,7 @@ import 'package:zadrya/features/backup/domain/plan_import.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/journal/data/journal_exception.dart';
 import 'package:zadrya/features/journal/data/row_mapping.dart';
+import 'package:zadrya/features/reminders/data/reminder_mapping.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 
 /// The words an import writes into notes, in the user's language.
@@ -426,15 +427,8 @@ final class ImportWriter {
     );
     await _insert(
       db.reminders,
-      plan.reminders.map(
-        (reminder) => RemindersCompanion.insert(
-          id: reminder.id,
-          kind: reminder.kind.name,
-          enabled: const Value(false),
-          schedule: jsonEncode(reminder.schedule),
-          params: jsonEncode(reminder.params),
-        ),
-      ),
+      // Off, whatever the plan says.
+      plan.reminders.map((r) => reminderToRow(r.withEnabled(enabled: false))),
     );
 
     await _update(db.ingestions, {

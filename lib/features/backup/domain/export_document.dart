@@ -13,6 +13,7 @@ import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 
 /// The newest `formatVersion` this app reads and the one it writes.
 const currentExportFormatVersion = 1;
@@ -33,7 +34,7 @@ final class ExportDocument {
     Iterable<CustomSubstance> customSubstances = const [],
     Iterable<CustomUnit> customUnits = const [],
     Iterable<ExportedSubstanceColor> substanceColors = const [],
-    Iterable<ExportedReminder> reminders = const [],
+    Iterable<Reminder> reminders = const [],
     Map<String, Object?> settings = const {},
   }) : experiences = List.unmodifiable(experiences),
        customSubstances = List.unmodifiable(customSubstances),
@@ -71,7 +72,7 @@ final class ExportDocument {
   final List<ExportedSubstanceColor> substanceColors;
 
   /// The reminders.
-  final List<ExportedReminder> reminders;
+  final List<Reminder> reminders;
 
   /// The stored preferences, by `SettingKey.name`, as JSON values.
   final Map<String, Object?> settings;
@@ -187,76 +188,6 @@ final class ExportedSubstanceColor {
 
   @override
   int get hashCode => Object.hash(substanceRef, colorArgb);
-}
-
-/// The kinds of `reminder.kind` in schema v1.
-enum ReminderKind {
-  /// Drink water.
-  hydration,
-
-  /// Take a supplement.
-  supplement,
-
-  /// A planned redose.
-  redose,
-
-  /// Too many uses in a period.
-  frequency;
-
-  /// The kind stored as [name], or null.
-  static ReminderKind? parse(String name) {
-    for (final kind in values) {
-      if (kind.name == name) return kind;
-    }
-    return null;
-  }
-}
-
-/// A row of `reminder`. Its schedule and parameters are JSON objects until
-/// the reminders slice defines them (ADR 0040).
-@immutable
-final class ExportedReminder {
-  /// Creates the record, keeping deep unmodifiable copies of [schedule] and
-  /// [params]. Throws an [ArgumentError] when [id] is not a UUIDv7 or either
-  /// object holds something that is not a JSON value.
-  new({
-    required this.id,
-    required this.kind,
-    required this.enabled,
-    required Map<String, Object?> schedule,
-    required Map<String, Object?> params,
-  }) : schedule = frozenJsonObject(schedule),
-       params = frozenJsonObject(params) {
-    checkUuidV7(id, 'id');
-  }
-
-  /// UUIDv7.
-  final String id;
-
-  /// What it reminds of.
-  final ReminderKind kind;
-
-  /// Whether it fires.
-  final bool enabled;
-
-  /// When it fires.
-  final Map<String, Object?> schedule;
-
-  /// Kind-specific parameters.
-  final Map<String, Object?> params;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ExportedReminder &&
-      other.id == id &&
-      other.kind == kind &&
-      other.enabled == enabled &&
-      jsonEquals(other.schedule, schedule) &&
-      jsonEquals(other.params, params);
-
-  @override
-  int get hashCode =>
-      Object.hash(id, kind, enabled, jsonHash(schedule), jsonHash(params));
 }
 
 bool _listEquals<T>(List<T> a, List<T> b) {

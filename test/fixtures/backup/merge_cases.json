@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment; an updated record is then already here, but for the `conflictsAgain` ones, which another rule counts as conflicts. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions (`in the file as i2` for a similar dose under another id), with the equal or similar taken dose on the device if there is one and how many additions its notes would get, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal or similar taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`.",
+  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. A reminder is hydration `every` 60 minutes, or the frequency alert of its `substance` (3 uses in 30 days). `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment; an updated record is then already here, but for the `conflictsAgain` ones, which another rule counts as conflicts. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions (`in the file as i2` for a similar dose under another id), with the equal or similar taken dose on the device if there is one and how many additions its notes would get, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal or similar taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`.",
   "merge": [
     {
       "name": "the same journal again adds nothing",
@@ -8007,7 +8007,7 @@
           },
           {
             "id": "m2",
-            "hour": 9
+            "every": 90
           },
           {
             "id": "m3",
@@ -8031,6 +8031,162 @@
         }
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Colors, reminders and settings; docs/SPEC.md, Reminders and alerts (off by default)"
+    },
+    {
+      "name": "a frequency alert follows its custom substance to the device's",
+      "device": {
+        "experiences": [],
+        "customSubstances": [
+          {
+            "id": "s1",
+            "name": "Tea",
+            "units": "g"
+          }
+        ]
+      },
+      "file": {
+        "experiences": [],
+        "customSubstances": [
+          {
+            "id": "s2",
+            "name": "Tea",
+            "units": "g"
+          }
+        ],
+        "reminders": [
+          {
+            "id": "m1",
+            "substance": "s2"
+          }
+        ]
+      },
+      "expect": {
+        "reminders": [
+          "m1 off of s1"
+        ],
+        "counts": {
+          "customSubstance": [
+            0,
+            1,
+            0
+          ],
+          "reminder": [
+            1,
+            0,
+            0
+          ]
+        },
+        "customSubstanceIds": {
+          "s2": "s1"
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Colors, reminders and settings: a frequency alert follows its custom substance"
+    },
+    {
+      "name": "a custom substance with the same id and other units is copied for an added frequency alert",
+      "device": {
+        "experiences": [],
+        "customSubstances": [
+          {
+            "id": "s1",
+            "name": "Tea",
+            "units": "g"
+          }
+        ]
+      },
+      "file": {
+        "experiences": [],
+        "customSubstances": [
+          {
+            "id": "s1",
+            "name": "Tea",
+            "units": "mg"
+          }
+        ],
+        "reminders": [
+          {
+            "id": "m1",
+            "substance": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "customSubstances": [
+          "copy of s1"
+        ],
+        "reminders": [
+          "m1 off of copy of s1"
+        ],
+        "counts": {
+          "customSubstance": [
+            1,
+            0,
+            0
+          ],
+          "reminder": [
+            1,
+            0,
+            0
+          ]
+        },
+        "customSubstanceIds": {
+          "s1": "copy of s1"
+        },
+        "notices": {
+          "customSubstanceCopied": 1
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Copies"
+    },
+    {
+      "name": "but not for one the device already has",
+      "device": {
+        "experiences": [],
+        "customSubstances": [
+          {
+            "id": "s1",
+            "name": "Tea",
+            "units": "g"
+          }
+        ],
+        "reminders": [
+          {
+            "id": "m1",
+            "substance": "s1"
+          }
+        ]
+      },
+      "file": {
+        "experiences": [],
+        "customSubstances": [
+          {
+            "id": "s1",
+            "name": "Tea",
+            "units": "mg"
+          }
+        ],
+        "reminders": [
+          {
+            "id": "m1",
+            "substance": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "customSubstance": [
+            0,
+            0,
+            1
+          ],
+          "reminder": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Copies"
     },
     {
       "name": "PsychonautWiki Journal: the zone of a second import is no conflict, nor are notes with their additions",

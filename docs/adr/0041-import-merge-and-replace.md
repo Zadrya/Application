@@ -112,7 +112,7 @@ A custom unit with the id of one on the device but another substance, dose per u
 ### Colors, reminders and settings
 
 - A color on the device wins; a missing one is added.
-- Reminders match by id only, and every one is imported switched off, in a replace too (docs/SPEC.md, Reminders and alerts).
+- Reminders match by id only, and every one is imported switched off, in a replace too (docs/SPEC.md, Reminders and alerts). A frequency alert follows its custom substance to the device's, and an added one counts as a record that uses a copy.
 - Settings stay the device's in a merge. The import of the first launch has one exception, hidden substance names (docs/adr/0051-onboarding-import.md).
 
 ### PsychonautWiki Journal files

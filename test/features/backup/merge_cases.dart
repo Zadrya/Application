@@ -18,6 +18,7 @@ import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 
 /// A JSON object of the cases.
 typedef Json = Map<String, Object?>;
@@ -150,13 +151,20 @@ ExportDocument mergeDocument(Json json, [int filled = 0]) => ExportDocument(
   ],
   reminders: [
     for (final m in jsonList(json, 'reminders'))
-      ExportedReminder(
-        id: _id(m['id']! as String),
-        kind: ReminderKind.hydration,
-        enabled: (m['enabled'] ?? false) as bool,
-        schedule: {'hour': m['hour'] ?? 8},
-        params: const {},
-      ),
+      switch (m['substance']) {
+        final String substance => FrequencyAlert(
+          id: _id(m['id']! as String),
+          enabled: (m['enabled'] ?? false) as bool,
+          substanceRef: _ref(substance),
+          uses: 3,
+          windowDays: 30,
+        ),
+        _ => HydrationReminder(
+          id: _id(m['id']! as String),
+          enabled: (m['enabled'] ?? false) as bool,
+          everyMinutes: (m['every'] ?? 60) as int,
+        ),
+      },
   ],
   settings: (json['settings'] ?? const <String, Object?>{}) as Json,
 );
@@ -302,7 +310,10 @@ Json planView(ImportPlan plan) {
         ],
         'reminders': [
           for (final m in plan.reminders)
-            '${name(m.id)} ${m.enabled ? 'on' : 'off'}',
+            [
+              '${name(m.id)} ${m.enabled ? 'on' : 'off'}',
+              if (m is FrequencyAlert) of(m.substanceRef),
+            ].join(),
         ],
         'counts': {
           for (final MapEntry(key: kind, value: c) in plan.counts.entries)

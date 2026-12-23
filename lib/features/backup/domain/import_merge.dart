@@ -21,6 +21,7 @@ import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
 
 /// The plan of adding to the journal [local] what [incoming] has and it lacks;
@@ -283,7 +284,10 @@ final class _Merge {
         .containsAll(_taken)) {
       throw const NotPlannedHereException();
     }
-    _insertUsedCopies([...journal.ingestions, ...journal.ingestionUpdates]);
+    _insertUsedCopies([
+      ...journal.ingestions,
+      ...journal.ingestionUpdates,
+    ], _newReminders());
     final colors = _colors();
     final reminders = _reminders();
     final (first, last) = dateRangeOf(_file);
@@ -484,7 +488,7 @@ final class _Merge {
 
   /// Adds the copies the records written use; the others count as
   /// conflicts, and their references go to the device's record.
-  void _insertUsedCopies(List<Ingestion> ingestions) {
+  void _insertUsedCopies(List<Ingestion> ingestions, List<Reminder> reminders) {
     final usedUnits = {for (final i in ingestions) ?i.customUnitId};
     for (final MapEntry(key: id, value: (:fileId, :copy))
         in _unitCopies.entries) {
@@ -500,6 +504,8 @@ final class _Merge {
     final usedSubstances = {
       for (final i in ingestions) i.substanceRef,
       for (final u in _newUnits) u.substanceRef,
+      for (final r in reminders)
+        if (r is FrequencyAlert) r.substanceRef,
     };
     for (final MapEntry(key: id, value: (:fileId, :copy))
         in _substanceCopies.entries) {
@@ -537,19 +543,33 @@ final class _Merge {
     return added;
   }
 
-  List<ExportedReminder> _reminders() {
+  /// The reminders of the file, off and with the device's references.
+  Iterable<Reminder> _fileReminders() =>
+      (_file.reminders ?? const <Reminder>[]).map((source) {
+        final reminder = switchedOff(source);
+        return reminder is FrequencyAlert
+            ? reminder.withSubstance(_ref(reminder.substanceRef))
+            : reminder;
+      });
+
+  List<Reminder> _newReminders() {
+    final held = {for (final r in _local.reminders) r.id};
+    return [
+      for (final r in _fileReminders())
+        if (!held.contains(r.id)) r,
+    ];
+  }
+
+  List<Reminder> _reminders() {
     final byId = {for (final r in _local.reminders) r.id: switchedOff(r)};
-    final added = <ExportedReminder>[];
-    for (final source in _file.reminders ?? const <ExportedReminder>[]) {
-      final reminder = switchedOff(source);
+    for (final reminder in _fileReminders()) {
       if (byId[reminder.id] case final held?) {
         _countSame(ImportRecordKind.reminder, same: held == reminder);
       } else {
-        added.add(reminder);
         _count(ImportRecordKind.reminder, _Outcome.inserted);
       }
     }
-    return added;
+    return _newReminders();
   }
 }
 
