@@ -3037,7 +3037,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get importQuestionsBody =>
-      'En tu diario están planeadas y en el archivo, tomadas. Marca las que se tomaron: recibirán los datos del archivo. Las demás siguen planeadas y no cuentan en ningún total hasta que las marques como tomadas.';
+      'En tu diario están planeadas, y el archivo las tiene, o tiene otras parecidas, como tomadas. Marca las que se tomaron: recibirán los datos del archivo. Las demás siguen planeadas y no cuentan en ningún total hasta que las marques como tomadas.';
 
   @override
   String importQuestionTaken(String substance) {
@@ -3064,12 +3064,26 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String importQuestionAlreadyTaken(String dose, String time) {
-    return 'Tu diario ya tiene una dosis igual como tomada: $dose, $time. Si es esta, deja la casilla sin marcar: si la marcas, la dosis contaría dos veces.';
+    return 'Tu diario ya tiene una dosis igual o parecida como tomada: $dose, $time. Si es esta, deja la casilla sin marcar: si la marcas, la dosis contaría dos veces.';
+  }
+
+  @override
+  String importQuestionSameDose(String substance) {
+    return '$substance: es la misma dosis';
+  }
+
+  @override
+  String get importQuestionSimilar =>
+      'El archivo tiene una dosis parecida, en un registro aparte. Si es esta, marca la casilla: recibirá los datos del archivo y no se añadirá otra. Si la dejas sin marcar, se conservan las dos: esta sigue planeada y la del archivo se añade como tomada.';
+
+  @override
+  String importQuestionSimilarTaken(String dose, String time) {
+    return 'Tu diario ya tiene una dosis parecida como tomada: $dose, $time. Si es la del archivo, contará dos veces respondas lo que respondas: borra una de las dos después de importar.';
   }
 
   @override
   String get importQuestionsNone =>
-      'Si no marcas ninguna casilla, no se tomó ninguna.';
+      'Si no marcas ninguna casilla, todas siguen planeadas aquí.';
 
   @override
   String get importQuestionsAnswered =>

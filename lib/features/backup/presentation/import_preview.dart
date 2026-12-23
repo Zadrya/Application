@@ -5,14 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/core/widgets/wrapping_button.dart';
 import 'package:zadrya/features/backup/application/import_flow.dart';
-import 'package:zadrya/features/backup/domain/import_merge.dart'
-    show takenHereFor;
 import 'package:zadrya/features/backup/domain/import_plan.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/backup/presentation/backup_widgets.dart';
 import 'package:zadrya/features/backup/presentation/import_labels.dart';
 import 'package:zadrya/features/backup/presentation/import_questions.dart';
-import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/onboarding/presentation/typed_confirmation.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
@@ -64,7 +61,6 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
   late final Set<String> _taken = {...widget.preview.taken};
   late final List<PlannedHereTaken> _questions =
       widget.preview.plan.plannedHereTakenInFile;
-  late final List<Ingestion?> _takenHere = takenHereFor(_questions);
 
   final GlobalKey _answeredLine = GlobalKey();
 
@@ -149,7 +145,6 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
               final question = _questions[i];
               return ImportQuestionCard(
                 question: question,
-                takenHere: _takenHere[i],
                 fileHasZones: fileHasZones,
                 taken: _taken.contains(question.id),
                 onChanged: (taken) => setState(
@@ -206,12 +201,13 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
   }
 
   /// The notices. Doses that are still asked about are not said to stay
-  /// planned.
+  /// planned; a similar one has no notice (ADR 0041, Similar doses).
   Map<ImportNotice, int> get _notices {
     final notices = widget.preview.plan.notices;
     if (widget.preview.canConfirm) return notices;
     const planned = ImportNotice.plannedHereTakenInFile;
-    return {...notices, planned: (notices[planned] ?? 0) - _questions.length};
+    final asked = _questions.where((question) => question.isSameRecord).length;
+    return {...notices, planned: (notices[planned] ?? 0) - asked};
   }
 
   List<Widget> _confirmation(AppLocalizations l10n, ImportPlan plan) {

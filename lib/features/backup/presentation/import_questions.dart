@@ -25,14 +25,14 @@ import 'package:zadrya/features/journal/presentation/log_labels.dart'
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// One question about a dose planned on the device and taken in the file
-/// (ADR 0041, Planned doses): which dose it is, every field in which the two
-/// versions differ, the equal dose already taken if there is one, and a box to
-/// say that it was taken.
+/// (ADR 0041, Planned doses): which dose it is, whether the file has it only as
+/// a similar dose of its own, every field in which the two versions differ, the
+/// equal or similar dose already taken if there is one, and a box to say that
+/// it was taken, or that it is the same dose.
 class ImportQuestionCard extends ConsumerWidget {
   /// Creates the card.
   const new({
     required this.question,
-    required this.takenHere,
     required this.fileHasZones,
     required this.taken,
     required this.onChanged,
@@ -41,10 +41,6 @@ class ImportQuestionCard extends ConsumerWidget {
 
   /// The two versions.
   final PlannedHereTaken question;
-
-  /// The equal dose already taken on the device, also when another question
-  /// names it (`takenHereFor`).
-  final Ingestion? takenHere;
 
   /// Whether the zones in the file are its own. Those of a PsychonautWiki
   /// Journal file are the device's, and a confirmed dose keeps the one it has.
@@ -70,6 +66,11 @@ class ImportQuestionCard extends ConsumerWidget {
     final name = substanceName(l10n, names, here.substanceRef);
     final differences = _differences(context, l10n);
     final additions = _additions(l10n);
+    // A similar dose of the file is added when the box is left clear, so one
+    // logged by hand counts twice either way.
+    final alreadyTaken = question.isSameRecord
+        ? l10n.importQuestionAlreadyTaken
+        : l10n.importQuestionSimilarTaken;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -89,6 +90,10 @@ class ImportQuestionCard extends ConsumerWidget {
               ),
               style: FigureStyles.of(context).time,
             ),
+            if (!question.isSameRecord) ...[
+              const SizedBox(height: 8),
+              Text(l10n.importQuestionSimilar),
+            ],
             if (differences.isEmpty && additions.isEmpty) ...[
               const SizedBox(height: 8),
               Text(l10n.importQuestionSame),
@@ -99,14 +104,12 @@ class ImportQuestionCard extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(l10n.importNotesAlso(line)),
             ],
-            if (takenHere case final same?) ...[
+            if (question.takenHere case final same?) ...[
               const SizedBox(height: 12),
               NoticeLine(
                 icon: Icons.warning_amber_outlined,
-                // Its unit is the file's: only a count of the same unit is an
-                // equal dose.
-                text: l10n.importQuestionAlreadyTaken(
-                  _dose(l10n, same, question.unitInFile),
+                text: alreadyTaken(
+                  _dose(l10n, same, question.unitTakenHere),
                   _time(context, l10n, same.startAt, same.zoneId),
                 ),
               ),
@@ -114,7 +117,11 @@ class ImportQuestionCard extends ConsumerWidget {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: Text(l10n.importQuestionTaken(name)),
+              title: Text(
+                question.isSameRecord
+                    ? l10n.importQuestionTaken(name)
+                    : l10n.importQuestionSameDose(name),
+              ),
               value: taken,
               onChanged: (value) => onChanged(value ?? false),
             ),

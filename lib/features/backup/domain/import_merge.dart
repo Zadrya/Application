@@ -114,22 +114,100 @@ Object _doseKey(Ingestion ingestion) {
   );
 }
 
-/// The equal dose, taken already on the device, that each of [questions] must
-/// show. A plan names it for one question only
-/// ([PlannedHereTaken.takenHere]), but it may be the hand logged one of any
-/// question about an equal dose, so they all show it (ADR 0041, Planned
+/// How far apart the starts of two similar doses can be (ADR 0041, Similar
 /// doses).
-List<Ingestion?> takenHereFor(List<PlannedHereTaken> questions) {
-  final named = <Object, Ingestion>{};
-  for (final question in questions) {
-    if (question.takenHere case final same?) {
-      named.putIfAbsent(_doseKey(question.inFile), () => same);
+const similarDoseWindow = Duration(minutes: 30);
+
+/// The least part of the larger of two similar doses that the smaller one is.
+const _similarDosePart = 0.8;
+
+/// The amount [ingestion] holds, to compare similar doses: a count of [unit],
+/// its custom unit, is the amount it stands for, or only a count when that is
+/// not known. Null for an unknown dose.
+(double, String)? _amountHeld(Ingestion ingestion, CustomUnit? unit) {
+  final count = _rounded(ingestion.dose);
+  final unitId = ingestion.customUnitId;
+  if (count == null || unitId == null) {
+    return _amount(ingestion.dose, ingestion.units);
+  }
+  final held = count * (unit?.dosePerUnit ?? double.infinity);
+  // An id is no unit of mass: such a count only compares with its own unit.
+  return held.isFinite ? _amount(held, ingestion.units) : (count, unitId);
+}
+
+/// How much two amounts differ, as a part of the larger one; null when they
+/// cannot be compared or differ too much to be similar.
+double? _doseGap((double, String)? a, (double, String)? b) {
+  // Two unknown doses are as equal as they are in [_doseKey].
+  if (a == null && b == null) return 0;
+  if (a == null || b == null || a.$2 != b.$2) return null;
+  if (a.$1 == b.$1) return 0;
+  final (small, large) = a.$1 < b.$1 ? (a.$1, b.$1) : (b.$1, a.$1);
+  // Rounded, so that 100 against 125 is at the limit and not a hair off it.
+  return small >= roundDose(large * _similarDosePart)
+      ? 1 - small / large
+      : null;
+}
+
+/// A dose on the device similar to one of the file, and how far from it.
+typedef _Similar = ({Ingestion local, int milliseconds, double doseGap});
+
+/// The nearest first: in time, then in dose, then by id, so that no order of
+/// records decides.
+int _byNearness(_Similar a, _Similar b) {
+  final time = a.milliseconds.compareTo(b.milliseconds);
+  if (time != 0) return time;
+  final dose = a.doseGap.compareTo(b.doseGap);
+  return dose != 0 ? dose : a.local.id.compareTo(b.local.id);
+}
+
+/// Doses on the device, to find those similar to one of the file: the same
+/// substance and person, a start at most [similarDoseWindow] away, and nearly
+/// the same dose (ADR 0041, Similar doses). Only the doses of about that time
+/// are compared.
+final class _SimilarDoses {
+  new(Iterable<Ingestion> locals, this._units) {
+    for (final local in locals) {
+      (_bySlot[_key(local, _slot(local))] ??= []).add(local);
     }
   }
-  return [
-    for (final question in questions)
-      question.takenHere ?? named[_doseKey(question.inFile)],
-  ];
+
+  /// The custom units, by the id they have on the device.
+  final Map<String, CustomUnit> _units;
+  final _bySlot = <Object, List<Ingestion>>{};
+
+  static int _slot(Ingestion ingestion) =>
+      (ingestion.startAt.millisecondsSinceEpoch /
+              similarDoseWindow.inMilliseconds)
+          .floor();
+
+  static Object _key(Ingestion ingestion, int slot) =>
+      (ingestion.substanceRef, consumerKey(ingestion.consumerName), slot);
+
+  (double, String)? _held(Ingestion ingestion) =>
+      _amountHeld(ingestion, _units[ingestion.customUnitId]);
+
+  /// The ones similar to [ingestion], which has the device's references.
+  List<_Similar> to(Ingestion ingestion) {
+    if (_bySlot.isEmpty) return const [];
+    final slot = _slot(ingestion);
+    final found = <_Similar>[];
+    for (final near in [slot - 1, slot, slot + 1]) {
+      for (final local
+          in _bySlot[_key(ingestion, near)] ?? const <Ingestion>[]) {
+        final apart = local.startAt.difference(ingestion.startAt).abs();
+        if (apart > similarDoseWindow) continue;
+        if (_doseGap(_held(local), _held(ingestion)) case final gap?) {
+          found.add((
+            local: local,
+            milliseconds: apart.inMilliseconds,
+            doseGap: gap,
+          ));
+        }
+      }
+    }
+    return found;
+  }
 }
 
 /// Whether a dose counted in [a] is the same amount counted in [b].
@@ -553,6 +631,10 @@ final class _JournalMerge {
   /// file; the ones without an entry are new.
   final _known = <String, Ingestion>{};
 
+  /// The planned dose on the device each dose of the file that is new may be,
+  /// by its id in the file: the ones to ask about.
+  final _maybePlanned = <String, Ingestion>{};
+
   /// For each experience of the file, how many of its ingestions each
   /// experience on the device has.
   late final List<Map<String, int>> _shared = [
@@ -566,6 +648,7 @@ final class _JournalMerge {
       for (final record in incoming) record.ingestions.map(_mapped).toList(),
     ];
     _matchIngestions(mapped);
+    _matchSimilar(mapped);
 
     final targets = _targets();
     // In the experiences they go into.
@@ -605,8 +688,14 @@ final class _JournalMerge {
       final experienceId = _addExperience(record.experience, target);
       for (final (j, ingestion) in mapped[i].indexed) {
         final source = record.ingestions[j];
+        final planned = _maybePlanned[ingestion.id];
+        if (planned != null) _ask(planned, ingestion);
         if (_known[ingestion.id] case final local?) {
-          _countKnown(local, source, ingestion, experienceId);
+          if (planned == null) {
+            _countKnown(local, source, ingestion, experienceId);
+          } else {
+            _confirm(planned, ingestion);
+          }
           continue;
         }
         final added = _with(ingestion, experienceId: experienceId);
@@ -685,16 +774,63 @@ final class _JournalMerge {
     }
   }
 
-  /// The taken doses on the device that are no dose of the file, for the
-  /// question about a planned one; once the ingestions are matched.
-  late final _Pool<Ingestion> _spareTaken = () {
+  /// The doses on the device that are no dose of the file, [planned] or taken;
+  /// once the ingestions are matched.
+  List<Ingestion> _spare({required bool planned}) {
     final known = {for (final local in _known.values) local.id};
-    return _Pool<Ingestion>(
-      [for (final record in _merge._local.experiences) ...record.ingestions],
-      _doseKey,
-      (local) => local.isPlanned || known.contains(local.id),
-    );
-  }();
+    return [
+      for (final record in _merge._local.experiences)
+        for (final local in record.ingestions)
+          if (local.isPlanned == planned && !known.contains(local.id)) local,
+    ];
+  }
+
+  /// The taken ones, for the question about a planned one: by dose, and to
+  /// find a similar one.
+  late final List<Ingestion> _spareTaken = _spare(planned: false);
+  late final _equalTaken = _Pool<Ingestion>(_spareTaken, _doseKey);
+  late final _similarTaken = _SimilarDoses(_spareTaken, _merge._units);
+
+  /// The dose already taken on the device that [ingestion] may be. Each equal
+  /// one is named once while there are others; then the nearest is, also when
+  /// another question names it.
+  Ingestion? _takenHere(Ingestion ingestion) {
+    if (_equalTaken.take(_doseKey(ingestion)) case final equal?) return equal;
+    _Similar? nearest;
+    for (final similar in _similarTaken.to(ingestion)) {
+      if (nearest == null || _byNearness(similar, nearest) < 0) {
+        nearest = similar;
+      }
+    }
+    return nearest?.local;
+  }
+
+  /// Pairs the doses of the file taken and still new with the similar ones the
+  /// device only plans, one for one, the nearest first (ADR 0041, Similar
+  /// doses). A pair is a question, and only one the user confirmed is a match.
+  void _matchSimilar(List<List<Ingestion>> mapped) {
+    final planned = _SimilarDoses(_spare(planned: true), _merge._units);
+    final pairs =
+        <(_FileDose, _Similar)>[
+          for (final (i, group) in mapped.indexed)
+            for (final ingestion in group)
+              if (!ingestion.isPlanned && !_known.containsKey(ingestion.id))
+                for (final similar in planned.to(ingestion))
+                  ((experience: i, ingestion: ingestion), similar),
+        ]..sort((a, b) {
+          final near = _byNearness(a.$2, b.$2);
+          return near != 0
+              ? near
+              : a.$1.ingestion.id.compareTo(b.$1.ingestion.id);
+        });
+    final used = <String>{};
+    for (final (dose, (:local, milliseconds: _, doseGap: _)) in pairs) {
+      final id = dose.ingestion.id;
+      if (_maybePlanned.containsKey(id) || !used.add(local.id)) continue;
+      _maybePlanned[id] = local;
+      if (_merge._taken.contains(local.id)) _know(dose, local);
+    }
+  }
 
   void _know(_FileDose dose, Ingestion local) {
     _known[dose.ingestion.id] = local;
@@ -877,20 +1013,9 @@ final class _JournalMerge {
     }
     if (local.isPlanned && !ingestion.isPlanned) {
       if (local.substanceRef == ingestion.substanceRef) {
-        plannedHereTakenInFile.add(
-          PlannedHereTaken(
-            here: local,
-            inFile: ingestion,
-            unitHere: _merge._units[local.customUnitId],
-            unitInFile: _merge._units[ingestion.customUnitId],
-            takenHere: _spareTaken.take(_doseKey(ingestion)),
-            noteAdditions: _merge._file.noteAdditions[local.id] ?? const [],
-          ),
-        );
+        _ask(local, ingestion);
         if (_merge._taken.contains(local.id)) {
-          ingestionUpdates.add(_asTaken(local, ingestion));
-          _keepAdditions(local.id);
-          _merge._count(ImportRecordKind.ingestion, _Outcome.updated);
+          _confirm(local, ingestion);
           return;
         }
       }
@@ -916,6 +1041,29 @@ final class _JournalMerge {
           (holdsText(local.notes, source.notes) ||
               _sameNotes(local.notes, source.notes, source.id)),
     );
+  }
+
+  /// Asks whether the planned dose [local] was taken as [inFile] says.
+  void _ask(Ingestion local, Ingestion inFile) {
+    final takenHere = _takenHere(inFile);
+    plannedHereTakenInFile.add(
+      PlannedHereTaken(
+        here: local,
+        inFile: inFile,
+        unitHere: _merge._units[local.customUnitId],
+        unitInFile: _merge._units[inFile.customUnitId],
+        takenHere: takenHere,
+        unitTakenHere: _merge._units[takenHere?.customUnitId],
+        noteAdditions: _merge._file.noteAdditions[inFile.id] ?? const [],
+      ),
+    );
+  }
+
+  /// Makes the planned dose [local] the one [inFile] says was taken.
+  void _confirm(Ingestion local, Ingestion inFile) {
+    ingestionUpdates.add(_asTaken(local, inFile));
+    _keepAdditions(inFile.id, of: local.id);
+    _merge._count(ImportRecordKind.ingestion, _Outcome.updated);
   }
 
   /// The planned dose [local] once the user confirmed it was taken as
@@ -959,9 +1107,11 @@ final class _JournalMerge {
   bool _sameNotes(String here, String inFile, String id) =>
       _hasAdditions(id) ? here.startsWith(inFile) : here == inFile;
 
-  void _keepAdditions(String id) {
+  /// Keeps the additions the file has for its record [id] for the record [of]
+  /// on the device, which has the same id unless given.
+  void _keepAdditions(String id, {String? of}) {
     if (_merge._file.noteAdditions[id] case final additions?) {
-      noteAdditions[id] = additions;
+      noteAdditions[of ?? id] = additions;
     }
   }
 

@@ -146,9 +146,10 @@ final class ImportCounts {
       '${unreadable == 0 ? '' : ', ?$unreadable'})';
 }
 
-/// A dose planned on the device that the file has, with the same id, as
-/// taken: the preview asks whether it was (ADR 0041, Planned doses). It holds
-/// both versions whole, since a confirmed dose becomes the file's.
+/// A dose planned on the device that the file has as taken, with the same id
+/// or as a similar dose of its own: the preview asks whether it was (ADR 0041,
+/// Planned doses, Similar doses). It holds both versions whole, since a
+/// confirmed dose becomes the file's.
 @immutable
 final class PlannedHereTaken {
   /// Creates the question.
@@ -158,6 +159,7 @@ final class PlannedHereTaken {
     this.unitHere,
     this.unitInFile,
     this.takenHere,
+    this.unitTakenHere,
     this.noteAdditions = const [],
   });
 
@@ -177,15 +179,24 @@ final class PlannedHereTaken {
   /// The same for [inFile]; it may not be on the device.
   final CustomUnit? unitInFile;
 
-  /// Another dose on the device, already taken, that is the same dose as
+  /// Whether the file has the dose as the same record. If not, it has a
+  /// similar one under another id, which is added when this one is not
+  /// confirmed.
+  bool get isSameRecord => here.id == inFile.id;
+
+  /// Another dose on the device, already taken, that is equal or similar to
   /// [inFile] and no other dose of the file: the user may have logged this one
-  /// by hand, and confirming it would then count it twice.
+  /// by hand, and it would then count twice. Several questions can name the
+  /// same one.
   ///
   /// Null does not mean that the dose was not logged yet, and the question must
-  /// not say so: only an exact match is named. A dose logged by hand a minute
-  /// later, 200 mg against 2 pills of 100 mg, or one that is another dose of
-  /// the file, planned ones included, is not (ADR 0041, Planned doses).
+  /// not say so: one logged by hand an hour later, or one that is another dose
+  /// of the file, planned ones included, is not named (ADR 0041, Planned
+  /// doses).
   final Ingestion? takenHere;
+
+  /// The custom unit [takenHere] is counted in.
+  final CustomUnit? unitTakenHere;
 
   /// What confirming it also adds to the notes, unless they hold it: the
   /// [ImportPlan.noteAdditions] it would have.
@@ -199,6 +210,7 @@ final class PlannedHereTaken {
       other.unitHere == unitHere &&
       other.unitInFile == unitInFile &&
       other.takenHere == takenHere &&
+      other.unitTakenHere == unitTakenHere &&
       _sameAdditions(other.noteAdditions, noteAdditions);
 
   @override
@@ -208,6 +220,7 @@ final class PlannedHereTaken {
     unitHere,
     unitInFile,
     takenHere,
+    unitTakenHere,
     Object.hashAll(noteAdditions),
   );
 
@@ -427,8 +440,9 @@ final class ImportPlan {
   final Map<ImportNotice, int> notices;
 
   /// The doses to ask about, in file order, whether or not they were
-  /// confirmed for this plan. One whose substance differs is not here, only in
-  /// [ImportNotice.plannedHereTakenInFile]: its dose is of something else.
+  /// confirmed for this plan. One with the same id whose substance differs is
+  /// not here, only in [ImportNotice.plannedHereTakenInFile]: its dose is of
+  /// something else.
   final List<PlannedHereTaken> plannedHereTakenInFile;
 
   /// Whether the file has settings that are not imported: a merge keeps the

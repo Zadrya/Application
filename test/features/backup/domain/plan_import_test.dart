@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/export_document_codec.dart';
-import 'package:zadrya/features/backup/domain/import_merge.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
 import 'package:zadrya/features/backup/domain/import_replace.dart';
 import 'package:zadrya/features/backup/domain/incoming_journal.dart';
@@ -60,7 +59,8 @@ void main() {
           if (plan.counts[key]!.updated > 0) {
             expect(
               value.keptLocal,
-              plan.counts[key]!.keptLocal,
+              plan.counts[key]!.keptLocal +
+                  ((c['conflictsAgain'] as int?) ?? 0),
               reason: 'an updated ${key.name} is already here',
             );
           }
@@ -87,7 +87,7 @@ void main() {
     }
   });
 
-  group('the equal taken dose each question shows', () {
+  group('the taken dose each question shows', () {
     for (final c in jsonList(mergeCases, 'takenHere')) {
       test(c['name']! as String, () {
         expect(c['source'], isNotEmpty);
@@ -96,13 +96,11 @@ void main() {
           mergeIncoming(c),
           ImportMode.merge,
         ).plannedHereTakenInFile;
-        final shown = takenHereFor(questions);
-        expect(shown, hasLength(questions.length));
         expect([
-          for (final (i, question) in questions.indexed)
+          for (final question in questions)
             [
               mergeName(question.id),
-              if (shown[i] case final same?) mergeName(same.id),
+              if (question.takenHere case final same?) mergeName(same.id),
             ].join(': '),
         ], c['shown']);
       });
@@ -145,6 +143,7 @@ void main() {
       PlannedHereTaken(here: one, inFile: one, unitHere: unit),
       PlannedHereTaken(here: one, inFile: one, unitInFile: unit),
       PlannedHereTaken(here: one, inFile: one, takenHere: two),
+      PlannedHereTaken(here: one, inFile: one, unitTakenHere: unit),
       PlannedHereTaken(
         here: one,
         inFile: one,

@@ -3016,7 +3016,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importQuestionsBody =>
-      'They are planned in your journal and taken in the file. Check the ones that were taken: they get the details of the file. The others stay planned and are in no total until you mark them as taken.';
+      'They are planned in your journal, and the file has them, or similar ones, as taken. Check the ones that were taken: they get the details of the file. The others stay planned and are in no total until you mark them as taken.';
 
   @override
   String importQuestionTaken(String substance) {
@@ -3043,12 +3043,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String importQuestionAlreadyTaken(String dose, String time) {
-    return 'Your journal already has an equal dose as taken: $dose, $time. If it is this one, leave the box clear: checking it would count the dose twice.';
+    return 'Your journal already has an equal or similar dose as taken: $dose, $time. If it is this one, leave the box clear: checking it would count the dose twice.';
+  }
+
+  @override
+  String importQuestionSameDose(String substance) {
+    return '$substance: it is the same dose';
+  }
+
+  @override
+  String get importQuestionSimilar =>
+      'The file has a similar dose, as a record of its own. If it is this one, check the box: this one gets the details of the file, and no other is added. If you leave it clear, both are kept: this one stays planned, and the one in the file is added as taken.';
+
+  @override
+  String importQuestionSimilarTaken(String dose, String time) {
+    return 'Your journal already has a similar dose as taken: $dose, $time. If it is the one in the file, it counts twice whatever you answer: delete one of the two after the import.';
   }
 
   @override
   String get importQuestionsNone =>
-      'If you leave every box clear, none of them was taken.';
+      'If you leave every box clear, all of them stay planned here.';
 
   @override
   String get importQuestionsAnswered =>

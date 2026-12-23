@@ -333,6 +333,35 @@ const Json takenJournal = {
   ],
 };
 
+/// Two planned doses: one [similarJournal] has as a similar dose under another
+/// id, and one it has with the same time and dose, which was logged by hand
+/// here a few minutes later too.
+const Json plannedSimilar = {
+  'experiences': [
+    {
+      'id': 'e1',
+      'ingestions': [
+        {'id': 'i1', 'at': 0, 'planned': true},
+        {'id': 'i2', 'at': 300, 'planned': true},
+        {'id': 'i3', 'at': 304},
+      ],
+    },
+  ],
+};
+
+/// See [plannedSimilar].
+const Json similarJournal = {
+  'experiences': [
+    {
+      'id': 'e2',
+      'ingestions': [
+        {'id': 'i4', 'at': 20, 'dose': 110, 'route': 'sublingual'},
+        {'id': 'i5', 'at': 300},
+      ],
+    },
+  ],
+};
+
 /// One planned dose with [notes], which [takenNotes] has as taken.
 Json plannedNotes(String notes) => {
   'experiences': [

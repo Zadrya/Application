@@ -4013,7 +4013,7 @@ abstract class AppLocalizations {
   /// Explains the questions about planned doses.
   ///
   /// In en, this message translates to:
-  /// **'They are planned in your journal and taken in the file. Check the ones that were taken: they get the details of the file. The others stay planned and are in no total until you mark them as taken.'**
+  /// **'They are planned in your journal, and the file has them, or similar ones, as taken. Check the ones that were taken: they get the details of the file. The others stay planned and are in no total until you mark them as taken.'**
   String get importQuestionsBody;
 
   /// Checkbox of one planned dose.
@@ -4046,16 +4046,34 @@ abstract class AppLocalizations {
   /// **'In the file: {value}'**
   String importQuestionInFile(String value);
 
-  /// Warning on a question when an equal taken dose is on the device.
+  /// Warning on a question when an equal or similar taken dose is on the device.
   ///
   /// In en, this message translates to:
-  /// **'Your journal already has an equal dose as taken: {dose}, {time}. If it is this one, leave the box clear: checking it would count the dose twice.'**
+  /// **'Your journal already has an equal or similar dose as taken: {dose}, {time}. If it is this one, leave the box clear: checking it would count the dose twice.'**
   String importQuestionAlreadyTaken(String dose, String time);
+
+  /// Checkbox of one planned dose that the file has only as a similar dose of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'{substance}: it is the same dose'**
+  String importQuestionSameDose(String substance);
+
+  /// On a question about a planned dose, when the file has only a similar dose with another id. The fields that differ follow.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has a similar dose, as a record of its own. If it is this one, check the box: this one gets the details of the file, and no other is added. If you leave it clear, both are kept: this one stays planned, and the one in the file is added as taken.'**
+  String get importQuestionSimilar;
+
+  /// Warning on a question about a similar dose of the file, when a similar taken dose is on the device too.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal already has a similar dose as taken: {dose}, {time}. If it is the one in the file, it counts twice whatever you answer: delete one of the two after the import.'**
+  String importQuestionSimilarTaken(String dose, String time);
 
   /// Above the button that sends the answers.
   ///
   /// In en, this message translates to:
-  /// **'If you leave every box clear, none of them was taken.'**
+  /// **'If you leave every box clear, all of them stay planned here.'**
   String get importQuestionsNone;
 
   /// Once the questions are answered.

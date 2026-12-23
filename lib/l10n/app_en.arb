@@ -3778,7 +3778,7 @@
   "@importQuestionsTitle": {
     "description": "Heading of the questions about planned doses."
   },
-  "importQuestionsBody": "They are planned in your journal and taken in the file. Check the ones that were taken: they get the details of the file. The others stay planned and are in no total until you mark them as taken.",
+  "importQuestionsBody": "They are planned in your journal, and the file has them, or similar ones, as taken. Check the ones that were taken: they get the details of the file. The others stay planned and are in no total until you mark them as taken.",
   "@importQuestionsBody": {
     "description": "Explains the questions about planned doses."
   },
@@ -3825,9 +3825,9 @@
       }
     }
   },
-  "importQuestionAlreadyTaken": "Your journal already has an equal dose as taken: {dose}, {time}. If it is this one, leave the box clear: checking it would count the dose twice.",
+  "importQuestionAlreadyTaken": "Your journal already has an equal or similar dose as taken: {dose}, {time}. If it is this one, leave the box clear: checking it would count the dose twice.",
   "@importQuestionAlreadyTaken": {
-    "description": "Warning on a question when an equal taken dose is on the device.",
+    "description": "Warning on a question when an equal or similar taken dose is on the device.",
     "placeholders": {
       "dose": {
         "type": "String"
@@ -3837,7 +3837,32 @@
       }
     }
   },
-  "importQuestionsNone": "If you leave every box clear, none of them was taken.",
+  "importQuestionSameDose": "{substance}: it is the same dose",
+  "@importQuestionSameDose": {
+    "description": "Checkbox of one planned dose that the file has only as a similar dose of its own.",
+    "placeholders": {
+      "substance": {
+        "type": "String"
+      }
+    }
+  },
+  "importQuestionSimilar": "The file has a similar dose, as a record of its own. If it is this one, check the box: this one gets the details of the file, and no other is added. If you leave it clear, both are kept: this one stays planned, and the one in the file is added as taken.",
+  "@importQuestionSimilar": {
+    "description": "On a question about a planned dose, when the file has only a similar dose with another id. The fields that differ follow."
+  },
+  "importQuestionSimilarTaken": "Your journal already has a similar dose as taken: {dose}, {time}. If it is the one in the file, it counts twice whatever you answer: delete one of the two after the import.",
+  "@importQuestionSimilarTaken": {
+    "description": "Warning on a question about a similar dose of the file, when a similar taken dose is on the device too.",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "importQuestionsNone": "If you leave every box clear, all of them stay planned here.",
   "@importQuestionsNone": {
     "description": "Above the button that sends the answers."
   },
