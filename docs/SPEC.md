@@ -95,7 +95,7 @@ The MVP includes every feature of PsychonautWiki Journal v11.11 plus calendar, r
 **Reminders and alerts** (all off by default)
 
 - Reminders: hydration during an active experience, and a supplement routine at a configurable time.
-- Safe redose time alert (when the curve enters offset).
+- Redose alert when the effects are estimated to be wearing off (the curve enters offset). It never says that another dose is safe.
 - Frequency alert: configurable threshold of uses per substance within a window of days.
 - All through local notifications; no push server.
 
