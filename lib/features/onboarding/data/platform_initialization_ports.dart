@@ -9,6 +9,7 @@ import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/database/database_opener.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/key_store.dart';
@@ -114,6 +115,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     required this._keys,
     required this._backup,
     required this._lostPick,
+    required this._notifications,
     Future<AppDirectories> Function()? directories,
     Future<DatasetRepository> Function(AppDatabase database, Directory dir)?
     datasetRepository,
@@ -130,6 +132,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   final DatabaseKeyManager _keys;
   final BackupExclusion _backup;
   final LostPickData _lostPick;
+  final LocalNotifications _notifications;
   final Future<AppDirectories> Function() _directories;
   final Future<DatasetRepository> Function(AppDatabase, Directory)
   _datasetRepository;
@@ -149,6 +152,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     keys: _keys,
     directories: _dirs,
     lostPick: _lostPick,
+    notifications: _notifications,
     lostPickTimeout: _lostPickTimeout,
     scratchDirectories: _scratchDirectories,
     deleteEntity: _deleteEntity,

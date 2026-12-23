@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/scratch_files.dart';
 import 'package:zadrya/core/security/database_key.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
@@ -12,6 +13,7 @@ import 'package:zadrya/features/onboarding/data/platform_initialization_ports.da
 import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 
+import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../fake_initialization_ports.dart';
@@ -30,6 +32,7 @@ void main() {
   late Directory scratch;
   late FakeKeyStore store;
   late FakeLostPickData lostPick;
+  late FakeLocalNotifications notifications;
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('zadrya_wipe_');
@@ -41,6 +44,7 @@ void main() {
     scratch = Directory('${temp.path}/tmp')..createSync();
     store = FakeKeyStore(key: DatabaseKey.generate());
     lostPick = FakeLostPickData();
+    notifications = FakeLocalNotifications();
   });
 
   tearDown(() => temp.deleteSync(recursive: true));
@@ -52,6 +56,7 @@ void main() {
     keys: DatabaseKeyManager(store),
     directories: () async => dirs,
     lostPick: lostPick,
+    notifications: notifications,
     lostPickTimeout: const Duration(milliseconds: 20),
     scratchDirectories: scratchDirectories ?? () async => [cache, scratch],
     deleteEntity: deleteEntity,
@@ -503,6 +508,70 @@ void main() {
       await wipe.markWipePending();
       await expectLater(wipe.deletePrivateFiles(), throwsStateError);
       expect(lostPick.stored, isTrue);
+    });
+  });
+
+  group('the notifications (ADR 0055)', () {
+    const notification = LocalNotification(
+      id: 1,
+      title: 'Reminder',
+      body: 'Caffeine',
+      channelName: 'Reminders',
+    );
+
+    /// Populates the device, with one notification pending and one shown, and
+    /// runs the wipe up to its files.
+    Future<DataWiper> ready() async {
+      populate();
+      notifications.pending[1] = (notification, DateTime.utc(2027));
+      notifications.shown[2] = notification;
+      final wipe = wiper();
+      await wipe.markWipePending();
+      await wipe.deleteKey();
+      return wipe;
+    }
+
+    test('are cancelled, pending and shown', () async {
+      await (await ready()).deletePrivateFiles();
+
+      expect(notifications.texts, isEmpty);
+      expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+
+    test('that cannot be cancelled protect no file, and leave the wipe '
+        'unfinished until they can', () async {
+      final wipe = await ready();
+      notifications.failing.add('cancelAll');
+      lostPick.stored = true;
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<StorageFailed>()),
+      );
+      expect(filesLeft(), ['support/database/wipe-pending']);
+      expect(lostPick.stored, isFalse);
+
+      notifications.failing.clear();
+      await wipe.deletePrivateFiles();
+      expect(notifications.texts, isEmpty);
+    });
+
+    test('that never answer do not hold the wipe for ever', () async {
+      final wipe = await ready();
+      notifications.onCall = (_) => Completer<void>().future;
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<WorkStillRunning>()),
+      );
+      expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+
+    test('are not touched while a key is stored', () async {
+      final wipe = wiper();
+      await wipe.markWipePending();
+      await expectLater(wipe.deletePrivateFiles(), throwsStateError);
+      expect(notifications.calls, isEmpty);
     });
   });
 

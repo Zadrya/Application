@@ -15,6 +15,7 @@ import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 
+import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 
@@ -59,6 +60,7 @@ void main() {
       keys: DatabaseKeyManager(store),
       backup: _CreatingBackupExclusion(),
       lostPick: FakeLostPickData(),
+      notifications: FakeLocalNotifications(),
       directories: () async => dirs,
       scratchDirectories: () async => [cache],
       datasetRepository: (db, dir) => createDatasetRepository(

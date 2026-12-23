@@ -15,6 +15,7 @@ import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/database/database_opener.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/security/database_key.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
@@ -23,6 +24,7 @@ import 'package:zadrya/features/onboarding/data/platform_initialization_ports.da
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
 import '../../../core/database/refused_reads.dart';
+import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../fake_initialization_ports.dart' show PortOp, SimulatedCrash;
@@ -194,6 +196,7 @@ void main() {
   late FakeKeyStore store;
   late _CreatingBackupExclusion backup;
   late FakeLostPickData lostPick;
+  late FakeLocalNotifications notifications;
   final opened = <PlatformInitializationPorts>[];
 
   setUp(() {
@@ -206,6 +209,7 @@ void main() {
     store = FakeKeyStore();
     backup = _CreatingBackupExclusion();
     lostPick = FakeLostPickData();
+    notifications = FakeLocalNotifications();
   });
 
   tearDown(() async {
@@ -230,6 +234,7 @@ void main() {
       keys: DatabaseKeyManager(store),
       backup: backup,
       lostPick: lostPick,
+      notifications: notifications,
       directories: directories ?? () async => dirs,
       scratchDirectories: () async => [scratch],
       deleteEntity: deleteEntity,
@@ -1348,6 +1353,16 @@ void main() {
         File('${temp.path}/plugin.state').writeAsStringSync('x');
         File('${scratch.path}/export.zadrya').writeAsStringSync('export');
         lostPick.stored = true;
+        notifications.pending[1] = (
+          const LocalNotification(
+            id: 1,
+            title: 'Reminder',
+            body: 'secret',
+            channelName: 'Reminders',
+          ),
+          DateTime.utc(2027),
+        );
+        notifications.shown[2] = notifications.pending[1]!.$1;
         await ports.close();
         return store.storedKey!;
       }
@@ -1445,6 +1460,7 @@ void main() {
               expect(File('${temp.path}/plugin.state').existsSync(), isFalse);
               expect(scratch.listSync(), isEmpty, reason: reason);
               expect(lostPick.stored, isFalse, reason: reason);
+              expect(notifications.texts, isEmpty, reason: reason);
             } else {
               // Killed before the marker: nothing happened.
               expect(store.storedKey, oldKey, reason: reason);
@@ -1453,6 +1469,23 @@ void main() {
           }
         });
       }
+
+      test('killed while it cancels the notifications is finished by the next '
+          'start', () async {
+        await onboarded();
+        notifications.onCall = (_) =>
+            throw SimulatedCrash(PortOp.deletePrivateFiles);
+        await expectLater(
+          DataWipe(portsFor()).wipe(),
+          throwsA(isA<SimulatedCrash>()),
+        );
+        expect(notifications.texts, hasLength(2));
+
+        notifications.onCall = null;
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(notifications.texts, isEmpty);
+        expect(await secrets(), isEmpty);
+      });
 
       test('killed while it deletes the data of a lost pick is finished by '
           'the next start', () async {

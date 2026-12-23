@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
@@ -91,6 +92,7 @@ InitializationPorts initializationPorts(Ref ref) {
     keys: DatabaseKeyManager(SecureStorageKeyStore()),
     backup: BackupExclusion.forPlatform(),
     lostPick: ref.watch(lostPickDataProvider),
+    notifications: ref.watch(localNotificationsProvider),
   );
   ref.onDispose(ports.close);
   return ports;

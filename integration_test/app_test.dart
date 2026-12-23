@@ -14,6 +14,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
+import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/secure_storage_key_store.dart';
@@ -647,6 +648,7 @@ void main() {
             keys: DatabaseKeyManager(keyStore),
             backup: BackupExclusion.forPlatform(),
             lostPick: LostPickData.forPlatform(),
+            notifications: PluginLocalNotifications(),
             datasetRepository: (database, directory) async => DatasetRepository(
               database: database,
               store: DatasetFileStore(directory),
@@ -1119,6 +1121,23 @@ void main() {
         );
       }
 
+      // A pending notification, whose text the plugin keeps in preferences of
+      // its own on Android (ADR 0055).
+      final notifications = PluginLocalNotifications();
+      await notifications.schedule(
+        const LocalNotification(
+          id: 7,
+          title: 'Reminder',
+          body: 'planted text',
+          channelName: 'Reminders',
+        ),
+        DateTime.now().add(const Duration(days: 1)),
+      );
+      // iOS may refuse one while the user has not allowed notifications.
+      if (Platform.isAndroid) {
+        expect(await notifications.pendingIds(), {7});
+      }
+
       await tapVisible(
         tester,
         find.descendant(
@@ -1156,6 +1175,14 @@ void main() {
       expect(directories.wipeMarker.existsSync(), isFalse);
       expect(download.existsSync(), isFalse);
       expect(lostPick.existsSync(), isFalse);
+      expect(await notifications.pendingIds(), isEmpty);
+      expect(
+        File(
+          '${directories.support.parent.path}/shared_prefs/'
+          'scheduled_notifications.xml',
+        ).existsSync(),
+        isFalse,
+      );
 
       await tapVisible(tester, find.text(l10n.ageConfirmation));
       await tester.pumpAndSettle();
