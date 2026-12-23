@@ -37,7 +37,8 @@ final nativeNetworkUse = RegExp(
     r'\bregisterForRemoteNotifications\b',
     r'\bpushToStartToken\w*',
     r'\bpushTokenUpdates\b',
-    r'\bpushType\s*:(?!\s*nil\b)',
+    r'\bpushType\s*:(?!\s*nil\s*[,)])',
+    r'\b(PKPushRegistry|WidgetPushHandler|pushHandler)\b',
     r'\bFirebaseMessaging\w*',
     // Libraries, by class, package or Gradle coordinate.
     r'\b[Oo]k[Hh]ttp(\d|Client)?\b',
@@ -149,8 +150,11 @@ final gradlePlugin = RegExp(
     r'\bapply\s*(\(|\{|<|from\b|plugin\b)',
     // Another build, but for the one of the Flutter SDK.
     '\\bincludeBuild\\b(?!$_flutterTools)',
-    // A module in a directory that this test may not read.
-    r'\bprojectDir\s*=',
+    // Code or libraries in a directory that this test may not read.
+    r'\b(projectDir\s*=|setProjectDir\b|srcDirs?\b)',
+    // Another library in place of a reviewed one, or from another server.
+    r'\b(resolutionStrategy|useTarget|dependencySubstitution)\b',
+    r'\bmaven\s*[({]',
   ].join('|'),
 );
 
@@ -164,15 +168,15 @@ const allowedXcodeLibraries = <String, String>{};
 const allowedGradleLibraries = <String, String>{};
 
 /// The Xcode project [code] without the [allowed] system frameworks: their
-/// path in the SDK, and their name in a `name` field or a comment. The same
-/// name in any other folder stays.
+/// path in the SDK with the name before it, and the comments with their name.
+/// The same name in any other folder stays.
 String _withoutFrameworks(String code, Iterable<String> allowed) {
   var rest = code;
   for (final name in allowed.map(RegExp.escape)) {
     rest = rest.replaceAll(
       RegExp(
+        '(\\bname = $name; )?'
         '\\bpath = System/Library/Frameworks/$name; sourceTree = SDKROOT;'
-        '|\\bname = $name;'
         '|/\\* $name( in [\\w ]+)? \\*/',
       ),
       ' ',
@@ -207,6 +211,9 @@ final xcodeLibrary = RegExp(
     // A file name, but not the type of a file (`wrapper.framework`).
     r'(?<!FileType = [^;]*)[^\s/"=;]+\.(xcframework|framework|a|tbd|dylib)\b',
     r'\bOTHER_LDFLAGS\b',
+    r'\b(FRAMEWORK|LIBRARY)_SEARCH_PATHS\b',
+    // A folder outside ios/, which this test does not read.
+    r'\bpath = "?\.\./',
   ].join('|'),
 );
 
@@ -374,6 +381,9 @@ void main() {
       'try Activity.request(attributes: a, content: c, pushType: .token)',
       'for await token in activity.pushTokenUpdates {}',
       'Activity<A>.pushToStartTokenUpdates',
+      'Activity.request(attributes: a, content: c, pushType: nil ?? .token)',
+      'PKPushRegistry(queue: nil)',
+      'StaticConfiguration(kind: k) {}.pushHandler(Handler.self)',
       // Code next to comments, and literals that look like comments.
       'let a = "https://example.org"; URLSession.shared.get(a)',
       '/* a */ URLSession.shared /* b */',
@@ -443,6 +453,11 @@ void main() {
           'apply(from = "https://example.org/a.gradle.kts")',
           'configurations.all { withDependencies { add(sentry) } }',
           'project(":sentry").projectDir = file("../sentry")',
+          'project(":sentry").setProjectDir(file("../sentry"))',
+          'sourceSets["main"].jniLibs.srcDir("../../vendor")',
+          'configurations.all { resolutionStrategy.force("a:b:1") }',
+          'eachDependency { useTarget("io.sentry:sentry:8.0.0") }',
+          'repositories { maven { url = uri("https://example.org") } }',
         ],
       ),
       (
@@ -478,6 +493,8 @@ void main() {
           'path = usr/lib/libresolv.tbd;',
           'path = Vendor/libsentry.dylib;',
           'OTHER_LDFLAGS = "-lsentry";',
+          r'FRAMEWORK_SEARCH_PATHS = "$(PROJECT_DIR)/../vendor";',
+          'isa = PBXFileSystemSynchronizedRootGroup; path = ../vendor;',
         ],
       ),
       ('Debug.xcconfig', [r'OTHER_LDFLAGS = $(inherited) -lsentry']),
@@ -554,6 +571,7 @@ void main() {
         'path = Vendor/WidgetKit.framework; sourceTree = "<group>";',
         'path = "Vendor/My WidgetKit.framework"; sourceTree = "<group>";',
         'name = "My WidgetKit.framework";',
+        'name = WidgetKit.framework; path = Vendor/WidgetKit;',
         'A1 /* My WidgetKit.framework */,',
       ]) {
         expect(found(source), isNotEmpty, reason: source);
@@ -595,6 +613,8 @@ void main() {
       addTearDown(() => root.deleteSync(recursive: true));
       for (final path in [
         'Runner/Written.swift',
+        'Runner/Written.entitlements',
+        'Flutter/Written.xcconfig',
         'Runner/GeneratedPluginRegistrant.m',
         'app/src/main/java/plugins/GeneratedPluginRegistrant.java',
         'Pods/Library/Client.swift',
@@ -613,7 +633,11 @@ void main() {
           for (final file in nativeSources(root))
             file.path.replaceAll(r'\', '/').split('/').last,
         ],
-        ['Written.swift'],
+        unorderedEquals([
+          'Written.swift',
+          'Written.entitlements',
+          'Written.xcconfig',
+        ]),
       );
     });
   });
@@ -624,6 +648,10 @@ void main() {
     for (final path in [
       'app/src/main/jniLibs/arm64-v8a/libsentry.so',
       'app/libs/sentry.aar',
+      'app/libs/sentry.jar',
+      'Runner/Sentry.framework/Info.plist',
+      'Runner/libsentry.dylib',
+      'Runner/libsentry.tbd',
       'Runner/Sentry.xcframework/Info.plist',
       'Runner/libsentry.a',
       'Runner/notes.txt',
@@ -635,7 +663,11 @@ void main() {
     }
     expect(
       {for (final path in nativeBinaries(root)) path.split('/').last},
-      {'libsentry.so', 'sentry.aar', 'Sentry.xcframework', 'libsentry.a'},
+      {
+        'libsentry.so', 'sentry.aar', 'sentry.jar', 'Sentry.framework', //
+        'Sentry.xcframework', 'libsentry.a', 'libsentry.dylib', //
+        'libsentry.tbd',
+      },
     );
   });
 
@@ -664,6 +696,7 @@ void main() {
         'ios/Runner/AppDelegate.swift',
         'ios/Runner/Runner-Bridging-Header.h',
         'ios/Runner.xcodeproj/project.pbxproj',
+        'ios/Flutter/Debug.xcconfig',
       ]),
     );
     expect(offenders((_, source) => nativeNetworkUses(source)), isEmpty);
