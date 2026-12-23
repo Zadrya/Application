@@ -291,6 +291,14 @@ Tests: `test/features/backup/export_schema_test.dart`, `test/features/backup/cry
 | The export password: at least 10 runes as typed (no normalization, trimming or case folding); the only check that blocks an export | `docs/SPEC.md`, Non-functional requirements (Security: "minimum password of 10 characters"); `docs/adr/0039-export-kdf-and-cipher.md` (The password); `docs/adr/0047-export-password-strength.md` (The minimum blocks, the meter advises) | `lib/features/backup/domain/password_strength.dart` (`passwordMeetsMinimum`) | `test/fixtures/backup/password_strength.json` (`minimum`): every case |
 | The strength meter: levels by a conservative estimate in bits (tooShort below the minimum, weak under 40, fair, strong from 60, very strong from 80), the cheapest reading of each piece (character pool, runs, sequences, keyboard walks and numpad lines, years and dates, common words with case, leetspeak and reversal folded, word-like runs at 2 bits a letter, separators, case and shift partners and runs of them, characters spaced by a unit of 1 or 2 separators, repeated units), the cheaper of that cut and dealing the password into alternate blocks or three ways, lone surrogates read as U+FFFD, computed on the device | `docs/SPEC.md`, Non-functional requirements ("with a strength meter"); `docs/adr/0047-export-password-strength.md` | `lib/features/backup/domain/password_strength.dart` (`estimatePasswordStrength`, `estimatePasswordBits`, `strengthForBits`), `lib/features/backup/domain/common_passwords.dart` | `test/fixtures/backup/password_strength.json` (`levels`, `bits`, `thresholds`): every case |
 
+## Links into the app
+
+Tests: `test/core/domain/app_link_test.dart`.
+
+| Rule | Source | Code | Reference cases |
+| --- | --- | --- | --- |
+| A link names one of a closed set of places, with an id at most; any other text is refused, never trimmed, decoded or guessed | `docs/SPEC.md`, Architecture and stack (deep links from widgets and notifications); `docs/adr/0056-deep-links.md` (The link) | `lib/core/domain/app_link.dart` | `test/fixtures/links/app_links.json`: every case |
+
 ## Spec rules without a reference case
 
 These rules of `docs/SPEC.md` have no domain code and no reference case yet. Each is listed with the phase of the build that implements it, and gets its cases, test-first, in that slice.
