@@ -16,6 +16,9 @@ part 'router.g.dart';
 /// redirected to the screen of the launch state, so no tab can be reached
 /// before the key, the database and the onboarding are done (ADR 0013). The
 /// router is built once; the state reaches it through `refreshListenable`.
+///
+/// Addresses the platform pushes never reach it: `AppLinkInbox` is the only
+/// way in from outside (docs/adr/0056-deep-links.md, "One way in").
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
   final launch = ValueNotifier<LaunchState>(ref.read(launchControllerProvider));
@@ -26,10 +29,22 @@ GoRouter router(Ref ref) {
     refreshListenable: launch,
     redirect: (context, state) => launchRedirect(launch.value, state.uri.path),
   );
+  // Before the router observes the platform, which it does once it is shown:
+  // the first observer that handles an address keeps it from the others.
+  final platformRoutes = _RefusePlatformRoutes();
+  WidgetsBinding.instance.addObserver(platformRoutes);
   ref
+    ..onDispose(() => WidgetsBinding.instance.removeObserver(platformRoutes))
     ..onDispose(router.dispose)
     ..onDispose(launch.dispose);
   return router;
+}
+
+/// Takes every address the platform pushes, and does nothing with it.
+class _RefusePlatformRoutes with WidgetsBindingObserver {
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) =>
+      Future.syncValue(true);
 }
 
 /// Where [path] must go in the launch state [launch], or null to stay.
