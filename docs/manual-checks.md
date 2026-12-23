@@ -110,3 +110,19 @@ On Android and on iOS, with at least one ingestion in the journal:
 5. Android, with a debug build: `adb shell run-as io.github.zadrya.app ls -R cache` shows no file under `export-staging/` after each share, and nothing under `share_plus/` after the app is started again.
 6. iOS: export again, encrypted. In the share sheet choose "Save to Files" (or Mail) and cancel it there; if the share sheet is still open, choose another target. The second target must get the whole file. If it gets nothing or an empty file, iOS reported the end of the share while the sheet was still open, and the app had already deleted the staging file: record it as a failure.
 7. Export encrypted and, while "Encrypting the file" is shown, go to the home screen; wait ten seconds and come back. The app must not crash, and must end in one of two ways: the share sheet is open, or opens now, with the whole file; or the app says that the export was not made and a new export works. It must not stay on a progress text with no share sheet, nor say that the file went to an app when none was chosen. Do it on Android and on iOS, because each decides on its own whether an app in the background may keep computing and may open a sheet, and record what happens. After it, step 5 must still hold.
+
+## Notifications
+
+Spec: UC-09, "Reminders and alerts". Design: docs/adr/0055-notification-delivery.md. Nothing in the app schedules a notification until the slice of the reminders screens, so these checks start with it. The tests replace the system, and no test sees what it shows.
+
+On Android and on iOS, with an active experience, hydration, a supplement with a label and the redose alert turned on:
+
+1. A fresh install asks for no permission at start. The first reminder turned on asks for it once.
+2. Each notification appears, never before its time. Note how late it is with the screen off for an hour. On Android it vibrates or not as the channel "Reminders" says in the system settings: the app removes the permission `VIBRATE`, and this is the only check that it is not needed.
+3. The small icon on Android is a clock, not a white square, in a debug and in a release build.
+4. On a locked phone set to hide sensitive content (Android) or with "Show Previews" set to "When Unlocked" (iOS), no text is shown.
+5. With one notification on show and one pending, turn on Settings > "Hide substance names". The one on show goes away if it had a name, and the pending one arrives without it. Repeat it, and kill the app right after the switch: at the next start no name is left.
+6. Android, with a debug build: `adb shell run-as io.github.zadrya.app cat shared_prefs/scheduled_notifications.xml` shows what is pending, with no name while names are hidden.
+7. Restart the phone, do not open the app, and wait for a pending notification: it appears.
+8. With one notification on show and one pending, wipe everything. Nothing is on show, nothing arrives later, `scheduled_notifications.xml` is gone (step 6), and the app opens as on a first launch.
+9. Repeat step 8 and kill the app while it deletes. Open it: the same holds.

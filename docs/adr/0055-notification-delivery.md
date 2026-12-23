@@ -1,0 +1,94 @@
+# 55. Notification delivery
+
+- Status: accepted (the permissions decided by the owner on 2026-12-23, the rest under the owner's delegated autonomy)
+- Date: 2026-12-23
+
+## Context
+
+The planner says which notifications should be pending (ADR 0054). Something has to give them to the system and take them back: when the plan changes, when substance names are hidden (ADR 0052) and when everything is wiped (ADR 0043). The spec asks for "local reminders without a server" through `flutter_local_notifications` (docs/SPEC.md, "Architecture and stack"). A notification puts text from an encrypted journal in the hands of the system, so what it says and what stays on the device are decided here.
+
+This record covers the way to the system. Nothing in the app uses it yet: every reminder stays off, and nothing asks for the permission.
+
+## Decision
+
+### The plugin
+
+`flutter_local_notifications` 23.2.0. Its Android, iOS and Dart sources were read:
+
+- It opens no connection and declares no component. Its manifest adds two permissions, `VIBRATE` and `POST_NOTIFICATIONS`.
+- It needs `compileSdk` 37 and core library desugaring (`desugar_jdk_libs`, GPL-2.0 with the Classpath Exception, compatible with GPL-3.0-or-later). `compileSdk` only chooses what the code is compiled against; `targetSdk` stays 36 (ADR 0006).
+
+### Permissions
+
+- `POST_NOTIFICATIONS`: without it Android 13 and later show nothing.
+- `RECEIVE_BOOT_COMPLETED` (owner): Android forgets every alarm at a restart, and the plugin sets them again.
+- **No exact alarm** (owner). Alarms are inexact, so a notification can be late, by minutes or more while the phone sleeps, and is never early. Both systems drop the fraction of a second, which would be early, so times are rounded up to the next second.
+- `VIBRATE` is removed from the merged manifest. The vibration of a notification channel is played by the system, not by the app.
+- No push permission or entitlement.
+
+Both receivers of the plugin are declared by the app and are not exported.
+
+### The gateway
+
+`NotificationGateway` (`lib/features/reminders/application/`) is the only user of `LocalNotifications` (`lib/core/platform/`), apart from the wipe.
+
+- **One run at a time.** Every request waits for the one before it. A plan replaces everything pending.
+- **The last plan wins.** A run whose plan is no longer the last one stops before its next notification.
+- **A crash between cancelling and scheduling** leaves fewer notifications, the nearest ones, and never one of the old plan next to one of the new. The next plan completes them, so the scheduler must plan at every start.
+- **What is due is shown at once**, also when a newer plan follows.
+- **At most 64** are pending, the nearest first (ADR 0054).
+- **Results are typed**: done, superseded, not allowed, held by the wipe, or failed. An error of the plugin can quote a notification, so its text is dropped where it is caught.
+- **Without the permission** nothing is given to the system, and what was pending is cancelled: it would otherwise appear the day the user allows notifications.
+
+### What a notification says
+
+| Kind | Names visible | Names hidden |
+| --- | --- | --- |
+| Hydration | a reminder to drink some water | the same |
+| Supplement | the user's label | the neutral text |
+| Redose | the effects of the substance are estimated to be wearing off | the neutral text |
+| Frequency | the threshold the user set for the substance was reached | the neutral text |
+
+- The title is always "Reminder". The neutral text only invites to open the app, and is the same for the three kinds, so it does not tell an alert from a supplement. Hydration keeps its text, which names nothing; that it exists can still suggest an experience.
+- A redose text never says or implies that taking more is safe, and says so when its time is approximate.
+- A setting that is unread or unreadable counts as hidden, as in ADR 0052.
+- **Ids say whether a text holds a name**: 0 to 127 for those without, 128 to 255 for those with one. So names are removed without reading any text, also by a process that did not write them. When names are hidden, everything pending is written again and what is shown with a name is removed; if the app ended first, the next start does it. Neutral ones on show stay.
+- When names are shown again, pending ones are written with them. Ones on show are left as they are.
+- On Android every notification has private visibility, so a Lock Screen set to hide sensitive content shows only that the app has one. iOS has no such choice per notification: the user's "Show Previews" decides.
+- **The payload** is a link of ADR 0056 or empty. Its type is `AppLink`, so a name cannot be put there. An experience link holds the random id only.
+- One Android channel, `reminders`, with a neutral name in the language of the app. A channel per kind would list the kinds in the system settings.
+- The small icon is a plain clock, drawn for the app, instead of the launcher icon. It is provisional: the slice of the app icon may replace it. The resource shrinker cannot see that it is used, so `res/raw/keep.xml` names it.
+
+### What stays on the device
+
+| Where | What | Protected by |
+| --- | --- | --- |
+| Android, `shared_prefs/scheduled_notifications.xml` | the whole of each pending notification, text included, as plain JSON | the app's sandbox and the device's encryption, not the database key |
+| Android, the system's alarms and shown notifications | the same text, in memory | the system |
+| Android, `shared_prefs/notification_plugin_cache.xml` | the name of the icon | nothing private in it |
+| iOS, the system's store of pending and delivered notifications | the text and the link | the system |
+| iOS, `UserDefaults` | how to present in the foreground | nothing private in it |
+
+So a name that is visible in notifications is also outside the encrypted database while the notification is pending, which hiding names ends. Android's backup rules exclude the whole `sharedpref` domain (ADR 0012), and `make backup` checks it.
+
+### The wipe
+
+- The gateway registers its stop with `workInFlightProvider`: the run under way ends before its next notification, the plan is forgotten, and nothing is given to the system while the wipe holds.
+- The step that deletes the files first cancels everything through the plugin. On Android the app's `NotificationDataHandler` then cancels what is shown, cancels the alarm of each of the 256 ids, and deletes `scheduled_notifications.xml`, waiting for the disk. It does so even when the plugin fails.
+- The alarms are cancelled by id because the plugin sets an alarm before it writes its list: a process killed in between leaves an alarm, with its text, that the plugin's own "cancel all" does not find.
+- `shared_prefs/` is never emptied: the wrapped database key is in it.
+- A failure, or no answer in 10 seconds, does not stop the other files from being deleted. The wipe stays unfinished and the next start repeats the step, as after a crash. The erase of a journal that cannot be read is the same wipe.
+- Left behind: the channel with its neutral name, the icon's name, and the permission the user gave.
+
+## Consequences
+
+- An overdue notification appears late: several can come together after a restart of the phone.
+- A notification that was due but that the system had not shown yet is lost when a new plan replaces it, since a plan holds only what comes after now. The scheduler should not plan again without a change.
+- In a wipe that ends after the key is gone and before the files step, notifications can still appear until the app is opened again.
+- An alarm that Android had already sent when the wipe ran can show its notification once. The next start does not remove it, because the wipe is over by then.
+- On iOS the removal is asynchronous and the system does not say when it is done.
+- An update of the plugin can move its preferences: a test compares the names with the pinned source, and fails first.
+
+### Not proven
+
+There is no device or emulator where this was written, and iOS builds only in CI. Unproven until docs/manual-checks.md is run: that notifications appear at all, that a channel vibrates without `VIBRATE`, the look of the icon, the delay of inexact alarms in Doze, the restart, the Lock Screen, and the wipe with something pending and shown on a real phone.
