@@ -1,0 +1,43 @@
+# 57. iOS widget extension
+
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-12)
+- Date: 2026-12-23
+
+## Context
+
+UC-10 asks for a widget of the active experience and a Live Activity (docs/SPEC.md, "Widgets and Live Activities"). On iOS both live in an app extension, which gets the app's data only through an App Group. There is no local Xcode (ADR 0003), so the extension comes first, alone and empty: what CI says about it decides how the next slices share data.
+
+## Decision
+
+- **Target.** `ZadryaWidgets` is a WidgetKit extension, `io.github.zadrya.app.ZadryaWidgets`, embedded in Runner. It inherits iOS 17.0 and `TARGETED_DEVICE_FAMILY = 1` from the project (ADR 0006), and its version numbers are the app's (`FLUTTER_BUILD_NAME`, `FLUTTER_BUILD_NUMBER`). It uses no Flutter code and no package, and Swift links the system frameworks by itself.
+- **Embedding.** "Embed Foundation Extensions" runs before Flutter's "Thin Binary" phase. That phase reads the `Info.plist` of the built app, so an embed phase after it closes a build cycle.
+- **Placeholder.** The only widget shows the app's name. It reads no data and asks for no update.
+- **App group.** `group.io.github.zadrya.app`, in the entitlements of both targets. No other entitlement: no push, so Live Activities will be updated by the app alone.
+- **Permission check.** `make permissions` also reads the `Info.plist` and the `.entitlements` file of every target folder in `ios/`. An entitlement is pinned with its value, so a second group fails too.
+
+## The container and privacy
+
+The database is encrypted, but **the group container is not**: a file there has only the protection of iOS, which by default ends at the first unlock after a restart. A widget has to be drawn while the phone is locked, so stricter protection may not be possible. The container is also outside what the app guards today: `BackupExclusion` refuses a path outside Application Support (ADR 0012), and the wipe does not know it (ADR 0043).
+
+**Nothing is written there in this slice**, by the app, the extension or a test. Before anything is:
+
+1. it is excluded from backups when it is created and at every start, and a failure stops the write, as in ADR 0012;
+2. the UC-14 wipe deletes it, and the wipe that a start finishes does too;
+3. it holds the least a widget needs, no substance name while names are hidden, and never the database or its key.
+
+Shared `UserDefaults` are a file in the same container, which the system rewrites when it wants, so the exclusion of that file may not last. The spec names `home_widget`, which stores its data there. The slice that adds the data has to settle this first; a file of our own in an excluded directory is the conservative choice.
+
+## Whether the container resolves in CI
+
+The CI builds are unsigned. With `CODE_SIGNING_ALLOWED=NO`, Xcode's build system (published as swift-build) stops before it handles entitlements, also those it puts in a simulator binary, so the build needs no team or profile, and the app it makes claims no group. Whether the simulator gives it the container all the same is not known here.
+
+`AppGroupTests` asks, and **its result is the answer**: it fails when the container does not resolve, and is not skipped. It also asks for a group that no entitlement names, which tells whether the simulator checks entitlements at all. `tool/ios-native-test.sh` shows what it found; for that the Swift tests run in one simulator instead of parallel clones, whose output xcodebuild leaves out.
+
+If the container does not resolve, the next slice has to choose: let the simulator build of the Swift tests sign ad hoc, which needs no account, or give the code that shares data its directory from outside, so that tests use another one.
+
+## Consequences
+
+- The placeholder is in the widget gallery of every build until the real widget replaces it. It must not ship in a release.
+- Later Swift files of the extension are added to the project file by hand, as the project has no synchronized folders.
+- Publishing needs the App Group and a second bundle identifier registered in the Apple Developer account, which does not exist yet. A build for a device cannot be signed before that.
+- No CI run proves that a signed app on a device resolves the container.
