@@ -37,6 +37,8 @@ Flutter has a way in of its own: the engine hands the address of an Android inte
 
 One link waits until the tabs are there, and a newer one takes its place. It is dropped, and new ones are refused, as soon as the launch goes anywhere else: the welcome screen, the choice, a failure, or a wipe, whether the user asks for it or a start finishes it. A retry after a failure does not bring it back. A link that waits is only in memory: never on disk, and never in a log.
 
+It is also dropped when the app goes to the background, so that it never opens the next day. The app asks for this at the state `paused`, which it enters only on the way out: the tap that brings it back gives its link after that state, and so does a start. Losing the focus for a moment (the notification shade, the app switcher) drops nothing. Leaving while the app still starts, or for a share sheet or a file picker that covers the app, drops it too.
+
 ### Over what is on screen
 
 - **The place is pushed on the tab that is shown**, whichever it is. Back returns to the screen that was there (ADR 0030), with what was typed in it. Switching to the Journal tab first would show the place where it belongs, but would leave the user elsewhere after Back. The price is that an experience can be open under another tab's icon.
@@ -51,6 +53,7 @@ The link opens the experience screen, which already says that the experience is 
 
 ## Consequences
 
-- A link waits behind a dialog without a time limit, so the place can open long after the tap. It is what the user asked for, and Back undoes it.
+- A link waits behind a dialog for as long as the app stays in front. It is what the user asked for, and Back undoes it.
+- The order of the states of the app and of the tap that brings it back is read from the engine and from widget tests, not yet seen on a device: the native slices check it when they send the first link.
 - The native side must not put a link in the data of an intent or in a `widgetURL` and expect Flutter to deliver it: it reads the link itself and calls `receive`.
 - A link kept by the system can be older than the app that opens it. A place that is renamed or removed is refused, so nothing opens.

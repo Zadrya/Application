@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/domain/app_link.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
@@ -12,8 +13,10 @@ part 'app_link_inbox.g.dart';
 ///
 /// The state is the one link that waits to be opened, or null. It waits only
 /// in memory while the app starts, and the tabs open it (`AppLinkOnTabs`). It
-/// is dropped as soon as the launch goes anywhere but to the tabs. `ZadryaApp`
-/// listens to it for the whole run, so no state of the launch is missed.
+/// is dropped as soon as the launch goes anywhere but to the tabs, and when
+/// the app goes to the background, so that it never opens long after the tap.
+/// `ZadryaApp` listens to it for the whole run, so no state of the launch is
+/// missed.
 @Riverpod(keepAlive: true)
 class AppLinkInbox extends _$AppLinkInbox {
   @override
@@ -21,6 +24,10 @@ class AppLinkInbox extends _$AppLinkInbox {
     ref.listen(launchControllerProvider, (_, launch) {
       if (!_leadsToTabs(launch)) state = null;
     });
+    // Only on the way out: the tap that brings the app back gives its link
+    // after this, and no start goes through it.
+    final lifecycle = AppLifecycleListener(onPause: () => state = null);
+    ref.onDispose(lifecycle.dispose);
     return null;
   }
 

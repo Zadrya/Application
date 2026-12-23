@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/domain/app_link.dart';
@@ -22,6 +23,7 @@ class _Launch extends LaunchController {
 /// When a link waits, and when it is dropped or refused
 /// (docs/adr/0056-deep-links.md, "While the app starts").
 void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
   late ProviderContainer container;
 
   setUp(() {
@@ -95,6 +97,63 @@ void main() {
       expect(inbox().receive(_log), isTrue);
     });
   }
+
+  group('the app in the background', () {
+    void pass(List<AppLifecycleState> states) =>
+        states.forEach(binding.handleAppLifecycleStateChanged);
+    const out = [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ];
+    const back = [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ];
+
+    setUp(() => pass([AppLifecycleState.resumed]));
+    tearDown(binding.resetInternalState);
+
+    test('drops the link that waits when it goes there', () {
+      inbox().receive(_log);
+
+      pass(out);
+
+      expect(waiting(), isNull);
+    });
+
+    test('keeps the link of the tap that brings it back', () {
+      pass(out);
+      inbox().receive(_log);
+
+      pass(back);
+
+      expect(waiting(), const LogIngestionLink());
+    });
+
+    test('keeps the link when it only loses the focus', () {
+      inbox().receive(_log);
+
+      pass([AppLifecycleState.inactive, AppLifecycleState.resumed]);
+
+      expect(waiting(), const LogIngestionLink());
+    });
+  });
+
+  test('a link of a cold start survives the first states of the app', () {
+    binding.resetInternalState();
+    addTearDown(binding.resetInternalState);
+    inbox().receive(_log);
+
+    const [
+      AppLifecycleState.detached,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(binding.handleAppLifecycleStateChanged);
+
+    expect(waiting(), const LogIngestionLink());
+  });
 
   test('a wipe from the tabs drops a link that waits there', () {
     moveTo(const LaunchReady());
