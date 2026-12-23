@@ -267,7 +267,7 @@ Each layer only uses the one below it. Only two things live outside the device: 
 | Curves | Custom CustomPainter | Full control of phases, shading and gestures |
 | Stats charts | fl\_chart | Ready-made bars and lines |
 | Notifications | flutter\_local\_notifications + timezone | Local reminders without a server |
-| Widgets | home\_widget + WidgetKit (Swift) + Glance (Kotlin) | Data shared via App Group and SharedPreferences |
+| Widgets | WidgetKit (Swift) + Glance (Kotlin), via a platform channel | The app writes one small file of its own for them, only while a widget is installed (on iOS in the App Group) |
 | Live Activities | ActivityKit (Swift) via a platform channel | Lock Screen and Dynamic Island |
 | Files | file\_picker + share\_plus | Import and export through the system sheet |
 | i18n | ARB + gen-l10n | English and Spanish with ICU plurals |

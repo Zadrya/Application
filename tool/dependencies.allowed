@@ -45,7 +45,6 @@ path_provider               # Application Support directory for the downloaded d
 fl_chart                    # Stats charts (UC-08), MIT, pure Dart painting on the canvas, no networking or telemetry; pulls in equatable
 flutter_local_notifications # Notifications
 timezone                    # Notifications and calendar: time zones
-home_widget                 # Widgets: App Group and SharedPreferences
 file_picker                 # Files: import
 share_plus                  # Files: export through the system sheet
 url_launcher                # Substance page: opens the PsychonautWiki article in the external browser after a notice (UC-05, ADR 0025), Flutter team, BSD-3-Clause, no networking or telemetry of its own
