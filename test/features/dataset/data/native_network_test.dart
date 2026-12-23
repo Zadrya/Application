@@ -142,10 +142,49 @@ final gradlePlugin = RegExp(
   ].join('|'),
 );
 
-/// The libraries an Xcode project may link, each exact file name with the
-/// reason it is safe. None today: Swift links the system frameworks it imports
-/// by itself.
+/// The system frameworks an Xcode project may link, each exact file name with
+/// the reason it is safe. None today: Swift links the system frameworks it
+/// imports by itself.
 const allowedXcodeLibraries = <String, String>{};
+
+/// The Gradle libraries (`group:name`) and plugins (their id) that were
+/// reviewed, each with the reason it is safe. None today.
+const allowedGradleLibraries = <String, String>{};
+
+/// The Xcode project [code] without the [allowed] system frameworks: their
+/// path in the SDK, and their name in a `name` field or a comment. The same
+/// name in any other folder stays.
+String _withoutFrameworks(String code, Iterable<String> allowed) {
+  var rest = code;
+  for (final name in allowed.map(RegExp.escape)) {
+    rest = rest.replaceAll(
+      RegExp(
+        '\\bpath = System/Library/Frameworks/$name; sourceTree = SDKROOT;'
+        '|\\bname = $name;'
+        '|/\\* $name( in [\\w ]+)? \\*/',
+      ),
+      ' ',
+    );
+  }
+  return rest;
+}
+
+/// The Gradle script [code] without the [allowed] libraries and plugins, each
+/// written as one literal, and without the `dependencies` blocks this empties.
+/// A block with anything else in it stays.
+String _withoutGradleLibraries(String code, Iterable<String> allowed) {
+  var rest = code;
+  for (final name in allowed.map(RegExp.escape)) {
+    rest = rest.replaceAll(
+      RegExp(
+        '\\b\\w+\\s*\\(\\s*"$name:[^":\\\$]+"\\s*\\)'
+        '|\\bid\\s*\\(\\s*"$name"\\s*\\)',
+      ),
+      ' ',
+    );
+  }
+  return rest.replaceAll(RegExp(r'\bdependencies\s*\{\s*\}'), ' ');
+}
 
 /// The Swift packages, frameworks and libraries in an Xcode project.
 final xcodeLibrary = RegExp(
@@ -160,22 +199,27 @@ final xcodeLibrary = RegExp(
 );
 
 /// The libraries that the build file or source at [path] adds, outside the
-/// comments that start a line, except the [allowed] ones.
+/// comments that start a line, except the allowed ones.
 List<String> nativeDependencies(
   String path,
   String source, {
-  Map<String, String> allowed = allowedXcodeLibraries,
+  Map<String, String> xcode = allowedXcodeLibraries,
+  Map<String, String> gradle = allowedGradleLibraries,
 }) {
   final patterns = switch (path.split('.').last) {
     'pbxproj' => [xcodeLibrary],
     'kts' || 'gradle' => [nativeDependency, gradlePlugin],
     _ => [nativeDependency],
   };
-  final code = withoutComments(source);
+  final written = withoutComments(source);
+  final code = switch (path.split('.').last) {
+    'pbxproj' => _withoutFrameworks(written, xcode.keys),
+    'kts' || 'gradle' => _withoutGradleLibraries(written, gradle.keys),
+    _ => written,
+  };
   return [
     for (final pattern in patterns)
-      for (final match in pattern.allMatches(code))
-        if (!allowed.containsKey(match[0])) match[0]!,
+      for (final match in pattern.allMatches(code)) match[0]!,
   ];
 }
 
@@ -436,15 +480,63 @@ void main() {
       }
     }
 
-    test('allows a library of an Xcode project only by its exact name', () {
-      List<String> found(String name) => nativeDependencies(
+    test('allows a system framework only by its exact name and place', () {
+      List<String> found(String source) => nativeDependencies(
         'project.pbxproj',
-        'path = System/Library/Frameworks/$name;',
-        allowed: {'WidgetKit.framework': 'draws the widget'},
+        source,
+        xcode: {'WidgetKit.framework': 'draws the widget'},
       );
-      expect(found('WidgetKit.framework'), isEmpty);
-      expect(found('MyWidgetKit.framework'), ['MyWidgetKit.framework']);
-      expect(found('WidgetKit.xcframework'), ['WidgetKit.xcframework']);
+      const system = 'path = System/Library/Frameworks';
+      const sdk = 'sourceTree = SDKROOT;';
+      for (final source in [
+        'name = WidgetKit.framework; $system/WidgetKit.framework; $sdk',
+        'A1 /* WidgetKit.framework */,',
+        'A2 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; };',
+      ]) {
+        expect(found(source), isEmpty, reason: source);
+      }
+      for (final source in [
+        '$system/MyWidgetKit.framework; $sdk',
+        '$system/WidgetKit.xcframework; $sdk',
+        '$system/WidgetKit.framework; sourceTree = "<group>";',
+        'path = WidgetKit.framework; sourceTree = "<group>";',
+        'path = Vendor/WidgetKit.framework; sourceTree = "<group>";',
+        'path = "Vendor/My WidgetKit.framework"; sourceTree = "<group>";',
+        'name = "My WidgetKit.framework";',
+        'A1 /* My WidgetKit.framework */,',
+      ]) {
+        expect(found(source), isNotEmpty, reason: source);
+      }
+    });
+
+    test('allows a Gradle library or plugin only by its exact name', () {
+      List<String> found(String source) => nativeDependencies(
+        'build.gradle.kts',
+        source,
+        gradle: {
+          'androidx.glance:glance-appwidget': 'draws the widget',
+          'org.jetbrains.kotlin.plugin.compose': 'compiles the widget',
+        },
+      );
+      const glance = 'implementation("androidx.glance:glance-appwidget:1.2.0")';
+      for (final source in [
+        'dependencies {\n  $glance\n}',
+        'plugins { id("org.jetbrains.kotlin.plugin.compose") version "2.4.0" }',
+      ]) {
+        expect(found(source), isEmpty, reason: source);
+      }
+      for (final source in [
+        'dependencies {\n  $glance\n  implementation("a:b:1")\n}',
+        'dependencies {\n  $glance\n  implementation(libs.b)\n}',
+        'dependencies {\n  $glance { because("x") }\n}',
+        'dependencies { implementation("androidx.glance:glance-wear:1") }',
+        'dependencies { api("x.androidx.glance:glance-appwidget:1") }',
+        r'dependencies { api("androidx.glance:glance-appwidget:$v") }',
+        'dependencies { implementation(files("libs/glance.jar")) }',
+        'plugins { id("org.jetbrains.kotlin.plugin.compose.x") }',
+      ]) {
+        expect(found(source), isNotEmpty, reason: source);
+      }
     });
 
     test('reads no generated file', () {
@@ -510,8 +602,9 @@ void main() {
       offenders(nativeDependencies),
       isEmpty,
       reason:
-          'make dependencies does not see it: review its network use, then '
-          'allow it here by name',
+          'make dependencies does not see it: review its network use, then add '
+          'its exact name, with the reason, to allowedGradleLibraries or '
+          'allowedXcodeLibraries',
     );
   });
 }
