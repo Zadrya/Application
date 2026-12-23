@@ -45,8 +45,9 @@ abstract interface class WipePorts {
   Future<StoredKeyState> storedKeyState();
 
   /// Whether the database file certainly cannot be read with the stored key:
-  /// another key, or damage anywhere in the file (ADR 0061). False for a file
-  /// that opens and for any failure that does not prove it. Called only with
+  /// another key, or damage in what the start reads (ADR 0061). False for a
+  /// file that the start could read and for any failure that does not prove
+  /// it, such as a read the system refused. Called only with
   /// the database closed; changes nothing.
   Future<bool> isDatabaseUnreadable();
 
