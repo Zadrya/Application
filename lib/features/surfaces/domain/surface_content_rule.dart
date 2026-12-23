@@ -20,9 +20,11 @@ import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 /// Of [ingestions] only the user's own count, neither planned nor in the
 /// future. A dose is active until its longest effects end
 /// ([calendarActiveUntil], from [roasOf], the dataset's routes of a
-/// substance), or for [window], the grouping window, when its route has no
-/// durations; an experience is active until its last dose to end is. Of
-/// several active experiences the one with the latest dose is shown.
+/// substance). When its route has neither all four phases nor a total, that
+/// end is not known, and the dose is active for the later of the phases it
+/// has and [window], the grouping window. An experience is active until its
+/// last dose to end is. Of several active experiences the one with the
+/// latest dose is shown.
 ///
 /// [customNames] names the custom substances by identifier. Without
 /// [namesVisible], or when the last dose's substance has no name to show,
@@ -43,15 +45,16 @@ SurfaceContent surfaceContentAt(
       continue;
     }
     final roas = roasOf(ingestion.substanceRef);
-    final isKnown =
-        longestEffectMinutes(_roaOf(roas, ingestion.route)?.duration) != null;
+    final isKnown = _isEndKnown(_roaOf(roas, ingestion.route)?.duration);
+    final effectsEnd = calendarActiveUntil(ingestion, roas);
+    final windowEnd = _lastTaken(ingestion).add(window);
     experiences
         .putIfAbsent(ingestion.experienceId, () => _Doses(ingestion))
         .add(
           ingestion,
-          until: isKnown
-              ? calendarActiveUntil(ingestion, roas)
-              : _lastTaken(ingestion).add(window),
+          until: isKnown || effectsEnd.isAfter(windowEnd)
+              ? effectsEnd
+              : windowEnd,
           isKnown: isKnown,
         );
   }
@@ -78,6 +81,20 @@ SurfaceContent surfaceContentAt(
     isEndKnown: shown.isEndKnown,
     curve: _curveOf(shown, roasOf),
   );
+}
+
+/// Whether [durations] give an end of the effects: all four phases, or the
+/// total. The sum of only some phases is a lower bound, not an end.
+bool _isEndKnown(PhaseDurations? durations) {
+  if (durations == null) return false;
+  bool has(DurationRange? range) => (range?.min ?? range?.max) != null;
+  return has(durations.total) ||
+      [
+        durations.onset,
+        durations.comeup,
+        durations.peak,
+        durations.offset,
+      ].every(has);
 }
 
 /// The user's doses of one experience that happened.

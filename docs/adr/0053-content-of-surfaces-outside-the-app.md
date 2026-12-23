@@ -19,7 +19,9 @@ This ADR covers the content and its file format. Nothing is written yet.
 
 - Of the ingestions, only the user's own count (ADR 0038), and not a planned one. An unplanned dose in the future of the clock is left out too: the clock was set back.
 - A dose is active until its longest effects end, the calendar's rule (`calendarActiveUntil`, ADR 0021). An experience is active until its last dose to end is: a short last dose never ends it while an earlier one lasts.
-- No duration data: the dose is active for the grouping window in the settings, counted from the last moment taken. There is no curve, and `isEndKnown` is false for the whole experience: the surface stops there, but never shows it as an end.
+- The end is known only with all four phases (onset, come-up, peak, offset) or a total. With a phase missing and no total, the sum of only some phases is a lower bound: ten bundled routes are like this, and Datura, oral, has only an onset and a come-up, so its sum ends as the peak begins. Such a dose is active until the later of that sum and the grouping window, and its end is not known.
+- No duration data: the dose is active for the grouping window in the settings, counted from the last moment taken.
+- One dose whose end is not known makes `isEndKnown` false for the whole experience, and there is no curve: the surface stops at `showUntil`, but never shows it as an end.
 - Two active experiences: the one with the latest dose is shown, by the last moment taken, then the start, then the identifier. Once it is over the other is shown, when the app next computes the content.
 
 ### What is shown
@@ -30,7 +32,7 @@ The curve is the experience's: 33 evenly spaced heights, from its first dose to 
 
 - It takes the longest shape of every dose, the late edge of the timeline's shading (ADR 0017), and not the expected one the timeline draws as its line. A surface has no room for the shading, and a line that falls early could suggest a redose. The widget therefore falls later than the line in the app.
 - Every dose has one height, and the longest shape does not depend on the dose, so no dose size can be read from the curve. How many doses there were, and when, can be.
-- Substances and routes are not added (ADR 0017). Each is a percentage of its own peak, and the highest is drawn, so the curve is zero only when all are.
+- Substances and routes are not added (ADR 0017). Each is a percentage of its own peak, and the highest is drawn.
 - One dose without a curve leaves the experience without one: a line that ignores it would say it has no effects.
 - A curve with a part drawn from a total only is marked `isApproximate`, and the surface must draw it as an estimate.
 - A corner between two points goes to the later one, so a short peak is never lost, nor drawn early.
@@ -41,7 +43,7 @@ The curve is the experience's: 33 evenly spaced heights, from its first dose to 
 
 The curve is left out. A shape alone can identify a substance: of the 198 routes of the bundled dataset with all four phases, 154 have longest phases that no other route has, and the dataset is public. The rounding below would be pointless next to it.
 
-The end is a length, which also tells: of the 394 routes with durations, 60 have a longest length no other route has. So it is rounded up to whole hours after the last dose, which leaves 11, all of them longer than 16 hours. The surface can stay up to an hour longer than with names, which errs late. It never shows this end.
+The end is a length, which also tells: of the 394 routes with durations, 56 have a longest length no other route has (with the default grouping window). So it is rounded up to whole hours after the last dose, which leaves 11, all of them longer than 16 hours. The surface can stay up to an hour longer than with names, which errs late. It never shows this end.
 
 What the content still gives away while names are hidden: that something was taken, when, and roughly how long it lasts. A long length still narrows the candidates.
 

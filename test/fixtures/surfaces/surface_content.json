@@ -23,7 +23,8 @@
     "Ayahuasca": {"onset": [20, 40], "total": [240, 360]},
     "Nicotine": {"onset": [0, 1], "comeup": [1, 2], "peak": [2, 3], "offset": [5, 14]},
     "Partial": {"onset": [10, 30], "peak": [60, 90]},
-    "Caffeine": null
+    "Caffeine": null,
+    "PartialLong": {"onset": [30, 60], "peak": [600, 900]}
   },
   "cases": [
     {
@@ -335,17 +336,54 @@
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: one dose without a curve leaves the experience without one"
     },
     {
-      "name": "phases that shape no curve still give the end",
+      "name": "a phase missing and no total: the sum is no end, so the grouping window",
       "now": "2026-12-05T21:00:00.000Z",
       "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Partial"}],
       "expect": {
         "state": "activeNamed",
         "lastTakenAt": "2026-12-05T20:00:00.000Z",
-        "showUntil": "2026-12-05T22:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z",
         "substance": "Partial",
-        "isEndKnown": true
+        "isEndKnown": false
       },
-      "source": "docs/adr/0021-calendar-aggregation.md: Active interval"
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: the sum of only some phases is a lower bound"
+    },
+    {
+      "name": "a phase missing and no total: phases longer than the grouping window",
+      "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "PartialLong"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T12:00:00.000Z",
+        "substance": "PartialLong",
+        "isEndKnown": false
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: the sum of only some phases is a lower bound"
+    },
+    {
+      "name": "names hidden: a phase missing and no total",
+      "now": "2026-12-05T21:00:00.000Z",
+      "namesVisible": false,
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "PartialLong"}],
+      "expect": {
+        "state": "active",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T12:00:00.000Z"
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: the sum of only some phases is a lower bound"
+    },
+    {
+      "name": "names hidden: a phase missing and no total, for the grouping window",
+      "now": "2026-12-06T07:59:00.000Z",
+      "namesVisible": false,
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "Partial"}],
+      "expect": {
+        "state": "active",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z"
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: the sum of only some phases is a lower bound"
     },
     {
       "name": "a time range counts from its end",
@@ -354,16 +392,16 @@
         {
           "id": "i1",
           "startAt": "2026-12-05T20:00:00.000Z",
-          "substanceRef": "Partial",
+          "substanceRef": "Caffeine",
           "endAt": "2026-12-05T21:30:00.000Z"
         }
       ],
       "expect": {
         "state": "activeNamed",
         "lastTakenAt": "2026-12-05T21:30:00.000Z",
-        "showUntil": "2026-12-05T23:30:00.000Z",
-        "substance": "Partial",
-        "isEndKnown": true
+        "showUntil": "2026-12-06T09:30:00.000Z",
+        "substance": "Caffeine",
+        "isEndKnown": false
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: the last moment taken"
     },
@@ -376,15 +414,15 @@
           "id": "i2",
           "experience": "e2",
           "startAt": "2026-12-05T20:30:00.000Z",
-          "substanceRef": "Partial"
+          "substanceRef": "Caffeine"
         }
       ],
       "expect": {
         "state": "activeNamed",
         "lastTakenAt": "2026-12-05T20:30:00.000Z",
-        "showUntil": "2026-12-05T22:30:00.000Z",
-        "substance": "Partial",
-        "isEndKnown": true
+        "showUntil": "2026-12-06T08:30:00.000Z",
+        "substance": "Caffeine",
+        "isEndKnown": false
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: Two active experiences"
     },
@@ -396,18 +434,66 @@
           "id": "i2",
           "experience": "e2",
           "startAt": "2026-12-05T20:30:00.000Z",
-          "substanceRef": "Partial"
+          "substanceRef": "Caffeine"
         },
         {"id": "i1", "startAt": "2026-12-05T20:00:00.000Z"}
       ],
       "expect": {
         "state": "activeNamed",
         "lastTakenAt": "2026-12-05T20:30:00.000Z",
-        "showUntil": "2026-12-05T22:30:00.000Z",
-        "substance": "Partial",
-        "isEndKnown": true
+        "showUntil": "2026-12-06T08:30:00.000Z",
+        "substance": "Caffeine",
+        "isEndKnown": false
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: Two active experiences"
+    },
+    {
+      "name": "the latest dose is a time range that began first",
+      "now": "2026-12-05T22:30:00.000Z",
+      "ingestions": [
+        {
+          "id": "i1",
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "endAt": "2026-12-05T22:00:00.000Z",
+          "substanceRef": "Caffeine"
+        },
+        {
+          "id": "i2",
+          "experience": "e2",
+          "startAt": "2026-12-05T21:00:00.000Z",
+          "substanceRef": "Partial"
+        }
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T22:00:00.000Z",
+        "showUntil": "2026-12-06T10:00:00.000Z",
+        "substance": "Caffeine",
+        "isEndKnown": false
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: by the last moment taken"
+    },
+    {
+      "name": "taken at the same last moment: the one that began later",
+      "now": "2026-12-05T22:00:00.000Z",
+      "ingestions": [
+        {"id": "i1", "startAt": "2026-12-05T21:30:00.000Z", "substanceRef": "Caffeine"},
+        {
+          "id": "i2",
+          "experience": "e2",
+          "startAt": "2026-12-05T21:00:00.000Z",
+          "endAt": "2026-12-05T21:30:00.000Z",
+          "substanceRef": "Partial"
+        }
+      ],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T21:30:00.000Z",
+        "showUntil": "2026-12-06T09:30:00.000Z",
+        "substance": "Caffeine",
+        "isEndKnown": false
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: then the start"
     },
     {
       "name": "the latest dose is over: the other active experience is shown",
@@ -417,8 +503,8 @@
         {
           "id": "i2",
           "experience": "e2",
-          "startAt": "2026-12-05T20:30:00.000Z",
-          "substanceRef": "Partial"
+          "startAt": "2026-12-05T22:00:00.000Z",
+          "substanceRef": "Nicotine"
         }
       ],
       "expect": {
@@ -450,9 +536,9 @@
       "expect": {
         "state": "activeNamed",
         "lastTakenAt": "2026-12-05T20:00:00.000Z",
-        "showUntil": "2026-12-05T22:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z",
         "substance": "Partial",
-        "isEndKnown": true
+        "isEndKnown": false
       },
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: then the start, then the identifier"
     },
