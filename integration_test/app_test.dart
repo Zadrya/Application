@@ -712,6 +712,10 @@ void main() {
       // 3. The next start verifies the stored files again and uses them,
       // without a request.
       await openSettings();
+      // The section fills in once the database has answered, which can take
+      // longer than a scroll to the end of the list: wait for the text.
+      await scrollToIn(tester, checkNow, screen: settings);
+      await pollUntilFound(tester, downloaded);
       await scrollToIn(tester, downloaded, screen: settings);
       expect(find.text('$newVersion'), findsOneWidget);
       expect(github.requests, hasLength(sent));
@@ -727,12 +731,9 @@ void main() {
       await tester.tap(find.text(l10n.datasetSettingsRestoreConfirm));
       await tester.pump();
       await pollUntilFound(tester, find.text(l10n.datasetSettingsRestoreDone));
-      await scrollToIn(
-        tester,
-        find.text(l10n.datasetSettingsSourceBundled),
-        screen: settings,
-        delta: -200,
-      );
+      final bundledSource = find.text(l10n.datasetSettingsSourceBundled);
+      await pollUntilFound(tester, bundledSource);
+      await scrollToIn(tester, bundledSource, screen: settings);
       expect(downloaded, findsNothing);
       expect(find.text('$bundledVersion'), findsOneWidget);
       expect(github.requests, hasLength(sent));
