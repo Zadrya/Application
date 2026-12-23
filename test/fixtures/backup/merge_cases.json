@@ -7247,6 +7247,98 @@
         }
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Replace"
+    },
+    {
+      "name": "a file with automatic dataset checks on does not turn them on here",
+      "device": {
+        "settings": {
+          "appearance.themeMode": "dark",
+          "dataset.updates.enabled": false
+        }
+      },
+      "file": {
+        "settings": {
+          "appearance.themeMode": "light",
+          "dataset.updates.enabled": true
+        }
+      },
+      "expect": {
+        "settings": {
+          "appearance.themeMode": "light"
+        },
+        "deletes": [
+          "experience",
+          "ingestion",
+          "shulginRating",
+          "timedNote",
+          "customSubstance",
+          "customUnit",
+          "substanceColor",
+          "reminder"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Replace (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a file with automatic dataset checks off does not turn them off here",
+      "device": {
+        "settings": {
+          "appearance.themeMode": "dark",
+          "dataset.updates.enabled": true
+        }
+      },
+      "file": {
+        "settings": {
+          "appearance.themeMode": "light",
+          "dataset.updates.enabled": false
+        }
+      },
+      "expect": {
+        "settings": {
+          "appearance.themeMode": "light"
+        },
+        "deletes": [
+          "experience",
+          "ingestion",
+          "shulginRating",
+          "timedNote",
+          "customSubstance",
+          "customUnit",
+          "substanceColor",
+          "reminder"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Replace (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a file that says nothing about automatic dataset checks leaves them as they are here",
+      "device": {
+        "settings": {
+          "appearance.themeMode": "dark",
+          "dataset.updates.enabled": true
+        }
+      },
+      "file": {
+        "settings": {
+          "appearance.themeMode": "light"
+        }
+      },
+      "expect": {
+        "settings": {
+          "appearance.themeMode": "light"
+        },
+        "deletes": [
+          "experience",
+          "ingestion",
+          "shulginRating",
+          "timedNote",
+          "customSubstance",
+          "customUnit",
+          "substanceColor",
+          "reminder"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Replace (decided by the owner, 2026-12-23)"
     }
   ],
   "range": [

@@ -13,6 +13,11 @@ import 'package:zadrya/features/journal/domain/models/experience.dart';
 /// substance names outside the app.
 const hideNamesSetting = 'privacy.hideSubstanceNames';
 
+/// The name, in the file and in the database, of the setting that lets the app
+/// check for new substance data by itself. It belongs to the device: no import
+/// changes it (ADR 0041, Replace).
+const datasetUpdatesSetting = 'dataset.updates.enabled';
+
 /// A validated file, whatever its format: the one input of the import plan,
 /// its preview and its write (UC-12;
 /// docs/adr/0048-import-detection-and-reading.md).

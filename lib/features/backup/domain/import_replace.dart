@@ -57,7 +57,13 @@ ImportPlan planReplace(
     substanceColors: incoming.substanceColors,
     reminders: (incoming.reminders ?? const []).map(switchedOff),
     noteAdditions: incoming.noteAdditions,
-    settings: incoming.settings,
+    settings: switch (incoming.settings) {
+      null => null,
+      final settings => {
+        for (final MapEntry(:key, :value) in settings.entries)
+          if (key != datasetUpdatesSetting) key: value,
+      },
+    },
     fileIssues: countIssues(incoming),
     firstAt: first,
     lastAt: last,

@@ -756,6 +756,10 @@ void main() {
       expect(find.text('Deleted from this device: 2'), findsOneWidget);
       expect(find.textContaining('Every experience, ingestion'), findsOne);
       expect(find.textContaining('replaced too'), findsOneWidget);
+      expect(
+        find.textContaining('GitHub for new substance data by itself stays as'),
+        findsOneWidget,
+      );
       expect(filled('Import now'), findsNothing);
       expect(enabled(tester), isFalse);
       await tester.tap(replace, warnIfMissed: false);

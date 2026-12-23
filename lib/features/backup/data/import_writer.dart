@@ -527,13 +527,19 @@ final class ImportWriter {
   }
 
   /// Puts [settings] in the place of the stored preferences. Any other row of
-  /// `setting`, such as `onboarding.completed`, is the device's and stays.
+  /// `setting` is the device's and stays: `onboarding.completed`, and the
+  /// choice about automatic dataset checks ([datasetUpdatesSetting]).
   Future<void> _replaceSettings(Map<String, Object?> settings) async {
     final db = _database;
-    final names = [for (final key in SettingKey.values) key.name];
-    await (db.delete(db.settings)..where((s) => s.key.isIn(names))).go();
-    await _insert(db.settings, [
+    final keys = [
       for (final key in SettingKey.values)
+        if (key.name != datasetUpdatesSetting) key,
+    ];
+    await (db.delete(
+      db.settings,
+    )..where((s) => s.key.isIn([for (final key in keys) key.name]))).go();
+    await _insert(db.settings, [
+      for (final key in keys)
         if (settings.containsKey(key.name))
           // One this app cannot read is left out: it reads as its default.
           if (key.decode(jsonEncode(settings[key.name])) case final value?)

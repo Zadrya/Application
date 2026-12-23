@@ -42,7 +42,7 @@ A journal that cannot be read (`ImportJournalDamaged`) is reported as a preview 
 - A merge does not touch settings (ADR 0041), so the settings in a Zadrya file are not restored during the first launch: the theme, the language and the grouping window, among others, keep their defaults.
 - **Hidden substance names are the one exception** (decided by the owner, 2026-12-23): when the file has them hidden, they are hidden here too. Someone who hid them on their last phone must not find them in a widget or a notification of the new one. It is written in the same transaction as the data. A file that shows them, or says nothing, changes nothing, so an import can hide names but never reveals them. A PsychonautWiki Journal file says nothing about it. An import from Settings that adds to the journal still leaves the device's choice alone.
 - In particular, **a file never turns on the automatic check for dataset updates here**. It is off until the user turns it on. If the onboarding ever asks about it, the user's answer there stays, whatever the file says.
-- A user who wants the settings of the file imports it again from Settings, as a replace. Whether that one may turn on the check is an open question for the owner, and this record does not decide it.
+- A user who wants the settings of the file imports it again from Settings, as a replace. That one does not change the check either (ADR 0041, Replace).
 
 ### Which import is running
 

@@ -1,7 +1,7 @@
 # 41. Import: merge, replace and duplicates
 
-- Status: accepted (decided under the owner's delegated autonomy, 2026-12-12; the duplicate rule decided by the owner, 2026-12-16; the planned doses taken in the file and the text of merged experiences decided by the owner, 2026-12-22)
-- Date: 2026-12-22
+- Status: accepted (decided under the owner's delegated autonomy, 2026-12-12; the duplicate rule decided by the owner, 2026-12-16; the planned doses taken in the file and the text of merged experiences decided by the owner, 2026-12-22; the setting a replace keeps decided by the owner, 2026-12-23)
+- Date: 2026-12-23
 
 ## Context
 
@@ -103,7 +103,9 @@ Values the mapping fills in are not conflicts: the zone, and a unit's missing cr
 
 ### Replace
 
-Everything in the file is inserted as it is, duplicates included, after the device's rows of the same tables are deleted. The plan needs only the number of those rows, so a journal with rows nobody can read can still be replaced by a good backup; those rows, and the ones whose experience does not exist, are counted on their own (`unreadable`, ADR 0049), for the preview to say that they are lost. What the format does not have stays: a PsychonautWiki Journal file leaves reminders and settings (ADR 0048). A Zadrya file's settings take the place of the stored ones, and an absent one goes back to its default (ADR 0040). `onboarding.completed` and `dataset_state` are device state, not in the plan, and the write must keep them.
+Everything in the file is inserted as it is, duplicates included, after the device's rows of the same tables are deleted. The plan needs only the number of those rows, so a journal with rows nobody can read can still be replaced by a good backup; those rows, and the ones whose experience does not exist, are counted on their own (`unreadable`, ADR 0049), for the preview to say that they are lost. What the format does not have stays: a PsychonautWiki Journal file leaves reminders and settings (ADR 0048). A Zadrya file's settings take the place of the stored ones, and an absent one goes back to its default (ADR 0040), with one exception below. `onboarding.completed` and `dataset_state` are device state, not in the plan, and the write must keep them.
+
+**The automatic check for dataset updates stays the device's** (`dataset.updates.enabled`; decided by the owner, 2026-12-23), whatever the file says, also when it says nothing. It is the one setting that opens a network connection by itself, and GitHub then sees the device's IP address (ADR 0046): only the user turns that on, on this device, and a file from another moment or another phone does not, nor does it turn it off. The plan leaves it out of the file's settings, and the write neither deletes nor replaces its row. An export still holds it, so the file format does not change.
 
 ### The preview
 

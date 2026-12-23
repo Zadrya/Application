@@ -169,6 +169,10 @@ void main() {
     expect(plan(ImportMode.replace).leavesSettings, isFalse);
   });
 
+  test('the setting no import changes is the one of the dataset checks', () {
+    expect(datasetUpdatesSetting, SettingKey.datasetUpdatesEnabled.name);
+  });
+
   test('a merge says when the file has substance names hidden', () {
     expect(hideNamesSetting, SettingKey.hideSubstanceNames.name);
     bool hides(Object? value, [ImportMode mode = ImportMode.merge]) =>
