@@ -54,7 +54,7 @@ In any other case, an unknown error included, the outcome is `WipeNotStarted`: n
 ### The screen
 
 - **Retry comes first**, as the main button, on every failure that offers the wipe. The message of `DatabaseUnreadable` says that the journal cannot be opened and names both possible causes, since the app cannot tell a wrong key from a damaged file. The message of a missing key says that the app cannot find it, not that it is gone.
-- **The offer comes second**, under its own heading, and says before its button that nobody can recover the journal without its key, that erasing cannot be undone, and that an exported file can be imported afterwards. The three failures share it.
+- **The offer comes second**, under its own heading, and says before its button that Zadrya cannot recover a journal it cannot open (true for a lost key and for a damaged file, so it names no cause), that erasing cannot be undone, and that an exported file can be imported afterwards. The three failures share it.
 - **The confirmation is the existing one**: a button that must be held, then the word, on `WipeScreen`. Opened from a failure it also says that an exported file can be imported afterwards, next to the last decision.
 - **When the wipe is cancelled** (`WipeCancelled`, the key could not be deleted), nothing changed: the start stops at the same failure again, and says that nothing was deleted.
 - **Afterwards** the welcome screen says that everything was deleted, as after any wipe.

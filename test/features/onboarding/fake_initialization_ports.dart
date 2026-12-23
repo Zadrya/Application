@@ -12,6 +12,7 @@ final class FakeDevice {
     this.keyMalformed = false,
     this.hasDatabase = false,
     this.databaseUnreadable = false,
+    this.unreadableConfirmed = true,
     this.onboardingDone = false,
     this.onboardingPending = false,
     bool wipePending = false,
@@ -44,6 +45,10 @@ final class FakeDevice {
   /// Whether the stored key does not open the database, or the file is
   /// damaged (ADR 0061); only with [hasDatabase].
   bool databaseUnreadable;
+
+  /// Whether the last check of a wipe finds the damage too; false when only
+  /// a write of the start meets it (ADR 0061).
+  bool unreadableConfirmed;
 
   /// Whether the private directories are excluded from backups.
   bool excluded = false;
@@ -463,7 +468,7 @@ final class FakeInitializationPorts implements InitializationPorts {
       throw StateError('the file checked without a valid key');
     }
     _leave(PortOp.isDatabaseUnreadable);
-    return device.databaseUnreadable;
+    return device.databaseUnreadable && device.unreadableConfirmed;
   }
 
   @override

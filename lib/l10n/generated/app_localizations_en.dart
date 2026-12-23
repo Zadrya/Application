@@ -3640,7 +3640,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unreadableNoRecovery =>
-      'Without its key, nobody can recover this journal, not even the people who make Zadrya.';
+      'Zadrya cannot recover a journal it cannot open.';
 
   @override
   String get unreadableNoUndo => 'The wipe cannot be undone.';
@@ -3677,7 +3677,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unreadableNotConfirmedBody =>
-      'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings.';
+      'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings. If it does not open, restart the device and try again. If that does not help and you decide to give the journal up, remove Zadrya and its data from the device and install it again: that deletes the journal for good.';
 
   @override
   String get wipeUnfinishedTitle => 'The wipe did not finish';
