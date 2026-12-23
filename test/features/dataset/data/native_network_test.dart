@@ -151,10 +151,15 @@ final gradlePlugin = RegExp(
     // Another build, but for the one of the Flutter SDK.
     '\\bincludeBuild\\b(?!$_flutterTools)',
     // Code or libraries in a directory that this test may not read.
-    r'\b(projectDir\s*=|setProjectDir\b|srcDirs?\b)',
+    r'\b(projectDir\s*=|setProjectDir\b|srcDirs?\b|setSrcDirs\b)',
     // Another library in place of a reviewed one, or from another server.
     r'\b(resolutionStrategy|useTarget|dependencySubstitution)\b',
-    r'\bmaven\s*[({]',
+    r'\b(maven|ivy)\s*[({]',
+    r'\b(mavenLocal|flatDir)\b',
+    // The repositories of the template, unless called with nothing: a block, an
+    // argument or a call on the result can give them another address.
+    r'\b(google|mavenCentral|gradlePluginPortal)\s*\{',
+    r'\b(google|mavenCentral|gradlePluginPortal)\s*\(\s*(\)\s*[{.]|[^)\s])',
   ].join('|'),
 );
 
@@ -211,9 +216,13 @@ final xcodeLibrary = RegExp(
     // A file name, but not the type of a file (`wrapper.framework`).
     r'(?<!FileType = [^;]*)[^\s/"=;]+\.(xcframework|framework|a|tbd|dylib)\b',
     r'\bOTHER_LDFLAGS\b',
-    r'\b(FRAMEWORK|LIBRARY)_SEARCH_PATHS\b',
-    // A folder outside ios/, which this test does not read.
-    r'\bpath = "?\.\./',
+    // With any prefix, such as SYSTEM_.
+    r'(FRAMEWORK|LIBRARY)_SEARCH_PATHS\b',
+    // A folder that may be outside ios/, which this test does not read: an
+    // absolute path, or one with a `..` folder, in quotes or not.
+    r'\bpath = "?/',
+    r'\bpath = "([^"]*/)?\.\.[/"]',
+    r'\bpath = ([^";]*/)?\.\.[/;]',
   ].join('|'),
 );
 
@@ -384,6 +393,7 @@ void main() {
       'Activity.request(attributes: a, content: c, pushType: nil ?? .token)',
       'PKPushRegistry(queue: nil)',
       'StaticConfiguration(kind: k) {}.pushHandler(Handler.self)',
+      'struct Handler: WidgetPushHandler {}',
       // Code next to comments, and literals that look like comments.
       'let a = "https://example.org"; URLSession.shared.get(a)',
       '/* a */ URLSession.shared /* b */',
@@ -426,6 +436,7 @@ void main() {
       'import androidx.glance.appwidget.GlanceAppWidget',
       'try Activity.request(attributes: a, content: c, pushType: nil)',
       'UNUserNotificationCenter.current().add(request)',
+      'struct Widgets: WidgetBundle {}',
       '<key>com.apple.security.application-groups</key>',
       'UIApplication.shared.connectedScenes',
       'repositories { google(); mavenCentral() }',
@@ -455,9 +466,21 @@ void main() {
           'project(":sentry").projectDir = file("../sentry")',
           'project(":sentry").setProjectDir(file("../sentry"))',
           'sourceSets["main"].jniLibs.srcDir("../../vendor")',
+          'sourceSets["main"].jniLibs.setSrcDirs(listOf("../../vendor"))',
           'configurations.all { resolutionStrategy.force("a:b:1") }',
           'eachDependency { useTarget("io.sentry:sentry:8.0.0") }',
+          'dependencySubstitution { substitute(module("a:b")) }',
           'repositories { maven { url = uri("https://example.org") } }',
+          'repositories { maven("https://example.org") }',
+          'repositories { mavenLocal() }',
+          'repositories { mavenCentral { url = uri("https://example.org") } }',
+          'repositories { mavenCentral() { url = uri("https://example.org") } }',
+          'repositories { mavenCentral().setUrl("https://example.org") }',
+          'repositories { google { url = uri("https://example.org") } }',
+          'repositories { gradlePluginPortal { url = uri(address) } }',
+          'repositories { ivy { url = uri("https://example.org") } }',
+          'repositories { ivy("https://example.org") }',
+          'repositories { flatDir { dirs("../vendor") } }',
         ],
       ),
       (
@@ -468,6 +491,9 @@ void main() {
           'alias libs.plugins.sentry',
           "includeBuild '../sentry'",
           "apply plugin: 'io.sentry.android.gradle'",
+          "repositories { flatDir dirs: '../vendor' }",
+          "repositories { mavenCentral(artifactUrls: ['https://a.org']) }",
+          "sourceSets.main.jniLibs.setSrcDirs(['../vendor'])",
         ],
       ),
       (
@@ -494,7 +520,18 @@ void main() {
           'path = Vendor/libsentry.dylib;',
           'OTHER_LDFLAGS = "-lsentry";',
           r'FRAMEWORK_SEARCH_PATHS = "$(PROJECT_DIR)/../vendor";',
+          r'SYSTEM_FRAMEWORK_SEARCH_PATHS = "$(PROJECT_DIR)/../vendor";',
+          r'LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/../vendor";',
           'isa = PBXFileSystemSynchronizedRootGroup; path = ../vendor;',
+          'path = "../my vendor";',
+          'path = Runner/../../v;',
+          'path = "Runner/../../my v";',
+          'path = "a;b/../../v";',
+          'path = Runner/..;',
+          'path = /opt/v;',
+          'path = "/opt/my v";',
+          'path = ..;',
+          'path = "..";',
         ],
       ),
       ('Debug.xcconfig', [r'OTHER_LDFLAGS = $(inherited) -lsentry']),
@@ -524,6 +561,12 @@ void main() {
           'id("dev.flutter.flutter-gradle-plugin")',
           'kotlin {\n  compilerOptions {}\n}',
           r'includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")',
+          'repositories {\n  google()\n  mavenCentral()\n}',
+          'repositories { google(); mavenCentral(); gradlePluginPortal() }',
+          'namespace = "com.google.example"',
+          'val mavenName = "a"; val ivyName = "b"; val flatDirs = 1',
+          'val dependencySubstitutions = 0',
+          'val srcDirectory = "a"; fun setSrcDirsLater() {}',
         ],
       ),
       ('MainActivity.kt', ['val intent = Intent().apply { flags = 0 }']),
@@ -537,6 +580,11 @@ void main() {
           'lastKnownFileType = "compiled.mach-o.dylib";',
           'name = Frameworks;',
           'path = main.app;',
+          'path = Flutter/Debug.xcconfig;',
+          'path = "Runner-Bridging-Header.h";',
+          'path = Runner/a..b.swift;',
+          'path = Runner; sourceTree = "<group>"; name = "/../";',
+          'LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";',
         ],
       ),
     ]) {
