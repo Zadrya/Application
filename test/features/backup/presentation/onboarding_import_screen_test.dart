@@ -80,12 +80,14 @@ void main() {
   }
 
   for (final locale in AppLocalizations.supportedLocales) {
-    for (final (what, plan) in [
-      ('Zadrya', planOf(file: fileWithSettings)),
-      ('PsychonautWiki Journal', pwjPlan()),
+    for (final (what, plan, namesHidden) in [
+      ('Zadrya', planOf(file: fileJournal), false),
+      ('Zadrya', planOf(file: fileWithSettings), true),
+      ('PsychonautWiki Journal', pwjPlan(), false),
     ]) {
       appTest('the preview of a $what file offers no replace and says before '
-          'the confirmation that settings are left out '
+          'the confirmation that settings are left out'
+          '${namesHidden ? ', but for the hidden names' : ''} '
           '(${locale.languageCode})', (tester) async {
         useTallScreen(tester);
         final l10n = await AppLocalizations.delegate.load(locale);
@@ -97,7 +99,11 @@ void main() {
         expect(find.text(l10n.importModeReplace), findsNothing);
         expect(find.byType(RadioListTile<ImportMode>), findsNothing);
         expect(find.text(l10n.importSettingsLeft), findsNothing);
-        final notice = find.text(l10n.onboardingImportSettings);
+        final notice = find.text(
+          namesHidden
+              ? l10n.onboardingImportNamesHidden
+              : l10n.onboardingImportSettings,
+        );
         final confirm = find.text(l10n.importConfirmMerge);
         expect(
           tester.getBottomLeft(notice).dy,
@@ -246,6 +252,33 @@ void main() {
     expect(summaryScreen, findsOneWidget);
     expect(find.text(cancelled), findsNothing);
   });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    for (final (what, file, namesHidden) in [
+      ('hides names', fileWithSettings, true),
+      ('does not', fileJournal, false),
+    ]) {
+      appTest('the summary of a file that $what says so '
+          '(${locale.languageCode})', (tester) async {
+        useTallScreen(tester);
+        await openOnboardingImport(tester, db: db, flow: flow, locale: locale);
+        await passTransition(tester);
+        await tester.runAsync(
+          () => commitOnboardingImport(containerOf(tester), file: file),
+        );
+        await tester.pumpAndSettle();
+        final l10n = AppLocalizations.of(tester.element(summaryScreen));
+        expect(
+          find.text(l10n.onboardingImportNamesHidden),
+          namesHidden ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(l10n.onboardingImportSettings),
+          namesHidden ? findsNothing : findsOneWidget,
+        );
+      });
+    }
+  }
 
   appTest('the summary is shown once, says again that settings are left out '
       'and offers no other import', (tester) async {

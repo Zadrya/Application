@@ -186,7 +186,8 @@ final class ImportSummary {
     : mode = plan.mode,
       counts = plan.counts,
       notices = plan.notices,
-      fileIssues = plan.fileIssues;
+      fileIssues = plan.fileIssues,
+      fileHidesNames = plan.fileHidesNames;
 
   /// Merge or replace.
   final ImportMode mode;
@@ -199,4 +200,8 @@ final class ImportSummary {
 
   /// What reading the file changed, by kind.
   final Map<PwjIssueKind, int> fileIssues;
+
+  /// Whether a merged file had substance names hidden, which the import of the
+  /// first launch keeps (ADR 0051).
+  final bool fileHidesNames;
 }

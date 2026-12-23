@@ -11,6 +11,7 @@ import 'package:zadrya/features/backup/domain/import_replace.dart';
 import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/plan_import.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
+import 'package:zadrya/features/settings/data/settings_repository.dart';
 
 import '../merge_cases.dart';
 
@@ -166,6 +167,24 @@ void main() {
     expect(plan(ImportMode.merge).leavesSettings, isTrue);
     expect(plan(ImportMode.merge, isPwj: true).leavesSettings, isFalse);
     expect(plan(ImportMode.replace).leavesSettings, isFalse);
+  });
+
+  test('a merge says when the file has substance names hidden', () {
+    expect(hideNamesSetting, SettingKey.hideSubstanceNames.name);
+    bool hides(Object? value, [ImportMode mode = ImportMode.merge]) =>
+        planImport(
+          mergeDocument(const {}),
+          mergeIncoming({
+            'file': {
+              'settings': {hideNamesSetting: ?value},
+            },
+          }),
+          mode,
+        ).fileHidesNames;
+    expect(hides(true), isTrue);
+    expect(hides(false), isFalse);
+    expect(hides(null), isFalse);
+    expect(hides(true, ImportMode.replace), isFalse);
   });
 
   test('a replace says when no export can save the journal first', () {

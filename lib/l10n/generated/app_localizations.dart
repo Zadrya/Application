@@ -4970,11 +4970,17 @@ abstract class AppLocalizations {
   /// **'From a file of Zadrya or of PsychonautWiki Journal.'**
   String get onboardingImportDescription;
 
-  /// Before an import during the first launch is confirmed, and again in its summary.
+  /// Before an import during the first launch is confirmed, and again in its summary, when the file does not have substance names hidden.
   ///
   /// In en, this message translates to:
   /// **'Settings are not imported, so set yours again in Settings. If you had substance names hidden, they are not hidden here.'**
   String get onboardingImportSettings;
+
+  /// The same place, when the file has substance names hidden. Shown both before the import and after it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice to hide substance names is imported. Other settings are not, so set yours again in Settings.'**
+  String get onboardingImportNamesHidden;
 
   /// On the failure screen of the start, above the reason, when the import of the first launch was already written.
   ///

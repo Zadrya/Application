@@ -240,6 +240,7 @@ final class _Merge {
       firstAt: first,
       lastAt: last,
       leavesSettings: _file.settings != null,
+      fileHidesNames: _file.settings?[hideNamesSetting] == true,
     );
   }
 

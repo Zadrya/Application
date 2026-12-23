@@ -219,7 +219,7 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
       return [
         const SizedBox(height: 24),
         if (widget.endsOnboarding) ...[
-          const OnboardingImportSettings(),
+          OnboardingImportSettings(hidesNames: plan.fileHidesNames),
           const SizedBox(height: 24),
         ],
         WrappingButton(l10n.importConfirmMerge, onPressed: widget.onConfirm),
@@ -331,7 +331,7 @@ class ImportSummaryView extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           if (endsOnboarding) ...[
-            const OnboardingImportSettings(),
+            OnboardingImportSettings(hidesNames: summary.fileHidesNames),
             const SizedBox(height: 24),
           ],
           WrappingButton(l10n.importDoneAction, onPressed: onClose),
@@ -348,16 +348,22 @@ class ImportSummaryView extends StatelessWidget {
   }
 }
 
-/// Says that the import of the first launch brings no settings, hidden
-/// substance names above all (ADR 0051, "Settings stay the device's").
+/// Says which settings the import of the first launch brings: only that
+/// substance names are hidden, when the file has them hidden (ADR 0051,
+/// "Settings stay the device's, but for hidden names").
 class OnboardingImportSettings extends StatelessWidget {
   /// Creates the notice.
-  const new({super.key});
+  const new({required this.hidesNames, super.key});
+
+  /// Whether the file has substance names hidden.
+  final bool hidesNames;
 
   @override
   Widget build(BuildContext context) => NoticeLine(
     icon: Icons.settings_outlined,
-    text: AppLocalizations.of(context).onboardingImportSettings,
+    text: hidesNames
+        ? AppLocalizations.of(context).onboardingImportNamesHidden
+        : AppLocalizations.of(context).onboardingImportSettings,
   );
 }
 

@@ -4607,7 +4607,11 @@
   },
   "onboardingImportSettings": "Settings are not imported, so set yours again in Settings. If you had substance names hidden, they are not hidden here.",
   "@onboardingImportSettings": {
-    "description": "Before an import during the first launch is confirmed, and again in its summary."
+    "description": "Before an import during the first launch is confirmed, and again in its summary, when the file does not have substance names hidden."
+  },
+  "onboardingImportNamesHidden": "Your choice to hide substance names is imported. Other settings are not, so set yours again in Settings.",
+  "@onboardingImportNamesHidden": {
+    "description": "The same place, when the file has substance names hidden. Shown both before the import and after it."
   },
   "onboardingImportSaved": "Your import is saved, but the last step after it failed. Trying again only repeats that step: nothing is imported twice.",
   "@onboardingImportSaved": {
