@@ -24,8 +24,8 @@ class LockScreenSettingsSection extends StatelessWidget {
           provider: hideSubstanceNamesSettingProvider,
           title: l10n.settingsHideNamesTitle,
           subtitle: l10n.settingsHideNamesSubtitle,
-          // Names are hidden when the choice is not known (ADR 0052).
-          whenUnreadable: (
+          // Names are hidden until the choice is known (ADR 0052).
+          whenUnknown: (
             value: true,
             invalid: l10n.settingsHideNamesInvalid,
             readFailed: l10n.settingsHideNamesReadFailed,
