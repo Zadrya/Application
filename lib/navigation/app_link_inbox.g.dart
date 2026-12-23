@@ -14,8 +14,10 @@ part of 'app_link_inbox.dart';
 ///
 /// The state is the one link that waits to be opened, or null. It waits only
 /// in memory while the app starts, and the tabs open it (`AppLinkOnTabs`). It
-/// is dropped as soon as the launch goes anywhere but to the tabs. `ZadryaApp`
-/// listens to it for the whole run, so no state of the launch is missed.
+/// is dropped as soon as the launch goes anywhere but to the tabs, and when
+/// the app goes to the background, so that it never opens long after the tap.
+/// `ZadryaApp` listens to it for the whole run, so no state of the launch is
+/// missed.
 
 @ProviderFor(AppLinkInbox)
 final appLinkInboxProvider = AppLinkInboxProvider._();
@@ -26,8 +28,10 @@ final appLinkInboxProvider = AppLinkInboxProvider._();
 ///
 /// The state is the one link that waits to be opened, or null. It waits only
 /// in memory while the app starts, and the tabs open it (`AppLinkOnTabs`). It
-/// is dropped as soon as the launch goes anywhere but to the tabs. `ZadryaApp`
-/// listens to it for the whole run, so no state of the launch is missed.
+/// is dropped as soon as the launch goes anywhere but to the tabs, and when
+/// the app goes to the background, so that it never opens long after the tap.
+/// `ZadryaApp` listens to it for the whole run, so no state of the launch is
+/// missed.
 final class AppLinkInboxProvider
     extends $NotifierProvider<AppLinkInbox, AppLink?> {
   /// The way into the app for a widget, a notification or a Live Activity
@@ -36,8 +40,10 @@ final class AppLinkInboxProvider
   ///
   /// The state is the one link that waits to be opened, or null. It waits only
   /// in memory while the app starts, and the tabs open it (`AppLinkOnTabs`). It
-  /// is dropped as soon as the launch goes anywhere but to the tabs. `ZadryaApp`
-  /// listens to it for the whole run, so no state of the launch is missed.
+  /// is dropped as soon as the launch goes anywhere but to the tabs, and when
+  /// the app goes to the background, so that it never opens long after the tap.
+  /// `ZadryaApp` listens to it for the whole run, so no state of the launch is
+  /// missed.
   AppLinkInboxProvider._()
     : super(
         from: null,
@@ -65,7 +71,7 @@ final class AppLinkInboxProvider
   }
 }
 
-String _$appLinkInboxHash() => r'88fe9c3ed27abf6537d7047db77d77e0260a408d';
+String _$appLinkInboxHash() => r'76d8353a4313aa68b071295b310562b8e8084eb1';
 
 /// The way into the app for a widget, a notification or a Live Activity
 /// (docs/adr/0056-deep-links.md): the native side gives the text of an
@@ -73,8 +79,10 @@ String _$appLinkInboxHash() => r'88fe9c3ed27abf6537d7047db77d77e0260a408d';
 ///
 /// The state is the one link that waits to be opened, or null. It waits only
 /// in memory while the app starts, and the tabs open it (`AppLinkOnTabs`). It
-/// is dropped as soon as the launch goes anywhere but to the tabs. `ZadryaApp`
-/// listens to it for the whole run, so no state of the launch is missed.
+/// is dropped as soon as the launch goes anywhere but to the tabs, and when
+/// the app goes to the background, so that it never opens long after the tap.
+/// `ZadryaApp` listens to it for the whole run, so no state of the launch is
+/// missed.
 
 abstract class _$AppLinkInbox extends $Notifier<AppLink?> {
   AppLink? build();
