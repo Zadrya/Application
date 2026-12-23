@@ -2,6 +2,13 @@
 
 Requirements whose verification in docs/SPEC.md is a manual review, with the steps to follow before a release that touches them. Record the device, the OS version and the result in the release's pull request.
 
+## The placeholder widget must not ship
+
+Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md. Before every release for iOS, until the real widget replaces it:
+
+1. `grep -rn PlaceholderWidget ios/ZadryaWidgets` finds nothing. If it finds the widget, do not release: either the real widget lands first, or the extension is left out of the app.
+2. On the release build, open the widget gallery and look for Zadrya: no widget shows only the app's name.
+
 ## Wipe everything
 
 Spec: UC-14. Design: docs/adr/0043-wiping-all-data.md, "The screen". The integration test wipes a real device from Settings; these are the things it cannot see.
