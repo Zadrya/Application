@@ -516,6 +516,27 @@
       "source": "docs/SPEC.md, Reminders and alerts: all off by default"
     },
     {
+      "name": "a dose that starts after now has not begun",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:30Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: hydration and frequency count a dose from its start"
+    },
+    {
       "name": "two hydration reminders: the oldest only",
       "now": "2026-12-01T18:00Z",
       "reminders": [
@@ -1405,6 +1426,146 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: planned doses are ignored"
     },
     {
+      "name": "a dose that starts after now, as when the clock was set back, still moves it later",
+      "now": "2026-12-01T19:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T23:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: a dose that is not planned was taken, whatever the clock says now, and leaving it out would make the alert early"
+    },
+    {
+      "name": "one of them alone sets it too",
+      "now": "2026-12-01T17:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: a dose that is not planned was taken, whatever the clock says now"
+    },
+    {
+      "name": "one of them without duration data silences it",
+      "now": "2026-12-01T19:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "route": "insufflated",
+          "at": "2026-12-01T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: nobody knows when that dose wears off, whatever the clock says now"
+    },
+    {
+      "name": "so does one of them with known phases but no curve",
+      "now": "2026-12-01T19:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "route": "rectal",
+          "at": "2026-12-01T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: nobody knows when that dose wears off, whatever the clock says now"
+    },
+    {
+      "name": "a planned one or a companion's after now does neither",
+      "now": "2026-12-01T19:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "planned": true,
+          "route": "insufflated",
+          "at": "2026-12-01T20:00Z"
+        },
+        {
+          "id": 3,
+          "who": "Alex",
+          "route": "insufflated",
+          "at": "2026-12-01T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: planned doses are ignored; only the user's own doses count (owner)"
+    },
+    {
       "name": "a companion's dose neither sets nor moves it",
       "now": "2026-12-01T19:00Z",
       "reminders": [
@@ -1834,7 +1995,7 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, frequency: no last day. 09T02:00 UTC is 21:00 on December 8 in New York"
     },
     {
-      "name": "a dose that starts after now has not happened, planned or not",
+      "name": "a dose that starts after now does not count yet",
       "now": "2026-12-08T20:00Z",
       "justLogged": [
         2

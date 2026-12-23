@@ -78,14 +78,14 @@ final class PlannedNotification {
 /// nearest first, at most [limit]. When there are more, the alerts keep their
 /// places first, and supplements and hydration share the others.
 ///
-/// Only the user's own ingestions that happened count (not planned, and
-/// started by [now]), whatever is in [ingestions]. [timelineOf] gives the
-/// curve model's result for one of them, [activeUntil] the end of its effects
-/// (`calendarActiveUntil`), [localDateOf] its date in the zone it was logged
-/// in, as Stats counts it, and [offsetAt] the device's local time.
-/// [justLogged] holds the ingestions the user logged, or marked as taken,
-/// since the last plan: only they can set off a frequency alert, so that
-/// planning again never repeats one.
+/// Only the user's own ingestions that are not planned count, whatever is in
+/// [ingestions]; hydration and frequency also leave out one that starts after
+/// [now], redose never does. [timelineOf] gives the curve model's result for
+/// one of them, [activeUntil] the end of its effects (`calendarActiveUntil`),
+/// [localDateOf] its date in the zone it was logged in, as Stats counts it,
+/// and [offsetAt] the device's local time. [justLogged] holds the ingestions
+/// the user logged, or marked as taken, since the last plan: only they can set
+/// off a frequency alert, so that planning again never repeats one.
 List<PlannedNotification> planNotifications({
   required Iterable<Reminder> reminders,
   required Iterable<Ingestion> ingestions,
@@ -99,16 +99,20 @@ List<PlannedNotification> planNotifications({
 }) {
   final own = [
     for (final ingestion in ingestions)
-      if (const StatsFilter().keeps(ingestion) &&
-          !ingestion.startAt.isAfter(now))
-        ingestion,
+      if (const StatsFilter().keeps(ingestion)) ingestion,
+  ];
+  // Never for redose: a dose dated after now was taken all the same (the
+  // clock was set back), and without it the alert would come early.
+  final started = [
+    for (final ingestion in own)
+      if (!ingestion.startAt.isAfter(now)) ingestion,
   ];
   final planned = <PlannedNotification>[
     for (final reminder in _onePerSlot(reminders))
       ...switch (reminder) {
         HydrationReminder() => _hydration(
           reminder,
-          own,
+          started,
           now,
           activeUntil,
           limit,
@@ -117,7 +121,7 @@ List<PlannedNotification> planNotifications({
         RedoseAlert() => _redose(reminder, own, now, timelineOf, activeUntil),
         FrequencyAlert() => _frequency(
           reminder,
-          own,
+          started,
           now,
           _civilDate(now, offsetAt),
           localDateOf,
