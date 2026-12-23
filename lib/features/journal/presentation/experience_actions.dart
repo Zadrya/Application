@@ -386,6 +386,9 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final undo = ref.read(journalUndoProvider);
+    // The screen decides whether it is still there: this part of it can be
+    // gone before the write returns.
+    final leave = onLeave;
     void failed() => messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -413,7 +416,7 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
         whole ? l10n.experienceDeletedWhole : l10n.experienceDeleted,
         () => undo.restore(deleted),
       );
-      if (whole && mounted) onLeave();
+      if (whole) leave();
     } on Object catch (_) {
       failed();
     }

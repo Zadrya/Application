@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/widgets/leave_own_route.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
@@ -67,7 +68,8 @@ class LogIngestionScreen extends ConsumerStatefulWidget {
 const _automatic = '';
 const _forceNew = 'new';
 
-class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
+class _LogIngestionState extends ConsumerState<LogIngestionScreen>
+    with LeaveOwnRoute<LogIngestionScreen> {
   LogSubstance? _substance;
   IngestionRoute? _route;
   final _dose = TextEditingController();
@@ -879,7 +881,6 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
     });
     final repository = ref.read(ingestionRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
     try {
       if (editing != null) {
         final consumer = _consumer.text.trim();
@@ -903,7 +904,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
             customUnitId: customUnit?.id,
           ),
         );
-        navigator.pop(change);
+        leaveOwnRoute(change);
         return;
       }
       final logged = await repository.log(
@@ -937,7 +938,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen> {
           ),
         ),
       );
-      navigator.pop(logged);
+      leaveOwnRoute(logged);
     } on JournalException catch (error) {
       if (!mounted) return;
       setState(() {

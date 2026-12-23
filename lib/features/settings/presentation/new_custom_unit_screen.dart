@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/leave_own_route.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/settings/domain/custom_unit_input.dart';
@@ -45,7 +45,8 @@ class NewCustomUnitScreen extends ConsumerStatefulWidget {
   ConsumerState<NewCustomUnitScreen> createState() => _NewCustomUnitState();
 }
 
-class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
+class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
+    with LeaveOwnRoute<NewCustomUnitScreen> {
   final _name = TextEditingController();
   final _unit = TextEditingController();
   final _dose = TextEditingController();
@@ -126,18 +127,24 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen> {
             dosePerUnit: dose is DoseTextValue ? dose.value : null,
             isEstimate: _estimate,
           );
-      if (mounted) context.pop();
+      // Still saving on screen, so that a form that closes later never saves
+      // twice.
+      leaveOwnRoute();
     } on RecordNotFound {
+      _saveFailed();
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.settingsUnitSubstanceGone)),
       );
     } on Object {
+      _saveFailed();
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.settingsUnitSaveFailed)),
       );
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
+  }
+
+  void _saveFailed() {
+    if (mounted) setState(() => _saving = false);
   }
 
   @override
