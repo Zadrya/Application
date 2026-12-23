@@ -24,9 +24,9 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString consumos',
-      one: '1 consumo',
-      zero: 'Ningún consumo',
+      other: '$countString tomas',
+      one: '1 toma',
+      zero: 'Ninguna toma',
     );
     return '$_temp0';
   }
@@ -35,7 +35,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get journalTab => 'Diario';
 
   @override
-  String get logIngestionTitle => 'Registrar consumo';
+  String get logIngestionTitle => 'Registrar toma';
 
   @override
   String get logDecimalSeparator => ',';
@@ -317,13 +317,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get logSave => 'Guardar';
 
   @override
-  String get logSaved => 'Consumo registrado';
+  String get logSaved => 'Toma registrada';
 
   @override
   String get logUndo => 'Deshacer';
 
   @override
-  String get logUndone => 'Consumo eliminado';
+  String get logUndone => 'Toma eliminada';
 
   @override
   String get logUndoNeedsJournal =>
@@ -331,22 +331,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logUndoFailed =>
-      'No se pudo deshacer. El consumo sigue registrado; abre su experiencia en el diario para borrarlo.';
+      'No se pudo deshacer. La toma sigue registrada; abre su experiencia en el diario para borrarla.';
 
   @override
   String get logUndoAlreadyRemoved =>
-      'Ya estaba eliminado: este consumo ya no está en el diario.';
+      'Ya estaba eliminada: esta toma ya no está en el diario.';
 
   @override
   String get logSaveFailed =>
-      'No se pudo guardar el consumo. No se ha registrado nada.';
+      'No se pudo guardar la toma. No se ha registrado nada.';
 
   @override
   String get logWarningTitle => 'Interacciones';
 
   @override
   String get logWarningIntro =>
-      'Estas sustancias están dentro de la ventana de interacción de este consumo.';
+      'Estas sustancias están dentro de la ventana de interacción de esta toma.';
 
   @override
   String get logLevelDangerous => 'Peligrosa';
@@ -1255,7 +1255,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get journalListEmpty =>
-      'Aún no hay nada registrado. Toca + para registrar un consumo.';
+      'Aún no hay nada registrado. Toca + para registrar una toma.';
 
   @override
   String get journalListNothingReadable =>
@@ -2122,7 +2122,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsGroupingWindowNote =>
-      'Un consumo nuevo se une a una experiencia si está como mucho a este tiempo de uno de sus consumos. Un cambio solo afecta a los consumos nuevos: las experiencias pasadas no se reagrupan.';
+      'Una toma nueva se une a una experiencia si está como mucho a este tiempo de una de sus tomas. Un cambio solo afecta a las tomas nuevas: las experiencias pasadas no se reagrupan.';
 
   @override
   String settingsHours(int count) {
@@ -3309,7 +3309,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsUnitArchivedState =>
-      'Archivada: no se ofrece para consumos nuevos.';
+      'Archivada: no se ofrece para tomas nuevas.';
 
   @override
   String settingsUnitDose(String unit, String dose, String units) {
