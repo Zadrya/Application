@@ -1,0 +1,10 @@
+{
+  "$comment": "Reference cases of lib/features/surfaces/domain/name_visibility.dart (mayShowSubstanceNames). 'reading' is what reading privacy.hideSubstanceNames gave, a HideNamesReading; 'expect' is whether substance names may be shown outside the app. Every reading has a case.",
+  "cases": [
+    { "name": "never chosen: visible by default", "reading": "absent", "expect": true, "source": "docs/SPEC.md, Widgets and Live Activities: Substance names visible by default" },
+    { "name": "stored as shown", "reading": "off", "expect": true, "source": "docs/SPEC.md, Widgets and Live Activities: Substance names visible by default; a Settings toggle hides them" },
+    { "name": "stored as hidden", "reading": "on", "expect": false, "source": "docs/SPEC.md, Widgets and Live Activities: a Settings toggle hides them in widgets, Live Activities and notifications" },
+    { "name": "a stored value that cannot be understood hides them", "reading": "invalid", "expect": false, "source": "docs/adr/0052-substance-names-outside-the-app.md: a stored value that cannot be understood: hidden" },
+    { "name": "an error, or no value yet, hides them", "reading": "unread", "expect": false, "source": "docs/adr/0052-substance-names-outside-the-app.md: an error, or no value yet: hidden" }
+  ]
+}
