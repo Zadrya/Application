@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/platform/scratch_files.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
@@ -40,6 +41,7 @@ final class DataWiper {
     required this._keys,
     required this._directories,
     required this._lostPick,
+    required this._notifications,
     this._lostPickTimeout = const Duration(seconds: 10),
     Future<List<Directory>> Function()? scratchDirectories,
     void Function(FileSystemEntity entity)? deleteEntity,
@@ -49,9 +51,10 @@ final class DataWiper {
   final DatabaseKeyManager _keys;
   final Future<AppDirectories> Function() _directories;
   final LostPickData _lostPick;
+  final LocalNotifications _notifications;
 
   /// How long [deletePrivateFiles] waits for the file of a lost pick that
-  /// Android still copies.
+  /// Android still copies, and for the notifications to be cancelled.
   final Duration _lostPickTimeout;
   final Future<List<Directory>> Function() _scratchDirectories;
 
@@ -101,8 +104,9 @@ final class DataWiper {
   /// Deletes every private file but the two markers: everything in
   /// `database/` (SQLite's side files before `zadrya.db`), everything else in
   /// Application Support, then the contents of the scratch directories. Before
-  /// them, what the picker keeps about a lost pick ([LostPickData]): once that
-  /// is gone, no copy of its file can still appear in the cache.
+  /// them, every notification ([LocalNotifications]), and what the picker
+  /// keeps about a lost pick ([LostPickData]): once that is gone, no copy of
+  /// its file can still appear in the cache.
   ///
   /// Throws when that could not be deleted, or not in time, and when anything
   /// is left in Application Support, or a possible copy of the journal
@@ -117,6 +121,7 @@ final class DataWiper {
     if (await _keyStored()) {
       throw StateError('files are never deleted while a key is stored');
     }
+    final notificationsFailure = await _cancelNotifications();
     final lostPickFailure = await _clearLostPick();
     final List<Directory> scratch;
     try {
@@ -142,7 +147,22 @@ final class DataWiper {
         'the private files could not be deleted: ${failures.first}',
       );
     }
+    if (notificationsFailure != null) throw notificationsFailure;
     if (lostPickFailure != null) throw lostPickFailure;
+  }
+
+  /// Cancels every notification, pending and shown, whose text the system or
+  /// the plugin keeps outside the app's directories (ADR 0055), and returns
+  /// why it could not. It is no reason to keep the files.
+  Future<InitializationFailure?> _cancelNotifications() async {
+    try {
+      await _notifications.cancelAll().timeout(_lostPickTimeout);
+      return null;
+    } on LocalNotificationsException {
+      return const StorageFailed('the notifications are still there');
+    } on TimeoutException {
+      return const WorkStillRunning('the notifications are being cancelled');
+    }
   }
 
   /// Deletes what the picker keeps about a lost pick, and returns why it

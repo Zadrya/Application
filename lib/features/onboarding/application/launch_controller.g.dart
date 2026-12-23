@@ -62,7 +62,7 @@ final class InitializationPortsProvider
 }
 
 String _$initializationPortsHash() =>
-    r'6ddff4d6e398df1423b392df3e0efce5e4155e0f';
+    r'b5c841bdf0e2ee64b73add6c9f1529e42ba014ec';
 
 /// The outcome of the last wipe, until the user has been told
 /// (docs/adr/0043-wiping-all-data.md, "The screen"); null when there is
