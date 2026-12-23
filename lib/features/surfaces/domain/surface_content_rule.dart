@@ -9,6 +9,7 @@ import 'package:zadrya/features/journal/domain/logging_rules.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/domain/timeline/timeline_layout.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_series.dart';
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 import 'package:zadrya/features/substances/domain/curve/piecewise_linear.dart';
@@ -136,6 +137,11 @@ final class _Doses {
 /// The highest of the experience's curves, each in percent of its own peak,
 /// or null when a dose has none. It takes the longest shape of every dose,
 /// all of one height, so it errs late and says nothing of a dose's size.
+///
+/// Where a dose's shape is over but its effects may last ([undrawnSpans]),
+/// a point without any height is null, and one with the height of another
+/// dose is partial (docs/adr/0031-timeline-painter.md, Reading): neither may
+/// read as the whole.
 SurfaceCurve? _curveOf(
   _Doses doses,
   List<Roa>? Function(String substanceRef) roasOf,
@@ -148,6 +154,7 @@ SurfaceCurve? _curveOf(
   double minutes(DateTime at) =>
       at.difference(startAt).inMilliseconds / Duration.millisecondsPerMinute;
   final curves = <PiecewiseLinear>[];
+  final undrawn = <({double from, double to})>[];
   var isApproximate = false;
   for (final one in series) {
     final timeline = one.actual;
@@ -158,20 +165,43 @@ SurfaceCurve? _curveOf(
         effect.longest.shifted(minutes(effect.ingestion.startAt)),
     ]);
     curves.add(sum.scaled(100 / sum.max));
+    for (final span in undrawnSpans(timeline)) {
+      // Durations are minutes: anything shorter is the rounding of instants.
+      if (span.to.difference(span.from) < const Duration(seconds: 1)) continue;
+      undrawn.add((
+        from: minutes(span.from) - _instantRounding,
+        to: minutes(span.to) + _instantRounding,
+      ));
+    }
   }
   final step = minutes(doses.until) / (surfaceCurvePoints - 1);
+  final points = <int?>[];
+  final partial = <int>[];
+  for (var i = 0; i < surfaceCurvePoints; i++) {
+    final at = i * step;
+    final height = curves
+        .map((c) => _highest(c, after: at - step, to: at))
+        .reduce(math.max);
+    // Up, so that effects that have begun or not ended never read as zero.
+    final percent = height < _nothing ? 0 : math.min(height.ceil(), 100);
+    final isUndrawn = undrawn.any((span) => at >= span.from && at <= span.to);
+    if (isUndrawn && percent > 0) partial.add(i);
+    points.add(isUndrawn && percent == 0 ? null : percent);
+  }
   return SurfaceCurve(
     startAt: startAt,
     isApproximate: isApproximate,
-    points: [
-      for (var i = 0; i < surfaceCurvePoints; i++)
-        curves
-            .map((c) => _highest(c, after: (i - 1) * step, to: i * step))
-            .reduce(math.max)
-            .round(),
-    ],
+    points: points,
+    partial: partial,
   );
 }
+
+/// Heights below it, in percent, are the rounding of a sum, not a height.
+const _nothing = 1e-9;
+
+/// One millisecond in minutes: how far apart two ends of the same effects
+/// can be, each rounded to an instant.
+const double _instantRounding = 1 / Duration.millisecondsPerMinute;
 
 /// The value of [curve] at [to], or a higher corner [after] the point
 /// before: a peak between two points is drawn late, never lost.

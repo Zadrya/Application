@@ -26,7 +26,7 @@
     },
     {
       "name": "active with a name and a curve",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "expect": {
         "state": "activeNamed",
         "lastTakenAt": "2026-12-05T20:00:00.000Z",
@@ -36,7 +36,8 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": false,
-          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 84, 75, 66, 56, 47, 38, 28, 19, 9, 0]
+          "points": [0, 0, 0, 0, 0, 0, 25, 63, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 75, 66, 57, 47, 38, 29, 19, 10, 0],
+          "partial": []
         }
       },
       "draw": [
@@ -49,7 +50,7 @@
     },
     {
       "name": "an approximate curve",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"Ayahuasca\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":true,\"points\":[0,0,0,0,3,10,17,24,31,38,45,52,59,66,73,80,88,95,100,91,84,77,70,63,56,49,42,35,28,21,14,7,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"Ayahuasca\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":true,\"points\":[0,0,0,0,4,11,18,25,32,39,46,53,60,67,74,81,88,95,100,92,85,78,71,64,57,50,43,36,29,22,15,8,0],\"partial\":[]}}",
       "expect": {
         "state": "activeNamed",
         "lastTakenAt": "2026-12-05T20:00:00.000Z",
@@ -59,10 +60,30 @@
         "curve": {
           "startAt": "2026-12-05T20:00:00.000Z",
           "isApproximate": true,
-          "points": [0, 0, 0, 0, 3, 10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 88, 95, 100, 91, 84, 77, 70, 63, 56, 49, 42, 35, 28, 21, 14, 7, 0]
+          "points": [0, 0, 0, 0, 4, 11, 18, 25, 32, 39, 46, 53, 60, 67, 74, 81, 88, 95, 100, 92, 85, 78, 71, 64, 57, 50, 43, 36, 29, 22, 15, 8, 0],
+          "partial": []
         }
       },
       "draw": [{"now": "2026-12-05T21:00:00.000Z", "shows": true}],
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a curve with a gap and heights that are not the whole",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796512800000,\"showUntil\":1796530800000,\"substance\":\"LongTotal\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,29,100,100,100,70,44,18,null,null,null,null,null,null,44,100,100,100,65,39,13,null,null,null,null,null,null,null,null,null,null,null,null],\"partial\":[14,15,16,17,18,19]}}",
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T23:20:00.000Z",
+        "showUntil": "2026-12-06T04:20:00.000Z",
+        "substance": "LongTotal",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [0, 29, 100, 100, 100, 70, 44, 18, null, null, null, null, null, null, 44, 100, 100, 100, 65, 39, 13, null, null, null, null, null, null, null, null, null, null, null, null],
+          "partial": [14, 15, 16, 17, 18, 19]
+        }
+      },
+      "draw": [{"now": "2026-12-06T00:00:00.000Z", "shows": true}],
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
@@ -108,7 +129,7 @@
     },
     {
       "name": "cut short",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,5",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
@@ -158,7 +179,7 @@
     },
     {
       "name": "names hidden, with a curve",
-      "file": "{\"version\":1,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
@@ -168,7 +189,7 @@
     },
     {
       "name": "an unknown field",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]},\"dose\":100}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]},\"dose\":100}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
@@ -198,62 +219,92 @@
     },
     {
       "name": "no substance",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "a blank substance",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\" \",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\" \",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "a substance longer than 60 characters",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "no word on whether the end is known",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "a curve without a known end",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":false,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":false,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "a curve that starts after the last dose",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800001,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800001,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "32 points",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "a point above 100",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[101,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[101,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "a negative point",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[-1,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[-1,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "a curve that never reaches 100",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "a curve with an unknown field",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0],\"color\":1}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[],\"color\":1}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
       "name": "a curve without its start",
-      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,84,75,66,56,47,38,28,19,9,0]}}",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "no list of partial points",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a partial point without a height",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[0]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a partial point outside the curve",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[33]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "partial points out of order",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[9,8]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a partial point twice",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[8,8]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a point that is text",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[\"0\",0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {

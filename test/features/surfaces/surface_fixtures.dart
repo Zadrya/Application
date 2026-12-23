@@ -31,6 +31,7 @@ Map<String, Object?> fieldsOf(SurfaceContent content) => switch (content) {
         'startAt': curve.startAt.toIso8601String(),
         'isApproximate': curve.isApproximate,
         'points': curve.points,
+        'partial': curve.partial,
       },
   },
 };

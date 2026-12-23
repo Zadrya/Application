@@ -37,6 +37,7 @@ Uint8List encodeSurfaceContent(SurfaceContent content) => utf8.encode(
             'startAt': curve.startAt.millisecondsSinceEpoch,
             'isApproximate': curve.isApproximate,
             'points': curve.points,
+            'partial': curve.partial,
           },
       },
     },
@@ -105,12 +106,16 @@ SurfaceCurve? _curve(Object? json) => switch (json) {
     'startAt': final int startAt,
     'isApproximate': final bool isApproximate,
     'points': final List<Object?> points,
+    'partial': final List<Object?> partial,
   }
-      when json.length == 3 && points.every((p) => p is int) =>
+      when json.length == 4 &&
+          points.every((p) => p is int?) &&
+          partial.every((p) => p is int) =>
     SurfaceCurve(
       startAt: _instant(startAt),
       isApproximate: isApproximate,
-      points: points.cast<int>(),
+      points: points.cast<int?>(),
+      partial: partial.cast<int>(),
     ),
   _ => null,
 };

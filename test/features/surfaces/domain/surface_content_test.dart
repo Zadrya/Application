@@ -9,11 +9,13 @@ final List<int> points = [100, ...List.filled(surfaceCurvePoints - 1, 0)];
 
 SurfaceCurve curve({
   DateTime? startAt,
-  List<int>? of,
+  List<int?>? of,
+  List<int> partial = const [],
   bool isApproximate = false,
 }) => SurfaceCurve(
   startAt: startAt ?? taken,
   points: of ?? points,
+  partial: partial,
   isApproximate: isApproximate,
 );
 
@@ -44,6 +46,10 @@ void main() {
       () => curve(of: points.sublist(1)),
       () => curve(of: [-1, ...points.sublist(1)]),
       () => curve(of: List.filled(surfaceCurvePoints, 0)),
+      () => curve(of: List.filled(surfaceCurvePoints, null)),
+      () => curve(partial: [1]),
+      () => curve(partial: [0, 0]),
+      () => curve(partial: [surfaceCurvePoints]),
     ]) {
       expect(build, throwsArgumentError);
     }
@@ -62,6 +68,8 @@ void main() {
       named(),
       named(curve: curve(isApproximate: true)),
       named(curve: curve(of: [100, 1, ...points.sublist(2)])),
+      named(curve: curve(of: [100, null, ...points.sublist(2)])),
+      named(curve: curve(partial: [0])),
       named(substance: 'LSD', curve: curve()),
       named(showUntil: DateTime.utc(2026, 12, 6, 3), curve: curve()),
     ]) {

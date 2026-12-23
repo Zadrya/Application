@@ -57,6 +57,7 @@ void main() {
       curve: SurfaceCurve(
         startAt: DateTime.utc(2026),
         points: List.filled(surfaceCurvePoints, 100),
+        partial: List.generate(surfaceCurvePoints, (i) => i),
         isApproximate: false,
       ),
     );
