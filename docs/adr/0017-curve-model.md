@@ -58,3 +58,19 @@ Of the 186 bundled routes that miss a phase but have a total, 17 routes that dra
 
 - On the affected routes the active end, the interaction window and an approximate redose time come later than before, never earlier; the timeline can show an active experience after its drawn curve has reached zero.
 - The rule is pinned by reference cases in `test/fixtures/substances/intensity_curve.json`: the example above, the same from the end of a time range, the boundary where the phases equal the total (no change), a case where the come-up and offset count, and the bundled Kratom (oral) and Oxycodone (intravenous) routes.
+
+## Amendment 2026-12-23: a known end or a lower bound
+
+### Context
+
+Other places read how long effects last without a curve: the interaction window (ADR 0019), the suggested redose time (ADR 0036) and the calendar (ADR 0032). Each added up whichever phases the route has and read the sum as the end. When a phase is missing and there is no total, the sum is only a lower bound: Datura, oral, has an onset and a come-up (240 minutes) and nothing about its peak and its offset. Ten bundled routes are like this: 2C-E (insufflated), Carisoprodol, DET, Datura, Dextropropoxyphene, Ibogaine, Pethidine and SAM-e (oral), Efavirenz (smoked) and Sufentanil (intravenous). They draw no curve, so no time of the curve model is affected.
+
+### Decision
+
+- `EffectDuration.of` (`lib/features/substances/domain/curve/effect_duration.dart`) is the one place that adds up phases outside the curve model. It gives the longest the known durations last and whether that is the end: `isEndKnown` is true with all four phases or a total. Whoever reads an unknown end decides what it means there and its ADR says so; none may take the lower bound for the end.
+- An afterglow alone says nothing about the effects: there is no `EffectDuration`.
+- A total that the known phases outlast still counts as a known end, at the phases, as the amendment of 2026-12-11 decided.
+
+### Consequences
+
+- The ten routes are listed in `test/fixtures/substances/effect_duration.json`; a dataset that adds or removes one fails the test, so the list is reviewed.

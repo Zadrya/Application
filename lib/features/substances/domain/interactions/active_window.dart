@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import 'dart:math' as math;
-
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/substances/domain/curve/effect_duration.dart';
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 
 /// The longest that effects and after effects can last, in minutes after the
@@ -17,26 +16,10 @@ import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 /// with only an onset, a peak and an afterglow, or an onset as long as the
 /// total.
 double? longestActiveMinutes(PhaseDurations? durations) {
-  if (durations == null) return null;
-  double? longest(DurationRange? range) {
-    final bounds = [range?.min, range?.max].nonNulls;
-    return bounds.isEmpty
-        ? null
-        : bounds.map((b) => b.toDouble()).reduce(math.max);
-  }
-
-  final phases = [
-    durations.onset,
-    durations.comeup,
-    durations.peak,
-    durations.offset,
-  ].map(longest).nonNulls;
-  final total = longest(durations.total);
-  final afterglow = longest(durations.afterglow);
-  if (phases.isEmpty && total == null && afterglow == null) return null;
-  final sum = phases.fold<double>(0, (a, b) => a + b);
-  final effects = total != null && total > sum ? total : sum;
-  return effects + (afterglow ?? 0);
+  final effects = EffectDuration.of(durations);
+  final afterglow = longestOf(durations?.afterglow);
+  if (effects == null && afterglow == null) return null;
+  return (effects?.minutes ?? 0) + (afterglow ?? 0);
 }
 
 /// When the effects and after effects of [ingestion] end at the latest,
