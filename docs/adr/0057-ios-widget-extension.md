@@ -36,7 +36,7 @@ Shared `UserDefaults` are a file in the same container, which the system rewrite
 
 **So the Swift tests are signed ad hoc**, with the identity `-`, in `tool/ios-native-test.sh` only. That needs no Apple account, certificate, team or profile. The simulator build and the release build of CI stay unsigned. The alternative was to give the code that shares data its directory from outside: tests would then never touch the real container.
 
-That the container resolves in the signed tests is still to be confirmed by a CI run.
+**In the signed tests it resolves** (run 51375328417, attempt 4, 2026-12-23): the app's group gave a directory that exists, and the group that no entitlement names still gave nil. So a pass does say that the app has its entitlement.
 
 ## Consequences
 
