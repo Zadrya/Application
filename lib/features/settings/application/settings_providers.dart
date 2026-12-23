@@ -28,7 +28,10 @@ SettingsRepository settingsRepository(Ref ref) =>
 Stream<SettingRead<Duration>> groupingWindowSetting(Ref ref) =>
     ref.watch(settingsRepositoryProvider).watch(SettingKey.groupingWindow);
 
-/// Whether widgets, Live Activities and notifications hide substance names.
+/// Whether widgets, Live Activities and notifications hide substance names,
+/// for the switch in Settings only: an invalid value reads as the default,
+/// so what shows names outside the app asks `substanceNamesVisibleProvider`
+/// instead (docs/adr/0052-substance-names-outside-the-app.md).
 @riverpod
 Stream<SettingRead<bool>> hideSubstanceNamesSetting(Ref ref) =>
     ref.watch(settingsRepositoryProvider).watch(SettingKey.hideSubstanceNames);

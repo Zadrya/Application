@@ -108,12 +108,18 @@ final class GroupingWindowSettingProvider
 String _$groupingWindowSettingHash() =>
     r'647ebe4da91fca947e4e2bb28ba692957917e002';
 
-/// Whether widgets, Live Activities and notifications hide substance names.
+/// Whether widgets, Live Activities and notifications hide substance names,
+/// for the switch in Settings only: an invalid value reads as the default,
+/// so what shows names outside the app asks `substanceNamesVisibleProvider`
+/// instead (docs/adr/0052-substance-names-outside-the-app.md).
 
 @ProviderFor(hideSubstanceNamesSetting)
 final hideSubstanceNamesSettingProvider = HideSubstanceNamesSettingProvider._();
 
-/// Whether widgets, Live Activities and notifications hide substance names.
+/// Whether widgets, Live Activities and notifications hide substance names,
+/// for the switch in Settings only: an invalid value reads as the default,
+/// so what shows names outside the app asks `substanceNamesVisibleProvider`
+/// instead (docs/adr/0052-substance-names-outside-the-app.md).
 
 final class HideSubstanceNamesSettingProvider
     extends
@@ -125,7 +131,10 @@ final class HideSubstanceNamesSettingProvider
     with
         $FutureModifier<SettingRead<bool>>,
         $StreamProvider<SettingRead<bool>> {
-  /// Whether widgets, Live Activities and notifications hide substance names.
+  /// Whether widgets, Live Activities and notifications hide substance names,
+  /// for the switch in Settings only: an invalid value reads as the default,
+  /// so what shows names outside the app asks `substanceNamesVisibleProvider`
+  /// instead (docs/adr/0052-substance-names-outside-the-app.md).
   HideSubstanceNamesSettingProvider._()
     : super(
         from: null,
