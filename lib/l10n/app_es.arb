@@ -674,7 +674,7 @@
   "importReplaceKeeps": "Tus recordatorios y ajustes se quedan: este tipo de archivo no los tiene.",
   "importReplaceExport": "Si crees que podrías querer lo que hay en este dispositivo, expórtalo antes y comprueba que el archivo ha llegado. Esta importación te espera aquí.",
   "importReplaceUnreadable": "Hay registros de este dispositivo que no se pueden leer y se pierden para siempre: {count}. No puedes exportar antes el diario, porque una exportación nunca deja registros fuera.",
-  "importReplaceNoExport": "Hay registros de este dispositivo que no se pueden leer o que no encajan entre sí, así que no se puede exportar: no puedes guardar antes el diario.",
+  "importReplaceNoExport": "Hay registros de este dispositivo que no se pueden leer o que no encajan entre sí, así que no puedes exportar antes tu diario.",
   "importReplaceWord": "REEMPLAZAR",
   "importReplaceType": "Escribe {word} para reemplazar tu diario. No se puede deshacer.",
   "importReplaceAction": "Reemplazar mi diario ahora",

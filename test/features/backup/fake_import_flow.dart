@@ -173,6 +173,14 @@ ImportPlan unreadablePlan() => planReplace(
   canExportFirst: false,
 );
 
+/// The plan of a replace of a journal whose rows can all be read but do not fit
+/// together, so it cannot be exported.
+ImportPlan unexportablePlan() => planReplace(
+  const {ImportRecordKind.experience: 3, ImportRecordKind.ingestion: 9},
+  mergeIncoming(const {'file': fileJournal}),
+  canExportFirst: false,
+);
+
 /// A journal on the device.
 const Json deviceJournal = {
   'experiences': [

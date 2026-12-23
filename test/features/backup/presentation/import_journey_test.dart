@@ -198,7 +198,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Export first', skipOffstage: false), findsNothing);
     expect(
-      find.textContaining('no export of it can be made', skipOffstage: false),
+      find.textContaining(
+        'your journal cannot be exported first',
+        skipOffstage: false,
+      ),
       findsOneWidget,
     );
   });
