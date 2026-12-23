@@ -68,7 +68,11 @@ SurfaceContent decodeSurfaceContent(List<int> bytes) {
 
 SurfaceContent? _content(Object? json) {
   if (json is! Map<String, Object?>) return null;
-  if (json['version'] != surfaceContentVersion) return null;
+  // 1.0 is a double here, and equal to 1: only an integer is a version.
+  if (json['version'] case final version
+      when version is! int || version != surfaceContentVersion) {
+    return null;
+  }
   switch (json) {
     case {
           'state': 'active',
