@@ -2,26 +2,29 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Pinned permission list (docs/SPEC.md, "Non-functional requirements"): fails if
-# a merged Android manifest requests a permission, or Info.plist declares a
-# privacy usage key, that tool/permissions.allowed does not allow.
+# a merged Android manifest requests a permission, an Info.plist declares a
+# privacy usage key, or an iOS target claims an entitlement, that
+# tool/permissions.allowed does not allow.
 #
 # The debug manifest may hold `android` and `android-debug` entries, the
 # release manifest only `android` entries. Merged manifests include what every
 # plugin adds, so they come from a build (`make permissions` builds them).
 #
-# Usage: tool/check-permissions.sh <debug manifest> <release manifest> <Info.plist> [allowlist]
+# Usage: tool/check-permissions.sh <debug manifest> <release manifest> <Info.plist> [allowlist [file...]]
+#   file  another Info.plist (an app extension's), or an .entitlements file
 set -euo pipefail
 
-if [[ $# -lt 3 || $# -gt 4 ]]; then
-  echo "usage: $0 <debug manifest> <release manifest> <Info.plist> [allowlist]" >&2
+if [[ $# -lt 3 ]]; then
+  echo "usage: $0 <debug manifest> <release manifest> <Info.plist> [allowlist [file...]]" >&2
   exit 2
 fi
 debug_manifest="$1"
 release_manifest="$2"
 info_plist="$3"
 allowlist="${4:-tool/permissions.allowed}"
+more_files=("${@:5}")
 
-for file in "$debug_manifest" "$release_manifest" "$info_plist" "$allowlist"; do
+for file in "$debug_manifest" "$release_manifest" "$info_plist" "$allowlist" ${more_files[@]+"${more_files[@]}"}; do
   if [[ ! -f "$file" ]]; then
     echo "error: $file not found" >&2
     exit 2
@@ -80,6 +83,31 @@ print("\n".join(sorted(keys)))
 ' "$1"
 }
 
+# The entitlements of a target, one "key=value" line for each value, so a new
+# app group counts as a new entry. A nested value is written as JSON, and an
+# empty list as "key=[]".
+entitlements() {
+  python3 -I -c '
+import json
+import plistlib
+import sys
+try:
+    with open(sys.argv[1], "rb") as handle:
+        plist = plistlib.load(handle)
+    if not isinstance(plist, dict):
+        raise ValueError("not a dictionary")
+except (plistlib.InvalidFileException, OSError, ValueError) as error:
+    sys.exit(f"error: {sys.argv[1]}: {error}")
+def text(value):
+    return value if isinstance(value, str) else json.dumps(value, default=str)
+found = set()
+for key, value in plist.items():
+    for item in value if isinstance(value, list) and value else [value]:
+        found.add(f"{key}={text(item)}")
+print("\n".join(sorted(found)))
+' "$1"
+}
+
 # allowed <scope...>: the names allowed for any of these scopes
 allowed() {
   sed -e 's/#.*//' "$allowlist" | awk -v scopes=" $* " 'NF >= 2 && index(scopes, " " $1 " ") { print $2 }' \
@@ -107,6 +135,15 @@ plist_found="$(plist_privacy_keys "$info_plist")" || exit 2
 compare "the debug Android manifest" "$debug_found" "$(allowed android android-debug)"
 compare "the release Android manifest" "$release_found" "$(allowed android)"
 compare "Info.plist" "$plist_found" "$(allowed ios)"
+for file in ${more_files[@]+"${more_files[@]}"}; do
+  if [[ "$file" == *.entitlements ]]; then
+    found="$(entitlements "$file")" || exit 2
+    compare "$file" "$found" "$(allowed ios-entitlement)"
+  else
+    found="$(plist_privacy_keys "$file")" || exit 2
+    compare "$file" "$found" "$(allowed ios)"
+  fi
+done
 
 if ((failures > 0)); then
   echo "Every permission is a privacy decision: discuss it in a pull request before adding it to $allowlist." >&2

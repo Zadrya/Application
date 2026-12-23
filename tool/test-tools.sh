@@ -327,6 +327,34 @@ printf 'not a plist\n' >"$dir/broken.plist"
 expect "permissions: an Info.plist that cannot be parsed is an error" 2 "$dir" "$permissions" debug.xml release.xml broken.plist
 expect "permissions: the app's own Info.plist has no privacy key" 0 "$dir" "$permissions" debug.xml release.xml "$repo_dir/ios/Runner/Info.plist"
 
+# The files of the other iOS targets, after the allowlist.
+entitlements() { # <file> <Python dictionary>
+  python3 -I -c 'import ast, plistlib, sys; plistlib.dump(ast.literal_eval(sys.argv[2]), open(sys.argv[1], "wb"))' "$1" "$2"
+}
+more=("$permissions" debug.xml release.xml Info.plist tool/permissions.allowed)
+group="com.apple.security.application-groups"
+expect "permissions: an extension's Info.plist without a privacy key passes" 0 "$dir" "${more[@]}" Info.plist
+expect "permissions: a privacy key in an extension's Info.plist fails" 1 "$dir" "${more[@]}" camera.plist
+because "NSCameraUsageDescription"
+entitlements "$dir/group.entitlements" "{'$group': ['group.io.github.zadrya.app']}"
+expect "permissions: the app group passes" 0 "$dir" "${more[@]}" group.entitlements
+entitlements "$dir/other-group.entitlements" "{'$group': ['group.io.github.zadrya.app', 'group.org.example']}"
+expect "permissions: another app group fails" 1 "$dir" "${more[@]}" group.entitlements other-group.entitlements
+because "$group=group.org.example"
+entitlements "$dir/push.entitlements" "{'aps-environment': 'development'}"
+expect "permissions: another entitlement fails" 1 "$dir" "${more[@]}" push.entitlements
+because "aps-environment=development"
+entitlements "$dir/flag.entitlements" "{'com.apple.developer.healthkit': True, 'com.apple.developer.healthkit.access': []}"
+expect "permissions: a boolean or empty entitlement fails" 1 "$dir" "${more[@]}" flag.entitlements
+because "com.apple.developer.healthkit=true"
+because "com.apple.developer.healthkit.access=[]"
+cp "$dir/broken.plist" "$dir/broken.entitlements"
+expect "permissions: an entitlements file that cannot be parsed is an error" 2 "$dir" "${more[@]}" broken.entitlements
+expect "permissions: a missing entitlements file is an error" 2 "$dir" "${more[@]}" missing.entitlements
+expect "permissions: the files of every iOS target of the app pass" 0 "$dir" "${more[@]}" \
+  "$repo_dir"/ios/*/Info.plist "$repo_dir"/ios/*/*.entitlements
+because "ZadryaWidgets.entitlements ok (1 entries)"
+
 # --- check-dependencies.sh ---------------------------------------------------
 #
 # Each case is a small Dart package resolved by a real `dart pub get --offline`,
