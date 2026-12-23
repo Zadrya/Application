@@ -4778,10 +4778,10 @@ abstract class AppLocalizations {
   /// **'The substance data that comes with this version of Zadrya is damaged. Update the app.'**
   String get setupFailureDataset;
 
-  /// Error shown when a file or database operation fails.
+  /// Error shown when a file or database operation fails: no free space, an error of the storage, a failed update of the database, damage that cannot be confirmed. The journal may be intact, so removing the app comes last, and as a loss. Must be true of every cause, also on a device without a journal or during a wipe.
   ///
   /// In en, this message translates to:
-  /// **'Zadrya could not read or write its files. Check that your device has free space and try again.'**
+  /// **'Zadrya could not read or write its files. Check that your device has free space, restart it and try again.\n\nIf it keeps happening, check whether there is an update of Zadrya: a newer version may fix it.\n\nOnly if nothing helps and you decide to give up your journal, remove Zadrya and its data from the device and install it again. That deletes the journal on this device, and it cannot be undone.'**
   String get setupFailureStorage;
 
   /// Error shown when a wipe of all data could not finish because work in progress did not stop. Closing the app ends that work. Do not promise that the next start finishes the wipe.

@@ -3550,7 +3550,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get setupFailureStorage =>
-      'Zadrya no ha podido leer o escribir sus archivos. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo.';
+      'Zadrya no ha podido leer o escribir sus archivos. Comprueba que el dispositivo tiene espacio libre, reinícialo y vuelve a intentarlo.\n\nSi sigue pasando, mira si hay una actualización de Zadrya: una versión más nueva puede solucionarlo.\n\nSolo si nada funciona y decides renunciar a tu diario, elimina Zadrya y sus datos del dispositivo y vuelve a instalarla. Eso borra el diario de este dispositivo y no se puede deshacer.';
 
   @override
   String get setupFailureWorkRunning =>

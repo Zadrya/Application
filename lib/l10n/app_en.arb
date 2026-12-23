@@ -4489,9 +4489,9 @@
   "@setupFailureDataset": {
     "description": "Error shown when the dataset bundled with the app does not validate. Never suggest reinstalling: on Android an uninstall deletes the journal."
   },
-  "setupFailureStorage": "Zadrya could not read or write its files. Check that your device has free space and try again.",
+  "setupFailureStorage": "Zadrya could not read or write its files. Check that your device has free space, restart it and try again.\n\nIf it keeps happening, check whether there is an update of Zadrya: a newer version may fix it.\n\nOnly if nothing helps and you decide to give up your journal, remove Zadrya and its data from the device and install it again. That deletes the journal on this device, and it cannot be undone.",
   "@setupFailureStorage": {
-    "description": "Error shown when a file or database operation fails."
+    "description": "Error shown when a file or database operation fails: no free space, an error of the storage, a failed update of the database, damage that cannot be confirmed. The journal may be intact, so removing the app comes last, and as a loss. Must be true of every cause, also on a device without a journal or during a wipe."
   },
   "setupFailureWorkRunning": "Something Zadrya was still doing, such as an export or a download, did not stop in time, so it could still leave a file behind. Close Zadrya completely, so that it no longer runs in the background, and open it again.",
   "@setupFailureWorkRunning": {
