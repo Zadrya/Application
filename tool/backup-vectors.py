@@ -211,7 +211,11 @@ def seal(password, plaintext_gz, salt, nonce, **params):
 
 
 def compress(text):
-    return gzip.compress(text.encode("utf-8"), compresslevel=9, mtime=0)
+    packed = bytearray(gzip.compress(text.encode("utf-8"), compresslevel=9, mtime=0))
+    # The operating system byte of the gzip header, which zlib sets to the
+    # platform it was built for: fixed, so the output is the same everywhere.
+    packed[9] = 0x13
+    return bytes(packed)
 
 
 def container_vectors(samples):
