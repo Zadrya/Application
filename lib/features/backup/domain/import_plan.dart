@@ -311,10 +311,10 @@ final class ExperienceText {
   ]);
 }
 
-/// The plan of one import. The write deletes the tables of [deletes], then
-/// inserts the lists, in the order of the fields (a record comes after those
-/// it refers to), then changes the rows of [ingestionUpdates],
-/// [experienceTexts] and [sortAtUpdates].
+/// The plan of one import. The write deletes the tables of [deletes] and the
+/// rows of [reminderDeletes], then inserts the lists, in the order of the
+/// fields (a record comes after those it refers to), then changes the rows of
+/// [ingestionUpdates], [experienceTexts] and [sortAtUpdates].
 @immutable
 final class ImportPlan {
   /// Creates the plan, keeping unmodifiable copies of the collections.
@@ -330,6 +330,7 @@ final class ImportPlan {
     Iterable<ExportedSubstanceColor> substanceColors = const [],
     Iterable<Reminder> reminders = const [],
     Set<ImportRecordKind> deletes = const {},
+    Set<String> reminderDeletes = const {},
     Iterable<Ingestion> ingestionUpdates = const [],
     Map<String, ExperienceText> experienceTexts = const {},
     Map<String, DateTime> sortAtUpdates = const {},
@@ -359,6 +360,7 @@ final class ImportPlan {
        substanceColors = List.unmodifiable(substanceColors),
        reminders = List.unmodifiable(reminders),
        deletes = Set.unmodifiable(deletes),
+       reminderDeletes = Set.unmodifiable(reminderDeletes),
        ingestionUpdates = List.unmodifiable(ingestionUpdates),
        experienceTexts = Map.unmodifiable(experienceTexts),
        sortAtUpdates = Map.unmodifiable(sortAtUpdates),
@@ -376,6 +378,11 @@ final class ImportPlan {
   /// The kinds whose rows on the device are deleted first; empty for a
   /// merge. A kind the file's format does not have is not in it.
   final Set<ImportRecordKind> deletes;
+
+  /// The ids of the frequency alerts to delete although the other reminders
+  /// stay: their custom substance goes with a replace whose file has no
+  /// reminders. Empty when [deletes] has the reminders.
+  final Set<String> reminderDeletes;
 
   /// The custom substances to insert.
   final List<CustomSubstance> customSubstances;

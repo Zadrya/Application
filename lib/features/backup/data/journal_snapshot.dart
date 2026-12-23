@@ -17,6 +17,7 @@ import 'package:zadrya/features/journal/data/journal_read.dart';
 import 'package:zadrya/features/journal/data/row_mapping.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/reminders/data/reminder_mapping.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 
 /// The export is refused because some stored rows cannot be read as they
@@ -222,11 +223,21 @@ final class _Snapshot {
             ),
           ),
     ];
-    final reminders = _values(
-      (await (db.select(
-        db.reminders,
-      )..orderBy([(t) => OrderingTerm.asc(t.id)])).get()).map(reminderFromRow),
-    );
+    final reminders = [
+      for (final reminder in _values(
+        (await (db.select(
+          db.reminders,
+        )..orderBy([(t) => OrderingTerm.asc(t.id)])).get()).map(
+          reminderFromRow,
+        ),
+      ))
+        // A frequency alert whose custom substance is gone is left out for the
+        // same reason as its color.
+        if (reminder is! FrequencyAlert ||
+            !isUuidV7(reminder.substanceRef) ||
+            substanceIds.contains(reminder.substanceRef))
+          reminder,
+    ];
     final settings = await _settings();
 
     final ingestionsOf = _byExperience(ingestions, (i) => i.experienceId);

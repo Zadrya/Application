@@ -31,6 +31,7 @@ The spec has two reminders, "hydration during an active experience, and a supple
 - The export document holds `Reminder` values. `schedule` and `params` get their shape in `formatVersion` 1, in place: ADR 0040 allows it until a release ships an export, and there is none.
 - A frequency alert refers to a substance as an ingestion does, so the same rules hold: a custom substance must be in the file, and a merge follows the reference to the device's substance or its copy (ADR 0041).
 - A file may hold two reminders with one slot, since a merge can leave a journal with two and that journal must still be exported. Imports arrive switched off, so they never notify twice by themselves.
+- No frequency alert outlives its custom substance: a replace by a file without reminders deletes the ones whose custom substance it takes away (ADR 0041). A row that is in that state all the same is left out of the export, like the color of a deleted substance, so it blocks neither an export nor a merge.
 - A row that `Reminder` refuses is skipped and reported by a read, and refuses an export, like any other unreadable row (ADR 0040).
 
 ### Storage

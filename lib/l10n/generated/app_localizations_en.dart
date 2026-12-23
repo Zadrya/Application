@@ -3135,6 +3135,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your reminders and settings stay: this kind of file has none.';
 
   @override
+  String importReplaceAlerts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count frequency alerts are deleted, because this file does not have their custom substances.',
+      one: '1 frequency alert is deleted, because this file does not have its custom substance.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get importReplaceExport =>
       'If you may want what is on this device, export it first and check that the file arrived. This import waits for you here.';
 

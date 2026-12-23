@@ -85,7 +85,7 @@ An ingestion, rating or timed note whose experience is not stored is counted in 
 
 These problems are not reachable in normal use: every write of the app goes through the value types, and the `UTC` of the fallback zone is a valid zone. They come only from tampering with the database, a faulty migration, or a future import path.
 
-Two exceptions, because no journal data is lost: a setting that does not decode is left out (the importing app keeps its default, as stated above), and so is a color whose UUIDv7 `substanceRef` names no stored custom substance. Deleting a custom substance deletes its color and a color can only be set for a stored one, so such a color is an orphan left by older builds, which the user could not reach to fix.
+Some rows are left out instead, because no journal data is lost: a setting that does not decode is left out (the importing app keeps its default, as stated above), and so is a color whose UUIDv7 `substanceRef` names no stored custom substance. Deleting a custom substance deletes its color and a color can only be set for a stored one, so such a color is an orphan left by older builds, which the user could not reach to fix. A frequency alert whose custom substance is gone is left out for the same reason (ADR 0054).
 
 **No partial export.** After refusing with the counts per table, the export screen does not offer to export only the readable rows: an incomplete backup could be taken for a full one, and trusted before a wipe. The owner confirmed this on 2026-12-16.
 

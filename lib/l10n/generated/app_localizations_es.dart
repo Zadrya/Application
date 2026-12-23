@@ -3156,6 +3156,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tus recordatorios y ajustes se quedan: este tipo de archivo no los tiene.';
 
   @override
+  String importReplaceAlerts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Se eliminan $count alertas de frecuencia, porque este archivo no tiene sus sustancias personalizadas.',
+      one: 'Se elimina 1 alerta de frecuencia, porque este archivo no tiene su sustancia personalizada.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get importReplaceExport =>
       'Si crees que podrías querer lo que hay en este dispositivo, expórtalo antes y comprueba que el archivo ha llegado. Esta importación te espera aquí.';
 

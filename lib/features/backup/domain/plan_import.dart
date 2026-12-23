@@ -28,5 +28,9 @@ ImportPlan planImport(
   // It asks nothing.
   ImportMode.replace when taken.isNotEmpty =>
     throw const NotPlannedHereException(),
-  ImportMode.replace => planReplace(countRecords(local), incoming),
+  ImportMode.replace => planReplace(
+    countRecords(local),
+    incoming,
+    alertSubstances: alertSubstancesOf(local.reminders),
+  ),
 };

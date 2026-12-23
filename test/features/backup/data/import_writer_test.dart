@@ -111,7 +111,15 @@ void main() {
         expect(
           await readBack(),
           _asRead(
-            _journal(file, reminders: file.reminders ?? device.reminders),
+            _journal(
+              file,
+              reminders:
+                  file.reminders ??
+                  [
+                    for (final m in device.reminders)
+                      if (!plan.reminderDeletes.contains(m.id)) m,
+                  ],
+            ),
             plan,
             settings: switch (file.settings) {
               null => device.settings,
@@ -294,6 +302,55 @@ void main() {
     await import(file, ImportMode.merge);
     final color = await db.select(db.substanceColors).getSingle();
     expect((color.substanceRef, color.colorArgb), (id, 7));
+  });
+
+  group('a frequency alert whose custom substance is gone', () {
+    const alert = {
+      'customSubstances': [
+        {'id': 's1', 'name': 'Tea', 'units': 'mg'},
+      ],
+      'reminders': [
+        {'id': 'm1', 'substance': 's1', 'enabled': true},
+        {'id': 'm2', 'substance': 'MDMA', 'enabled': true},
+      ],
+    };
+
+    test('goes with it, so the journal can be exported and merged', () async {
+      await _seed(db, mergeDocument(alert));
+      final file = mergeIncoming(const {
+        'format': 'pwjJson',
+        'file': <String, Object?>{},
+      });
+      final plan = await import(file, ImportMode.replace);
+      expect(plan.canExportFirst, isTrue);
+      expect(plan.counts[ImportRecordKind.reminder]!.removed, 1);
+      final left = await db.select(db.reminders).getSingle();
+      expect((mergeName(left.id), left.enabled), ('m2', true));
+      expect((await readBack()).reminders, hasLength(1));
+      await expectNothingToAdd(file);
+    });
+
+    test('left by an earlier build, refuses nothing', () async {
+      await _seed(db, mergeDocument(alert));
+      await db.customStatement('DELETE FROM custom_substance');
+      final empty = mergeIncoming(const {
+        'format': 'pwjJson',
+        'file': <String, Object?>{},
+      });
+      final replace = await writer.preview(empty, ImportMode.replace);
+      expect(replace.plan.counts[ImportRecordKind.reminder]!.removed, 1);
+      // The file has the same alert: it takes the place of the row, off.
+      final plan = await import(
+        mergeIncoming(const {'file': alert}),
+        ImportMode.merge,
+      );
+      expect(plan.counts[ImportRecordKind.reminder]!.inserted, 1);
+      final journal = await readBack();
+      expect(journal.reminders.map((m) => (mergeName(m.id), m.enabled)), [
+        ('m1', false),
+        ('m2', true),
+      ]);
+    });
   });
 
   test('a merge hides substance names only when it is asked to', () async {

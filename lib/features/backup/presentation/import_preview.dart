@@ -232,6 +232,10 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
             ? l10n.importReplaceSettings
             : l10n.importReplaceKeeps,
       ),
+      if (plan.reminderDeletes.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(l10n.importReplaceAlerts(plan.reminderDeletes.length)),
+      ],
       const SizedBox(height: 16),
       // An export refuses a journal it cannot read whole (ADR 0040).
       if (!plan.canExportFirst)

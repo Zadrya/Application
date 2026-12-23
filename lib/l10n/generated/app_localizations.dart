@@ -4196,6 +4196,12 @@ abstract class AppLocalizations {
   /// **'Your reminders and settings stay: this kind of file has none.'**
   String get importReplaceKeeps;
 
+  /// After importReplaceKeeps: the reminders that do not stay.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 frequency alert is deleted, because this file does not have its custom substance.} other{{count} frequency alerts are deleted, because this file does not have their custom substances.}}'**
+  String importReplaceAlerts(int count);
+
   /// Offers an export before a replace.
   ///
   /// In en, this message translates to:

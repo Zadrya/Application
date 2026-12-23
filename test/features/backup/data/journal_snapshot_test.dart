@@ -19,6 +19,7 @@ import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
+import 'package:zadrya/features/reminders/data/reminder_mapping.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 
@@ -305,6 +306,26 @@ void main() {
         );
     expect(await snapshot(), expected(now));
   });
+
+  test(
+    'a frequency alert whose custom substance is gone is left out',
+    () async {
+      final expected = await _seed(db);
+      await db
+          .into(db.reminders)
+          .insert(
+            reminderToRow(
+              FrequencyAlert(
+                id: _id(0xd2),
+                substanceRef: _id(0xc6),
+                uses: 3,
+                windowDays: 30,
+              ),
+            ),
+          );
+      expect(await snapshot(), expected(now));
+    },
+  );
 
   test('rows that break a rule of the format refuse the export', () async {
     await insertRawExperience(db, _id(0xe1));
