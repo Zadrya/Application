@@ -280,11 +280,6 @@ void main() {
       await tapVisible(tester, find.text(l10n.welcomeContinue));
       await pumpUntilFound(tester, find.byType(ChoiceScreen));
 
-      final importButton = find.widgetWithText(
-        OutlinedButton,
-        l10n.importFromJournal,
-      );
-      expect(tester.widget<OutlinedButton>(importButton).onPressed, isNull);
       expect(await keyStore.read(), isNotNull);
       final header = directories.databaseFile.readAsBytesSync().take(15);
       expect(header, isNot(ascii.encode('SQLite format 3')));

@@ -30,6 +30,7 @@ class ImportPreviewView extends StatefulWidget {
     required this.onConfirm,
     required this.onExport,
     required this.onCancel,
+    this.endsOnboarding = false,
     super.key,
   });
 
@@ -45,11 +46,15 @@ class ImportPreviewView extends StatefulWidget {
   /// Writes the import.
   final VoidCallback onConfirm;
 
-  /// Opens the export.
-  final VoidCallback onExport;
+  /// Opens the export; only a replace offers it.
+  final VoidCallback? onExport;
 
   /// Leaves the import.
   final VoidCallback onCancel;
+
+  /// Whether it is the import of the first launch: only a merge, which says
+  /// that settings are not imported (ADR 0051).
+  final bool endsOnboarding;
 
   @override
   State<ImportPreviewView> createState() => _ImportPreviewViewState();
@@ -124,8 +129,10 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
             ),
             const SizedBox(height: 16),
           ],
-          ImportHeading(l10n.importModeTitle),
-          _ModeChoice(mode: plan.mode, onChoose: widget.onChoose),
+          if (!widget.endsOnboarding) ...[
+            ImportHeading(l10n.importModeTitle),
+            _ModeChoice(mode: plan.mode, onChoose: widget.onChoose),
+          ],
           if (_questions.isNotEmpty) ...[
             const SizedBox(height: 16),
             ImportHeading(l10n.importQuestionsTitle),
@@ -177,7 +184,8 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
             counts: plan.counts,
             notices: _notices,
             fileIssues: plan.fileIssues,
-            leavesSettings: plan.leavesSettings,
+            // Said in full below.
+            leavesSettings: plan.leavesSettings && !widget.endsOnboarding,
             dates: importDatesText(
               l10n,
               Localizations.localeOf(context).toLanguageTag(),
@@ -210,6 +218,10 @@ class _ImportPreviewViewState extends State<ImportPreviewView> {
     if (plan.mode == ImportMode.merge) {
       return [
         const SizedBox(height: 24),
+        if (widget.endsOnboarding) ...[
+          const OnboardingImportSettings(),
+          const SizedBox(height: 24),
+        ],
         WrappingButton(l10n.importConfirmMerge, onPressed: widget.onConfirm),
       ];
     }
@@ -274,6 +286,7 @@ class ImportSummaryView extends StatelessWidget {
     this.summary, {
     required this.onClose,
     required this.onPickAnother,
+    this.endsOnboarding = false,
     super.key,
   });
 
@@ -283,8 +296,12 @@ class ImportSummaryView extends StatelessWidget {
   /// Closes the import.
   final VoidCallback onClose;
 
-  /// Starts another one.
-  final VoidCallback onPickAnother;
+  /// Starts another one, if the summary offers it.
+  final VoidCallback? onPickAnother;
+
+  /// Whether it was the import of the first launch, whose summary says again
+  /// that settings were not imported (ADR 0051).
+  final bool endsOnboarding;
 
   @override
   Widget build(BuildContext context) {
@@ -313,16 +330,35 @@ class ImportSummaryView extends StatelessWidget {
             done: true,
           ),
           const SizedBox(height: 24),
+          if (endsOnboarding) ...[
+            const OnboardingImportSettings(),
+            const SizedBox(height: 24),
+          ],
           WrappingButton(l10n.importDoneAction, onPressed: onClose),
-          const SizedBox(height: 12),
-          WrappingButton.outlined(
-            l10n.importPickAnother,
-            onPressed: onPickAnother,
-          ),
+          if (onPickAnother case final onPickAnother?) ...[
+            const SizedBox(height: 12),
+            WrappingButton.outlined(
+              l10n.importPickAnother,
+              onPressed: onPickAnother,
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+/// Says that the import of the first launch brings no settings, hidden
+/// substance names above all (ADR 0051, "Settings stay the device's").
+class OnboardingImportSettings extends StatelessWidget {
+  /// Creates the notice.
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) => NoticeLine(
+    icon: Icons.settings_outlined,
+    text: AppLocalizations.of(context).onboardingImportSettings,
+  );
 }
 
 /// A heading of the import.

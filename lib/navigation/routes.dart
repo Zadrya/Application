@@ -54,14 +54,31 @@ class WelcomeRoute extends GoRouteData with $WelcomeRoute {
 }
 
 /// The choice between importing and starting fresh.
-@TypedGoRoute<ChoiceRoute>(path: '/start')
+@TypedGoRoute<ChoiceRoute>(
+  path: '/start',
+  routes: [TypedGoRoute<OnboardingImportRoute>(path: 'import')],
+)
 class ChoiceRoute extends GoRouteData with $ChoiceRoute {
   /// Creates the route.
   const new();
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return const ChoiceScreen();
+    return ChoiceScreen(
+      onImport: () => const OnboardingImportRoute().go(context),
+    );
+  }
+}
+
+/// The import of the first launch (docs/adr/0051-onboarding-import.md), above
+/// the choice.
+class OnboardingImportRoute extends GoRouteData with $OnboardingImportRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const ImportScreen.onboarding();
   }
 }
 

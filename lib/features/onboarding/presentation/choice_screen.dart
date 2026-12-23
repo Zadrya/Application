@@ -6,15 +6,15 @@ import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/presentation/onboarding_layout.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
-/// The last screen of UC-01: import from PsychonautWiki Journal or start
-/// fresh.
-///
-/// Import comes with UC-12 in a later phase, so its button is shown disabled
-/// with a note saying so; the note is read together with the button
-/// (ADR 0013).
+/// The last screen of UC-01: start fresh, or import a journal
+/// (docs/adr/0051-onboarding-import.md, "The screens"). Each button is read
+/// together with what it does.
 class ChoiceScreen extends ConsumerWidget {
   /// Creates the screen.
-  const new({super.key});
+  const new({required this.onImport, super.key});
+
+  /// Opens the import.
+  final VoidCallback onImport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,12 +50,12 @@ class ChoiceScreen extends ConsumerWidget {
             children: [
               OutlinedButton.icon(
                 style: onboardingButtonStyle,
-                onPressed: null,
+                onPressed: onImport,
                 icon: const Icon(Icons.file_download_outlined),
-                label: Text(l10n.importFromJournal),
+                label: Text(l10n.onboardingImportAction),
               ),
               const SizedBox(height: 8),
-              Text(l10n.importAvailableLater, style: secondary),
+              Text(l10n.onboardingImportDescription, style: secondary),
             ],
           ),
         ),

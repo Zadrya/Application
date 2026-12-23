@@ -3649,10 +3649,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choiceTitle => '¿Cómo quieres empezar?';
 
   @override
-  String get importFromJournal => 'Importar desde PsychonautWiki Journal';
+  String get onboardingImportAction => 'Importar un diario';
 
   @override
-  String get importAvailableLater => 'Disponible en una versión posterior.';
+  String get onboardingImportDescription =>
+      'Desde un archivo de Zadrya o de PsychonautWiki Journal.';
+
+  @override
+  String get onboardingImportSettings =>
+      'Los ajustes no se importan, así que vuelve a poner los tuyos en Ajustes. Si tenías ocultos los nombres de las sustancias, aquí no lo están.';
+
+  @override
+  String get onboardingImportSaved =>
+      'Tu importación está guardada, pero ha fallado el último paso después de ella. Reintentar solo repite ese paso: nada se importa dos veces.';
 
   @override
   String get startFresh => 'Empezar de cero';
