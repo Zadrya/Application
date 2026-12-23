@@ -382,7 +382,8 @@ void main() {
       expect(find.byType(LogIngestionScreen), findsOneWidget);
     });
 
-    appTest('waits for the interaction warning', (tester) async {
+    /// Saves 100 mg of MDMA, an hour after Phenelzine, up to the warning.
+    Future<void> openWarning(WidgetTester tester) async {
       tallSurface(tester);
       await tester.runAsync(
         () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
@@ -415,6 +416,10 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
       expect(find.byType(InteractionWarningScreen), findsOneWidget);
+    }
+
+    appTest('waits for the interaction warning', (tester) async {
+      await openWarning(tester);
 
       receive(tester, _gone);
       await tester.pumpAndSettle();
@@ -427,6 +432,29 @@ void main() {
       await back(tester);
       expect(find.byType(LogIngestionScreen), findsOneWidget);
       expect(await tester.runAsync(() => countRows(db, 'ingestion')), 1);
+    });
+
+    appTest('opens after "Log anyway", and the dose is logged once', (
+      tester,
+    ) async {
+      await openWarning(tester);
+      receive(tester, _gone);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Log anyway'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ExperienceScreen), findsOneWidget);
+      await back(tester);
+      expect(find.byType(JournalScreen), findsOneWidget);
+      expect(
+        find.byType(LogIngestionScreen, skipOffstage: false),
+        findsNothing,
+      );
+      // With the one from an hour before.
+      expect(await tester.runAsync(() => countRows(db, 'ingestion')), 2);
     });
 
     appTest('is dropped by the wipe', (tester) async {
