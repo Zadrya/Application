@@ -90,8 +90,9 @@ DatasetUpdateState updateStateOf(String screen) => switch (screen) {
   _ => const DatasetUpdateState(),
 };
 
-/// The settings screen (also with the substance data section's fallback
-/// notice and a failed check, and with a running check while a download
+/// The settings screen (also with a hidden names setting that cannot be
+/// understood, the substance data section's fallback notice and a failed
+/// check, and with a running check while a download
 /// waits), the "Use now" dialog and the custom units screen, in English and
 /// Spanish, dark and light, at 100 % and 200 % text. Each surface is tall
 /// enough for the whole screen: the test checks that nothing is left to
@@ -104,9 +105,9 @@ void main() {
 
   const screens = [
     // name, location, height at 100 %, height at 200 %
-    ('settings', '/settings', 2240.0, 6010.0),
-    ('settings_dataset', '/settings', 2380.0, 6510.0),
-    ('settings_update', '/settings', 2370.0, 6270.0),
+    ('settings', '/settings', 2500.0, 6960.0),
+    ('settings_dataset', '/settings', 2720.0, 7830.0),
+    ('settings_update', '/settings', 2620.0, 7220.0),
     ('custom_units', '/settings/custom-units', 1000.0, 1900.0),
   ];
 
@@ -124,6 +125,11 @@ void main() {
             );
             if (screen == 'custom_units') {
               await tester.runAsync(() => seedUnits(db));
+            }
+            if (screen == 'settings_dataset') {
+              await tester.runAsync(
+                () => storeSetting(db, 'privacy.hideSubstanceNames', '"yes"'),
+              );
             }
             await pumpAppWithDatabase(
               tester,

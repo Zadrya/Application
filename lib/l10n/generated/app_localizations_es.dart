@@ -2167,6 +2167,25 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get settingsLockScreenSection =>
+      'Visibilidad en la pantalla de bloqueo';
+
+  @override
+  String get settingsHideNamesTitle => 'Ocultar los nombres de las sustancias';
+
+  @override
+  String get settingsHideNamesSubtitle =>
+      'Cualquier cosa que Zadrya muestre en la pantalla de bloqueo o en widgets, notificaciones y Actividades en directo puede nombrar sustancias. Mientras esta opción esté activada, nunca lo hace, ni muestra un título, una vía, una dosis, una persona o un color que pueda delatarlas.';
+
+  @override
+  String get settingsHideNamesInvalid =>
+      'No se entendió el valor guardado, así que los nombres de las sustancias seguirán ocultos hasta que desactives esta opción.';
+
+  @override
+  String get settingsHideNamesReadFailed =>
+      'No se pudo leer este ajuste, así que los nombres de las sustancias siguen ocultos y ahora no se puede cambiar. No se ha modificado nada.';
+
+  @override
   String get settingsDataSection => 'Tus datos';
 
   @override

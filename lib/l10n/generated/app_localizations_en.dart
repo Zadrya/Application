@@ -2150,6 +2150,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsLockScreenSection => 'Lock Screen visibility';
+
+  @override
+  String get settingsHideNamesTitle => 'Hide substance names';
+
+  @override
+  String get settingsHideNamesSubtitle =>
+      'Anything Zadrya shows on the Lock Screen or in widgets, notifications and Live Activities can name substances. While this is on, it never does, nor does it show a title, route, dose, person or color that could give them away.';
+
+  @override
+  String get settingsHideNamesInvalid =>
+      'The saved value could not be understood, so substance names stay hidden until you turn this off.';
+
+  @override
+  String get settingsHideNamesReadFailed =>
+      'This setting could not be read, so substance names stay hidden and it cannot be changed now. Nothing was changed.';
+
+  @override
   String get settingsDataSection => 'Your data';
 
   @override

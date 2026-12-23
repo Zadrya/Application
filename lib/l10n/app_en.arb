@@ -2849,6 +2849,26 @@
       }
     }
   },
+  "settingsLockScreenSection": "Lock Screen visibility",
+  "@settingsLockScreenSection": {
+    "description": "Heading of the Settings section about what is visible outside the app."
+  },
+  "settingsHideNamesTitle": "Hide substance names",
+  "@settingsHideNamesTitle": {
+    "description": "Switch: hide substance names outside the app."
+  },
+  "settingsHideNamesSubtitle": "Anything Zadrya shows on the Lock Screen or in widgets, notifications and Live Activities can name substances. While this is on, it never does, nor does it show a title, route, dose, person or color that could give them away.",
+  "@settingsHideNamesSubtitle": {
+    "description": "Under the switch settingsHideNamesTitle. It must be true whether or not the app has widgets, notifications or Live Activities yet, so it never says that they exist. Live Activities is Apple's name for them."
+  },
+  "settingsHideNamesInvalid": "The saved value could not be understood, so substance names stay hidden until you turn this off.",
+  "@settingsHideNamesInvalid": {
+    "description": "Under the switch settingsHideNamesTitle, shown as on, when its stored value is invalid."
+  },
+  "settingsHideNamesReadFailed": "This setting could not be read, so substance names stay hidden and it cannot be changed now. Nothing was changed.",
+  "@settingsHideNamesReadFailed": {
+    "description": "Under the switch settingsHideNamesTitle, shown as on and disabled, when its stored value cannot be read."
+  },
   "settingsDataSection": "Your data",
   "@settingsDataSection": {
     "description": "Heading of the Settings section with export, import and wipe."
