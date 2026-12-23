@@ -75,7 +75,8 @@ final class PlannedNotification {
 }
 
 /// The notifications to have pending at [now] for the enabled [reminders],
-/// nearest first, at most [limit].
+/// nearest first, at most [limit]. When there are more, the alerts keep their
+/// places first, and supplements and hydration share the others.
 ///
 /// Only the user's own ingestions that happened count (not planned, and
 /// started by [now]), whatever is in [ingestions]. [timelineOf] gives the
@@ -124,8 +125,44 @@ List<PlannedNotification> planNotifications({
         ),
       },
   ]..sort(_nearestFirst);
-  return List.unmodifiable(planned.take(limit));
+  return List.unmodifiable(_withinLimit(planned, limit));
 }
+
+/// At most [limit] of [planned], which is nearest first, in its order.
+///
+/// The alerts come first: there is one for each substance, and another
+/// reminder must never take its place. Of the places left, supplements have
+/// half, so that weeks of them and a long experience leave room for each
+/// other; what one of the two does not need goes to the other.
+List<PlannedNotification> _withinLimit(
+  List<PlannedNotification> planned,
+  int limit,
+) {
+  if (planned.length <= limit) return planned;
+  int count(bool Function(ReminderKind kind) has) =>
+      planned.where((n) => has(n.kind)).length;
+  final alerts = math.min(limit, count(_isAlert));
+  final left = limit - alerts;
+  final hydration = count((kind) => kind == ReminderKind.hydration);
+  final supplements = math.min(
+    count((kind) => kind == ReminderKind.supplement),
+    math.max((left + 1) ~/ 2, left - hydration),
+  );
+  Iterable<PlannedNotification> nearest(
+    int places,
+    bool Function(ReminderKind kind) has,
+  ) => planned.where((n) => has(n.kind)).take(places);
+  return [
+    ...nearest(alerts, _isAlert),
+    ...nearest(supplements, (kind) => kind == ReminderKind.supplement),
+    ...nearest(left - supplements, (kind) => kind == ReminderKind.hydration),
+  ]..sort(_nearestFirst);
+}
+
+bool _isAlert(ReminderKind kind) => switch (kind) {
+  ReminderKind.frequency || ReminderKind.redose => true,
+  ReminderKind.supplement || ReminderKind.hydration => false,
+};
 
 /// The enabled reminders, the oldest (smallest id) of each slot. The
 /// repository keeps one enabled per slot; a row changed outside it must not
@@ -140,8 +177,7 @@ Iterable<Reminder> _onePerSlot(Iterable<Reminder> reminders) {
   ];
 }
 
-/// The alerts go first at the same moment: they are the ones to keep when
-/// there are too many.
+/// The order at the same moment.
 const List<ReminderKind> _byImportance = [
   ReminderKind.frequency,
   ReminderKind.redose,

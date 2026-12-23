@@ -141,6 +141,28 @@ void main() {
     expect(plan.last.at, DateTime.utc(2027, 2, 3, 8));
   });
 
+  test('a redose alert after 42 hours keeps its place among the 64', () {
+    final plan = planOf({
+      'now': '2026-12-01T18:00Z',
+      'reminders': [
+        {
+          'id': 1,
+          'kind': 'hydration',
+          'schedule': {'everyMinutes': 30},
+        },
+        {'id': 2, 'kind': 'redose'},
+      ],
+      'ingestions': [
+        {'id': 1, 'substance': 'Long', 'at': '2026-12-01T18:00Z'},
+      ],
+    });
+    expect(plan, hasLength(64));
+    expect(plan.last.kind, ReminderKind.redose);
+    expect(plan.last.at, DateTime.utc(2026, 12, 3, 12));
+    // Hydration has all the other places: 63 half hours.
+    expect(plan[62].at, DateTime.utc(2026, 12, 3, 1, 30));
+  });
+
   test('a date that is not a civil date is refused', () {
     expect(
       () => planNotifications(

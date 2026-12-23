@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; transdermal and Partial have phases that make no curve; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
+  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; transdermal and Partial have phases that make no curve; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
   "roas": {
     "Example": [
       {
@@ -56,6 +56,29 @@
         "duration": {
           "total": {
             "min": 120,
+            "max": 240
+          }
+        }
+      }
+    ],
+    "Long": [
+      {
+        "route": "oral",
+        "duration": {
+          "onset": {
+            "min": 60,
+            "max": 60
+          },
+          "comeup": {
+            "min": 60,
+            "max": 60
+          },
+          "peak": {
+            "min": 2400,
+            "max": 2400
+          },
+          "offset": {
+            "min": 240,
             "max": 240
           }
         }
@@ -1986,7 +2009,7 @@
   ],
   "all": [
     {
-      "name": "nearest first, and no more than the limit",
+      "name": "nearest first, and no more than the limit: the alert, then half supplements and half hydration",
       "now": "2026-12-01T18:00Z",
       "limit": 5,
       "reminders": [
@@ -2037,7 +2060,52 @@
           "experience": 1
         },
         {
-          "at": "2026-12-01T21:00Z",
+          "at": "2026-12-01T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        },
+        {
+          "at": "2026-12-02T19:30Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: the places. 20:30 in Madrid is 19:30 UTC"
+    },
+    {
+      "name": "hydration never takes the place of a later redose alert",
+      "now": "2026-12-01T18:00Z",
+      "limit": 3,
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 30
+          }
+        },
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T18:30Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T19:00Z",
           "kind": "hydration",
           "reminder": 1,
           "experience": 1
@@ -2050,7 +2118,126 @@
           "substance": "Example"
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: nearest first. 20:30 in Madrid is 19:30 UTC"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: the places: alerts first"
+    },
+    {
+      "name": "nor supplements that of hydration",
+      "now": "2026-12-01T18:00Z",
+      "limit": 4,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 1230
+          },
+          "params": {
+            "label": ""
+          }
+        },
+        {
+          "id": 5,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 1260
+          },
+          "params": {
+            "label": ""
+          }
+        },
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T19:30Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-01T20:00Z",
+          "kind": "supplement",
+          "reminder": 5
+        },
+        {
+          "at": "2026-12-01T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: the places: half for supplements. 20:30 and 21:00 in Madrid are 19:30 and 20:00 UTC"
+    },
+    {
+      "name": "what hydration does not need goes to supplements",
+      "now": "2026-12-01T22:30Z",
+      "limit": 4,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        },
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-03T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-04T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: the places: what is left goes to supplements"
     },
     {
       "name": "at the same moment the alerts go first",
