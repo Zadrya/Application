@@ -35,6 +35,7 @@ The curve is the experience's: 33 evenly spaced heights, from its first dose to 
   - a point where no dose has a height is **null**: nothing is known to draw, but the effects may last. The surface must leave a gap or draw a dashed stretch there, and no line at zero, nor a solid line that joins the points on either side. When it can, it says that effects may last until the end;
   - a point where another dose has a height keeps it, and is listed in **`partial`**: the height is not the whole. The surface must draw it dashed, not as the solid line. The timeline does the same with its dotted segment under the curve. Making these points null too would hide the peak of a redose.
 - A positive height is rounded up to a whole percent, so effects that have begun or not ended never read as zero. A zero is then only an onset before any effect, a time after every end, or the end itself.
+- Phases of zero minutes can leave the peak after the end of the effects (an onset and nothing else). There is no curve then.
 - Every dose has one height, and the longest shape does not depend on the dose, so no dose size can be read from the curve. How many doses there were, and when, can be.
 - Substances and routes are not added (ADR 0017). Each is a percentage of its own peak, and the highest is drawn.
 - One dose without a curve leaves the experience without one: a line that ignores it would say it has no effects.

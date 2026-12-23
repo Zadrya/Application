@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
@@ -164,6 +165,7 @@ SurfaceCurve? _curveOf(
       for (final effect in timeline.effects)
         effect.longest.shifted(minutes(effect.ingestion.startAt)),
     ]);
+    if (sum.max <= 0) return null;
     curves.add(sum.scaled(100 / sum.max));
     for (final span in undrawnSpans(timeline)) {
       // Durations are minutes: anything shorter is the rounding of instants.
@@ -188,6 +190,8 @@ SurfaceCurve? _curveOf(
     if (isUndrawn && percent > 0) partial.add(i);
     points.add(isUndrawn && percent == 0 ? null : percent);
   }
+  // Phases of zero minutes can leave the peak after the end: no curve.
+  if (!points.contains(100)) return null;
   return SurfaceCurve(
     startAt: startAt,
     isApproximate: isApproximate,
@@ -222,9 +226,13 @@ double _highest(
 /// its identifier.
 String? _nameOf(Ingestion ingestion, Map<String, String> customNames) {
   final ref = ingestion.substanceRef;
-  final name = customNames[ref] ?? (isUuidV7(ref) ? null : ref);
-  if (name == null || name.runes.length <= maxSurfaceNameLength) return name;
-  final cut = name.trimLeft().runes.take(maxSurfaceNameLength - 1);
+  final stored = customNames[ref] ?? (isUuidV7(ref) ? null : ref);
+  if (stored == null) return null;
+  // Half a surrogate pair is not text: a strict reader refuses the file.
+  final name = utf8.decode(utf8.encode(stored.trim()));
+  if (name.isEmpty) return null;
+  if (name.runes.length <= maxSurfaceNameLength) return name;
+  final cut = name.runes.take(maxSurfaceNameLength - 1);
   return '${String.fromCharCodes(cut)}\u2026';
 }
 

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
@@ -90,5 +93,56 @@ void main() {
     expect(named.showUntil, DateTime.utc(2026, 12, 6, 3));
     expect(named.curve!.startAt, DateTime.utc(2026, 12, 5, 20));
     expect(named.curve!.points.last, lessThan(5));
+  });
+
+  test('no bundled route throws, reads zero while its effects may last, or '
+      'has an end from only some phases', () {
+    final dataset = jsonDecode(
+      File('assets/dataset/substances.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    var curves = 0;
+    var gaps = 0;
+    var unknown = 0;
+    for (final substance in entriesOf(dataset, 'substances')) {
+      for (final json in entriesOf(substance, 'roas')) {
+        final roa = Roa.fromJson(json);
+        final taken = DateTime.utc(2026, 12, 5, 20);
+        final content = surfaceContentAt(
+          taken,
+          ingestions: [
+            ingestionFrom(fixture['defaults']! as Map<String, Object?>, {
+              'startAt': taken.toIso8601String(),
+              'route': roa.route.name,
+            }),
+          ],
+          roasOf: (_) => [roa],
+          customNames: const {},
+          window: const Duration(hours: 12),
+          namesVisible: true,
+        );
+        final named = content as ActiveWithNames;
+        if (!named.isEndKnown) {
+          unknown++;
+          expect(
+            named.showUntil.difference(taken),
+            greaterThanOrEqualTo(const Duration(hours: 12)),
+          );
+        }
+        final points = named.curve?.points;
+        if (points == null) continue;
+        curves++;
+        if (points.contains(null)) gaps++;
+        // After the first height, zero is only at the end itself.
+        final begun = points.indexWhere((p) => (p ?? 0) > 0);
+        expect(
+          points.sublist(begun, surfaceCurvePoints - 1),
+          isNot(contains(0)),
+          reason: '${substance['name']}, ${roa.route.name}',
+        );
+      }
+    }
+    expect(curves, greaterThan(300));
+    expect(gaps, greaterThan(50));
+    expect(unknown, greaterThan(10));
   });
 }

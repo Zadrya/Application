@@ -33,6 +33,7 @@
     },
     "LongPhases": {"onset": [30, 60], "peak": [600, 900], "total": [240, 360]},
     "SlowComeup": {"onset": [5, 10], "comeup": [100, 200], "peak": [5, 11], "offset": [50, 100]},
+    "OnsetOnly": {"onset": [5, 5], "comeup": [0, 0], "peak": [0, 0], "offset": [0, 0]},
     "Caffeine": null
   },
   "cases": [
@@ -505,6 +506,19 @@
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: A positive height is rounded up"
     },
     {
+      "name": "only an onset, the other phases zero: a known end, and no curve",
+      "now": "2026-12-05T20:01:00.000Z",
+      "ingestions": [{"id": "i1", "startAt": "2026-12-05T20:00:00.000Z", "substanceRef": "OnsetOnly"}],
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-05T20:05:00.000Z",
+        "substance": "OnsetOnly",
+        "isEndKnown": true
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: Phases of zero minutes"
+    },
+    {
       "name": "approximate when any substance is, whatever the order",
       "now": "2026-12-05T21:00:00.000Z",
       "ingestions": [
@@ -707,6 +721,24 @@
     {
       "name": "a custom substance without a readable name: hidden, never its identifier",
       "now": "2026-12-05T21:00:00.000Z",
+      "ingestions": [
+        {
+          "id": "i1",
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "substanceRef": "019ad2a0-0000-7000-8000-0000000000f1"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "lastTakenAt": "2026-12-05T20:00:00.000Z",
+        "showUntil": "2026-12-06T08:00:00.000Z"
+      },
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: never its identifier"
+    },
+    {
+      "name": "a custom substance with a blank name: hidden",
+      "now": "2026-12-05T21:00:00.000Z",
+      "customNames": {"019ad2a0-0000-7000-8000-0000000000f1": "  "},
       "ingestions": [
         {
           "id": "i1",
