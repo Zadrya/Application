@@ -188,7 +188,7 @@ void main() {
     expect(isOn(tester), isTrue);
     expect(namesVisible(tester), isFalse);
     expect(
-      inTile('substance names stay hidden until you turn this off'),
+      inTile('substance names are hidden until you turn this off'),
       findsOneWidget,
     );
     // The general note would say that the default is in use.
@@ -217,7 +217,7 @@ void main() {
     expect(isOn(tester), isTrue);
     expect(namesVisible(tester), isFalse);
     expect(tester.widget<SwitchListTile>(switchTile()).onChanged, isNull);
-    expect(inTile('so substance names stay hidden'), findsOneWidget);
+    expect(inTile('so substance names are hidden'), findsOneWidget);
     expect(inTile('the default is in use'), findsNothing);
   });
 

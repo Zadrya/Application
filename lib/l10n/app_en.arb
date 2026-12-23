@@ -2861,11 +2861,11 @@
   "@settingsHideNamesSubtitle": {
     "description": "Under the switch settingsHideNamesTitle. It must be true whether or not the app has widgets, notifications or Live Activities yet, so it never says that they exist. Live Activities is Apple's name for them."
   },
-  "settingsHideNamesInvalid": "The saved value could not be understood, so substance names stay hidden until you turn this off.",
+  "settingsHideNamesInvalid": "The saved value could not be understood, so substance names are hidden until you turn this off.",
   "@settingsHideNamesInvalid": {
     "description": "Under the switch settingsHideNamesTitle, shown as on, when its stored value is invalid."
   },
-  "settingsHideNamesReadFailed": "This setting could not be read, so substance names stay hidden and it cannot be changed now. Nothing was changed.",
+  "settingsHideNamesReadFailed": "This setting could not be read, so substance names are hidden and it cannot be changed now. Nothing was changed.",
   "@settingsHideNamesReadFailed": {
     "description": "Under the switch settingsHideNamesTitle, shown as on and disabled, when its stored value cannot be read."
   },
