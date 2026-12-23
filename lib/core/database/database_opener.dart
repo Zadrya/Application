@@ -6,7 +6,7 @@ import 'dart:isolate';
 import 'package:drift/drift.dart';
 import 'package:drift/isolate.dart' show DriftIsolate;
 import 'package:drift/native.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show mapEquals, visibleForTesting;
 import 'package:sqlite3/sqlite3.dart' show Database, SqliteException;
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/database_exception.dart';
@@ -79,12 +79,18 @@ QueryExecutor Function() _opener(String path, String keyHex) =>
 /// True only when three things happen in a row:
 /// 1. SQLite rejects the key or reports damage when the file is opened or when
 ///    one of [reads] runs, the statements the caller could not do without;
-/// 2. every byte of the file can be read without SQLite ([readWhole]);
-/// 3. SQLite says the same when it tries again.
+/// 2. every byte of the file, and of each file SQLite keeps next to it, can be
+///    read without SQLite ([readWhole], for one file);
+/// 3. SQLite says the same when it tries again. Before the first step, after
+///    the second and after the last the same files exist, with the same
+///    lengths.
 ///
 /// The second and the third are there because SQLite gives the code of a
 /// damaged file for some reads that the system refused too (`EIO`), so that a
-/// passing error of the storage looks like a damaged journal.
+/// passing error of the storage looks like a damaged journal. That includes the
+/// reads of the rollback journal a kill during a write leaves, which SQLite
+/// has to undo first; undoing it changes the files, so an attempt that did is
+/// never the proof, and the next one opens a healthy database.
 ///
 /// Anything else is false: a file that can be read, one from a newer app,
 /// damage that [reads] do not meet, no file, a file that cannot be opened now,
@@ -112,11 +118,33 @@ bool Function() _unreadableCheck(
   String keyHex,
   List<String> reads,
   bool Function(String path) readWhole,
-) =>
-    () =>
-        _sqliteCannotRead(path, keyHex, reads) &&
-        readWhole(path) &&
-        _sqliteCannotRead(path, keyHex, reads);
+) => () {
+  final before = _databaseFiles(path);
+  return before != null &&
+      _sqliteCannotRead(path, keyHex, reads) &&
+      before.keys.every(readWhole) &&
+      mapEquals(before, _databaseFiles(path)) &&
+      _sqliteCannotRead(path, keyHex, reads) &&
+      mapEquals(before, _databaseFiles(path));
+};
+
+/// The files of the database at [path] that exist, with their lengths: itself
+/// and what SQLite can keep next to it. Null when that cannot be told, or when
+/// the database itself does not exist.
+Map<String, int>? _databaseFiles(String path) {
+  final lengths = <String, int>{};
+  for (final suffix in const ['', '-journal', '-wal', '-shm']) {
+    final file = File('$path$suffix');
+    try {
+      lengths[file.path] = file.lengthSync();
+    } on PathNotFoundException {
+      if (suffix.isEmpty) return null;
+    } on FileSystemException {
+      return null;
+    }
+  }
+  return lengths;
+}
 
 bool _sqliteCannotRead(String path, String keyHex, List<String> reads) {
   final Database db;

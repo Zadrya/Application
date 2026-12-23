@@ -883,40 +883,39 @@ void main() {
       }
     });
 
+    /// The ports, whose own read of the file is refused when SQLite's are.
+    PlatformInitializationPorts refusedPorts(RefusedReads refused) => portsFor(
+      checkDatabase:
+          ({
+            required file,
+            required keys,
+            required reads,
+            inBackground = true,
+          }) => isDatabaseUnreadable(
+            file: file,
+            keys: keys,
+            reads: reads,
+            inBackground: inBackground,
+            readWhole: (path) =>
+                !refused.refusesWholeFile(path) && readWholeFile(path),
+          ),
+    );
+
+    Future<bool> atStart(RefusedReads refused) async {
+      final ports = refusedPorts(refused);
+      final result = await withRefusedReads(
+        refused,
+        FirstLaunchInitializer(ports).initialize,
+      );
+      await ports.close();
+      return result is InitializationFailed &&
+          result.failure is DatabaseUnreadable;
+    }
+
+    Future<bool> atLastCheck(RefusedReads refused) =>
+        withRefusedReads(refused, refusedPorts(refused).isDatabaseUnreadable);
+
     group('is not what a refused read is called', () {
-      /// The ports, whose own read of the file is refused when SQLite's are.
-      PlatformInitializationPorts refusedPorts(RefusedReads refused) =>
-          portsFor(
-            checkDatabase:
-                ({
-                  required file,
-                  required keys,
-                  required reads,
-                  inBackground = true,
-                }) => isDatabaseUnreadable(
-                  file: file,
-                  keys: keys,
-                  reads: reads,
-                  inBackground: inBackground,
-                  readWhole: (path) =>
-                      !refused.refusesWholeFile && readWholeFile(path),
-                ),
-          );
-
-      Future<bool> atStart(RefusedReads refused) async {
-        final ports = refusedPorts(refused);
-        final result = await withRefusedReads(
-          refused,
-          FirstLaunchInitializer(ports).initialize,
-        );
-        await ports.close();
-        return result is InitializationFailed &&
-            result.failure is DatabaseUnreadable;
-      }
-
-      Future<bool> atLastCheck(RefusedReads refused) =>
-          withRefusedReads(refused, refusedPorts(refused).isDatabaseUnreadable);
-
       void cannotParse() => openEncryptedSqlite(dirs.databaseFile.path, key)
         ..execute('PRAGMA writable_schema = ON')
         ..execute(
@@ -951,6 +950,108 @@ void main() {
                     '${error.name}, page $page',
               ];
               expect(wrong, isEmpty, reason: 'of ${all.count} reads');
+            });
+          }
+        }
+      }
+    });
+
+    group('with a hot journal, which SQLite rolls back first', () {
+      late File journal;
+      late List<int> hotDatabase;
+      late List<int> hotJournal;
+
+      /// What a kill in the middle of a write leaves: a database with some of
+      /// the new pages, and the journal with the old ones.
+      void leaveHotJournal() {
+        dirs.databaseFile.writeAsBytesSync(hotDatabase);
+        journal.writeAsBytesSync(hotJournal);
+      }
+
+      setUp(() {
+        journal = File('${dirs.databaseFile.path}-journal');
+        final db = openEncryptedSqlite(dirs.databaseFile.path, key)
+          // So small that the transaction has to write pages before it ends.
+          ..execute('PRAGMA cache_size = 1')
+          ..execute('BEGIN')
+          ..execute('DELETE FROM dataset_state')
+          ..execute('DELETE FROM setting');
+        for (var i = 0; i < 40; i++) {
+          db.execute('INSERT INTO setting (key, value) VALUES (?, ?)', [
+            'key $i',
+            '"${'x' * 1000}"',
+          ]);
+        }
+        hotDatabase = dirs.databaseFile.readAsBytesSync();
+        hotJournal = journal.readAsBytesSync();
+        db
+          ..execute('ROLLBACK')
+          ..close();
+        expect(hotDatabase, isNot(healthy));
+        leaveHotJournal();
+      });
+
+      test('a healthy one opens, with what was there before', () async {
+        expect(await portsFor().isDatabaseUnreadable(), isFalse);
+        leaveHotJournal();
+        expect(
+          await FirstLaunchInitializer(portsFor()).initialize(),
+          const InitializationReady(
+            keyOrigin: KeyOrigin.existing,
+            onboardingDone: true,
+          ),
+        );
+        expect(journal.existsSync(), isFalse);
+      });
+
+      test('a damaged page in it stops SQLite too, which is only believed once '
+          'the files no longer change', () async {
+        void damageJournal() {
+          leaveHotJournal();
+          journal.writeAsBytesSync([...hotJournal]..[600] ^= 0xff);
+        }
+
+        damageJournal();
+        // The first attempt is refused. The second starts to undo the write,
+        // which shortens the database, and stops at the damaged page.
+        final refused = RefusedReads.once(1, ReadError.eio, suffix: '-journal');
+        expect(await atLastCheck(refused), isFalse);
+        expect(dirs.databaseFile.lengthSync(), lessThan(hotDatabase.length));
+        expect(await portsFor().isDatabaseUnreadable(), isTrue);
+
+        damageJournal();
+        expect(await atStart(RefusedReads.none()), isTrue);
+      });
+
+      for (final (moment, isUnreadable) in [
+        ('at start', atStart),
+        ('in the last check', atLastCheck),
+      ]) {
+        for (final suffix in ['-journal', '.db', '']) {
+          for (final error in ReadError.values) {
+            test('a refused read is not damage, $moment, '
+                '${suffix.isEmpty ? 'any file' : suffix}, '
+                '${error.name}', () async {
+              final all = RefusedReads.none(suffix: suffix);
+              expect(await isUnreadable(all), isFalse);
+              expect(all.count, greaterThan(3));
+              final wrong = <String>[];
+              for (var read = 1; read <= all.count; read++) {
+                for (final refused in [
+                  RefusedReads.once(read, error, suffix: suffix),
+                  RefusedReads.from(read, error, suffix: suffix),
+                ]) {
+                  leaveHotJournal();
+                  if (await isUnreadable(refused)) wrong.add('$refused');
+                }
+              }
+              expect(wrong, isEmpty, reason: 'of ${all.count} reads');
+
+              // Once the errors stop, the journal opens.
+              expect(
+                await FirstLaunchInitializer(portsFor()).initialize(),
+                isA<InitializationReady>(),
+              );
             });
           }
         }

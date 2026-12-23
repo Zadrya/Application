@@ -274,6 +274,75 @@ void main() {
       );
     });
 
+    test('reads every file SQLite keeps next to it, and is false when one '
+        'cannot be read, appears, goes or changes', () async {
+      damagePage(1);
+      final damaged = file.readAsBytesSync();
+      // Not a hot journal: SQLite leaves files it does not understand alone.
+      for (final suffix in ['-journal', '-wal', '-shm']) {
+        final side = File('${file.path}$suffix');
+        Future<bool> check(bool Function(String path) readWhole) {
+          file.writeAsBytesSync(damaged);
+          return isDatabaseUnreadable(
+            file: file,
+            keys: managerWith(key),
+            reads: reads,
+            inBackground: false,
+            readWhole: readWhole,
+          );
+        }
+
+        void leave() => side.writeAsBytesSync(List.filled(700, 0));
+
+        leave();
+        final read = <String>[];
+        await check((path) {
+          read.add(path);
+          return readWholeFile(path);
+        });
+        expect(read, contains(side.path), reason: suffix);
+
+        for (final (name, setUp, change)
+            in <(String, void Function(), void Function())>[
+              ('appears', () {}, leave),
+              (
+                'goes',
+                leave,
+                // SQLite may have removed it before.
+                () => side.existsSync() ? side.deleteSync() : null,
+              ),
+              (
+                'grows',
+                leave,
+                () => side.writeAsBytesSync([0], mode: FileMode.append),
+              ),
+            ]) {
+          if (side.existsSync()) side.deleteSync();
+          setUp();
+          var changed = false;
+          expect(
+            await check((_) {
+              if (!changed) change();
+              return changed = true;
+            }),
+            isFalse,
+            reason: '$suffix $name',
+          );
+        }
+        leave();
+        expect(await check((path) => path != side.path), isFalse);
+        if (side.existsSync()) side.deleteSync();
+      }
+      expect(
+        await isDatabaseUnreadable(
+          file: file,
+          keys: managerWith(key),
+          reads: reads,
+        ),
+        isTrue,
+      );
+    });
+
     test('the whole file is read, whatever its length, and nothing else '
         'counts as read', () {
       for (final length in [0, 1, 64 * 1024, 64 * 1024 + 1, 200000]) {
