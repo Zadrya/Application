@@ -219,11 +219,7 @@ class ExperienceRoute extends GoRouteData with $ExperienceRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return ExperienceScreen(
-      experienceId: id,
-      onLeave: () =>
-          context.canPop() ? context.pop() : const JournalRoute().go(context),
-    );
+    return ExperienceScreen(experienceId: id);
   }
 }
 

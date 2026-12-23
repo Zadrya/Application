@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/widgets/leave_own_route.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/experience_zone.dart';
@@ -13,20 +14,26 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The experience screen (UC-03, docs/adr/0034-experience-screen.md): reads
 /// the experience, its ingestions, ratings and timed notes, and shows them,
-/// or why it cannot. [onLeave] closes it after its last ingestion deleted
-/// the experience.
-class ExperienceScreen extends ConsumerWidget {
+/// or why it cannot. It closes after its last ingestion deleted the
+/// experience.
+class ExperienceScreen extends ConsumerStatefulWidget {
   /// Creates the screen of the experience [experienceId].
-  const new({required this.experienceId, required this.onLeave, super.key});
+  const new({required this.experienceId, super.key});
 
   /// The experience shown.
   final String experienceId;
 
-  /// Leaves the screen.
-  final VoidCallback onLeave;
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ExperienceScreen> createState() => _ExperienceScreenState();
+}
+
+// It leaves here and not in ExperienceBody, which goes as soon as the
+// experience is gone from the journal.
+class _ExperienceScreenState extends ConsumerState<ExperienceScreen>
+    with LeaveOwnRoute<ExperienceScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final experienceId = widget.experienceId;
     final l10n = AppLocalizations.of(context);
     final experience = ref.watch(experienceProvider(experienceId));
     final ingestions = ref.watch(experienceIngestionsProvider(experienceId));
@@ -131,7 +138,7 @@ class ExperienceScreen extends ConsumerWidget {
       zoneSource: zone.source,
       dataset: dataset.value,
       datasetFailed: dataset.hasError,
-      onLeave: onLeave,
+      onLeave: leaveOwnRoute,
     );
   }
 }
