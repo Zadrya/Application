@@ -160,6 +160,8 @@ final gradlePlugin = RegExp(
     // argument or a call on the result can give them another address.
     r'\b(google|mavenCentral|gradlePluginPortal)\s*\{',
     r'\b(google|mavenCentral|gradlePluginPortal)\s*\(\s*(\)\s*[{.]|[^)\s])',
+    // The same, on a repository taken from elsewhere.
+    r'\b(MavenArtifactRepository|setUrl|artifactUrls)\b',
   ].join('|'),
 );
 
@@ -222,7 +224,10 @@ final xcodeLibrary = RegExp(
     // absolute path, or one with a `..` folder, in quotes or not.
     r'\bpath = "?/',
     r'\bpath = "([^"]*/)?\.\.[/"]',
-    r'\bpath = ([^";]*/)?\.\.[/;]',
+    r'\bpath = ([^";\n]*/)?\.\.[/;]',
+    // The base of every path, and a path from the root of the disk.
+    r'\bprojectDirPath = "?[^";\s]',
+    r'\bsourceTree = "<absolute>"',
   ].join('|'),
 );
 
@@ -476,6 +481,9 @@ void main() {
           'repositories { mavenCentral { url = uri("https://example.org") } }',
           'repositories { mavenCentral() { url = uri("https://example.org") } }',
           'repositories { mavenCentral().setUrl("https://example.org") }',
+          'repositories { with(mavenCentral()) { setUrl("https://a.org") } }',
+          'repositories { (mavenCentral() as MavenArtifactRepository) }',
+          "repositories { mavenCentral artifactUrls: ['https://a.org'] }",
           'repositories { google { url = uri("https://example.org") } }',
           'repositories { gradlePluginPortal { url = uri(address) } }',
           'repositories { ivy { url = uri("https://example.org") } }',
@@ -531,6 +539,9 @@ void main() {
           'path = /opt/v;',
           'path = "/opt/my v";',
           'path = ..;',
+          'projectDirPath = ../..;',
+          'projectDirPath = "../v";',
+          'path = v; sourceTree = "<absolute>";',
           'path = "..";',
         ],
       ),
@@ -583,6 +594,8 @@ void main() {
           'path = Flutter/Debug.xcconfig;',
           'path = "Runner-Bridging-Header.h";',
           'path = Runner/a..b.swift;',
+          'projectDirPath = "";',
+          'path = Shared/Curve.swift; sourceTree = SOURCE_ROOT;',
           'path = Runner; sourceTree = "<group>"; name = "/../";',
           'LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";',
         ],
@@ -763,7 +776,8 @@ void main() {
       reason:
           'make dependencies does not see it: review its network use, then add '
           'its exact name, with the reason, to allowedGradleLibraries or '
-          'allowedXcodeLibraries',
+          'allowedXcodeLibraries. For a path in the Xcode project, keep the '
+          'folder in ios/ and write its path from there, without ".."',
     );
   });
 }
