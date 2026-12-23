@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' show TableUpdate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
 
@@ -27,12 +31,14 @@ Future<void> openSwitch(
   Locale locale = const Locale('en', 'US'),
   double textScale = 1,
   Finder? tile,
+  List<Override> overrides = const [],
 }) async {
   await pumpAppWithDatabase(
     tester,
     db: db,
     locale: locale,
     textScale: textScale,
+    overrides: overrides,
   );
   GoRouter.of(tester.element(find.byType(NavigationBar))).go('/settings');
   await tester.pumpAndSettle();
@@ -132,6 +138,46 @@ void main() {
     await tester.runAsync(() => storeSetting(db, key, 'true'));
     await openSwitch(tester, db);
     expect(isOn(tester), isTrue);
+  });
+
+  appTest('while the setting loads, also again, the names are shown as '
+      'hidden and the switch waits', (tester) async {
+    var reads = StreamController<SettingRead<bool>>();
+    addTearDown(() => reads.close());
+    await openSwitch(
+      tester,
+      db,
+      overrides: [
+        hideSubstanceNamesSettingProvider.overrideWith((ref) => reads.stream),
+      ],
+    );
+
+    void expectWaiting() {
+      expect(isOn(tester), isTrue);
+      expect(tester.widget<SwitchListTile>(switchTile()).onChanged, isNull);
+      expect(namesVisible(tester), isFalse);
+      expect(inTile('could not be'), findsNothing);
+    }
+
+    Future<void> read() async {
+      reads.add(const SettingRead(false, SettingSource.absent));
+      await tester.pumpAndSettle();
+      expect(isOn(tester), isFalse);
+      expect(tester.widget<SwitchListTile>(switchTile()).onChanged, isNotNull);
+      expect(namesVisible(tester), isTrue);
+    }
+
+    expectWaiting();
+    await read();
+
+    // A reload keeps the old value, which may no longer hold.
+    unawaited(reads.close());
+    reads = StreamController<SettingRead<bool>>();
+    ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
+        .invalidate(hideSubstanceNamesSettingProvider);
+    await tester.pumpAndSettle();
+    expectWaiting();
+    await read();
   });
 
   appTest('an invalid value shows the names as hidden, says so, and is '
