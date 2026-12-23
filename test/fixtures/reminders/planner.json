@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; transdermal and Partial have phases that make no curve; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
+  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
   "roas": {
     "Example": [
       {
@@ -33,6 +33,19 @@
           "total": {
             "min": 60,
             "max": 120
+          }
+        }
+      },
+      {
+        "route": "rectal",
+        "duration": {
+          "onset": {
+            "min": 10,
+            "max": 30
+          },
+          "peak": {
+            "min": 30,
+            "max": 60
           }
         }
       },
@@ -1254,6 +1267,62 @@
       ],
       "expect": [],
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: nobody knows when that dose wears off. Its onset and peak last up to 49 hours, until 19:00"
+    },
+    {
+      "name": "so does one with short known phases that are over",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "rectal",
+          "at": "2026-12-01T06:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: less than 24 hours before, however short its known phases. They ended by 07:30, but not its offset"
+    },
+    {
+      "name": "but not 24 hours before",
+      "now": "2026-12-02T06:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "rectal",
+          "at": "2026-12-01T06:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "at": "2026-12-02T06:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T09:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 2,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: less than 24 hours before"
     },
     {
       "name": "one of another substance does not",
