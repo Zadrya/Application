@@ -62,6 +62,19 @@ On Android and on iOS, with some ingestions in the journal and an encrypted expo
 7. With a large journal (thousands of ingestions), import and cancel while it is written: the app says that nothing was changed, and the journal is as it was. Do it again and go to the home screen while it is written; the app must come back with the summary or with a message, and never with half a journal.
 8. With TalkBack, and with VoiceOver, go through steps 1, 4 and 6: each new step is read when it appears, the focus follows the order of the screen, and each question is read with its two versions. Then import a file that has a planned dose of the journal as taken, and answer its question: "The numbers below include your answers." is read, and the focus is at or just before the numbers, not back at the top.
 
+## Import: the first launch
+
+Spec: UC-01. Design: docs/adr/0051-onboarding-import.md, "The screens". The integration test ends a first launch with an import, with the system's picker replaced; these are the things it cannot see.
+
+On Android and on iOS, on a fresh install (or after a wipe), with an encrypted export of Zadrya that has hidden substance names and an export of PsychonautWiki Journal saved on the device:
+
+1. Go through the welcome screen, tap "Import a journal" and pick the Zadrya export. The password screen opens by itself, and is protected as in the checks of the password screens above.
+2. Leave the password screen with Back (Android) or the back swipe (iOS), and then the import: the choice is shown, and "Start fresh" and "Import a journal" both still work.
+3. Import the Zadrya export. The preview offers no replace, and says that settings are not imported and that hidden names are not hidden here. Confirm: the tabs open with the summary over them, which says it again. Close it: the journal has the data of the file. Close the app and open it: the summary does not come back.
+4. Wipe, and repeat step 3 with the PsychonautWiki Journal export.
+5. Wipe, start an import of a large journal (thousands of ingestions) and kill the app while it is written (`adb shell am force-stop io.github.zadrya.app`, or the app switcher on iOS). Open it: it shows the welcome screen, or the tabs with the whole journal, and never the tabs with a part of it.
+6. With TalkBack, and with VoiceOver, repeat step 3: each button of the choice is read with what it does, and the focus goes to the summary when it opens and to the tabs when it closes.
+
 ## Export: the system share sheet
 
 Spec: UC-11. Design: docs/adr/0044-export-and-import-files.md and docs/adr/0045-export-flow-and-plain-json-warning.md. The integration test replaces the system sheet, so this is the only check of the real one.

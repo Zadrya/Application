@@ -67,7 +67,7 @@ Messages are in the ARB files and never contain technical details; `detail` stay
 
 ### Import
 
-(Amended 2026-12-22 by docs/adr/0051-onboarding-import.md: an import can now end the onboarding, in the choice state only. Its data and `onboarding.completed` are written in one transaction, so "done" still means that every earlier step succeeded and the user went through the welcome screen. The button stays disabled until the import screens reach the onboarding.)
+(Amended 2026-12-22 by docs/adr/0051-onboarding-import.md: an import can now end the onboarding, in the choice state only. Its data and `onboarding.completed` are written in one transaction, so "done" still means that every earlier step succeeded and the user went through the welcome screen. The button opens the import, for files of Zadrya too.)
 
 "Import from PsychonautWiki Journal" is UC-12, in Phase 5. Its button is shown disabled, with the localized note "Available in a later version." merged into the same semantics node, so screen readers read both together. Hiding the button would hide the option the spec names. An enabled button leading nowhere would mislead the user. "Start fresh" is the primary action and comes first.
 
