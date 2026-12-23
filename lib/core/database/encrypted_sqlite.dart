@@ -2,6 +2,7 @@
 
 import 'dart:io';
 
+import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:zadrya/core/database/database_exception.dart';
@@ -16,8 +17,25 @@ const cipherParameters = {'cipher': 'sqlcipher', 'legacy': '4'};
 /// The SQLite result code for "file is not a database".
 const _sqliteNotADatabase = 26;
 
+/// The SQLite result code for "database disk image is malformed". Each page
+/// has an HMAC, so a page that is not what was written gives it too.
+const _sqliteCorrupt = 11;
+
+/// Whether [error], thrown by a statement on the database, says that the file
+/// itself cannot be read with its key: it is damaged, or not a database under
+/// that key. Any other error, such as a full disk, a refused read or a busy
+/// file, says nothing about the file
+/// (docs/adr/0061-unreadable-database.md).
+bool saysDatabaseUnreadable(Object error) {
+  // From the database's own isolate.
+  final cause = error is DriftRemoteException ? error.remoteCause : error;
+  return cause is SqliteException &&
+      (cause.resultCode == _sqliteNotADatabase ||
+          cause.resultCode == _sqliteCorrupt);
+}
+
 /// Opens the encrypted database at [path] with [key], creating the file if
-/// needed, and returns the open connection.
+/// needed unless [create] is false, and returns the open connection.
 ///
 /// In order: the cipher scheme comes from the URI; `PRAGMA key` with the raw
 /// 256-bit key is the first statement; the connection must report the expected
@@ -27,19 +45,22 @@ const _sqliteNotADatabase = 26;
 /// delete are turned on and checked.
 ///
 /// Throws [DatabaseKeyRejectedException] when the key does not decrypt the
-/// file and [DatabaseEngineException] when the library cannot encrypt or a
-/// setting does not hold. The connection is closed on any failure.
+/// file, [DatabaseDamagedException] when SQLite reports it as damaged, and
+/// [DatabaseEngineException] when the library cannot encrypt, a setting does
+/// not hold or the file cannot be opened or read. The connection is closed on
+/// any failure.
 ///
 /// [open] opens the URI; tests replace it to inject failures.
 Database openEncryptedSqlite(
   String path,
   DatabaseKey key, {
+  bool create = true,
   @visibleForTesting Database Function(String uri) open = _openUri,
 }) {
   final uri = Uri(
     scheme: 'file',
     path: File(path).absolute.path,
-    queryParameters: cipherParameters,
+    queryParameters: {...cipherParameters, if (!create) 'mode': 'rw'},
   );
   final Database db;
   try {
@@ -64,12 +85,15 @@ Database openEncryptedSqlite(
     try {
       db.select('SELECT count(*) FROM sqlite_master');
     } on SqliteException catch (error) {
-      if (error.resultCode == _sqliteNotADatabase) {
-        throw const DatabaseKeyRejectedException(
+      throw switch (error.resultCode) {
+        _sqliteNotADatabase => const DatabaseKeyRejectedException(
           'the key does not decrypt the database file',
-        );
-      }
-      rethrow;
+        ),
+        _sqliteCorrupt => const DatabaseDamagedException(
+          'the database file is damaged',
+        ),
+        _ => DatabaseEngineException('the database file cannot be read', error),
+      };
     }
     db
       ..execute('PRAGMA foreign_keys = ON')

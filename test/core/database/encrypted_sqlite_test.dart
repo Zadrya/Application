@@ -150,6 +150,76 @@ void main() {
     expect(File(path).readAsBytesSync(), before);
   });
 
+  test('a file cut short is damaged, and is left as it is', () {
+    final key = DatabaseKey.generate();
+    createWithRow(key);
+    final file = File(path);
+    final cut = file.readAsBytesSync().sublist(0, 4096);
+    file.writeAsBytesSync(cut);
+
+    expect(
+      () => openEncryptedSqlite(path, key),
+      throwsA(
+        isA<DatabaseDamagedException>().having((e) => e.cause, 'cause', isNull),
+      ),
+    );
+    expect(file.readAsBytesSync(), cut);
+  });
+
+  test('an error of the system on reading the file says nothing about '
+      'it', () {
+    final key = DatabaseKey.generate();
+    createWithRow(key);
+    // SQLITE_BUSY, SQLITE_IOERR_READ, SQLITE_FULL, SQLITE_CANTOPEN,
+    // SQLITE_NOMEM and SQLITE_IOERR_AUTH.
+    for (final code in [5, 266, 13, 14, 7, 7178]) {
+      expect(
+        () => openEncryptedSqlite(
+          path,
+          key,
+          open: (uri) =>
+              _FailingReadDatabase(sqlite3.open(uri, uri: true), code),
+        ),
+        throwsA(isA<DatabaseEngineException>()),
+        reason: 'code $code',
+      );
+    }
+  });
+
+  test('only two result codes say that the file cannot be read', () {
+    for (final (code, unreadable) in [
+      (26, true),
+      (11, true),
+      (267, true), // SQLITE_CORRUPT_VTAB, an extended code of 11
+      (1, false),
+      (5, false),
+      (7, false),
+      (8, false),
+      (10, false),
+      (13, false),
+      (14, false),
+      (19, false),
+    ]) {
+      final error = SqliteException(extendedResultCode: code, message: 'x');
+      expect(saysDatabaseUnreadable(error), unreadable, reason: '$code');
+    }
+    expect(
+      saysDatabaseUnreadable(
+        const FormatException('database disk image is malformed'),
+      ),
+      isFalse,
+      reason: 'never the text',
+    );
+  });
+
+  test('without create a missing file is not created', () {
+    expect(
+      () => openEncryptedSqlite(path, DatabaseKey.generate(), create: false),
+      throwsA(isA<DatabaseEngineException>()),
+    );
+    expect(File(path).existsSync(), isFalse);
+  });
+
   test('a path that cannot be opened is an engine error', () {
     expect(
       () => openEncryptedSqlite(
@@ -200,6 +270,10 @@ void main() {
 
   test('every open exception has a readable description', () {
     expect(
+      const DatabaseDamagedException('cut short').toString(),
+      'DatabaseDamagedException: cut short',
+    );
+    expect(
       const DatabaseEngineException('setup', 'cause').toString(),
       'DatabaseEngineException: setup (cause)',
     );
@@ -209,6 +283,30 @@ void main() {
       'this app supports up to 1',
     );
   });
+}
+
+/// A connection whose read of the schema fails with [_code].
+final class _FailingReadDatabase implements Database {
+  new(this._inner, this._code);
+
+  final Database _inner;
+  final int _code;
+
+  @override
+  void execute(String sql, [List<Object?> parameters = const []]) =>
+      _inner.execute(sql, parameters);
+
+  @override
+  ResultSet select(String sql, [List<Object?> parameters = const []]) =>
+      sql.contains('sqlite_master')
+      ? throw SqliteException(extendedResultCode: _code, message: 'injected')
+      : _inner.select(sql, parameters);
+
+  @override
+  void close() => _inner.close();
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A plain SQLite library over an encrypted file: it answers the pragmas it

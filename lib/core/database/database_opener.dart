@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:drift/drift.dart';
 import 'package:drift/isolate.dart' show DriftIsolate;
 import 'package:drift/native.dart';
+import 'package:sqlite3/sqlite3.dart' show Database, SqliteException;
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
@@ -17,9 +19,10 @@ import 'package:zadrya/core/security/database_key_manager.dart';
 /// Fails closed:
 /// - with no stored key it throws `DatabaseKeyMissingException` before the
 ///   file is touched;
-/// - a wrong key throws `DatabaseKeyRejectedException`, a library without
-///   encryption `DatabaseEngineException`, and a file from a newer app
-///   `DatabaseTooNewException`.
+/// - a wrong key throws `DatabaseKeyRejectedException`, a file cut short or
+///   damaged where opening reads it `DatabaseDamagedException`, a library
+///   without encryption `DatabaseEngineException`, and a file from a newer
+///   app `DatabaseTooNewException`.
 ///
 /// The connection runs on a background isolate unless [inBackground] is false
 /// (tests that need the same isolate).
@@ -69,3 +72,41 @@ QueryExecutor Function() _opener(String path, String keyHex) =>
     () => NativeDatabase.opened(
       openEncryptedSqlite(path, DatabaseKey.fromHex(keyHex)),
     );
+
+/// Whether the database in [file] certainly cannot be read with the stored
+/// key: SQLite rejects the key or reports damage, on opening it or anywhere in
+/// the file. The last check before a journal is erased because it cannot be
+/// opened (docs/adr/0061-unreadable-database.md), so anything else is false: a
+/// healthy file, no file, a file that cannot be opened now, or any other
+/// error. Creates no file.
+///
+/// Reads the whole file, on a background isolate unless [inBackground] is
+/// false. Throws a `KeyStoreException` when the key cannot be read.
+Future<bool> isDatabaseUnreadable({
+  required File file,
+  required DatabaseKeyManager keys,
+  bool inBackground = true,
+}) async {
+  final key = await keys.readKey();
+  final check = _unreadableCheck(file.absolute.path, key.toHex());
+  return inBackground ? await Isolate.run(check) : check();
+}
+
+/// Built outside [isDatabaseUnreadable], as [_opener] is.
+bool Function() _unreadableCheck(String path, String keyHex) => () {
+  final Database db;
+  try {
+    db = openEncryptedSqlite(path, DatabaseKey.fromHex(keyHex), create: false);
+  } on DatabaseOpenException catch (error) {
+    return error is DatabaseKeyRejectedException ||
+        error is DatabaseDamagedException;
+  }
+  try {
+    final rows = db.select('PRAGMA quick_check(1)');
+    return rows.any((row) => row.values.first != 'ok');
+  } on SqliteException catch (error) {
+    return saysDatabaseUnreadable(error);
+  } finally {
+    db.close();
+  }
+};
