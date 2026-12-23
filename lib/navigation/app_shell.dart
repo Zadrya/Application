@@ -6,6 +6,7 @@ import 'package:zadrya/features/backup/presentation/onboarding_import_on_tabs.da
 import 'package:zadrya/features/dataset/presentation/dataset_startup_check.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_outcome.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
+import 'package:zadrya/navigation/app_link_on_tabs.dart';
 
 /// The scaffold around the five tabs: the current branch above a bottom
 /// navigation bar.
@@ -45,59 +46,61 @@ class AppShell extends StatelessWidget {
     return WipeOutcomeOnTabs(
       child: OnboardingImportOnTabs(
         child: DatasetStartupCheck(
-          child: PopScope(
-            canPop: onJournal,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) navigationShell.goBranch(journalBranchIndex);
-            },
-            child: Scaffold(
-              body: navigationShell,
-              bottomNavigationBar: Semantics(
-                container: true,
-                explicitChildNodes: true,
-                label: l10n.mainNavigationLabel,
-                child: NavigationBar(
-                  selectedIndex: navigationShell.currentIndex,
-                  onDestinationSelected: navigationShell.goBranch,
-                  destinations: [
-                    for (final (icon, selectedIcon, label) in [
-                      (
-                        Icons.event_note_outlined,
-                        Icons.event_note,
-                        l10n.journalTab,
-                      ),
-                      (
-                        Icons.science_outlined,
-                        Icons.science,
-                        l10n.substancesTab,
-                      ),
-                      (
-                        Icons.insert_chart_outlined,
-                        Icons.insert_chart,
-                        l10n.statsTab,
-                      ),
-                      (
-                        Icons.menu_book_outlined,
-                        Icons.menu_book,
-                        l10n.guidesTab,
-                      ),
-                      (
-                        Icons.settings_outlined,
-                        Icons.settings,
-                        l10n.settingsTab,
-                      ),
-                    ])
-                      DefaultTextStyle.merge(
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        child: NavigationDestination(
-                          icon: Icon(icon),
-                          selectedIcon: Icon(selectedIcon),
-                          label: label,
+          child: AppLinkOnTabs(
+            child: PopScope(
+              canPop: onJournal,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) navigationShell.goBranch(journalBranchIndex);
+              },
+              child: Scaffold(
+                body: navigationShell,
+                bottomNavigationBar: Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  label: l10n.mainNavigationLabel,
+                  child: NavigationBar(
+                    selectedIndex: navigationShell.currentIndex,
+                    onDestinationSelected: navigationShell.goBranch,
+                    destinations: [
+                      for (final (icon, selectedIcon, label) in [
+                        (
+                          Icons.event_note_outlined,
+                          Icons.event_note,
+                          l10n.journalTab,
                         ),
-                      ),
-                  ],
+                        (
+                          Icons.science_outlined,
+                          Icons.science,
+                          l10n.substancesTab,
+                        ),
+                        (
+                          Icons.insert_chart_outlined,
+                          Icons.insert_chart,
+                          l10n.statsTab,
+                        ),
+                        (
+                          Icons.menu_book_outlined,
+                          Icons.menu_book,
+                          l10n.guidesTab,
+                        ),
+                        (
+                          Icons.settings_outlined,
+                          Icons.settings,
+                          l10n.settingsTab,
+                        ),
+                      ])
+                        DefaultTextStyle.merge(
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          child: NavigationDestination(
+                            icon: Icon(icon),
+                            selectedIcon: Icon(selectedIcon),
+                            label: label,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
