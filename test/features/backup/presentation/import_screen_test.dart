@@ -646,8 +646,8 @@ void main() {
       const taken =
           'Your journal already has a similar dose as taken: 100 µg, May 2, '
           '2026 3:04 AM (Europe/Madrid). If it is the one in the file, it '
-          'counts twice whatever you answer: delete one of the two after '
-          'the import.';
+          'counts twice whatever you answer: after the import, delete the '
+          'one your journal already had as taken.';
       expect(shown(0), [
         'LSD',
         'Planned here: 100 µg, May 1, 2026 10:00 PM (Europe/Madrid)',
