@@ -34,6 +34,7 @@ void main() {
         )
         .map((match) => match[1]!)
         .where((id) => !id.endsWith('.RunnerTests'))
+        .where((id) => !id.endsWith('.ZadryaWidgets'))
         .toSet();
     expect(pickerDirectoryNames, contains('${app.single}-Inbox'));
   });
