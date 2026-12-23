@@ -76,11 +76,21 @@ typedef OpenDatabase = Future<AppDatabase> Function({
 typedef CheckDatabase = Future<bool> Function({
   required File file,
   required DatabaseKeyManager keys,
+  required List<String> reads,
   bool inBackground,
 });
 
 /// The app's check; in the class below its name is that of the port.
 const CheckDatabase _checkDatabase = isDatabaseUnreadable;
+
+/// What the start reads once the database is open: `dataset_state`
+/// ([PlatformInitializationPorts.recordDatasetState]) and the onboarding
+/// setting ([PlatformInitializationPorts.isOnboardingDone]). Change them
+/// together: a test damages each page and compares the two.
+const _startReads = [
+  'SELECT * FROM dataset_state',
+  "SELECT * FROM setting WHERE key = '$onboardingCompletedSetting'",
+];
 
 /// The app's directories: `database/` and `dataset/` in Application Support.
 Future<AppDirectories> appDirectories() async {
@@ -473,6 +483,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
       return await _checkDatabaseFile(
         file: file,
         keys: _keys,
+        reads: _startReads,
         inBackground: _inBackground,
       );
     } on KeyStoreException catch (error) {

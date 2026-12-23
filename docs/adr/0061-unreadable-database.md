@@ -44,9 +44,11 @@ There is no second way to delete the journal. The failure screen opens `WipeScre
 **The last check looks at what failed.** ADR 0043 reads the key once more right before the marker is written, because the first reading may be out of date, and does not start the wipe when a valid key is back. After `DatabaseUnreadable` the key is valid, so that check would always stop the wipe. `InitializationFailure.journalLoss` now says what is lost, the key or the database, and for the database the check is:
 
 1. the key store must still hold a valid key. If it holds none, or does not answer, something else is wrong now, and the start says what;
-2. the file is opened again with that key and checked in full (`PRAGMA quick_check`), on a background isolate, because the damage may be in a page that opening does not read. It must fail with one of the two codes, or the check must report damage. It is opened without creating it.
+2. the file is opened again with that key, without creating it, and what the start reads from it is read again: the schema, `dataset_state` and the onboarding setting. One of these must throw one of the two codes. SQLite's own checks (`PRAGMA quick_check`) are not used: they report a read that the system refused as a row of text, like damage, and they find damage and broken constraints in rows the start never needs, in a journal that opens.
 
 In any other case, an unknown error included, the outcome is `WipeNotStarted`: nothing was written or deleted, the start runs again, and the user is told that the app could not confirm that the journal is unreadable.
+
+**Damage that only a write of the start meets is never confirmed.** The start also writes `dataset_state` when the bundled dataset changed. If SQLite reports damage there and the reads of the check still work, the start fails with `DatabaseUnreadable` each time and the wipe never begins. That is the safe side: what can be read may be worth keeping. The message after such a wipe therefore does not only say to try again: it says that the app can be removed from the device and installed again to start over, and that this deletes the journal.
 
 ### The screen
 
@@ -67,4 +69,4 @@ Nothing about the failure is logged, stored or sent. The typed failure keeps no 
 - Damage that does not stop the start (a page of the journal that no step of it reads) is not found at start: the tabs open, and the wipe is in Settings.
 - A file cut to zero bytes is an empty database for SQLite, not a damaged one: the start creates the schema in it and shows the welcome screen. Nothing was left to erase. This is unchanged.
 - A key store that never answers still offers only the retry, as ADR 0043 decided: the app cannot tell a lost key from a locked device.
-- `quick_check` reads the whole file. It runs only after the user confirmed a wipe, never at a normal start.
+- **Accepted risk: a key store that returns the same wrong key twice.** If it returns a well-formed key that is not the one of this journal, at the start and again at the last check, the app cannot tell this from a journal whose key is lost, and the user who confirms the wipe erases a journal that the right key would open. No other copy of the key exists to compare with. The retry comes first, and the message names the key as a possible cause.

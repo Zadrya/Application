@@ -74,26 +74,35 @@ QueryExecutor Function() _opener(String path, String keyHex) =>
     );
 
 /// Whether the database in [file] certainly cannot be read with the stored
-/// key: SQLite rejects the key or reports damage, on opening it or anywhere in
-/// the file. The last check before a journal is erased because it cannot be
-/// opened (docs/adr/0061-unreadable-database.md), so anything else is false: a
-/// healthy file, no file, a file that cannot be opened now, or any other
-/// error. Creates no file.
+/// key: SQLite rejects the key or reports damage when the file is opened or
+/// when one of [reads] runs, the statements the caller could not do without.
+/// The last check before a journal is erased because it cannot be opened
+/// (docs/adr/0061-unreadable-database.md), so anything else is false: a file
+/// that can be read, damage that [reads] do not meet, no file, a file that
+/// cannot be opened now, or any other error. Creates no file.
 ///
-/// Reads the whole file, on a background isolate unless [inBackground] is
-/// false. Throws a `KeyStoreException` when the key cannot be read.
+/// Only an error SQLite throws counts. Its own checks (`PRAGMA quick_check`)
+/// report a read that the system refused as a row of text, like damage.
+///
+/// Runs on a background isolate unless [inBackground] is false. Throws a
+/// `KeyStoreException` when the key cannot be read.
 Future<bool> isDatabaseUnreadable({
   required File file,
   required DatabaseKeyManager keys,
+  required List<String> reads,
   bool inBackground = true,
 }) async {
   final key = await keys.readKey();
-  final check = _unreadableCheck(file.absolute.path, key.toHex());
+  final check = _unreadableCheck(file.absolute.path, key.toHex(), reads);
   return inBackground ? await Isolate.run(check) : check();
 }
 
 /// Built outside [isDatabaseUnreadable], as [_opener] is.
-bool Function() _unreadableCheck(String path, String keyHex) => () {
+bool Function() _unreadableCheck(
+  String path,
+  String keyHex,
+  List<String> reads,
+) => () {
   final Database db;
   try {
     db = openEncryptedSqlite(path, DatabaseKey.fromHex(keyHex), create: false);
@@ -102,8 +111,8 @@ bool Function() _unreadableCheck(String path, String keyHex) => () {
         error is DatabaseDamagedException;
   }
   try {
-    final rows = db.select('PRAGMA quick_check(1)');
-    return rows.any((row) => row.values.first != 'ok');
+    reads.forEach(db.select);
+    return false;
   } on SqliteException catch (error) {
     return saysDatabaseUnreadable(error);
   } finally {
