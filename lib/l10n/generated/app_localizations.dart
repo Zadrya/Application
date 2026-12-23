@@ -3041,13 +3041,13 @@ abstract class AppLocalizations {
   /// Under the switch settingsHideNamesTitle, shown as on, when its stored value is invalid.
   ///
   /// In en, this message translates to:
-  /// **'The saved value could not be understood, so substance names stay hidden until you turn this off.'**
+  /// **'The saved value could not be understood, so substance names are hidden until you turn this off.'**
   String get settingsHideNamesInvalid;
 
   /// Under the switch settingsHideNamesTitle, shown as on and disabled, when its stored value cannot be read.
   ///
   /// In en, this message translates to:
-  /// **'This setting could not be read, so substance names stay hidden and it cannot be changed now. Nothing was changed.'**
+  /// **'This setting could not be read, so substance names are hidden and it cannot be changed now. Nothing was changed.'**
   String get settingsHideNamesReadFailed;
 
   /// Heading of the Settings section with export, import and wipe.

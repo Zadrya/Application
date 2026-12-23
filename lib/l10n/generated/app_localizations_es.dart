@@ -2179,11 +2179,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsHideNamesInvalid =>
-      'No se entendió el valor guardado, así que los nombres de las sustancias seguirán ocultos hasta que desactives esta opción.';
+      'No se entendió el valor guardado, así que los nombres de las sustancias se ocultan hasta que desactives esta opción.';
 
   @override
   String get settingsHideNamesReadFailed =>
-      'No se pudo leer este ajuste, así que los nombres de las sustancias siguen ocultos y ahora no se puede cambiar. No se ha modificado nada.';
+      'No se pudo leer este ajuste, así que los nombres de las sustancias se ocultan y ahora no se puede cambiar. No se ha modificado nada.';
 
   @override
   String get settingsDataSection => 'Tus datos';

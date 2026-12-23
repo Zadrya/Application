@@ -2161,11 +2161,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsHideNamesInvalid =>
-      'The saved value could not be understood, so substance names stay hidden until you turn this off.';
+      'The saved value could not be understood, so substance names are hidden until you turn this off.';
 
   @override
   String get settingsHideNamesReadFailed =>
-      'This setting could not be read, so substance names stay hidden and it cannot be changed now. Nothing was changed.';
+      'This setting could not be read, so substance names are hidden and it cannot be changed now. Nothing was changed.';
 
   @override
   String get settingsDataSection => 'Your data';
