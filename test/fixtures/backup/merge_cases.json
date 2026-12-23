@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions, with the equal taken dose on the device if there is one and how many additions its notes would get, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`.",
+  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment; an updated record is then already here, but for the `conflictsAgain` ones, which another rule counts as conflicts. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions (`in the file as i2` for a similar dose under another id), with the equal or similar taken dose on the device if there is one and how many additions its notes would get, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal or similar taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`.",
   "merge": [
     {
       "name": "the same journal again adds nothing",
@@ -861,7 +861,7 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
     },
     {
-      "name": "one equal taken dose is named for one of two planned doses only",
+      "name": "one equal taken dose is named for both of two planned doses",
       "device": {
         "experiences": [
           {
@@ -920,10 +920,10 @@
         },
         "plannedHereTakenInFile": [
           "i1: 0 100.0 µg, in the file 0 100.0 µg, taken here as i3",
-          "i2: 0 100.0 µg, in the file 0 100.0 µg"
+          "i2: 0 100.0 µg, in the file 0 100.0 µg, taken here as i3"
         ]
       },
-      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
     },
     {
       "name": "an equal dose that is only planned on the device, and not in the file, is not named as taken",
@@ -2942,7 +2942,7 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, One for one"
     },
     {
-      "name": "a planned dose on the device does not hide the same dose taken in the file",
+      "name": "a planned dose on the device does not hide the same dose taken in the file under another id: it is asked about, and both are kept",
       "device": {
         "experiences": [
           {
@@ -2986,9 +2986,12 @@
             0,
             0
           ]
-        }
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i2 0 100.0 µg"
+        ]
       },
-      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
+      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses; docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
     },
     {
       "name": "a planned dose in the file that the device has as taken is a duplicate",
@@ -3137,6 +3140,1397 @@
         }
       },
       "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
+    },
+    {
+      "name": "a similar dose taken in the file 20 minutes later, not confirmed: both are kept, and the planned one gets no notice",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true
+              },
+              {
+                "id": "i9",
+                "at": -60
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "title": "Party",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 20,
+                "dose": 110
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i2 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            1,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i2 20 110.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a similar dose confirmed: the planned one becomes the file's, no other is added, and the experience of the file merges into its own",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              },
+              {
+                "id": "i9",
+                "at": 90
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "title": "Party",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 20,
+                "dose": 110
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i1"
+      ],
+      "expect": {
+        "updates": [
+          "i1 in e1: 20 110.0 µg oral"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "ingestion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "sortAt": {
+          "e1": 20
+        },
+        "experienceIds": {
+          "e2": "e1"
+        },
+        "notices": {
+          "textFilled": 1
+        },
+        "texts": {
+          "e1": [
+            "Party",
+            ""
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i2 20 110.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a similar dose confirmed, in an experience the device has too: it stays in its own, and the rest goes where it did",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true
+              }
+            ]
+          },
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 300
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 5
+              },
+              {
+                "id": "i3",
+                "at": 300
+              },
+              {
+                "id": "i4",
+                "at": 310
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i1"
+      ],
+      "expect": {
+        "ingestions": [
+          "i4 in e2"
+        ],
+        "updates": [
+          "i1 in e1: 5 100.0 µg oral"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            1,
+            1,
+            0,
+            1
+          ]
+        },
+        "sortAt": {
+          "e1": 5
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i2 5 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "30 minutes before or after, and a dose a fifth smaller than the other, are still similar",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              },
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 500,
+                "dose": 125
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": -30,
+                "dose": 125
+              },
+              {
+                "id": "i4",
+                "at": 530,
+                "dose": 100
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i3 in e2",
+          "i4 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            2,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i3 -30 125.0 µg",
+          "i2: 500 125.0 µg, in the file as i4 530 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a millisecond more than 30 minutes, or a dose more than a fifth smaller, is not similar: not asked, both are kept",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              },
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 500
+              },
+              {
+                "id": "i3",
+                "planned": true,
+                "at": 900
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i4",
+                "at": 30,
+                "ms": 1
+              },
+              {
+                "id": "i5",
+                "at": 500,
+                "dose": 79.9
+              },
+              {
+                "id": "i6",
+                "at": 900,
+                "dose": 125.1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i4 in e2",
+          "i5 in e2",
+          "i6 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            3,
+            0,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "another substance, or another person, is never similar: not asked, both are kept",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true
+              },
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 500
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "substance": "Ketamine"
+              },
+              {
+                "id": "i4",
+                "at": 500,
+                "who": "Ana"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i3 in e2",
+          "i4 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            2,
+            0,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "the same person in another spelling, and another route, are asked about: the route is not part of the rule",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "who": "Ana"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 1,
+                "who": "ana",
+                "route": "sublingual"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i2 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            1,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i2 1 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a dose known on one side only is not similar; two unknown ones are",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "dose": null
+              },
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 500
+              },
+              {
+                "id": "i3",
+                "planned": true,
+                "at": 900,
+                "dose": null
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i4",
+                "at": 1
+              },
+              {
+                "id": "i5",
+                "at": 501,
+                "dose": null
+              },
+              {
+                "id": "i6",
+                "at": 901,
+                "dose": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i4 in e2",
+          "i5 in e2",
+          "i6 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            3,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i3: 900 null µg, in the file as i6 901 null µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a count of a custom unit is compared by what it holds: 2 pills of 100 mg are similar to 200 mg, and to 0.2 g",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "dose": 2,
+                "unit": "u1",
+                "substance": "MDMA",
+                "units": "mg"
+              },
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 500,
+                "dose": 2,
+                "unit": "u1",
+                "substance": "MDMA",
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 100
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 1,
+                "dose": 200,
+                "substance": "MDMA",
+                "units": "mg"
+              },
+              {
+                "id": "i4",
+                "at": 501,
+                "dose": 0.2,
+                "substance": "MDMA",
+                "units": "g"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i3 in e2",
+          "i4 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            2,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 2.0 mg by u1, in the file as i3 1 200.0 mg",
+          "i2: 500 2.0 mg by u1, in the file as i4 501 0.2 g"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a count of a unit that holds an unknown dose is similar only to a count of the same unit",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "dose": 2,
+                "unit": "u2",
+                "substance": "MDMA",
+                "units": "mg"
+              },
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 500,
+                "dose": 2,
+                "unit": "u2",
+                "substance": "MDMA",
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u2",
+            "substance": "MDMA",
+            "name": "scoop"
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i4",
+                "at": 1,
+                "dose": 2,
+                "substance": "MDMA",
+                "units": "mg"
+              },
+              {
+                "id": "i5",
+                "at": 501,
+                "dose": 2,
+                "unit": "u2",
+                "substance": "MDMA",
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u2",
+            "substance": "MDMA",
+            "name": "scoop"
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i4 in e2",
+          "i5 in e2 by u2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            2,
+            0,
+            0
+          ],
+          "customUnit": [
+            0,
+            1,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i2: 500 2.0 mg by u2, in the file as i5 501 2.0 mg by u2"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "the same number in units that do not convert is not similar",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "units": "drops"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 1,
+                "units": "mL"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i2 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "two planned doses near one of the file: only the nearest in time is asked about",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              },
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 20
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 15
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i3 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            1,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i2: 20 100.0 µg, in the file as i3 15 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "two doses of the file near one planned: the nearest in time is asked about, whatever their order",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 15
+              },
+              {
+                "id": "i3",
+                "at": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i2 in e2",
+          "i3 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            2,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i3 5 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "at the same time the nearest dose is asked about",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 5,
+                "dose": 90
+              },
+              {
+                "id": "i3",
+                "at": 5,
+                "dose": 101
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i2 in e2",
+          "i3 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            2,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i3 5 101.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a pair further apart is asked about when the nearest ones are paired",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              },
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 20
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 19
+              },
+              {
+                "id": "i4",
+                "at": 25
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i3 in e2",
+          "i4 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            2,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i2: 20 100.0 µg, in the file as i3 19 100.0 µg",
+          "i1: 0 100.0 µg, in the file as i4 25 100.0 µg"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a dose of the file that the device has as taken, by id or by content, is not asked about again",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              },
+              {
+                "id": "i2",
+                "at": 5
+              },
+              {
+                "id": "i3",
+                "at": 6
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 5
+              },
+              {
+                "id": "i4",
+                "at": 6
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            2,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a planned dose the file has as planned too is not asked about with another dose",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              },
+              {
+                "id": "i2",
+                "at": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ingestions": [
+          "i2 in e1"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            1,
+            1,
+            0
+          ]
+        },
+        "sortAt": {
+          "e1": 5
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a planned dose in the file is not similar to one planned here",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i2 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a dose logged by hand a minute later, or in another unit, is named in the question",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0,
+                "substance": "MDMA",
+                "units": "mg",
+                "dose": 200
+              },
+              {
+                "id": "i2",
+                "at": 6,
+                "dose": 2,
+                "unit": "u1",
+                "substance": "MDMA",
+                "units": "mg"
+              }
+            ]
+          }
+        ],
+        "customUnits": [
+          {
+            "id": "u1",
+            "substance": "MDMA",
+            "perUnit": 100
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "at": 5,
+                "dose": 200,
+                "substance": "MDMA",
+                "units": "mg"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            1
+          ]
+        },
+        "notices": {
+          "plannedHereTakenInFile": 1
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 200.0 mg, in the file 5 200.0 mg, taken here as i2"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "a similar dose of the file with one like it taken here: the question names it",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              },
+              {
+                "id": "i2",
+                "at": 6
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "experiences": [
+          "e2"
+        ],
+        "ingestions": [
+          "i3 in e2"
+        ],
+        "counts": {
+          "experience": [
+            1,
+            0,
+            0
+          ],
+          "ingestion": [
+            1,
+            0,
+            0
+          ]
+        },
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i3 5 100.0 µg, taken here as i2"
+        ]
+      },
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
+    },
+    {
+      "name": "PsychonautWiki Journal: a similar dose confirmed keeps its zone and brings the additions of the file's",
+      "format": "pwjJson",
+      "additions": [
+        "i2"
+      ],
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "zone": "Asia/Tokyo"
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i2",
+                "at": 5
+              }
+            ]
+          }
+        ]
+      },
+      "taken": [
+        "i1"
+      ],
+      "expect": {
+        "updates": [
+          "i1 in e1: 5 100.0 µg oral, Asia/Tokyo"
+        ],
+        "counts": {
+          "experience": [
+            0,
+            1,
+            0
+          ],
+          "ingestion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "sortAt": {
+          "e1": 5
+        },
+        "experienceIds": {
+          "e2": "e1"
+        },
+        "additions": [
+          "i1"
+        ],
+        "plannedHereTakenInFile": [
+          "i1: 0 100.0 µg, in the file as i2 5 100.0 µg, adding 1 to its notes"
+        ]
+      },
+      "conflictsAgain": 1,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
     },
     {
       "name": "an experience with the same id and other text: the device's is kept, its new dose added",
@@ -8360,7 +9754,7 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
     },
     {
-      "name": "a question about another time, dose or person does not share it",
+      "name": "a question about a similar dose shows it too; one about half the dose, or of another person, does not",
       "device": {
         "experiences": [
           {
@@ -8419,11 +9813,11 @@
       },
       "shown": [
         "i1: i5",
-        "i2",
+        "i2: i5",
         "i3",
         "i4"
       ],
-      "source": "docs/adr/0041-import-merge-and-replace.md, Planned doses"
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23)"
     },
     {
       "name": "no equal taken dose: none shows one",
@@ -8845,6 +10239,57 @@
       },
       "same": false,
       "source": "docs/adr/0050-import-flow.md, The questions about planned doses"
+    },
+    {
+      "name": "the similar dose of the file is nearer to another planned one now",
+      "device": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              }
+            ]
+          }
+        ]
+      },
+      "later": {
+        "experiences": [
+          {
+            "id": "e1",
+            "ingestions": [
+              {
+                "id": "i1",
+                "planned": true,
+                "at": 0
+              },
+              {
+                "id": "i2",
+                "planned": true,
+                "at": 4
+              }
+            ]
+          }
+        ]
+      },
+      "file": {
+        "experiences": [
+          {
+            "id": "e2",
+            "ingestions": [
+              {
+                "id": "i3",
+                "at": 5
+              }
+            ]
+          }
+        ]
+      },
+      "same": false,
+      "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23); docs/adr/0050-import-flow.md, The questions about planned doses"
     }
   ]
 }

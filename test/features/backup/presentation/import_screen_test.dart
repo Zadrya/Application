@@ -566,11 +566,6 @@ void main() {
       tester,
     ) async {
       useTallScreen(tester);
-      expect(
-        [for (final q in plan.plannedHereTakenInFile) q.takenHere != null],
-        [true, false],
-        reason: 'the plan names it once',
-      );
       await openAt(tester, ImportFlowPreview(plan));
       expect(find.textContaining('count the dose twice'), findsNWidgets(2));
     });
@@ -626,6 +621,103 @@ void main() {
         texts(),
         isNot(matches(RegExp('log(ged)?', caseSensitive: false))),
       );
+    });
+
+    appTest('about a similar dose show what differs and what each answer '
+        'does', (tester) async {
+      useTallScreen(tester);
+      final plan = planOf(device: plannedSimilar, file: similarJournal);
+      await openAt(tester, ImportFlowPreview(plan));
+      List<String> shown(int card) => [
+        for (final e
+            in find
+                .descendant(
+                  of: find.byType(ImportQuestionCard).at(card),
+                  matching: find.byType(Text),
+                )
+                .evaluate())
+          (e.widget as Text).data!.replaceAll('\u202f', ' '),
+      ];
+      const similar =
+          'The file has a similar dose, as a record of its own. If it is this '
+          'one, check the box: this one gets the details of the file, and no '
+          'other is added. If you leave it clear, both are kept: this one '
+          'stays planned, and the one in the file is added as taken.';
+      const taken =
+          'Your journal already has a similar dose as taken: 100 µg, May 2, '
+          '2026 3:04 AM (Europe/Madrid). If it is the one in the file, it '
+          'counts twice whatever you answer: delete one of the two after '
+          'the import.';
+      expect(shown(0), [
+        'LSD',
+        'Planned here: 100 µg, May 1, 2026 10:00 PM (Europe/Madrid)',
+        similar,
+        'Time',
+        'Here: May 1, 2026 10:00 PM (Europe/Madrid)',
+        'In the file: May 1, 2026 10:20 PM (Europe/Madrid)',
+        'Dose',
+        'Here: 100 µg',
+        'In the file: 110 µg',
+        'Route',
+        'Here: Oral',
+        'In the file: Sublingual',
+        'LSD: it is the same dose',
+      ]);
+      expect(shown(1), [
+        'LSD',
+        'Planned here: 100 µg, May 2, 2026 3:00 AM (Europe/Madrid)',
+        similar,
+        'The file has the same details.',
+        taken,
+        'LSD: it is the same dose',
+      ]);
+      expect(
+        [
+          for (final box in tester.widgetList<CheckboxListTile>(boxes))
+            box.value,
+        ],
+        [false, false],
+      );
+      expect(filled('Import now'), findsNothing);
+
+      // Both are kept, so none is said to stay planned with its dose uncounted.
+      flow.show(ImportFlowPreview(plan, answered: true));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('that stay planned here'), findsNothing);
+      expect(find.text('New: 2'), findsOneWidget);
+      expect(filled('Import now'), findsOneWidget);
+    });
+
+    appTest('leave out the notice of the doses with the same id only', (
+      tester,
+    ) async {
+      useTallScreen(tester);
+      Json journal(List<Json> doses) => {
+        'experiences': [
+          {'id': 'e1', 'ingestions': doses},
+        ],
+      };
+      // One asked about by its id, one by a similar dose, and one of another
+      // substance, which is not asked about and has the notice.
+      await openAt(
+        tester,
+        ImportFlowPreview(
+          planOf(
+            device: journal([
+              {'id': 'i1', 'planned': true},
+              {'id': 'i2', 'at': 300, 'planned': true},
+              {'id': 'i3', 'at': 600, 'planned': true},
+            ]),
+            file: journal([
+              {'id': 'i1'},
+              {'id': 'i4', 'at': 301},
+              {'id': 'i3', 'at': 600, 'substance': 'Ketamine'},
+            ]),
+          ),
+        ),
+      );
+      expect(boxes, findsNWidgets(2));
+      expect(find.textContaining('stay planned here: 1.'), findsOneWidget);
     });
 
     appTest('say what stays when only the device has it', (tester) async {
@@ -1008,6 +1100,9 @@ void main() {
       'questions': ImportFlowPreview(
         planOf(device: plannedJournal, file: takenJournal),
         journalChanged: true,
+      ),
+      'similar questions': ImportFlowPreview(
+        planOf(device: plannedSimilar, file: similarJournal),
       ),
       'replace': ImportFlowPreview(
         planOf(

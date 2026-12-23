@@ -21,9 +21,10 @@ import '../../fake_import_flow.dart';
 /// The import screens (UC-12, ADR 0050) in English and Spanish, dark and light,
 /// at 100 % and 200 % text: the start, the password after a wrong one, the
 /// preview of a file with notices about it, the questions about planned doses,
-/// a replace with its typed confirmation, one of a journal that cannot be
-/// exported first, a journal nothing can be added to, a refused file and the
-/// summary. Each surface is tall enough for the whole screen.
+/// by id and about similar ones, a replace with its typed confirmation, one of
+/// a journal that cannot be exported first, a journal nothing can be added
+/// to, a refused file and the summary. Each surface is tall enough for the
+/// whole screen.
 void main() {
   late AppDatabase db;
   setUpAll(initializeTimeZoneDatabase);
@@ -56,6 +57,12 @@ void main() {
         planOf(device: plannedJournal, file: takenJournal),
         journalChanged: true,
       ),
+    ),
+    (
+      'import_questions_similar',
+      1900,
+      4720,
+      ImportFlowPreview(planOf(device: plannedSimilar, file: similarJournal)),
     ),
     (
       'import_replace',
