@@ -4465,9 +4465,9 @@
   "@setupFailureKeyStore": {
     "description": "Error shown when the Keychain or the Keystore cannot store or read the encryption key."
   },
-  "setupFailureKeyMissing": "The encryption key of your journal is missing, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.",
+  "setupFailureKeyMissing": "Zadrya cannot find the encryption key of your journal, so the journal on this device cannot be opened. Zadrya has not deleted anything and will not replace the key.",
   "@setupFailureKeyMissing": {
-    "description": "Error shown when a journal exists on the device but its encryption key is gone."
+    "description": "Error shown when a journal exists on the device but no encryption key is found. Do not say that the key is gone: the app only knows that it does not find it."
   },
   "setupFailureKeyMalformed": "The encryption key of your journal is damaged, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.",
   "@setupFailureKeyMalformed": {
@@ -4477,9 +4477,9 @@
   "@setupFailureBackup": {
     "description": "Error shown when the app cannot exclude its data folders from iCloud backups."
   },
-  "setupFailureDatabaseUnreadable": "Your journal cannot be decrypted with the key on this device. Zadrya has not changed or deleted it.",
+  "setupFailureDatabaseUnreadable": "The journal on this device cannot be opened. Either the key on this device is not the right one or the file is damaged: Zadrya cannot tell which. It has not deleted anything.",
   "@setupFailureDatabaseUnreadable": {
-    "description": "Error shown when the stored key does not open the journal."
+    "description": "Error shown when the journal cannot be read with the stored key. The app does not know the cause, so name both."
   },
   "setupFailureDatabaseNewer": "Your journal was saved by a newer version of Zadrya. Update the app to open it. Nothing has been changed.",
   "@setupFailureDatabaseNewer": {
@@ -4607,9 +4607,25 @@
   "@wipeAction": {
     "description": "Button that starts the wipe of all data; enabled once the word is typed."
   },
-  "wipeOffer": "If trying again does not help, only an exported file can bring your journal back. To use Zadrya again on this device, wipe everything first.",
-  "@wipeOffer": {
-    "description": "Above the button that opens the wipe of all data, on the failure screen of a lost or damaged key."
+  "unreadableOfferTitle": "Wipe and start again",
+  "@unreadableOfferTitle": {
+    "description": "Heading of the offer to wipe all data, below the retry, on the failure screen of a journal that cannot be opened."
+  },
+  "unreadableOfferBody": "If trying again does not help, you can wipe everything Zadrya keeps on this device and start again with an empty journal.",
+  "@unreadableOfferBody": {
+    "description": "First text of the offer to wipe all data when the journal cannot be opened."
+  },
+  "unreadableNoRecovery": "Without its key, nobody can recover this journal, not even the people who make Zadrya.",
+  "@unreadableNoRecovery": {
+    "description": "Part of the offer to wipe all data when the journal cannot be opened. Shown for a lost key and for a damaged file, so do not say that the key is lost."
+  },
+  "unreadableNoUndo": "The wipe cannot be undone.",
+  "@unreadableNoUndo": {
+    "description": "Part of the offer to wipe all data when the journal cannot be opened."
+  },
+  "unreadableImportLater": "If you have an exported file, you can import it afterwards.",
+  "@unreadableImportLater": {
+    "description": "Part of the offer to wipe all data when the journal cannot be opened, and of the wipe screen it leads to."
   },
   "wipeInProgress": "Deleting everything. Keep Zadrya open until it ends…",
   "@wipeInProgress": {

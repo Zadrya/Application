@@ -3504,7 +3504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupFailureKeyMissing =>
-      'The encryption key of your journal is missing, so the journal cannot be opened. Zadrya has not deleted anything and will not replace the key.';
+      'Zadrya cannot find the encryption key of your journal, so the journal on this device cannot be opened. Zadrya has not deleted anything and will not replace the key.';
 
   @override
   String get setupFailureKeyMalformed =>
@@ -3516,7 +3516,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupFailureDatabaseUnreadable =>
-      'Your journal cannot be decrypted with the key on this device. Zadrya has not changed or deleted it.';
+      'The journal on this device cannot be opened. Either the key on this device is not the right one or the file is damaged: Zadrya cannot tell which. It has not deleted anything.';
 
   @override
   String get setupFailureDatabaseNewer =>
@@ -3632,8 +3632,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wipeAction => 'Delete everything now';
 
   @override
-  String get wipeOffer =>
-      'If trying again does not help, only an exported file can bring your journal back. To use Zadrya again on this device, wipe everything first.';
+  String get unreadableOfferTitle => 'Wipe and start again';
+
+  @override
+  String get unreadableOfferBody =>
+      'If trying again does not help, you can wipe everything Zadrya keeps on this device and start again with an empty journal.';
+
+  @override
+  String get unreadableNoRecovery =>
+      'Without its key, nobody can recover this journal, not even the people who make Zadrya.';
+
+  @override
+  String get unreadableNoUndo => 'The wipe cannot be undone.';
+
+  @override
+  String get unreadableImportLater =>
+      'If you have an exported file, you can import it afterwards.';
 
   @override
   String get wipeInProgress =>

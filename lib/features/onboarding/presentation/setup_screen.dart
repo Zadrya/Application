@@ -12,11 +12,12 @@ import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Shown while the start-up check or the initialization runs, and when it
-/// fails: a clear message for each failure, with "Try again" when a retry
-/// can help (docs/SPEC.md, UC-01; ADR 0013). It is also what a wipe of all
-/// data shows while it runs and when it fails, and it offers the wipe when
-/// the key is lost (ADR 0043). After an import that was written it says so,
-/// since the user may fear for it, or for a second one (ADR 0051).
+/// fails: a clear message for each failure, with "Try again" when a retry can
+/// help (docs/SPEC.md, UC-01; ADR 0013). It is also what a wipe of all data
+/// shows while it runs and when it fails, and it offers the wipe, after the
+/// retry, when the journal cannot be read (ADR 0043, ADR 0061). After an import
+/// that was written it says so, since the user may fear for it, or for a second
+/// one (ADR 0051).
 class SetupScreen extends ConsumerWidget {
   /// Creates the screen.
   const new({super.key});
@@ -149,7 +150,22 @@ class _Failure extends ConsumerWidget {
         ],
         if (failure.offersWipe) ...[
           const SizedBox(height: 32),
-          Text(l10n.wipeOffer, style: theme.textTheme.bodyLarge),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.unreadableOfferTitle,
+              style: theme.textTheme.titleLarge,
+            ),
+          ),
+          for (final text in [
+            l10n.unreadableOfferBody,
+            l10n.unreadableNoRecovery,
+            l10n.unreadableNoUndo,
+            l10n.unreadableImportLater,
+          ]) ...[
+            const SizedBox(height: 12),
+            Text(text, style: theme.textTheme.bodyLarge),
+          ],
           const SizedBox(height: 16),
           OutlinedButton(
             style: onboardingButtonStyle,

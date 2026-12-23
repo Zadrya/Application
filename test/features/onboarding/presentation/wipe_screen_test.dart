@@ -255,32 +255,79 @@ void main() {
           onboardingDone: true,
         ),
       ),
+      (
+        'rejected',
+        () => FakeDevice(
+          hasKey: true,
+          hasDatabase: true,
+          databaseUnreadable: true,
+          onboardingDone: true,
+        ),
+      ),
     ]) {
-      testWidgets('a $name key offers the wipe, with the same confirmation '
-          'and no export (${locale.languageCode})', (tester) async {
-        final l10n = await messages(locale);
-        final fake = device();
-        await pumpApp(
-          tester,
-          locale: locale,
-          ports: FakeInitializationPorts(fake),
+      for (final textScale in [1.0, 2.0]) {
+        testWidgets(
+          'a $name key offers the retry, then the wipe, with the same '
+          'confirmation and no export (${locale.languageCode}, '
+          '${(textScale * 100).round()} %)',
+          (tester) async {
+            final l10n = await messages(locale);
+            final fake = device();
+            useSmallPhone(tester);
+            final handle = tester.ensureSemantics();
+            await pumpApp(
+              tester,
+              locale: locale,
+              textScale: textScale,
+              ports: FakeInitializationPorts(fake),
+            );
+            expect(find.byType(SetupScreen), findsOneWidget);
+            for (final text in [
+              l10n.unreadableOfferBody,
+              l10n.unreadableNoRecovery,
+              l10n.unreadableNoUndo,
+              l10n.unreadableImportLater,
+            ]) {
+              expect(find.text(text), findsOneWidget);
+            }
+            expect(
+              tester.getSemantics(find.text(l10n.unreadableOfferTitle)),
+              isSemantics(isHeader: true),
+            );
+            expect(
+              find.widgetWithText(FilledButton, l10n.setupRetry),
+              findsOneWidget,
+            );
+            expect(
+              tester.getTopLeft(find.text(l10n.setupRetry)).dy,
+              lessThan(
+                tester.getTopLeft(find.text(l10n.unreadableOfferTitle)).dy,
+              ),
+            );
+            await expectGuidelines(tester);
+            handle.dispose();
+
+            await tapVisible(tester, find.text(l10n.setupRetry));
+            expect(find.byType(SetupScreen), findsOneWidget);
+            expect(fake.hasDatabase, isTrue);
+
+            await tapVisible(tester, find.text(l10n.settingsWipe));
+            expect(find.byType(WipeScreen), findsOneWidget);
+            expect(find.text(l10n.wipeExportUnavailable), findsOneWidget);
+            expect(find.text(l10n.unreadableImportLater), findsOneWidget);
+            expect(find.text(l10n.wipeExportAction), findsNothing);
+            await confirm(tester, l10n);
+            expect(fake.hasDatabase, isTrue);
+            await tapVisible(tester, deleteButton(l10n));
+
+            expect(find.byType(WelcomeScreen), findsOneWidget);
+            expect(find.byType(WipeScreen), findsNothing);
+            expect(find.text(l10n.wipeCompletedTitle), findsOneWidget);
+            expect(fake.hasDatabase || fake.hasKey, isFalse);
+            expect(tester.takeException(), isNull);
+          },
         );
-        expect(find.byType(SetupScreen), findsOneWidget);
-        expect(find.text(l10n.wipeOffer), findsOneWidget);
-
-        await tapVisible(tester, find.text(l10n.settingsWipe));
-        expect(find.byType(WipeScreen), findsOneWidget);
-        expect(find.text(l10n.wipeExportUnavailable), findsOneWidget);
-        expect(find.text(l10n.wipeExportAction), findsNothing);
-        await confirm(tester, l10n);
-        expect(fake.hasDatabase, isTrue);
-        await tapVisible(tester, deleteButton(l10n));
-
-        expect(find.byType(WelcomeScreen), findsOneWidget);
-        expect(find.byType(WipeScreen), findsNothing);
-        expect(find.text(l10n.wipeCompletedTitle), findsOneWidget);
-        expect(fake.hasDatabase || fake.hasKey, isFalse);
-      });
+      }
     }
   }
 
@@ -303,6 +350,7 @@ void main() {
       );
       expect(find.text(l10n.setupFailedTitle), findsOneWidget);
       expect(find.text(l10n.settingsWipe), findsNothing, reason: failure.kind);
+      expect(find.text(l10n.unreadableOfferTitle), findsNothing);
     }
   });
 

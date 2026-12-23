@@ -17,8 +17,9 @@ import '../../../../pump_app.dart';
 import '../../fake_initialization_ports.dart';
 
 /// The wipe of all data (UC-14): the screen as it opens from Settings, the
-/// typed confirmation as it opens from a lost key, the failure screen that
-/// offers it, and the one of a wipe that did not finish, in English and
+/// typed confirmation as it opens from a lost key, the failure screens that
+/// offer it (a lost key, and a database that cannot be read, ADR 0061), and the
+/// one of a wipe that did not finish, in English and
 /// Spanish, dark and light, at 100 % and 200 % text. Each surface is tall
 /// enough for the whole screen.
 void main() {
@@ -28,8 +29,9 @@ void main() {
   const screens = [
     // name, height at 100 %, height at 200 %
     ('wipe', 1140.0, 3120.0),
-    ('wipe_typed', 1230.0, 3380.0),
-    ('wipe_key_lost', 560.0, 1240.0),
+    ('wipe_typed', 1270.0, 3510.0),
+    ('wipe_key_lost', 750.0, 1980.0),
+    ('wipe_unreadable', 780.0, 2080.0),
     ('wipe_unfinished', 430.0, 900.0),
   ];
 
@@ -53,7 +55,9 @@ void main() {
               textScale: scale,
               ports: FakeInitializationPorts(
                 FakeDevice(
+                  hasKey: screen == 'wipe_unreadable',
                   hasDatabase: true,
+                  databaseUnreadable: screen == 'wipe_unreadable',
                   onboardingDone: true,
                   wipePending: screen == 'wipe_unfinished',
                 ),
