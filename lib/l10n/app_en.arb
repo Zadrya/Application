@@ -4615,9 +4615,9 @@
   "@unreadableOfferBody": {
     "description": "First text of the offer to wipe all data when the journal cannot be opened."
   },
-  "unreadableNoRecovery": "Without its key, nobody can recover this journal, not even the people who make Zadrya.",
+  "unreadableNoRecovery": "Zadrya cannot recover a journal it cannot open.",
   "@unreadableNoRecovery": {
-    "description": "Part of the offer to wipe all data when the journal cannot be opened. Shown for a lost key and for a damaged file, so do not say that the key is lost."
+    "description": "Part of the offer to wipe all data when the journal cannot be opened. Shown for a missing key, a damaged key and a damaged file, so do not name the key or any other cause."
   },
   "unreadableNoUndo": "The wipe cannot be undone.",
   "@unreadableNoUndo": {
@@ -4655,9 +4655,9 @@
   "@wipeKeyUnknownBody": {
     "description": "Told when a wipe asked for from the failure screen of a lost or damaged key did not start, because the key store did not answer just before it. The title is wipeCancelledTitle."
   },
-  "unreadableNotConfirmedBody": "Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings.",
+  "unreadableNotConfirmedBody": "Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings. If it does not open, restart the device and try again. If that does not help and you decide to give the journal up, remove Zadrya and its data from the device and install it again: that deletes the journal for good.",
   "@unreadableNotConfirmedBody": {
-    "description": "Told when a wipe asked for because the journal could not be opened did not start, because a last check did not confirm it. The title is wipeCancelledTitle. The quoted name is settingsWipe."
+    "description": "Told when a wipe asked for because the journal could not be opened did not start, because a last check did not confirm it. The journal can still fail to open afterwards, each time, so it says what to do then. The title is wipeCancelledTitle. The quoted name is settingsWipe."
   },
   "wipeUnfinishedTitle": "The wipe did not finish",
   "@wipeUnfinishedTitle": {

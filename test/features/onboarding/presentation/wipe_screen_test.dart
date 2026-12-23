@@ -438,6 +438,21 @@ void main() {
       expect(device.hasKey && device.hasDatabase, isTrue);
     });
 
+    appTest('a database that never opens and is never confirmed unreadable '
+        'says what is left to do (${locale.languageCode})', (tester) async {
+      final device = FakeDevice.onboarded()
+        ..databaseUnreadable = true
+        ..unreadableConfirmed = false;
+      final l10n = await wipeAfter(tester, device, (_) {});
+
+      expect(find.byType(SetupScreen), findsOneWidget);
+      expect(find.text(l10n.wipeCancelledTitle), findsOneWidget);
+      expect(find.text(l10n.unreadableNotConfirmedBody), findsOneWidget);
+      expect(find.text(l10n.setupFailureDatabaseUnreadable), findsOneWidget);
+      expect(find.text(l10n.setupRetry), findsOneWidget);
+      expect(device.hasKey && device.hasDatabase, isTrue);
+    });
+
     appTest('a key store that stops answering before the wipe deletes nothing '
         'and says why (${locale.languageCode})', (tester) async {
       final device = FakeDevice.onboarded()..hasKey = false;

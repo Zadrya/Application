@@ -3662,7 +3662,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get unreadableNoRecovery =>
-      'Sin su clave, nadie puede recuperar este diario, ni siquiera quienes hacen Zadrya.';
+      'Zadrya no puede recuperar un diario que no puede abrir.';
 
   @override
   String get unreadableNoUndo => 'El borrado no se puede deshacer.';
@@ -3699,7 +3699,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get unreadableNotConfirmedBody =>
-      'Justo antes de borrar nada, Zadrya no ha podido confirmar que tu diario no se puede abrir, así que no lo ha borrado. Si el diario se abre y aun así quieres borrarlo, usa \"Borrar todo\" en Ajustes.';
+      'Justo antes de borrar nada, Zadrya no ha podido confirmar que tu diario no se puede abrir, así que no lo ha borrado. Si el diario se abre y aun así quieres borrarlo, usa \"Borrar todo\" en Ajustes. Si no se abre, reinicia el dispositivo y vuelve a intentarlo. Si no sirve y decides renunciar al diario, elimina Zadrya y sus datos del dispositivo y vuelve a instalarla: eso borra el diario para siempre.';
 
   @override
   String get wipeUnfinishedTitle => 'El borrado no ha terminado';

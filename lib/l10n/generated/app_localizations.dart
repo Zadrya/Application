@@ -4958,10 +4958,10 @@ abstract class AppLocalizations {
   /// **'If trying again does not help, you can wipe everything Zadrya keeps on this device and start again with an empty journal.'**
   String get unreadableOfferBody;
 
-  /// Part of the offer to wipe all data when the journal cannot be opened. Shown for a lost key and for a damaged file, so do not say that the key is lost.
+  /// Part of the offer to wipe all data when the journal cannot be opened. Shown for a missing key, a damaged key and a damaged file, so do not name the key or any other cause.
   ///
   /// In en, this message translates to:
-  /// **'Without its key, nobody can recover this journal, not even the people who make Zadrya.'**
+  /// **'Zadrya cannot recover a journal it cannot open.'**
   String get unreadableNoRecovery;
 
   /// Part of the offer to wipe all data when the journal cannot be opened.
@@ -5018,10 +5018,10 @@ abstract class AppLocalizations {
   /// **'The device did not say whether the encryption key is still there, so Zadrya did not delete your journal. Unlock the device and try again.'**
   String get wipeKeyUnknownBody;
 
-  /// Told when a wipe asked for because the journal could not be opened did not start, because a last check did not confirm it. The title is wipeCancelledTitle. The quoted name is settingsWipe.
+  /// Told when a wipe asked for because the journal could not be opened did not start, because a last check did not confirm it. The journal can still fail to open afterwards, each time, so it says what to do then. The title is wipeCancelledTitle. The quoted name is settingsWipe.
   ///
   /// In en, this message translates to:
-  /// **'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings.'**
+  /// **'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings. If it does not open, restart the device and try again. If that does not help and you decide to give the journal up, remove Zadrya and its data from the device and install it again: that deletes the journal for good.'**
   String get unreadableNotConfirmedBody;
 
   /// Told when a wipe stopped part way.

@@ -5,9 +5,10 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -18,10 +19,10 @@ import '../../fake_initialization_ports.dart';
 
 /// The wipe of all data (UC-14): the screen as it opens from Settings, the
 /// typed confirmation as it opens from a lost key, the failure screens that
-/// offer it (a lost key, and a database that cannot be read, ADR 0061), and the
-/// one of a wipe that did not finish, in English and
-/// Spanish, dark and light, at 100 % and 200 % text. Each surface is tall
-/// enough for the whole screen.
+/// offer it (a lost key, and a database that cannot be read, ADR 0061, before
+/// and after a wipe that the last check stopped), and the one of a wipe that
+/// did not finish, in English and Spanish, dark and light, at 100 % and 200 %
+/// text. Each surface is tall enough for the whole screen.
 void main() {
   setUp(() => EditableText.debugDeterministicCursor = true);
   tearDown(() => EditableText.debugDeterministicCursor = false);
@@ -32,6 +33,7 @@ void main() {
     ('wipe_typed', 1270.0, 3510.0),
     ('wipe_key_lost', 750.0, 1980.0),
     ('wipe_unreadable', 780.0, 2080.0),
+    ('wipe_not_confirmed', 1200.0, 3300.0),
     ('wipe_unfinished', 430.0, 900.0),
   ];
 
@@ -48,6 +50,8 @@ void main() {
               height: scale == 1 ? height100 : height200,
             );
             final l10n = await AppLocalizations.delegate.load(locale);
+            final unreadable =
+                screen == 'wipe_unreadable' || screen == 'wipe_not_confirmed';
             await pumpApp(
               tester,
               locale: locale,
@@ -55,9 +59,10 @@ void main() {
               textScale: scale,
               ports: FakeInitializationPorts(
                 FakeDevice(
-                  hasKey: screen == 'wipe_unreadable',
+                  hasKey: unreadable,
                   hasDatabase: true,
-                  databaseUnreadable: screen == 'wipe_unreadable',
+                  databaseUnreadable: unreadable,
+                  unreadableConfirmed: false,
                   onboardingDone: true,
                   wipePending: screen == 'wipe_unfinished',
                 ),
@@ -75,6 +80,12 @@ void main() {
                   onExport: screen == 'wipe' ? () {} : null,
                 ),
               );
+              await tester.pumpAndSettle();
+            }
+            if (screen == 'wipe_not_confirmed') {
+              await ProviderScope.containerOf(tester.element(setup))
+                  .read(launchControllerProvider.notifier)
+                  .wipeAllData();
               await tester.pumpAndSettle();
             }
             if (screen == 'wipe_typed') {
