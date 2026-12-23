@@ -163,19 +163,23 @@ class _AboutSection extends StatelessWidget {
           title: l10n.settingsDatasetTitle,
           body: l10n.settingsDatasetAttribution,
         ),
-        ListTile(
-          leading: const Icon(Icons.description_outlined),
-          title: Text(l10n.settingsLicensesTitle),
-          subtitle: Text(l10n.settingsLicensesSubtitle),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => showLicensePage(
-            context: context,
-            applicationName: l10n.appTitle,
-            applicationVersion: appVersion,
-            applicationLegalese: [
-              l10n.settingsAppLicense,
-              l10n.settingsDatasetAttribution,
-            ].join('\n\n'),
+        // The section is one child of the settings list: without its own
+        // semantics node, this button would contain the entries above.
+        MergeSemantics(
+          child: ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(l10n.settingsLicensesTitle),
+            subtitle: Text(l10n.settingsLicensesSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: l10n.appTitle,
+              applicationVersion: appVersion,
+              applicationLegalese: [
+                l10n.settingsAppLicense,
+                l10n.settingsDatasetAttribution,
+              ].join('\n\n'),
+            ),
           ),
         ),
       ],

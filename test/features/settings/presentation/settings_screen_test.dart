@@ -12,7 +12,9 @@ import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
+import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 
+import '../../../goldens.dart';
 import '../../journal/data/journal_test_support.dart';
 import '../settings_test_support.dart';
 
@@ -99,6 +101,54 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('GPL-3.0-or-later'), findsWidgets);
+  });
+
+  appTest('every heading and entry has its own semantics node', (tester) async {
+    final semantics = tester.ensureSemantics();
+    setGoldenSurface(tester, height: 2620);
+    await openSettings(tester, db);
+
+    for (final heading in [
+      'Appearance',
+      'Journal',
+      'Lock Screen visibility',
+      'Your data',
+      'Substance data',
+      'About',
+    ]) {
+      expect(
+        tester.getSemantics(
+          find.descendant(
+            of: find.widgetWithText(SettingsSectionHeading, heading),
+            matching: find.text(heading),
+          ),
+        ),
+        matchesSemantics(label: heading, isHeader: true),
+      );
+    }
+    for (final title in [
+      'Theme',
+      'Language',
+      'Experience grouping window',
+      'Custom units',
+      'Hide substance names',
+      'Export data',
+      'Import data',
+      'Wipe everything',
+      'Automatic update checks',
+      'Check now',
+      'Restore bundled dataset',
+      'Licenses',
+    ]) {
+      final node = tester.getSemantics(tile(title));
+      expect(node.label, startsWith(title));
+      expect(
+        node.rect.size,
+        tester.getSize(tile(title)),
+        reason: '"$title" covers its own entry only',
+      );
+    }
+    semantics.dispose();
   });
 
   appTest('the wipe offers the export first', (tester) async {
