@@ -59,7 +59,7 @@ What the content still gives away while names are hidden: that something was tak
 
 ### The file
 
-UTF-8 JSON, described by `docs/surfaces/surface-content-v1.schema.json`, whose `$comment` lists the rules a schema cannot state. Three states: `none`, `active` (names hidden) and `activeNamed`. At most 4096 bytes; the largest real one is under 1 KiB.
+UTF-8 JSON, described by `docs/surfaces/surface-content-v1.schema.json`, whose `$comment` lists the rules a schema cannot state, those on the text included: a key given twice, a number written `1.0`, half a surrogate pair and a name of only white space are refused. Many native JSON parsers let some of these pass, so each reader checks them itself. Three states: `none`, `active` (names hidden) and `activeNamed`. At most 4096 bytes; the largest real one is under 1 KiB.
 
 Readers are strict: another version, a missing, unknown or null field, a value out of range or damaged JSON all read as nothing to show, never as a part of the content. Any change to the format, an added field included, is a new version. The app and its widgets are updated together, so no reader supports two versions; after an update the surface is empty until the app writes the file again.
 

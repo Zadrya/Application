@@ -308,6 +308,81 @@
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
+      "name": "a version written 1.0",
+      "file": "{\"version\":1.0,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a version written 1e0",
+      "file": "{\"version\":1e0,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "an instant written with a fraction of zero",
+      "file": "{\"version\":1,\"state\":\"active\",\"lastTakenAt\":1796500800000.0,\"showUntil\":1796522400000}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a point written 100.0",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100.0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a key twice, with the same value",
+      "file": "{\"version\":1,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"state\":\"active\"}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a key twice, the first one valid",
+      "file": "{\"version\":1,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"showUntil\":0}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a key twice in the curve",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "half a surrogate pair in the name",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MDMA\\ud83c\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "surrogates in the wrong order",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"\\udf3f\\ud83c\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a name of only U+0085, a next line",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a name of only an escaped U+0085",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"\\u0085\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a name of only U+FEFF, a byte order mark",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"\\ufeff\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a name of only U+00A0 and U+3000",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"\\u00a0\\u3000\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a byte order mark before the object",
+      "file": "﻿{\"version\":1,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a control character in the name",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MD\tMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
       "name": "longer than 4096 bytes",
       "file": "{\"version\":1,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
