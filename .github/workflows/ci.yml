@@ -65,7 +65,9 @@ jobs:
   test:
     name: test
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # A passing run takes 12 to 13 minutes; a slow runner needed more than 15
+    # with no test hanging (run 51277230222).
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
