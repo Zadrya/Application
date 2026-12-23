@@ -232,15 +232,20 @@ final class ImportWriter {
   /// [alongside] runs last in the same transaction, for a write that must land
   /// with the import or not at all: the onboarding's own setting (ADR 0015).
   ///
+  /// [keepNamesHidden] hides substance names on the device too when the file
+  /// has them hidden, for the import of the first launch (ADR 0051).
+  ///
   /// Throws an [ImportWriteException], after the rollback.
   Future<ImportOutcome> write(
     ImportPreview preview, {
     required ImportWording wording,
     Future<void> Function()? alongside,
+    bool keepNamesHidden = false,
   }) => _tracked(() async {
     final written = await _database.write(() async {
       if (!(await _storedRows()).isSameAs(preview._stored)) return false;
       await _apply(preview.plan, wording);
+      if (keepNamesHidden && preview.plan.fileHidesNames) await _hideNames();
       await alongside?.call();
       return true;
     });
@@ -510,6 +515,15 @@ final class ImportWriter {
       if (part.isEmpty) return;
       await _database.batch((batch) => add(batch, part));
     }
+  }
+
+  Future<void> _hideNames() async {
+    const key = SettingKey.hideSubstanceNames;
+    await _database
+        .into(_database.settings)
+        .insertOnConflictUpdate(
+          SettingsCompanion.insert(key: key.name, value: key.encode(true)),
+        );
   }
 
   /// Puts [settings] in the place of the stored preferences. Any other row of

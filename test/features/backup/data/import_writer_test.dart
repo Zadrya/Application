@@ -288,6 +288,45 @@ void main() {
     expect((color.substanceRef, color.colorArgb), (id, 7));
   });
 
+  test('a merge hides substance names only when it is asked to', () async {
+    final incoming = mergeIncoming(const {
+      'file': {
+        'settings': {hideNamesSetting: true},
+      },
+    });
+    Future<Map<String, String>> written({required bool keepNamesHidden}) async {
+      final preview = await writer.preview(incoming, ImportMode.merge);
+      await writer.write(
+        preview,
+        wording: _wording,
+        keepNamesHidden: keepNamesHidden,
+      );
+      return {
+        for (final s in await db.select(db.settings).get()) s.key: s.value,
+      };
+    }
+
+    expect(await written(keepNamesHidden: false), isEmpty);
+    expect(await written(keepNamesHidden: true), {hideNamesSetting: 'true'});
+  });
+
+  test('a merge never shows names the device hides', () async {
+    await _setting(db, hideNamesSetting, 'true');
+    final preview = await writer.preview(
+      mergeIncoming(const {
+        'file': {
+          'settings': {hideNamesSetting: false},
+        },
+      }),
+      ImportMode.merge,
+    );
+    await writer.write(preview, wording: _wording, keepNamesHidden: true);
+    expect(
+      {for (final s in await db.select(db.settings).get()) s.key: s.value},
+      {hideNamesSetting: 'true'},
+    );
+  });
+
   test('a replace keeps the device state and drops invalid settings', () async {
     await _seed(db, mergeDocument(_rich));
     await _setting(db, 'onboarding.completed', 'true');

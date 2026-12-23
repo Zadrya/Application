@@ -810,6 +810,7 @@
   "onboardingImportAction": "Importar un diario",
   "onboardingImportDescription": "Desde un archivo de Zadrya o de PsychonautWiki Journal.",
   "onboardingImportSettings": "Los ajustes no se importan, así que vuelve a poner los tuyos en Ajustes. Si tenías ocultos los nombres de las sustancias, aquí no lo están.",
+  "onboardingImportNamesHidden": "Se importa tu elección de ocultar los nombres de las sustancias. Los demás ajustes no, así que vuelve a poner los tuyos en Ajustes.",
   "onboardingImportSaved": "Tu importación está guardada, pero ha fallado el último paso después de ella. Reintentar solo repite ese paso: nada se importa dos veces.",
   "startFresh": "Empezar de cero",
   "startFreshDescription": "Empieza con un diario vacío.",

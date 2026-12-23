@@ -3660,6 +3660,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los ajustes no se importan, así que vuelve a poner los tuyos en Ajustes. Si tenías ocultos los nombres de las sustancias, aquí no lo están.';
 
   @override
+  String get onboardingImportNamesHidden =>
+      'Se importa tu elección de ocultar los nombres de las sustancias. Los demás ajustes no, así que vuelve a poner los tuyos en Ajustes.';
+
+  @override
   String get onboardingImportSaved =>
       'Tu importación está guardada, pero ha fallado el último paso después de ella. Reintentar solo repite ese paso: nada se importa dos veces.';
 

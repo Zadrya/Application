@@ -37,9 +37,10 @@ The journal is empty, so there is nothing to replace and no planned dose to ask 
 
 A journal that cannot be read (`ImportJournalDamaged`) is reported as a preview that could not be made, not as a refused merge, since that state offers a replace.
 
-### Settings stay the device's
+### Settings stay the device's, but for hidden names
 
-- A merge does not touch settings (ADR 0041), so nothing of the settings in a Zadrya file is restored during the first launch: the theme, the language, the grouping window and hidden substance names keep their defaults.
+- A merge does not touch settings (ADR 0041), so the settings in a Zadrya file are not restored during the first launch: the theme, the language and the grouping window, among others, keep their defaults.
+- **Hidden substance names are the one exception** (decided by the owner, 2026-12-23): when the file has them hidden, they are hidden here too. Someone who hid them on their last phone must not find them in a widget or a notification of the new one. It is written in the same transaction as the data. A file that shows them, or says nothing, changes nothing, so an import can hide names but never reveals them. A PsychonautWiki Journal file says nothing about it. An import from Settings that adds to the journal still leaves the device's choice alone.
 - In particular, **a file never turns on the automatic check for dataset updates here**. It is off until the user turns it on. If the onboarding ever asks about it, the user's answer there stays, whatever the file says.
 - A user who wants the settings of the file imports it again from Settings, as a replace. Whether that one may turn on the check is an open question for the owner, and this record does not decide it.
 
@@ -53,7 +54,7 @@ Every action first checks that the launch is still where the import began. If no
 
 - After the commit the launch goes to the tabs, or to its failure when the marker stays.
 - The router then takes the import screens away. So the summary is kept outside the flow, in `lastOnboardingImportProvider`, until a screen dismisses it, as `lastWipeProvider` does for a wipe. The flow itself ends in `ImportFlowIdle`, so an import from Settings never starts with the end of this one.
-- The summary holds counts only, and lives only in memory. A wipe drops it. An app killed after the commit opens the tabs without it, and so without the notice that settings were not imported; the data itself is all there.
+- The summary holds counts and whether the file hides names, and lives only in memory. A wipe drops it. An app killed after the commit opens the tabs without it, and so without the notice that settings were not imported; the data itself is all there.
 - Cancelled, or failed: the write is rolled back, the launch stays at the choice, and the user can try again or start fresh. A cancel that comes when the import is already being committed does not undo it: the onboarding is done.
 
 ### What the flow needs at that point
@@ -68,7 +69,7 @@ Every action first checks that the launch is still where the import began. If no
 - **The choice offers both ways in**: "Import a journal", from a file of Zadrya or of PsychonautWiki Journal, and "Start fresh". The button is no longer named after PsychonautWiki Journal alone, as UC-01 words it, since the same import reads both formats.
 - **The import is a page above the choice** (`/start/import`), so Back returns to the choice. It is the screen of Settings (`ImportScreen.onboarding`), with the same password screen and the same protection (ADR 0050). The router lets it stay only while the launch is `LaunchChoice`.
 - **It offers no replace and no export**, since there is nothing to replace. A question about a planned dose is still asked should the journal not be empty after all.
-- **It says twice that settings are not imported**, before the confirmation and in the summary, and names the one that matters most: substance names that were hidden are not hidden here. It says so for every file, also one without settings, so the user never has to know which kind has them.
+- **It says twice that settings are not imported**, before the confirmation and in the summary, and what happens to hidden substance names: that the choice to hide them is imported, when the file has it, or else that names hidden before are not hidden here. It says so for every file, also one without settings, so the user never has to know which kind has them.
 - **The summary opens over the tabs, once**, as a page and not a dialog, since the counts are long at large text sizes. It offers no other import. `lastOnboardingImportProvider` is emptied when the page opens, so nothing shows it again. The mechanism is the one that tells the outcome of a wipe (`TellOnTabs`).
 - **Between the commit and the tabs the screen stays as it was**, with the progress of the write. The flow is idle by then, and showing its start would offer to import again.
 - **Leaving while the import is written** says that it was cancelled only when it was. When the cancel comes too late, the summary over the tabs tells the user, and no message contradicts it. Until the write has ended the choice is already shown, but "Start fresh" does nothing: it must not cross the write, and the message or the tabs follow as soon as it has ended.
@@ -77,6 +78,6 @@ Every action first checks that the launch is still where the import began. If no
 ## Consequences
 
 - `importFlowProvider` has the same actions and states for both imports, so the same screens serve both. In the first launch they never get `ImportFlowDone` or `ImportFlowMergeRefused`.
-- Someone who moves to a new phone with a Zadrya file and had substance names hidden has to hide them again.
-- Nothing shows substance names outside the app yet. Phase 6 must settle this before the first widget, notification or Live Activity does: the owner decides whether an import in the first launch restores that setting or asks about it.
+- Someone who comes from PsychonautWiki Journal has to hide substance names again: its file does not say whether they were hidden.
+- The app has no switch for hidden names yet, and shows no names outside itself. Both come with Phase 6; until then only an edited file hides them.
 - An older version of the app that left an onboarding halfway without a marker behaves the same: the setting and the data still land together.

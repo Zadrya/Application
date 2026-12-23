@@ -505,6 +505,7 @@ class ImportFlow extends _$ImportFlow {
         preview,
         wording: wording,
         alongside: markDone,
+        keepNamesHidden: true,
       );
       if (written is! ImportWritten) return false;
       // Before the launch goes on, for the first screen it shows.

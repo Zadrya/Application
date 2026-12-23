@@ -22,6 +22,7 @@ import 'package:zadrya/features/backup/data/export_staging.dart';
 import 'package:zadrya/features/backup/data/import_writer.dart';
 import 'package:zadrya/features/backup/domain/export_document_codec.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
+import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/dataset/data/dataset_file_store.dart';
 import 'package:zadrya/features/dataset/data/dataset_repository.dart';
@@ -232,8 +233,15 @@ void main() {
     expect(await countRows(db(), 'ingestion'), 2);
     expect(await countRows(db(), 'shulgin_rating'), 1);
     expect(await countRows(db(), 'substance_color'), 1);
-    // No setting of the file, the update check above all.
-    expect(await settings(), ['$onboardingCompletedSetting=true']);
+    // Of the settings of the file only the hidden names, never the update
+    // check.
+    expect(
+      await settings(),
+      unorderedEquals([
+        '$onboardingCompletedSetting=true',
+        '$hideNamesSetting=true',
+      ]),
+    );
   }
 
   setUp(() {
@@ -274,6 +282,7 @@ void main() {
     expect(launch(), isA<LaunchReady>());
     expect(state(), isA<ImportFlowIdle>());
     expect(summary()!.counts, plan.counts);
+    expect(summary()!.fileHidesNames, isTrue);
     await expectImported();
     expect(container.read(appDatabaseProvider), same(ports.database));
     expect(() => container.read(onboardingDatabaseProvider), throwsA(anything));
@@ -391,6 +400,27 @@ void main() {
     },
   );
 
+  for (final (what, fileSettings) in [
+    ('does not hide them', {hideNamesSetting: false}),
+    ('says nothing about them', <String, Object?>{}),
+  ]) {
+    test('of a file that $what leaves substance names visible', () async {
+      picker.file = exportDocumentBytes(
+        mergeDocument({
+          'experiences': const [
+            {'id': 'e1'},
+          ],
+          'settings': fileSettings,
+        }),
+      );
+      await toPreview();
+      await confirm();
+      expect(launch(), isA<LaunchReady>());
+      expect(await settings(), ['$onboardingCompletedSetting=true']);
+      expect(summary()!.fileHidesNames, isFalse);
+    });
+  }
+
   test(
     'that finds a changed journal shows it again and ends nothing',
     () async {
@@ -405,18 +435,28 @@ void main() {
       await confirm();
       expect(launch(), isA<LaunchReady>());
       expect(await countRows(db(), 'experience'), 2);
+      expect(
+        await settings(),
+        unorderedEquals([
+          '$onboardingCompletedSetting=true',
+          '$hideNamesSetting=true',
+        ]),
+      );
     },
   );
 
-  for (final (what, table) in [
-    ('a row', 'ingestion'),
-    ('the onboarding setting', 'setting'),
+  for (final (what, table, key) in [
+    ('a row', 'ingestion', null),
+    ('the hidden names', 'setting', hideNamesSetting),
+    // The last write: everything else is taken back.
+    ('the onboarding setting', 'setting', onboardingCompletedSetting),
   ]) {
     test('that cannot write $what writes nothing, and can be tried again or '
         'left', () async {
       await toPreview();
       await db().customStatement(
         'CREATE TRIGGER refuse BEFORE INSERT ON $table '
+        "${key == null ? '' : "WHEN NEW.key = '$key' "}"
         "BEGIN SELECT RAISE(ABORT, 'secret'); END",
       );
       await confirm();
@@ -573,6 +613,18 @@ void main() {
       expect(await countRows(db(), 'experience'), 1);
       // The replace is the import that restores settings (ADR 0041).
       expect(await settings(), contains('privacy.hideSubstanceNames=true'));
+    });
+
+    test('and one from Settings that adds to the journal leaves the names '
+        'as the device has them', () async {
+      await toChoice();
+      await controller().startFresh();
+      await flow().pick();
+      expect((state() as ImportFlowPreview).plan.fileHidesNames, isTrue);
+      await confirm();
+      expect(state(), isA<ImportFlowDone>());
+      expect(await countRows(db(), 'experience'), 1);
+      expect(await settings(), ['$onboardingCompletedSetting=true']);
     });
 
     test('nor one from Settings for it, after a wipe', () async {

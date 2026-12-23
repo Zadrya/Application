@@ -9,6 +9,10 @@ import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/experience.dart';
 
+/// The name, in the file and in the database, of the setting that hides
+/// substance names outside the app.
+const hideNamesSetting = 'privacy.hideSubstanceNames';
+
 /// A validated file, whatever its format: the one input of the import plan,
 /// its preview and its write (UC-12;
 /// docs/adr/0048-import-detection-and-reading.md).

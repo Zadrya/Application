@@ -183,15 +183,18 @@ Future<void> openOnboardingImport(
 
 /// Commits the import of the first launch, as [ImportFlow] does: the summary,
 /// then the end of the launch.
-Future<void> commitOnboardingImport(ProviderContainer container) => container
-    .read(launchControllerProvider.notifier)
-    .finishWithImport((markDone) async {
-      await markDone();
-      container
-          .read(lastOnboardingImportProvider.notifier)
-          .tell(ImportSummary.of(planOf(file: fileJournal)));
-      return true;
-    });
+Future<void> commitOnboardingImport(
+  ProviderContainer container, {
+  Json file = fileJournal,
+}) => container.read(launchControllerProvider.notifier).finishWithImport((
+  markDone,
+) async {
+  await markDone();
+  container
+      .read(lastOnboardingImportProvider.notifier)
+      .tell(ImportSummary.of(planOf(file: file)));
+  return true;
+});
 
 /// Lets a page finish its transition without settling, which a progress
 /// indicator never does.
