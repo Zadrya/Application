@@ -14,17 +14,31 @@ import 'package:zadrya/features/backup/presentation/backup_widgets.dart';
 import 'package:zadrya/features/backup/presentation/import_labels.dart';
 import 'package:zadrya/features/backup/presentation/import_password_screen.dart';
 import 'package:zadrya/features/backup/presentation/import_preview.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Settings > Import (UC-12): shows each state of [ImportFlow]
 /// (docs/adr/0050-import-flow.md, "The screens"). Leaving it cancels the
 /// import; the password has a screen of its own, over the tabs.
+///
+/// It is also the import of the first launch
+/// (docs/adr/0051-onboarding-import.md, "The screens").
 class ImportScreen extends ConsumerStatefulWidget {
-  /// Creates the screen.
-  const new({required this.onExport, super.key});
+  /// Creates the screen of Settings.
+  const new({required VoidCallback this.onExport, super.key})
+    : endsOnboarding = false;
 
-  /// Opens the export over this screen, which keeps its import.
-  final VoidCallback onExport;
+  /// Creates the screen of the first launch. The launch takes it away once the
+  /// import is written.
+  const new onboarding({super.key}) : endsOnboarding = true, onExport = null;
+
+  /// Opens the export over this screen, which keeps its import. Null in the
+  /// first launch, which has nothing to export.
+  final VoidCallback? onExport;
+
+  /// Whether it belongs to the first launch. Fixed, so that the screen does
+  /// not change while it goes.
+  final bool endsOnboarding;
 
   @override
   ConsumerState<ImportScreen> createState() => _ImportScreenState();
@@ -86,10 +100,19 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
     unawaited(Future.microtask(() => _cancel(says: says)));
   }
 
+  /// Whether the import ended the first launch. The flow alone cannot say it:
+  /// it is idle after a write that was committed and after one taken back.
+  bool get _onboardingEnded =>
+      widget.endsOnboarding &&
+      (_container.read(lastOnboardingImportProvider) != null ||
+          _container.read(launchControllerProvider) is! LaunchChoice);
+
   /// Ends the import; with [says], tells the user how.
   Future<void> _cancel({required bool says}) async {
     await _flow.cancel();
     if (!says || !_messenger.mounted) return;
+    // Too late: the summary over the tabs says so, or the failed launch.
+    if (_onboardingEnded) return;
     final done = _container.read(importFlowProvider) is ImportFlowDone;
     _messenger.showSnackBar(
       SnackBar(
@@ -123,7 +146,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
   }
 
   void _follow(ImportFlowState state) {
-    if (hasLeft) return;
+    // Once written, the launch takes this screen away: until then it does not
+    // go back to its start.
+    if (hasLeft || _onboardingEnded) return;
     setState(() => _shown = state);
     switch (state) {
       case ImportFlowPlanning(:final mode) || ImportFlowWriting(:final mode):
@@ -194,6 +219,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen>
       onConfirm: () => unawaited(_flow.confirm(preview, importWording(l10n))),
       onExport: widget.onExport,
       onCancel: () => unawaited(_stop()),
+      endsOnboarding: widget.endsOnboarding,
     ),
     ImportFlowMergeRefused(:final unreadable) => _Page([
       BackupFailureView(

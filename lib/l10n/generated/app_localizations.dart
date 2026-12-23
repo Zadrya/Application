@@ -4958,17 +4958,29 @@ abstract class AppLocalizations {
   /// **'How do you want to start?'**
   String get choiceTitle;
 
-  /// Button that imports data from the PsychonautWiki Journal app. 'PsychonautWiki Journal' is an app name and is not translated.
+  /// Button of the first launch that opens the import.
   ///
   /// In en, this message translates to:
-  /// **'Import from PsychonautWiki Journal'**
-  String get importFromJournal;
+  /// **'Import a journal'**
+  String get onboardingImportAction;
 
-  /// Note under the disabled import button.
+  /// Under the import button. 'PsychonautWiki Journal' is an app name and is not translated.
   ///
   /// In en, this message translates to:
-  /// **'Available in a later version.'**
-  String get importAvailableLater;
+  /// **'From a file of Zadrya or of PsychonautWiki Journal.'**
+  String get onboardingImportDescription;
+
+  /// Before an import during the first launch is confirmed, and again in its summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings are not imported, so set yours again in Settings. If you had substance names hidden, they are not hidden here.'**
+  String get onboardingImportSettings;
+
+  /// On the failure screen of the start, above the reason, when the import of the first launch was already written.
+  ///
+  /// In en, this message translates to:
+  /// **'Your import is saved, but the last step after it failed. Trying again only repeats that step: nothing is imported twice.'**
+  String get onboardingImportSaved;
 
   /// Button that starts with an empty journal and opens the app.
   ///

@@ -3628,10 +3628,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choiceTitle => 'How do you want to start?';
 
   @override
-  String get importFromJournal => 'Import from PsychonautWiki Journal';
+  String get onboardingImportAction => 'Import a journal';
 
   @override
-  String get importAvailableLater => 'Available in a later version.';
+  String get onboardingImportDescription =>
+      'From a file of Zadrya or of PsychonautWiki Journal.';
+
+  @override
+  String get onboardingImportSettings =>
+      'Settings are not imported, so set yours again in Settings. If you had substance names hidden, they are not hidden here.';
+
+  @override
+  String get onboardingImportSaved =>
+      'Your import is saved, but the last step after it failed. Trying again only repeats that step: nothing is imported twice.';
 
   @override
   String get startFresh => 'Start fresh';

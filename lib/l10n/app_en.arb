@@ -4597,13 +4597,21 @@
   "@choiceTitle": {
     "description": "Heading of the screen that offers importing data or starting with an empty journal."
   },
-  "importFromJournal": "Import from PsychonautWiki Journal",
-  "@importFromJournal": {
-    "description": "Button that imports data from the PsychonautWiki Journal app. 'PsychonautWiki Journal' is an app name and is not translated."
+  "onboardingImportAction": "Import a journal",
+  "@onboardingImportAction": {
+    "description": "Button of the first launch that opens the import."
   },
-  "importAvailableLater": "Available in a later version.",
-  "@importAvailableLater": {
-    "description": "Note under the disabled import button."
+  "onboardingImportDescription": "From a file of Zadrya or of PsychonautWiki Journal.",
+  "@onboardingImportDescription": {
+    "description": "Under the import button. 'PsychonautWiki Journal' is an app name and is not translated."
+  },
+  "onboardingImportSettings": "Settings are not imported, so set yours again in Settings. If you had substance names hidden, they are not hidden here.",
+  "@onboardingImportSettings": {
+    "description": "Before an import during the first launch is confirmed, and again in its summary."
+  },
+  "onboardingImportSaved": "Your import is saved, but the last step after it failed. Trying again only repeats that step: nothing is imported twice.",
+  "@onboardingImportSaved": {
+    "description": "On the failure screen of the start, above the reason, when the import of the first launch was already written."
   },
   "startFresh": "Start fresh",
   "@startFresh": {

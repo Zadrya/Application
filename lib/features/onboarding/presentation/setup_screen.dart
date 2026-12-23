@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/backup/application/import_flow.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/presentation/onboarding_layout.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_outcome.dart';
@@ -14,7 +15,8 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 /// fails: a clear message for each failure, with "Try again" when a retry
 /// can help (docs/SPEC.md, UC-01; ADR 0013). It is also what a wipe of all
 /// data shows while it runs and when it fails, and it offers the wipe when
-/// the key is lost (ADR 0043).
+/// the key is lost (ADR 0043). After an import that was written it says so,
+/// since the user may fear for it, or for a second one (ADR 0051).
 class SetupScreen extends ConsumerWidget {
   /// Creates the screen.
   const new({super.key});
@@ -90,6 +92,8 @@ class _Failure extends ConsumerWidget {
     final wipeUnfinished =
         step == InitializationStep.wipe &&
         (wipePending || ref.watch(lastWipeProvider) is WipeUnfinished);
+    final importSaved =
+        failure.canRetry && ref.watch(lastOnboardingImportProvider) != null;
     return OnboardingLayout(
       children: [
         if (!wipeUnfinished) const WipeOutcomeCard(),
@@ -111,10 +115,23 @@ class _Failure extends ConsumerWidget {
           const SizedBox(height: 16),
         ],
         Semantics(
+          container: true,
           liveRegion: true,
-          child: Text(
-            failureMessage(l10n, failure),
-            style: theme.textTheme.bodyLarge,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (importSaved) ...[
+                Text(
+                  l10n.onboardingImportSaved,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 16),
+              ],
+              Text(
+                failureMessage(l10n, failure),
+                style: theme.textTheme.bodyLarge,
+              ),
+            ],
           ),
         ),
         if (failure.canRetry) ...[

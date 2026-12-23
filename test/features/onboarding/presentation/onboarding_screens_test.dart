@@ -120,30 +120,20 @@ void main() {
           expect(find.byType(ChoiceScreen), findsOneWidget);
           expect(path(tester), '/start');
           expect(device.keyWrites, 1);
-          final importButton = find.widgetWithText(
-            OutlinedButton,
-            l10n.importFromJournal,
-          );
-          expect(tester.widget<OutlinedButton>(importButton).onPressed, isNull);
-          expect(find.text(l10n.importAvailableLater), findsOneWidget);
-          // The note is read with the disabled button, as one node.
+          // What the import takes is read with its button, as one node.
           final importNode = tester.getSemantics(
-            find.text(l10n.importAvailableLater),
+            find.text(l10n.onboardingImportDescription),
           );
           expect(
             importNode.getSemanticsData().label,
             allOf(
-              contains(l10n.importFromJournal),
-              contains(l10n.importAvailableLater),
+              contains(l10n.onboardingImportAction),
+              contains(l10n.onboardingImportDescription),
             ),
           );
           expect(
             importNode,
-            isSemantics(
-              isButton: true,
-              hasEnabledState: true,
-              isEnabled: false,
-            ),
+            isSemantics(isButton: true, hasEnabledState: true, isEnabled: true),
           );
           expect(
             tester.getSemantics(find.text(l10n.choiceTitle)),

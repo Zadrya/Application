@@ -39,6 +39,8 @@ String? launchRedirect(LaunchState launch, String path) {
     LaunchInitializing() ||
     LaunchFailed() => const SetupRoute().location,
     LaunchWelcome() => const WelcomeRoute().location,
+    // The import above the choice stays until it ends the onboarding.
+    LaunchChoice() when path == const OnboardingImportRoute().location => path,
     LaunchChoice() => const ChoiceRoute().location,
     LaunchReady() =>
       _onboardingPaths.contains(path) ? const JournalRoute().location : null,
@@ -50,4 +52,5 @@ final Set<String> _onboardingPaths = {
   const SetupRoute().location,
   const WelcomeRoute().location,
   const ChoiceRoute().location,
+  const OnboardingImportRoute().location,
 };

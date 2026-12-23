@@ -9,7 +9,14 @@ void main() {
     InitializationStep.key,
     KeyMissingForExistingDatabase(),
   );
-  const paths = ['/journal', '/settings', '/setup', '/welcome', '/start'];
+  const paths = [
+    '/journal',
+    '/settings',
+    '/setup',
+    '/welcome',
+    '/start',
+    '/start/import',
+  ];
 
   test('every state before ready keeps the user on its screen', () {
     for (final (state, screen) in [
@@ -20,9 +27,12 @@ void main() {
       (const LaunchChoice(), '/start'),
     ]) {
       for (final path in paths) {
+        final stays =
+            path == screen ||
+            (state is LaunchChoice && path == '/start/import');
         expect(
           launchRedirect(state, path),
-          path == screen ? isNull : screen,
+          stays ? isNull : screen,
           reason: '$state at $path',
         );
       }
@@ -35,7 +45,7 @@ void main() {
 
     expect(launchRedirect(ready, '/journal'), isNull);
     expect(launchRedirect(ready, '/settings'), isNull);
-    for (final path in ['/setup', '/welcome', '/start']) {
+    for (final path in ['/setup', '/welcome', '/start', '/start/import']) {
       expect(launchRedirect(ready, path), '/journal');
     }
   });

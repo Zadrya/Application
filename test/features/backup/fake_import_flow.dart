@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +16,11 @@ import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/plan_import.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/backup/presentation/import_screen.dart';
+import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
 
+import '../../pump_app.dart';
+import '../onboarding/fake_initialization_ports.dart';
 import '../settings/settings_test_support.dart';
 import 'fake_export.dart';
 import 'merge_cases.dart';
@@ -122,6 +127,72 @@ Future<void> openImport(
   expect(find.byType(ImportScreen), findsOneWidget);
 }
 
+/// Opens the import of the first launch over [flow]: through the welcome
+/// screen, with the launch on [ports], up to the choice's button.
+///
+/// The journal is read from [db]. Without it, reading it fails until the
+/// launch is ready, as in the app.
+Future<void> openOnboardingImport(
+  WidgetTester tester, {
+  required AppDatabase? db,
+  required ImportFlow flow,
+  FakeSecureScreen? secure,
+  FakeInitializationPorts? ports,
+  Locale locale = const Locale('en', 'US'),
+  Brightness brightness = Brightness.dark,
+  double textScale = 1,
+}) async {
+  final launch = ports ?? FakeInitializationPorts(FakeDevice());
+  final overrides = [
+    importFlowProvider.overrideWith(() => flow),
+    secureScreenProvider.overrideWithValue(secure ?? FakeSecureScreen()),
+  ];
+  if (db == null) {
+    await pumpApp(
+      tester,
+      locale: locale,
+      brightness: brightness,
+      textScale: textScale,
+      ports: launch,
+      overrides: overrides,
+    );
+  } else {
+    await pumpAppWithDatabase(
+      tester,
+      db: db,
+      locale: locale,
+      brightness: brightness,
+      textScale: textScale,
+      ports: launch,
+      overrides: overrides,
+    );
+  }
+  final l10n = await AppLocalizations.delegate.load(locale);
+  for (final label in [
+    l10n.ageConfirmation,
+    l10n.welcomeContinue,
+    l10n.onboardingImportAction,
+  ]) {
+    await tester.ensureVisible(find.text(label));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+  expect(find.byType(ImportScreen), findsOneWidget);
+}
+
+/// Commits the import of the first launch, as [ImportFlow] does: the summary,
+/// then the end of the launch.
+Future<void> commitOnboardingImport(ProviderContainer container) => container
+    .read(launchControllerProvider.notifier)
+    .finishWithImport((markDone) async {
+      await markDone();
+      container
+          .read(lastOnboardingImportProvider.notifier)
+          .tell(ImportSummary.of(planOf(file: fileJournal)));
+      return true;
+    });
+
 /// Lets a page finish its transition without settling, which a progress
 /// indicator never does.
 Future<void> passTransition(WidgetTester tester) async {
@@ -223,6 +294,12 @@ const Json fileJournal = {
   'reminders': [
     {'id': 'm1', 'enabled': true},
   ],
+};
+
+/// A file of Zadrya with settings, which a merge leaves out.
+const Json fileWithSettings = {
+  ...fileJournal,
+  'settings': {'privacy.hideSubstanceNames': true},
 };
 
 /// Two planned doses, and a taken one that is equal to both in the file.
