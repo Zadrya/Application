@@ -2,7 +2,7 @@
 
 - Status: accepted (decided on 2026-12-11 by delegation from the owner)
 - Date: 2026-12-11
-- Amended: 2026-12-12 by ADR 0035 (`journal.view`)
+- Amended: 2026-12-12 by ADR 0035 (`journal.view`) and 2026-12-23 by ADR 0052 (`privacy.hideSubstanceNames`)
 
 ## Context
 
@@ -21,7 +21,7 @@ Phase 4 builds the journal screens on a data layer that reads and writes experie
 - `SettingsRepository` (`lib/features/settings/data/`) reads and writes typed keys. Each key has a default and a validator; a missing value reads as the default, and a stored value that is not valid JSON of the expected shape (from an import or a bug) also reads as the default, with `SettingSource.invalid`, so the screen can say so and the next write repairs it. A write of an invalid value throws an `ArgumentError` and stores nothing. A database error on a read, a write or a watched stream is a `SettingsStorageException` that keeps only the error's type, as the journal's writes do.
 - Keys of this slice:
   - `journal.groupingWindowMinutes`: whole minutes from 0 to 4320 (72 h), default 720 (12 h). A new value only affects new assignments (ADR 0018, Consequences);
-  - `privacy.hideSubstanceNames`: `false` by default ("Substance names visible by default");
+  - `privacy.hideSubstanceNames`: `false` by default ("Substance names visible by default"). What may be shown outside the app is not read from this value but decided by ADR 0052, where an invalid one means hidden;
   - `timeline.timeMode`: `"clock"` (default) or `"relative"` ("Timeline": clock time or relative time mode);
   - `journal.view`: `"list"` (default) or `"calendar"` ("Journal": list view and calendar view, switchable). Amended by ADR 0035: the journal list is always the tab's root and the calendar a screen pushed from its app bar, so no screen reads this key; it stays in the schema for a later toggle.
 
