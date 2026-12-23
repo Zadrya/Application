@@ -819,6 +819,69 @@ void main() {
       });
     }
 
+    test('page by page: the last check agrees with the start, and with no '
+        'damage it says no', () async {
+      final pages = healthy.length ~/ 4096;
+      final datasetState = pageOf('dataset_state');
+      final found = <int>[];
+      // Page 0 is no damage.
+      for (var page = 0; page <= pages; page++) {
+        dirs.databaseFile.writeAsBytesSync(healthy);
+        if (page > 0) damagePage(page);
+        final ports = portsFor();
+        final result = await FirstLaunchInitializer(ports).initialize();
+        await ports.close();
+
+        final unreadableAtStart =
+            result is InitializationFailed &&
+            result.failure is DatabaseUnreadable;
+        expect(
+          result,
+          unreadableAtStart ? anything : isA<InitializationReady>(),
+          reason: 'page $page',
+        );
+        expect(
+          await portsFor().isDatabaseUnreadable(),
+          unreadableAtStart,
+          reason: 'page $page',
+        );
+        if (unreadableAtStart) found.add(page);
+      }
+      expect(found, containsAll([1, datasetState]));
+      expect(found, isNot(contains(0)));
+      expect(found.length, lessThan(pages));
+    });
+
+    test('damage only a write of the start meets stops it each time, and '
+        'the last check never confirms it', () async {
+      openEncryptedSqlite(dirs.databaseFile.path, key)
+        ..execute('DELETE FROM dataset_state')
+        ..close();
+      final ports = portsFor(
+        openDatabase:
+            ({required file, required keys, inBackground = true}) async =>
+                AppDatabase(
+                  NativeDatabase.opened(
+                    openEncryptedSqlite(file.path, await keys.readKey()),
+                  ).interceptWith(_DamageOnInsert()),
+                ),
+      );
+
+      for (var attempt = 0; attempt < 2; attempt++) {
+        expect(
+          await FirstLaunchInitializer(ports).initialize(),
+          stopsAt(InitializationStep.datasetState, unreadable),
+        );
+        expect(
+          await DataWipe(ports).wipe(loss: JournalLoss.database),
+          const WipeNotStarted(JournalLoss.database),
+        );
+        expect(store.storedKey, key);
+        expect(dirs.databaseFile.existsSync(), isTrue);
+        expect(dirs.wipeMarker.existsSync(), isFalse);
+      }
+    });
+
     test('in the background is found as on this isolate', () async {
       damagePage(pageOf('setting'));
       final db = await openAppDatabase(
@@ -861,6 +924,7 @@ void main() {
         checkDatabase: ({
           required file,
           required keys,
+          required reads,
           inBackground = true,
         }) async => throw const FileSystemException('busy'),
       );
@@ -1449,4 +1513,14 @@ void main() {
       });
     });
   });
+}
+
+/// The damage a write can meet where no read does.
+final class _DamageOnInsert extends QueryInterceptor {
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => throw SqliteException(extendedResultCode: 11, message: 'x');
 }

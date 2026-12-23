@@ -14,6 +14,7 @@ import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/core/security/key_store.dart';
 
 import '../security/fake_key_store.dart';
+import 'refused_reads.dart';
 
 void main() {
   late Directory dir;
@@ -166,6 +167,7 @@ void main() {
   });
 
   group('isDatabaseUnreadable', () {
+    const reads = ['SELECT * FROM dataset_state', 'SELECT * FROM setting'];
     late DatabaseKey key;
 
     setUp(() async {
@@ -173,6 +175,20 @@ void main() {
       final db = await openAppDatabase(file: file, keys: managerWith(key));
       await db.close();
     });
+
+    /// The first page, from 1, of the b-tree of [table].
+    int pageOf(String table) {
+      final raw = openEncryptedSqlite(file.path, key);
+      try {
+        final rows = raw.select(
+          'SELECT rootpage FROM sqlite_master WHERE name = ?',
+          [table],
+        );
+        return rows.single['rootpage'] as int;
+      } finally {
+        raw.close();
+      }
+    }
 
     /// Writes over some bytes in the middle of a page, counted from 1.
     void damagePage(int page) => file.openSync(mode: FileMode.append)
@@ -186,18 +202,18 @@ void main() {
       Future<bool> check([DatabaseKey? other]) => isDatabaseUnreadable(
         file: file,
         keys: managerWith(other ?? key),
+        reads: reads,
         inBackground: inBackground,
       );
 
-      test('is true for another key and for damage anywhere, and changes '
-          'nothing, $where', () async {
+      test('is true for another key and for damage that stops the start, and '
+          'changes nothing, $where', () async {
         final healthy = file.readAsBytesSync();
-        final last = healthy.length ~/ 4096;
+        final setting = pageOf('setting');
         expect(await check(DatabaseKey.generate()), isTrue);
         for (final (name, damage) in <(String, void Function())>[
           ('the first page', () => damagePage(1)),
-          ('the second page', () => damagePage(2)),
-          ('the last page', () => damagePage(last)),
+          ('a page of a table that is read', () => damagePage(setting)),
           (
             'cut to a few bytes',
             () => file.writeAsBytesSync(healthy.sublist(0, 100)),
@@ -236,9 +252,59 @@ void main() {
       });
     }
 
+    test('is false whichever read of a healthy file is refused', () async {
+      final keys = managerWith(key);
+      Future<bool> check() => isDatabaseUnreadable(
+        file: file,
+        keys: keys,
+        reads: reads,
+        inBackground: false,
+      );
+      final (unrefused, count) = await withRefusedRead(null, check);
+      expect(unrefused, isFalse);
+      expect(count, greaterThan(3));
+      for (var read = 1; read <= count; read++) {
+        final (unreadable, _) = await withRefusedRead(read, check);
+        expect(unreadable, isFalse, reason: 'read $read of $count');
+      }
+    });
+
+    test('is false for damage in a page the start does not read', () async {
+      damagePage(pageOf('experience'));
+      expect(
+        await isDatabaseUnreadable(
+          file: file,
+          keys: managerWith(key),
+          reads: reads,
+        ),
+        isFalse,
+      );
+      final db = await openAppDatabase(file: file, keys: managerWith(key));
+      await db.close();
+    });
+
+    test('is false for a row that breaks a CHECK constraint', () async {
+      openEncryptedSqlite(file.path, key)
+        ..execute('PRAGMA ignore_check_constraints = ON')
+        ..execute(
+          'INSERT INTO dataset_state (id, active_version, schema_version, '
+          'source, sha256, installed_at) '
+          "VALUES (2, '1', '1', 'nowhere', 'x', 0)",
+        )
+        ..close();
+      expect(
+        await isDatabaseUnreadable(
+          file: file,
+          keys: managerWith(key),
+          reads: reads,
+        ),
+        isFalse,
+      );
+    });
+
     test('fails when the key cannot be read', () async {
       await expectLater(
-        isDatabaseUnreadable(file: file, keys: managerWith(null)),
+        isDatabaseUnreadable(file: file, keys: managerWith(null), reads: reads),
         throwsA(isA<DatabaseKeyMissingException>()),
       );
       await expectLater(
@@ -247,6 +313,7 @@ void main() {
           keys: DatabaseKeyManager(
             FakeKeyStore(fault: FakeKeyStoreFault.failRead),
           ),
+          reads: reads,
         ),
         throwsA(isA<KeyStoreReadException>()),
       );
