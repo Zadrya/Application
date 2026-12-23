@@ -16,6 +16,9 @@ part of 'router.dart';
 /// redirected to the screen of the launch state, so no tab can be reached
 /// before the key, the database and the onboarding are done (ADR 0013). The
 /// router is built once; the state reaches it through `refreshListenable`.
+///
+/// Addresses the platform pushes never reach it: `AppLinkInbox` is the only
+/// way in from outside (docs/adr/0056-deep-links.md, "One way in").
 
 @ProviderFor(router)
 final routerProvider = RouterProvider._();
@@ -28,6 +31,9 @@ final routerProvider = RouterProvider._();
 /// redirected to the screen of the launch state, so no tab can be reached
 /// before the key, the database and the onboarding are done (ADR 0013). The
 /// router is built once; the state reaches it through `refreshListenable`.
+///
+/// Addresses the platform pushes never reach it: `AppLinkInbox` is the only
+/// way in from outside (docs/adr/0056-deep-links.md, "One way in").
 
 final class RouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
@@ -40,6 +46,9 @@ final class RouterProvider
   /// redirected to the screen of the launch state, so no tab can be reached
   /// before the key, the database and the onboarding are done (ADR 0013). The
   /// router is built once; the state reaches it through `refreshListenable`.
+  ///
+  /// Addresses the platform pushes never reach it: `AppLinkInbox` is the only
+  /// way in from outside (docs/adr/0056-deep-links.md, "One way in").
   RouterProvider._()
     : super(
         from: null,
@@ -73,4 +82,4 @@ final class RouterProvider
   }
 }
 
-String _$routerHash() => r'de2a0ec0c8a2a687b1e502a519cf53d1a965335e';
+String _$routerHash() => r'45fafb63511bf1eb5a5c4147a50f5938d2667ae2';
