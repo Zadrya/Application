@@ -28,6 +28,7 @@ import 'package:zadrya/features/backup/presentation/export_password_screen.dart'
 import 'package:zadrya/features/backup/presentation/export_screen.dart';
 import 'package:zadrya/features/backup/presentation/import_password_screen.dart';
 import 'package:zadrya/features/backup/presentation/import_screen.dart';
+import 'package:zadrya/features/backup/presentation/onboarding_import_on_tabs.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
 import 'package:zadrya/features/dataset/data/dataset_download_client.dart';
@@ -55,6 +56,7 @@ import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 import '../test/features/backup/fake_import_file_picker.dart';
+import '../test/features/backup/merge_cases.dart';
 import '../test/features/dataset/data/fake_github.dart';
 import '../test/features/dataset/domain/release_builder.dart';
 import '../test/features/dataset/domain/signing_helpers.dart';
@@ -1064,9 +1066,8 @@ void main() {
       await pollUntilFound(tester, find.text('Caffeine'));
     });
 
-    // UC-14 on the device: the real key store, database and files. The last
-    // test of this group; it goes through the first launch again, so it also
-    // leaves the app usable.
+    // UC-14 on the device: the real key store, database and files. It stops at
+    // the choice of the first launch, where the next test goes on.
     testWidgets('wipes everything and starts again', (tester) async {
       await launchApp(tester);
       await pumpUntilFound(tester, find.byType(JournalScreen));
@@ -1139,10 +1140,65 @@ void main() {
       await tester.pumpAndSettle();
       await tapVisible(tester, find.text(l10n.welcomeContinue));
       await pumpUntilFound(tester, find.byType(ChoiceScreen));
-      await tapVisible(tester, find.text(l10n.startFresh));
-      await pumpUntilFound(tester, find.byType(JournalScreen));
       expect(await keyStore.read(), isNot(oldKey));
-      expect(logged, findsNothing);
+    });
+
+    // UC-01 with an import, on the device: the real key store, reader, isolates
+    // and database. The last test of this group, since it needs the fresh
+    // install the wipe leaves; it starts from an onboarding closed halfway.
+    testWidgets('ends the first launch with an import', (tester) async {
+      final picker = FakeImportFilePicker(await getTemporaryDirectory())
+        ..file = exportDocumentBytes(
+          mergeDocument(const {
+            'experiences': [
+              {
+                'id': 'e1',
+                'title': 'Imported at the start',
+                'ingestions': [
+                  {'id': 'i1'},
+                ],
+              },
+            ],
+          }),
+        );
+      await launchApp(
+        tester,
+        overrides: [importFilePickerProvider.overrideWithValue(picker)],
+      );
+      await pumpUntilFound(tester, find.byType(WelcomeScreen));
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(WelcomeScreen)),
+      );
+      await tapVisible(tester, find.text(l10n.ageConfirmation));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text(l10n.welcomeContinue));
+      await pumpUntilFound(tester, find.byType(ChoiceScreen));
+      await tapVisible(tester, find.text(l10n.onboardingImportAction));
+      await pumpUntilFound(tester, find.byType(ImportScreen));
+      await tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, l10n.importPick),
+      );
+      await pumpUntilFound(tester, find.text(l10n.importCountsTitle));
+      expect(picker.copies, isEmpty, reason: 'deleted once it was read');
+      expect(directories.onboardingMarker.existsSync(), isTrue);
+
+      final confirm = find.widgetWithText(
+        FilledButton,
+        l10n.importConfirmMerge,
+      );
+      await scrollToIn(tester, confirm, screen: find.byType(ImportScreen));
+      await tester.tap(confirm);
+      final summary = find.byType(OnboardingImportSummaryScreen);
+      await pumpUntilFound(tester, summary);
+      expect(directories.onboardingMarker.existsSync(), isFalse);
+      await tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, l10n.importDoneAction),
+      );
+      await pumpUntilFound(tester, find.text('Imported at the start'));
+      expect(summary, findsNothing);
+      expect(find.text('Caffeine'), findsNothing, reason: 'wiped before');
     });
   });
 
