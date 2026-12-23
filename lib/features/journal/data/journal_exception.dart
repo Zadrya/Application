@@ -88,6 +88,20 @@ final class CustomSubstanceInUse extends JournalException {
   String toString() => 'CustomSubstanceInUse($id)';
 }
 
+/// The reminder [id] already is the one hydration reminder, redose alert or
+/// frequency alert of its substance
+/// (docs/adr/0054-reminder-model-and-planner.md, Model).
+final class ReminderSlotTaken extends JournalException {
+  /// Creates the exception.
+  const new(this.id);
+
+  /// The reminder that is there.
+  final String id;
+
+  @override
+  String toString() => 'ReminderSlotTaken($id)';
+}
+
 /// The database failed. Only the type of the underlying error is kept: its
 /// message could quote a stored value.
 final class JournalStorageException extends JournalException {

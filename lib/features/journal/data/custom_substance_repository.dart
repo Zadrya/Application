@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:drift/drift.dart';
+import 'package:drift/extensions/json1.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/uuid_v7.dart';
 import 'package:zadrya/core/time/clock.dart';
@@ -10,6 +11,7 @@ import 'package:zadrya/features/journal/data/journal_store.dart';
 import 'package:zadrya/features/journal/data/row_mapping.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 
 /// Reads and writes custom substances and custom units (docs/SPEC.md,
 /// "Substances"; docs/adr/0026-journal-data-layer.md).
@@ -87,6 +89,13 @@ final class CustomSubstanceRepository {
     await (_database.delete(
       _database.substanceColors,
     )..where((t) => t.substanceRef.equals(id))).go();
+    // So does its frequency alert, which nothing could set off again.
+    await (_database.delete(_database.reminders)..where(
+          (t) =>
+              t.kind.equals(ReminderKind.frequency.name) &
+              t.params.jsonExtract<String>(r'$.substanceRef').equals(id),
+        ))
+        .go();
   });
 
   /// Every custom unit, archived ones included, by substance and name.

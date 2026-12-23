@@ -32,3 +32,11 @@ The spec has two reminders, "hydration during an active experience, and a supple
 - A frequency alert refers to a substance as an ingestion does, so the same rules hold: a custom substance must be in the file, and a merge follows the reference to the device's substance or its copy (ADR 0041).
 - A file may hold two reminders with one slot, since a merge can leave a journal with two and that journal must still be exported. Imports arrive switched off, so they never notify twice by themselves.
 - A row that `Reminder` refuses is skipped and reported by a read, and refuses an export, like any other unreadable row (ADR 0040).
+
+### Storage
+
+`ReminderRepository` (`lib/features/reminders/data/`) follows the reads and writes of ADR 0026.
+
+- A new reminder is refused (`ReminderSlotTaken`) when a stored one has its slot, on or off: the screen edits that one. The same holds for an alert that moves to another substance.
+- Two rows an import left with one slot stay, and can be edited or deleted. Turning one on is refused while the other is on; the app never turns one off by itself.
+- Deleting a custom substance deletes its frequency alert, as it deletes its color.

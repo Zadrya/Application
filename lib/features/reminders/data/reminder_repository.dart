@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'package:drift/drift.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/database/uuid_v7.dart';
+import 'package:zadrya/features/journal/data/journal_exception.dart';
+import 'package:zadrya/features/journal/data/journal_read.dart';
+import 'package:zadrya/features/journal/data/journal_store.dart';
+import 'package:zadrya/features/reminders/data/reminder_mapping.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
+
+/// Reads and writes the reminders and alerts (docs/SPEC.md, UC-09;
+/// docs/adr/0054-reminder-model-and-planner.md, Storage).
+final class ReminderRepository {
+  /// Creates the repository; [ids] generates identifiers.
+  new(this._database, {UuidV7? ids}) : _ids = ids ?? UuidV7();
+
+  final AppDatabase _database;
+  final UuidV7 _ids;
+
+  /// Every reminder, on or off, oldest first.
+  Stream<JournalRead<Reminder>> watchAll() {
+    final query = _database.select(_database.reminders)
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    return journalStream(
+      query.watch().map((rows) => gather(rows.map(reminderFromRow))),
+    );
+  }
+
+  /// Stores the reminder [build] makes with a new identifier. Throws
+  /// [ReminderSlotTaken] when a stored one, on or off, has its slot, and
+  /// [RecordNotFound] when its custom substance is not stored.
+  Future<Reminder> create(Reminder Function(String id) build) => journalWrite(
+    _database,
+    () async {
+      final reminder = build(_ids.next());
+      await _check(reminder, sharesWith: (other) => true);
+      await _database.into(_database.reminders).insert(reminderToRow(reminder));
+      return reminder;
+    },
+  );
+
+  /// Stores the new values of [reminder]. Throws [RecordNotFound] when it, or
+  /// its custom substance, is not stored, and [ReminderSlotTaken] when it is
+  /// on while another one with its slot is, or when it moves to the slot of
+  /// another. Two rows an import left with one slot can both be edited while
+  /// they are not both on.
+  Future<void> update(Reminder reminder) => journalWrite(_database, () async {
+    final row = await (_database.select(
+      _database.reminders,
+    )..where((t) => t.id.equals(reminder.id))).getSingleOrNull();
+    if (row == null) throw RecordNotFound(JournalTable.reminder, reminder.id);
+    final moves = reminderFromRow(row).value?.slot != reminder.slot;
+    await _check(
+      reminder,
+      sharesWith: (other) => moves || reminder.enabled && other.enabled,
+    );
+    await (_database.update(
+      _database.reminders,
+    )..where((t) => t.id.equals(reminder.id))).write(reminderToRow(reminder));
+  });
+
+  /// Deletes the reminder [id]. Throws [RecordNotFound] when it is not
+  /// stored.
+  Future<void> delete(String id) => journalWrite(_database, () async {
+    final deleted = await (_database.delete(
+      _database.reminders,
+    )..where((t) => t.id.equals(id))).go();
+    if (deleted == 0) throw RecordNotFound(JournalTable.reminder, id);
+  });
+
+  Future<void> _check(
+    Reminder reminder, {
+    required bool Function(Reminder other) sharesWith,
+  }) async {
+    if (reminder is FrequencyAlert) {
+      await requireSubstance(_database, reminder.substanceRef);
+    }
+    if (reminder.slot == null) return;
+    final rows = await (_database.select(
+      _database.reminders,
+    )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+    for (final other
+        in rows.map((row) => reminderFromRow(row).value).nonNulls) {
+      if (other.id != reminder.id &&
+          other.slot == reminder.slot &&
+          sharesWith(other)) {
+        throw ReminderSlotTaken(other.id);
+      }
+    }
+  }
+}
