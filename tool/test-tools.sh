@@ -327,33 +327,149 @@ printf 'not a plist\n' >"$dir/broken.plist"
 expect "permissions: an Info.plist that cannot be parsed is an error" 2 "$dir" "$permissions" debug.xml release.xml broken.plist
 expect "permissions: the app's own Info.plist has no privacy key" 0 "$dir" "$permissions" debug.xml release.xml "$repo_dir/ios/Runner/Info.plist"
 
-# The files of the other iOS targets, after the allowlist.
+# The files that the Xcode project names (tool/ios_privacy_files.py), in a copy
+# of the app's own ios/ folder for each case.
 entitlements() { # <file> <Python dictionary>
   python3 -I -c 'import ast, plistlib, sys; plistlib.dump(ast.literal_eval(sys.argv[2]), open(sys.argv[1], "wb"))' "$1" "$2"
 }
-more=("$permissions" debug.xml release.xml Info.plist tool/permissions.allowed)
+ios_case() { # a fresh copy of the project in $ios
+  rm -rf "$dir/ios"
+  mkdir -p "$dir/ios/Flutter"
+  cp -R "$repo_dir/ios/Runner.xcodeproj" "$repo_dir/ios/ZadryaWidgets" "$dir/ios/"
+  mkdir "$dir/ios/Runner"
+  cp "$repo_dir/ios/Runner/Info.plist" "$repo_dir/ios/Runner/Runner.entitlements" "$dir/ios/Runner/"
+  cp "$repo_dir/ios/Flutter/Debug.xcconfig" "$repo_dir/ios/Flutter/Release.xcconfig" "$dir/ios/Flutter/"
+}
+# setting <old> <new> [<count>]: changes the project file, or fails the case
+setting() {
+  python3 -I -c '
+import sys
+path, old, new, count = sys.argv[1:]
+text = open(path).read()
+assert old in text, old
+open(path, "w").write(text.replace(old, new, int(count)))' "$dir/ios/Runner.xcodeproj/project.pbxproj" "$1" "$2" "${3:--1}" \
+    || failures=$((failures + 1))
+}
+ios_check() { # <name> <expected status>
+  expect "permissions: $1" "$2" "$dir" "$permissions" debug.xml release.xml ios
+}
+widget_entitlements="CODE_SIGN_ENTITLEMENTS = ZadryaWidgets/ZadryaWidgets.entitlements;"
+widget_plist="INFOPLIST_FILE = ZadryaWidgets/Info.plist;"
 group="com.apple.security.application-groups"
-expect "permissions: an extension's Info.plist without a privacy key passes" 0 "$dir" "${more[@]}" Info.plist
-expect "permissions: a privacy key in an extension's Info.plist fails" 1 "$dir" "${more[@]}" camera.plist
+push="{'aps-environment': 'development'}"
+
+ios_case
+ios_check "the files of every iOS target of the app pass" 0
+because "ios/Runner/Info.plist ok (0 entries)"
+because "ios/Runner/Runner.entitlements ok (1 entries)"
+because "ios/ZadryaWidgets/Info.plist ok (0 entries)"
+because "ios/ZadryaWidgets/ZadryaWidgets.entitlements ok (1 entries)"
+expect "permissions: a fifth argument is an error" 2 "$dir" "$permissions" debug.xml release.xml ios tool/permissions.allowed more
+
+plist "$dir/ios/ZadryaWidgets/Info.plist" NSCameraUsageDescription
+ios_check "a privacy key in an extension's Info.plist fails" 1
 because "NSCameraUsageDescription"
-entitlements "$dir/group.entitlements" "{'$group': ['group.io.github.zadrya.app']}"
-expect "permissions: the app group passes" 0 "$dir" "${more[@]}" group.entitlements
-entitlements "$dir/other-group.entitlements" "{'$group': ['group.io.github.zadrya.app', 'group.org.example']}"
-expect "permissions: another app group fails" 1 "$dir" "${more[@]}" group.entitlements other-group.entitlements
+ios_case
+entitlements "$dir/ios/ZadryaWidgets/ZadryaWidgets.entitlements" "{'$group': ['group.io.github.zadrya.app', 'group.org.example']}"
+ios_check "another app group fails" 1
 because "$group=group.org.example"
-entitlements "$dir/push.entitlements" "{'aps-environment': 'development'}"
-expect "permissions: another entitlement fails" 1 "$dir" "${more[@]}" push.entitlements
-because "aps-environment=development"
-entitlements "$dir/flag.entitlements" "{'com.apple.developer.healthkit': True, 'com.apple.developer.healthkit.access': []}"
-expect "permissions: a boolean or empty entitlement fails" 1 "$dir" "${more[@]}" flag.entitlements
+entitlements "$dir/ios/ZadryaWidgets/ZadryaWidgets.entitlements" "{'com.apple.developer.healthkit': True, 'com.apple.developer.healthkit.access': []}"
+ios_check "a boolean or empty entitlement fails" 1
 because "com.apple.developer.healthkit=true"
 because "com.apple.developer.healthkit.access=[]"
-cp "$dir/broken.plist" "$dir/broken.entitlements"
-expect "permissions: an entitlements file that cannot be parsed is an error" 2 "$dir" "${more[@]}" broken.entitlements
-expect "permissions: a missing entitlements file is an error" 2 "$dir" "${more[@]}" missing.entitlements
-expect "permissions: the files of every iOS target of the app pass" 0 "$dir" "${more[@]}" \
-  "$repo_dir"/ios/*/Info.plist "$repo_dir"/ios/*/*.entitlements
-because "ZadryaWidgets.entitlements ok (1 entries)"
+cp "$dir/broken.plist" "$dir/ios/ZadryaWidgets/ZadryaWidgets.entitlements"
+ios_check "an entitlements file that cannot be parsed is an error" 2
+
+# A file somewhere else, named by one configuration only.
+for path in ZadryaWidgetsExtension.entitlements ZadryaWidgets/Sub/X.entitlements ZadryaWidgets/Widgets-entitlements.plist ZadryaWidgets/rights.txt; do
+  ios_case
+  mkdir -p "$dir/ios/ZadryaWidgets/Sub"
+  entitlements "$dir/ios/$path" "$push"
+  setting "$widget_entitlements" "CODE_SIGN_ENTITLEMENTS = \"$path\";" 1
+  ios_check "an entitlement in $path fails" 1
+  because "ios/$path declares entries"
+  because "aps-environment=development"
+done
+for path in ZadryaWidgets/Info-Release.plist "ZadryaWidgets/My Info"; do
+  ios_case
+  plist "$dir/ios/$path" NSCameraUsageDescription
+  setting "$widget_plist" "INFOPLIST_FILE = \"$path\";" 1
+  ios_check "a privacy key in $path fails" 1
+  because "ios/$path declares entries"
+  because "NSCameraUsageDescription"
+done
+ios_case
+cp "$dir/ios/ZadryaWidgets/Info.plist" "$dir/ios/ZadryaWidgets/Info-Release.plist"
+setting "$widget_plist" "INFOPLIST_FILE = \"ZadryaWidgets/Info-Release.plist\";" 1
+ios_check "a second Info.plist without a privacy key passes" 0
+because "ios/ZadryaWidgets/Info-Release.plist ok"
+ios_case
+entitlements "$dir/ios/Device.entitlements" "$push"
+setting "$widget_entitlements" "$widget_entitlements \"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]\" = Device.entitlements;" 1
+ios_check "an entitlement of one SDK only fails" 1
+because "aps-environment=development"
+ios_case
+entitlements "$dir/ios/build.entitlements" "$push"
+mkdir "$dir/ios/build"
+mv "$dir/ios/build.entitlements" "$dir/ios/build/X.entitlements"
+ios_check "an entitlements file in a generated folder does not count" 0
+setting "$widget_entitlements" "CODE_SIGN_ENTITLEMENTS = build/X.entitlements;" 1
+ios_check "but it does when a setting names it" 1
+because "aps-environment=development"
+
+# Entitlements files that no setting names.
+for path in ZadryaWidgetsExtension.entitlements ZadryaWidgets/Sub/X.entitlements ZadryaWidgets/Widgets-entitlements.plist; do
+  ios_case
+  mkdir -p "$dir/ios/ZadryaWidgets/Sub"
+  cp "$dir/ios/Runner/Runner.entitlements" "$dir/ios/$path"
+  ios_check "$path, which no target names, fails" 1
+  because "ios/$path: no target names this entitlements file"
+done
+
+# Values that cannot be followed.
+ios_case
+setting "$widget_entitlements" "CODE_SIGN_ENTITLEMENTS = ZadryaWidgets/Missing.entitlements;" 1
+ios_check "a missing entitlements file fails" 1
+because "names 'ZadryaWidgets/Missing.entitlements', which is not a file"
+ios_case
+setting "$widget_plist" "INFOPLIST_FILE = ZadryaWidgets/Missing.plist;" 1
+ios_check "a missing Info.plist fails" 1
+because "names 'ZadryaWidgets/Missing.plist', which is not a file"
+ios_case
+setting "$widget_entitlements" "CODE_SIGN_ENTITLEMENTS = \"\$(TARGET_NAME)/ZadryaWidgets.entitlements\";" 1
+ios_check "a variable in the path fails" 1
+because "must be a plain path"
+ios_case
+cp "$dir/ios/Runner/Runner.entitlements" "$dir/outside.entitlements"
+setting "$widget_entitlements" "CODE_SIGN_ENTITLEMENTS = ../outside.entitlements;" 1
+ios_check "an entitlements file outside ios/ fails" 1
+because "outside ios"
+for line in "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements" "INFOPLIST_FILE[sdk=iphoneos*] = Runner/Info.plist" "INFOPLIST_KEY_NSCameraUsageDescription = why"; do
+  ios_case
+  echo "$line" >>"$dir/ios/Flutter/Release.xcconfig"
+  ios_check "$line in an .xcconfig fails" 1
+  because "must be set in the project"
+done
+ios_case
+echo '#include? "../../more.xcconfig"' >>"$dir/ios/Flutter/Release.xcconfig"
+ios_check "an .xcconfig that includes one outside ios/ fails" 1
+because "which is not checked"
+for name in INFOPLIST_KEY_NSCameraUsageDescription '"INFOPLIST_KEY_NSCameraUsageDescription[sdk=iphoneos*]"' OTHER_CODE_SIGN_FLAGS; do
+  ios_case
+  setting "$widget_plist" "$widget_plist $name = why;" 1
+  ios_check "$name in the project fails" 1
+  because "can add a privacy key or an entitlement"
+done
+ios_case
+setting "$widget_plist" "$widget_plist INFOPLIST_KEY_CFBundleDisplayName = Zadrya;" 1
+ios_check "another INFOPLIST_KEY passes" 0
+ios_case
+echo '}' >>"$dir/ios/Runner.xcodeproj/project.pbxproj"
+ios_check "a project that cannot be parsed is an error" 2
+because "cannot be read"
+rm -r "$dir/ios/Runner.xcodeproj"
+ios_check "a folder without a project is an error" 2
+because "no Xcode project"
 
 # --- check-dependencies.sh ---------------------------------------------------
 #
