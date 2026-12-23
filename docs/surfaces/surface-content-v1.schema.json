@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Zadrya/Application/blob/main/docs/surfaces/surface-content-v1.schema.json",
+  "$comment": "The file the widgets, the iOS Live Activity and the Android ongoing notification read, version 1 (docs/adr/0053-content-of-surfaces-outside-the-app.md). UTF-8 JSON without a byte order mark, at most 4096 bytes. Instants are integer UTC milliseconds since the Unix epoch. Only the keywords of the app's JsonSchema validator are used. Rules a schema cannot state: showUntil is after lastTakenAt; substance has at most 60 Unicode code points; curve is only there when isEndKnown is true; curve.startAt is not after lastTakenAt; points has exactly 33 values and one of them is 100. A reader that finds anything else, another version included, shows nothing.",
+  "title": "Zadrya surface content, version 1",
+  "oneOf": [
+    { "$ref": "#/$defs/none" },
+    { "$ref": "#/$defs/active" },
+    { "$ref": "#/$defs/activeNamed" }
+  ],
+  "$defs": {
+    "version": { "type": "integer", "const": 1 },
+    "instant": { "type": "integer", "minimum": -8640000000000000, "maximum": 8640000000000000 },
+    "none": {
+      "description": "Nothing to show.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "state"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "state": { "type": "string", "const": "none" }
+      }
+    },
+    "active": {
+      "description": "Something is active, names hidden. No other field may be added.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "state", "lastTakenAt", "showUntil"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "state": { "type": "string", "const": "active" },
+        "lastTakenAt": {
+          "description": "The last dose: the elapsed time counts from here. Before it (the clock was set back) the surface shows nothing.",
+          "$ref": "#/$defs/instant"
+        },
+        "showUntil": {
+          "description": "From here on the surface shows nothing. Rounded, so it is never shown as an end.",
+          "$ref": "#/$defs/instant"
+        }
+      }
+    },
+    "activeNamed": {
+      "description": "An experience is active, and names may be shown.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "state", "lastTakenAt", "showUntil", "substance", "isEndKnown"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "state": { "type": "string", "const": "activeNamed" },
+        "lastTakenAt": {
+          "description": "The last dose: the elapsed time counts from here. Before it (the clock was set back) the surface shows nothing.",
+          "$ref": "#/$defs/instant"
+        },
+        "showUntil": {
+          "description": "From here on the surface shows nothing.",
+          "$ref": "#/$defs/instant"
+        },
+        "substance": {
+          "description": "The substance of the last dose.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "isEndKnown": {
+          "description": "Whether showUntil is the latest end of the effects. When false, it must not be shown as an end.",
+          "type": "boolean"
+        },
+        "curve": {
+          "description": "The mini curve; absent when a dose has none.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["startAt", "isApproximate", "points"],
+          "properties": {
+            "startAt": {
+              "description": "The instant of the first point; the last is at showUntil, the others evenly between.",
+              "$ref": "#/$defs/instant"
+            },
+            "isApproximate": {
+              "description": "Whether the curve must be drawn as an estimate.",
+              "type": "boolean"
+            },
+            "points": {
+              "description": "Heights in percent of the highest.",
+              "type": "array",
+              "minItems": 33,
+              "items": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
