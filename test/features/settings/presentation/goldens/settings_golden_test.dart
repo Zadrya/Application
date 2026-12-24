@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/platform/app_icon.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
@@ -90,6 +91,17 @@ DatasetUpdateState updateStateOf(String screen) => switch (screen) {
   _ => const DatasetUpdateState(),
 };
 
+/// Decodes the pictures of the icons, which a fake clock never does.
+Future<void> showPictures(WidgetTester tester) async {
+  final context = tester.element(find.byType(AppShell));
+  await tester.runAsync(() async {
+    for (final icon in AppIcon.values) {
+      await precacheImage(AssetImage(icon.picture), context);
+    }
+  });
+  await tester.pump();
+}
+
 /// The settings screen (also with a hidden names setting that cannot be
 /// understood, the substance data section's fallback notice and a failed
 /// check, and with a running check while a download
@@ -105,9 +117,9 @@ void main() {
 
   const screens = [
     // name, location, height at 100 %, height at 200 %
-    ('settings', '/settings', 2500.0, 6960.0),
-    ('settings_dataset', '/settings', 2720.0, 7830.0),
-    ('settings_update', '/settings', 2620.0, 7220.0),
+    ('settings', '/settings', 2580.0, 7040.0),
+    ('settings_dataset', '/settings', 2800.0, 7910.0),
+    ('settings_update', '/settings', 2700.0, 7300.0),
     ('custom_units', '/settings/custom-units', 1000.0, 1900.0),
   ];
 
@@ -151,6 +163,7 @@ void main() {
               await tester.pump(const Duration(milliseconds: 50));
             }
 
+            await showPictures(tester);
             expect(tester.takeException(), isNull);
             for (final position
                 in tester
@@ -170,6 +183,42 @@ void main() {
             );
           });
         }
+      }
+    }
+  }
+
+  for (final brightness in Brightness.values) {
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final scale in [1.0, 2.0]) {
+        final name =
+            'app_icon_dialog_${brightness.name}_${locale.languageCode}_'
+            '${scale == 1 ? '100' : '200'}';
+        appTest(name, (tester) async {
+          setGoldenSurface(tester, height: scale == 1 ? 800 : 1400);
+          await pumpAppWithDatabase(
+            tester,
+            db: db,
+            locale: locale,
+            brightness: brightness,
+            textScale: scale,
+          );
+          GoRouter.of(tester.element(find.byType(NavigationBar)))
+              .go('/settings');
+          await tester.pumpAndSettle();
+          final entry = find.text(
+            lookupAppLocalizations(locale).settingsAppIconTitle,
+          );
+          await tester.ensureVisible(entry);
+          await tester.tap(entry);
+          await tester.pumpAndSettle();
+          await showPictures(tester);
+
+          expect(tester.takeException(), isNull);
+          await expectLater(
+            find.byType(AlertDialog),
+            matchesGoldenFile('$name.png'),
+          );
+        });
       }
     }
   }

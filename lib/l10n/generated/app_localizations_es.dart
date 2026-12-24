@@ -2130,6 +2130,32 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsThemeDark => 'Oscuro';
 
   @override
+  String get settingsAppIconTitle => 'Icono de la app';
+
+  @override
+  String get settingsAppIconMain => 'Principal';
+
+  @override
+  String get settingsAppIconLight => 'Claro';
+
+  @override
+  String get settingsAppIconBlue => 'Azul';
+
+  @override
+  String get settingsAppIconGold => 'Dorado';
+
+  @override
+  String get settingsAppIconAndroidNote =>
+      'Después de un cambio, Android puede cerrar Zadrya, y el icono puede moverse o desaparecer de tu pantalla de inicio. Siempre puedes abrir Zadrya desde la lista de apps.';
+
+  @override
+  String get settingsAppIconReadFailed =>
+      'El sistema no ha dicho qué icono está en uso, así que ahora no se puede cambiar.';
+
+  @override
+  String get settingsAppIconRefused => 'El sistema no ha cambiado el icono.';
+
+  @override
   String get settingsLanguageTitle => 'Idioma';
 
   @override
