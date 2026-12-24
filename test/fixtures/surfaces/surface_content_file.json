@@ -397,7 +397,8 @@
     },
     {
       "name": "a byte order mark before the object",
-      "file": "﻿{\"version\":1,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000}",
+      "leadingBytes": [239, 187, 191],
+      "file": "{\"version\":1,\"state\":\"active\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {

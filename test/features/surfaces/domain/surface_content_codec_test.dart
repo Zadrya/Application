@@ -44,7 +44,9 @@ void main() {
 
   for (final entry in entriesOf(fixture, 'refused')) {
     test('shows nothing: ${entry['name']} (${entry['source']})', () {
-      final bytes = utf8.encode(entry['file']! as String);
+      final leading = (entry['leadingBytes'] as List<Object?>? ?? const [])
+          .cast<int>();
+      final bytes = [...leading, ...utf8.encode(entry['file']! as String)];
       expect(decodeSurfaceContent(bytes), const NothingActive());
     });
   }
