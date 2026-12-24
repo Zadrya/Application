@@ -5342,7 +5342,7 @@
   },
   "notificationNeutral": "Open the app to see it.",
   "@notificationNeutral": {
-    "description": "Text of a supplement reminder, a redose alert or a frequency alert while names are hidden: it must not tell which one it is."
+    "description": "Text of every reminder and alert while names are hidden, hydration included: it must not tell which one it is."
   },
   "notificationSupplement": "It is time for: {label}",
   "@notificationSupplement": {

@@ -121,8 +121,8 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 2. Each notification appears, never before its time. Note how late it is with the screen off for an hour. On Android it vibrates or not as the channel "Reminders" says in the system settings: the app removes the permission `VIBRATE`, and this is the only check that it is not needed.
 3. The small icon on Android is a clock, not a white square, in a debug and in a release build.
 4. On a locked phone set to hide sensitive content (Android) or with "Show Previews" set to "When Unlocked" (iOS), no text is shown.
-5. With one notification on show and one pending, turn on Settings > "Hide substance names". The one on show goes away if it had a name, and the pending one arrives without it. Repeat it, and kill the app right after the switch: at the next start no name is left.
-6. Android, with a debug build: `adb shell run-as io.github.zadrya.app cat shared_prefs/scheduled_notifications.xml` shows what is pending, with no name while names are hidden.
+5. With one notification on show and one pending, turn on Settings > "Hide substance names". The one on show goes away, and the pending one arrives with the neutral text, hydration too. Repeat it, and kill the app right after the switch: at the next start only neutral texts are left.
+6. Android, with a debug build: `adb shell run-as io.github.zadrya.app cat shared_prefs/scheduled_notifications.xml` shows what is pending, with the neutral text only while names are hidden.
 7. Restart the phone, do not open the app, and wait for a pending notification: it appears.
 8. With one notification on show and one pending, wipe everything. Nothing is on show, nothing arrives later, `scheduled_notifications.xml` is gone (step 6), and the app opens as on a first launch.
 9. Repeat step 8 and kill the app while it deletes. Open it: the same holds.

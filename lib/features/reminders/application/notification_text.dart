@@ -21,36 +21,34 @@ final class NotificationRequest {
   final String? name;
 }
 
-/// The text of a notification, and whether it holds [NotificationRequest.name].
-typedef NotificationText = ({String title, String body, bool isNamed});
+/// The text of a notification, and whether it is the neutral one, which may
+/// stay on show while names are hidden.
+typedef NotificationText = ({String title, String body, bool isNeutral});
 
 /// The text of [request] in the language of [strings]. Unless
-/// [namesVisible], it tells neither the substance or the label nor which
-/// alert it is (docs/adr/0052-substance-names-outside-the-app.md).
+/// [namesVisible], every kind has the same one: a text about water would tell
+/// that an experience is active (docs/adr/0055-notification-delivery.md).
 NotificationText notificationText(
   NotificationRequest request,
   AppLocalizations strings, {
   required bool namesVisible,
 }) {
   final name = request.name;
-  final kind = request.planned.kind;
-  final isNamed =
-      namesVisible &&
-      name != null &&
-      name.trim().isNotEmpty &&
-      kind != ReminderKind.hydration;
+  final hasName = name != null && name.trim().isNotEmpty;
+  final telling = switch (request.planned.kind) {
+    _ when !namesVisible => null,
+    ReminderKind.hydration => strings.notificationHydration,
+    _ when !hasName => null,
+    ReminderKind.supplement => strings.notificationSupplement(name),
+    ReminderKind.redose when request.planned.isEstimate =>
+      strings.notificationRedoseApproximate(name),
+    ReminderKind.redose => strings.notificationRedose(name),
+    ReminderKind.frequency => strings.notificationFrequency(name),
+  };
   return (
     title: strings.notificationTitle,
-    body: switch (kind) {
-      ReminderKind.hydration => strings.notificationHydration,
-      _ when !isNamed => strings.notificationNeutral,
-      ReminderKind.supplement => strings.notificationSupplement(name),
-      ReminderKind.redose when request.planned.isEstimate =>
-        strings.notificationRedoseApproximate(name),
-      ReminderKind.redose => strings.notificationRedose(name),
-      ReminderKind.frequency => strings.notificationFrequency(name),
-    },
-    isNamed: isNamed,
+    body: telling ?? strings.notificationNeutral,
+    isNeutral: telling == null,
   );
 }
 

@@ -44,15 +44,15 @@ Both receivers of the plugin are declared by the app and are not exported.
 
 | Kind | Names visible | Names hidden |
 | --- | --- | --- |
-| Hydration | a reminder to drink some water | the same |
+| Hydration | a reminder to drink some water | the neutral text |
 | Supplement | the user's label | the neutral text |
 | Redose | the effects of the substance are estimated to be wearing off | the neutral text |
 | Frequency | the threshold the user set for the substance was reached | the neutral text |
 
-- The title is always "Reminder". The neutral text only invites to open the app, and is the same for the three kinds, so it does not tell an alert from a supplement. Hydration keeps its text, which names nothing; that it exists can still suggest an experience.
+- The title is always "Reminder". The neutral text only invites to open the app, and is the same for every kind (owner: hidden means neutral text, with no hint). Hydration has it too, although its own text names nothing, because it tells that an experience is active. What is left is that a notification exists, and when.
 - A redose text never says or implies that taking more is safe, and says so when its time is approximate.
 - A setting that is unread or unreadable counts as hidden, as in ADR 0052.
-- **Ids say whether a text holds a name**: 0 to 127 for those without, 128 to 255 for those with one. So names are removed without reading any text, also by a process that did not write them. When names are hidden, everything pending is written again and what is shown with a name is removed; if the app ended first, the next start does it. Neutral ones on show stay.
+- **Ids say whether a text is neutral**: 0 to 127 for the neutral one, 128 to 255 for any other. So the others are removed without reading any text, also by a process that did not write them. When names are hidden, everything pending is written again and what is shown with another text is removed; if the app ended first, the next start does it. Neutral ones on show stay.
 - When names are shown again, pending ones are written with them. Ones on show are left as they are.
 - On Android every notification has private visibility, so a Lock Screen set to hide sensitive content shows only that the app has one. iOS has no such choice per notification: the user's "Show Previews" decides.
 - **The payload** is a link of ADR 0056 or empty. Its type is `AppLink`, so a name cannot be put there. An experience link holds the random id only.
@@ -77,7 +77,7 @@ So a name that is visible in notifications is also outside the encrypted databas
 - The step that deletes the files first cancels everything through the plugin. On Android the app's `NotificationDataHandler` then cancels what is shown, cancels the alarm of each of the 256 ids, and deletes `scheduled_notifications.xml`, waiting for the disk. It does so even when the plugin fails.
 - The alarms are cancelled by id because the plugin sets an alarm before it writes its list: a process killed in between leaves an alarm, with its text, that the plugin's own "cancel all" does not find.
 - `shared_prefs/` is never emptied: the wrapped database key is in it.
-- A failure, or no answer in 10 seconds, does not stop the other files from being deleted. The wipe stays unfinished and the next start repeats the step, as after a crash. The erase of a journal that cannot be read is the same wipe.
+- A failure, or no answer in 10 seconds, does not stop the other files from being deleted. The wipe stays unfinished and the next start repeats the step, as after a crash. The erase of a journal that cannot be read is the same wipe (ADR 0061), and one that its last check stops leaves the notifications as they were.
 - Left behind: the channel with its neutral name, the icon's name, and the permission the user gave.
 
 ## Consequences
