@@ -55,8 +55,9 @@ String _tableName(JournalTable table) => switch (table) {
 /// dataset [datasetVersion].
 ///
 /// Settings: each `SettingKey` whose stored value decodes, written again
-/// from the decoded value; others are left out (ADR 0040). A color whose
-/// UUIDv7 reference names no stored custom substance is left out too.
+/// from the decoded value; others are left out (ADR 0040), but the one that
+/// hides substance names, which is then written as hidden (ADR 0052). A color
+/// whose UUIDv7 reference names no stored custom substance is left out too.
 ///
 /// Throws a [JournalSnapshotException] when any row cannot be read as stored
 /// (a skipped row, a zone read as UTC, a dropped deviation, a reminder or
@@ -275,6 +276,11 @@ final class _Snapshot {
     return document;
   }
 
+  /// What is written for a stored value of [key] that does not decode, null for
+  /// nothing: names are hidden while theirs cannot be understood (ADR 0052).
+  static Object? _instead(SettingKey<Object> key) =>
+      key.name == SettingKey.hideSubstanceNames.name ? true : null;
+
   Future<Map<String, Object?>> _settings() async {
     final stored = {
       for (final row in await _db.select(_db.settings).get())
@@ -283,7 +289,7 @@ final class _Snapshot {
     return {
       for (final key in SettingKey.values)
         if (stored[key.name] case final text?)
-          if (key.decode(text) case final value?)
+          if (key.decode(text) ?? _instead(key) case final value?)
             key.name: parseStrictJsonText(key.encode(value)),
     };
   }
