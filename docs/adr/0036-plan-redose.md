@@ -64,6 +64,6 @@ When every dose was left out, one without a redose time took the suggestion away
 A dose without a redose time now silences the form only if it still counted when the last dose that has one was taken: 24 h, or its own active time when longer, the same limit as while a dose counts. That is conservative:
 
 - a dose without data that is alone, or that came after the last dose with a redose time, still gives no time, however long ago;
-- a dose that is only planned never lifts the silence, also once its time has passed: nobody took it. Planned doses count everywhere else as before;
+- a planned dose that no longer counts does not lift the silence: nobody took it. While it still counts it sets the time, as any planned dose does (see Suggested time), also next to an older dose without data that has stopped counting;
 - a dose without data also keeps it when taken less than 24 h before that dose, which says nothing about it;
 - the planner asks the same question before it sets an alert, so when the alert comes the form still gives a time.
