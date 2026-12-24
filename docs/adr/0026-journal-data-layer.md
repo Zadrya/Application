@@ -77,7 +77,7 @@ A table that could not be read was read again without pause: with the settings, 
 - while it does, it pauses what that provider watches. When nothing else listens to the failed stream, the pause reaches Drift;
 - Drift gives a listener that resumes the last rows without a read, but keeps no error: it runs the query again, which fails again.
 
-Riverpod's retries are not the cause (they wait 200 ms, then twice as long each time), nor is disposal, nor the typed errors.
+Riverpod's retries are not the cause (they wait 200 ms, then twice as long each time, up to 6.4 s), nor is disposal, nor the typed errors.
 
 Every read stream therefore goes through `keepReadErrors` (`lib/core/database/read_errors.dart`), in `journalStream` and in `SettingsRepository.watch`: after an error, a pause reaches Drift only once it has lasted 1 s, longer than any rebuild. A pause after rows is as before, so a screen that is not visible still reads nothing. The table is read again when it changes, by Riverpod's retries, and when a listener comes back after a longer pause.
 

@@ -121,6 +121,35 @@ void main() {
         });
       },
     );
+
+    testWidgets('closing the database ends a pause after an error', (
+      tester,
+    ) async {
+      final db = openTestDatabase();
+      final source = StreamController<int>();
+      // Never cancelled, which would end the pause too.
+      // ignore: cancel_subscriptions
+      final subscription = keepReadErrors(
+        db,
+        source.stream,
+      ).listen(null, onError: (_) {});
+      source.addError('unreadable');
+      await tester.pump();
+      subscription.pause();
+      // The framework fails this test when the timer of the pause is left.
+      unawaited(db.close());
+      await tester.pump();
+      expect(source.hasListener, isFalse);
+    });
+
+    test('a read that was cancelled is forgotten by the database', () async {
+      final db = openTestDatabase();
+      final source = _CountedCancels();
+      await keepReadErrors(db, source).listen(null).cancel();
+      expect(source.cancels, 1);
+      await db.close();
+      expect(source.cancels, 1);
+    });
   });
 
   group('a provider that watches a table that cannot be read', () {
@@ -189,4 +218,26 @@ void main() {
       expect(events.skip(1), [JournalView.list]);
     });
   });
+}
+
+/// A stream that counts how often its subscription is cancelled.
+final class _CountedCancels extends Stream<int> {
+  int cancels = 0;
+
+  @override
+  StreamSubscription<int> listen(
+    void Function(int event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) => _CountedCancel(this);
+}
+
+final class _CountedCancel extends Fake implements StreamSubscription<int> {
+  new(this._stream);
+
+  final _CountedCancels _stream;
+
+  @override
+  Future<void> cancel() async => _stream.cancels++;
 }
