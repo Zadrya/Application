@@ -824,7 +824,7 @@
   "wipeCompletedTitle": "Se ha borrado todo",
   "wipeCompletedBody": "Zadrya ha borrado de este dispositivo tu diario, su clave, todos los ajustes y sus archivos. Los archivos que exportaste o compartiste siguen donde estén.",
   "wipeWidgetFileLeftTitle": "Puede quedar un archivo",
-  "wipeWidgetFileLeftBody": "Zadrya ha borrado de este dispositivo tu diario, su clave y todos los ajustes. No ha podido acceder al pequeño archivo que leen sus widgets, así que puede seguir ahí. No está cifrado y puede contener el nombre y la hora de tu última dosis. Para borrarlo, elimina Zadrya de este dispositivo y vuelve a instalarla.",
+  "wipeWidgetFileLeftBody": "Zadrya ha borrado de este dispositivo tu diario, su clave y todos los ajustes. No ha podido acceder al pequeño archivo que leen sus widgets, así que puede seguir ahí. No está cifrado y puede contener el nombre de la sustancia y la hora de tu última toma. Para borrarlo, elimina Zadrya de este dispositivo y vuelve a instalarla.",
   "wipeCancelledTitle": "No se ha borrado nada",
   "wipeCancelledBody": "El borrado se ha detenido antes de borrar nada, así que tu diario sigue en este dispositivo. Para intentarlo de nuevo, cierra Zadrya del todo, ábrela y vuelve a empezar el borrado.",
   "wipeKeyRecoveredBody": "La clave de cifrado se puede leer de nuevo, así que Zadrya no ha borrado tu diario. Para borrarlo de todos modos, usa \"Borrar todo\" en Ajustes cuando el diario se abra.",
