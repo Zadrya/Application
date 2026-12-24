@@ -169,7 +169,9 @@ void main() {
       tester,
     ) async {
       final container = await openAt(tester, password);
-      await tester.runAsync(
+      await launchInRealTime(
+        tester,
+        container,
         container.read(launchControllerProvider.notifier).startFresh,
       );
       await tester.pumpAndSettle();
@@ -226,7 +228,11 @@ void main() {
         await leave(tester);
         await tester.pump();
         expect(flow.cancels, 1);
-        await tester.runAsync(() => commitOnboardingImport(container));
+        await launchInRealTime(
+          tester,
+          container,
+          () => commitOnboardingImport(container),
+        );
         cancelling.complete();
         await tester.pumpAndSettle();
         expect(find.text(cancelled), findsNothing);
@@ -242,7 +248,11 @@ void main() {
       tester,
       const ImportFlowWriting(ImportMode.merge),
     );
-    await tester.runAsync(() => commitOnboardingImport(container));
+    await launchInRealTime(
+      tester,
+      container,
+      () => commitOnboardingImport(container),
+    );
     flow.show(const ImportFlowIdle());
     for (var i = 0; i < 40; i++) {
       expect(find.text('Choose a file'), findsNothing, reason: 'frame $i');
@@ -263,8 +273,11 @@ void main() {
         useTallScreen(tester);
         await openOnboardingImport(tester, db: db, flow: flow, locale: locale);
         await passTransition(tester);
-        await tester.runAsync(
-          () => commitOnboardingImport(containerOf(tester), file: file),
+        final container = containerOf(tester);
+        await launchInRealTime(
+          tester,
+          container,
+          () => commitOnboardingImport(container, file: file),
         );
         await tester.pumpAndSettle();
         final l10n = AppLocalizations.of(tester.element(summaryScreen));
@@ -284,7 +297,11 @@ void main() {
       'and offers no other import', (tester) async {
     useTallScreen(tester);
     final container = await openAt(tester);
-    await tester.runAsync(() => commitOnboardingImport(container));
+    await launchInRealTime(
+      tester,
+      container,
+      () => commitOnboardingImport(container),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Settings are not imported'), findsOneWidget);
     expect(find.text('Choose another file'), findsNothing);
@@ -325,7 +342,11 @@ void main() {
       const ImportFlowWriting(ImportMode.merge),
       ports,
     );
-    await tester.runAsync(() => commitOnboardingImport(container));
+    await launchInRealTime(
+      tester,
+      container,
+      () => commitOnboardingImport(container),
+    );
     flow.show(const ImportFlowIdle());
     await tester.pumpAndSettle();
     expect(find.byType(SetupScreen), findsOneWidget);
@@ -394,7 +415,11 @@ void main() {
           await show(find.text(l10n.importConfirmMerge));
           await expectGuidelines();
           final container = containerOf(tester);
-          await tester.runAsync(() => commitOnboardingImport(container));
+          await launchInRealTime(
+            tester,
+            container,
+            () => commitOnboardingImport(container),
+          );
           await tester.pumpAndSettle();
           await expectGuidelines();
           await show(find.text(l10n.importDoneAction));

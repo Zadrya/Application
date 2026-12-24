@@ -76,7 +76,11 @@ void main() {
                 final container = ProviderScope.containerOf(
                   tester.element(find.byType(Navigator).first),
                 );
-                await tester.runAsync(() => commitOnboardingImport(container));
+                await launchInRealTime(
+                  tester,
+                  container,
+                  () => commitOnboardingImport(container),
+                );
             }
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
