@@ -12,9 +12,11 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.IOException
 import java.io.UncheckedIOException
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -49,7 +51,10 @@ class SurfaceStore(
         try {
             target.directory.mkdirs()
             new.writeBytes(bytes)
+            // Before the rename, or a power loss could leave an empty file.
+            disk.sync(new.toPath())
             if (!new.renameTo(target.file)) throw IOException()
+            syncDirectory()
         } catch (_: IOException) {
             delete()
             throw SurfaceStoreException("writeFailed")
@@ -67,6 +72,19 @@ class SurfaceStore(
             if (!deleteDirectory()) throw SurfaceStoreException("deleteFailed")
         } finally {
             widgets.redraw()
+        }
+    }
+
+    /**
+     * Has the rename reach the disk, or a power loss could bring the content
+     * before back, with a name that is hidden by now. The file is replaced
+     * either way, so a system that refuses is no failure.
+     */
+    private fun syncDirectory() {
+        try {
+            disk.sync(target.directory.toPath())
+        } catch (_: IOException) {
+            // See above.
         }
     }
 
@@ -90,7 +108,7 @@ class SurfaceStore(
     }
 }
 
-/** What the store asks of the disk; tests replace it to fail. */
+/** What the store asks of the disk; tests replace it to fail or to watch. */
 open class SurfaceDisk {
     /** [directory] and all it holds, each directory before what it holds. */
     open fun list(directory: Path): List<Path> =
@@ -99,6 +117,10 @@ open class SurfaceDisk {
     open fun delete(path: Path) {
         Files.deleteIfExists(path)
     }
+
+    /** Returns once what was written to a file or directory is on the disk. */
+    open fun sync(path: Path) =
+        FileChannel.open(path, StandardOpenOption.READ).use { it.force(true) }
 }
 
 /**

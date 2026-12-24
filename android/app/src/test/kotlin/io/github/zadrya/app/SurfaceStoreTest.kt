@@ -57,12 +57,17 @@ class SurfaceStoreTest {
         .sorted().toList()
 
     /** The real disk, after what a test does first, which can fail. */
-    private fun disk(list: (Path) -> Unit = {}, delete: (Path) -> Unit = {}) =
-        object : SurfaceDisk() {
-            override fun list(directory: Path) = list(directory).let { super.list(directory) }
+    private fun disk(
+        list: (Path) -> Unit = {},
+        delete: (Path) -> Unit = {},
+        sync: (Path) -> Unit = {}
+    ) = object : SurfaceDisk() {
+        override fun list(directory: Path) = list(directory).let { super.list(directory) }
 
-            override fun delete(path: Path) = delete(path).let { super.delete(path) }
-        }
+        override fun delete(path: Path) = delete(path).let { super.delete(path) }
+
+        override fun sync(path: Path) = sync(path).let { super.sync(path) }
+    }
 
     /** The code of the error of [action], or null. */
     private fun failure(action: () -> Unit): String? = try {
@@ -166,6 +171,43 @@ class SurfaceStoreTest {
         val store = SurfaceStore(base, widgets, disk(list = { throw IOException() }))
         assertEquals(failure { store.delete() }, "deleteFailed")
         assertEquals(files(), listOf("surfaces"))
+    }
+
+    /** What a power loss leaves is never empty, nor the content before. */
+    @Test
+    fun `the new file is on the disk before the rename, and the rename after it`() {
+        val synced = mutableListOf<String>()
+        val watched = disk(
+            sync = {
+                val current = File(base, "surfaces/content.json").takeIf(File::exists)?.readText()
+                synced += "${it.fileName}: $current"
+            }
+        )
+        val store = SurfaceStore(base, widgets, watched)
+        store.write("old".toByteArray())
+        store.write("new".toByteArray())
+        assertEquals(
+            synced,
+            listOf(
+                "content.json.new: null",
+                "surfaces: old",
+                "content.json.new: old",
+                "surfaces: new"
+            )
+        )
+    }
+
+    @Test
+    fun `only a file that cannot be synced is a failed write`() {
+        fun failing(name: String) =
+            SurfaceStore(base, widgets, disk(sync = { if (it.endsWith(name)) throw IOException() }))
+        failing("surfaces").write("new".toByteArray())
+        assertEquals(File(base, "surfaces/content.json").readText(), "new")
+        assertEquals(
+            failure { failing("content.json.new").write("newer".toByteArray()) },
+            "writeFailed"
+        )
+        assertEquals(files(), emptyList<String>())
     }
 
     @Test
