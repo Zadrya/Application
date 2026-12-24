@@ -40,11 +40,13 @@ The first two are met by the store below. The third is for the code that will wr
 - **Replacing it.** A file of a fixed name next to it, then `rename`. One that a killed app left is replaced by the next write and deleted with the directory.
 - **A write that fails leaves no file**, not even the one before it: that one may hold a name that has been hidden since. Only `deleteFailed` and `unavailable` say that something may be left. `noContainer` and `notRecorded` say that the write did not start, and nothing about an earlier file.
 - **Reading** (`ios/Shared/`, compiled into both targets). The extension reads it as strictly as Dart, over the same vectors (ADR 0053), with a small parser of its own, since `JSONSerialization` accepts a repeated key and `1.0`. A missing, damaged or unreadable file, or one of another version, is nothing to show.
-- **Is a widget installed?** `installed`, `none` or `unknown`, from `getCurrentConfigurations`. An error, or no answer in 10 seconds, is `unknown`. Whoever writes must not take it for `installed`, nor delete as if it were `none` without deciding so. Any widget of the app counts, the placeholder too.
+- **Is a widget installed?** `installed`, `none` or `unknown`, from `getCurrentConfigurations`. An error, or no answer in 10 seconds, is `unknown`. Whoever writes must not take it for `installed`, nor delete as if it were `none` without deciding so. Any widget of the app counts today, the placeholder too; see the duty below.
 - **Drawing again.** WidgetKit is asked to after every write and every delete, also a delete that found nothing: the app may have been killed between the two.
 - **Errors** are a code. No text of the system and nothing of the content leaves the handler, and nothing is logged.
 
 It uses no `UserDefaults`, no file dates and no other API for which Apple requires a declared reason, and no new entitlement, privacy key or library.
+
+**A duty of the slice that writes.** Before every write it checks that a widget is installed, and it counts only widgets that show this content: the placeholder, and any later widget that does not read the file, are no reason to write it. `presence` in `SurfaceStore.swift` has to tell the kinds apart before anything calls `write`.
 
 ### The record
 
