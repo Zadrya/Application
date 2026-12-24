@@ -7,7 +7,7 @@
 
 The spec names go_router for "Typed routes and deep links from widgets and notifications" (docs/SPEC.md, Architecture and stack). It does not say what a link holds, who may send one, or what happens to a link that arrives while the app starts, during a wipe, or over a form that is half filled in. Until now the router sent every location to `/setup` until the launch was ready, and then to the Journal, so a link that started the app was lost.
 
-This record covers the Dart side. The widgets, notifications and Live Activities that send links come in later slices.
+This record covers the Dart side. The notifications and Live Activities that send links come in later slices. The iOS widget sends none: a tap on it only opens the app (ADR 0057, The widget).
 
 ## Decision
 

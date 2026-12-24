@@ -1,17 +1,17 @@
 # 57. iOS widget extension
 
 - Status: accepted (decided under the owner's delegated autonomy, 2026-12-12)
-- Date: 2026-12-23 (The file the widgets read added 2026-12-24)
+- Date: 2026-12-23 (The file the widgets read, and The widget, added 2026-12-24)
 
 ## Context
 
-UC-10 asks for a widget of the active experience and a Live Activity (docs/SPEC.md, "Widgets and Live Activities"). On iOS both live in an app extension, which gets the app's data only through an App Group. There is no local Xcode (ADR 0003), so the extension comes first, alone and empty: what CI says about it decides how the next slices share data.
+UC-10 asks for a widget of the active experience and a Live Activity (docs/SPEC.md, "Widgets and Live Activities"). On iOS both live in an app extension, which gets the app's data only through an App Group. There is no local Xcode (ADR 0003), so the extension came first, alone and empty: what CI said about it decided how the next slices share data.
 
 ## Decision
 
 - **Target.** `ZadryaWidgets` is a WidgetKit extension, `io.github.zadrya.app.ZadryaWidgets`, embedded in Runner. It inherits iOS 17.0 and `TARGETED_DEVICE_FAMILY = 1` from the project (ADR 0006), and its version numbers are the app's (`FLUTTER_BUILD_NAME`, `FLUTTER_BUILD_NUMBER`). It uses no Flutter code and no package, and Swift links the system frameworks by itself.
 - **Embedding.** "Embed Foundation Extensions" runs before Flutter's "Thin Binary" phase. That phase reads the `Info.plist` of the built app, so an embed phase after it closes a build cycle.
-- **Placeholder.** The only widget shows the app's name. It reads no data and asks for no update.
+- **One widget**, that of the active experience (The widget, below). It replaced a placeholder that showed the app's name.
 - **App group.** `group.io.github.zadrya.app`, in the entitlements of both targets. No other entitlement: no push, so Live Activities will be updated by the app alone.
 - **Permission check.** `make permissions` also reads every file that `INFOPLIST_FILE` and `CODE_SIGN_ENTITLEMENTS` name in the Xcode project, in any target and configuration (`tool/ios_privacy_files.py`). An entitlement is pinned with its value, so a second group fails too. The check also fails on a path it cannot follow (missing, with a variable, outside `ios/`, or set in an `.xcconfig`), on a privacy key or entitlement given by another setting, such as `INFOPLIST_KEY_NSCameraUsageDescription`, and on an entitlements file that no target names. It does not see what a build phase script changes in the built app.
 - **How the widget gets its data** (decided by the owner, 2026-12-23): without `home_widget`. The app writes a small file of its own, through its own platform channel, and only while a widget is installed.
@@ -40,13 +40,13 @@ The first two are met by the store below. The third is for the code that will wr
 - **Replacing it.** A file of a fixed name next to it, then `rename`. One that a killed app left is replaced by the next write and deleted with the directory.
 - **A write that fails leaves no file**, not even the one before it: that one may hold a name that has been hidden since. Only `deleteFailed` and `unavailable` say that something may be left. `noContainer` and `notRecorded` say that the write did not start, and nothing about an earlier file.
 - **Reading** (`ios/Shared/`, compiled into both targets). The extension reads it as strictly as Dart, over the same vectors (ADR 0053), with a small parser of its own, since `JSONSerialization` accepts a repeated key and `1.0`. A missing, damaged or unreadable file, or one of another version, is nothing to show.
-- **Is a widget installed?** `installed`, `none` or `unknown`, from `getCurrentConfigurations`. An error, or no answer in 10 seconds, is `unknown`. Whoever writes must not take it for `installed`, nor delete as if it were `none` without deciding so. Any widget of the app counts today, the placeholder too; see the duty below.
+- **Is a widget installed?** `installed`, `none` or `unknown`, from `getCurrentConfigurations`. An error, or no answer in 10 seconds, is `unknown`. Whoever writes must not take it for `installed`, nor delete as if it were `none` without deciding so. Only a widget of the kind `SurfaceWidget.kind` counts, since no other reads the file. A new widget that reads it has to be added there.
 - **Drawing again.** WidgetKit is asked to after every write and every delete, also a delete that found nothing: the app may have been killed between the two.
 - **Errors** are a code. No text of the system and nothing of the content leaves the handler, and nothing is logged.
 
 It uses no `UserDefaults`, no file dates and no other API for which Apple requires a declared reason, and no new entitlement, privacy key or library.
 
-**A duty of the slice that writes.** Before every write it checks that a widget is installed, and it counts only widgets that show this content: the placeholder, and any later widget that does not read the file, are no reason to write it. `presence` in `SurfaceStore.swift` has to tell the kinds apart before anything calls `write`.
+**A duty of the slice that writes.** Before every write it checks that a widget is installed that shows this content, which is what `presence` answers.
 
 ### The record
 
@@ -89,6 +89,22 @@ What the system has already drawn is not a file of the app: a widget can show th
 
 On Android the same step deletes a file in the private storage of the app, without a record (ADR 0058, In the wipe).
 
+## The widget
+
+`ActiveExperienceWidget` (`ios/ZadryaWidgets/`) draws the file and adds no rule to ADR 0053. What it draws and when (`SurfaceTimeline`) and the strokes of the curve (`CurveLine`) are plain Swift in `ios/Shared/`, with Swift tests. The views have none.
+
+- **Sizes.** Small and medium on the Home Screen. Not the families of the Lock Screen: anyone can read a locked phone, and at that size, in one color, a dashed line cannot be told from a solid one, so an incomplete curve would look complete. Android keeps its widget off the lock screen too (ADR 0058); offering it is a matter for the "Lock Screen visibility" setting. StandBy and the Mac are marked as disfavored, which is a hint to the system and not a block. iOS can also show Home Screen widgets in the Today View of a locked phone, unless the user turns that off in the system settings.
+- **Nothing to show** is one picture, "Open Zadrya", for every reason: no content, no file, a damaged one, one of another version, a content past its end, and a phone not unlocked since its restart. The list of widgets shows it too, or the real content: an invented experience could be taken for a real one.
+- **Names visible**: the substance, the time since the last ingestion, and the curve with a line at the present time. The medium size adds until when the effects may last, or that this is not known, and says when the curve is an estimate. The small size has no room for that text: VoiceOver reads the end and the estimate there, and the eye has only the half opacity. The curve has no base line, which would read as zero in a gap.
+- **Names hidden**: the time, under "Since the last entry". No curve and no end.
+- **While the system hides private content** the whole content gives way to "Open Zadrya". `privacySensitive` alone covers the texts, and we do not rely on it to cover a shape.
+- **Time.** The system counts the elapsed time by itself, and only up to `showUntil`. The timeline has at most 48 steps of the line of the present time, five minutes apart or more, and always ends with an entry at `showUntil` that shows nothing, so the content ends without the app. Then it waits for the app, which asks for a new drawing after every write and delete. Only a file that is there and cannot be read, as before the first unlock, is read again after 15 minutes. The system may draw an entry late.
+- **A tap only opens the app**, with names visible or hidden. The file has no id of the experience, and it stays that way for now: it would be one more identifier in a file that is not encrypted, and a new version of the format. The link to log an ingestion (ADR 0056) needs no id, but an empty dose form, one tap from a running curve, nudges towards taking more. Opening the experience is left to a later slice.
+- **Large text.** What does not fit is left out whole, first the curve with its notes, then the name; the time stays.
+- **Colors and texts.** `WidgetColors.swift` repeats those of `NightPalette`, and `Localizable.xcstrings` has the texts in English and Spanish. `test/core/theme/ios_widget_resources_test.dart` checks both. They follow the system, not the theme and language chosen in the app. In the tinted look the system keeps only the opacity, and the curve takes the accent.
+
+To draw the entries ahead, the system keeps them itself, with the name, until the next reload. No API deletes that copy: hiding the names or a wipe asks for a new drawing, and the system decides when.
+
 ## Whether the container resolves in CI
 
 `AppGroupTests` asks for the container and **its result is the answer**: it fails when the container does not resolve, and is not skipped. It also asks for a group that no entitlement names, which tells whether the simulator checks entitlements at all. `tool/ios-native-test.sh` shows what it found; for that the Swift tests run in one simulator instead of parallel clones, whose output xcodebuild leaves out.
@@ -101,7 +117,7 @@ On Android the same step deletes a file in the private storage of the app, witho
 
 ## Consequences
 
-- The placeholder is in the widget gallery of every build until the real widget replaces it. It must not ship in a release (docs/manual-checks.md).
+- Nothing here shows the widget as drawn: the Mac job builds it and tests the logic, and its look needs a device (docs/manual-checks.md).
 - Later Swift files of the extension are added to the project file by hand, as the project has no synchronized folders. One in `ios/Shared/` is added to both targets.
 - The Swift tests read their vectors from the checkout, so `tool/ios-needed.sh` runs the iOS job when that file changes.
 - The integration test of iOS runs unsigned, so the start and the wipe run there without a container. The Swift tests are signed, and write, read and delete in the real one.
