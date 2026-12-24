@@ -422,6 +422,11 @@
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
+      "name": "the second half of a surrogate pair alone",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796544000000,\"substance\":\"MD\\udf3f\",\"isEndKnown\":false}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
       "name": "a name of 62 code points that look like 31 letters",
       "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796544000000,\"substance\":\"e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301\",\"isEndKnown\":false}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"

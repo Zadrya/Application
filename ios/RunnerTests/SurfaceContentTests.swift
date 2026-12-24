@@ -94,7 +94,7 @@ final class SurfaceContentTests: XCTestCase {
 
   func testAnythingElseIsNothingToShow() throws {
     let refused = try vectors("refused")
-    XCTAssertGreaterThanOrEqual(refused.count, 58)
+    XCTAssertGreaterThanOrEqual(refused.count, 59)
     for vector in refused {
       XCTAssertEqual(try content(vector), .nothing, "\(vector["name"] ?? "")")
     }
