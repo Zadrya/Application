@@ -1639,9 +1639,16 @@ void main() {
         /// Called after a call took effect, before its answer.
         Future<void>? Function(String method)? after;
 
+        const noAnswer = Duration(milliseconds: 200);
+
         /// The ports of a new process: it has its own store.
-        PlatformInitializationPorts process() => portsFor(
-          lostPickTimeout: const Duration(milliseconds: 200),
+        ///
+        /// Only a test in which nobody answers shortens [timeout]: a busy
+        /// machine can take longer than any short one.
+        PlatformInitializationPorts process({
+          Duration timeout = const Duration(seconds: 10),
+        }) => portsFor(
+          lostPickTimeout: timeout,
           surfaceStore: MethodChannelSurfaceStore(
             record: SurfaceRecord(() async => dirs.surfaceRecord),
           ),
@@ -1766,7 +1773,10 @@ void main() {
             'time', () async {
           await withFile();
           after = (_) => Completer<void>().future;
-          expect(await process().mayWidgetFileBeLeft(), isTrue);
+          expect(
+            await process(timeout: noAnswer).mayWidgetFileBeLeft(),
+            isTrue,
+          );
         });
 
         test('do not hold a build that never had a container', () async {
@@ -1782,7 +1792,10 @@ void main() {
           // The process dies before it hears that the file is gone.
           after = (method) =>
               method == 'delete' ? Completer<void>().future : null;
-          expect(await DataWipe(process()).wipe(), isA<WipeUnfinished>());
+          expect(
+            await DataWipe(process(timeout: noAnswer)).wipe(),
+            isA<WipeUnfinished>(),
+          );
           expect(file, isFalse);
           expect(dirs.surfaceRecord.existsSync(), isTrue);
           expect(dirs.wipeMarker.existsSync(), isTrue);
