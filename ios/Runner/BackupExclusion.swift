@@ -29,10 +29,12 @@ struct BackupExclusionError: Error, Equatable {
   }
 }
 
-/// Keeps directories under Application Support out of iCloud Backup by
-/// setting `URLResourceValues.isExcludedFromBackup` on them (ADR 0012).
+/// Keeps directories under `base` out of iCloud Backup by setting
+/// `URLResourceValues.isExcludedFromBackup` on them (ADR 0012).
 struct BackupExclusion {
-  /// Application Support, or a temporary stand-in in the tests.
+  /// Application Support for the channel, always. `SurfaceStore` alone passes
+  /// the container of the app group instead (ADR 0057). The tests pass a
+  /// temporary stand-in.
   let base: URL
   let fileManager: FileManager
 
