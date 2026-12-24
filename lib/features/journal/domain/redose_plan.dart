@@ -40,7 +40,8 @@ enum RedoseGap {
   /// The route of an earlier dose has no durations.
   noDurationData,
 
-  /// The durations of an earlier dose shape no curve.
+  /// The durations of an earlier dose shape no curve, or do not say when
+  /// its effects end ([IntensityCurve.isEndKnown]).
   incompleteDurationData,
 }
 
@@ -85,9 +86,10 @@ final class NoRedoseTime extends RedoseSuggestion {
 /// phases for the end when others are missing) is left out; so is one
 /// without duration data that was taken more than [defaultInteractionWindow]
 /// before [now]. Each route of the rest is built as a curve: when one has
-/// none, there is no suggestion ([NoRedoseTime]), never an invented one.
-/// When every dose was left out, one of them without a curve also leaves
-/// no suggestion: only a curve can say its redose time is past. Otherwise
+/// none, or one without a redose time (its end is not known), there is no
+/// suggestion ([NoRedoseTime]), never an invented one. When every dose was
+/// left out, one of them like that also leaves no suggestion: only a redose
+/// time can be past. Otherwise
 /// the time is the latest `redoseAt` of every dose (the latest offset
 /// start, or the end of the longest total for an approximate curve), or
 /// [now] when that is before it, rounded up to the next whole minute.
@@ -119,15 +121,16 @@ RedoseSuggestion suggestRedoseTime({
       leftOut.add(ingestion);
     }
   }
-  // "Now" says the earlier doses are past their redose time, which only a
-  // curve can tell: when every dose was left out, one without a curve
-  // leaves no suggestion.
+  // "Now" says the earlier doses are past their redose time: when every
+  // dose was left out, one without such a time leaves no suggestion.
   if (byRoute.isEmpty) {
     for (final ingestion in leftOut) {
-      if (_timeline([ingestion], roas) case MissingDurationData(
-        :final reason,
-      )) {
-        return NoRedoseTime(_gap(reason));
+      switch (_timeline([ingestion], roas)) {
+        case MissingDurationData(:final reason):
+          return NoRedoseTime(_gap(reason));
+        case IntensityCurve(redoseAt: null):
+          return const NoRedoseTime(RedoseGap.incompleteDurationData);
+        case IntensityCurve():
       }
     }
   }
@@ -141,6 +144,9 @@ RedoseSuggestion suggestRedoseTime({
       case IntensityCurve(:final effects):
         for (final effect in effects) {
           final at = effect.redoseAt;
+          if (at == null) {
+            return const NoRedoseTime(RedoseGap.incompleteDurationData);
+          }
           if (latest == null || at.isAfter(latest)) {
             latest = at;
             setBy = effect.ingestion;

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/substances/domain/curve/effect_duration.dart';
 import 'package:zadrya/features/substances/domain/curve/piecewise_linear.dart';
 
 /// The shortest duration, in minutes, of the come-up and the offset: a
@@ -61,6 +62,7 @@ final class ShapeSet {
     required this.shortest,
     required this.longest,
     required this.isApproximate,
+    required this.isEndKnown,
     required this.knownPhases,
     this.total,
     this.afterglow,
@@ -99,6 +101,7 @@ final class ShapeSet {
         shortest: at(0, 0),
         longest: at(1, 1),
         isApproximate: false,
+        isEndKnown: true,
         knownPhases: knownPhases,
         total: total?.max,
         afterglow: afterglow,
@@ -127,6 +130,7 @@ final class ShapeSet {
       shortest: at(0, 0),
       longest: at(1, 1),
       isApproximate: true,
+      isEndKnown: EffectDuration.of(durations)!.isEndKnown,
       knownPhases: knownPhases,
       total: total.max,
       afterglow: afterglow,
@@ -144,6 +148,10 @@ final class ShapeSet {
 
   /// Whether the shape comes from the total rather than the four phases.
   final bool isApproximate;
+
+  /// Whether the durations say when the effects end
+  /// ([EffectDuration.isEndKnown]).
+  final bool isEndKnown;
 
   /// The sum of the maxima of the known onset, come-up, peak and offset, in
   /// minutes (zero when none is known): the effects last at least this long

@@ -1557,6 +1557,25 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: one per substance"
     },
     {
+      "name": "a total shorter than the known phases, no alert",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Kratom",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, no redose alert on missing data; docs/adr/0017-curve-model.md, Amendment 2026-12-24"
+    },
+    {
       "name": "no duration data, no alert",
       "now": "2026-12-01T18:00Z",
       "reminders": [
