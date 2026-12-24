@@ -8,6 +8,10 @@ final class FakeLocalNotifications implements LocalNotifications {
   /// Those that wait, by id, with their time.
   final pending = <int, (LocalNotification, DateTime)>{};
 
+  /// Alarms the plugin set and never listed, because the process was killed in
+  /// between. Only [cancelPending], [cancelFrom] and [cancelAll] find them.
+  final unlisted = <int, (LocalNotification, DateTime)>{};
+
   /// Those on show, by id.
   final shown = <int, LocalNotification>{};
 
@@ -27,8 +31,12 @@ final class FakeLocalNotifications implements LocalNotifications {
   /// Every text the system holds.
   Iterable<String> get texts => [
     for (final (notification, _) in pending.values) notification.body,
+    for (final (notification, _) in unlisted.values) notification.body,
     for (final notification in shown.values) notification.body,
   ];
+
+  /// The process ended after the alarm of [id] was set, before it was listed.
+  void unlist(int id) => unlisted[id] = pending.remove(id)!;
 
   /// The time of [id] comes.
   void deliver(int id) => shown[id] = pending.remove(id)!.$1;
@@ -60,6 +68,7 @@ final class FakeLocalNotifications implements LocalNotifications {
   @override
   Future<void> schedule(LocalNotification notification, DateTime at) async {
     await _called('schedule');
+    unlisted.remove(notification.id);
     pending[notification.id] = (notification, at);
   }
 
@@ -76,22 +85,25 @@ final class FakeLocalNotifications implements LocalNotifications {
   }
 
   @override
-  Future<void> cancel(int id) async {
-    await _called('cancel');
-    pending.remove(id);
-    shown.remove(id);
+  Future<void> cancelFrom(int first) async {
+    await _called('cancelFrom');
+    for (final held in [pending, unlisted, shown]) {
+      held.removeWhere((id, _) => id >= first);
+    }
   }
 
   @override
   Future<void> cancelPending() async {
     await _called('cancelPending');
     pending.clear();
+    unlisted.clear();
   }
 
   @override
   Future<void> cancelAll() async {
     await _called('cancelAll');
     pending.clear();
+    unlisted.clear();
     shown.clear();
   }
 }

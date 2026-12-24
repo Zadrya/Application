@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:drift/drift.dart' show TableUpdate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/platform/local_notifications.dart';
@@ -15,10 +17,22 @@ import 'package:zadrya/features/reminders/application/notification_gateway.dart'
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/domain/reminder_planner.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
 
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../journal/data/journal_test_support.dart';
 import '../../settings/settings_test_support.dart';
+
+final _open = Provider<bool>((ref) => true);
+
+class _OpensLater extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void open() => state = true;
+}
+
+final _opensLater = NotifierProvider<_OpensLater, bool>(_OpensLater.new);
 
 /// The gateway between a plan and the system
 /// (docs/adr/0055-notification-delivery.md).
@@ -90,6 +104,7 @@ void main() {
     system.calls.clear();
     await startApp();
     expect(system.calls.toSet(), {'pendingIds'});
+    expect(system.calls, isNot(contains('ask')));
   });
 
   test(
@@ -127,6 +142,71 @@ void main() {
       system.pending.values.single.$1.link?.text,
       'experience:$experienceId',
     );
+  });
+
+  test(
+    'a link that cannot be made is left out, not the notification',
+    () async {
+      final outcome = await gateway().replace([
+        NotificationRequest(
+          PlannedNotification(
+            at: start.add(const Duration(minutes: 10)),
+            kind: ReminderKind.redose,
+            reminderId: 'r',
+            experienceId: 'not-an-id',
+            substanceRef: 'Caffeine',
+          ),
+          name: 'Caffeine',
+        ),
+      ]);
+      expect(outcome, NotificationOutcome.done);
+      expect(system.pending.values.single.$1.link, isNull);
+    },
+  );
+
+  test(
+    'a neutral text links to nothing: an id tells when it was made',
+    () async {
+      await hideNames();
+      await settled();
+      await gateway().replace([redose(0), redose(10)]);
+      expect(system.shown.values.single.link, isNull);
+      expect(system.pending.values.single.$1.link, isNull);
+    },
+  );
+
+  test(
+    'an alarm the plugin never listed goes when a plan is replaced',
+    () async {
+      await gateway().replace([redose(10), redose(20)]);
+      // Not the first id: the next plan takes that one again.
+      system.unlist(system.pending.keys.last);
+      await gateway().replace([redose(30)]);
+      expect(system.unlisted, isEmpty);
+      expect(minutes(), [30]);
+    },
+  );
+
+  test('follows the language of the app and of the device', () async {
+    await gateway().replace([redose(10)]);
+    final english = system.texts.single;
+    await container
+        .read(settingsRepositoryProvider)
+        .write(SettingKey.languagePreference, LanguagePreference.es);
+    await settled();
+    expect(system.texts.single, isNot(english));
+    expect(system.texts.single, contains('Caffeine'));
+
+    await container
+        .read(settingsRepositoryProvider)
+        .write(SettingKey.languagePreference, LanguagePreference.system);
+    await settled();
+    expect(system.texts.single, english);
+    final dispatcher = TestWidgetsFlutterBinding.instance.platformDispatcher
+      ..localesTestValue = const [Locale('es')];
+    addTearDown(dispatcher.clearLocalesTestValue);
+    await settled();
+    expect(system.texts.single, isNot(english));
   });
 
   test('runs never overlap, and the last plan wins', () async {
@@ -238,7 +318,7 @@ void main() {
       system.calls.clear();
       await startApp();
       expect(system.texts, hasLength(2));
-      expect(system.calls, isNot(contains('cancel')));
+      expect(system.calls, isNot(contains('cancelFrom')));
     });
 
     test('hidden, a hydration text goes too, also one on show', () async {
@@ -268,25 +348,108 @@ void main() {
       expect(minutes(), [10]);
     });
 
-    test('not read yet are hidden in what is written, and removed from '
-        'nothing on show', () async {
-      await gateway().show(redose(0, name: 'Before'));
+    test('left in an alarm the plugin never listed are removed too', () async {
+      await gateway().replace([redose(10)]);
+      expect(system.texts.single, contains('Caffeine'));
+      final id = system.pending.keys.single;
+      system.unlist(id);
       container.dispose();
+      await storeSetting(db, 'privacy.hideSubstanceNames', 'true');
+
+      await startApp();
+      expect(system.unlisted, isEmpty);
+      await gateway().replace([redose(10)]);
+      expect('${system.texts}', isNot(contains('Caffeine')));
+    });
+
+    test('that cannot be removed make the run fail', () async {
+      await gateway().replace([redose(10)]);
+      system.failing.add('cancelFrom');
+      await hideNames();
+      await settled();
+      expect(await gateway().replace([redose(10)]), NotificationOutcome.failed);
+
+      system.failing.clear();
+      expect(await gateway().replace([redose(10)]), NotificationOutcome.done);
+      expect('${system.texts}', isNot(contains('Caffeine')));
+    });
+
+    /// A new process that never learns the language, so that nothing but the
+    /// names can start a run; the database opens when [isOpen] says so.
+    Future<void> startQuietly(
+      ProviderListenable<bool> isOpen, {
+      Stream<SettingRead<bool>>? setting,
+    }) async {
+      container.dispose();
+      work = WorkInFlight(timeout: const Duration(milliseconds: 50));
       container = ProviderContainer(
         overrides: [
-          appDatabaseProvider.overrideWithValue(db),
+          appDatabaseProvider.overrideWith(
+            (ref) => ref.watch(isOpen) ? db : throw StateError('not open'),
+          ),
           localNotificationsProvider.overrideWithValue(system),
           clockProvider.overrideWithValue(clock),
-          hideSubstanceNamesSettingProvider.overrideWith(
+          workInFlightProvider.overrideWithValue(work),
+          languagePreferenceSettingProvider.overrideWith(
             (ref) => const Stream.empty(),
           ),
+          if (setting != null)
+            hideSubstanceNamesSettingProvider.overrideWith((ref) => setting),
         ],
       );
+    }
+
+    test(
+      'are neither written nor removed before the setting is read',
+      () async {
+        await gateway().replace([redose(0), redose(10)]);
+        await startQuietly(_open, setting: const Stream.empty());
+        system.calls.clear();
+        expect(
+          await gateway().replace([redose(20)]),
+          NotificationOutcome.waiting,
+        );
+        await settled();
+        expect(system.calls, isEmpty);
+        expect(system.texts, everyElement(contains('Caffeine')));
+
+        // One that is due does not wait, but it has no name.
+        await gateway().show(redose(0));
+        expect(system.shown, hasLength(2));
+        expect(system.shown.values.last.body, isNot(contains('Caffeine')));
+      },
+    );
+
+    for (final hidden in [false, true]) {
+      test('wait for the launch, then go only if hidden: $hidden', () async {
+        await gateway().replace([redose(0), redose(10)]);
+        await storeSetting(db, 'privacy.hideSubstanceNames', '$hidden');
+        await startQuietly(_opensLater);
+        system.calls.clear();
+        gateway();
+        await settled();
+        expect(system.calls, isEmpty, reason: 'the database is not open');
+        expect(system.texts, hasLength(2));
+
+        container.read(_opensLater.notifier).open();
+        await settled();
+        expect(system.texts, hasLength(hidden ? 0 : 2));
+        expect(system.calls.contains('cancelFrom'), hidden);
+      });
+    }
+
+    test('hidden before the gateway is built go at once', () async {
       await gateway().replace([redose(0), redose(10)]);
+      await storeSetting(db, 'privacy.hideSubstanceNames', 'true');
+      await startQuietly(_open);
+      container.listen(substanceNamesDecidedProvider, (_, _) {});
       await settled();
-      expect(system.texts, hasLength(3));
-      expect(system.texts, contains(contains('Before')));
-      expect('${system.texts}', isNot(contains('Caffeine')));
+      expect(container.read(substanceNamesDecidedProvider), isTrue);
+      expect(system.texts, hasLength(2));
+
+      gateway();
+      await settled();
+      expect(system.texts, isEmpty);
     });
 
     test('a late one that is still pending is shown when it is rewritten, '
@@ -386,6 +549,40 @@ void main() {
       expect(await queued, NotificationOutcome.held);
       expect(system.shown, isEmpty);
     });
+
+    for (final last in [10, 20]) {
+      test('that is over before a stuck call returns gets nothing more of the '
+          'old plan, up to $last', () async {
+        final gate = Completer<void>();
+        system.onCall = (call) => call == 'schedule' ? gate.future : null;
+        final plan = gateway().replace([
+          for (var at = 10; at <= last; at += 10) redose(at),
+        ]);
+        await settled();
+        expect(await work.stopAll(), isFalse);
+        work.release();
+        gate.complete();
+        expect(await plan, NotificationOutcome.held);
+        expect(minutes(), [10], reason: 'only the call that was under way');
+      });
+    }
+
+    for (final after in ['isAllowed', 'pendingIds', 'shownIds']) {
+      test(
+        'that starts after $after stops one that is shown at once',
+        () async {
+          final gate = Completer<void>();
+          system.onCall = (call) => call == after ? gate.future : null;
+          final shown = gateway().show(redose(0));
+          await settled();
+          final stopped = work.stopAll();
+          gate.complete();
+          expect(await stopped, isTrue);
+          expect(await shown, NotificationOutcome.held);
+          expect(system.shown, isEmpty);
+        },
+      );
+    }
 
     test('holds back every request', () async {
       await work.stopAll();

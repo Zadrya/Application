@@ -1136,6 +1136,16 @@ void main() {
       // iOS may refuse one while the user has not allowed notifications.
       if (Platform.isAndroid) {
         expect(await notifications.pendingIds(), {7});
+
+        // The handler finds an alarm by its id alone, as it must when the
+        // plugin did not list it: its count is the alarms it cancelled.
+        const handler = MethodChannel(PluginLocalNotifications.channelName);
+        Future<int?> cancelFrom(int first) =>
+            handler.invokeMethod<int>('cancelAlarms', first);
+        expect(await cancelFrom(8), 0);
+        expect(await cancelFrom(7), 1);
+        expect(await cancelFrom(0), 0);
+        expect(await notifications.pendingIds(), {7});
       }
 
       await tapVisible(

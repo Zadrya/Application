@@ -73,26 +73,35 @@ final class SubstanceNamesVisibleProvider
 String _$substanceNamesVisibleHash() =>
     r'9f2266b25187796de1b62eef077c5158e74897f9';
 
-/// Whether the setting has been read, or could not be: false only until the
-/// first answer. Until then [substanceNamesVisible] is false without knowing,
-/// so names that are already on show wait for this before they are removed.
-/// It never says that a name may be shown.
+/// Whether the setting has been read, or could not be. Until then
+/// [substanceNamesVisible] is false without knowing, so names that are already
+/// outside the app wait for this before they are removed. It never says that a
+/// name may be shown.
+///
+/// False while the database is not open: a launch that is not ready says
+/// nothing about the setting.
 
 @ProviderFor(substanceNamesDecided)
 final substanceNamesDecidedProvider = SubstanceNamesDecidedProvider._();
 
-/// Whether the setting has been read, or could not be: false only until the
-/// first answer. Until then [substanceNamesVisible] is false without knowing,
-/// so names that are already on show wait for this before they are removed.
-/// It never says that a name may be shown.
+/// Whether the setting has been read, or could not be. Until then
+/// [substanceNamesVisible] is false without knowing, so names that are already
+/// outside the app wait for this before they are removed. It never says that a
+/// name may be shown.
+///
+/// False while the database is not open: a launch that is not ready says
+/// nothing about the setting.
 
 final class SubstanceNamesDecidedProvider
     extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  /// Whether the setting has been read, or could not be: false only until the
-  /// first answer. Until then [substanceNamesVisible] is false without knowing,
-  /// so names that are already on show wait for this before they are removed.
-  /// It never says that a name may be shown.
+  /// Whether the setting has been read, or could not be. Until then
+  /// [substanceNamesVisible] is false without knowing, so names that are already
+  /// outside the app wait for this before they are removed. It never says that a
+  /// name may be shown.
+  ///
+  /// False while the database is not open: a launch that is not ready says
+  /// nothing about the setting.
   SubstanceNamesDecidedProvider._()
     : super(
         from: null,
@@ -127,4 +136,4 @@ final class SubstanceNamesDecidedProvider
 }
 
 String _$substanceNamesDecidedHash() =>
-    r'233beb53175009eb9081a2a466a8abaf7e544266';
+    r'1a66f980ebce5c6edf490b8b01f86b42284a5eb6';

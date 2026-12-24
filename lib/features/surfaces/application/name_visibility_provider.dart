@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/surfaces/domain/name_visibility.dart';
 
@@ -18,14 +19,23 @@ bool substanceNamesVisible(Ref ref) => mayShowSubstanceNames(
   _readingOf(ref.watch(hideSubstanceNamesSettingProvider)),
 );
 
-/// Whether the setting has been read, or could not be: false only until the
-/// first answer. Until then [substanceNamesVisible] is false without knowing,
-/// so names that are already on show wait for this before they are removed.
-/// It never says that a name may be shown.
+/// Whether the setting has been read, or could not be. Until then
+/// [substanceNamesVisible] is false without knowing, so names that are already
+/// outside the app wait for this before they are removed. It never says that a
+/// name may be shown.
+///
+/// False while the database is not open: a launch that is not ready says
+/// nothing about the setting.
 @riverpod
 bool substanceNamesDecided(Ref ref) {
   final state = ref.watch(hideSubstanceNamesSettingProvider);
-  return state.hasValue || state.hasError;
+  try {
+    ref.watch(appDatabaseProvider);
+  } on Object {
+    return false;
+  }
+  // A first reading after an error still holds that error.
+  return state.hasValue || (state.hasError && !state.isLoading);
 }
 
 HideNamesReading _readingOf(AsyncValue<SettingRead<bool>> state) {
