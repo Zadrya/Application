@@ -75,4 +75,4 @@ Other places read how long effects last without a curve: the interaction window 
 
 - The ten routes are listed in `test/fixtures/substances/effect_duration.json`; a dataset that adds or removes one fails the test, so the list is reviewed.
 - The reminder planner (ADR 0054) counts an unknown end as 24 h for hydration, and its redose alert asks the rule of the redose form.
-- The content of the surfaces (ADR 0053) already treats such an end as unknown, with a check of its own.
+- The content of the surfaces (ADR 0053) treats such an end as unknown, by the same `isEndKnown`.
