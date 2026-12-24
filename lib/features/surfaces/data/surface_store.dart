@@ -115,8 +115,9 @@ abstract interface class SurfaceStore {
 
   /// Whether the file of an earlier journal may be left, while there is no
   /// journal that could have written one: it tries once more to delete one that
-  /// is recorded. If it cannot, it notes that, so that a later [protect]
-  /// deletes the file and does not take it for the one of a new journal. Never
+  /// is recorded. It notes that before it tries, so that a later [protect]
+  /// deletes the file and does not take it for the one of a new journal, also
+  /// when the platform never answers or the app is killed meanwhile. Never
   /// throws.
   Future<bool> mayBeLeft();
 
@@ -207,13 +208,16 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
   Future<bool> mayBeLeft() => _inTurn(() async {
     final said = await _record.read();
     if (said == SurfaceRecordState.none) return false;
+    final isNoted =
+        said == SurfaceRecordState.outOfReach || await _noteOutOfReach();
     try {
       await _deleteAndForget();
       return false;
     } on SurfaceStoreException {
       if (said == SurfaceRecordState.mayExist) {
         _missedHere = true;
-        await _noteOutOfReach();
+        // The disk may have room by now.
+        if (!isNoted) await _noteOutOfReach();
       }
       return true;
     }

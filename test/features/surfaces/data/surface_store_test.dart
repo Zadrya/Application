@@ -318,6 +318,41 @@ void main() {
       expect(await store.mayBeLeft(), isTrue);
     });
 
+    for (final said in ['may exist', '']) {
+      test(
+        '"$said" is noted before the question deletes: the next start '
+        'deletes the file when nobody answered, or the app was '
+        'killed',
+        timeout: const Timeout(Duration(seconds: 30)),
+        () async {
+          record.writeAsStringSync(said);
+          String? atDelete;
+          mock(() {
+            atDelete = record.readAsStringSync();
+            return Completer<Object?>().future;
+          });
+          final question = store.mayBeLeft();
+          await pumpEventQueue();
+          expect(atDelete, 'out of reach');
+          // The start stops waiting; nothing else gets its turn.
+          await expectLater(
+            question.timeout(const Duration(milliseconds: 20)),
+            throwsA(isA<TimeoutException>()),
+          );
+          await expectLater(
+            store.protect().timeout(const Duration(milliseconds: 20)),
+            throwsA(isA<TimeoutException>()),
+          );
+
+          store = newProcess();
+          final calls = mock(() => true);
+          await store.protect();
+          expect(calls.single.method, 'delete');
+          expect(record.existsSync(), isFalse);
+        },
+      );
+    }
+
     test('noted by the question is no second process for a wipe in this '
         'one', () async {
       record.writeAsStringSync('may exist');
