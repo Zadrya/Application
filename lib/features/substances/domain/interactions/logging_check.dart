@@ -19,6 +19,7 @@ final class WindowEntry {
     required this.interaction,
     required this.ingestions,
     required this.stillActive,
+    required this.onlyFollows,
   });
 
   /// The pair: the logged substance first, this one second.
@@ -31,6 +32,11 @@ final class WindowEntry {
   /// are still running at the logging time, or may be when nobody knows when
   /// they end ([activeEndOf]).
   final bool stillActive;
+
+  /// Whether every one of [ingestions] starts after the window following the
+  /// logging time, and is here only because the logged substance's effects
+  /// can still reach it (a backdated entry). None was "taken within 24 h".
+  final bool onlyFollows;
 }
 
 /// The interaction check of UC-02 (docs/adr/0019-interaction-engine.md).
@@ -76,6 +82,7 @@ final class LoggingCheck {
         : at.add(Duration(milliseconds: (loggedMinutes * 60000).ceil()));
     final inWindow = <String, List<Ingestion>>{};
     final active = <String>{};
+    final near = <String>{};
     for (final ingestion in ingestions) {
       final other = index.substance(ingestion.substanceRef);
       if (ingestion.isPlanned ||
@@ -97,6 +104,7 @@ final class LoggingCheck {
       if (recent || isActive || follows) {
         inWindow.putIfAbsent(ingestion.substanceRef, () => []).add(ingestion);
         if (isActive) active.add(ingestion.substanceRef);
+        if (recent) near.add(ingestion.substanceRef);
       }
     }
     final entries = [
@@ -105,6 +113,7 @@ final class LoggingCheck {
           interaction: index.pair(substanceRef, ref),
           ingestions: List.unmodifiable(taken..sort(_latestFirst)),
           stillActive: active.contains(ref),
+          onlyFollows: !active.contains(ref) && !near.contains(ref),
         ),
     ]..sort(_entryOrder);
     return LoggingCheck(List.unmodifiable(entries));

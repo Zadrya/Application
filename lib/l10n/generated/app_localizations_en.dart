@@ -403,6 +403,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logWithinWindow => 'Taken within 24 hours.';
 
   @override
+  String get logOnlyFollows =>
+      'Taken more than 24 hours later, when the effects of the dose being logged may still be active.';
+
+  @override
   String get logConfirmDangerous =>
       'I understand this combination is dangerous';
 

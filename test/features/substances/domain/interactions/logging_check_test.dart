@@ -61,6 +61,7 @@ void main() {
                 for (final i in e.ingestions) ingestions.indexOf(i),
               ],
               'stillActive': e.stillActive,
+              if (e.onlyFollows) 'onlyFollows': true,
             },
         ], expected['entries']);
         for (final e in check.entries) {

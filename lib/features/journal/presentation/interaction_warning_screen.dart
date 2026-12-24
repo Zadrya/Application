@@ -193,7 +193,11 @@ class _EntryCard extends StatelessWidget {
             ],
             const SizedBox(height: 4),
             Text(
-              entry.stillActive ? l10n.logStillActive : l10n.logWithinWindow,
+              entry.stillActive
+                  ? l10n.logStillActive
+                  : entry.onlyFollows
+                  ? l10n.logOnlyFollows
+                  : l10n.logWithinWindow,
               style: body,
             ),
           ],

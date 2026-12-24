@@ -49,6 +49,7 @@ The engine is pure Dart in `lib/features/substances/domain/interactions/`, with 
 
 - When the end of the effects is not known (`EffectDuration.isEndKnown` is false, or only an afterglow is known), the effects count as lasting 24 h (`unknownEffectsDuration`, the time docs/SPEC.md falls back to, Confirmed defaults), or the sum of the known phases when that is longer (Ibogaine, 39 h). The afterglow follows, as it follows known effects.
 - The same holds for the logged substance's own reach forward over a backdated entry.
+- An entry can be in the check only because the logged substance reaches forward past 24 h: with a backdated Pethidine, a substance taken 33 h 50 min later. "Taken within 24 hours" is false there, so such an entry says that it was taken more than 24 hours later, when the effects of the dose being logged may still be active (`WindowEntry.onlyFollows`). One ingestion of the entry within 24 h, or still active, is enough to keep the other two texts.
 - A route with nothing known (no durations, a custom route, a substance outside the dataset) keeps the 24 h rule alone and still reads "Taken within 24 hours": nothing in the data says that anything lasts.
 
 ### Consequences
