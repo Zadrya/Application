@@ -256,7 +256,7 @@ void main() {
         'they end is not known.',
       ),
     );
-    expect(label, isNot(contains('can last until')));
+    expect(label, isNot(contains('curve, until')));
     expect(find.textContaining('Dotted arrow on the baseline'), findsOneWidget);
     expect(find.textContaining('Dashed arrow on the baseline'), findsOneWidget);
     expect(find.textContaining('line on the baseline'), findsNothing);
