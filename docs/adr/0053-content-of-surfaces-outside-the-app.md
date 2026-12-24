@@ -47,7 +47,9 @@ How a surface draws the points, the same on both systems:
 - The line has a segment between two neighboring points that both have a height (zero included), and nowhere else: none touches a null.
 - A segment is dashed when either of its ends is in `partial`, and solid otherwise.
 - A point with a height and no neighbor that has one is drawn as a dot, so that a short peak between two gaps is seen.
-- `isApproximate` changes the whole line, not its dashes: it is drawn at half opacity, and the surface calls it an estimate where it has room for a text. The dashes keep their meaning in it.
+- When `isApproximate`, the whole line is dotted, as in the timeline of the app (ADR 0031, Drawing), and the surface writes next to it that the curve is an estimate, at every size. Without room for that text it leaves out the curve too. The dots also replace the dashes, so when `partial` is not empty the text says that the estimate is incomplete. It does not say that the end is unknown: a curve is only written when the end is known.
+- Dots and dashes can be told apart at every size, and a dashed stretch begins with a break, so that a short one does not look solid.
+- Every line has the full color, with a contrast of 3:1 or more: no opacity carries a meaning. The first version of this record had estimates at half opacity, which gave 2.94:1 in dark and 1.77:1 in light (changed on 2026-12-24, before any widget had shipped).
 
 The vectors of the file hold the segments and dots expected of each curve (`line`).
 

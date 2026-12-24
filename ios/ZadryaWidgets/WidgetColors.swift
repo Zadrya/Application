@@ -5,7 +5,7 @@ import SwiftUI
 /// The colors of the widget, for the look of the system. They are those of
 /// lib/core/theme/night_palette.dart, by the same names, which
 /// test/core/theme/ios_widget_resources_test.dart checks. In the tinted look the
-/// system keeps only their opacity.
+/// system keeps only their opacity, so all of them are opaque.
 struct WidgetColors {
   let background: Color
   let text: Color
