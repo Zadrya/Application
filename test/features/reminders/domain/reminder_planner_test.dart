@@ -12,6 +12,7 @@ import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/redose_plan.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/domain/reminder_planner.dart';
+import 'package:zadrya/features/substances/domain/curve/effect_duration.dart';
 
 typedef Json = Map<String, Object?>;
 
@@ -162,9 +163,10 @@ void main() {
     expect(plan.last.at, DateTime.utc(2027, 2, 3, 8));
   });
 
-  test('a redose alert after 42 hours keeps its place among the 64', () {
+  test('a redose alert after 42 hours keeps its place', () {
     final plan = planOf({
       'now': '2026-12-01T18:00Z',
+      'limit': 10,
       'reminders': [
         {
           'id': 1,
@@ -177,11 +179,88 @@ void main() {
         {'id': 1, 'substance': 'Long', 'at': '2026-12-01T18:00Z'},
       ],
     });
-    expect(plan, hasLength(64));
+    expect(plan, hasLength(10));
     expect(plan.last.kind, ReminderKind.redose);
     expect(plan.last.at, DateTime.utc(2026, 12, 3, 12));
-    // Hydration has all the other places: 63 half hours.
-    expect(plan[62].at, DateTime.utc(2026, 12, 3, 1, 30));
+    // Hydration has all the other places: 9 half hours.
+    expect(plan[8].at, DateTime.utc(2026, 12, 1, 22, 30));
+  });
+
+  // Every bundled route with an active time, alone and with coffee the next
+  // day: whatever a new dataset says, the night of MDMA keeps its reminders.
+  test('no single dose the evening before takes a reminder from a session of '
+      'MDMA', () {
+    final dataset = SubstanceDataset.fromJson(
+      jsonDecode(File('assets/dataset/substances.json').readAsStringSync())
+          as Json,
+    );
+    final roasOf = {for (final s in dataset.substances) s.name: s.roas};
+    final now = DateTime.utc(2026, 12, 2, 21);
+    Ingestion dose(
+      int id,
+      String name,
+      AdministrationRoute route,
+      DateTime at,
+    ) => Ingestion(
+      id: uuid(id),
+      experienceId: uuid(id),
+      substanceRef: name,
+      route: DatasetRoute(route),
+      units: 'mg',
+      startAt: at,
+      zoneId: 'UTC',
+    );
+    final mdma = dose(1, 'MDMA', AdministrationRoute.oral, now);
+    // While MDMA is active, 360 minutes. A coffee at 09:30 can move them to
+    // the half hours, so they are counted and not compared.
+    int reminders(List<Ingestion> before) => [
+      for (final n in planNotifications(
+        reminders: [HydrationReminder(id: uuid(1), enabled: true)],
+        ingestions: [...before, mdma],
+        now: now,
+        offsetAt: (_) => Duration.zero,
+        roasOf: (name) => roasOf[name],
+        localDateOf: (_) => fail('not needed'),
+      ))
+        if (n.at.isBefore(now.add(const Duration(hours: 6)))) n,
+    ].length;
+    final alone = reminders(const []);
+    expect(alone, 5);
+    var routes = 0;
+    final silenced = <String>[];
+    for (final substance in dataset.substances) {
+      for (final roa in substance.roas) {
+        if (EffectDuration.of(roa.duration) == null) continue;
+        routes++;
+        final evening = dose(
+          2,
+          substance.name,
+          roa.route,
+          DateTime.utc(2026, 12, 1, 22),
+        );
+        for (final coffees in const [
+          <double>[],
+          [9.5],
+          [8, 12, 16, 20],
+        ]) {
+          final count = reminders([
+            evening,
+            for (final (i, hour) in coffees.indexed)
+              dose(
+                3 + i,
+                'Caffeine',
+                AdministrationRoute.oral,
+                DateTime.utc(2026, 12, 2, 0, (hour * 60).round()),
+              ),
+          ]);
+          if (count < alone) {
+            silenced.add('${substance.name} ${roa.route.name}, $coffees');
+          }
+        }
+      }
+    }
+    expect(routes, greaterThan(300));
+    expect(silenced, isEmpty);
   });
 
   // Every pair of routes of every bundled substance that has several, at many

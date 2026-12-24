@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; 2C-E has the durations of the bundled dataset, whose insufflated route misses its come-up; Datura has its bundled durations, an onset and a come-up of 240 minutes together at the most; Kratom has its bundled durations, whose known phases (520) outlast its total (240) while its come-up is missing; Afterglow has only an afterglow; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'form', when given, is why the redose form, which counts planned doses too, has no time at 'now'. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
+  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; 2C-E has the durations of the bundled dataset, whose insufflated route misses its come-up; Datura has its bundled durations, an onset and a come-up of 240 minutes together at the most; Kratom has its bundled durations, whose known phases (520) outlast its total (240) while its come-up is missing; MDMA, Zolpidem, Caffeine, Creatine and SAM-e have their bundled durations by mouth: 360, 750, 790 and 2160 minutes at the most, and for SAM-e only an onset; Twelve has only a total, of 720 at the most, and Over one of 721; MDMA, Zolpidem, Caffeine, Creatine and SAM-e have their bundled durations by mouth: 360, 750, 790 and 2160 minutes at the most, and for SAM-e only an onset; Twelve has only a total, of 720 at the most, and Over one of 721; MDMA, Zolpidem, Caffeine, Creatine and SAM-e have their bundled durations by mouth: 360, 750, 790 and 2160 minutes at the most, and for SAM-e only an onset; Twelve has only a total, of 720 at the most, and Over one of 721; Afterglow has only an afterglow; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'form', when given, is why the redose form, which counts planned doses too, has no time at 'now'. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
   "roas": {
     "Example": [
       {
@@ -209,6 +209,147 @@
           "total": {
             "min": 120,
             "max": 240
+          }
+        }
+      }
+    ],
+    "MDMA": [
+      {
+        "route": "oral",
+        "duration": {
+          "afterglow": {
+            "max": 2880,
+            "min": 720
+          },
+          "comeup": {
+            "max": 30,
+            "min": 15
+          },
+          "offset": {
+            "max": 90,
+            "min": 60
+          },
+          "onset": {
+            "max": 45,
+            "min": 30
+          },
+          "peak": {
+            "max": 150,
+            "min": 90
+          },
+          "total": {
+            "max": 360,
+            "min": 180
+          }
+        }
+      }
+    ],
+    "SAM-e": [
+      {
+        "route": "oral",
+        "duration": {
+          "onset": {
+            "max": 180,
+            "min": 100
+          }
+        }
+      }
+    ],
+    "Caffeine": [
+      {
+        "route": "oral",
+        "duration": {
+          "afterglow": {
+            "max": 240,
+            "min": 120
+          },
+          "comeup": {
+            "max": 60,
+            "min": 10
+          },
+          "offset": {
+            "max": 600,
+            "min": 360
+          },
+          "onset": {
+            "max": 10,
+            "min": 5
+          },
+          "peak": {
+            "max": 120,
+            "min": 60
+          },
+          "total": {
+            "max": 300,
+            "min": 120
+          }
+        }
+      }
+    ],
+    "Creatine": [
+      {
+        "route": "oral",
+        "duration": {
+          "onset": {
+            "max": 90,
+            "min": 30
+          },
+          "total": {
+            "max": 2160,
+            "min": 1800
+          }
+        }
+      }
+    ],
+    "Zolpidem": [
+      {
+        "route": "oral",
+        "duration": {
+          "afterglow": {
+            "max": 240,
+            "min": 120
+          },
+          "comeup": {
+            "max": 45,
+            "min": 30
+          },
+          "offset": {
+            "max": 300,
+            "min": 240
+          },
+          "onset": {
+            "max": 45,
+            "min": 15
+          },
+          "peak": {
+            "max": 360,
+            "min": 180
+          },
+          "total": {
+            "max": 600,
+            "min": 300
+          }
+        }
+      }
+    ],
+    "Twelve": [
+      {
+        "route": "oral",
+        "duration": {
+          "total": {
+            "min": 600,
+            "max": 720
+          }
+        }
+      }
+    ],
+    "Over": [
+      {
+        "route": "oral",
+        "duration": {
+          "total": {
+            "min": 600,
+            "max": 721
           }
         }
       }
@@ -499,19 +640,13 @@
           "experience": 1
         },
         {
-          "at": "2026-12-02T06:00Z",
-          "kind": "hydration",
-          "reminder": 1,
-          "experience": 1
-        },
-        {
           "at": "2026-12-02T12:00Z",
           "kind": "hydration",
           "reminder": 1,
           "experience": 1
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: Datura, oral, has only an onset and a come-up in assets/dataset/substances.json. They end after 240 minutes, but nobody knows when the effects do. The 24 hours end at 18:00, too late for a reminder"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: Datura, oral, has only an onset and a come-up in assets/dataset/substances.json. They end after 240 minutes, but nobody knows when the effects do. The 24 hours end at 18:00, too late for a reminder. 06:00 is 07:00 in Madrid, in the quiet hours; 00:00 is 6 hours after the dose, so it comes"
     },
     {
       "name": "a total shorter than the known phases is no end: 24 hours",
@@ -535,12 +670,6 @@
       "expect": [
         {
           "at": "2026-12-02T00:00Z",
-          "kind": "hydration",
-          "reminder": 1,
-          "experience": 1
-        },
-        {
-          "at": "2026-12-02T06:00Z",
           "kind": "hydration",
           "reminder": 1,
           "experience": 1
@@ -577,8 +706,8 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: never more than 24 hours after the dose because of an unknown end alone"
     },
     {
-      "name": "known phases longer than 24 hours last as long as they do",
-      "now": "2026-12-03T06:00Z",
+      "name": "known phases longer than 24 hours: 24 hours all the same",
+      "now": "2026-12-02T06:00Z",
       "reminders": [
         {
           "id": 1,
@@ -597,22 +726,16 @@
       ],
       "expect": [
         {
-          "at": "2026-12-03T12:00Z",
-          "kind": "hydration",
-          "reminder": 1,
-          "experience": 1
-        },
-        {
-          "at": "2026-12-03T18:00Z",
+          "at": "2026-12-02T12:00Z",
           "kind": "hydration",
           "reminder": 1,
           "experience": 1
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: the known phases when they are longer. 60 + 2880 minutes end on 2026-12-03 at 19:00"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): 24 hours after the first dose. The effects end 2940 minutes after it"
     },
     {
-      "name": "an unknown end after a time range counts from its end",
+      "name": "an unknown end after a time range: 24 hours from its start",
       "now": "2026-12-01T21:00Z",
       "reminders": [
         {
@@ -639,25 +762,13 @@
           "experience": 1
         },
         {
-          "at": "2026-12-02T06:00Z",
-          "kind": "hydration",
-          "reminder": 1,
-          "experience": 1
-        },
-        {
           "at": "2026-12-02T12:00Z",
-          "kind": "hydration",
-          "reminder": 1,
-          "experience": 1
-        },
-        {
-          "at": "2026-12-02T18:00Z",
           "kind": "hydration",
           "reminder": 1,
           "experience": 1
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: 24 hours after the last moment taken, 21:00; the rhythm counts from the start"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: nobody knows when the effects end, which counts from the last moment taken, 21:00, but the limit counts from the first dose, 18:00"
     },
     {
       "name": "a time range without duration data lasts as long as the range",
@@ -887,6 +998,2266 @@
         }
       ],
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: one enabled reminder per slot, the smallest id"
+    },
+    {
+      "name": "a daily dose without a known end: one day at a time, and no night",
+      "now": "2026-12-03T08:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T08:00Z"
+        },
+        {
+          "id": 2,
+          "substance": "Datura",
+          "at": "2026-12-02T08:00Z"
+        },
+        {
+          "id": 3,
+          "substance": "Datura",
+          "at": "2026-12-03T08:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-03T09:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T10:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T11:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T13:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T14:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T15:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T16:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T17:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-04T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): a dose at the limit starts another stretch. As SAM-e, oral, every day at 09:00 in Madrid: from 10:00 to 22:00, and at 08:00"
+    },
+    {
+      "name": "a dose exactly 24 hours after the first starts another stretch",
+      "now": "2026-12-02T18:00Z",
+      "limit": 2,
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T23:00Z"
+        },
+        {
+          "id": 3,
+          "at": "2026-12-02T04:00Z"
+        },
+        {
+          "id": 4,
+          "at": "2026-12-02T09:00Z"
+        },
+        {
+          "id": 5,
+          "at": "2026-12-02T14:00Z"
+        },
+        {
+          "id": 6,
+          "experience": 2,
+          "at": "2026-12-02T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): a dose taken at the limit or later, although the effects of the one at 14:00 last until 19:20"
+    },
+    {
+      "name": "a dose just before the limit does not move it",
+      "now": "2026-12-02T17:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T23:00Z"
+        },
+        {
+          "id": 3,
+          "at": "2026-12-02T04:00Z"
+        },
+        {
+          "id": 4,
+          "at": "2026-12-02T09:00Z"
+        },
+        {
+          "id": 5,
+          "at": "2026-12-02T14:00Z"
+        },
+        {
+          "id": 6,
+          "at": "2026-12-02T17:30Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): 24 hours after the first dose of the session, 18:00, although the last one is active until 22:50"
+    },
+    {
+      "name": "MDMA the evening after a dose without a known end",
+      "now": "2026-12-02T20:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "SAM-e",
+          "at": "2026-12-01T21:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "MDMA",
+          "at": "2026-12-02T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: the first of a session, since the dose before it was 23 hours earlier"
+    },
+    {
+      "name": "and with a coffee in between",
+      "now": "2026-12-02T20:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "SAM-e",
+          "at": "2026-12-01T21:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 3,
+          "substance": "Caffeine",
+          "at": "2026-12-02T08:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "substance": "MDMA",
+          "at": "2026-12-02T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: SAM-e has no known end and the coffee can last 790 minutes, more than 12 hours, so neither has the limit of MDMA"
+    },
+    {
+      "name": "a long known end the evening before ends at its own limit",
+      "now": "2026-12-02T20:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Creatine",
+          "at": "2026-12-01T21:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "MDMA",
+          "at": "2026-12-02T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: another session, and creatine, active until 09:00 the next day, brings nothing more after its own 24 hours"
+    },
+    {
+      "name": "and with a coffee in between too",
+      "now": "2026-12-02T20:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Creatine",
+          "at": "2026-12-01T21:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 3,
+          "substance": "Caffeine",
+          "at": "2026-12-02T08:30Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "substance": "MDMA",
+          "at": "2026-12-02T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: effects of more than 12 hours count like an unknown end, so the limit is that of the MDMA"
+    },
+    {
+      "name": "a sleeping pill the evening before and a coffee",
+      "now": "2026-12-02T20:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Zolpidem",
+          "at": "2026-12-01T21:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 3,
+          "substance": "Caffeine",
+          "at": "2026-12-02T08:30Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "substance": "MDMA",
+          "at": "2026-12-02T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: zolpidem lasts 750 minutes, until after the coffee, and the coffee until after the MDMA"
+    },
+    {
+      "name": "a coffee the evening before and another in the morning",
+      "now": "2026-12-02T20:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Caffeine",
+          "at": "2026-12-01T21:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 3,
+          "substance": "Caffeine",
+          "at": "2026-12-02T08:30Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "substance": "MDMA",
+          "at": "2026-12-02T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: both last more than 12 hours"
+    },
+    {
+      "name": "effects of exactly 12 hours belong to the session",
+      "now": "2026-12-02T20:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Twelve",
+          "at": "2026-12-01T21:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 3,
+          "substance": "Twelve",
+          "at": "2026-12-02T08:30Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "substance": "MDMA",
+          "at": "2026-12-02T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: 720 minutes are not more than 12 hours, so the limit is that of the first, 21:00"
+    },
+    {
+      "name": "effects of a minute more do not",
+      "now": "2026-12-02T20:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Over",
+          "at": "2026-12-01T21:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 3,
+          "substance": "Over",
+          "at": "2026-12-02T08:30Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "substance": "MDMA",
+          "at": "2026-12-02T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: 721 minutes are more than 12 hours"
+    },
+    {
+      "name": "doses exactly 12 hours apart are one session",
+      "now": "2026-12-02T07:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Creatine",
+          "at": "2026-12-01T09:00Z"
+        },
+        {
+          "id": 2,
+          "substance": "Creatine",
+          "at": "2026-12-01T21:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose; docs/adr/0018-experience-grouping.md, Window: inclusive, so the limit is 09:00"
+    },
+    {
+      "name": "more than 12 hours apart they are two",
+      "now": "2026-12-02T07:30Z",
+      "limit": 3,
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Creatine",
+          "at": "2026-12-01T08:59Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "Creatine",
+          "at": "2026-12-01T21:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T07:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T08:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T09:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: the limit is that of the second, 21:00, and the rhythm goes on"
+    },
+    {
+      "name": "the 12 hours count from the last moment taken",
+      "now": "2026-12-02T06:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Creatine",
+          "at": "2026-12-01T08:00Z",
+          "end": "2026-12-01T10:00Z"
+        },
+        {
+          "id": 2,
+          "substance": "Creatine",
+          "at": "2026-12-01T21:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: 11 hours after the end of the time range, so the limit is 08:00"
+    },
+    {
+      "name": "a dose without a known end does not join two sessions",
+      "now": "2026-12-02T07:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T07:00Z"
+        },
+        {
+          "id": 2,
+          "substance": "Datura",
+          "at": "2026-12-01T08:00Z"
+        },
+        {
+          "id": 3,
+          "at": "2026-12-01T17:00Z"
+        },
+        {
+          "id": 4,
+          "experience": 2,
+          "at": "2026-12-02T04:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T09:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: without Datura each dose of Example, over in 320 minutes, has its own limit, so with it too"
+    },
+    {
+      "name": "nor does one before a session move its limit",
+      "now": "2026-12-02T14:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 9,
+          "experience": 2,
+          "substance": "Datura",
+          "at": "2026-12-01T10:00Z"
+        },
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T23:00Z"
+        },
+        {
+          "id": 3,
+          "at": "2026-12-02T04:00Z"
+        },
+        {
+          "id": 4,
+          "at": "2026-12-02T09:00Z"
+        },
+        {
+          "id": 5,
+          "at": "2026-12-02T14:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T15:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T16:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T17:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: 24 hours after the first dose with a known end, 18:00"
+    },
+    {
+      "name": "a dose without a known end within a session has the limit of the session",
+      "now": "2026-12-02T10:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T12:00Z"
+        },
+        {
+          "id": 2,
+          "substance": "Datura",
+          "at": "2026-12-01T17:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T11:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: 24 hours after 12:00, although Datura counts as active until 17:00"
+    },
+    {
+      "name": "a dose with a known end leaves the reminders of one without",
+      "now": "2026-12-01T13:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "SAM-e",
+          "at": "2026-12-01T08:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "MDMA",
+          "at": "2026-12-01T09:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T14:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-01T15:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T16:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T17:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: MDMA is over at 15:00 and SAM-e counts until 08:00"
+    },
+    {
+      "name": "a daily dose five minutes earlier: the same reminders",
+      "now": "2026-12-03T07:50Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "SAM-e",
+          "at": "2026-12-01T08:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "SAM-e",
+          "at": "2026-12-02T07:55Z"
+        },
+        {
+          "id": 3,
+          "experience": 3,
+          "substance": "SAM-e",
+          "at": "2026-12-03T07:50Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-03T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T09:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T10:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T11:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T13:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T14:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T15:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T16:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T17:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-03T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        },
+        {
+          "at": "2026-12-04T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 3
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: each day is a session, and the rhythm of a running stretch goes on"
+    },
+    {
+      "name": "and the same on the next day",
+      "now": "2026-12-04T07:45Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "SAM-e",
+          "at": "2026-12-01T08:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "SAM-e",
+          "at": "2026-12-02T07:55Z"
+        },
+        {
+          "id": 3,
+          "experience": 3,
+          "substance": "SAM-e",
+          "at": "2026-12-03T07:50Z"
+        },
+        {
+          "id": 4,
+          "experience": 4,
+          "substance": "SAM-e",
+          "at": "2026-12-04T07:45Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-04T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T09:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T10:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T11:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T13:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T14:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T15:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T16:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T17:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-04T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        },
+        {
+          "at": "2026-12-05T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 4
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: every hour from 09:00 to 22:00 in Madrid and at 08:00, none at night"
+    },
+    {
+      "name": "two doses without a known end within 12 hours are one session",
+      "now": "2026-12-02T06:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T08:00Z"
+        },
+        {
+          "id": 2,
+          "substance": "Datura",
+          "at": "2026-12-01T17:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: the limit is 08:00, although the second one counts as active until 17:00"
+    },
+    {
+      "name": "a session ends at the limit for the doses after it too",
+      "now": "2026-12-03T17:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T23:00Z"
+        },
+        {
+          "id": 3,
+          "at": "2026-12-02T04:00Z"
+        },
+        {
+          "id": 4,
+          "at": "2026-12-02T09:00Z"
+        },
+        {
+          "id": 5,
+          "at": "2026-12-02T14:00Z"
+        },
+        {
+          "id": 6,
+          "experience": 2,
+          "substance": "Datura",
+          "at": "2026-12-02T18:00Z"
+        },
+        {
+          "id": 7,
+          "experience": 2,
+          "at": "2026-12-02T19:00Z"
+        },
+        {
+          "id": 8,
+          "experience": 2,
+          "at": "2026-12-03T00:00Z"
+        },
+        {
+          "id": 9,
+          "experience": 2,
+          "at": "2026-12-03T05:00Z"
+        },
+        {
+          "id": 10,
+          "experience": 2,
+          "at": "2026-12-03T10:00Z"
+        },
+        {
+          "id": 11,
+          "experience": 2,
+          "at": "2026-12-03T15:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-03T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration, the first dose: Datura at the limit, 18:00, starts a stretch, and the first dose of Example after it, 19:00, has the limit, although the one at 14:00 was active then"
+    },
+    {
+      "name": "a session with redoses goes on at night",
+      "now": "2026-12-02T04:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T23:00Z"
+        },
+        {
+          "id": 3,
+          "at": "2026-12-02T04:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T05:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T06:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T09:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): 05:00 and 06:00 are 06:00 and 07:00 in Madrid, less than 6 hours after a dose"
+    },
+    {
+      "name": "and is silent after 24 hours",
+      "now": "2026-12-02T14:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T23:00Z"
+        },
+        {
+          "id": 3,
+          "at": "2026-12-02T04:00Z"
+        },
+        {
+          "id": 4,
+          "at": "2026-12-02T09:00Z"
+        },
+        {
+          "id": 5,
+          "at": "2026-12-02T14:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T15:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T16:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T17:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): they end at 18:00, although the effects last until 19:20"
+    },
+    {
+      "name": "until a dose after the limit",
+      "now": "2026-12-02T19:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T23:00Z"
+        },
+        {
+          "id": 3,
+          "at": "2026-12-02T04:00Z"
+        },
+        {
+          "id": 4,
+          "at": "2026-12-02T09:00Z"
+        },
+        {
+          "id": 5,
+          "at": "2026-12-02T14:00Z"
+        },
+        {
+          "id": 6,
+          "at": "2026-12-02T19:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): a dose after the limit starts another stretch, with its own first dose. It ends at 00:20"
+    },
+    {
+      "name": "a single dose at 22:00",
+      "now": "2026-12-01T21:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T21:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T02:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): from 23:00 to 03:00 in Madrid, since the dose is less than 6 hours old. The effects end at 03:20"
+    },
+    {
+      "name": "a single dose at 22:00 without a known end",
+      "now": "2026-12-01T21:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T21:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T02:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T03:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T09:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T10:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T11:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T13:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T14:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T15:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T16:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T17:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): from 23:00 to 04:00 in Madrid, and again from 08:00 to 21:00"
+    },
+    {
+      "name": "23:00 is quiet and 08:00 is not",
+      "now": "2026-12-01T19:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T13:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T09:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T10:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T11:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): between 23:00 and 08:00, dropped and not moved. Madrid is an hour ahead"
+    },
+    {
+      "name": "22:59 is not quiet and 07:59 is",
+      "now": "2026-12-01T20:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T13:59Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T20:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T21:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T07:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T08:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T09:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T10:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T11:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T12:59Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): between 23:00 and 08:00. Madrid is an hour ahead"
+    },
+    {
+      "name": "a dose of exactly 6 hours ago is in the last 6 hours",
+      "now": "2026-12-02T01:00Z",
+      "limit": 3,
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 30
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T20:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T01:30Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T02:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): measured at the time of the reminder. 02:30 is 6.5 hours after the dose"
+    },
+    {
+      "name": "the 6 hours count from the last moment taken",
+      "now": "2026-12-01T21:00Z",
+      "limit": 4,
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 120
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T15:00Z",
+          "end": "2026-12-01T21:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T23:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T03:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): a time range was still being taken at its end"
+    },
+    {
+      "name": "a dose without duration data shows that the user is awake",
+      "now": "2026-12-01T21:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 120
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T14:00Z"
+        },
+        {
+          "id": 2,
+          "route": "insufflated",
+          "at": "2026-12-01T21:30Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T02:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T10:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): any dose of the last 6 hours counts"
+    },
+    {
+      "name": "a companion's dose, a planned one and one after now do not",
+      "now": "2026-12-01T21:30Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 120
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T14:00Z"
+        },
+        {
+          "id": 2,
+          "who": "Alex",
+          "at": "2026-12-01T21:30Z"
+        },
+        {
+          "id": 3,
+          "planned": true,
+          "at": "2026-12-01T21:30Z"
+        },
+        {
+          "id": 4,
+          "at": "2026-12-01T21:45Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T10:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): only the user's own doses that were taken count"
+    },
+    {
+      "name": "the night in which summer time begins",
+      "now": "2027-03-27T20:30Z",
+      "limit": 3,
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2027-03-27T13:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2027-03-27T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2027-03-28T06:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2027-03-28T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): the device's clock: 22:00 is 21:00 UTC, and 08:00 the next day is 06:00 UTC"
+    },
+    {
+      "name": "the night in which summer time ends",
+      "now": "2026-10-24T19:30Z",
+      "limit": 3,
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-10-24T12:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-10-24T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-10-25T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-10-25T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): the device's clock: 22:00 is 20:00 UTC, and 08:00 the next day is 07:00 UTC"
+    },
+    {
+      "name": "the night is that of the zone the device is in now",
+      "now": "2026-12-01T14:00Z",
+      "zone": "America/New_York",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 240
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T14:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-01T22:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T02:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner): in New York 02:00 UTC is 21:00, and 06:00 and 10:00 UTC are 01:00 and 05:00, although the dose was logged in Madrid"
     }
   ],
   "supplement": [
