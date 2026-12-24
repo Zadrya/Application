@@ -21,10 +21,14 @@
 set -euo pipefail
 
 mode="${1:-}"
-if (($# > 1)) || [[ ! "$mode" =~ ^(|--changed|--fix)$ ]]; then
-  echo "usage: tool/lint-native.sh [--changed | --fix]" >&2
-  exit 2
-fi
+if (($# > 1)); then mode=invalid; fi
+case "$mode" in
+  "" | --changed | --fix) ;;
+  *)
+    echo "usage: tool/lint-native.sh [--changed | --fix]" >&2
+    exit 2
+    ;;
+esac
 cd "$(git rev-parse --show-toplevel)"
 lock=tool/native-linters.lock
 store="${NATIVE_LINTERS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/zadrya/native-linters}"
