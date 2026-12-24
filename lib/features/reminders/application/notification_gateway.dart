@@ -112,6 +112,8 @@ class NotificationGateway extends _$NotificationGateway {
   Future<NotificationOutcome> replace(
     Iterable<NotificationRequest> requests,
   ) async {
+    // Before the plan is kept: it would be written into the next journal.
+    if (_isHeld) return NotificationOutcome.held;
     final now = ref.read(clockProvider).now();
     final due = <NotificationRequest>[];
     final later = <NotificationRequest>[];
@@ -180,14 +182,16 @@ class NotificationGateway extends _$NotificationGateway {
     }
   }
 
-  /// Queues [body] after every earlier run. One that a stop overtook does not
-  /// start, and [body] asks before each write whether one did meanwhile: a
-  /// call of the system can outlast the wait of the wipe, and the wipe.
+  /// Queues [body] after every earlier run. Nothing requested before or during
+  /// a wipe is written after it: such a run does not start, and [body] asks
+  /// before each write whether a wipe began meanwhile, since a call of the
+  /// system can outlast the wipe.
   Future<NotificationOutcome> _run(
     Future<NotificationOutcome> Function(bool Function() isStopped) body,
   ) {
     final stops = _stops;
-    bool isStopped() => _isHeld || stops != _stops;
+    final wasHeld = _isHeld;
+    bool isStopped() => wasHeld || _isHeld || stops != _stops;
     final run = _last.then((_) async {
       if (isStopped()) return NotificationOutcome.held;
       try {
