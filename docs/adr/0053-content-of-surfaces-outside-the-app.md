@@ -9,7 +9,7 @@ The spec asks for an "active experience widget (mini curve and time since the la
 
 The owner decided that only the user's own doses count, never a companion's nor a planned one; that hidden names leave no name, title, route, dose, person, color or note, not even an identifier; and that an unencrypted copy of the content may exist outside the database only while a widget is installed, so it holds the least a surface needs.
 
-This ADR covers the content and its file format. Nothing is written yet.
+This ADR covers the content and its file format. The iOS store of the file is in ADR 0057; nothing in the app writes it yet.
 
 ## Decision
 
@@ -49,7 +49,7 @@ How a surface draws the points, the same on both systems:
 - A point with a height and no neighbor that has one is drawn as a dot, so that a short peak between two gaps is seen.
 - `isApproximate` changes the whole line, not its dashes: it is drawn at half opacity, and the surface calls it an estimate where it has room for a text. The dashes keep their meaning in it.
 
-The first native reader adds vectors for this: the segments and dots expected of a curve.
+The vectors of the file hold the segments and dots expected of each curve (`line`).
 
 ### Names hidden
 
@@ -97,8 +97,8 @@ An empty surface must not say that nothing is active, in words or by a picture. 
 The slice that writes the file must meet all of these, and otherwise must not write:
 
 - It is written only while a widget is installed, and deleted when the last one goes. iOS does not tell the app when a widget is removed, so there it is checked at every start, every return to the foreground and before every write.
-- Its directory is excluded from backups before the first write and at every start, as in ADR 0012, and on Android it is in the backup rules. A failure means no file. `BackupExclusion` refuses a path outside Application Support today, so it must first learn the directory shared with the iOS extension.
-- The wipe has its own step for it (ADR 0043), since a directory shared with an extension is outside those the wipe empties, and the writer registers its stop with `workInFlightProvider`.
+- Its directory is excluded from backups before the first write and at every start, as in ADR 0012, and on Android it is in the backup rules. A failure means no file. On iOS the store does this itself (ADR 0057).
+- The wipe has its own step for it (ADR 0043; on iOS it exists, ADR 0057), since a directory shared with an extension is outside those the wipe empties, and the writer registers its stop with `workInFlightProvider`.
 - It is replaced whole (a temporary file in the same directory, then a rename), and holds only the current content: no history and no second copy.
 - When names become hidden, the file is written again and the surfaces reload at once.
 - Nothing about it is logged.
