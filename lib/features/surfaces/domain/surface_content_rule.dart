@@ -23,9 +23,10 @@ import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 /// Of [ingestions] only the user's own count, neither planned nor in the
 /// future. A dose is active until its longest effects end
 /// ([calendarActiveUntil], from [roasOf], the dataset's routes of a
-/// substance). When its route has neither all four phases nor a total, that
-/// end is not known, and the dose is active for the later of the phases it
-/// has and [window], the grouping window. An experience is active until its
+/// substance). When that end is not known
+/// ([EffectDuration.isEndKnown]), the dose is active for the later of the
+/// phases its route has and [window], the grouping window, and there is no
+/// curve. An experience is active until its
 /// last dose to end is. Of several active experiences the one with the
 /// latest dose is shown.
 ///
@@ -83,7 +84,7 @@ SurfaceContent surfaceContentAt(
     showUntil: shown.until,
     substance: name,
     isEndKnown: shown.isEndKnown,
-    curve: _curveOf(shown, roasOf),
+    curve: shown.isEndKnown ? _curveOf(shown, roasOf) : null,
   );
 }
 

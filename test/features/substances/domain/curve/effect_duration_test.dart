@@ -29,11 +29,12 @@ void main() {
     }
   });
 
+  final dataset = SubstanceDataset.fromJson(
+    _json('assets/dataset/substances.json'),
+  );
+
   test('the bundled routes whose end is not known are the listed ones', () {
-    final dataset = SubstanceDataset.fromJson(
-      _json('assets/dataset/substances.json'),
-    );
-    expect([
+    final open = [
       for (final substance in dataset.substances)
         for (final roa in substance.roas)
           if (EffectDuration.of(roa.duration) case EffectDuration(
@@ -44,8 +45,45 @@ void main() {
               'substance': substance.name,
               'route': roa.route.name,
               'minutes': minutes,
+              'total': ?longestOf(roa.duration?.total),
               'active': longestActiveMinutes(roa.duration),
             },
-    ], unorderedEquals(fixture['bundled']! as List<Object?>));
+    ];
+    expect(
+      open,
+      unorderedEquals([
+        ...fixture['bundled']! as List<Object?>,
+        ...fixture['disproved']! as List<Object?>,
+      ]),
+    );
+  });
+
+  test('no bundled route is over before its phases, its total and its '
+      'afterglow, or before 24 h without a known end', () {
+    for (final substance in dataset.substances) {
+      for (final roa in substance.roas) {
+        final durations = roa.duration;
+        final effects = EffectDuration.of(durations);
+        if (effects == null) continue;
+        final phases = [
+          longestOf(durations?.onset),
+          longestOf(durations?.comeup),
+          longestOf(durations?.peak),
+          longestOf(durations?.offset),
+        ].nonNulls.fold<double>(0, (a, b) => a + b);
+        final afterglow = longestOf(durations?.afterglow) ?? 0;
+        for (final least in [
+          phases,
+          longestOf(durations?.total) ?? 0,
+          if (!effects.isEndKnown) 1440,
+        ]) {
+          expect(
+            longestActiveMinutes(durations),
+            greaterThanOrEqualTo(least + afterglow),
+            reason: '${substance.name}, ${roa.route.name}',
+          );
+        }
+      }
+    }
   });
 }

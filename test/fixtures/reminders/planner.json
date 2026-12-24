@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; 2C-E has the durations of the bundled dataset, whose insufflated route misses its come-up; Datura has its bundled durations, an onset and a come-up of 240 minutes together at the most; Afterglow has only an afterglow; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
+  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; 2C-E has the durations of the bundled dataset, whose insufflated route misses its come-up; Datura has its bundled durations, an onset and a come-up of 240 minutes together at the most; Kratom has its bundled durations, whose known phases (520) outlast its total (240) while its come-up is missing; Afterglow has only an afterglow; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
   "roas": {
     "Example": [
       {
@@ -186,6 +186,29 @@
           "afterglow": {
             "min": 60,
             "max": 600
+          }
+        }
+      }
+    ],
+    "Kratom": [
+      {
+        "route": "oral",
+        "duration": {
+          "onset": {
+            "min": 20,
+            "max": 40
+          },
+          "peak": {
+            "min": 60,
+            "max": 120
+          },
+          "offset": {
+            "min": 180,
+            "max": 360
+          },
+          "total": {
+            "min": 120,
+            "max": 240
           }
         }
       }
@@ -489,6 +512,47 @@
         }
       ],
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: Datura, oral, has only an onset and a come-up in assets/dataset/substances.json. They end after 240 minutes, but nobody knows when the effects do. The 24 hours end at 18:00, too late for a reminder"
+    },
+    {
+      "name": "a total shorter than the known phases is no end: 24 hours",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 360
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Kratom",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T06:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0017-curve-model.md, Amendment 2026-12-24: Kratom, oral, lasts 520 minutes by its known phases and 240 by its total, and misses its come-up; docs/adr/0054-reminder-model-and-planner.md, Planner, hydration"
     },
     {
       "name": "nothing after those 24 hours",
