@@ -123,6 +123,7 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 11. With names visible a tap on a redose alert opens its experience. With names hidden a tap only opens the app. Try it with the app in front, in the background and closed (swiped away): each time it opens once. Then close the app and open it from its icon: the old link does not open again.
 12. Turn on a supplement a few minutes ahead, change the zone of the phone in the system settings and come back to the app: it arrives at that time on the new clock.
 13. Log a dose with the redose alert on, and another one an hour later: only the later alert comes.
+14. On an iPhone, set several reminders for the next minutes, change them quickly several times and close the app: exactly the last ones come, none is missing and none is old. iOS removes notifications after it has answered, so a missing one is what to look for.
 
 ## iOS: the file the widgets read
 

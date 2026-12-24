@@ -487,12 +487,13 @@ class NotificationGateway extends _$NotificationGateway {
     _tryAgain(() => unawaited(_repair()));
   }
 
-  /// Runs [again] after a while, unless a call is late then: its answer does.
+  /// Runs [again] after a while, unless a call that can change something is
+  /// late then: its answer does. A late read may never be answered.
   void _tryAgain(void Function() again) {
     if (_isHeld) return;
     _retry?.cancel();
     _retry = Timer(_retryAfter, () {
-      if (!_isHeld && _late.isEmpty) again();
+      if (!_isHeld && !_isUncertain) again();
     });
   }
 
@@ -594,6 +595,7 @@ class NotificationGateway extends _$NotificationGateway {
     // Before the first reading nothing is known: what is pending or on show
     // may be what the user wants, and a plan would replace it without names.
     if (!ref.read(substanceNamesDecidedProvider)) {
+      if (_mayHoldOld) await _cancelPending();
       return plan == null
           ? NotificationOutcome.done
           : NotificationOutcome.waiting;
@@ -610,7 +612,7 @@ class NotificationGateway extends _$NotificationGateway {
           await _cancelTelling();
         }
       } finally {
-        if (plan != null) await _cancelPending();
+        if (plan != null || _mayHoldOld) await _cancelPending();
       }
       rethrow;
     }
@@ -618,8 +620,9 @@ class NotificationGateway extends _$NotificationGateway {
     try {
       if (!ref.read(substanceNamesVisibleProvider)) await _cancelTelling();
     } finally {
-      // Also when names stay: an old alert must not.
-      if (plan != null) await _cancelPending();
+      // Also when names stay: an old alert must not. This run took the place
+      // of the one that would have cancelled it.
+      if (plan != null || _mayHoldOld) await _cancelPending();
     }
     if (plan == null) return NotificationOutcome.done;
     if (plan.isNotEmpty && !await _call(_system.isAllowed)) {
