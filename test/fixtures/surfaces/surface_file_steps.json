@@ -1,0 +1,70 @@
+{
+  "$comment": "Reference cases of lib/features/surfaces/domain/surface_file_rule.dart (surfaceStepFor). 'contents' are contents as the file holds them, by a name the cases use; the times are milliseconds since the epoch. 'coarse' is 'named' without the name: its 5 h 20 min are 6 h. Each case has whether a widget is installed ('presence', a WidgetPresence), what the user decided about 'names' (undecided: the setting has not been read), the 'content' to show (null: not read yet) and what the 'file' holds: a content, 'absent', or 'unknown' when an earlier process may have left one. 'expect' is the content to write, 'delete' or 'keep'.",
+  "contents": {
+    "nothing": {
+      "version": 1,
+      "state": "none"
+    },
+    "named": {
+      "version": 1,
+      "state": "activeNamed",
+      "lastTakenAt": 1796572800000,
+      "showUntil": 1796592000000,
+      "substance": "MDMA",
+      "isEndKnown": true
+    },
+    "other": {
+      "version": 1,
+      "state": "activeNamed",
+      "lastTakenAt": 1796576400000,
+      "showUntil": 1796594400000,
+      "substance": "Caffeine",
+      "isEndKnown": false
+    },
+    "coarse": {
+      "version": 1,
+      "state": "active",
+      "lastTakenAt": 1796572800000,
+      "showUntil": 1796594400000
+    },
+    "hiddenOther": {
+      "version": 1,
+      "state": "active",
+      "lastTakenAt": 1796576400000,
+      "showUntil": 1796594400000
+    }
+  },
+  "cases": [
+    {"name": "no widget: the file goes", "presence": "none", "names": "visible", "content": "named", "file": "named", "expect": "delete", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Conditions for storing it: written only while a widget is installed, and deleted when the last one goes"},
+    {"name": "no widget, and it is not known whether there is a file: it goes", "presence": "none", "names": "visible", "content": null, "file": "unknown", "expect": "delete", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Conditions for storing it: written only while a widget is installed, and deleted when the last one goes"},
+    {"name": "no widget and no file: nothing to do", "presence": "none", "names": "visible", "content": "named", "file": "absent", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Conditions for storing it: written only while a widget is installed, and deleted when the last one goes"},
+    {"name": "no widget, before the setting of the names was read: the file still goes", "presence": "none", "names": "undecided", "content": null, "file": "unknown", "expect": "delete", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Conditions for storing it: written only while a widget is installed, and deleted when the last one goes"},
+    {"name": "a widget and no file: written", "presence": "installed", "names": "visible", "content": "named", "file": "absent", "expect": "named", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Conditions for storing it: written only while a widget is installed, and deleted when the last one goes"},
+    {"name": "a widget, and a file of an earlier process: written, whatever it holds", "presence": "installed", "names": "visible", "content": "named", "file": "unknown", "expect": "named", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Conditions for storing it: written only while a widget is installed, and deleted when the last one goes"},
+    {"name": "the same content: no write", "presence": "installed", "names": "visible", "content": "named", "file": "named", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: no write when the file already says it"},
+    {"name": "another content: written", "presence": "installed", "names": "visible", "content": "other", "file": "named", "expect": "other", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Conditions for storing it: written only while a widget is installed, and deleted when the last one goes"},
+    {"name": "nothing active any more: written", "presence": "installed", "names": "visible", "content": "nothing", "file": "named", "expect": "nothing", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Conditions for storing it: written only while a widget is installed, and deleted when the last one goes"},
+    {"name": "not read yet: the file stays", "presence": "installed", "names": "visible", "content": null, "file": "named", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Providing it: null is not nothing active, the writer keeps what is shown"},
+    {"name": "not read yet, no file: nothing is written, least of all that nothing is active", "presence": "installed", "names": "visible", "content": null, "file": "absent", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Providing it: null is not nothing active, the writer keeps what is shown"},
+    {"name": "not read yet, a file of an earlier process: it stays", "presence": "installed", "names": "visible", "content": null, "file": "unknown", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Providing it: null is not nothing active, the writer keeps what is shown"},
+    {"name": "names hidden before the content is read again: the one without, at once", "presence": "installed", "names": "hidden", "content": null, "file": "named", "expect": "coarse", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Providing it: a content with a name is replaced at once by the one without, its end in whole hours"},
+    {"name": "names hidden, and the content still has one: never written, the one without at once", "presence": "installed", "names": "hidden", "content": "named", "file": "named", "expect": "coarse", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Providing it: a content with a name is replaced at once by the one without, its end in whole hours"},
+    {"name": "names hidden, and only a content with a name and no file: nothing is written", "presence": "installed", "names": "hidden", "content": "named", "file": "absent", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Providing it: a content with a name is replaced at once by the one without, its end in whole hours"},
+    {"name": "names hidden and the content read: written", "presence": "installed", "names": "hidden", "content": "hiddenOther", "file": "named", "expect": "hiddenOther", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Providing it: a content with a name is replaced at once by the one without, its end in whole hours"},
+    {"name": "names hidden, already without them: no write", "presence": "installed", "names": "hidden", "content": "coarse", "file": "coarse", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: no write when the file already says it"},
+    {"name": "names hidden, not read yet, already without them: it stays", "presence": "installed", "names": "hidden", "content": null, "file": "coarse", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Providing it: null is not nothing active, the writer keeps what is shown"},
+    {"name": "names hidden, not read yet, a file of an earlier process: the content follows", "presence": "installed", "names": "hidden", "content": null, "file": "unknown", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Providing it: null is not nothing active, the writer keeps what is shown"},
+    {"name": "before the setting was read the content without names is not a decision", "presence": "installed", "names": "undecided", "content": "coarse", "file": "named", "expect": "keep", "source": "docs/adr/0052-substance-names-outside-the-app.md: names already outside the app wait until the setting has been read"},
+    {"name": "before the setting was read nothing is written", "presence": "installed", "names": "undecided", "content": "coarse", "file": "absent", "expect": "keep", "source": "docs/adr/0052-substance-names-outside-the-app.md: names already outside the app wait until the setting has been read"},
+    {"name": "names shown again: written", "presence": "installed", "names": "visible", "content": "named", "file": "coarse", "expect": "named", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Conditions for storing it: written only while a widget is installed, and deleted when the last one goes"},
+    {"name": "no answer about widgets: nothing is written", "presence": "unknown", "names": "visible", "content": "named", "file": "absent", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: while the system does not say, nothing is written, and only what is wrong is deleted"},
+    {"name": "no answer, the file still says it: it stays", "presence": "unknown", "names": "visible", "content": "named", "file": "named", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: while the system does not say, nothing is written, and only what is wrong is deleted"},
+    {"name": "no answer, the content not read yet: it stays", "presence": "unknown", "names": "visible", "content": null, "file": "named", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: while the system does not say, nothing is written, and only what is wrong is deleted"},
+    {"name": "no answer, the file is known to be wrong: it goes", "presence": "unknown", "names": "visible", "content": "other", "file": "named", "expect": "delete", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: while the system does not say, nothing is written, and only what is wrong is deleted"},
+    {"name": "no answer, a file of an earlier process, names shown: it stays", "presence": "unknown", "names": "visible", "content": "named", "file": "unknown", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: while the system does not say, nothing is written, and only what is wrong is deleted"},
+    {"name": "no answer, names hidden, the file has one: it goes", "presence": "unknown", "names": "hidden", "content": null, "file": "named", "expect": "delete", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: while the system does not say, nothing is written, and only what is wrong is deleted"},
+    {"name": "no answer, names hidden, a file of an earlier process may have one: it goes", "presence": "unknown", "names": "hidden", "content": null, "file": "unknown", "expect": "delete", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: while the system does not say, nothing is written, and only what is wrong is deleted"},
+    {"name": "no answer, names hidden, already without them: it stays", "presence": "unknown", "names": "hidden", "content": null, "file": "coarse", "expect": "keep", "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md, Keeping the file up to date: while the system does not say, nothing is written, and only what is wrong is deleted"},
+    {"name": "no answer, the setting not read yet: it stays", "presence": "unknown", "names": "undecided", "content": "coarse", "file": "named", "expect": "keep", "source": "docs/adr/0052-substance-names-outside-the-app.md: names already outside the app wait until the setting has been read"}
+  ]
+}

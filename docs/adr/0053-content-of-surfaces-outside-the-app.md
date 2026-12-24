@@ -9,7 +9,7 @@ The spec asks for an "active experience widget (mini curve and time since the la
 
 The owner decided that only the user's own doses count, never a companion's nor a planned one; that hidden names leave no name, title, route, dose, person, color or note, not even an identifier; and that an unencrypted copy of the content may exist outside the database only while a widget is installed, so it holds the least a surface needs.
 
-This ADR covers the content and its file format. The iOS store of the file is in ADR 0057; nothing in the app writes it yet.
+This ADR covers the content and its file format. The iOS store of the file is in ADR 0057.
 
 ## Decision
 
@@ -80,15 +80,32 @@ Readers are strict: another version, a missing, unknown or null field, a value o
 
 `surfaceContentProvider` gives the content, or null while something it needs has not been read: at the start, and again for a moment when a dose begins a new experience or the dataset changes. Null is not "nothing active": a new value follows, and until then the writer keeps what is shown, with one exception. When names are hidden meanwhile, it replaces a content with a name at once by the one without, with its end rounded up to whole hours after `lastTakenAt` as under Names hidden: the exact end would say too much. It listens to `substanceNamesVisibleProvider`, so hiding the names changes the content at once. A journal that cannot be read gives nothing active: an old content with a name must not outlive the switch. A dataset that cannot be read leaves every duration unknown.
 
-A read that fails is not repeated at once, but by Riverpod's retries (after 200 ms, then twice as long each time up to 6.4 s, ten in all, less than a minute) and when its table changes (ADR 0026, Amendment 2026-12-24). When it can be read again the content follows. After the last retry only a change of the table brings it back, so whoever writes the content also invalidates the reads that failed when the app comes to the foreground.
+A read that fails is not repeated at once, but by Riverpod's retries (after 200 ms, then twice as long each time up to 6.4 s, ten in all, less than a minute) and when its table changes (ADR 0026, Amendment 2026-12-24). When it can be read again the content follows. After the last retry only a change of the table brings it back, so the writer also has the failed reads made again when the app comes to the foreground.
 
 It does not read the whole journal at each change. It reads the doses of the longest time any route lasts, or of the grouping window when that is longer (`surfaceReach`), and then the whole of the experiences those doses belong to, since an older dose moves the start of the curve and can make the end unknown.
 
-It does not follow the clock. The slice that writes the file must:
+It is computed in another isolate, from plain values (`SurfaceInput`), since the cost grows with the time ranges of one experience: with 200 of them the review measured 368 ms in debug mode. So it is null after every change, for as long as that takes. A content that cannot be computed is nothing active, like a journal that cannot be read.
 
-- compute it again when the app comes to the foreground, and when the content shown ends, while the app runs: another experience may still be active;
-- compute it off the UI isolate, or show with a profile that it fits a frame. The cost that is left grows with the time ranges of one experience: with 200 of them the review measured 368 ms in debug mode. The rule is pure, so it can run in another isolate, given the ingestions and the routes of their substances;
-- write once for a burst of changes, such as an import.
+It does not follow the clock: the writer has it computed again (below).
+
+### Keeping the file up to date
+
+`SurfaceWriter` (`lib/features/surfaces/application/surface_writer.dart`) is the only caller of `SurfaceStore.write`. `ZadryaApp` keeps it for the whole run. What it does with the file is the pure rule `surfaceStepFor` (`lib/features/surfaces/domain/surface_file_rule.dart`), from four things: whether a widget that shows the content is installed, whether names may be shown, the content, and what the file holds as far as this process knows.
+
+- **When it works.** Only while the launch is ready. ADR 0057 depends on it: a file found before the onboarding is done is of an earlier journal.
+- **When it asks for a widget.** Each time the launch becomes ready, when the app is shown again, and before every write. Without a widget the file is deleted, once, and nothing of the journal is read or computed for it.
+- **When it computes.** When the journal, the dataset, the grouping window or the hidden names change, when the content shown ends, when the language changes, and when the app is shown again, which also reads again every read that failed. Nothing in the file depends on the language today, so that alone never writes.
+- **When it writes.** 300 ms after a new content, so once for a burst such as an import, and only when the content is another one. The first content of a process is always written: an earlier process may have been killed before it took a hidden name off, or between the write and the drawing. That costs one drawing for each start.
+- **Hidden names do not wait** for the burst nor for the new content: a content with a name is replaced at once by the one without. They wait only for a call of the system that is under way and for the answer about widgets, 2 seconds at most.
+- **No answer about widgets** is neither yes nor no. Nothing is written. The file is deleted when it is known to be wrong, or when it may hold a name that is hidden, also one of an earlier process; otherwise it stays. An empty widget says nothing, so a delete is the safe side.
+- **One call at a time**, and each decides from what is true when its turn comes, so the latest content wins.
+- **A write that failed** is followed by a delete, since one that did not start leaves the file before it. It is never taken for written, and nobody is told: there is nothing the user could do, and the empty widget asks to open the app.
+- **Trying again.** A write or delete that failed, and an answer that did not come, are tried again after 5 s, 30 s and 2 min, then every 2 min while the app runs. It does not give up, unlike the reminders (ADR 0054): what is left could be a name that was hidden. Any other reason to look at the file begins again with 5 s.
+- **The wipe.** It registers its stop with `workInFlightProvider`. The stop waits for the call under way, nothing begins after it, and the wipe then deletes the file. A cancelled wipe brings the launch back, and the file with it.
+
+The bytes are made on the UI isolate: a content with a name of 60 emoji and a full curve, 661 bytes, took 0.09 ms the first time and 0.02 ms on average, compiled ahead of time on an x64 server. It was not measured on a phone, but a phone could be fifty times slower and still fit it in a frame.
+
+**Until a widget shows the content nothing is written.** The iOS handler counts only the kinds of widget that show it (ADR 0057), and there is none yet; Android has no store.
 
 ### Nothing to show
 
@@ -96,9 +113,9 @@ An empty surface must not say that nothing is active, in words or by a picture. 
 
 ### Conditions for storing it
 
-The slice that writes the file must meet all of these, and otherwise must not write:
+Whatever writes the file must meet all of these, and otherwise must not write:
 
-- It is written only while a widget is installed, and deleted when the last one goes. iOS does not tell the app when a widget is removed, so there it is checked at every start, every return to the foreground and before every write.
+- It is written only while a widget that shows it is installed, and deleted when the last one goes. iOS does not tell the app when a widget is removed, so there it is checked at every start, every return to the foreground and before every write.
 - Its directory is excluded from backups before the first write and at every start, as in ADR 0012, and on Android it is in the backup rules. A failure means no file. On iOS the store does this itself (ADR 0057).
 - The wipe has its own step for it (ADR 0043; on iOS it exists, ADR 0057), since a directory shared with an extension is outside those the wipe empties, and the writer registers its stop with `workInFlightProvider`.
 - It is replaced whole (a temporary file in the same directory, then a rename), and holds only the current content: no history and no second copy.

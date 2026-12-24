@@ -14,6 +14,14 @@ const surfaceCurvePoints = 33;
 /// The longest substance name a surface gets, in runes.
 const maxSurfaceNameLength = 60;
 
+/// [until] in whole hours after [from], rounded up: an exact length would tell
+/// many substances (ADR 0053, Names hidden).
+DateTime inWholeHoursAfter(DateTime from, DateTime until) {
+  final hours =
+      until.difference(from).inMilliseconds / Duration.millisecondsPerHour;
+  return from.add(Duration(hours: hours.ceil()));
+}
+
 /// What a surface shows. Every instant is absolute, so the content stays
 /// true for hours without the app running, and after a zone change.
 @immutable
@@ -111,6 +119,12 @@ final class ActiveWithNames extends ActiveContent {
 
   /// The mini curve, or null when a dose has no curve.
   final SurfaceCurve? curve;
+
+  /// This content once the names are hidden: nothing here tells which it was.
+  ActiveWithoutNames get withoutNames => ActiveWithoutNames(
+    lastTakenAt: lastTakenAt,
+    showUntil: inWholeHoursAfter(lastTakenAt, showUntil),
+  );
 
   @override
   bool operator ==(Object other) =>
