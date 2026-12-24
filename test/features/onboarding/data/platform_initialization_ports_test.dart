@@ -1986,6 +1986,129 @@ void main() {
         expect(await secrets(), isEmpty);
       });
 
+      group('and the file of the Android widgets', () {
+        const channel = MethodChannel(MethodChannelSurfaceStore.channelName);
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+        /// Where `SurfaceStore.kt` has it: in Application Support.
+        late File file;
+
+        /// What the home screen shows until it is drawn again.
+        String? drawn;
+
+        /// The Kotlin side stops for good before this step of its delete.
+        String? killedBefore;
+
+        PlatformInitializationPorts process() => portsFor(
+          lostPickTimeout: const Duration(milliseconds: 200),
+          surfaceStore: PrivateSurfaceStore(),
+        );
+
+        setUp(() {
+          file = File('${temp.path}/surfaces/content.json');
+          drawn = killedBefore = null;
+          messenger.setMockMethodCallHandler(channel, (call) async {
+            Future<void> step(String name, void Function() act) {
+              if (killedBefore == name) return Completer<void>().future;
+              act();
+              return Future.value();
+            }
+
+            expect(call.method, anyOf('write', 'delete'));
+            if (call.method == 'write') {
+              file
+                ..createSync(recursive: true)
+                ..writeAsBytesSync(call.arguments as Uint8List);
+            } else {
+              await step('delete', () {
+                if (file.parent.existsSync()) {
+                  file.parent.deleteSync(recursive: true);
+                }
+              });
+            }
+            await step('draw', () {
+              drawn = file.existsSync() ? file.readAsStringSync() : null;
+            });
+            await step('answer', () {});
+            return true;
+          });
+        });
+
+        tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+        Future<void> withFile() async {
+          await onboarded();
+          await PrivateSurfaceStore().write(
+            ActiveWithNames(
+              lastTakenAt: DateTime.utc(2026, 12, 5, 20),
+              showUntil: DateTime.utc(2026, 12, 6, 2),
+              substance: 'Caffeine',
+              isEndKnown: true,
+            ),
+          );
+          expect(drawn, contains('Caffeine'));
+        }
+
+        test(
+          'leave no record behind, and nothing on the home screen',
+          () async {
+            await withFile();
+            expect(dirs.surfaceRecord.existsSync(), isFalse);
+            expect(await DataWipe(process()).wipe(), const WipeCompleted());
+            expect(file.parent.existsSync(), isFalse);
+            expect(drawn, isNull);
+            expect(dirs.database.listSync(), isEmpty);
+          },
+        );
+
+        for (final step in ['delete', 'draw', 'answer']) {
+          test('survive a kill before the $step of the Kotlin side: the next '
+              'start draws again', () async {
+            await withFile();
+            killedBefore = step;
+            expect(
+              await DataWipe(process()).wipe(),
+              const WipeUnfinished(WipeStep.files, WorkStillRunning('x')),
+            );
+            expect(dirs.wipeMarker.existsSync(), isTrue);
+            expect(store.storedKey, isNull);
+            expect(drawn, step == 'answer' ? isNull : isNotNull);
+
+            killedBefore = null;
+            expect(await launch(process()), isA<InitializationReady>());
+            expect(file.existsSync(), isFalse);
+            expect(drawn, isNull);
+            expect(dirs.wipeMarker.existsSync(), isFalse);
+          });
+        }
+
+        for (final op in wipeOps) {
+          test('survive a kill after ${op.name}', () async {
+            await withFile();
+            await expectLater(
+              DataWipe(_CrashingPorts(process(), op)).wipe(),
+              throwsA(isA<SimulatedCrash>()),
+            );
+            await opened.last.close();
+            final started =
+                dirs.wipeMarker.existsSync() || store.storedKey == null;
+            expect(await launch(process()), isA<InitializationReady>());
+            expect(file.existsSync(), !started);
+            expect(drawn, started ? isNull : isNotNull);
+          });
+        }
+
+        test('do not hold a start, which has nothing to protect', () async {
+          await onboarded();
+          messenger.setMockMethodCallHandler(
+            channel,
+            (_) => Completer<Object?>().future,
+          );
+          expect(await launch(process()), isA<InitializationReady>());
+        });
+      });
+
       test('whose key delete was lost after its files were deleted deletes '
           'the key again', () async {
         final oldKey = await onboarded();

@@ -55,6 +55,8 @@ import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
+import 'package:zadrya/features/surfaces/domain/surface_content.dart';
+import 'package:zadrya/features/surfaces/domain/surface_content_codec.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 import '../test/features/backup/fake_import_file_picker.dart';
@@ -1315,6 +1317,28 @@ void main() {
       expect(outside.existsSync(), isFalse);
     });
   }, skip: !Platform.isIOS);
+
+  // In SurfaceStore.kt (docs/adr/0058-android-widget.md).
+  group('the file of the widgets through the real Android channel', () {
+    testWidgets('is written and deleted, and no widget shows it yet', (
+      _,
+    ) async {
+      final store = SurfaceStore.forPlatform();
+      const content = NothingActive();
+      final support = await getApplicationSupportDirectory();
+      final directory = Directory('${support.path}/surfaces');
+      addTearDown(store.delete);
+
+      await store.write(content);
+      final files = directory.listSync().cast<File>();
+      expect(files.single.path, endsWith('/content.json'));
+      expect(files.single.readAsBytesSync(), encodeSurfaceContent(content));
+
+      expect(await store.delete(), SurfaceDeletion.done);
+      expect(directory.existsSync(), isFalse);
+      expect(await store.widgets(), WidgetPresence.none);
+    });
+  }, skip: !Platform.isAndroid);
 
   // Registered by AppDelegate.swift and PlatformChannels.kt
   // (docs/adr/0026-journal-data-layer.md).

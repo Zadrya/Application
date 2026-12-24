@@ -1,7 +1,7 @@
 # 58. Android widget
 
 - Status: accepted (Android's own widget system, not Glance: decided by the owner, 2026-12-24; the rest decided under the owner's delegated autonomy, 2026-12-12)
-- Date: 2026-12-24
+- Date: 2026-12-24 (The file the widget reads added the same day)
 
 ## Context
 
@@ -22,14 +22,34 @@ The spec asks for a widget of the active experience on Android ("Widgets and Liv
 
 ### The placeholder
 
-It shows the app's name, reads nothing and does nothing when tapped. It is in the system's list of widgets in every build until it is replaced, and **must not ship in a release** (docs/manual-checks.md, "The placeholder widget must not ship"). Two slices follow, in this order:
+It shows the app's name, reads nothing and does nothing when tapped. It is in the system's list of widgets in every build until it is replaced, and **must not ship in a release** (docs/manual-checks.md, "The placeholder widget must not ship"). The slice of **the widget of the active experience**, with the mini curve and the time since the last ingestion, **replaces the placeholder** and deletes `widget_placeholder.xml`.
 
-1. **The surface store.** The app writes one small file of its own for the widget, under the conditions of ADR 0053: only while a widget is placed, outside backups, and deleted by a step of the wipe.
-2. **The widget of the active experience**, with the mini curve and the time since the last ingestion. **This slice replaces the placeholder** and deletes `widget_placeholder.xml`.
+### The file the widget reads
 
-### What those slices must know
+`SurfaceStore` (`SurfaceStore.kt`, and `PrivateSurfaceStore` in `lib/features/surfaces/data/surface_store.dart`) writes and deletes one file, over the same channel and with the same Dart port as on iOS (ADR 0057). **Nothing in the app calls the write yet, on purpose**: the slice that decides when must first meet the conditions of ADR 0053.
 
-- The home screen keeps the last drawing until the app sends another. So deleting the file is not enough: a wipe, the end of an experience and hiding the substance names must each redraw every placed widget. A name that must not be seen is left out of the `RemoteViews`, not made invisible in it.
+- **Where.** `surfaces/content.json` in the app's private storage (`files/`, Application Support for Dart). No other app can read it. It is not encrypted by the app, and Android decrypts the storage at the first unlock after a restart. The directory exists only while there is a file.
+- **Backups.** The rules of ADR 0012 exclude every domain of the app whole, from backup and from device transfer, and `make backup` checks them in the built manifest. So nothing had to be added, and a start has nothing to protect: it does not ask the Kotlin side, and cannot be stopped by it.
+- **No record.** iOS needs `database/widget-file` because its container can be missing, which leaves nobody to ask whether a file exists. Private storage is always there: a delete is confirmed or it fails, and a failure keeps the wipe unfinished. A record would add a file and a way to fail, and answer nothing.
+- **Replacing it.** A file of a fixed name next to it, then a rename. A write that fails deletes both, the content before it too, which may hold a name that has been hidden since.
+- **Reading.** `SurfaceContent.kt`, over the vectors of the Dart and Swift readers (ADR 0053), with a small parser of its own: `org.json` accepts a repeated key, `1.0` and comments. A missing, damaged, too large or newer file is nothing to show.
+- **Is a widget placed?** Only providers that draw this content count, those in `PROVIDERS` in `SurfaceStore.kt`. **The list is empty**: the placeholder reads nothing, so it is no reason to write the file, and the answer is `none`. An error is `unknown`.
+- **Drawing again.** After every write and every delete, also one that failed or found nothing, each placed widget of those providers gets the broadcast with which Android itself asks for a drawing. Android starts the app again for it if the process has ended meanwhile.
+- **Its own thread.** The calls run one at a time and in order, away from the main thread, so a disk that does not answer cannot freeze the app.
+- **Errors** are a code. Nothing of the content or of the system's text leaves the handler, and nothing is logged.
+
+### In the wipe
+
+The step has the place it has on iOS, first in the files step of ADR 0043, once the key is gone. A failure, or no answer in 10 seconds, stops no other deletion and keeps the marker, and the next start repeats the step, with a new drawing. The file is also in Application Support, which the wipe empties by itself afterwards, so a Kotlin side that never answers does not keep it either.
+
+**A new drawing that fails does not stop the wipe**, and is not reported: the data is gone, and a home screen that does not answer must not lock the user out. **What then stays on the home screen is the last drawing**, with what it showed: the time, the curve and, unless names were hidden, the substance. It is a picture that the app cannot reach, until Android asks for a drawing again (after a restart of the phone or an update of the app), the app writes or deletes the file again, or the user removes the widget. Even without an error, the old drawing can be seen for a moment after the wipe, until the broadcast arrives.
+
+### What the slice of the real widget must connect
+
+- Its provider goes into `PROVIDERS`. From then on `presence` counts it and every write and delete draws it. Nothing else has to change in the store.
+- It draws `SurfaceFile(context.filesDir).read().visibleAt(now)` in `onUpdate`, and a neutral view for nothing to show, so that a drawing after a delete replaces the old one.
+- Nothing asks for a drawing when the content ends (`showUntil`). The slice has to arrange that, without a new permission.
+- A name that must not be seen is left out of the `RemoteViews`, not made invisible in it.
 - The provider runs in the app's process without Flutter, also when the app is closed. It never opens the database nor reads the key.
 
 ## Consequences
@@ -37,3 +57,5 @@ It shows the app's name, reads nothing and does nothing when tapped. It is in th
 - The curve has to be drawn by hand into an image, as `RemoteViews` has only a few kinds of view. Glance has no curve either.
 - `RemoteViews` accepts only the views and attributes that Android lists. A layout with any other builds and fails in the launcher, which shows an error in place of the widget. No test here sees that: it needs a device.
 - The provider has no logic yet, so it has no Kotlin test. The real widget brings them.
+- The Kotlin tests run without Android, so what asks the system for the placed widgets and sends the broadcast is not covered. The integration test writes and deletes the file through the real channel.
+- R8 leaves the reader out of the release build until a provider uses it.

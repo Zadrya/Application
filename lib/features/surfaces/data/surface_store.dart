@@ -82,12 +82,13 @@ enum WidgetPresence {
 /// It decides nothing: whoever writes must first meet the conditions of ADR
 /// 0053 (Conditions for storing it), above all that a widget is installed.
 abstract interface class SurfaceStore {
-  /// The implementation for [platform] (default: the current one). Only iOS
-  /// has widgets today.
+  /// The implementation for [platform] (default: the current one).
   factory forPlatform([TargetPlatform? platform]) =>
-      (platform ?? defaultTargetPlatform) == TargetPlatform.iOS
-      ? MethodChannelSurfaceStore()
-      : const NoSurfaceStore();
+      switch (platform ?? defaultTargetPlatform) {
+        TargetPlatform.iOS => MethodChannelSurfaceStore(),
+        TargetPlatform.android => PrivateSurfaceStore(),
+        _ => const NoSurfaceStore(),
+      };
 
   /// Replaces the file with [content], in a directory excluded from backups,
   /// and has the widgets drawn again. Records first that a file may exist, and
@@ -278,8 +279,33 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
   }
 }
 
-/// The implementation where the app has no widgets yet (Android): there is
-/// nothing to protect or delete, and nothing can be written.
+/// The Android implementation, over the same channel, answered in
+/// `SurfaceStore.kt` (docs/adr/0058-android-widget.md).
+///
+/// The file is in the app's own private storage, which is always there: every
+/// delete is confirmed or fails, so there is no [SurfaceRecord] to keep.
+final class PrivateSurfaceStore extends MethodChannelSurfaceStore {
+  /// Creates the implementation; see [MethodChannelSurfaceStore].
+  new({super.timeout});
+
+  @override
+  Future<void> write(SurfaceContent content) =>
+      _inTurn(() => _call('write', encodeSurfaceContent(content)));
+
+  /// Nothing to do: the manifest keeps the whole app out of backups and device
+  /// transfer (ADR 0012), so no start has to wait for an answer.
+  @override
+  Future<void> protect() async {}
+
+  @override
+  Future<SurfaceDeletion> delete() => _inTurn(() async {
+    await _call('delete');
+    return SurfaceDeletion.done;
+  });
+}
+
+/// The implementation for a platform without widgets: there is nothing to
+/// protect or delete, and nothing can be written.
 final class NoSurfaceStore implements SurfaceStore {
   /// Creates the implementation.
   const new();
