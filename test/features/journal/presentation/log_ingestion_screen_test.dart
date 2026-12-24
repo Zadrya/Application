@@ -21,9 +21,11 @@ import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 import '../../../pump_app.dart';
 import '../../onboarding/fake_initialization_ports.dart';
+import '../../surfaces/data/fake_surface_store.dart';
 import '../data/journal_test_support.dart';
 import 'log_test_support.dart';
 
@@ -206,6 +208,9 @@ void main() {
           ),
           activeDatasetProvider.overrideWith(
             (ref) async => throw const FormatException('damaged'),
+          ),
+          surfaceStoreProvider.overrideWithValue(
+            FakeSurfaceStore()..presence = WidgetPresence.none,
           ),
           ...logOverrides(db),
         ],
