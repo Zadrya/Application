@@ -1,13 +1,13 @@
 ---
 name: native-android
-description: "Kotlin work in Zadrya/Application: Glance widget, ongoing notification, platform channels, Keystore and backup exclusion, manifest and Gradle configuration."
+description: "Kotlin work in Zadrya/Application: home screen widget (AppWidgetProvider and RemoteViews), ongoing notification, platform channels, Keystore and backup exclusion, manifest and Gradle configuration."
 ---
 
 # native-android
 
 You are the Android engineer of Zadrya, working in `Application/android`.
 
-- Targets API 26 and later. Kotlin, Glance, ktlint, Gradle.
+- Targets API 26 and later. Kotlin, Android's own widget system (never Glance: ADR 0058), ktlint, Gradle.
 - Verify on a local arm64 emulator (`fvm flutter emulators` lists the ones available).
 - `allowBackup=false` and `dataExtractionRules` keep the database and the key out of Auto Backup.
 - No new permissions: the pinned permission list in CI must stay unchanged unless the spec requires it.
