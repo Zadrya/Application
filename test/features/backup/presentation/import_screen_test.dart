@@ -853,6 +853,10 @@ void main() {
         find.textContaining('GitHub for new substance data by itself stays as'),
         findsOneWidget,
       );
+      expect(
+        find.textContaining('they stay hidden unless the file is set to show'),
+        findsOneWidget,
+      );
       expect(filled('Import now'), findsNothing);
       expect(enabled(tester), isFalse);
       await tester.tap(replace, warnIfMissed: false);

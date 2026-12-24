@@ -684,7 +684,7 @@
   "importConfirmMerge": "Importar ahora",
   "importReplaceTitle": "Antes de reemplazar tu diario",
   "importReplaceBody": "Se borran todas las experiencias, tomas, valoraciones, notas, colores de sustancias y sustancias y unidades personalizadas de este dispositivo, y el archivo ocupa su lugar. No se puede deshacer.",
-  "importReplaceSettings": "También se reemplazan tus recordatorios y ajustes, excepto uno: si Zadrya busca por sí sola nuevos datos de sustancias en GitHub se queda como está en este dispositivo.",
+  "importReplaceSettings": "También se reemplazan tus recordatorios y ajustes, con dos excepciones. La opción de que Zadrya busque por sí sola nuevos datos de sustancias en GitHub se queda como está en este dispositivo. Si los nombres de las sustancias están ocultos en este dispositivo, siguen ocultos salvo que el archivo indique mostrarlos.",
   "importReplaceKeeps": "Tus recordatorios y ajustes se quedan: este tipo de archivo no los tiene.",
   "importReplaceKeepsOthers": "Tus demás recordatorios y tus ajustes se quedan: este tipo de archivo no los tiene.",
   "importReplaceAlerts": "{count, plural, =1{Se elimina 1 alerta de frecuencia, porque este archivo no tiene su sustancia personalizada.} other{Se eliminan {count} alertas de frecuencia, porque este archivo no tiene sus sustancias personalizadas.}}",

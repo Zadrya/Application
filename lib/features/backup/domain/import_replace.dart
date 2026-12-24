@@ -9,6 +9,7 @@ import 'package:zadrya/features/backup/domain/import_totals.dart';
 import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
+import 'package:zadrya/features/surfaces/domain/name_visibility.dart';
 
 /// The plan of putting [incoming] in the place of the journal on the device:
 /// every record of the file as it is, instead of every one on the device.
@@ -86,6 +87,19 @@ ImportPlan planReplace(
     canExportFirst: canExportFirst,
   );
 }
+
+/// Whether substance names are hidden outside the app after a replace by a file
+/// with settings (docs/adr/0052-substance-names-outside-the-app.md, When a file
+/// replaces the journal).
+///
+/// [inFile] is the value of [hideNamesSetting] in the file, null when it has
+/// none. Only a file that clearly shows the names can show them on a [device]
+/// that hides them, or may.
+bool hidesNamesAfterReplace(HideNamesReading device, Object? inFile) =>
+    switch (inFile) {
+      final bool hides => hides,
+      _ => !mayShowSubstanceNames(device),
+    };
 
 /// The `substanceRef` of the frequency alerts among [reminders], by id.
 Map<String, String> alertSubstancesOf(Iterable<Reminder> reminders) => {

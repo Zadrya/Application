@@ -28,6 +28,7 @@ import 'package:zadrya/features/journal/data/journal_exception.dart';
 import 'package:zadrya/features/journal/data/row_mapping.dart';
 import 'package:zadrya/features/reminders/data/reminder_mapping.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
+import 'package:zadrya/features/surfaces/domain/name_visibility.dart';
 
 /// The words an import writes into notes, in the user's language.
 @immutable
@@ -525,6 +526,21 @@ final class ImportWriter {
     }
   }
 
+  /// What the device says about hiding substance names. A database error fails
+  /// the import, which leaves the setting as it was.
+  Future<HideNamesReading> _hideNamesReading() async {
+    const key = SettingKey.hideSubstanceNames;
+    final row = await (_database.select(
+      _database.settings,
+    )..where((s) => s.key.equals(key.name))).getSingleOrNull();
+    if (row == null) return HideNamesReading.absent;
+    return switch (key.decode(row.value)) {
+      true => HideNamesReading.on,
+      false => HideNamesReading.off,
+      null => HideNamesReading.invalid,
+    };
+  }
+
   Future<void> _hideNames() async {
     const key = SettingKey.hideSubstanceNames;
     await _database
@@ -536,9 +552,12 @@ final class ImportWriter {
 
   /// Puts [settings] in the place of the stored preferences. Any other row of
   /// `setting` is the device's and stays: `onboarding.completed`, and the
-  /// choice about automatic dataset checks ([datasetUpdatesSetting]).
+  /// choice about automatic dataset checks ([datasetUpdatesSetting]). Hidden
+  /// substance names stay hidden unless [settings] clearly show them
+  /// ([hidesNamesAfterReplace]).
   Future<void> _replaceSettings(Map<String, Object?> settings) async {
     final db = _database;
+    final device = await _hideNamesReading();
     final keys = [
       for (final key in SettingKey.values)
         if (key.name != datasetUpdatesSetting) key,
@@ -553,6 +572,9 @@ final class ImportWriter {
           if (key.decode(jsonEncode(settings[key.name])) case final value?)
             SettingsCompanion.insert(key: key.name, value: key.encode(value)),
     ]);
+    if (hidesNamesAfterReplace(device, settings[hideNamesSetting])) {
+      await _hideNames();
+    }
   }
 }
 
