@@ -5674,6 +5674,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only one substance is left after merging, so there is no pair to check.'**
   String get checkerSingleLeft;
+
+  /// Name of the Android notification channel, which the system settings show to anyone who opens them, so it stays neutral.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get notificationChannel;
+
+  /// Title of every notification. It can be on the Lock Screen, so it says nothing of the kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get notificationTitle;
+
+  /// Text of the hydration reminder. Drinking too much water is a risk too, so it never asks to drink a lot.
+  ///
+  /// In en, this message translates to:
+  /// **'A sip of water, if you are thirsty.'**
+  String get notificationHydration;
+
+  /// Text of a supplement reminder, a redose alert or a frequency alert while names are hidden: it must not tell which one it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to see it.'**
+  String get notificationNeutral;
+
+  /// Text of the supplement reminder; label is the user's own words.
+  ///
+  /// In en, this message translates to:
+  /// **'It is time for: {label}'**
+  String notificationSupplement(String label);
+
+  /// Text of the redose alert. It never says or implies that another dose is safe.
+  ///
+  /// In en, this message translates to:
+  /// **'The effects of {substance} are estimated to be wearing off.'**
+  String notificationRedose(String substance);
+
+  /// The redose alert when its time comes from the total duration only. It never says or implies that another dose is safe.
+  ///
+  /// In en, this message translates to:
+  /// **'The effects of {substance} are estimated to be wearing off. The time is approximate.'**
+  String notificationRedoseApproximate(String substance);
+
+  /// Text of the frequency alert, when the uses of a substance reach the user's threshold or pass it.
+  ///
+  /// In en, this message translates to:
+  /// **'{substance}: your uses have reached the number you set.'**
+  String notificationFrequency(String substance);
 }
 
 class _AppLocalizationsDelegate

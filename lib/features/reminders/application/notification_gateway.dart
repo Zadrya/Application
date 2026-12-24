@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/core/domain/app_link.dart';
+import 'package:zadrya/core/domain/uuid_v7_text.dart';
+import 'package:zadrya/core/platform/local_notifications.dart';
+import 'package:zadrya/core/platform/platform_locales.dart';
+import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/work/work_in_flight.dart';
+import 'package:zadrya/features/reminders/application/notification_text.dart';
+import 'package:zadrya/features/reminders/domain/reminder_planner.dart';
+import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
+
+export 'package:zadrya/features/reminders/application/notification_text.dart'
+    show NotificationRequest;
+
+part 'notification_gateway.g.dart';
+
+/// How a request to the [NotificationGateway] ended.
+enum NotificationOutcome {
+  /// The system has it.
+  done,
+
+  /// A newer plan, or a change of what the text may say, took its place.
+  superseded,
+
+  /// The user does not allow notifications: nothing was given to the system,
+  /// and nothing is pending.
+  notAllowed,
+
+  /// All data is being wiped, so nothing is given to the system.
+  held,
+
+  /// The system refused. A part of the plan may be pending, the nearest first.
+  failed,
+}
+
+/// What the user lets the app do.
+enum NotificationPermission {
+  /// Notifications are allowed.
+  allowed,
+
+  /// They are not: refused, turned off, or never asked.
+  notAllowed,
+
+  /// It could not be read.
+  unknown,
+}
+
+/// The first id of the notifications whose text holds a name. The others are
+/// below it, so those to remove when names are hidden can be told apart
+/// without reading a text, also after the process that wrote them ended.
+const int _firstNamedId = LocalNotifications.idCount ~/ 2;
+
+/// One entry of the plan in use, and the id it was given to the system with.
+final class _Entry {
+  new(this.request);
+
+  final NotificationRequest request;
+  int? id;
+}
+
+/// The only way from a plan to the system's notifications, and back
+/// (docs/adr/0055-notification-delivery.md).
+///
+/// Its runs never overlap, and the last plan wins: a run that is no longer
+/// the last one stops before its next notification. It follows the setting
+/// that hides names: once they are hidden, nothing pending or shown holds
+/// one. The slice that schedules must read it at every start.
+@Riverpod(keepAlive: true)
+class NotificationGateway extends _$NotificationGateway {
+  late LocalNotifications _system;
+  late WorkInFlight _work;
+
+  Future<void> _last = Future.value();
+  List<_Entry>? _plan;
+  int _revision = 0;
+  int _stops = 0;
+
+  @override
+  void build() {
+    _system = ref.watch(localNotificationsProvider);
+    _work = ref.watch(workInFlightProvider);
+    ref.onDispose(_work.register(stop));
+    // Not `ref.listen`: Riverpod pauses it while nothing listens to this
+    // notifier, and names would then stay on show after they were hidden.
+    final container = ref.container;
+    for (final subscription in [
+      container.listen(substanceNamesVisibleProvider, (_, _) => _rewrite()),
+      container.listen(substanceNamesDecidedProvider, (_, _) => _rewrite()),
+      container.listen(languagePreferenceSettingProvider, (_, _) => _rewrite()),
+      container.listen(platformLocalesProvider, (_, _) => _rewrite()),
+    ]) {
+      ref.onDispose(subscription.close);
+    }
+    // What an earlier process may have left when it ended before it removed
+    // the names.
+    unawaited(Future.microtask(_rewrite));
+  }
+
+  /// Replaces everything pending with [requests]. Those whose time has come
+  /// are shown at once, also when a newer plan follows.
+  Future<NotificationOutcome> replace(
+    Iterable<NotificationRequest> requests,
+  ) async {
+    final now = ref.read(clockProvider).now();
+    final due = <NotificationRequest>[];
+    final later = <NotificationRequest>[];
+    for (final request in requests) {
+      (request.planned.at.isAfter(now) ? later : due).add(request);
+    }
+    later.sort((a, b) => a.planned.at.compareTo(b.planned.at));
+    _plan = [
+      for (final request in later.take(maxPendingNotifications))
+        _Entry(request),
+    ];
+    final outcomes = await Future.wait([...due.map(show), _rewrite()]);
+    return outcomes.firstWhere(
+      (outcome) => outcome != NotificationOutcome.done,
+      orElse: () => NotificationOutcome.done,
+    );
+  }
+
+  /// Shows [request] now, whatever its time is.
+  Future<NotificationOutcome> show(NotificationRequest request) =>
+      _run(() async {
+        if (!await _system.isAllowed()) return NotificationOutcome.notAllowed;
+        final taken = {
+          ...await _system.pendingIds(),
+          ...await _system.shownIds(),
+        };
+        if (_isHeld) return NotificationOutcome.held;
+        await _system.show(_notification(request, taken));
+        return NotificationOutcome.done;
+      });
+
+  /// Cancels everything, pending and shown, and forgets the plan.
+  Future<NotificationOutcome> cancelAll() {
+    _plan = null;
+    _revision++;
+    return _run(() async {
+      await _system.cancelAll();
+      return NotificationOutcome.done;
+    });
+  }
+
+  /// Reads the permission. Never asks.
+  Future<NotificationPermission> permission() => _permission(_system.isAllowed);
+
+  /// Asks for the permission, which the first activation of a reminder does
+  /// (docs/SPEC.md, UC-09).
+  Future<NotificationPermission> askPermission() => _permission(_system.ask);
+
+  /// The [StopWork] of the wipe: forgets the plan, and completes once nothing
+  /// is given to the system any more. The wipe then cancels what is left.
+  Future<void> stop() {
+    _plan = null;
+    _stops++;
+    return _last;
+  }
+
+  bool get _isHeld => _work.isHeld || !ref.mounted;
+
+  static Future<NotificationPermission> _permission(
+    Future<bool> Function() read,
+  ) async {
+    try {
+      return await read()
+          ? NotificationPermission.allowed
+          : NotificationPermission.notAllowed;
+    } on LocalNotificationsException {
+      return NotificationPermission.unknown;
+    }
+  }
+
+  /// Queues [body] after every earlier run. One that a stop overtook does not
+  /// start, even if the wipe is over by then.
+  Future<NotificationOutcome> _run(
+    Future<NotificationOutcome> Function() body,
+  ) {
+    final stops = _stops;
+    final run = _last.then((_) async {
+      if (_isHeld || stops != _stops) return NotificationOutcome.held;
+      try {
+        return await body();
+      } on Object {
+        // Never its text, which can name a substance; and a run that failed
+        // must not stop the next ones.
+        return NotificationOutcome.failed;
+      }
+    });
+    _last = run;
+    return run;
+  }
+
+  /// Gives the plan in use to the system again, with the text of now.
+  Future<NotificationOutcome> _rewrite() {
+    final revision = ++_revision;
+    return _run(() => _write(revision));
+  }
+
+  Future<NotificationOutcome> _write(int revision) async {
+    final plan = _plan;
+    final pending = await _system.pendingIds();
+    for (final entry in plan ?? const <_Entry>[]) {
+      if (pending.contains(entry.id)) entry.id = null;
+    }
+    // Before the first reading nothing is known, and what is on show may be
+    // what the user wants: only what is written meanwhile has no name.
+    if (ref.read(substanceNamesDecidedProvider) &&
+        !ref.read(substanceNamesVisibleProvider)) {
+      final shown = await _system.shownIds();
+      for (final id in {...pending, ...shown}) {
+        if (id >= _firstNamedId) await _system.cancel(id);
+      }
+    }
+    if (plan == null) return NotificationOutcome.done;
+    await _system.cancelPending();
+    if (!await _system.isAllowed()) return NotificationOutcome.notAllowed;
+    final taken = await _system.shownIds();
+    // The nearest first, so that a process killed here leaves those.
+    for (final entry in plan) {
+      if (_isHeld) return NotificationOutcome.held;
+      if (revision != _revision) return NotificationOutcome.superseded;
+      // An entry that kept its id was not pending any more: it was shown.
+      if (entry.id != null) continue;
+      final notification = _notification(entry.request, taken);
+      final at = entry.request.planned.at;
+      if (at.isAfter(ref.read(clockProvider).now())) {
+        await _system.schedule(notification, at);
+      } else {
+        await _system.show(notification);
+      }
+      entry.id = notification.id;
+    }
+    return NotificationOutcome.done;
+  }
+
+  /// [request] with the text it may have now and an id that is not [taken],
+  /// so that it never takes the place of one on show. Adds the id to them.
+  LocalNotification _notification(NotificationRequest request, Set<int> taken) {
+    final strings = notificationStrings(
+      ref.read(languagePreferenceSettingProvider).value?.value,
+      ref.read(platformLocalesProvider),
+    );
+    final text = notificationText(
+      request,
+      strings,
+      namesVisible: ref.read(substanceNamesVisibleProvider),
+    );
+    final first = text.isNamed ? _firstNamedId : 0;
+    final id = Iterable.generate(
+      _firstNamedId,
+      (n) => first + n,
+    ).firstWhere((id) => !taken.contains(id), orElse: () => first);
+    taken.add(id);
+    final experience = request.planned.experienceId;
+    return LocalNotification(
+      id: id,
+      title: text.title,
+      body: text.body,
+      channelName: strings.notificationChannel,
+      link: experience != null && isUuidV7(experience)
+          ? ExperienceLink(experience)
+          : null,
+    );
+  }
+}

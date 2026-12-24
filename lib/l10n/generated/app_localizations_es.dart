@@ -4245,4 +4245,36 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get checkerSingleLeft =>
       'Después de unir los nombres solo queda una sustancia, así que no hay ninguna pareja que comprobar.';
+
+  @override
+  String get notificationChannel => 'Recordatorios';
+
+  @override
+  String get notificationTitle => 'Recordatorio';
+
+  @override
+  String get notificationHydration => 'Un poco de agua, si tienes sed.';
+
+  @override
+  String get notificationNeutral => 'Abre la app para verlo.';
+
+  @override
+  String notificationSupplement(String label) {
+    return 'Es la hora de: $label';
+  }
+
+  @override
+  String notificationRedose(String substance) {
+    return 'Se estima que los efectos de $substance están bajando.';
+  }
+
+  @override
+  String notificationRedoseApproximate(String substance) {
+    return 'Se estima que los efectos de $substance están bajando. La hora es aproximada.';
+  }
+
+  @override
+  String notificationFrequency(String substance) {
+    return '$substance: tus tomas han llegado al número que pusiste.';
+  }
 }

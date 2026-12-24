@@ -18,6 +18,16 @@ bool substanceNamesVisible(Ref ref) => mayShowSubstanceNames(
   _readingOf(ref.watch(hideSubstanceNamesSettingProvider)),
 );
 
+/// Whether the setting has been read, or could not be: false only until the
+/// first answer. Until then [substanceNamesVisible] is false without knowing,
+/// so names that are already on show wait for this before they are removed.
+/// It never says that a name may be shown.
+@riverpod
+bool substanceNamesDecided(Ref ref) {
+  final state = ref.watch(hideSubstanceNamesSettingProvider);
+  return state.hasValue || state.hasError;
+}
+
 HideNamesReading _readingOf(AsyncValue<SettingRead<bool>> state) {
   // An error or a reload keeps the old value, which may no longer hold.
   if (state.hasError || state.isLoading) return HideNamesReading.unread;
