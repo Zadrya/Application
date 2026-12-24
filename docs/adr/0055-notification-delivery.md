@@ -39,7 +39,7 @@ Both receivers of the plugin are declared by the app and are not exported.
 - **What is due is shown at once**, also when a newer plan follows.
 - **At most 64** are pending, the nearest first (ADR 0054).
 - **Nothing before the names are known.** Until the launch is ready and the setting has been read, a plan waits and nothing is removed: it would replace names the user allows with neutral text. What is shown at once does not wait, and is neutral. A setting that cannot be read, once the database is open, counts as hidden. The gateway listens to that setting itself too, not only through the providers of ADR 0052: those pause it when they rebuild, and a read that fails would then be tried again without any pause.
-- **Results are typed**: done, superseded, waiting, not allowed, held by the wipe, or failed. An error of the plugin can quote a notification, so its text is dropped where it is caught.
+- **Results are typed**: done, superseded, waiting, not allowed, held by the wipe, unknown, or failed. An error of the plugin can quote a notification, so its text is dropped where it is caught.
 - **Without the permission** nothing is given to the system, and what was pending is cancelled: it would otherwise appear the day the user allows notifications.
 
 ### Alarms without a list entry
@@ -50,9 +50,49 @@ On Android the plugin sets an alarm, which holds the text, and writes its list a
 - when names are hidden, also at the next start, those of ids 128 to 255, and what is on show with these ids;
 - in the wipe, all of them.
 
-The handler answers how many it found. Without an answer the run has failed: an alarm may be left. It runs also when the plugin fails, for example because its list cannot be read, and the run has still failed then: the entry stays in the list. A list that cannot be read stops no removal, whether names are visible or not: the old plan is cancelled by its ids before the run fails, so an alert that a newer dose moved later never comes at its old time. What is on show stays while names are visible.
+The handler answers how many it found. Without an answer the run has failed: an alarm may be left. It runs also when the plugin fails or does not answer, for example because its list cannot be read, and the run has still failed then: the entry stays in the list. A list that cannot be read stops no removal, whether names are visible or not: the old plan is cancelled by its ids before the run fails, so an alert that a newer dose moved later never comes at its old time. What is on show stays while names are visible.
 
 The Android integration test runs the handler on real alarms: it finds one by its id alone, for a removal and for the wipe. It does not cover the removal of a notification on show: the emulator of CI has not been given the permission, and an app cannot give it to itself. docs/manual-checks.md covers it.
+
+### A call that is not answered
+
+The system may never answer a call, or answer after a minute. A call cannot be taken back: it can still do its work long after the app stopped waiting. The harm decides what then happens: an alert that comes **too early** for the last dose is the worst, a **missing** one is safer, and a **late** one is the least of the three.
+
+Options weighed:
+
+| Option | Early | Missing | Late |
+| --- | --- | --- | --- |
+| No limit, as before | An old redose alert stays pending, since nothing cancels it | Every later plan, until the app starts again | |
+| A limit, and then nothing new until the late call answers | The old alert is cancelled if the system takes the cancel | The same as before when the answer never comes | |
+| A limit for a whole run | As for the limit per call | A long plan on a slow phone is given up although each call is answered | |
+| **A limit per call, then go on, and repair when the late call answers** (chosen) | Only when a late call sets an old alert, until its answer or the next plan | None, if the system answers the next calls | After the limit |
+
+The second option seems safer and is not: what a late call can still do is the same whether something newer was written or not, and it only adds missing alerts.
+
+- **The limit is 5 seconds for each call to the plugin or to the handler.** They answer in milliseconds. A limit that is too short costs little, because the answer repairs it. It is half of the 10 seconds the wipe waits, so the handler still gets its turn in the wipe when the plugin does not answer. Asking for the permission and opening the system settings have no limit: they wait for the user, and nothing waits for them.
+- **What was given up goes no further.** After a call that is not answered, an operation makes no more calls, except the part of a removal that cancels by id. So only a single call to the system can still have an effect, and never the rest of a loop. An `initialize` that does not answer is asked again the next time, and the notification that waited for it is not given to the system.
+- **A run whose call is not answered has failed**, and the next one starts. A plan cancels everything pending before it writes, and writes nothing if that is not answered.
+- **When a late call answers, the plan in use is written again**, whole, after everything pending is cancelled. This removes an alert that the call set and brings back one that it cancelled. Without a plan, what a late call set is cancelled. The ids of late calls are not given to others, so none takes the place of a newer notification. After three repairs in a row that fail, only a new plan tries again: a system that is late with every call would otherwise be asked for ever.
+- **`unknown`**: while a call that changes something is late, nothing counts as done. The outcome is then `unknown` where it would be `done`, and the gateway does not say that the system has the plan. Its state, for the screens, is how the last plan ended: a failure, or `unknown`, tells them that reminders may not come as planned.
+- **The wipe waits for every call, given up or not.** `stop()` completes only once the system has answered them all, so the wipe is unfinished if one never does, as before. A late answer during the wipe writes and cancels nothing, and after it only the plan of the new journal is written.
+
+Reference cases, each with a call that hangs for longer than the limit:
+
+| Call that hangs | Meanwhile | Then | Expected |
+| --- | --- | --- | --- |
+| a list or the permission | a newer plan | never answers | the newer plan is written, and is `done` |
+| `cancelPending` | a newer plan | never answers | the newer plan is written, and is `unknown` |
+| `cancelPending` | a newer plan | works late and removes it | the newer plan is there again, and is `done` |
+| `schedule` of a redose alert | a newer plan without it | works late and sets it | the alert is gone, the newer plan is there |
+| `schedule` of a redose alert | the redose alerts are cancelled | works late and sets it | the alert is gone, the rest is there |
+| `schedule` | nothing | works late | it is pending once |
+| `show` of one that came due while the plan was written | nothing | works late | it is shown once |
+| the same | nothing | fails late | it is shown then |
+| every call, each time | nothing | answers late | it is not asked for ever |
+| `show` with a name | names are hidden | works late | no name is on show |
+| `cancel` of a redose alert | nothing | works late | the alert stays gone, the rest is there |
+| any | the wipe starts | answers | `stop()` ends only then, and nothing is written |
+| any | the wipe starts | never answers | `stop()` never ends |
 
 ### What a notification says
 
@@ -80,7 +120,7 @@ The Android integration test runs the handler on real alarms: it finds one by it
 - The plugin gives the link of a tapped notification to `notificationTapsProvider` (`lib/navigation/`), which hands it to `AppLinkInbox.receive`, the one way in (ADR 0056): it refuses any text that is not a link, and any link while the launch does not lead to the tabs.
 - The app starts to listen at every start, also with no reminder on, since a notification of an earlier process can be tapped. That initializes the plugin, which writes only the name of the icon and, on iOS, how to present in the foreground.
 - It initializes first and asks then which tap started the app: iOS keeps a tap for that question only until the plugin is initialized, and gives the later ones to the callback.
-- A tap whose link never arrives still opens the app.
+- A tap whose link never arrives, or not in time, still opens the app.
 
 ### What stays on the device
 
@@ -97,7 +137,7 @@ So a name that is visible in notifications is also outside the encrypted databas
 ### The wipe
 
 - The gateway registers its stop with `workInFlightProvider`: the run under way ends before its next notification, the plan is forgotten, and nothing requested before or during the hold is written after it, also when a call of the system outlasts the wipe. A plan asked for meanwhile is refused, not kept.
-- The step that deletes the files first cancels everything through the plugin. On Android `NotificationDataHandler` then cancels the alarm of each of the 256 ids, cancels what is shown, and deletes `scheduled_notifications.xml`, waiting for the disk. It does so even when the plugin fails.
+- The step that deletes the files first cancels everything through the plugin. On Android `NotificationDataHandler` then cancels the alarm of each of the 256 ids, cancels what is shown, and deletes `scheduled_notifications.xml`, waiting for the disk. It does so even when the plugin fails or does not answer.
 - The alarms are cancelled by id because the plugin's own "cancel all" only knows its list.
 - `shared_prefs/` is never emptied: the wrapped database key is in it.
 - A failure, or no answer in 10 seconds, does not stop the other files from being deleted. The wipe stays unfinished and the next start repeats the step, as after a crash. The erase of a journal that cannot be read is the same wipe (ADR 0061), and one that its last check stops leaves the notifications as they were.
@@ -107,7 +147,8 @@ So a name that is visible in notifications is also outside the encrypted databas
 
 - An overdue notification appears late: several can come together after a restart of the phone.
 - A notification that was due but that the system had not shown yet is lost when a new plan replaces it, since a plan holds only what comes after now. So the scheduler leaves a plan alone while it holds (ADR 0054, Scheduling, which also says when a late one is lost because a redose alert is written again). It cannot in the first plan of a process, which does not know what is pending: a supplement that was due five minutes ago, and that the system had not shown yet, is lost when the app is opened after its process ended.
-- **A call of the system that never returns blocks the gateway until the app starts again**, because its runs never overlap. No later plan is written and nothing is cancelled, so an old redose alert can stay pending and come too early for a new dose. A wipe waits 10 seconds for the gateway, deletes the data all the same, ends as unfinished and is completed at the next start (ADR 0043). **A time limit for these calls is to be decided before the settings screen for reminders ships.** Such a limit must not let `stop()` report that the work has ended while a call is still open: the call could still give the system a notification after the wipe has cancelled them all.
+- **A late call can bring back an old redose alert**, too early for the last dose, in the time between its effect and its answer, and if it takes effect and never answers, until the next plan. Android runs the calls one after the other, so there the cancel of the newer plan comes after it; iOS promises no order. The app cannot prevent it, as it cannot take a call back.
+- While a call never answers, every new reason to plan writes the plan again, which loses a notification that is due and not shown yet, and a wipe ends as unfinished and is completed at the next start (ADR 0043).
 - If the app is killed right after names are hidden, before they were removed, and is not opened again, a notification with a name can still appear, or stay on show. This holds a moment longer than the removal itself: the plugin saves its list with `apply()`, which reaches the disk later. If the process dies before that, any removal (hidden names, a new plan, a cancel) is undone in the list, the next restart of the phone sets the old alarm again, and it can appear until the app is opened. The next start removes names that are hidden, and the next plan removes the rest. The wipe is not affected, because it waits for the disk. The same holds while the launch fails: nothing is removed until the database opens, or until it is erased.
 - In a wipe that ends after the key is gone and before the files step, notifications can still appear until the app is opened again.
 - An alarm that Android had already sent when names were hidden or the wipe ran can show its notification once. After hiding names the next start removes it. After a wipe no start does, because the wipe is over by then.
