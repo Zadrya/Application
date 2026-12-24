@@ -1,0 +1,204 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "widget.curve" : {
+      "comment" : "VoiceOver label of the mini curve.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curve of the effects"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curva de los efectos"
+          }
+        }
+      }
+    },
+    "widget.curveEstimate" : {
+      "comment" : "VoiceOver label of the mini curve when it is an estimate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curve of the effects, an estimate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curva de los efectos, una estimación"
+          }
+        }
+      }
+    },
+    "widget.description" : {
+      "comment" : "Description of the widget in the system's list of widgets.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The time since your last ingestion and a small curve of the effects. With substance names hidden in Zadrya, only the time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El tiempo desde tu última toma y una pequeña curva de los efectos. Si ocultas los nombres de las sustancias en Zadrya, solo el tiempo."
+          }
+        }
+      }
+    },
+    "widget.endUnknown" : {
+      "comment" : "Shown when the data does not say when the effects end.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the effects end is not known"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se sabe cuándo terminan los efectos"
+          }
+        }
+      }
+    },
+    "widget.estimate" : {
+      "comment" : "Next to a curve drawn from a total duration only.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated curve"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curva estimada"
+          }
+        }
+      }
+    },
+    "widget.name" : {
+      "comment" : "Name of the widget in the system's list of widgets.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active experience"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Experiencia activa"
+          }
+        }
+      }
+    },
+    "widget.nothing" : {
+      "comment" : "Shown whenever there is nothing to draw, for any reason. It must not say that nothing is active, nor that anything is safe (ADR 0053).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Zadrya"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Zadrya"
+          }
+        }
+      }
+    },
+    "widget.since" : {
+      "comment" : "Above the time that has passed since the last ingestion.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since the last ingestion"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde la última toma"
+          }
+        }
+      }
+    },
+    "widget.sinceEntry" : {
+      "comment" : "The same as \"widget.since\" while substance names are hidden: it does not say that something was taken.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since the last entry"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde la última anotación"
+          }
+        }
+      }
+    },
+    "widget.until %@" : {
+      "comment" : "The latest end of the effects, a time of day. It is an estimate that errs late, never a promise that they are over.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effects may last until: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los efectos pueden durar hasta: %@"
+          }
+        }
+      }
+    },
+    "widget.until %@ %@" : {
+      "comment" : "As \"widget.until %@\", with a date and a time of day, when it is a day away or more.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effects may last until: %1$@, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los efectos pueden durar hasta: %1$@, %2$@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
