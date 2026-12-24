@@ -168,6 +168,6 @@ Drift closes a query stream by telling each listener that it has ended, and wait
 
 So the wipe waited for the page to change, and when no frame came, because the app left the screen right after the confirmation, it waited the whole 10 seconds and was cancelled. Nothing was lost or half deleted, but a wipe that the user had confirmed did not happen.
 
-`AppDatabase.close` now ends every open read itself: each read stream registers with the database it reads (`keepReadErrors`), and closing cancels the query and sends the end to the listener without waiting for it. This is in the database and not in the providers, so no screen or provider has to know about the wipe. The order of the steps, the marker and the 10 seconds are unchanged: the limit is still what ends the wait for an isolate that is stuck.
+`AppDatabase.close` now ends every open read itself: each read stream registers with the database it reads (`keepReadErrors`), and closing cancels the query and sends the end to the listener without waiting for it. A read that starts while the database closes, or after it, ends at once in the same way. This is in the database and not in the providers, so no screen or provider has to know about the wipe. The order of the steps, the marker and the 10 seconds are unchanged: the limit is still what ends the wait for an isolate that is stuck.
 
 Only the wipe closes the database while the app runs, from Settings or from the failure screen (ADR 0061). An import writes into the open one.

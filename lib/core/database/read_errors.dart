@@ -28,7 +28,6 @@ Stream<T> keepReadErrors<T>(AppDatabase database, Stream<T> source) =>
       var failed = false;
       Timer? pause;
       late final StreamSubscription<T> subscription;
-      late final void Function() leave;
 
       void onData(T data) {
         failed = false;
@@ -48,8 +47,7 @@ Stream<T> keepReadErrors<T>(AppDatabase database, Stream<T> source) =>
         },
         onDone: listener.close,
       );
-      leave = database.endOnClose(() {
-        leave();
+      final leave = database.endOnClose(() {
         pause?.cancel();
         unawaited(subscription.cancel());
         unawaited(listener.close());
