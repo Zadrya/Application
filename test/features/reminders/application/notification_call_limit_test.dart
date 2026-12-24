@@ -704,6 +704,46 @@ void main() {
     );
   });
 
+  group('a removal that is answered and not done', () {
+    testLimit('of a plan is not taken for done', (tester) async {
+      await gateway().replace([redose(10), redose(15)]);
+      system.ignoring.add('cancelPending');
+      expect(await gateway().replace([redose(20)]), NotificationOutcome.failed);
+      system.ignoring.clear();
+      expect(await gateway().replace([redose(20)]), NotificationOutcome.done);
+      expect(minutes(), [20]);
+    });
+
+    testLimit('of a plan without the permission neither', (tester) async {
+      await gateway().replace([redose(10)]);
+      system
+        ..allowed = false
+        ..ignoring.add('cancelPending');
+      expect(await gateway().replace([redose(20)]), NotificationOutcome.failed);
+    });
+
+    testLimit('of a redose alert has everything written again', (tester) async {
+      await gateway().replace([redose(10), supplement(20)]);
+      system.ignoring.add('cancel');
+      expect(await gateway().cancelRedose(), NotificationOutcome.failed);
+      await tester.pump();
+      await tester.pump();
+      expect(minutes(), [20]);
+      expect(state(), NotificationOutcome.done);
+    });
+
+    testLimit('that takes the new plan with it is seen too', (tester) async {
+      var removes = true;
+      system.onAnswer = (call) {
+        if (call == 'schedule' && removes) system.pending.clear();
+        return null;
+      };
+      expect(await gateway().replace([redose(20)]), NotificationOutcome.failed);
+      removes = false;
+      expect(await gateway().replace([redose(20)]), NotificationOutcome.done);
+    });
+  });
+
   testLimit('a second one shown at once does not take the id of a late one', (
     tester,
   ) async {

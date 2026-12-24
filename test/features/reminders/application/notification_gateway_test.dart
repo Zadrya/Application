@@ -559,9 +559,9 @@ void main() {
       expect(await gateway().cancelRedose(), NotificationOutcome.done);
       expect(minutes(), [10, 30]);
       expect(system.shown, hasLength(1));
-      expect(system.calls, ['pendingIds', 'cancel']);
+      expect(system.calls, ['pendingIds', 'cancel', 'pendingIds']);
       expect(await gateway().cancelRedose(), NotificationOutcome.done);
-      expect(system.calls, hasLength(2), reason: 'there is none left');
+      expect(system.calls, hasLength(3), reason: 'there is none left');
     });
 
     test('that was shown stays on show, and so does what has its id', () async {

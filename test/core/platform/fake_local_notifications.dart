@@ -24,6 +24,10 @@ final class FakeLocalNotifications implements LocalNotifications {
   /// The calls that fail and change nothing.
   final failing = <String>{};
 
+  /// The calls that are answered as done and change nothing, as iOS answers a
+  /// removal before it has removed anything.
+  final ignoring = <String>{};
+
   /// Called at the start of each call, with its name: a test makes it wait,
   /// or changes something meanwhile. A call that waits longer than
   /// [LocalNotifications.answerLimit] is given up, and still has its effect
@@ -53,6 +57,7 @@ final class FakeLocalNotifications implements LocalNotifications {
     calls.add(call);
     await onCall?.call(call);
     if (failing.contains(call)) throw const LocalNotificationsException();
+    if (ignoring.contains(call)) return null as T;
     final result = effect();
     await onAnswer?.call(call);
     return result;
