@@ -17,6 +17,7 @@ import 'package:zadrya/features/onboarding/application/app_database_provider.dar
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/surfaces/application/live_display_controller.dart';
 import 'package:zadrya/features/surfaces/application/surface_writer.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
@@ -25,6 +26,9 @@ import '../../../core/platform/fake_app_icon_switcher.dart';
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
+import '../../journal/data/journal_test_support.dart';
+import '../../journal/domain/fixture_ingestions.dart';
+import '../../surfaces/data/fake_live_display.dart';
 import '../../surfaces/data/fake_surface_store.dart';
 
 /// Serves the files of the working tree under their asset keys.
@@ -57,6 +61,7 @@ void main() {
   late ProviderContainer container;
   late FakeSurfaceStore surfaces;
   late FakeAppIconSwitcher appIcon;
+  late FakeLiveDisplay liveDisplay;
 
   /// The ports of a new process on the same device, and its container.
   void newProcess() {
@@ -68,7 +73,7 @@ void main() {
       surfaces: surfaces,
       appIcon: appIcon,
       closesAfterIconChange: true,
-      liveDisplay: const NoLiveDisplay(),
+      liveDisplay: liveDisplay,
       directories: () async => dirs,
       scratchDirectories: () async => [cache],
       datasetRepository: (db, dir) => createDatasetRepository(
@@ -83,6 +88,7 @@ void main() {
       overrides: [
         initializationPortsProvider.overrideWithValue(ports),
         surfaceStoreProvider.overrideWithValue(surfaces),
+        liveDisplayPortProvider.overrideWithValue(liveDisplay),
       ],
     );
   }
@@ -97,6 +103,7 @@ void main() {
     store = FakeKeyStore();
     surfaces = FakeSurfaceStore();
     appIcon = FakeAppIconSwitcher();
+    liveDisplay = FakeLiveDisplay();
     newProcess();
   });
 
@@ -271,6 +278,47 @@ void main() {
       await Future<void>.delayed(SurfaceWriter.burst * 2);
       expect(surfaces.stored, isNull);
       expect(surfaces.calls.where((call) => call == 'write'), hasLength(1));
+      expect(dirs.databaseFile.existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'waits for a call of the live display, then ends it, and nothing starts '
+    'it again',
+    timeout: const Timeout(Duration(seconds: 30)),
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      await onboard();
+      final db = container.read(appDatabaseProvider);
+      final settings = container.read(settingsRepositoryProvider);
+      await settings.write(SettingKey.liveDisplayWanted, true);
+      await insertRawExperience(db, uuid('e1'));
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await insertRawIngestion(
+        db,
+        id: uuid('i1'),
+        experienceId: uuid('e1'),
+        substanceRef: 'MDMA',
+        startAt: now - 60000,
+      );
+      final gate = Completer<void>();
+      liveDisplay.onCall = (call) => call == 'start' ? gate.future : null;
+      container.listen(liveDisplayControllerProvider, (_, _) {});
+      while (!liveDisplay.calls.contains('start')) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      final wipe = controller().wipeAllData();
+      await settled();
+      expect(liveDisplay.calls.last, 'start');
+      expect(dirs.databaseFile.existsSync(), isTrue);
+      gate.complete();
+      expect(await wipe, const WipeCompleted());
+      expect(liveDisplay.shown, isNull);
+
+      await Future<void>.delayed(LiveDisplayController.burst * 2);
+      expect(liveDisplay.shown, isNull);
+      expect(liveDisplay.calls.where((call) => call == 'start'), hasLength(1));
       expect(dirs.databaseFile.existsSync(), isFalse);
     },
   );
