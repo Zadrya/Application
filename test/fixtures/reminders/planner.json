@@ -1844,6 +1844,30 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the dose counted until 23:00, after the oral one was taken, so no alert appears once that has passed"
     },
     {
+      "name": "a dose without data that stops counting during a time range silences it",
+      "now": "2026-12-01T20:30Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "insufflated",
+          "at": "2026-11-30T19:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T18:00Z",
+          "end": "2026-12-01T20:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, no redose alert on missing data: the form is asked as of the start of the dose that sets the time, 18:00, when the other still counted (until 19:00), not as of its end"
+    },
+    {
       "name": "but not after the afterglow",
       "now": "2026-12-05T22:00Z",
       "reminders": [
