@@ -18,6 +18,7 @@ The spec asks for an effect curve that acts as a horizon with the sun behind it,
 - **Android.** An adaptive icon with three vector layers. The middle 72 of the 108 dp are the square of the SVG. The sun is inside the safe zone of 66 dp, and the horizon and the hill run past every mask. There are no PNGs, because the minimum is API 26, the first with adaptive icons, and no `roundIcon`, because the mask of the launcher makes that shape.
 - **The monochrome icon has a faded hill**, at 30 % opacity. In one solid color the hill and the line merge, and under a round mask the icon looks like the avatar of an account. Faded, the horizon is a line again. Android's guide to adaptive icons says nothing about partial opacity, neither for nor against. The system tints the layer, and the default tint of a `Drawable` (`SRC_IN`) keeps its opacity, but a launcher may do it its own way. One that flattens the opacity shows a solid hill: still the sun over the horizon, with the gap, but closer to that avatar.
 - **The small notification icon stays a clock** (ADR 0055). At 24 dp and in one color, the sun over a solid hill reads as the head and shoulders of a person, and the sun over the line alone as a hat. A clock says no more about the app than that it has something to do with time.
+- **The launch screens have the night background**, on both systems, in light and in dark. It is one color in the files of the Flutter template, which were white. The system shows them before the app can read which theme the user chose. From Android 12 on the system also shows the icon there.
 
 ## Alternate icons, for the slice that adds the setting
 
@@ -38,4 +39,4 @@ Open:
 
 - No Mac and no device has shown the icons yet. That the asset catalog compiles is seen in the `ios` job, and the rest is in `docs/manual-checks.md`.
 - A source can use only what the script reads. A new kind of shape needs a change to the script first.
-- The launch screens still come from the Flutter template.
+- With the light theme, the app goes from a night launch screen to a light first screen.
