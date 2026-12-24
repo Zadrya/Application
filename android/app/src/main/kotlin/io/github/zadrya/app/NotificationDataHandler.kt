@@ -12,42 +12,57 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Removes every notification of the app, and the preferences in which
- * flutter_local_notifications keeps the text of the pending ones
- * (docs/adr/0055-notification-delivery.md). Dart calls it through
- * `LocalNotifications.cancelAll`.
+ * Removes what flutter_local_notifications can leave behind: alarms it does
+ * not list, and the preferences in which it keeps the text of the pending
+ * notifications (docs/adr/0055-notification-delivery.md). Dart calls it
+ * through `LocalNotifications`.
  *
  * It stays on the main thread, where the plugin writes that file too.
  */
 class NotificationDataHandler(private val context: Context) : MethodChannel.MethodCallHandler {
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        if (call.method != "clear") {
-            result.notImplemented()
-            return
+        when (call.method) {
+            "cancelAlarms" -> result.success(cancelAlarms(call.arguments as Int))
+            "cancelFrom" -> {
+                val first = call.arguments as Int
+                // The alarms first: one could show its notification meanwhile.
+                val found = cancelAlarms(first)
+                for (id in first until ID_COUNT) notifications.cancel(id)
+                result.success(found)
+            }
+            "clear" -> {
+                cancelAlarms(0)
+                notifications.cancelAll()
+                // The plugin writes with apply(), which reaches the disk
+                // later. commit() runs after those writes, so none can bring
+                // the file back once it is deleted. Only whether the file is
+                // gone matters.
+                context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().clear().commit()
+                result.success(context.deleteSharedPreferences(PREFERENCES))
+            }
+            else -> result.notImplemented()
         }
-        context.getSystemService(NotificationManager::class.java).cancelAll()
-        cancelAlarms()
-        // The plugin writes with apply(), which reaches the disk later.
-        // commit() runs after those writes, so none can bring the file back
-        // once it is deleted. Only whether the file is gone matters.
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().clear().commit()
-        result.success(context.deleteSharedPreferences(PREFERENCES))
     }
 
+    private val notifications get() = context.getSystemService(NotificationManager::class.java)
+
     /**
-     * The plugin sets an alarm, which holds the text, before it writes the
-     * list it cancels alarms from. A process killed in between leaves an
+     * Cancels the alarm of every id from [first] and returns how many there
+     * were. The plugin sets an alarm, which holds the text, before it writes
+     * the list it cancels alarms from. A process killed in between leaves an
      * alarm that only its id finds.
      */
-    private fun cancelAlarms() {
+    private fun cancelAlarms(first: Int): Int {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val intent = Intent(context, ScheduledNotificationReceiver::class.java)
         val flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-        for (id in 0 until ID_COUNT) {
-            PendingIntent.getBroadcast(context, id, intent, flags)?.let {
+        return (first until ID_COUNT).count { id ->
+            val alarm = PendingIntent.getBroadcast(context, id, intent, flags)
+            alarm?.let {
                 alarms.cancel(it)
                 it.cancel()
             }
+            alarm != null
         }
     }
 

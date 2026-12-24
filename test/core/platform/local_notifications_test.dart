@@ -35,6 +35,8 @@ void main() {
         {'id': 5, 'title': 't', 'body': 'b'},
       ],
       'clear': () => true,
+      'cancelAlarms': () => 0,
+      'cancelFrom': () => 0,
     };
     for (final channel in [plugin, own]) {
       messenger.setMockMethodCallHandler(channel, (call) async {
@@ -64,6 +66,28 @@ void main() {
   Map<Object?, Object?> sent(String method) =>
       calls.singleWhere((call) => call.method == method).arguments
           as Map<Object?, Object?>;
+
+  /// The Java file [name] of the pinned plugin.
+  File pluginSource(String name) {
+    final config = File('.dart_tool/package_config.json').absolute;
+    final packages =
+        (jsonDecode(config.readAsStringSync())
+                as Map<String, Object?>)['packages']!
+            as List<Object?>;
+    final root =
+        packages.cast<Map<String, Object?>>().singleWhere(
+              (package) => package['name'] == 'flutter_local_notifications',
+            )['rootUri']!
+            as String;
+    return File.fromUri(
+      config.uri
+          .resolve(root.endsWith('/') ? root : '$root/')
+          .resolve(
+            'android/src/main/java/com/dexterous/flutterlocalnotifications/'
+            '$name',
+          ),
+    );
+  }
 
   test('schedules without an exact alarm, at a whole second that is never '
       'earlier', () async {
@@ -170,6 +194,65 @@ void main() {
     );
   });
 
+  test('cancelling what is pending also cancels the alarms the plugin does '
+      'not list', () async {
+    await system.cancelPending();
+    expect(calls.map((call) => call.method), [
+      'cancelAllPendingNotifications',
+      'cancelAlarms',
+    ]);
+    expect(calls.last.arguments, 0);
+  });
+
+  test('cancelling from an id takes the listed ones out of the list of the '
+      'plugin, then every alarm', () async {
+    await system.cancelFrom(4);
+    final cancelled = calls.where((call) => call.method == 'cancel');
+    expect(
+      cancelled.map((call) => (call.arguments as Map<Object?, Object?>)['id']),
+      [5],
+    );
+    expect(calls.last.method, 'cancelFrom');
+    expect(calls.last.arguments, 4);
+  });
+
+  test('an alarm that may be left is a failure', () async {
+    for (final answer in <Object? Function()>[
+      () => null,
+      () => throw PlatformException(code: 'x', message: 'Caffeine'),
+      () => throw MissingPluginException(),
+    ]) {
+      answers['cancelAlarms'] = answers['cancelFrom'] = answer;
+      for (final call in [system.cancelPending, () => system.cancelFrom(128)]) {
+        await expectLater(call(), throwsA(isA<LocalNotificationsException>()));
+      }
+    }
+  });
+
+  test('the manifest declares the receivers of the plugin, and exports '
+      'neither', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    final receivers = {
+      for (final match in RegExp(r'<receiver\b([^>]*)>').allMatches(manifest))
+        RegExp('android:name="([^"]*)"')
+            .firstMatch(match[1]!)![1]!: RegExp('android:exported="([^"]*)"')
+            .firstMatch(match[1]!)?[1],
+    };
+    const package = 'com.dexterous.flutterlocalnotifications';
+    expect(receivers, {
+      '$package.ScheduledNotificationReceiver': 'false',
+      '$package.ScheduledNotificationBootReceiver': 'false',
+    });
+    for (final name in receivers.keys) {
+      expect(
+        pluginSource('${name.split('.').last}.java').existsSync(),
+        isTrue,
+        reason: name,
+      );
+    }
+  });
+
   test('anything but a clear yes means that the text may be left', () async {
     for (final answer in <Object? Function()>[
       () => false,
@@ -195,24 +278,8 @@ void main() {
   // here, not leave a text on the device.
   test('the native handler deletes the preferences of the pinned plugin, and '
       'no other, and knows every id', () {
-    final config = File('.dart_tool/package_config.json').absolute;
-    final packages =
-        (jsonDecode(config.readAsStringSync())
-                as Map<String, Object?>)['packages']!
-            as List<Object?>;
-    final root =
-        packages.cast<Map<String, Object?>>().singleWhere(
-              (package) => package['name'] == 'flutter_local_notifications',
-            )['rootUri']!
-            as String;
-    final source = File.fromUri(
-      config.uri
-          .resolve(root.endsWith('/') ? root : '$root/')
-          .resolve(
-            'android/src/main/java/com/dexterous/flutterlocalnotifications/'
-            'FlutterLocalNotificationsPlugin.java',
-          ),
-    ).readAsStringSync();
+    final source = pluginSource('FlutterLocalNotificationsPlugin.java')
+        .readAsStringSync();
     final handler = File(
       'android/app/src/main/kotlin/io/github/zadrya/app/'
       'NotificationDataHandler.kt',
@@ -233,6 +300,9 @@ void main() {
       contains('CHANNEL = "${PluginLocalNotifications.channelName}"'),
     );
     expect(handler, contains('ID_COUNT = ${LocalNotifications.idCount}'));
+    for (final method in ['clear', 'cancelAlarms', 'cancelFrom']) {
+      expect(handler, contains('"$method" ->'));
+    }
     for (final call in ['getSharedPreferences(', 'deleteSharedPreferences(']) {
       expect(
         call.allMatches(handler).length,

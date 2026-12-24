@@ -27,6 +27,10 @@ enum NotificationOutcome {
   /// A newer plan, or a change of what the text may say, took its place.
   superseded,
 
+  /// Whether names may be shown is not known yet, so nothing was changed. The
+  /// plan is given to the system as soon as it is.
+  waiting,
+
   /// The user does not allow notifications: nothing was given to the system,
   /// and nothing is pending.
   notAllowed,
@@ -70,7 +74,8 @@ final class _Entry {
 /// Its runs never overlap, and the last plan wins: a run that is no longer
 /// the last one stops before its next notification. It follows the setting
 /// that hides names: once they are hidden, nothing pending or shown holds
-/// one. The slice that schedules must read it at every start.
+/// one. The slice that schedules must read it at every start, once the launch
+/// is ready: until then nothing is written or removed.
 @Riverpod(keepAlive: true)
 class NotificationGateway extends _$NotificationGateway {
   late LocalNotifications _system;
@@ -126,23 +131,21 @@ class NotificationGateway extends _$NotificationGateway {
   }
 
   /// Shows [request] now, whatever its time is.
-  Future<NotificationOutcome> show(NotificationRequest request) =>
-      _run(() async {
-        if (!await _system.isAllowed()) return NotificationOutcome.notAllowed;
-        final taken = {
-          ...await _system.pendingIds(),
-          ...await _system.shownIds(),
-        };
-        if (_isHeld) return NotificationOutcome.held;
-        await _system.show(_notification(request, taken));
-        return NotificationOutcome.done;
-      });
+  Future<NotificationOutcome> show(NotificationRequest request) => _run((
+    isStopped,
+  ) async {
+    if (!await _system.isAllowed()) return NotificationOutcome.notAllowed;
+    final taken = {...await _system.pendingIds(), ...await _system.shownIds()};
+    if (isStopped()) return NotificationOutcome.held;
+    await _system.show(_notification(request, taken));
+    return NotificationOutcome.done;
+  });
 
   /// Cancels everything, pending and shown, and forgets the plan.
   Future<NotificationOutcome> cancelAll() {
     _plan = null;
     _revision++;
-    return _run(() async {
+    return _run((_) async {
       await _system.cancelAll();
       return NotificationOutcome.done;
     });
@@ -178,15 +181,17 @@ class NotificationGateway extends _$NotificationGateway {
   }
 
   /// Queues [body] after every earlier run. One that a stop overtook does not
-  /// start, even if the wipe is over by then.
+  /// start, and [body] asks before each write whether one did meanwhile: a
+  /// call of the system can outlast the wait of the wipe, and the wipe.
   Future<NotificationOutcome> _run(
-    Future<NotificationOutcome> Function() body,
+    Future<NotificationOutcome> Function(bool Function() isStopped) body,
   ) {
     final stops = _stops;
+    bool isStopped() => _isHeld || stops != _stops;
     final run = _last.then((_) async {
-      if (_isHeld || stops != _stops) return NotificationOutcome.held;
+      if (isStopped()) return NotificationOutcome.held;
       try {
-        return await body();
+        return await body(isStopped);
       } on Object {
         // Never its text, which can name a substance; and a run that failed
         // must not stop the next ones.
@@ -200,23 +205,27 @@ class NotificationGateway extends _$NotificationGateway {
   /// Gives the plan in use to the system again, with the text of now.
   Future<NotificationOutcome> _rewrite() {
     final revision = ++_revision;
-    return _run(() => _write(revision));
+    return _run((isStopped) => _write(revision, isStopped));
   }
 
-  Future<NotificationOutcome> _write(int revision) async {
+  Future<NotificationOutcome> _write(
+    int revision,
+    bool Function() isStopped,
+  ) async {
     final plan = _plan;
+    // Before the first reading nothing is known: what is pending or on show
+    // may be what the user wants, and a plan would replace it without names.
+    if (!ref.read(substanceNamesDecidedProvider)) {
+      return plan == null
+          ? NotificationOutcome.done
+          : NotificationOutcome.waiting;
+    }
     final pending = await _system.pendingIds();
     for (final entry in plan ?? const <_Entry>[]) {
       if (pending.contains(entry.id)) entry.id = null;
     }
-    // Before the first reading nothing is known, and what is on show may be
-    // what the user wants: only what is written meanwhile has no name.
-    if (ref.read(substanceNamesDecidedProvider) &&
-        !ref.read(substanceNamesVisibleProvider)) {
-      final shown = await _system.shownIds();
-      for (final id in {...pending, ...shown}) {
-        if (id >= _firstTellingId) await _system.cancel(id);
-      }
+    if (!ref.read(substanceNamesVisibleProvider)) {
+      await _system.cancelFrom(_firstTellingId);
     }
     if (plan == null) return NotificationOutcome.done;
     await _system.cancelPending();
@@ -224,7 +233,7 @@ class NotificationGateway extends _$NotificationGateway {
     final taken = await _system.shownIds();
     // The nearest first, so that a process killed here leaves those.
     for (final entry in plan) {
-      if (_isHeld) return NotificationOutcome.held;
+      if (isStopped()) return NotificationOutcome.held;
       if (revision != _revision) return NotificationOutcome.superseded;
       // An entry that kept its id was not pending any more: it was shown.
       if (entry.id != null) continue;
@@ -237,7 +246,7 @@ class NotificationGateway extends _$NotificationGateway {
       }
       entry.id = notification.id;
     }
-    return NotificationOutcome.done;
+    return isStopped() ? NotificationOutcome.held : NotificationOutcome.done;
   }
 
   /// [request] with the text it may have now and an id that is not [taken],
@@ -264,7 +273,9 @@ class NotificationGateway extends _$NotificationGateway {
       title: text.title,
       body: text.body,
       channelName: strings.notificationChannel,
-      link: experience != null && isUuidV7(experience)
+      // The id holds the time the experience was created, so it does not go
+      // with a text that must tell nothing: a tap then only opens the app.
+      link: !text.isNeutral && experience != null && isUuidV7(experience)
           ? ExperienceLink(experience)
           : null,
     );

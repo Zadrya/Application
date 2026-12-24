@@ -32,13 +32,24 @@ Both receivers of the plugin are declared by the app and are not exported.
 
 `NotificationGateway` (`lib/features/reminders/application/`) is the only user of `LocalNotifications` (`lib/core/platform/`), apart from the wipe.
 
-- **One run at a time.** Every request waits for the one before it. A plan replaces everything pending.
+- **One run at a time.** Every request waits for the one before it. A plan replaces everything pending, also the alarms the plugin does not list (see "Alarms without a list entry").
 - **The last plan wins.** A run whose plan is no longer the last one stops before its next notification.
 - **A crash between cancelling and scheduling** leaves fewer notifications, the nearest ones, and never one of the old plan next to one of the new. The next plan completes them, so the scheduler must plan at every start.
 - **What is due is shown at once**, also when a newer plan follows.
 - **At most 64** are pending, the nearest first (ADR 0054).
-- **Results are typed**: done, superseded, not allowed, held by the wipe, or failed. An error of the plugin can quote a notification, so its text is dropped where it is caught.
+- **Nothing before the names are known.** Until the launch is ready and the setting has been read, a plan waits and nothing is removed: it would replace names the user allows with neutral text. What is shown at once does not wait, and is neutral. A setting that cannot be read, once the database is open, counts as hidden.
+- **Results are typed**: done, superseded, waiting, not allowed, held by the wipe, or failed. An error of the plugin can quote a notification, so its text is dropped where it is caught.
 - **Without the permission** nothing is given to the system, and what was pending is cancelled: it would otherwise appear the day the user allows notifications.
+
+### Alarms without a list entry
+
+On Android the plugin sets an alarm, which holds the text, and writes its list afterwards, without waiting for the disk. A process killed in between leaves an alarm that the plugin neither reports nor cancels. So the app's `NotificationDataHandler` cancels alarms by their id, listed or not:
+
+- when a plan is replaced, those of all 256 ids, so that no old notification comes next to the new ones;
+- when names are hidden, also at the next start, those of ids 128 to 255, and what is on show with these ids;
+- in the wipe, all of them.
+
+The handler answers how many it found. Without an answer the run has failed: an alarm may be left, and the caller is told.
 
 ### What a notification says
 
@@ -52,10 +63,10 @@ Both receivers of the plugin are declared by the app and are not exported.
 - The title is always "Reminder". The neutral text only invites to open the app, and is the same for every kind (owner: hidden means neutral text, with no hint). Hydration has it too, although its own text names nothing, because it tells that an experience is active. What is left is that a notification exists, and when.
 - A redose text never says or implies that taking more is safe, and says so when its time is approximate.
 - A setting that is unread or unreadable counts as hidden, as in ADR 0052.
-- **Ids say whether a text is neutral**: 0 to 127 for the neutral one, 128 to 255 for any other. So the others are removed without reading any text, also by a process that did not write them. When names are hidden, everything pending is written again and what is shown with another text is removed; if the app ended first, the next start does it. Neutral ones on show stay.
+- **Ids say whether a text is neutral**: 0 to 127 for the neutral one, 128 to 255 for any other. So the others are removed without reading any text, also by a process that did not write them. When names are hidden, everything pending is cancelled and written again and what is shown with another text is removed; if the app ended first, the next start does it. Neutral ones on show stay.
 - When names are shown again, pending ones are written with them. Ones on show are left as they are.
 - On Android every notification has private visibility, so a Lock Screen set to hide sensitive content shows only that the app has one. iOS has no such choice per notification: the user's "Show Previews" decides.
-- **The payload** is a link of ADR 0056 or empty. Its type is `AppLink`, so a name cannot be put there. An experience link holds the random id only.
+- **The payload** is a link of ADR 0056 or empty. Its type is `AppLink`, so a name cannot be put there. An experience link holds the id of the experience, a UUIDv7, whose first 48 bits are the time it was created, in clear. So a neutral notification has no link, and a tap on it only opens the app. While names are visible the link is there, and that time with it.
 - On Android the text uses the big text style, so a long one can be opened in full: "The time is approximate." comes last and would be cut off.
 - One Android channel, `reminders`, with a neutral name in the language of the app. A channel per kind would list the kinds in the system settings.
 - The small icon is a plain clock, drawn for the app, instead of the launcher icon. It is provisional: the slice of the app icon may replace it. The resource shrinker cannot see that it is used, so `res/raw/keep.xml` names it.
@@ -75,8 +86,8 @@ So a name that is visible in notifications is also outside the encrypted databas
 ### The wipe
 
 - The gateway registers its stop with `workInFlightProvider`: the run under way ends before its next notification, the plan is forgotten, and nothing is given to the system while the wipe holds.
-- The step that deletes the files first cancels everything through the plugin. On Android the app's `NotificationDataHandler` then cancels what is shown, cancels the alarm of each of the 256 ids, and deletes `scheduled_notifications.xml`, waiting for the disk. It does so even when the plugin fails.
-- The alarms are cancelled by id because the plugin sets an alarm before it writes its list: a process killed in between leaves an alarm, with its text, that the plugin's own "cancel all" does not find.
+- The step that deletes the files first cancels everything through the plugin. On Android `NotificationDataHandler` then cancels the alarm of each of the 256 ids, cancels what is shown, and deletes `scheduled_notifications.xml`, waiting for the disk. It does so even when the plugin fails.
+- The alarms are cancelled by id because the plugin's own "cancel all" only knows its list.
 - `shared_prefs/` is never emptied: the wrapped database key is in it.
 - A failure, or no answer in 10 seconds, does not stop the other files from being deleted. The wipe stays unfinished and the next start repeats the step, as after a crash. The erase of a journal that cannot be read is the same wipe (ADR 0061), and one that its last check stops leaves the notifications as they were.
 - Left behind: the channel with its neutral name, the icon's name, and the permission the user gave.
@@ -85,8 +96,9 @@ So a name that is visible in notifications is also outside the encrypted databas
 
 - An overdue notification appears late: several can come together after a restart of the phone.
 - A notification that was due but that the system had not shown yet is lost when a new plan replaces it, since a plan holds only what comes after now. The scheduler should not plan again without a change.
+- If the app is killed right after names are hidden, before they were removed, and is not opened again, a notification with a name can still appear, or stay on show. The next start removes them. The same holds while the launch fails: nothing is removed until the database opens, or until it is erased.
 - In a wipe that ends after the key is gone and before the files step, notifications can still appear until the app is opened again.
-- An alarm that Android had already sent when the wipe ran can show its notification once. The next start does not remove it, because the wipe is over by then.
+- An alarm that Android had already sent when names were hidden or the wipe ran can show its notification once. After hiding names the next start removes it. After a wipe no start does, because the wipe is over by then.
 - On iOS the removal is asynchronous and the system does not say when it is done.
 - An update of the plugin can move its preferences: a test compares the names with the pinned source, and fails first.
 

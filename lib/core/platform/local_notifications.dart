@@ -78,10 +78,13 @@ abstract interface class LocalNotifications {
   /// The ids of those on show.
   Future<Set<int>> shownIds();
 
-  /// Cancels the one with [id], pending or shown.
-  Future<void> cancel(int id);
+  /// Cancels every one with the id [first] or a higher one, pending or shown,
+  /// also one that [pendingIds] misses: the plugin sets an alarm before it
+  /// lists it, so a process that ended in between left one.
+  Future<void> cancelFrom(int first);
 
-  /// Cancels those that wait for their time.
+  /// Cancels every one that waits for its time, also one that [pendingIds]
+  /// misses.
   Future<void> cancelPending();
 
   /// Cancels every one, pending and shown, and leaves none of their text in
@@ -173,10 +176,31 @@ final class PluginLocalNotifications implements LocalNotifications {
   );
 
   @override
-  Future<void> cancel(int id) => _guard(() => _plugin.cancel(id: id));
+  Future<void> cancelFrom(int first) async {
+    // The plugin first, for its list: Android would set the alarms of it again
+    // after a restart.
+    for (final id in {...await pendingIds(), ...await shownIds()}) {
+      if (id >= first) await _guard(() => _plugin.cancel(id: id));
+    }
+    await _native('cancelFrom', first);
+  }
 
   @override
-  Future<void> cancelPending() => _guard(_plugin.cancelAllPendingNotifications);
+  Future<void> cancelPending() async {
+    await _guard(_plugin.cancelAllPendingNotifications);
+    await _native('cancelAlarms', 0);
+  }
+
+  /// Runs [method] of the Android handler on the ids from [first]. It answers
+  /// how many alarms it found; anything else means that one may be left. iOS
+  /// needs no such call: its own list is all there is.
+  Future<void> _native(String method, int first) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final found = await _guard(
+      () => _channel.invokeMethod<Object?>(method, first),
+    );
+    if (found is! int) throw const LocalNotificationsException();
+  }
 
   @override
   Future<void> cancelAll() async {
