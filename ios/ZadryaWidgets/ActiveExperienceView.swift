@@ -9,6 +9,7 @@ struct ActiveExperienceView: View {
 
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.redactionReasons) private var redactionReasons
+  @Environment(\.widgetFamily) private var family
 
   var body: some View {
     let colors = WidgetColors(colorScheme)
@@ -25,17 +26,21 @@ struct ActiveExperienceView: View {
     case .nothing:
       NothingToShowView(colors: colors)
     case .active(let span):
-      ActiveView(span: span, named: nil, date: entry.date, colors: colors)
+      ActiveView(span: span, named: nil, look: look, colors: colors)
     case .activeNamed(let span, let named):
-      ActiveView(span: span, named: named, date: entry.date, colors: colors)
+      ActiveView(span: span, named: named, look: look, colors: colors)
     }
+  }
+
+  private var look: ActiveView.Look {
+    family == .systemMedium ? .medium(entry.date) : .small(entry.date)
   }
 }
 
 /// The same for every reason there is nothing to draw. It does not say that
 /// nothing is active (docs/adr/0053-content-of-surfaces-outside-the-app.md,
 /// Nothing to show).
-private struct NothingToShowView: View {
+struct NothingToShowView: View {
   let colors: WidgetColors
 
   var body: some View {
@@ -47,19 +52,26 @@ private struct NothingToShowView: View {
   }
 }
 
-private struct ActiveView: View {
+/// An experience, in the widget and in the Live Activity.
+struct ActiveView: View {
+  enum Look {
+    /// The widget, drawn for this time.
+    case small(Date)
+    case medium(Date)
+    /// Drawn when the app changes it, and not again as time goes by.
+    case liveActivity
+  }
+
   let span: SurfaceSpan
   /// Nil while names are hidden.
   let named: NamedSurface?
-  let date: Date
+  let look: Look
   let colors: WidgetColors
-
-  @Environment(\.widgetFamily) private var family
 
   var body: some View {
     // With a large text the parts that do not fit are left out whole.
     ViewThatFits(in: .vertical) {
-      if family == .systemMedium {
+      if isWide {
         HStack(alignment: .top, spacing: 16) {
           elapsed.frame(maxWidth: .infinity, alignment: .leading)
           if named != nil {
@@ -106,13 +118,22 @@ private struct ActiveView: View {
     }
   }
 
-  /// The system counts, within the interval only: never on after the end.
   private var time: some View {
-    Text(timerInterval: span.lastTakenAt...span.showUntil, countsDown: false)
+    ElapsedTime(span: span)
       .font(.title2.weight(.semibold))
-      .monospacedDigit()
-      .lineLimit(1)
-      .minimumScaleFactor(0.5)
+  }
+
+  private var isWide: Bool {
+    if case .small = look { return false }
+    return true
+  }
+
+  /// When this is drawn for; nil when nobody knows.
+  private var date: Date? {
+    switch look {
+    case .small(let date), .medium(let date): return date
+    case .liveActivity: return nil
+    }
   }
 
   @ViewBuilder
@@ -131,8 +152,21 @@ private struct ActiveView: View {
   /// Dates and not their text, so that a change of the time zone moves them.
   private var until: Text {
     let time = Text(span.showUntil, style: .time)
-    guard span.endNeedsDate(at: date) else { return Text("widget.until \(time)") }
+    // From the last dose on, when the time is not known: rather a date too many.
+    guard span.endNeedsDate(at: date ?? span.lastTakenAt) else { return Text("widget.until \(time)") }
     return Text("widget.until \(Text(span.showUntil, style: .date)) \(time)")
+  }
+}
+
+/// The system counts, within the interval only: never on after the end.
+struct ElapsedTime: View {
+  let span: SurfaceSpan
+
+  var body: some View {
+    Text(timerInterval: span.lastTakenAt...span.showUntil, countsDown: false)
+      .monospacedDigit()
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
   }
 }
 
@@ -141,13 +175,14 @@ private struct ActiveView: View {
 private struct NotedCurveView: View {
   let curve: SurfaceCurve
   let end: Date
-  let now: Date
+  let now: Date?
   let colors: WidgetColors
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       CurveView(curve: curve, end: end, now: now, colors: colors)
-        .frame(minHeight: 24, maxHeight: .infinity)
+        // A Live Activity is as high as its content, so there it has a height.
+        .frame(minHeight: now == nil ? 44 : 24, maxHeight: now == nil ? 44 : .infinity)
         .accessibilityElement()
         .accessibilityLabel(Text("widget.curve"))
       if let note {
@@ -168,19 +203,21 @@ private struct NotedCurveView: View {
   }
 }
 
-/// The mini curve, with a line where `now` is. It has no base line: one would
+/// The mini curve, with a line where `now` is, if that is known. It has no base line: one would
 /// read as "no effects" where the curve has a gap.
 private struct CurveView: View {
   let curve: SurfaceCurve
   let end: Date
-  let now: Date
+  let now: Date?
   let colors: WidgetColors
 
   var body: some View {
     GeometryReader { geometry in
       let rect = CGRect(origin: .zero, size: geometry.size)
       let line = CurveLine(curve, in: rect, inset: CurveStroke.inset)
-      let marker = CurveLine.markerX(of: now, on: curve, until: end, in: rect, inset: CurveStroke.inset)
+      let marker = now.flatMap {
+        CurveLine.markerX(of: $0, on: curve, until: end, in: rect, inset: CurveStroke.inset)
+      }
       if let markerX = marker {
         Path { path in
           path.move(to: CGPoint(x: markerX, y: rect.minY))
