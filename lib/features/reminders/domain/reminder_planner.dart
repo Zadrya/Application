@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/experience_grouping.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/redose_plan.dart';
@@ -111,8 +112,8 @@ List<PlannedNotification> planNotifications({
           reminder,
           started,
           now,
+          offsetAt,
           roasOf,
-          limit,
         ),
         SupplementReminder() => _supplement(reminder, now, offsetAt, limit),
         RedoseAlert() => _redose(reminder, own, now, roasOf),
@@ -199,52 +200,75 @@ int _nearestFirst(PlannedNotification a, PlannedNotification b) {
       : (a.substanceRef ?? '').compareTo(b.substanceRef ?? '');
 }
 
-typedef _Active = ({Ingestion ingestion, DateTime until});
+typedef _Active = ({Ingestion ingestion, DateTime until, bool isShort});
+
+/// How long after the first dose of a session hydration reminders stop (owner).
+const _hydrationLimit = Duration(hours: 24);
+
+/// How recent a dose lets a hydration reminder come at night (owner).
+const _recentDose = Duration(hours: 6);
 
 /// Every interval from the first dose of the stretch of overlapping effects
-/// that is running, while it lasts.
+/// that is running, while it lasts and for [_hydrationLimit] at most after the
+/// first dose of the session. A dose taken once that has passed starts another
+/// stretch.
+///
+/// A dose belongs to the session when one before it is still active and one
+/// was taken in the [defaultGroupingWindow] before it. A short dose, whose
+/// effects are known to end within that window, asks this only of short ones:
+/// a longer dose, or one that nobody knows the end of, never sets its limit.
+/// The first dose of another session moves the limit for itself and what
+/// follows, and keeps the rhythm of a running stretch.
+///
+/// One in the quiet hours is dropped, not moved, unless a dose was taken in
+/// the [_recentDose] before it.
 Iterable<PlannedNotification> _hydration(
   HydrationReminder reminder,
   List<Ingestion> own,
   DateTime now,
+  UtcOffsetAt offsetAt,
   List<Roa>? Function(String substanceRef) roasOf,
-  int limit,
 ) sync* {
   final doses =
       [
           for (final ingestion in own)
-            (
-              ingestion: ingestion,
-              until: _activeUntil(ingestion, roasOf(ingestion.substanceRef)),
-            ),
+            _active(ingestion, roasOf(ingestion.substanceRef)),
         ].where((dose) => dose.until.isAfter(dose.ingestion.startAt)).toList()
         ..sort((a, b) => _oldestFirst(a.ingestion, b.ingestion));
-  var stretch = <_Active>[];
+  var session = <_Active>[];
+  DateTime? start;
   DateTime? end;
+  DateTime? stop;
   for (final dose in doses) {
-    if (end != null && dose.ingestion.startAt.isAfter(end)) {
-      stretch = [];
-      end = null;
+    final at = dose.ingestion.startAt;
+    final isRunning = end != null && !at.isAfter(end) && at.isBefore(stop!);
+    if (!isRunning) start = at;
+    if (!isRunning || !_joins(dose, session)) {
+      session = [];
+      // The doses before it keep their own limit.
+      if (end != null && stop!.isBefore(end)) end = stop;
+      stop = at.add(_hydrationLimit);
     }
-    stretch.add(dose);
+    session.add(dose);
     if (end == null || dose.until.isAfter(end)) end = dose.until;
   }
-  if (end == null) return;
-  // The one place for the limits on hydration, which are not built yet (ADR
-  // 0054, Open): an earlier [end] here, and times left out below.
-  final start = stretch.first.ingestion.startAt;
+  if (start == null || end == null) return;
+  if (stop!.isBefore(end)) end = stop;
   final interval = Duration(minutes: reminder.everyMinutes);
   final passed =
       now.difference(start).inMicroseconds ~/ interval.inMicroseconds;
   final first = math.max(0, passed) + 1;
-  for (var n = first; n < first + limit; n++) {
+  for (var n = first; ; n++) {
     final at = start.add(interval * n);
     if (!at.isBefore(end)) return;
+    if (_isQuiet(at, offsetAt) && !own.any((dose) => _isRecent(dose, at))) {
+      continue;
+    }
     yield PlannedNotification(
       at: at,
       kind: reminder.kind,
       reminderId: reminder.id,
-      experienceId: stretch
+      experienceId: doses
           .lastWhere(
             (dose) =>
                 !dose.ingestion.startAt.isAfter(at) && dose.until.isAfter(at),
@@ -255,19 +279,52 @@ Iterable<PlannedNotification> _hydration(
   }
 }
 
-/// When [ingestion] stops asking for hydration: the end of its effects,
-/// without the afterglow. When nobody knows it, 24 hours after the last
-/// moment taken, or the known phases when they are longer
-/// ([EffectDuration.assumedMinutes]). Without durations, the last moment
-/// taken: nothing says that an experience is active.
-DateTime _activeUntil(Ingestion ingestion, List<Roa>? roas) {
+/// Whether [dose] belongs to the running [session] ([_hydration]).
+bool _joins(_Active dose, List<_Active> session) {
+  final at = dose.ingestion.startAt;
+  final before = session.where((d) => d.isShort || !dose.isShort);
+  return before.any((d) => !at.isAfter(d.until)) &&
+      before.any(
+        (d) => at.difference(_lastTaken(d.ingestion)) <= defaultGroupingWindow,
+      );
+}
+
+/// The last moment [ingestion] was taken.
+DateTime _lastTaken(Ingestion ingestion) =>
+    ingestion.endAt ?? ingestion.startAt;
+
+/// From 23:00 until 08:00 on the device's clock.
+bool _isQuiet(DateTime instant, UtcOffsetAt offsetAt) {
+  final hour = instant.add(offsetAt(instant)).hour;
+  return hour >= 23 || hour < 8;
+}
+
+/// Whether the last moment [ingestion] was taken is at most [_recentDose]
+/// before [at], with or without duration data: the user was awake.
+bool _isRecent(Ingestion ingestion, DateTime at) =>
+    at.difference(_lastTaken(ingestion)) <= _recentDose;
+
+/// [ingestion] with when it stops asking for hydration, and whether it is
+/// short ([_hydration]). It stops at the end of its effects, without the
+/// afterglow. When nobody knows it, 24 hours after the last moment taken, or
+/// the known phases when they are longer ([EffectDuration.assumedMinutes]).
+/// Without durations, the last moment taken: nothing says that an experience
+/// is active.
+_Active _active(Ingestion ingestion, List<Roa>? roas) {
   final route = ingestion.route;
   final roa = route is DatasetRoute
       ? roas?.where((r) => r.route == route.route).firstOrNull
       : null;
-  final minutes = EffectDuration.of(roa?.duration)?.assumedMinutes ?? 0;
-  return (ingestion.endAt ?? ingestion.startAt).add(
-    Duration(milliseconds: (minutes * 60000).ceil()),
+  final duration = EffectDuration.of(roa?.duration);
+  return (
+    ingestion: ingestion,
+    until: _lastTaken(ingestion).add(
+      Duration(milliseconds: ((duration?.assumedMinutes ?? 0) * 60000).ceil()),
+    ),
+    isShort:
+        duration != null &&
+        duration.isEndKnown &&
+        duration.minutes <= defaultGroupingWindow.inMinutes,
   );
 }
 
