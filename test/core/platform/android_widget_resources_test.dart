@@ -36,6 +36,28 @@ void main() {
     });
   });
 
+  // Android 16 and later offer a widget on the lock screen, where anyone can
+  // read it, unless it refuses with not_keyguard.
+  test('no widget is offered on the lock screen', () {
+    final providers = {
+      for (final entry in Directory(
+        'android/app/src',
+      ).listSync(recursive: true))
+        if (entry is File && entry.path.endsWith('.xml'))
+          if (entry.readAsStringSync() case final source
+              when source.contains('<appwidget-provider'))
+            entry.uri.pathSegments.last: [
+              for (final match in RegExp(
+                'android:widgetCategory="([^"]*)"',
+              ).allMatches(source))
+                match[1],
+            ],
+    };
+    expect(providers, {
+      'experience_widget.xml': ['home_screen|not_keyguard'],
+    });
+  });
+
   test('every text but the brand is in English and in Spanish', () {
     final english = resources(
       'string',
