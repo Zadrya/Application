@@ -13,6 +13,11 @@
 		5A0E1B2C3D4E5F6A7B8C9D01 /* BackupExclusion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D02 /* BackupExclusion.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D11 /* SecureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D12 /* SecureScreen.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D21 /* ZadryaWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D22 /* ZadryaWidgets.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D41 /* StrictJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D42 /* StrictJSON.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D43 /* StrictJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D42 /* StrictJSON.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D45 /* SurfaceContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D46 /* SurfaceContent.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D47 /* SurfaceContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D46 /* SurfaceContent.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D4D /* SurfaceContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D4E /* SurfaceContentTests.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D25 /* ZadryaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D24 /* ZadryaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
@@ -73,6 +78,9 @@
 		5A0E1B2C3D4E5F6A7B8C9D02 /* BackupExclusion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupExclusion.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D12 /* SecureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureScreen.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D22 /* ZadryaWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZadryaWidgets.swift; sourceTree = "<group>"; };
+		5A0E1B2C3D4E5F6A7B8C9D42 /* StrictJSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrictJSON.swift; sourceTree = "<group>"; };
+		5A0E1B2C3D4E5F6A7B8C9D46 /* SurfaceContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceContent.swift; sourceTree = "<group>"; };
+		5A0E1B2C3D4E5F6A7B8C9D4E /* SurfaceContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceContentTests.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D23 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D24 /* ZadryaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ZadryaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0E1B2C3D4E5F6A7B8C9D32 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
@@ -113,6 +121,7 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				5A0E1B2C3D4E5F6A7B8C9D4E /* SurfaceContentTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -125,6 +134,15 @@
 				5A0E1B2C3D4E5F6A7B8C9D33 /* ZadryaWidgets.entitlements */,
 			);
 			path = ZadryaWidgets;
+			sourceTree = "<group>";
+		};
+		5A0E1B2C3D4E5F6A7B8C9D55 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				5A0E1B2C3D4E5F6A7B8C9D42 /* StrictJSON.swift */,
+				5A0E1B2C3D4E5F6A7B8C9D46 /* SurfaceContent.swift */,
+			);
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		9740EEB11CF90186004384FC /* Flutter */ = {
@@ -144,6 +162,7 @@
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
+				5A0E1B2C3D4E5F6A7B8C9D55 /* Shared */,
 				5A0E1B2C3D4E5F6A7B8C9D29 /* ZadryaWidgets */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
@@ -355,6 +374,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D4D /* SurfaceContentTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -363,6 +383,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				5A0E1B2C3D4E5F6A7B8C9D21 /* ZadryaWidgets.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D43 /* StrictJSON.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D47 /* SurfaceContent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -373,6 +395,8 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D01 /* BackupExclusion.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D11 /* SecureScreen.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D41 /* StrictJSON.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D45 /* SurfaceContent.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);

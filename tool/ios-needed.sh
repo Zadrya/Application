@@ -39,6 +39,8 @@ fi
 skippable() {
   case "$1" in
     assets/* | ios/* | lib/* | integration_test/*) return 1 ;;
+    # The Swift tests read it from the checkout.
+    test/fixtures/surfaces/surface_content_file.json) return 1 ;;
     *.md | docs/* | .claude/* | android/* | test/* | LICENSES/*) return 0 ;;
     .github/CODEOWNERS | .github/dependabot.yml) return 0 ;;
     .markdownlint-cli2.yaml | .yamllint.yml | .commitlintrc.yml) return 0 ;;
