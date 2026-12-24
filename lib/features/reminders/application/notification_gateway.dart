@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/domain/app_link.dart';
 import 'package:zadrya/core/domain/uuid_v7_text.dart';
@@ -74,8 +75,8 @@ final class _Entry {
 /// Its runs never overlap, and the last plan wins: a run that is no longer
 /// the last one stops before its next notification. It follows the setting
 /// that hides names: once they are hidden, nothing pending or shown holds
-/// one. The slice that schedules must read it at every start, once the launch
-/// is ready: until then nothing is written or removed.
+/// one. `ReminderScheduler` gives it a plan each time the launch becomes
+/// ready: until then nothing is written or removed.
 @Riverpod(keepAlive: true)
 class NotificationGateway extends _$NotificationGateway {
   late LocalNotifications _system;
@@ -84,6 +85,9 @@ class NotificationGateway extends _$NotificationGateway {
   Future<void> _last = Future.value();
   List<_Entry>? _plan;
   int _revision = 0;
+
+  /// The [_revision] whose plan the system has whole.
+  int? _written;
   int _stops = 0;
 
   @override
@@ -130,6 +134,23 @@ class NotificationGateway extends _$NotificationGateway {
       (outcome) => outcome != NotificationOutcome.done,
       orElse: () => NotificationOutcome.done,
     );
+  }
+
+  /// Whether the system has a plan that [requests] would not improve: what is
+  /// still to come is the same, or [requests] only adds later ones while half
+  /// of the places are still taken. Replacing it would lose a notification
+  /// that is due and that the system has not shown yet.
+  bool holds(List<NotificationRequest> requests) {
+    final plan = _plan;
+    if (plan == null || _written != _revision) return false;
+    final now = ref.read(clockProvider).now();
+    final left = [
+      for (final entry in plan)
+        if (entry.request.planned.at.isAfter(now)) entry.request,
+    ];
+    return listEquals(left, requests.take(left.length).toList()) &&
+        (left.length == requests.length ||
+            left.length >= maxPendingNotifications ~/ 2);
   }
 
   /// Shows [request] now, whatever its time is.
@@ -252,7 +273,9 @@ class NotificationGateway extends _$NotificationGateway {
     }
     if (plan == null) return NotificationOutcome.done;
     await _system.cancelPending();
-    if (!await _system.isAllowed()) return NotificationOutcome.notAllowed;
+    if (plan.isNotEmpty && !await _system.isAllowed()) {
+      return NotificationOutcome.notAllowed;
+    }
     final taken = await _system.shownIds();
     // The nearest first, so that a process killed here leaves those.
     for (final entry in plan) {
@@ -269,7 +292,9 @@ class NotificationGateway extends _$NotificationGateway {
       }
       entry.id = notification.id;
     }
-    return isStopped() ? NotificationOutcome.held : NotificationOutcome.done;
+    if (isStopped()) return NotificationOutcome.held;
+    _written = revision;
+    return NotificationOutcome.done;
   }
 
   /// [request] with the text it may have now and an id that is not [taken],

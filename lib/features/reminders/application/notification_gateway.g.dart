@@ -14,8 +14,8 @@ part of 'notification_gateway.dart';
 /// Its runs never overlap, and the last plan wins: a run that is no longer
 /// the last one stops before its next notification. It follows the setting
 /// that hides names: once they are hidden, nothing pending or shown holds
-/// one. The slice that schedules must read it at every start, once the launch
-/// is ready: until then nothing is written or removed.
+/// one. `ReminderScheduler` gives it a plan each time the launch becomes
+/// ready: until then nothing is written or removed.
 
 @ProviderFor(NotificationGateway)
 final notificationGatewayProvider = NotificationGatewayProvider._();
@@ -26,8 +26,8 @@ final notificationGatewayProvider = NotificationGatewayProvider._();
 /// Its runs never overlap, and the last plan wins: a run that is no longer
 /// the last one stops before its next notification. It follows the setting
 /// that hides names: once they are hidden, nothing pending or shown holds
-/// one. The slice that schedules must read it at every start, once the launch
-/// is ready: until then nothing is written or removed.
+/// one. `ReminderScheduler` gives it a plan each time the launch becomes
+/// ready: until then nothing is written or removed.
 final class NotificationGatewayProvider
     extends $NotifierProvider<NotificationGateway, void> {
   /// The only way from a plan to the system's notifications, and back
@@ -36,8 +36,8 @@ final class NotificationGatewayProvider
   /// Its runs never overlap, and the last plan wins: a run that is no longer
   /// the last one stops before its next notification. It follows the setting
   /// that hides names: once they are hidden, nothing pending or shown holds
-  /// one. The slice that schedules must read it at every start, once the launch
-  /// is ready: until then nothing is written or removed.
+  /// one. `ReminderScheduler` gives it a plan each time the launch becomes
+  /// ready: until then nothing is written or removed.
   NotificationGatewayProvider._()
     : super(
         from: null,
@@ -66,7 +66,7 @@ final class NotificationGatewayProvider
 }
 
 String _$notificationGatewayHash() =>
-    r'c94f3821c44697c82ca1c61d6d6a02bdfdb7feb7';
+    r'9a44e648ce12055ee47ec474a5fe3567fa05c042';
 
 /// The only way from a plan to the system's notifications, and back
 /// (docs/adr/0055-notification-delivery.md).
@@ -74,8 +74,8 @@ String _$notificationGatewayHash() =>
 /// Its runs never overlap, and the last plan wins: a run that is no longer
 /// the last one stops before its next notification. It follows the setting
 /// that hides names: once they are hidden, nothing pending or shown holds
-/// one. The slice that schedules must read it at every start, once the launch
-/// is ready: until then nothing is written or removed.
+/// one. `ReminderScheduler` gives it a plan each time the launch becomes
+/// ready: until then nothing is written or removed.
 
 abstract class _$NotificationGateway extends $Notifier<void> {
   void build();
