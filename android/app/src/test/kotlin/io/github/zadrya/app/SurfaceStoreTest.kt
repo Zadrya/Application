@@ -198,6 +198,20 @@ class SurfaceStoreTest {
     }
 
     @Test
+    fun `syncs the directory once the file is deleted, and needs no answer`() {
+        val synced = mutableListOf<String>()
+        val watched = disk(sync = { synced += "${it.fileName}: ${files()}" })
+        SurfaceStore(base, widgets).write("old".toByteArray())
+        SurfaceStore(base, widgets, watched).delete()
+        assertEquals(synced, listOf("surfaces: [surfaces]"))
+
+        SurfaceStore(base, widgets).write("old".toByteArray())
+        val refusing = SurfaceStore(base, widgets, disk(sync = { throw IOException() }))
+        assertEquals(failure { refusing.delete() }, null)
+        assertEquals(files(), emptyList<String>())
+    }
+
+    @Test
     fun `only a file that cannot be synced is a failed write`() {
         fun failing(name: String) =
             SurfaceStore(base, widgets, disk(sync = { if (it.endsWith(name)) throw IOException() }))
