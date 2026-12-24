@@ -2,9 +2,10 @@
 <resources>
     <!-- Theme applied to the Android Window while the process is starting when the OS's Dark Mode setting is on -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <!-- NightPalette.night, the background of the icon, until the Flutter
-             engine draws its first frame (docs/adr/0059-app-icons.md) -->
-        <item name="android:windowBackground">#FF0B1026</item>
+        <!-- Until the Flutter engine draws its first frame. A resource and
+             never a literal, which the splash of Android 12 does not see
+             (docs/adr/0059-app-icons.md) -->
+        <item name="android:windowBackground">@color/launch_background</item>
     </style>
     <!-- Theme applied to the Android Window as soon as the process has started.
          This theme determines the color of the Android Window while your
