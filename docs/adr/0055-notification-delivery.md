@@ -7,7 +7,7 @@
 
 The planner says which notifications should be pending (ADR 0054). Something has to give them to the system and take them back: when the plan changes, when substance names are hidden (ADR 0052) and when everything is wiped (ADR 0043). The spec asks for "local reminders without a server" through `flutter_local_notifications` (docs/SPEC.md, "Architecture and stack"). A notification puts text from an encrypted journal in the hands of the system, so what it says and what stays on the device are decided here.
 
-This record covers the way to the system. Nothing in the app uses it yet: every reminder stays off, and nothing asks for the permission.
+This record covers the way to the system. `ReminderScheduler` gives it its plans (ADR 0054, Scheduling). Every reminder stays off until the settings screen, and nothing asks for the permission.
 
 ## Decision
 
@@ -34,10 +34,11 @@ Both receivers of the plugin are declared by the app and are not exported.
 
 - **One run at a time.** Every request waits for the one before it. A plan replaces everything pending, also the alarms the plugin does not list (see "Alarms without a list entry").
 - **The last plan wins.** A run whose plan is no longer the last one stops before its next notification.
-- **A crash between cancelling and scheduling** leaves fewer notifications, the nearest ones, and never one of the old plan next to one of the new. The next plan completes them, so the scheduler must plan at every start.
+- **A crash between cancelling and scheduling** leaves fewer notifications, the nearest ones, and never one of the old plan next to one of the new. The next plan completes them, so the scheduler plans each time the launch becomes ready. Once per process is not enough: a wipe makes the gateway forget its plan, and one that is cancelled brings the tabs back in the same process.
+- **The redose alerts can go without a plan** (`cancelRedose`; when, is in ADR 0054, Scheduling): pending ones are cancelled one by one and leave the plan too, so that no rewrite for the language or the names brings them back, and the same plan is written again when it comes. What is on show stays. If the gateway does not know that what is pending is its plan, or the system refuses, everything pending goes, and what is left of the plan is written again. This does not wait for the names.
 - **What is due is shown at once**, also when a newer plan follows.
 - **At most 64** are pending, the nearest first (ADR 0054).
-- **Nothing before the names are known.** Until the launch is ready and the setting has been read, a plan waits and nothing is removed: it would replace names the user allows with neutral text. What is shown at once does not wait, and is neutral. A setting that cannot be read, once the database is open, counts as hidden.
+- **Nothing before the names are known.** Until the launch is ready and the setting has been read, a plan waits and nothing is removed: it would replace names the user allows with neutral text. What is shown at once does not wait, and is neutral. A setting that cannot be read, once the database is open, counts as hidden. The gateway listens to that setting itself too, not only through the providers of ADR 0052: those pause it when they rebuild, and a read that fails would then be tried again without any pause.
 - **Results are typed**: done, superseded, waiting, not allowed, held by the wipe, or failed. An error of the plugin can quote a notification, so its text is dropped where it is caught.
 - **Without the permission** nothing is given to the system, and what was pending is cancelled: it would otherwise appear the day the user allows notifications.
 
@@ -66,12 +67,20 @@ The Android integration test runs the handler on real alarms: it finds one by it
 - A redose text never says or implies that taking more is safe, and says so when its time is approximate.
 - A setting that is unread or unreadable counts as hidden, as in ADR 0052.
 - **Ids say whether a text is neutral**: 0 to 127 for the neutral one, 128 to 255 for any other. So the others are removed without reading any text, also by a process that did not write them. When names are hidden, everything pending is cancelled and written again and what is shown with another text is removed; if the app ended first, the next start does it. Neutral ones on show stay.
+- The ids do not tell the kind. A range for redose would let a new process cancel only those, but it would change the numbering that alarms already set and the Android handler share, and tell the kind of a neutral notification to whoever reads the plugin's file. So a process that did not make the plan cancels everything pending instead.
 - When names are shown again, pending ones are written with them. Ones on show are left as they are.
 - On Android every notification has private visibility, so a Lock Screen set to hide sensitive content shows only that the app has one. iOS has no such choice per notification: the user's "Show Previews" decides.
 - **The payload** is a link of ADR 0056 or empty. Its type is `AppLink`, so a name cannot be put there. An experience link holds the id of the experience, a UUIDv7, whose first 48 bits are the time it was created, in clear. So a neutral notification has no link, and a tap on it only opens the app. While names are visible the link is there, and that time with it.
 - On Android the text uses the big text style, so a long one can be opened in full: "The time is approximate." comes last and would be cut off.
 - One Android channel, `reminders`, with a neutral name in the language of the app. A channel per kind would list the kinds in the system settings.
 - The small icon is a plain clock, drawn for the app, instead of the launcher icon. It is provisional: the slice of the app icon may replace it. The resource shrinker cannot see that it is used, so `res/raw/keep.xml` names it.
+
+### Taps
+
+- The plugin gives the link of a tapped notification to `notificationTapsProvider` (`lib/navigation/`), which hands it to `AppLinkInbox.receive`, the one way in (ADR 0056): it refuses any text that is not a link, and any link while the launch does not lead to the tabs.
+- The app starts to listen at every start, also with no reminder on, since a notification of an earlier process can be tapped. That initializes the plugin, which writes only the name of the icon and, on iOS, how to present in the foreground.
+- It initializes first and asks then which tap started the app: iOS keeps a tap for that question only until the plugin is initialized, and gives the later ones to the callback.
+- A tap whose link never arrives still opens the app.
 
 ### What stays on the device
 
@@ -97,7 +106,7 @@ So a name that is visible in notifications is also outside the encrypted databas
 ## Consequences
 
 - An overdue notification appears late: several can come together after a restart of the phone.
-- A notification that was due but that the system had not shown yet is lost when a new plan replaces it, since a plan holds only what comes after now. The scheduler should not plan again without a change.
+- A notification that was due but that the system had not shown yet is lost when a new plan replaces it, since a plan holds only what comes after now. So the scheduler leaves a plan alone while it holds (ADR 0054, Scheduling). It cannot in the first plan of a process, which does not know what is pending: a supplement that was due five minutes ago, and that the system had not shown yet, is lost when the app is opened after its process ended.
 - If the app is killed right after names are hidden, before they were removed, and is not opened again, a notification with a name can still appear, or stay on show. This holds a moment longer than the removal itself: the plugin saves its list with `apply()`, which reaches the disk later. If the process dies before that, any removal (hidden names, a new plan, a cancel) is undone in the list, the next restart of the phone sets the old alarm again, and it can appear until the app is opened. The next start removes names that are hidden, and the next plan removes the rest. The wipe is not affected, because it waits for the disk. The same holds while the launch fails: nothing is removed until the database opens, or until it is erased.
 - In a wipe that ends after the key is gone and before the files step, notifications can still appear until the app is opened again.
 - An alarm that Android had already sent when names were hidden or the wipe ran can show its notification once. After hiding names the next start removes it. After a wipe no start does, because the wipe is over by then.
