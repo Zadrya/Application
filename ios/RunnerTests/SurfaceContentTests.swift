@@ -21,8 +21,12 @@ final class SurfaceContentTests: XCTestCase {
     return try XCTUnwrap(fixture[key] as? [Fields])
   }
 
+  /// `leadingBytes` come before the text: `JSONSerialization` drops a byte
+  /// order mark at the start of a string.
   private func content(_ vector: Fields) throws -> SurfaceContent {
-    SurfaceContent(bytes: Data(try XCTUnwrap(vector["file"] as? String).utf8))
+    let leading = try vector["leadingBytes"].map { try XCTUnwrap($0 as? [Int]) } ?? []
+    let text = try XCTUnwrap(vector["file"] as? String)
+    return SurfaceContent(bytes: Data(leading.map(UInt8.init) + Array(text.utf8)))
   }
 
   private func instant(_ value: Any?) throws -> Date {
