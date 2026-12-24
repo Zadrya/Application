@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/dose_totals.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/redose_plan.dart';
 
 import 'fixture_ingestions.dart';
@@ -51,6 +55,58 @@ void main() {
         }
       });
     }
+  });
+
+  // docs/adr/0036-plan-redose.md, Amendment 2026-12-24: "now" rests on a
+  // dose that was taken.
+  test('no plan turns silence into now, for any two bundled routes', () {
+    final dataset = SubstanceDataset.fromJson(
+      jsonDecode(File('assets/dataset/substances.json').readAsStringSync())
+          as Map<String, Object?>,
+    );
+    final now = DateTime.utc(2026, 12, 5, 22);
+    const ages = [1, 5, 14, 23, 25, 40, 300];
+    var silent = 0;
+    for (final Substance(:name, :roas) in dataset.substances) {
+      Ingestion dose(String id, String route, int age, {bool plan = false}) =>
+          ingestionFrom(defaults, {
+            'id': id,
+            'substanceRef': name,
+            'route': route,
+            'startAt': now.subtract(Duration(hours: age)).toIso8601String(),
+            'isPlanned': plan,
+          });
+      RedoseSuggestion suggest(List<Ingestion> ingestions) => suggestRedoseTime(
+        substanceRef: name,
+        consumerName: null,
+        ingestions: ingestions,
+        roas: roas,
+        now: now,
+      );
+      final routes = [for (final roa in roas) roa.route.name];
+      for (final route in [...routes, 'custom:other']) {
+        for (final age in ages) {
+          final taken = dose('i1', route, age);
+          if (suggest([taken]) is! NoRedoseTime) continue;
+          for (final second in routes) {
+            for (final later in ages) {
+              silent++;
+              final result = suggest([
+                taken,
+                dose('i2', second, later, plan: true),
+              ]);
+              expect(
+                result is SuggestedRedoseTime &&
+                    result.basis == RedoseBasis.now,
+                isFalse,
+                reason: '$name: $route $age h, plan $second $later h ago',
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(silent, isPositive);
   });
 
   group('markTaken', () {

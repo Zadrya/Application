@@ -2028,6 +2028,32 @@
       "source": "docs/adr/0036-plan-redose.md, Amendment 2026-12-24, An old dose without data: the form counts the planned dose and the planner does not, and neither gives a time"
     },
     {
+      "name": "a planned dose past its redose time, still active, does not lift it either",
+      "now": "2026-12-03T20:30Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "insufflated",
+          "at": "2026-12-02T04:30Z"
+        },
+        {
+          "id": 2,
+          "route": "oral",
+          "at": "2026-12-03T15:30Z",
+          "planned": true
+        }
+      ],
+      "expect": [],
+      "form": "noRouteData",
+      "source": "docs/adr/0036-plan-redose.md, Amendment 2026-12-24, An old dose without data: planned for 15:30 + 200 minutes = 18:50 is past, but nobody took it"
+    },
+    {
       "name": "a planned redose does not move it",
       "now": "2026-12-01T18:00Z",
       "reminders": [

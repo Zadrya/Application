@@ -90,10 +90,14 @@ final class NoRedoseTime extends RedoseSuggestion {
 /// suggestion ([NoRedoseTime]), never an invented one. When every dose was
 /// left out, one of them like that also leaves no suggestion, since only a
 /// redose time can be past, unless it was left out already when the last
-/// dose that has one was taken (a planned one was not). Otherwise
-/// the time is the latest `redoseAt` of every dose (the latest offset
-/// start, or the end of the longest total for an approximate curve), or
-/// [now] when that is before it, rounded up to the next whole minute.
+/// dose that has one was taken. Otherwise the time is the latest `redoseAt`
+/// of every dose (the latest offset start, or the end of the longest total
+/// for an approximate curve), or [now] when that is before it, rounded up to
+/// the next whole minute.
+///
+/// A planned dose with a redose time sets a time to come, but never turns
+/// silence into [now], since it may not have been taken: when the other
+/// doses alone give no suggestion, neither does this.
 RedoseSuggestion suggestRedoseTime({
   required String substanceRef,
   required String? consumerName,
@@ -119,14 +123,12 @@ RedoseSuggestion suggestRedoseTime({
   }
   // "Now" says the earlier doses are past their redose time. One without
   // such a time leaves no suggestion, unless it was left out already when
-  // the last dose that has one was taken: a planned dose was not.
+  // the last dose that has one was taken.
   if (byRoute.isEmpty) {
     final gaps = {
       for (final ingestion in leftOut) ingestion: _gapOf(ingestion, roas),
     };
-    final known = leftOut
-        .where((i) => !i.isPlanned && gaps[i] == null)
-        .lastOrNull;
+    final known = leftOut.where((i) => gaps[i] == null).lastOrNull;
     for (final MapEntry(key: ingestion, value: gap) in gaps.entries) {
       if (gap != null &&
           (known == null || _counts(ingestion, roas, known.startAt))) {
@@ -161,6 +163,22 @@ RedoseSuggestion suggestRedoseTime({
     }
   }
   if (latest == null || latest.isBefore(now)) {
+    // A plan whose redose time is past says nothing about the other doses,
+    // since it may never have been taken: they decide without it.
+    final others = [
+      for (final ingestion in own)
+        if (!ingestion.isPlanned || _gapOf(ingestion, roas) != null) ingestion,
+    ];
+    if (others.isNotEmpty && others.length < own.length) {
+      final without = suggestRedoseTime(
+        substanceRef: substanceRef,
+        consumerName: consumerName,
+        ingestions: others,
+        roas: roas,
+        now: now,
+      );
+      if (without is NoRedoseTime) return without;
+    }
     return SuggestedRedoseTime(at: _upToMinute(now), basis: RedoseBasis.now);
   }
   return SuggestedRedoseTime(
