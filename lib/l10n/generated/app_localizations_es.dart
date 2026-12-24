@@ -3730,7 +3730,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get wipeWidgetFileLeftBody =>
-      'Zadrya ha borrado de este dispositivo tu diario, su clave y todos los ajustes. No ha podido acceder al pequeño archivo que leen sus widgets, así que puede seguir ahí. No está cifrado y puede contener el nombre y la hora de tu última dosis. Para borrarlo, elimina Zadrya de este dispositivo y vuelve a instalarla.';
+      'Zadrya ha borrado de este dispositivo tu diario, su clave y todos los ajustes. No ha podido acceder al pequeño archivo que leen sus widgets, así que puede seguir ahí. No está cifrado y puede contener el nombre de la sustancia y la hora de tu última toma. Para borrarlo, elimina Zadrya de este dispositivo y vuelve a instalarla.';
 
   @override
   String get wipeCancelledTitle => 'No se ha borrado nada';
