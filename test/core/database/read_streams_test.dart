@@ -13,11 +13,12 @@ const wrappers = {
   'lib/features/settings/data/settings_repository.dart',
 };
 
-/// The ways to a Drift query stream. Drift's `watch` takes no argument and
-/// Riverpod's always takes one, so an empty call or a tear-off is Drift's.
+/// The ways to a Drift query stream. Drift's `watch` takes no argument, or
+/// only named ones (`managers.x.watch(distinct: false)`), and Riverpod's always
+/// takes one without a name, so any other call and a tear-off are Drift's.
 final driftStream = RegExp(
   [
-    r'\.\s*watch\s*\(\s*\)',
+    r'\.\s*watch\s*\(\s*(\)|\w+\s*:)',
     r'\.\s*watch\b(?!\s*[(<])',
     r'\.\s*watchSingle(OrNull)?\b',
     r'\.\s*tableUpdates\b',
@@ -70,6 +71,8 @@ void main() {
       'final s = query\n    .watch();',
       'final s = (select(t)..where(f)).watchSingle();',
       'final s = query.watchSingleOrNull();',
+      'final s = db.managers.settings.watch(distinct: false);',
+      'final s = db.managers.settings.watch(\n  limit: 1);',
       'final make = query.watch;',
       'final make = query.watchSingle;',
       'final s = db.tableUpdates();',
@@ -92,6 +95,7 @@ void main() {
       'final a = ref.watch(settingsRepositoryProvider);',
       'ref.watch(settingsRepositoryProvider).watch(SettingKey.journalView)',
       'final s = ref.watch<int>(provider);',
+      'final s = ref.watch(family(id: 1));',
       '  /// Never query.watch() here.',
       'final w = Stopwatch();',
     ]) {

@@ -29,27 +29,33 @@ void main() {
       late List<Object> events;
       late int ended;
 
+      void listen({bool paused = false}) {
+        for (final stream in <Stream<Object>>[
+          SettingsRepository(db).watch(SettingKey.journalView),
+          IngestionRepository(
+            database: db,
+            clock: FixedClock(DateTime.utc(2026, 12, 5)),
+            groupingWindow: () async => const Duration(hours: 12),
+          ).watchAll(),
+        ]) {
+          final read = stream.listen(
+            events.add,
+            onError: events.add,
+            onDone: () => ended++,
+          );
+          if (paused) read.pause();
+          reads.add(read);
+        }
+      }
+
       setUp(() async {
         real = RealPorts(inBackground: inBackground);
         await real.open();
         db = real.ports.database!;
         events = [];
         ended = 0;
-        reads = [
-          for (final stream in <Stream<Object>>[
-            SettingsRepository(db).watch(SettingKey.journalView),
-            IngestionRepository(
-              database: db,
-              clock: FixedClock(DateTime.utc(2026, 12, 5)),
-              groupingWindow: () async => const Duration(hours: 12),
-            ).watchAll(),
-          ])
-            stream.listen(
-              events.add,
-              onError: events.add,
-              onDone: () => ended++,
-            ),
-        ];
+        reads = [];
+        listen();
       });
       tearDown(() async {
         for (final read in reads) {
@@ -106,6 +112,30 @@ void main() {
           expect(events, isEmpty);
         });
       }
+
+      test(
+        'closes with reads that start while it closes, or after it, '
+        'paused or not',
+        timeout: limit,
+        () async {
+          await firstRows();
+          events.clear();
+          final closed = real.ports.closeDatabase();
+          // The same queries: Drift gives them the streams it has yet to end.
+          listen(paused: true);
+          listen();
+          await closed;
+          listen(paused: true);
+          listen();
+
+          for (final read in reads) {
+            if (read.isPaused) read.resume();
+          }
+          await pumpEventQueue();
+          expect(ended, reads.length);
+          expect(events, isEmpty);
+        },
+      );
 
       test('closes with reads that are not paused', timeout: limit, () async {
         await firstRows();

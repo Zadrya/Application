@@ -84,10 +84,16 @@ final class AppDatabase extends _$AppDatabase {
   Future<T> write<T>(Future<T> Function() action) => transaction(action);
 
   final _openReads = <void Function()>{};
+  bool _isClosing = false;
 
-  /// Calls [end] when the database closes, until the returned function is
-  /// called. Every read stream registers itself (`keepReadErrors`).
+  /// Calls [end] once when the database closes, unless the returned function
+  /// was called before; at once when it is closing or closed already, before
+  /// this returns. Every read stream registers itself (`keepReadErrors`).
   void Function() endOnClose(void Function() end) {
+    if (_isClosing) {
+      end();
+      return () {};
+    }
     _openReads.add(end);
     return () => _openReads.remove(end);
   }
@@ -98,12 +104,17 @@ final class AppDatabase extends _$AppDatabase {
   /// has ended, and the database would stay open for as long as the pause.
   /// Riverpod pauses the reads of every screen that is not visible, so the
   /// wipe could not go on (docs/adr/0043-wiping-all-data.md, Amendment
-  /// 2026-12-24).
+  /// 2026-12-24). A read that starts from now on ends at once, for the same
+  /// reason.
   @override
   Future<void> close() {
-    // First, so that Drift starts no read for a listener that is left.
+    _isClosing = true;
+    // It has not ended yet: it waits for the reads that end below. Drift would
+    // close as well with these two the other way round.
     final closed = super.close();
-    for (final end in [..._openReads]) {
+    final reads = [..._openReads];
+    _openReads.clear();
+    for (final end in reads) {
       end();
     }
     return closed;
