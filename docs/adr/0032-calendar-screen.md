@@ -65,6 +65,7 @@ This ADR said that a dose whose known phases shape no curve "still ends late". I
 
 - The calendar does not take the 24 h over. It is a record, and a day it marks rests on durations the dataset gives. With 24 h, every dose of the ten bundled routes without a known end would continue on the next day, Sufentanil by injection (12 minutes of known effects) included, while a dose without any duration data stays on its own day (ADR 0021). A guessed day would be a false entry in the diary.
 - An unknown end therefore shows the days the known phases reach: never fewer than a dose without durations, and never fewer than before this amendment. The effects can reach later days that it does not show.
+- Since ADR 0017, Amendment 2026-12-24, the end is not known either on the 18 bundled routes that miss a phase and whose known phases outlast the total, so the lower bound applies to 28 routes, not only to the ten above; the days they show do not change.
 - Nothing that protects the user may read `calendarActiveUntil` as the time a dose is over: the interaction check and the redose suggestion read `activeEndOf`, the reminder planner reads `EffectDuration.assumedMinutes`, and anything else asks `EffectDuration.isEndKnown` first.
 
 ### Consequences
