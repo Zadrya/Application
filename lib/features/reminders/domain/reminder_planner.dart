@@ -9,10 +9,12 @@ import 'dart:math' as math;
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/redose_plan.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/stats/domain/stats_period.dart';
 import 'package:zadrya/features/stats/domain/substance_stats.dart';
+import 'package:zadrya/features/substances/domain/curve/effect_duration.dart';
 
 /// The most notifications iOS keeps pending for one app.
 const maxPendingNotifications = 64;
@@ -77,19 +79,17 @@ final class PlannedNotification {
 /// Only the user's own ingestions that are not planned count, whatever is in
 /// [ingestions]; hydration and frequency also leave out one that starts after
 /// [now], redose never does. [roasOf] gives the dataset's routes of a
-/// substance (null when it is not in the dataset), [activeUntil] the end of
-/// the effects of an ingestion (`calendarActiveUntil`), [localDateOf] its
-/// date in the zone it was logged in, as Stats counts it, and [offsetAt] the
-/// device's local time. [justLogged] holds the ingestions the user logged,
-/// or marked as taken, since the last plan: only they can set off a
-/// frequency alert, so that planning again never repeats one.
+/// substance (null when it is not in the dataset), [localDateOf] the date of
+/// an ingestion in the zone it was logged in, as Stats counts it, and
+/// [offsetAt] the device's local time. [justLogged] holds the ingestions the
+/// user logged, or marked as taken, since the last plan: only they can set
+/// off a frequency alert, so that planning again never repeats one.
 List<PlannedNotification> planNotifications({
   required Iterable<Reminder> reminders,
   required Iterable<Ingestion> ingestions,
   required DateTime now,
   required UtcOffsetAt offsetAt,
   required List<Roa>? Function(String substanceRef) roasOf,
-  required DateTime Function(Ingestion ingestion) activeUntil,
   required LocalDateOf localDateOf,
   Set<String> justLogged = const {},
   int limit = maxPendingNotifications,
@@ -111,7 +111,7 @@ List<PlannedNotification> planNotifications({
           reminder,
           started,
           now,
-          activeUntil,
+          roasOf,
           limit,
         ),
         SupplementReminder() => _supplement(reminder, now, offsetAt, limit),
@@ -207,13 +207,16 @@ Iterable<PlannedNotification> _hydration(
   HydrationReminder reminder,
   List<Ingestion> own,
   DateTime now,
-  DateTime Function(Ingestion) activeUntil,
+  List<Roa>? Function(String substanceRef) roasOf,
   int limit,
 ) sync* {
   final doses =
       [
           for (final ingestion in own)
-            (ingestion: ingestion, until: activeUntil(ingestion)),
+            (
+              ingestion: ingestion,
+              until: _activeUntil(ingestion, roasOf(ingestion.substanceRef)),
+            ),
         ].where((dose) => dose.until.isAfter(dose.ingestion.startAt)).toList()
         ..sort((a, b) => _oldestFirst(a.ingestion, b.ingestion));
   var stretch = <_Active>[];
@@ -248,6 +251,22 @@ Iterable<PlannedNotification> _hydration(
           .experienceId,
     );
   }
+}
+
+/// When [ingestion] stops asking for hydration: the end of its effects,
+/// without the afterglow. When nobody knows it, 24 hours after the last
+/// moment taken, or the known phases when they are longer
+/// ([EffectDuration.assumedMinutes]). Without durations, the last moment
+/// taken: nothing says that an experience is active.
+DateTime _activeUntil(Ingestion ingestion, List<Roa>? roas) {
+  final route = ingestion.route;
+  final roa = route is DatasetRoute
+      ? roas?.where((r) => r.route == route.route).firstOrNull
+      : null;
+  final minutes = EffectDuration.of(roa?.duration)?.assumedMinutes ?? 0;
+  return (ingestion.endAt ?? ingestion.startAt).add(
+    Duration(milliseconds: (minutes * 60000).ceil()),
+  );
 }
 
 /// Every day at the time of day, on the device's clock.

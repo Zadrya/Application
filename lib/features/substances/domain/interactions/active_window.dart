@@ -1,36 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import 'dart:math' as math;
-
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/substances/domain/curve/effect_duration.dart';
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 
-/// How long effects are assumed to last when nobody knows when they end: the
-/// 24 h the spec falls back to (docs/SPEC.md, Confirmed defaults).
-const unknownEffectsDuration = Duration(hours: 24);
-
 /// The longest that effects and after effects can last, in minutes after the
 /// last moment taken, or null when [durations] has nothing
 /// (docs/adr/0019-interaction-engine.md).
 ///
-/// It is the length of the effects ([EffectDuration]) plus the afterglow, at
-/// the larger of its bounds. When the end of the effects is not known (some
-/// phases without the others or a total, or only an afterglow), the known
-/// phases are a lower bound: the effects count as lasting
-/// [unknownEffectsDuration], or the known phases when they are longer. So a
-/// route with some data is never over before one with none.
+/// It is the length of the effects ([EffectDuration.assumedMinutes]) plus the
+/// afterglow, at the larger of its bounds. With only an afterglow, the
+/// effects count as lasting [unknownEffectsDuration]. So a route with some
+/// data is never over before one with none.
 double? longestActiveMinutes(PhaseDurations? durations) {
   final effects = EffectDuration.of(durations);
   final afterglow = longestOf(durations?.afterglow);
   if (effects == null && afterglow == null) return null;
-  final known = effects?.minutes ?? 0;
-  final length = effects != null && effects.isEndKnown
-      ? known
-      : math.max(known, unknownEffectsDuration.inMinutes.toDouble());
-  return length + (afterglow ?? 0);
+  return (effects?.assumedMinutes ?? unknownEffectsDuration.inMinutes) +
+      (afterglow ?? 0);
 }
 
 /// When the effects and after effects of [ingestion] end at the latest,
