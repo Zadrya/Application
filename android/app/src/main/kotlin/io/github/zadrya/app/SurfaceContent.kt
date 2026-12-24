@@ -33,6 +33,13 @@ sealed interface SurfaceContent {
         else -> NothingToShow
     }
 
+    /**
+     * The next instant after [now] at which [visibleAt] gives something else, or
+     * null for never.
+     */
+    fun nextChangeAfter(now: Long): Long? =
+        if (this is Active) listOf(lastTakenAt, showUntil).firstOrNull { it > now } else null
+
     companion object {
         /** The largest file a reader accepts. */
         const val MAX_BYTES = 4096
