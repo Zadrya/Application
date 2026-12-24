@@ -34,14 +34,16 @@ enum NotificationOutcome {
   waiting,
 
   /// The user does not allow notifications: nothing was given to the system,
-  /// and nothing is pending.
+  /// and nothing is pending. While an earlier call can still change that, it
+  /// is [unknown] instead.
   notAllowed,
 
   /// All data is being wiped, so nothing is given to the system.
   held,
 
-  /// The system did what was asked, but has not answered an earlier call that
-  /// can still change it. What is pending is written again once it answers.
+  /// The system did what was asked, but an earlier call that it did not answer
+  /// in time could still change it. What is pending is written again once it
+  /// answers.
   unknown,
 
   /// The system refused or did not answer in time. A part of the plan may be
@@ -137,27 +139,40 @@ class NotificationGateway extends _$NotificationGateway {
   /// every call would otherwise be asked for ever.
   static const _maxRepairs = 3;
   int _failedRepairs = 0;
+
+  /// The same for cancelling what a late call set, when nothing is written.
+  int _failedClears = 0;
+
+  /// Whether a late call may have set an old notification that nothing has
+  /// cancelled since.
+  bool _mayHoldOld = false;
+
+  /// How long after a refusal the system is asked again.
+  static const _retryAfter = Duration(seconds: 5);
+  Timer? _retry;
   NotificationOutcome? _outcome;
 
   @override
   NotificationOutcome? build() {
     _system = ref.watch(localNotificationsProvider);
     _work = ref.watch(workInFlightProvider);
-    ref.onDispose(_work.register(stop));
+    ref
+      ..onDispose(_work.register(stop))
+      ..onDispose(() => _retry?.cancel());
     // Not `ref.listen`: Riverpod pauses it while nothing listens to this
     // notifier, and names would then stay on show after they were hidden.
     final container = ref.container;
     for (final subscription in [
-      container.listen(substanceNamesVisibleProvider, (_, _) => _rewrite()),
-      container.listen(substanceNamesDecidedProvider, (_, _) => _rewrite()),
-      container.listen(languagePreferenceSettingProvider, (_, _) => _rewrite()),
-      container.listen(platformLocalesProvider, (_, _) => _rewrite()),
+      container.listen(substanceNamesVisibleProvider, (_, _) => _changed()),
+      container.listen(substanceNamesDecidedProvider, (_, _) => _changed()),
+      container.listen(languagePreferenceSettingProvider, (_, _) => _changed()),
+      container.listen(platformLocalesProvider, (_, _) => _changed()),
     ]) {
       ref.onDispose(subscription.close);
     }
     // What an earlier process may have left when it ended before it removed
     // the names.
-    unawaited(Future.microtask(_rewrite));
+    unawaited(Future.microtask(_changed));
     return null;
   }
 
@@ -181,7 +196,12 @@ class NotificationGateway extends _$NotificationGateway {
     ];
     _lacksRedose = false;
     _failedRepairs = 0;
+    _failedClears = 0;
     final outcomes = await Future.wait([...due.map(show), _rewrite()]);
+    // A failure first: whoever asked tries that one again.
+    if (outcomes.contains(NotificationOutcome.failed)) {
+      return NotificationOutcome.failed;
+    }
     return outcomes.firstWhere(
       (outcome) => outcome != NotificationOutcome.done,
       orElse: () => NotificationOutcome.done,
@@ -241,7 +261,7 @@ class NotificationGateway extends _$NotificationGateway {
         } on Object {
           // One may still be there. This cancels everything first, also when
           // the list cannot be read.
-          unawaited(_rewrite());
+          unawaited(_repair());
           rethrow;
         }
       });
@@ -251,7 +271,7 @@ class NotificationGateway extends _$NotificationGateway {
       await _clear(_plan, isStopped);
       return NotificationOutcome.done;
     });
-    if (_plan != null) unawaited(_rewrite());
+    if (_plan != null) unawaited(_rewriteUntilDone());
     final outcome = await cleared;
     if (_plan == null && outcome == NotificationOutcome.failed) {
       _ended(outcome);
@@ -323,6 +343,7 @@ class NotificationGateway extends _$NotificationGateway {
   Future<void> stop() async {
     _plan = null;
     _stops++;
+    _retry?.cancel();
     _ended(null);
     await _last;
     while (_open.isNotEmpty) {
@@ -352,8 +373,9 @@ class NotificationGateway extends _$NotificationGateway {
   void _publish() {
     if (!ref.mounted) return;
     state = switch (_outcome) {
-      null ||
-      NotificationOutcome.done when _isUncertain => NotificationOutcome.unknown,
+      null || NotificationOutcome.done || NotificationOutcome.notAllowed
+          when _isUncertain =>
+        NotificationOutcome.unknown,
       final outcome => outcome,
     };
   }
@@ -408,31 +430,64 @@ class NotificationGateway extends _$NotificationGateway {
         entry.id = null;
       }
     }
-    if (late.entry != null &&
-        (_plan == null || _failedRepairs >= _maxRepairs)) {
-      // Nothing is written that would cancel it. A missing alert is safer than
-      // an old one.
-      unawaited(
-        _run((isStopped) async {
-          await _clear(_plan, isStopped);
-          return NotificationOutcome.done;
-        }),
-      );
-    }
+    if (late.entry != null) _mayHoldOld = true;
     if (late.changes) _written = null;
-    if (_written != _revision) unawaited(_repair());
+    if (_mayHoldOld && !_isRepaired) {
+      unawaited(_clearOld());
+    } else if (_written != _revision) {
+      unawaited(_repair());
+    }
     _publish();
   }
 
-  /// Writes the plan again after a late answer.
+  /// Whether a repair writes the plan again, which cancels everything first.
+  bool get _isRepaired => _plan != null && _failedRepairs < _maxRepairs;
+
+  /// Cancels what a late call may have set when nothing is written that would.
+  /// A missing alert is safer than an old one.
+  Future<void> _clearOld() async {
+    if (_failedClears >= _maxRepairs) return;
+    final outcome = await _run((isStopped) async {
+      await _clear(_plan, isStopped);
+      return NotificationOutcome.done;
+    });
+    if (outcome != NotificationOutcome.failed) return;
+    _failedClears++;
+    _tryAgain(() {
+      if (_mayHoldOld && !_isRepaired) unawaited(_clearOld());
+    });
+  }
+
+  /// Writes the plan again after a late answer or a refused removal.
   Future<void> _repair() async {
-    if (_failedRepairs >= _maxRepairs) return;
-    final outcome = await _rewrite();
-    if (outcome == NotificationOutcome.failed) {
-      _failedRepairs++;
-    } else if (outcome != NotificationOutcome.superseded) {
-      _failedRepairs = 0;
-    }
+    if (_failedRepairs < _maxRepairs) await _rewriteUntilDone();
+  }
+
+  /// Writes the plan again because what a text may say has changed.
+  void _changed() {
+    _failedRepairs = 0;
+    unawaited(_rewriteUntilDone());
+  }
+
+  /// [_rewrite], and again a little later when the system refuses it: nobody
+  /// waits for its outcome, so nobody else would ask again.
+  Future<void> _rewriteUntilDone() async {
+    final written = _rewrite();
+    final revision = _revision;
+    if (await written != NotificationOutcome.failed) return;
+    _failedRepairs++;
+    // A newer one sees to itself.
+    if (revision != _revision) return;
+    _tryAgain(() => unawaited(_repair()));
+  }
+
+  /// Runs [again] after a while, unless a call is late then: its answer does.
+  void _tryAgain(void Function() again) {
+    if (_isHeld) return;
+    _retry?.cancel();
+    _retry = Timer(_retryAfter, () {
+      if (!_isHeld && _late.isEmpty) again();
+    });
   }
 
   static Future<NotificationPermission> _permission(
@@ -461,9 +516,12 @@ class NotificationGateway extends _$NotificationGateway {
       if (isStopped()) return NotificationOutcome.held;
       try {
         final outcome = await body(isStopped);
-        return outcome == NotificationOutcome.done && _isUncertain
-            ? NotificationOutcome.unknown
-            : outcome;
+        return switch (outcome) {
+          NotificationOutcome.done || NotificationOutcome.notAllowed
+              when _isUncertain =>
+            NotificationOutcome.unknown,
+          _ => outcome,
+        };
       } on Object {
         // Never its text, which can name a substance; and a run that failed
         // must not stop the next ones.
@@ -486,7 +544,14 @@ class NotificationGateway extends _$NotificationGateway {
     if (isStopped()) return;
     _written = null;
     _forget(plan, pending ?? const {});
+    await _cancelPending();
+  }
+
+  /// Cancels everything pending, also what a late call had set.
+  Future<void> _cancelPending() async {
     await _call(_system.cancelPending, changes: true);
+    _mayHoldOld = false;
+    _failedClears = 0;
   }
 
   /// Has every entry of [plan] that was not shown yet written again: one that
@@ -503,8 +568,13 @@ class NotificationGateway extends _$NotificationGateway {
 
   /// Gives the plan in use to the system again, with the text of now.
   Future<NotificationOutcome> _rewrite() async {
+    _retry?.cancel();
     final revision = ++_revision;
     final outcome = await _run((isStopped) => _write(revision, isStopped));
+    if (outcome != NotificationOutcome.failed &&
+        outcome != NotificationOutcome.superseded) {
+      _failedRepairs = 0;
+    }
     if (_plan != null && revision == _revision) _ended(outcome);
     return outcome;
   }
@@ -534,16 +604,18 @@ class NotificationGateway extends _$NotificationGateway {
           await _cancelTelling();
         }
       } finally {
-        if (plan != null) await _call(_system.cancelPending, changes: true);
+        if (plan != null) await _cancelPending();
       }
       rethrow;
     }
     _forget(plan, pending);
-    if (!ref.read(substanceNamesVisibleProvider)) {
-      await _cancelTelling();
+    try {
+      if (!ref.read(substanceNamesVisibleProvider)) await _cancelTelling();
+    } finally {
+      // Also when names stay: an old alert must not.
+      if (plan != null) await _cancelPending();
     }
     if (plan == null) return NotificationOutcome.done;
-    await _call(_system.cancelPending, changes: true);
     if (plan.isNotEmpty && !await _call(_system.isAllowed)) {
       return NotificationOutcome.notAllowed;
     }
