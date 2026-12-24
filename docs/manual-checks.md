@@ -149,7 +149,7 @@ Design: docs/adr/0059-app-icons.md. No test draws the icon the way a system does
 
 1. Android: the icon on the home screen and in the app drawer, with each icon shape the launcher offers. The sun is whole and the horizon reaches both edges.
 2. Android 13 or later: turn on themed icons, in light and in dark. The sun, the line and the fainter hill can be told apart, and it does not look like the icon of a user account.
-3. Android 12 or later: open the app from its icon. The launch screen shows the same icon, not cut, on the night background. On an older Android and on iOS it is only that background, also when the phone is in light mode.
+3. Android 12 or later: open the app from its icon. The launch screen shows the same icon, not cut, on the app's own background: light with the phone in light mode, night in dark. On an older Android and on iOS it is only that background. With the theme of the app set to the system's, the color does not change when the first screen appears.
 4. iOS 18 or later: the home screen in the light, dark and tinted looks. In the dark one the system's background is behind the sun, not a black or white square.
 5. iOS 26 or later: the clear look, light and dark. Nobody has seen it yet: write down whether the horizon and the sun can be told apart.
 6. iOS: the icon in Settings, in a search and on a notification is not blurred.

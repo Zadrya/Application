@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- NightPalette.night, the background of the app's dark theme, until the Flutter
+     engine draws its first frame (docs/adr/0059-app-icons.md). -->
+<resources>
+    <color name="launch_background">#FF0B1026</color>
+</resources>
