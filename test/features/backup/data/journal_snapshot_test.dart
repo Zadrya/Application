@@ -231,9 +231,29 @@ void main() {
     await store('onboarding.completed', 'true');
     final document = await snapshot();
     expect(document.settings, {
+      // Names are hidden while the value cannot be understood (ADR 0052).
+      'privacy.hideSubstanceNames': true,
       'journal.view': 'calendar',
       'appearance.language': 'es',
     });
+  });
+
+  test('settings: names are written as hidden only when they are', () async {
+    const key = SettingKey.hideSubstanceNames;
+    Future<Object?> exported(String value) async {
+      await db
+          .into(db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(key: key.name, value: value),
+          );
+      return (await snapshot()).settings[key.name];
+    }
+
+    expect((await snapshot()).settings, isEmpty);
+    expect(await exported('false'), isFalse);
+    for (final value in ['true', '"yes"', '0', 'null']) {
+      expect(await exported(value), isTrue, reason: value);
+    }
   });
 
   group('rows the journal cannot read as stored refuse the export', () {

@@ -58,4 +58,4 @@ The setting is read, and `true` stored, in the transaction that replaces the jou
 
 - Widgets, notifications and Live Activities (the next slices of Phase 6) each need a neutral form, and a test that nothing listed above is in it.
 - To replace an invalid value with a stored "hidden", the switch goes off and on again. Doing nothing keeps the names hidden.
-- An export leaves out a value it cannot understand (ADR 0040), so on another device names are visible after importing that file, until they are hidden there.
+- An export writes a value it cannot understand as hidden (ADR 0040), which is what it means here, so an import never takes it for a setting nobody touched.
