@@ -1432,6 +1432,7 @@ needs false "repository metadata skips it" .github/dependabot.yml .github/CODEOW
 needs true "a Dart change needs it" docs/x.md lib/app.dart
 needs true "a native iOS change needs it" ios/Runner/AppDelegate.swift
 needs true "the integration test needs it" integration_test/app_test.dart
+needs true "a fixture that the Swift tests read needs it" test/fixtures/surfaces/surface_content_file.json
 needs true "Markdown that may be bundled needs it" assets/dataset/README.md
 needs true "the workflow needs it" .github/workflows/ci.yml
 needs true "a script needs it" tool/ios-integration-test.sh
