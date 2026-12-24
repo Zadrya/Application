@@ -101,6 +101,22 @@ void main() {
           final plan = planOf(c);
           expect(plan.map(viewOf), c['expect']);
           expect(plan.map((n) => n.at.isUtc), everyElement(isTrue));
+          // When a redose alert comes, the form still gives a time.
+          for (final n in plan.where((n) => n.kind == ReminderKind.redose)) {
+            expect(
+              suggestRedoseTime(
+                substanceRef: n.substanceRef!,
+                consumerName: null,
+                ingestions: listOf(
+                  c,
+                  'ingestions',
+                ).map(ingestionFrom).where((i) => !i.isPlanned),
+                roas: roas[n.substanceRef] ?? const [],
+                now: n.at,
+              ),
+              isA<SuggestedRedoseTime>().having((s) => s.at, 'at', n.at),
+            );
+          }
           // The order of what is stored changes nothing.
           expect(
             planOf({
