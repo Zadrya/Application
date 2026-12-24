@@ -56,6 +56,7 @@ Both receivers of the plugin are declared by the app and are not exported.
 - When names are shown again, pending ones are written with them. Ones on show are left as they are.
 - On Android every notification has private visibility, so a Lock Screen set to hide sensitive content shows only that the app has one. iOS has no such choice per notification: the user's "Show Previews" decides.
 - **The payload** is a link of ADR 0056 or empty. Its type is `AppLink`, so a name cannot be put there. An experience link holds the random id only.
+- On Android the text uses the big text style, so a long one can be opened in full: "The time is approximate." comes last and would be cut off.
 - One Android channel, `reminders`, with a neutral name in the language of the app. A channel per kind would list the kinds in the system settings.
 - The small icon is a plain clock, drawn for the app, instead of the launcher icon. It is provisional: the slice of the app icon may replace it. The resource shrinker cannot see that it is used, so `res/raw/keep.xml` names it.
 

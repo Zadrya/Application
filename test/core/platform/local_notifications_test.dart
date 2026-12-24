@@ -160,6 +160,16 @@ void main() {
     expect(calls.map((call) => call.method), ['cancelAll', 'clear']);
   });
 
+  test('a long text is not cut off', () async {
+    await system.show(notification);
+    final android = sent('show')['platformSpecifics']! as Map<Object?, Object?>;
+    expect(android['style'], AndroidNotificationStyle.bigText.index);
+    expect(
+      android['styleInformation'],
+      containsPair('bigText', notification.body),
+    );
+  });
+
   test('anything but a clear yes means that the text may be left', () async {
     for (final answer in <Object? Function()>[
       () => false,

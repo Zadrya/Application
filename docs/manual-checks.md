@@ -126,3 +126,4 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 7. Restart the phone, do not open the app, and wait for a pending notification: it appears.
 8. With one notification on show and one pending, wipe everything. Nothing is on show, nothing arrives later, `scheduled_notifications.xml` is gone (step 6), and the app opens as on a first launch.
 9. Repeat step 8 and kill the app while it deletes. Open it: the same holds.
+10. Android: a redose alert with a long substance name and an approximate time can be expanded, and then ends with "The time is approximate."

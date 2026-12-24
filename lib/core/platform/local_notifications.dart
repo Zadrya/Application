@@ -209,6 +209,8 @@ final class PluginLocalNotifications implements LocalNotifications {
           notification.channelName,
           icon: iconName,
           visibility: NotificationVisibility.private,
+          // Without it Android cuts a text after its first line.
+          styleInformation: BigTextStyleInformation(notification.body),
           // Only the name follows the language: the system keeps the rest as
           // the user left it.
           channelAction: AndroidNotificationChannelAction.update,
