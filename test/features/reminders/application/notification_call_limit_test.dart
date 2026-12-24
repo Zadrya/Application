@@ -23,6 +23,8 @@ class _Names extends Notifier<bool> {
   bool build() => true;
 
   void hide() => state = false;
+
+  void show() => state = true;
 }
 
 final _names = NotifierProvider<_Names, bool>(_Names.new);
@@ -529,6 +531,43 @@ void main() {
       expect(minutes(), [10]);
       await tester.pump(const Duration(seconds: 5));
       expect(minutes(), isEmpty);
+    });
+
+    for (final isListed in [true, false]) {
+      testLimit('also when a text changes before that and there is no plan, '
+          'with a list that ${isListed ? 'can' : 'cannot'} be read', (
+        tester,
+      ) async {
+        // Without a name, so that nothing else would cancel it.
+        await hideNames(tester);
+        final gate = hang('schedule');
+        unawaited(gateway().replace([redose(10)]));
+        await giveUp(tester);
+        await gateway().cancelAll();
+        refuseOnce('cancelPending');
+        gate.complete();
+        await tester.pump();
+        expect(minutes(), [10]);
+        if (!isListed) system.failing.add('pendingIds');
+        container.read(_names.notifier).show();
+        await tester.pump(const Duration(minutes: 1));
+        expect(minutes(), isEmpty);
+      });
+    }
+
+    testLimit('also while a read is never answered', (tester) async {
+      final gate = await lateAlert(tester);
+      final late = hang('isAllowed');
+      unawaited(gateway().permission());
+      await giveUp(tester);
+      refuseOnce('cancelPending');
+      gate.complete();
+      await tester.pump();
+      expect(minutes(), contains(10));
+      await tester.pump(const Duration(seconds: 5));
+      expect(minutes(), [90, 100]);
+      expect(state(), NotificationOutcome.done);
+      expect(late.isCompleted, isFalse);
     });
 
     testLimit('but not after a newer plan, and not in a wipe', (tester) async {
