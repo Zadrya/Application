@@ -3958,12 +3958,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Approximate curve: a phase is missing, so it is drawn from the total duration only (dashed).';
 
   @override
+  String durationEndNotKnown(String duration) {
+    return 'The phases below last longer than the total, so that total cannot be right. Effects can last at least $duration (arrow); when they end is not known.';
+  }
+
+  @override
   String get durationCurveNote =>
       'Expected effects of a common dose over time. The shaded band spans the shortest to the longest durations.';
 
   @override
   String durationCurveSemantics(String duration) {
     return 'Effect curve: effects last up to $duration.';
+  }
+
+  @override
+  String durationCurveSemanticsAtLeast(String duration) {
+    return 'Effect curve: effects can last at least $duration. When they end is not known.';
   }
 
   @override

@@ -75,12 +75,13 @@ class DurationSection extends StatelessWidget {
       curve.highest.xs.isEmpty ? 0.0 : curve.highest.xs.last,
     );
     final effectsEnd = curve.effectsEndAt.difference(_origin).inSeconds / 60;
+    final length = _formatDuration(context, effectsEnd);
     return [
       Semantics(
         image: true,
-        label: l10n.durationCurveSemantics(
-          _formatDuration(context, effectsEnd),
-        ),
+        label: curve.isEndKnown
+            ? l10n.durationCurveSemantics(length)
+            : l10n.durationCurveSemanticsAtLeast(length),
         excludeSemantics: true,
         child: SizedBox(
           height: 140,
@@ -110,6 +111,7 @@ class DurationSection extends StatelessWidget {
       NoteText(
         curve.isApproximate ? l10n.durationApproximate : l10n.durationCurveNote,
       ),
+      if (!curve.isEndKnown) NoteText(l10n.durationEndNotKnown(length)),
     ];
   }
 
@@ -218,6 +220,9 @@ class _CurvePainter extends CustomPainter {
         ..color = axis
         ..strokeWidth = 1,
     );
+    if (!curve.isEndKnown && xs.isNotEmpty) {
+      _openEnd(canvas, size, at(xs.last, 0).dx);
+    }
     final stroke = Paint()
       ..color = line
       ..strokeWidth = 2.5
@@ -234,6 +239,30 @@ class _CurvePainter extends CustomPainter {
       }
       canvas.drawPath(path, stroke);
     }
+  }
+
+  /// A dotted arrow above the axis from [from], where the drawn curve ends,
+  /// to the right edge: effects last at least until there.
+  void _openEnd(Canvas canvas, Size size, double from) {
+    final y = size.height - 5;
+    final paint = Paint()
+      ..color = line
+      ..strokeWidth = 2;
+    for (var x = from; x < size.width - 7; x += 6) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(math.min(x + 3, size.width - 7), y),
+        paint,
+      );
+    }
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - 7, y - 4)
+        ..lineTo(size.width, y)
+        ..lineTo(size.width - 7, y + 4)
+        ..close(),
+      paint,
+    );
   }
 
   /// Draws the polyline through [points] in 6-pixel dashes.
