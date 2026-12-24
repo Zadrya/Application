@@ -16,7 +16,8 @@ The spec asks for an effect curve that acts as a horizon with the sun behind it,
 - **iOS.** One image of 1024 pixels for each look, which Xcode scales (iOS 17 is the minimum). The default one has no alpha channel. The dark one has no background, because the system puts its own behind it, and the tinted one is gray, both as Apple asks ("Configuring your app icon using an asset catalog").
 - **The clear look has no image of ours.** An asset catalog has no place for one. Apple's Human Interface Guidelines say that the system generates the variants an app does not provide, and that it splits a bitmap icon into foreground and background to apply Liquid Glass, except to thin lines. Control over that needs a layered file from Icon Composer, which runs on a Mac, and there is none (ADR 0003). How the clear look comes out has not been seen.
 - **Android.** An adaptive icon with three vector layers. The middle 72 of the 108 dp are the square of the SVG. The sun is inside the safe zone of 66 dp, and the horizon and the hill run past every mask. There are no PNGs, because the minimum is API 26, the first with adaptive icons, and no `roundIcon`, because the mask of the launcher makes that shape.
-- **The small notification icon stays a clock** (ADR 0055). At 24 dp and in one color, the sun over the hill reads as the head and shoulders of a person, and the sun over the line alone as a hat. A clock says no more about the app than that it has something to do with time.
+- **The monochrome icon has a faded hill**, at 30 % opacity. In one solid color the hill and the line merge, and under a round mask the icon looks like the avatar of an account. Faded, the horizon is a line again. Android's guide to adaptive icons says nothing about partial opacity, neither for nor against. The system tints the layer, and the default tint of a `Drawable` (`SRC_IN`) keeps its opacity, but a launcher may do it its own way. One that flattens the opacity shows a solid hill: still the sun over the horizon, with the gap, but closer to that avatar.
+- **The small notification icon stays a clock** (ADR 0055). At 24 dp and in one color, the sun over a solid hill reads as the head and shoulders of a person, and the sun over the line alone as a hat. A clock says no more about the app than that it has something to do with time.
 
 ## Alternate icons, for the slice that adds the setting
 
@@ -36,6 +37,5 @@ Open:
 ## Consequences
 
 - No Mac and no device has shown the icons yet. That the asset catalog compiles is seen in the `ios` job, and the rest is in `docs/manual-checks.md`.
-- In one color the hill and the line are one shape, so the monochrome icon is less clear than the others: under a round mask it can also look like a person.
 - A source can use only what the script reads. A new kind of shape needs a change to the script first.
 - The launch screens still come from the Flutter template.

@@ -8,7 +8,7 @@ file is not what the sources give (docs/adr/0059-app-icons.md).
 
 It needs only the standard library and reads only the SVG the sources use: a
 background with a vertical gradient, and paths of absolute M, L, C and Z that
-are filled or stroked. Anything else is an error, never a wrong icon. The
+are filled or stroked. A filled path may have a `fill-opacity`. Anything else is an error, never a wrong icon. The
 arithmetic is basic operations and square roots, so every machine gets the same
 pixels. The check compares pixels, not files: zlib versions compress
 differently.
@@ -64,7 +64,7 @@ def color(text):
 
 class Icon:
     """What a source holds: `sky`, the two colors of the background or None,
-    and `paths`, each (data, fill, stroke, stroke width)."""
+    and `paths`, each (data, fill, stroke, stroke width, opacity)."""
 
     def __init__(self, path):
         root = ElementTree.parse(path).getroot()
@@ -107,12 +107,13 @@ class Icon:
         data = given.pop("d", "")
         fill = given.pop("fill", None)
         if fill != "none":
-            if given:
-                raise Unsupported(f"filled path with {given}")
-            return data, color(fill), None, None
+            opacity = given.pop("fill-opacity", "1")
+            if given or not re.fullmatch(r"1|0\.[0-9]*[1-9]", opacity):
+                raise Unsupported(f"filled path with {given}, opacity {opacity!r}")
+            return data, color(fill), None, None, float(opacity)
         if set(given) != {"stroke", "stroke-width"}:
             raise Unsupported(f"stroked path with {given}")
-        return data, None, color(given["stroke"]), float(given["stroke-width"])
+        return data, None, color(given["stroke"]), float(given["stroke-width"]), 1.0
 
 
 def flatten(data):
@@ -219,10 +220,10 @@ def _edge(row, left, right, height, size):
 def render(icon, size):
     """Rows of (red, green, blue, alpha), not premultiplied, 0 to 255."""
     layers = []
-    for data, fill, stroke, width in icon.paths:
+    for data, fill, stroke, width, opacity in icon.paths:
         points = flatten(data)
         polygon = outline(points, width) if stroke else [p[:2] for p in points]
-        layers.append((stroke or fill, coverage(polygon, size)))
+        layers.append((stroke or fill, opacity, coverage(polygon, size)))
     picture = []
     for y in range(size):
         if icon.sky:
@@ -231,8 +232,9 @@ def render(icon, size):
         else:
             base = (0.0, 0.0, 0.0, 0.0)
         row = [base] * size
-        for paint, rows in layers:
+        for paint, opacity, rows in layers:
             for x, cover in enumerate(rows[y]):
+                cover *= opacity
                 if cover < 1e-9:
                     continue
                 if cover > 1 - 1e-9:
@@ -351,13 +353,15 @@ def vector(icon, source, is_background):
         </path>
 """
     else:
-        for data, fill, stroke, width in icon.paths:
+        for data, fill, stroke, width, opacity in icon.paths:
             paint = "#FF%02X%02X%02X" % (stroke or fill)
             out += f'        <path\n            android:pathData="{data}"\n'
             if stroke:
                 out += f'            android:strokeColor="{paint}"\n'
                 out += f'            android:strokeWidth="{width:g}" />\n'
             else:
+                faded = f'            android:fillAlpha="{opacity:g}"\n'
+                out += faded if opacity < 1 else ""
                 out += f'            android:fillColor="{paint}" />\n'
     return out + "    </group>\n</vector>\n"
 

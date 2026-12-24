@@ -14,6 +14,7 @@
             android:fillColor="#FFFFFFFF" />
         <path
             android:pathData="M-300 760 L-60 760 C240 760 300 620 512 620 C724 620 784 760 1084 760 L1324 760 L1324 1300 L-300 1300 Z"
+            android:fillAlpha="0.3"
             android:fillColor="#FFFFFFFF" />
         <path
             android:pathData="M-300 760 L-60 760 C240 760 300 620 512 620 C724 620 784 760 1084 760 L1324 760"
