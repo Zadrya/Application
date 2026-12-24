@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
@@ -11,7 +13,7 @@ import '../fake_initialization_ports.dart';
 
 /// The screen of a storage failure (docs/adr/0061-unreadable-database.md, "The
 /// screen"): the retry comes before everything else that can be done, and
-/// giving the journal up last, only where there may be one.
+/// giving the journal up last, whatever the app believes about the journal.
 void main() {
   Future<void> tapVisible(WidgetTester tester, String text) async {
     await tester.ensureVisible(find.text(text));
@@ -51,7 +53,7 @@ void main() {
             FakeDevice(),
             failures: {PortOp.openDatabase: failed},
           ),
-          (l10n) => [l10n.setupStorageUpdate],
+          (l10n) => [l10n.setupStorageUpdate, l10n.setupStorageGiveUp],
         ),
         (
           'an unfinished wipe',
@@ -66,6 +68,34 @@ void main() {
           (l10n) => [l10n.setupStorageUpdate, l10n.setupStorageWipeLeft],
         ),
       ];
+
+  testWidgets('an import that failed after its commit, then one that wrote '
+      'nothing: the warning shows', (tester) async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    final device = FakeDevice();
+    final ports = FakeInitializationPorts(
+      device,
+      failuresAfter: {PortOp.commitImport: failed},
+    );
+    await pumpApp(tester, ports: ports);
+    await tapVisible(tester, l10n.ageConfirmation);
+    await tapVisible(tester, l10n.welcomeContinue);
+    final controller = ProviderScope.containerOf(
+      tester.element(find.byType(ChoiceScreen)),
+    ).read(launchControllerProvider.notifier);
+    await expectLater(
+      controller.finishWithImport(ports.importJournal),
+      throwsA(isA<StorageFailed>()),
+    );
+    expect(device.imported, isTrue);
+    await controller.finishWithImport((_) async => false);
+    ports.failures[PortOp.clearOnboardingPending] = failed;
+    await controller.startFresh();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SetupScreen), findsOneWidget);
+    expect(find.text(l10n.setupStorageGiveUp), findsOneWidget);
+  });
 
   for (final (name, ports, after) in states) {
     for (final locale in AppLocalizations.supportedLocales) {

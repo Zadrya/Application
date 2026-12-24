@@ -4790,13 +4790,13 @@ abstract class AppLocalizations {
   /// **'If it keeps happening, check whether there is an update of Zadrya: a newer version may fix it.'**
   String get setupStorageUpdate;
 
-  /// Last text of the screen, after setupStorageUpdate. Never shown when there is no journal yet or when the user already asked to wipe everything. It must not push towards deleting.
+  /// Last text of the screen, after setupStorageUpdate. Always shown there, except when a wipe the user asked for did not finish (setupStorageWipeLeft): Zadrya cannot be sure that there is no journal, so it must be true with and without one. It must not push towards deleting.
   ///
   /// In en, this message translates to:
-  /// **'Your journal may still be intact, so remove Zadrya only if nothing helps and you decide to give the journal up. Removing Zadrya and its data from the device deletes the journal, and that cannot be undone. If you have an exported file, you can import it after installing Zadrya again.'**
+  /// **'If you already have a journal, it may still be intact, so remove Zadrya only if nothing helps and you decide to give it up. Removing Zadrya and its data from the device deletes the journal, and that cannot be undone. If you have an exported file, you can import it after installing Zadrya again.'**
   String get setupStorageGiveUp;
 
-  /// Last text of the screen, instead of setupStorageGiveUp, when a wipe the user asked for did not finish.
+  /// Last text of the screen, instead of setupStorageGiveUp, when a wipe the user asked for did not finish. Part of the data may be deleted, or nothing yet, so it must be true of both.
   ///
   /// In en, this message translates to:
   /// **'If the wipe still does not finish, removing Zadrya and its data from the device deletes the journal too.'**
