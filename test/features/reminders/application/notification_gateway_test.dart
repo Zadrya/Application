@@ -516,6 +516,49 @@ void main() {
       expect(await gateway().show(redose(0)), NotificationOutcome.failed);
     });
 
+    test('a list of what is pending that cannot be read leaves nothing of the '
+        'old plan, and what is on show stays', () async {
+      await gateway().replace([redose(0), redose(10)]);
+      system.unlist(system.pending.keys.single);
+      system.failing.add('pendingIds');
+      expect(await gateway().replace([redose(20)]), NotificationOutcome.failed);
+      expect(system.pending, isEmpty);
+      expect(system.unlisted, isEmpty);
+      expect(system.shown.values.single.body, contains('Caffeine'));
+
+      // No reminder is left: what was pending goes too.
+      system.failing.clear();
+      await gateway().replace([redose(20)]);
+      expect(minutes(), [20]);
+      system.failing.add('pendingIds');
+      expect(await gateway().replace([]), NotificationOutcome.failed);
+      expect(system.pending, isEmpty);
+
+      // A list that can be read again brings the plan back whole.
+      system.failing.clear();
+      await gateway().replace([redose(20)]);
+      system.failing.add('pendingIds');
+      await container
+          .read(settingsRepositoryProvider)
+          .write(SettingKey.languagePreference, LanguagePreference.es);
+      await settled();
+      system.failing.clear();
+      await container
+          .read(settingsRepositoryProvider)
+          .write(SettingKey.languagePreference, LanguagePreference.en);
+      await settled();
+      expect(minutes(), [20]);
+    });
+
+    test('hidden names and the old plan are both cancelled when the first of '
+        'the two fails', () async {
+      await gateway().replace([redose(10)]);
+      system.failing.addAll(['pendingIds', 'cancelFrom']);
+      await hideNames();
+      await settled();
+      expect(system.texts, isEmpty);
+    });
+
     test('an unexpected error is typed too, and stops no later run', () async {
       system.onCall = (call) => throw StateError('Caffeine');
       expect(await gateway().replace([redose(10)]), NotificationOutcome.failed);

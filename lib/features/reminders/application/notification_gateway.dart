@@ -228,14 +228,19 @@ class NotificationGateway extends _$NotificationGateway {
     try {
       pending = await _system.pendingIds();
     } on Object {
-      // The names go all the same: they are cancelled by their id. An entry
-      // whose time has not come was not shown, so the next run writes it.
-      if (!ref.read(substanceNamesVisibleProvider)) {
-        final now = ref.read(clockProvider).now();
-        for (final entry in plan ?? const <_Entry>[]) {
-          if (entry.request.planned.at.isAfter(now)) entry.id = null;
+      // The old plan and hidden names go all the same: they are cancelled by
+      // their id. An entry whose time has not come was not shown, so the next
+      // run writes it.
+      final now = ref.read(clockProvider).now();
+      for (final entry in plan ?? const <_Entry>[]) {
+        if (entry.request.planned.at.isAfter(now)) entry.id = null;
+      }
+      try {
+        if (!ref.read(substanceNamesVisibleProvider)) {
+          await _system.cancelFrom(_firstTellingId);
         }
-        await _system.cancelFrom(_firstTellingId);
+      } finally {
+        if (plan != null) await _system.cancelPending();
       }
       rethrow;
     }
