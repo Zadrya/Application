@@ -23,6 +23,7 @@ import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../../settings/settings_test_support.dart';
+import '../../surfaces/data/fake_surface_store.dart';
 import '../data/controlled_store.dart';
 import '../data/fake_github.dart';
 import '../domain/release_builder.dart';
@@ -100,6 +101,7 @@ void main() {
       backup: _CreatingBackupExclusion(),
       lostPick: FakeLostPickData(),
       notifications: FakeLocalNotifications(),
+      surfaces: FakeSurfaceStore(),
       directories: () async => dirs,
       scratchDirectories: () async => [],
       datasetRepository: (db, _) async => DatasetRepository(

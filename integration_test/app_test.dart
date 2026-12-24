@@ -54,6 +54,7 @@ import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 import '../test/features/backup/fake_import_file_picker.dart';
@@ -649,6 +650,7 @@ void main() {
             backup: BackupExclusion.forPlatform(),
             lostPick: LostPickData.forPlatform(),
             notifications: PluginLocalNotifications(),
+            surfaces: SurfaceStore.forPlatform(),
             datasetRepository: (database, directory) async => DatasetRepository(
               database: database,
               store: DatasetFileStore(directory),

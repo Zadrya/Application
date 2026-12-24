@@ -12,6 +12,7 @@ import 'package:zadrya/core/security/secure_storage_key_store.dart';
 import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 export 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart'
     show
@@ -93,6 +94,7 @@ InitializationPorts initializationPorts(Ref ref) {
     backup: BackupExclusion.forPlatform(),
     lostPick: ref.watch(lostPickDataProvider),
     notifications: ref.watch(localNotificationsProvider),
+    surfaces: ref.watch(surfaceStoreProvider),
   );
   ref.onDispose(ports.close);
   return ports;

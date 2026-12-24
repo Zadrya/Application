@@ -18,6 +18,7 @@ import 'package:zadrya/features/dataset/data/dataset_repository.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/onboarding/data/data_wiper.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 /// The `setting` key that records a completed onboarding; its value is the
 /// JSON `true`.
@@ -116,6 +117,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     required this._backup,
     required this._lostPick,
     required this._notifications,
+    required this._surfaces,
     Future<AppDirectories> Function()? directories,
     Future<DatasetRepository> Function(AppDatabase database, Directory dir)?
     datasetRepository,
@@ -133,6 +135,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   final BackupExclusion _backup;
   final LostPickData _lostPick;
   final LocalNotifications _notifications;
+  final SurfaceStore _surfaces;
   final Future<AppDirectories> Function() _directories;
   final Future<DatasetRepository> Function(AppDatabase, Directory)
   _datasetRepository;
@@ -153,6 +156,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     directories: _dirs,
     lostPick: _lostPick,
     notifications: _notifications,
+    surfaces: _surfaces,
     lostPickTimeout: _lostPickTimeout,
     scratchDirectories: _scratchDirectories,
     deleteEntity: _deleteEntity,
@@ -372,6 +376,12 @@ final class PlatformInitializationPorts implements InitializationPorts {
           '${error.details == null ? '' : ' (${error.details})'}',
         );
       }
+    }
+    try {
+      await _surfaces.protect();
+    } on SurfaceStoreException catch (error) {
+      // It could not be deleted either: it must not end up in a backup.
+      throw BackupExclusionFailed('the file of the widgets: $error');
     }
   }
 

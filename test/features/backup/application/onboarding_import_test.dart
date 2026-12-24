@@ -37,6 +37,7 @@ import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../../dataset/domain/release_builder.dart';
 import '../../journal/data/journal_test_support.dart';
+import '../../surfaces/data/fake_surface_store.dart';
 import '../fake_import_file_picker.dart';
 import '../merge_cases.dart';
 
@@ -148,6 +149,7 @@ void main() {
       backup: _CreatingBackupExclusion(),
       lostPick: lostPick,
       notifications: FakeLocalNotifications(),
+      surfaces: FakeSurfaceStore(),
       directories: () async => own,
       scratchDirectories: () async => [scratch],
       datasetRepository: (db, directory) async => DatasetRepository(

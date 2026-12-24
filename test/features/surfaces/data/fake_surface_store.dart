@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
+import 'package:zadrya/features/surfaces/domain/surface_content.dart';
+
+/// The shared file, in memory. It outlives the ports of one run, as the file
+/// outlives a process.
+final class FakeSurfaceStore implements SurfaceStore {
+  /// What the file holds; null when there is none.
+  SurfaceContent? stored;
+
+  /// The answer of [widgets].
+  WidgetPresence presence = WidgetPresence.installed;
+
+  /// The name of each call, in order.
+  final calls = <String>[];
+
+  /// The calls that fail, with what they throw. A failed write leaves no file,
+  /// as in the app; any other failure leaves what is [stored].
+  final failing = <String, SurfaceStoreFailure>{};
+
+  /// Called at the start of each call, with its name: a test makes it wait,
+  /// or throw.
+  Future<void>? Function(String call)? onCall;
+
+  Future<void> _called(String call) async {
+    calls.add(call);
+    await onCall?.call(call);
+    if (failing[call] case final failure?) {
+      if (call == 'write') stored = null;
+      throw SurfaceStoreException(failure);
+    }
+  }
+
+  @override
+  Future<void> write(SurfaceContent content) async {
+    await _called('write');
+    stored = content;
+  }
+
+  @override
+  Future<void> protect() => _called('protect');
+
+  @override
+  Future<void> delete() async {
+    await _called('delete');
+    stored = null;
+  }
+
+  @override
+  Future<WidgetPresence> widgets() async {
+    calls.add('widgets');
+    return presence;
+  }
+}

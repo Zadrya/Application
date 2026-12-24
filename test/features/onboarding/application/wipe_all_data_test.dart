@@ -18,6 +18,7 @@ import 'package:zadrya/features/settings/application/settings_providers.dart';
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
+import '../../surfaces/data/fake_surface_store.dart';
 
 /// Serves the files of the working tree under their asset keys.
 final class _DiskBundle extends CachingAssetBundle {
@@ -61,6 +62,7 @@ void main() {
       backup: _CreatingBackupExclusion(),
       lostPick: FakeLostPickData(),
       notifications: FakeLocalNotifications(),
+      surfaces: FakeSurfaceStore(),
       directories: () async => dirs,
       scratchDirectories: () async => [cache],
       datasetRepository: (db, dir) => createDatasetRepository(
