@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/database/read_errors.dart';
 import 'package:zadrya/features/settings/domain/grouping_window_choices.dart'
     as window_rules;
 
@@ -264,10 +265,10 @@ final class SettingsRepository {
       _guard(() async => _readRow(key, await _query(key).getSingleOrNull()));
 
   /// The value of [key], and every change to it. A database error is a
-  /// [SettingsStorageException] on the stream.
+  /// [SettingsStorageException] on the stream, not read again in a loop
+  /// ([keepReadErrors]).
   Stream<SettingRead<T>> watch<T extends Object>(SettingKey<T> key) =>
-      _query(key)
-          .watchSingleOrNull()
+      keepReadErrors(_query(key).watchSingleOrNull())
           .map((row) => _readRow(key, row))
           .transform(_typedErrors());
 

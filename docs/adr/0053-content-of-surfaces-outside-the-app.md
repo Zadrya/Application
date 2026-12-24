@@ -78,6 +78,8 @@ Readers are strict: another version, a missing, unknown or null field, a value o
 
 `surfaceContentProvider` gives the content, or null while something it needs has not been read: at the start, and again for a moment when a dose begins a new experience or the dataset changes. Null is not "nothing active": a new value follows, and until then the writer keeps what is shown, with one exception. When names are hidden meanwhile, it replaces a content with a name at once by the one without, with its end rounded up to whole hours after `lastTakenAt` as under Names hidden: the exact end would say too much. It listens to `substanceNamesVisibleProvider`, so hiding the names changes the content at once. A journal that cannot be read gives nothing active: an old content with a name must not outlive the switch. A dataset that cannot be read leaves every duration unknown.
 
+A read that fails is not repeated at once, but by Riverpod's retries (after 200 ms, then twice as long each time, ten in all, less than a minute) and when its table changes (ADR 0026, Amendment 2026-12-24). When it can be read again the content follows. After the last retry only a change of the table brings it back, so whoever writes the content also invalidates the reads that failed when the app comes to the foreground.
+
 It does not read the whole journal at each change. It reads the doses of the longest time any route lasts, or of the grouping window when that is longer (`surfaceReach`), and then the whole of the experiences those doses belong to, since an older dose moves the start of the curve and can make the end unknown.
 
 It does not follow the clock. The slice that writes the file must:

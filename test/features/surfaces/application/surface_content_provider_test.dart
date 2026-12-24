@@ -18,6 +18,7 @@ import '../../journal/data/journal_test_support.dart';
 import '../../journal/domain/fixture_ingestions.dart';
 import '../../settings/settings_test_support.dart';
 import '../../substances/presentation/screen_dataset.dart';
+import 'provider_updates.dart';
 
 const custom = '019ad2a0-0000-7000-8000-0000000000f1';
 final taken = DateTime.utc(2026, 12, 5, 20);
@@ -39,12 +40,14 @@ void main() {
 
   /// Every provider the content made the container read.
   late Set<Object> read;
+  late ProviderUpdates updates;
 
   setUp(() async {
     db = openTestDatabase();
     datasetReadable = true;
     now = DateTime.utc(2026, 12, 5, 21);
     read = {};
+    updates = ProviderUpdates();
     await insertRawExperience(db, uuid('e1'));
   });
   tearDown(() => db.close());
@@ -71,7 +74,7 @@ void main() {
     List<Override> overrides = const [],
   }) {
     final container = ProviderContainer(
-      observers: [_Reads(read)],
+      observers: [_Reads(read), updates],
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(FixedClock(now)),
@@ -255,6 +258,62 @@ void main() {
     expect(container.read(substanceCatalogProvider).hasError, isTrue);
     expect((values.last! as ActiveWithNames).isEndKnown, isFalse);
   });
+
+  // A read that fails is read again after a pause (Riverpod), never at once:
+  // the widget will keep this provider alive for the whole run.
+  for (final (table, whileUnreadable) in [
+    ('setting', isA<ActiveWithoutNames>()),
+    ('custom_substance', isA<ActiveWithNames>()),
+    ('ingestion', isA<NothingActive>()),
+  ]) {
+    for (final fromStart in [true, false]) {
+      test(
+        '$table that cannot be read${fromStart ? '' : ' any more'} is not read '
+        'in a loop, and the content comes back with it',
+        timeout: const Timeout(Duration(seconds: 30)),
+        () async {
+          await dose('i1');
+          if (fromStart) await hideTable(db, table);
+          final (container, values) = listen();
+          await settled();
+          if (!fromStart) {
+            expect(values.last, isA<ActiveWithNames>());
+            await hideTable(db, table);
+            values.clear();
+            db.notifyUpdates({TableUpdate(table)});
+          }
+          expect(await updates.during(updateWindow), lessThan(maxUpdates));
+          expect(container.read(surfaceContentProvider), whileUnreadable);
+          if (table == 'setting') {
+            expect(values.whereType<ActiveWithNames>(), isEmpty);
+          }
+
+          await showTable(db, table);
+          db.notifyUpdates({TableUpdate(table)});
+          await settled();
+          expect(
+            container.read(surfaceContentProvider),
+            isA<ActiveWithNames>(),
+          );
+        },
+      );
+    }
+  }
+
+  test(
+    'comes back without a change of the table, by the retries',
+    timeout: const Timeout(Duration(seconds: 30)),
+    () async {
+      await dose('i1');
+      await hideTable(db, 'ingestion');
+      final (_, values) = listen();
+      await settled();
+      expect(values.last, const NothingActive());
+      await showTable(db, 'ingestion');
+      await Future<void>.delayed(updateWindow);
+      expect(values.last, isA<ActiveWithNames>());
+    },
+  );
 
   test('reads the whole of an active experience, and no other', () async {
     final old = taken.subtract(const Duration(days: 5));

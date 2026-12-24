@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/database/read_errors.dart';
 import 'package:zadrya/core/database/uuid_v7.dart';
 import 'package:zadrya/features/journal/data/journal_exception.dart';
 import 'package:zadrya/features/journal/data/journal_read.dart';
@@ -35,19 +36,21 @@ Future<T> journalWrite<T>(
 }
 
 /// [stream] with every exception turned into a [JournalStorageException]
-/// that keeps only its type, as [journalWrite] does.
-Stream<T> journalStream<T>(Stream<T> stream) => stream.transform(
-  StreamTransformer.fromHandlers(
-    handleError: (error, stackTrace, sink) {
-      sink.addError(
-        error is JournalException || error is! Exception
-            ? error
-            : JournalStorageException('${error.runtimeType}'),
-        stackTrace,
-      );
-    },
-  ),
-);
+/// that keeps only its type, as [journalWrite] does, and not read again in a
+/// loop after an error ([keepReadErrors]).
+Stream<T> journalStream<T>(Stream<T> stream) =>
+    keepReadErrors(stream).transform(
+      StreamTransformer.fromHandlers(
+        handleError: (error, stackTrace, sink) {
+          sink.addError(
+            error is JournalException || error is! Exception
+                ? error
+                : JournalStorageException('${error.runtimeType}'),
+            stackTrace,
+          );
+        },
+      ),
+    );
 
 /// Throws [RecordNotFound] unless the experience [id] is stored.
 Future<void> requireExperience(AppDatabase database, String id) async {
