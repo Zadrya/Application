@@ -19,14 +19,11 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 # replaced the template stub, are original code with an SPDX header, except
 # *.entitlements files: they go into the signature, so they hold only keys.
 
-# The placeholder launcher icons and launch images come from the Flutter
-# templates. They are replaced by the Zadrya icon before release.
+# The transparent launch images come from the Flutter template. The app icons do
+# not: tool/render-icons.py renders them from design/app-icon/, and they are
+# covered by the first annotation (docs/adr/0059-app-icons.md).
 [[annotations]]
-path = [
-  "android/app/src/main/res/mipmap-*/ic_launcher.png",
-  "ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png",
-  "ios/Runner/Assets.xcassets/LaunchImage.imageset/*.png",
-]
+path = "ios/Runner/Assets.xcassets/LaunchImage.imageset/*.png"
 precedence = "override"
 SPDX-FileCopyrightText = "2014 The Flutter Authors"
 SPDX-License-Identifier = "BSD-3-Clause"

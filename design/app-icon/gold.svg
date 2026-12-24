@@ -1,0 +1,14 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Alternate icon, not in the app yet (docs/adr/0059-app-icons.md). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D4A84A" />
+      <stop offset="1" stop-color="#C2943A" />
+    </linearGradient>
+  </defs>
+  <rect id="background" width="1024" height="1024" fill="url(#sky)" />
+  <path id="sun" fill="#0B1026" d="M290.9 623.3 C271 553.9 284.9 479.2 328.4 421.5 C371.8 363.9 439.8 330 512 330 C584.2 330 652.2 363.9 695.6 421.5 C739.1 479.2 753 553.9 733.1 623.3 C605.3 567.7 531.6 572 512 572 C492.4 572 418.7 567.7 290.9 623.3 Z" />
+  <path id="hill" fill="#A8742A" d="M-300 760 L-60 760 C240 760 300 620 512 620 C724 620 784 760 1084 760 L1324 760 L1324 1300 L-300 1300 Z" />
+  <path id="horizon" fill="none" stroke="#0B1026" stroke-width="40" d="M-300 760 L-60 760 C240 760 300 620 512 620 C724 620 784 760 1084 760 L1324 760" />
+</svg>
