@@ -30,6 +30,7 @@ class _OpensLater extends Notifier<bool> {
   bool build() => false;
 
   void open() => state = true;
+  void close() => state = false;
 }
 
 final _opensLater = NotifierProvider<_OpensLater, bool>(_OpensLater.new);
@@ -267,6 +268,31 @@ void main() {
     expect(system.texts, isEmpty);
   });
 
+  /// A new process that never learns the language, so that nothing but the
+  /// names can start a run; the database opens when [isOpen] says so.
+  Future<void> startQuietly(
+    ProviderListenable<bool> isOpen, {
+    Stream<SettingRead<bool>>? setting,
+  }) async {
+    container.dispose();
+    work = WorkInFlight(timeout: const Duration(milliseconds: 50));
+    container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWith(
+          (ref) => ref.watch(isOpen) ? db : throw StateError('not open'),
+        ),
+        localNotificationsProvider.overrideWithValue(system),
+        clockProvider.overrideWithValue(clock),
+        workInFlightProvider.overrideWithValue(work),
+        languagePreferenceSettingProvider.overrideWith(
+          (ref) => const Stream.empty(),
+        ),
+        if (setting != null)
+          hideSubstanceNamesSettingProvider.overrideWith((ref) => setting),
+      ],
+    );
+  }
+
   group('names', () {
     test('hidden, they are in nothing pending or shown any more', () async {
       await gateway().replace([redose(0), redose(10)]);
@@ -373,31 +399,6 @@ void main() {
       expect(await gateway().replace([redose(10)]), NotificationOutcome.done);
       expect('${system.texts}', isNot(contains('Caffeine')));
     });
-
-    /// A new process that never learns the language, so that nothing but the
-    /// names can start a run; the database opens when [isOpen] says so.
-    Future<void> startQuietly(
-      ProviderListenable<bool> isOpen, {
-      Stream<SettingRead<bool>>? setting,
-    }) async {
-      container.dispose();
-      work = WorkInFlight(timeout: const Duration(milliseconds: 50));
-      container = ProviderContainer(
-        overrides: [
-          appDatabaseProvider.overrideWith(
-            (ref) => ref.watch(isOpen) ? db : throw StateError('not open'),
-          ),
-          localNotificationsProvider.overrideWithValue(system),
-          clockProvider.overrideWithValue(clock),
-          workInFlightProvider.overrideWithValue(work),
-          languagePreferenceSettingProvider.overrideWith(
-            (ref) => const Stream.empty(),
-          ),
-          if (setting != null)
-            hideSubstanceNamesSettingProvider.overrideWith((ref) => setting),
-        ],
-      );
-    }
 
     test(
       'are neither written nor removed before the setting is read',
@@ -594,6 +595,61 @@ void main() {
       await settled();
       expect(system.calls, isEmpty);
     });
+
+    // Nothing requested before or during a wipe is written after it.
+    final requests = <String, Future<Object?> Function()>{
+      'a plan': () => gateway().replace([redose(10)]),
+      'a plan that is due': () => gateway().replace([redose(0)]),
+      'one to show': () => gateway().show(redose(0)),
+      'a change of what a text may say': () async {
+        final asked = gateway().replace([redose(10)]);
+        container.invalidate(hideSubstanceNamesSettingProvider);
+        return await asked;
+      },
+      'a removal of everything': () => gateway().cancelAll(),
+    };
+    for (final MapEntry(key: name, value: request) in requests.entries) {
+      for (final isStuck in [false, true]) {
+        test('$name asked for during it stays out of the new journal, '
+            '${isStuck ? 'behind a call that is stuck' : 'at once'}', () async {
+          await startQuietly(_opensLater);
+          container.read(_opensLater.notifier).open();
+          gateway();
+          await settled();
+          final gate = Completer<void>();
+          if (isStuck) {
+            system.onCall = (call) => call == 'isAllowed' ? gate.future : null;
+          }
+          final before = gateway().replace([redose(20)]);
+          await settled();
+          expect(await work.stopAll(), !isStuck);
+          final asked = request();
+          container.read(_opensLater.notifier).close();
+          await settled();
+
+          system.onCall = null;
+          await system.cancelAll();
+          work.release();
+          gate.complete();
+          expect(await asked, NotificationOutcome.held);
+          expect(
+            await before,
+            isStuck ? NotificationOutcome.held : NotificationOutcome.done,
+          );
+          container.read(_opensLater.notifier).open();
+          await settled();
+          expect(container.read(substanceNamesDecidedProvider), isTrue);
+          expect(system.texts, isEmpty);
+
+          // The new journal's own plan is written.
+          expect(
+            await gateway().replace([redose(30)]),
+            NotificationOutcome.done,
+          );
+          expect(minutes(), [30]);
+        });
+      }
+    }
 
     test('forgets the plan, also what it had not written yet: nothing of the '
         'old journal comes back', () async {

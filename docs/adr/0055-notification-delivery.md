@@ -85,7 +85,7 @@ So a name that is visible in notifications is also outside the encrypted databas
 
 ### The wipe
 
-- The gateway registers its stop with `workInFlightProvider`: the run under way ends before its next notification, the plan is forgotten, and nothing is given to the system while the wipe holds.
+- The gateway registers its stop with `workInFlightProvider`: the run under way ends before its next notification, the plan is forgotten, and nothing requested before or during the hold is written after it, also when a call of the system outlasts the wipe. A plan asked for meanwhile is refused, not kept.
 - The step that deletes the files first cancels everything through the plugin. On Android `NotificationDataHandler` then cancels the alarm of each of the 256 ids, cancels what is shown, and deletes `scheduled_notifications.xml`, waiting for the disk. It does so even when the plugin fails.
 - The alarms are cancelled by id because the plugin's own "cancel all" only knows its list.
 - `shared_prefs/` is never emptied: the wrapped database key is in it.
