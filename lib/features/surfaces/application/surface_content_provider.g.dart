@@ -157,7 +157,7 @@ final class SurfaceContentNotifierProvider
 }
 
 String _$surfaceContentNotifierHash() =>
-    r'095320d0964364018253d50cf28e008ba40e2593';
+    r'ca61f2c27f93a4f9d4fc2635e75742e4eacef096';
 
 /// What the surfaces outside the app show, computed again when the journal,
 /// the dataset or a setting it reads changes
