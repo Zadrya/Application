@@ -5066,6 +5066,18 @@ abstract class AppLocalizations {
   /// **'Zadrya deleted your journal, its key and every setting from this device. It could not reach the small file its widgets read, so that file may still be there. It is not encrypted, and can hold the name and the time of your last dose. To delete it, remove Zadrya from this device and install it again.'**
   String get wipeWidgetFileLeftBody;
 
+  /// Told on the welcome screen after a wipe, when Android did not accept a new, empty drawing of the home screen widget. Do not say that everything was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'A widget may still show old data'**
+  String get wipeWidgetDrawingLeftTitle;
+
+  /// Told on the welcome screen after a wipe, when Android did not accept a new, empty drawing of the home screen widget.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya deleted your journal, its key and every setting from this device. It could not clear its widget, so your home screen may still show the name and the time of your last dose. Remove the Zadrya widget from the home screen: what it shows goes with it. You can add it again afterwards.'**
+  String get wipeWidgetDrawingLeftBody;
+
   /// Told when a wipe stopped before it deleted anything.
   ///
   /// In en, this message translates to:

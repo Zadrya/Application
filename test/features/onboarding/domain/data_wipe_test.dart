@@ -62,8 +62,9 @@ void main() {
                 keyKeptOnDelete: given['keyKeptOnDelete'] as bool? ?? false,
                 wipePending: given['wipePending'] as bool? ?? false,
               )
-              ..widgetFileOutOfReach =
-                  given['widgetFileOutOfReach'] as bool? ?? false;
+              ..widgetRemains = WidgetRemains.values.byName(
+                given['widgetRemains'] as String? ?? 'none',
+              );
         final ports = FakeInitializationPorts(
           device,
           failures: failuresOf(c['fail']),
@@ -86,8 +87,9 @@ void main() {
             expect(
               outcome,
               WipeCompleted(
-                widgetFileMayBeLeft:
-                    want['widgetFileMayBeLeft'] as bool? ?? false,
+                left: WidgetRemains.values.byName(
+                  want['left'] as String? ?? 'none',
+                ),
               ),
             );
           case 'notStarted':
@@ -291,11 +293,11 @@ void main() {
     test('says when the file of the widgets may be left', () async {
       final device = FakeDevice.onboarded()
         ..wipePending = true
-        ..widgetFileOutOfReach = true;
+        ..widgetRemains = WidgetRemains.file;
 
       expect(
         await DataWipe(FakeInitializationPorts(device)).finishPending(),
-        const WipeCompleted(widgetFileMayBeLeft: true),
+        const WipeCompleted(left: WidgetRemains.file),
       );
       expect(device.wipePending, isFalse);
     });
@@ -438,8 +440,9 @@ void main() {
       expect('$cancelled', startsWith('WipeCancelled(key, '));
       expect('$unfinished', startsWith('WipeUnfinished(files, '));
       expect('${const WipeCompleted()}', 'WipeCompleted()');
-      const left = WipeCompleted(widgetFileMayBeLeft: true);
+      const left = WipeCompleted(left: WidgetRemains.file);
       expect(left, isNot(const WipeCompleted()));
+      expect(left, isNot(const WipeCompleted(left: WidgetRemains.drawing)));
       expect('$left', 'WipeCompleted(a widget file may be left)');
     });
   });

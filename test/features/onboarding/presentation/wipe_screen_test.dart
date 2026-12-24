@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
@@ -274,38 +275,54 @@ void main() {
       expect(find.text(l10n.wipeCompletedTitle), findsOneWidget);
     });
 
-    appTest('a wipe that may leave the file of the widgets never says that '
-        'everything was deleted (${locale.languageCode})', (tester) async {
-      final handle = tester.ensureSemantics();
-      try {
-        final device = FakeDevice.onboarded()..widgetFileOutOfReach = true;
-        final l10n = await openFromSettings(
-          tester,
-          FakeInitializationPorts(device),
-          locale: locale,
-        );
-        await confirm(tester, l10n);
-        await tapVisible(tester, deleteButton(l10n));
+    for (final (remains, title, body) in [
+      (
+        WidgetRemains.file,
+        (AppLocalizations l10n) => l10n.wipeWidgetFileLeftTitle,
+        (AppLocalizations l10n) => l10n.wipeWidgetFileLeftBody,
+      ),
+      (
+        WidgetRemains.drawing,
+        (AppLocalizations l10n) => l10n.wipeWidgetDrawingLeftTitle,
+        (AppLocalizations l10n) => l10n.wipeWidgetDrawingLeftBody,
+      ),
+    ]) {
+      appTest(
+        'a wipe that may leave the ${remains.name} of a widget never says '
+        'that everything was deleted (${locale.languageCode})',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          try {
+            final device = FakeDevice.onboarded()..widgetRemains = remains;
+            final l10n = await openFromSettings(
+              tester,
+              FakeInitializationPorts(device),
+              locale: locale,
+            );
+            await confirm(tester, l10n);
+            await tapVisible(tester, deleteButton(l10n));
 
-        expect(find.byType(WelcomeScreen), findsOneWidget);
-        expect(find.text(l10n.wipeWidgetFileLeftTitle), findsOneWidget);
-        expect(find.text(l10n.wipeWidgetFileLeftBody), findsOneWidget);
-        expect(find.text(l10n.wipeCompletedTitle), findsNothing);
-        await expectGuidelines(tester);
+            expect(find.byType(WelcomeScreen), findsOneWidget);
+            expect(find.text(title(l10n)), findsOneWidget);
+            expect(find.text(body(l10n)), findsOneWidget);
+            expect(find.text(l10n.wipeCompletedTitle), findsNothing);
+            await expectGuidelines(tester);
 
-        // The next start, had the app been killed before that was drawn.
-        await tester.pumpWidget(const SizedBox());
-        await pumpApp(
-          tester,
-          ports: FakeInitializationPorts(device),
-          locale: locale,
-        );
-        expect(find.byType(WelcomeScreen), findsOneWidget);
-        expect(find.text(l10n.wipeWidgetFileLeftTitle), findsOneWidget);
-      } finally {
-        handle.dispose();
-      }
-    });
+            // The next start, had the app been killed before that was drawn.
+            await tester.pumpWidget(const SizedBox());
+            await pumpApp(
+              tester,
+              ports: FakeInitializationPorts(device),
+              locale: locale,
+            );
+            expect(find.byType(WelcomeScreen), findsOneWidget);
+            expect(find.text(title(l10n)), findsOneWidget);
+          } finally {
+            handle.dispose();
+          }
+        },
+      );
+    }
 
     for (final (name, device) in [
       ('lost', () => FakeDevice(hasDatabase: true, onboardingDone: true)),

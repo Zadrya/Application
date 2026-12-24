@@ -250,9 +250,10 @@ class SurfaceWriter extends _$SurfaceWriter {
       case DeleteFile():
         isDone = await _delete() && isDone;
       case WriteFile(:final content):
-        isDone = await _write(content) && isDone;
+        final write = await _write(content);
+        isDone = write == _Write.done && isDone;
         // What was there before may be left, with a name that is hidden now.
-        if (_file is FileUnknown && !_isStopped(run)) await _delete();
+        if (write == _Write.failed && !_isStopped(run)) await _delete();
     }
     return isDone;
   }
@@ -288,16 +289,19 @@ class SurfaceWriter extends _$SurfaceWriter {
     }
   }
 
-  Future<bool> _write(SurfaceContent content) async {
+  Future<_Write> _write(SurfaceContent content) async {
     _file = const FileUnknown();
     try {
       await _store.write(content);
-    } on Object {
+    } on Object catch (error) {
       // Never its text, and never as a success.
-      return false;
+      return error is SurfaceStoreException &&
+              error.failure == SurfaceStoreFailure.notDrawn
+          ? _Write.notDrawn
+          : _Write.failed;
     }
     _file = FileHolds(content);
-    return true;
+    return _Write.done;
   }
 
   Future<bool> _delete() async {
@@ -308,11 +312,26 @@ class SurfaceWriter extends _$SurfaceWriter {
         case SurfaceDeletion.done:
           _file = const NoFile();
           return true;
-        case SurfaceDeletion.outOfReach:
+        // A widget may still show the last content: the file stays unknown, so
+        // that the next pass asks again.
+        case SurfaceDeletion.outOfReach || SurfaceDeletion.notDrawn:
           return false;
       }
     } on Object {
       return false;
     }
   }
+}
+
+/// How a write ended.
+enum _Write {
+  /// The file holds the content, and every widget was given it.
+  done,
+
+  /// The file holds the content, but a widget may show the one before. It is
+  /// written again; deleting it would only empty the other widgets.
+  notDrawn,
+
+  /// The file before it may be left.
+  failed,
 }

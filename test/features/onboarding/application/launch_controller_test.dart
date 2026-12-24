@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 
 import '../fake_initialization_ports.dart';
 
@@ -104,7 +105,7 @@ void main() {
       PortOp.isWipePending,
       PortOp.discardRetiredMarker,
       PortOp.databaseExists,
-      PortOp.mayWidgetFileBeLeft,
+      PortOp.oldWidgetRemains,
     ]);
     expect(app.container.read(lastWipeProvider), isNull);
     expect(device.keyWrites, 0);
@@ -667,16 +668,16 @@ void main() {
 
       test('never says that everything was deleted when the file of the '
           'widgets may be left', () async {
-        const left = WipeCompleted(widgetFileMayBeLeft: true);
+        const left = WipeCompleted(left: WidgetRemains.file);
         final atOnce = start(
-          FakeDevice.onboarded()..widgetFileOutOfReach = true,
+          FakeDevice.onboarded()..widgetRemains = WidgetRemains.file,
         );
         await atOnce.settled();
         expect(await atOnce.controller.wipeAllData(), left);
         expect(told(atOnce), left);
         expect(
           atOnce.ports.calls,
-          isNot(contains(PortOp.mayWidgetFileBeLeft)),
+          isNot(contains(PortOp.oldWidgetRemains)),
           reason: 'what the wipe said is not asked again',
         );
         expect(atOnce.state, isA<LaunchWelcome>());
@@ -684,12 +685,14 @@ void main() {
         final byTheStart = start(
           FakeDevice.onboarded()
             ..wipePending = true
-            ..widgetFileOutOfReach = true,
+            ..widgetRemains = WidgetRemains.file,
         );
         expect(await byTheStart.settled(), isA<LaunchWelcome>());
         expect(told(byTheStart), left);
 
-        final late = start(FakeDevice.onboarded()..widgetFileOutOfReach = true);
+        final late = start(
+          FakeDevice.onboarded()..widgetRemains = WidgetRemains.file,
+        );
         await late.settled();
         var asked = 0;
         late.work.register(() async {
@@ -699,40 +702,42 @@ void main() {
         expect(told(late), left);
       });
 
-      test('comes again at each start, until the onboarding is done, while '
-          'the file of the widgets may be left', () async {
-        const left = WipeCompleted(widgetFileMayBeLeft: true);
-        final device = FakeDevice.onboarded()
-          ..wipePending = true
-          ..widgetFileOutOfReach = true;
-        // Killed once the wipe is over, before the welcome screen.
-        final killed = start(device);
-        killed.ports.crashAfter = PortOp.clearWipeMarkers;
-        await killed.settled();
-        expect(device.wipePending, isFalse);
+      for (final remains in [WidgetRemains.file, WidgetRemains.drawing]) {
+        test('comes again at each start, until the onboarding is done, while '
+            'the ${remains.name} of a widget may be left', () async {
+          final left = WipeCompleted(left: remains);
+          final device = FakeDevice.onboarded()
+            ..wipePending = true
+            ..widgetRemains = remains;
+          // Killed once the wipe is over, before the welcome screen.
+          final killed = start(device);
+          killed.ports.crashAfter = PortOp.clearWipeMarkers;
+          await killed.settled();
+          expect(device.wipePending, isFalse);
 
-        for (var i = 0; i < 2; i++) {
-          final next = start(device);
-          expect(await next.settled(), isA<LaunchWelcome>());
-          expect(told(next), left);
-        }
+          for (var i = 0; i < 2; i++) {
+            final next = start(device);
+            expect(await next.settled(), isA<LaunchWelcome>());
+            expect(told(next), left);
+          }
 
-        // Killed after Continue, with the choice still to make.
-        final chosen = start(device);
-        await chosen.settled();
-        await chosen.controller.confirmWelcome();
-        expect(chosen.state, isA<LaunchChoice>());
-        expect(told(chosen), isNull);
-        final again = start(device);
-        expect(await again.settled(), isA<LaunchWelcome>());
-        expect(told(again), left);
+          // Killed after Continue, with the choice still to make.
+          final chosen = start(device);
+          await chosen.settled();
+          await chosen.controller.confirmWelcome();
+          expect(chosen.state, isA<LaunchChoice>());
+          expect(told(chosen), isNull);
+          final again = start(device);
+          expect(await again.settled(), isA<LaunchWelcome>());
+          expect(told(again), left);
 
-        await again.controller.confirmWelcome();
-        await again.controller.startFresh();
-        final done = start(device);
-        expect(await done.settled(), isA<LaunchReady>());
-        expect(told(done), isNull);
-      });
+          await again.controller.confirmWelcome();
+          await again.controller.startFresh();
+          final done = start(device);
+          expect(await done.settled(), isA<LaunchReady>());
+          expect(told(done), isNull);
+        });
+      }
 
       test('ends when the file of the widgets is gone', () async {
         final app = start(FakeDevice());

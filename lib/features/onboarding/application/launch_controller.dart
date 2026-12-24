@@ -331,14 +331,13 @@ class LaunchController extends _$LaunchController {
   }
 
   /// Ends the start on the welcome screen. An earlier process may have been
-  /// killed before the user saw that a wipe left a file of the widgets, so
+  /// killed before the user saw that a wipe left something of the widgets, so
   /// this is told again at every start, as long as it is so, until the
   /// onboarding is done (ADR 0057).
   Future<void> _welcome() async {
-    if (ref.mounted &&
-        ref.read(lastWipeProvider) == null &&
-        await _ports.mayWidgetFileBeLeft()) {
-      _tell(const WipeCompleted(widgetFileMayBeLeft: true));
+    if (ref.mounted && ref.read(lastWipeProvider) == null) {
+      final left = await _ports.oldWidgetRemains();
+      if (left != WidgetRemains.none) _tell(WipeCompleted(left: left));
     }
     _set(const LaunchWelcome());
   }

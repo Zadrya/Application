@@ -130,7 +130,7 @@ final class _CrashingPorts implements InitializationPorts {
   @override
   Future<void> deleteKey() => _run(PortOp.deleteKey, inner.deleteKey);
   @override
-  Future<bool> deletePrivateFiles() =>
+  Future<WidgetRemains> deletePrivateFiles() =>
       _run(PortOp.deletePrivateFiles, inner.deletePrivateFiles);
   @override
   Future<void> clearWipeMarkers() =>
@@ -141,9 +141,13 @@ final class _CrashingPorts implements InitializationPorts {
   Future<void> discardRetiredMarker() =>
       _run(PortOp.discardRetiredMarker, inner.discardRetiredMarker);
   @override
-  Future<bool> mayWidgetFileBeLeft() =>
-      _run(PortOp.mayWidgetFileBeLeft, inner.mayWidgetFileBeLeft);
+  Future<WidgetRemains> oldWidgetRemains() =>
+      _run(PortOp.oldWidgetRemains, inner.oldWidgetRemains);
 }
+
+/// What is told of the file of the iOS widgets when it [mayBeLeft].
+WidgetRemains remains(bool mayBeLeft) =>
+    mayBeLeft ? WidgetRemains.file : WidgetRemains.none;
 
 /// The operations a start without a pending wipe calls: the others only
 /// run in a wipe (ADR 0043) or an import (ADR 0051, whose crashes over real
@@ -370,7 +374,7 @@ void main() {
         expect(backup.calls, hasLength(4), reason: 'excluded at every start');
         // Only the first, whose onboarding was not done, looks for the file of
         // an earlier journal (ADR 0057).
-        expect(surfaces.calls, ['protect', 'mayBeLeft', 'protect']);
+        expect(surfaces.calls, ['protect', 'deleteOld', 'protect']);
       },
     );
   });
@@ -1682,6 +1686,7 @@ void main() {
                   ? _FileOnFullDisk(dirs.surfaceRecord)
                   : dirs.surfaceRecord,
             ),
+            timeout: timeout,
           ),
         );
 
@@ -1767,7 +1772,7 @@ void main() {
             await machine.finishPendingWipe(onFinished: (o) => finished = o),
             isNull,
           );
-          expect(finished, const WipeCompleted(widgetFileMayBeLeft: true));
+          expect(finished, const WipeCompleted(left: WidgetRemains.file));
           expect(await launch(ports), isA<InitializationReady>());
           expect(file && dirs.surfaceRecord.existsSync(), isTrue);
           await ports.close();
@@ -1788,7 +1793,7 @@ void main() {
             final ports = process();
             expect(
               await DataWipe(ports).wipe(),
-              const WipeCompleted(widgetFileMayBeLeft: true),
+              const WipeCompleted(left: WidgetRemains.file),
             );
             expect(file && dirs.surfaceRecord.existsSync(), isTrue);
             return ports;
@@ -1854,10 +1859,10 @@ void main() {
 
             expect(
               await DataWipe(process()).wipe(),
-              WipeCompleted(widgetFileMayBeLeft: !reachable),
+              WipeCompleted(left: remains(!reachable)),
             );
             expect(dirs.wipeMarker.existsSync(), isFalse);
-            expect(await process().mayWidgetFileBeLeft(), !reachable);
+            expect(await process().oldWidgetRemains(), remains(!reachable));
             expect(await launch(process()), isA<InitializationReady>());
             expect(file, !reachable);
           });
@@ -1868,8 +1873,8 @@ void main() {
           await withFile();
           after = (_) => Completer<void>().future;
           expect(
-            await process(timeout: noAnswer).mayWidgetFileBeLeft(),
-            isTrue,
+            await process(timeout: noAnswer).oldWidgetRemains(),
+            WidgetRemains.file,
           );
         });
 
@@ -1940,7 +1945,7 @@ void main() {
                   await FirstLaunchInitializer(ports)
                       .finishPendingWipe(onFinished: (o) => finished = o);
                   if (finished case final outcome?) {
-                    expect(outcome.widgetFileMayBeLeft, file, reason: reason);
+                    expect(outcome.left, remains(file), reason: reason);
                   }
                   result = await launch(ports);
                   await ports.close();
@@ -1952,8 +1957,8 @@ void main() {
                 // Said again at the next start, if it was not seen.
                 if (started) {
                   expect(
-                    await process().mayWidgetFileBeLeft(),
-                    file,
+                    await process().oldWidgetRemains(),
+                    remains(file),
                     reason: reason,
                   );
                 }
@@ -2000,14 +2005,20 @@ void main() {
         /// The Kotlin side stops for good before this step of its delete.
         String? killedBefore;
 
+        /// Whether the system takes no new drawing.
+        late bool refused;
+
         PlatformInitializationPorts process() => portsFor(
           lostPickTimeout: const Duration(milliseconds: 200),
-          surfaceStore: PrivateSurfaceStore(),
+          surfaceStore: PrivateSurfaceStore(
+            record: SurfaceRecord(() async => dirs.surfaceRecord),
+          ),
         );
 
         setUp(() {
           file = File('${temp.path}/surfaces/content.json');
           drawn = killedBefore = null;
+          refused = false;
           messenger.setMockMethodCallHandler(channel, (call) async {
             Future<void> step(String name, void Function() act) {
               if (killedBefore == name) return Completer<void>().future;
@@ -2020,17 +2031,19 @@ void main() {
               file
                 ..createSync(recursive: true)
                 ..writeAsBytesSync(call.arguments as Uint8List);
+              drawn = file.readAsStringSync();
             } else {
+              await step('clear', () {
+                if (!refused) drawn = null;
+              });
               await step('delete', () {
                 if (file.parent.existsSync()) {
                   file.parent.deleteSync(recursive: true);
                 }
               });
             }
-            await step('draw', () {
-              drawn = file.existsSync() ? file.readAsStringSync() : null;
-            });
             await step('answer', () {});
+            if (refused) throw PlatformException(code: 'notDrawn');
             return true;
           });
         });
@@ -2039,7 +2052,9 @@ void main() {
 
         Future<void> withFile() async {
           await onboarded();
-          await PrivateSurfaceStore().write(
+          await PrivateSurfaceStore(
+            record: SurfaceRecord(() async => dirs.surfaceRecord),
+          ).write(
             ActiveWithNames(
               lastTakenAt: DateTime.utc(2026, 12, 5, 20),
               showUntil: DateTime.utc(2026, 12, 6, 2),
@@ -2062,7 +2077,7 @@ void main() {
           },
         );
 
-        for (final step in ['delete', 'draw', 'answer']) {
+        for (final step in ['clear', 'delete', 'answer']) {
           test('survive a kill before the $step of the Kotlin side: the next '
               'start draws again', () async {
             await withFile();
@@ -2073,7 +2088,8 @@ void main() {
             );
             expect(dirs.wipeMarker.existsSync(), isTrue);
             expect(store.storedKey, isNull);
-            expect(drawn, step == 'answer' ? isNull : isNotNull);
+            // Nothing is on the home screen from before the file goes.
+            expect(drawn, step == 'clear' ? isNotNull : isNull);
 
             killedBefore = null;
             expect(await launch(process()), isA<InitializationReady>());
@@ -2098,6 +2114,36 @@ void main() {
             expect(drawn, started ? isNull : isNotNull);
           });
         }
+
+        test('say that a widget may still show them, at every start until it '
+            'does not or the onboarding is done', () async {
+          await withFile();
+          refused = true;
+          expect(
+            await DataWipe(process()).wipe(),
+            const WipeCompleted(left: WidgetRemains.drawing),
+          );
+          expect(file.existsSync(), isFalse);
+          expect(dirs.wipeMarker.existsSync(), isFalse);
+
+          // Killed before it was read.
+          expect(await launch(process()), isA<InitializationReady>());
+          expect(await process().oldWidgetRemains(), WidgetRemains.drawing);
+          expect(drawn, contains('Caffeine'));
+          refused = false;
+          expect(await process().oldWidgetRemains(), WidgetRemains.none);
+          expect(drawn, isNull);
+          expect(dirs.surfaceRecord.existsSync(), isFalse);
+        });
+
+        test('tell nothing to a user who never wiped, whatever '
+            'fails', () async {
+          refused = true;
+          expect(await launch(process()), isA<InitializationReady>());
+          expect(await process().oldWidgetRemains(), WidgetRemains.none);
+          killedBefore = 'clear';
+          expect(await process().oldWidgetRemains(), WidgetRemains.none);
+        });
 
         test('do not hold a start, which has nothing to protect', () async {
           await onboarded();

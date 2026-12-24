@@ -3733,6 +3733,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Zadrya ha borrado de este dispositivo tu diario, su clave y todos los ajustes. No ha podido acceder al pequeño archivo que leen sus widgets, así que puede seguir ahí. No está cifrado y puede contener el nombre de la sustancia y la hora de tu última toma. Para borrarlo, elimina Zadrya de este dispositivo y vuelve a instalarla.';
 
   @override
+  String get wipeWidgetDrawingLeftTitle =>
+      'Un widget puede seguir mostrando datos antiguos';
+
+  @override
+  String get wipeWidgetDrawingLeftBody =>
+      'Zadrya ha borrado de este dispositivo tu diario, su clave y todos los ajustes. No ha podido vaciar su widget, así que la pantalla de inicio puede seguir mostrando el nombre de la sustancia y la hora de tu última toma. Quita el widget de Zadrya de la pantalla de inicio: lo que muestra desaparece con él. Después puedes volver a añadirlo.';
+
+  @override
   String get wipeCancelledTitle => 'No se ha borrado nada';
 
   @override

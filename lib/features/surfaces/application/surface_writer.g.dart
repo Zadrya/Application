@@ -83,7 +83,7 @@ final class SurfaceWriterProvider
   }
 }
 
-String _$surfaceWriterHash() => r'003b2bec0803ecfea35736acb290012c59786e30';
+String _$surfaceWriterHash() => r'4487c0d42f51c7fac28986f71c2a01ed0675ee67';
 
 /// Keeps the file the widgets read up to date, and is the only one that calls
 /// [SurfaceStore.write]

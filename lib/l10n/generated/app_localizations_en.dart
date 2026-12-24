@@ -3711,6 +3711,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Zadrya deleted your journal, its key and every setting from this device. It could not reach the small file its widgets read, so that file may still be there. It is not encrypted, and can hold the name and the time of your last dose. To delete it, remove Zadrya from this device and install it again.';
 
   @override
+  String get wipeWidgetDrawingLeftTitle => 'A widget may still show old data';
+
+  @override
+  String get wipeWidgetDrawingLeftBody =>
+      'Zadrya deleted your journal, its key and every setting from this device. It could not clear its widget, so your home screen may still show the name and the time of your last dose. Remove the Zadrya widget from the home screen: what it shows goes with it. You can add it again afterwards.';
+
+  @override
   String get wipeCancelledTitle => 'Nothing was deleted';
 
   @override

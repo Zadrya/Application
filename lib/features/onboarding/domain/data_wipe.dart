@@ -36,6 +36,21 @@ const retiredWipeMarker = 'retired';
 bool isPendingWipeMarker(List<int> bytes) =>
     String.fromCharCodes(bytes) == pendingWipeMarker;
 
+/// What a wipe could not take away of the widgets, outside the encrypted
+/// database. It never holds the wipe back, and the user is always told.
+enum WidgetRemains {
+  /// Nothing.
+  none,
+
+  /// The unencrypted file of the iOS widgets may be left, where this build
+  /// cannot reach it (ADR 0057).
+  file,
+
+  /// An Android widget may still show the last drawing, with the name and the
+  /// time of a dose: the system did not take a new one (ADR 0058).
+  drawing,
+}
+
 /// The operations the UC-14 wipe is made of (docs/adr/0043-wiping-all-data.md),
 /// implemented on the platform in the data layer and by fakes in tests.
 ///
@@ -73,11 +88,10 @@ abstract interface class WipePorts {
   /// and documents contents. Called only once no key is stored and the
   /// database is closed.
   ///
-  /// Answers whether all of it is gone. False means that only the file of the
-  /// iOS widgets may be left, where waiting for another process would not help
-  /// or could lock the user out (ADR 0057): the wipe ends, and says so
-  /// ([WipeCompleted.widgetFileMayBeLeft]).
-  Future<bool> deletePrivateFiles();
+  /// Answers what may be left of the widgets, where waiting for another process
+  /// would not help or could lock the user out: the wipe ends, and says so
+  /// ([WipeCompleted.left]).
+  Future<WidgetRemains> deletePrivateFiles();
 
   /// Removes the `onboarding-pending` marker, then retires the
   /// `wipe-pending` marker ([retiredWipeMarker], durably) and removes it.
@@ -124,29 +138,28 @@ sealed class WipeOutcome {
   const new();
 }
 
-/// Everything was deleted: the key, the files and the markers. With
-/// [widgetFileMayBeLeft], everything the app can reach.
+/// Everything was deleted: the key, the files and the markers. With something
+/// [left], everything the app can reach.
 final class WipeCompleted extends WipeOutcome {
   /// Creates the outcome.
-  const new({this.widgetFileMayBeLeft = false});
+  const new({this.left = WidgetRemains.none});
 
-  /// Whether the unencrypted file of the iOS widgets may still be on the
-  /// device, where this build cannot reach it (ADR 0057). The user must be
-  /// told, and never that everything was deleted.
-  final bool widgetFileMayBeLeft;
+  /// What may be left of the widgets. The user must be told, and never that
+  /// everything was deleted.
+  final WidgetRemains left;
 
   @override
   bool operator ==(Object other) =>
-      other is WipeCompleted &&
-      other.widgetFileMayBeLeft == widgetFileMayBeLeft;
+      other is WipeCompleted && other.left == left;
 
   @override
-  int get hashCode => Object.hash(WipeCompleted, widgetFileMayBeLeft);
+  int get hashCode => Object.hash(WipeCompleted, left);
 
   @override
-  String toString() => widgetFileMayBeLeft
-      ? 'WipeCompleted(a widget file may be left)'
-      : 'WipeCompleted()';
+  String toString() => switch (left) {
+    WidgetRemains.none => 'WipeCompleted()',
+    _ => 'WipeCompleted(a widget ${left.name} may be left)',
+  };
 }
 
 /// The wipe stopped at [step] before the key was deleted, and a valid key
@@ -309,11 +322,11 @@ final class DataWipe {
     }
     try {
       start(WipeStep.files);
-      final allGone = await _ports.deletePrivateFiles();
+      final left = await _ports.deletePrivateFiles();
       if (!workEnded) throw const WorkStillRunning();
       start(WipeStep.markers);
       await _ports.clearWipeMarkers();
-      return WipeCompleted(widgetFileMayBeLeft: !allGone);
+      return WipeCompleted(left: left);
     } on InitializationFailure catch (failure) {
       return WipeUnfinished(step, failure);
     }
@@ -361,10 +374,10 @@ final class DataWipe {
     await _ports.closeDatabase();
     final kept = await _deleteKey();
     if (kept != null) throw kept;
-    final allGone = await _ports.deletePrivateFiles();
+    final left = await _ports.deletePrivateFiles();
     if (!workEnded) throw const WorkStillRunning();
     await _ports.clearWipeMarkers();
-    return WipeCompleted(widgetFileMayBeLeft: !allGone);
+    return WipeCompleted(left: left);
   }
 
   /// Deletes the key and reads the store back. Returns null when no key is

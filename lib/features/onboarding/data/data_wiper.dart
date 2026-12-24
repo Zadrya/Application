@@ -26,6 +26,13 @@ Future<List<Directory>> appScratchDirectories() async => [
   if (Platform.isIOS) Directory.systemTemp,
 ];
 
+/// What [deletion] leaves of the widgets.
+WidgetRemains widgetRemainsOf(SurfaceDeletion deletion) => switch (deletion) {
+  SurfaceDeletion.done => WidgetRemains.none,
+  SurfaceDeletion.outOfReach => WidgetRemains.file,
+  SurfaceDeletion.notDrawn => WidgetRemains.drawing,
+};
+
 /// The key and file operations of the UC-14 wipe on the device
 /// (docs/adr/0043-wiping-all-data.md), behind `PlatformInitializationPorts`.
 ///
@@ -115,15 +122,14 @@ final class DataWiper {
   /// about a lost pick ([LostPickData]): once that is gone, no copy of its
   /// file can still appear in the cache.
   ///
-  /// Answers whether all of it is gone; false when only the file of the
-  /// widgets may be left, where this build cannot reach it (ADR 0057).
+  /// Answers what may be left of the widgets, where the app cannot reach it.
   ///
   /// Throws when that could not be deleted, or not in time, and when anything
   /// is left in Application Support, or a possible copy of the journal
   /// ([journalCopyNames]) in a scratch directory. Any other scratch entry that
   /// cannot be deleted is left: it is not the app's, and it must not block the
   /// app at every start (ADR 0043).
-  Future<bool> deletePrivateFiles() async {
+  Future<WidgetRemains> deletePrivateFiles() async {
     final dirs = await _directories();
     if (!await isWipePending()) {
       throw StateError('files are only deleted with the wipe marker');
@@ -165,21 +171,19 @@ final class DataWiper {
     if (surfaces.failure case final failure?) throw failure;
     if (notificationsFailure != null) throw notificationsFailure;
     if (lostPickFailure != null) throw lostPickFailure;
-    return !surfaces.outOfReach;
+    return surfaces.left;
   }
 
   /// Deletes the unencrypted file the widgets read, in a directory shared with
-  /// their extension (ADR 0057), and returns why it could not, or that it is
-  /// out of reach for good. Neither is a reason to keep the other files.
-  Future<({InitializationFailure? failure, bool outOfReach})>
+  /// their extension (ADR 0057) or of the app alone (ADR 0058), and returns why
+  /// it could not, or what may be left for good. Neither is a reason to keep
+  /// the other files.
+  Future<({InitializationFailure? failure, WidgetRemains left})>
   _deleteSurfaces() async {
     InitializationFailure failure;
     try {
       final deletion = await _surfaces.delete().timeout(_lostPickTimeout);
-      return (
-        failure: null,
-        outOfReach: deletion == SurfaceDeletion.outOfReach,
-      );
+      return (failure: null, left: widgetRemainsOf(deletion));
     } on SurfaceStoreException catch (error) {
       failure = error.failure == SurfaceStoreFailure.noContainer
           ? const WidgetFileOutOfReach()
@@ -189,7 +193,7 @@ final class DataWiper {
         'the file of the widgets is being deleted',
       );
     }
-    return (failure: failure, outOfReach: false);
+    return (failure: failure, left: WidgetRemains.none);
   }
 
   /// Cancels every notification, pending and shown, whose text the system or

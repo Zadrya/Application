@@ -16,13 +16,13 @@ export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 /// ([WipePorts], ADR 0043) are part of it, since every start finishes a
 /// pending wipe first.
 abstract interface class InitializationPorts implements WipePorts {
-  /// Whether the file of the iOS widgets of an earlier journal may be left
-  /// (ADR 0057). It tries to delete the file, and if it cannot, notes that for
-  /// the later starts. Called only while the onboarding is not done: when the
-  /// start ends on the welcome screen, so that a wipe killed before it could
-  /// say so is still told, and at the end of every initialization. Never
-  /// throws.
-  Future<bool> mayWidgetFileBeLeft();
+  /// What may be left of the widgets of an earlier journal (ADR 0057, 0058). It
+  /// tries once more to take it away, and if it cannot delete the file of the
+  /// iOS widgets, notes that for the later starts. Called only while the
+  /// onboarding is not done: when the start ends on the welcome screen, so
+  /// that a wipe killed before it could say so is still told, and at the end of
+  /// every initialization. Never throws.
+  Future<WidgetRemains> oldWidgetRemains();
 
   /// Whether the database file exists. Creates nothing.
   Future<bool> databaseExists();
@@ -285,7 +285,7 @@ final class FirstLaunchInitializer {
         // journal can take it for its own (ADR 0057). The database was just
         // written, so there is probably room for the note too. Whether it is
         // gone changes nothing here: the welcome screen tells it.
-        await _ports.mayWidgetFileBeLeft();
+        await _ports.oldWidgetRemains();
       }
       final ready = InitializationReady(
         keyOrigin: keyOrigin,

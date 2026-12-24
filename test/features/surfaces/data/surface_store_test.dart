@@ -319,28 +319,28 @@ void main() {
 
     test('is all there is to say whether a file may be left', () async {
       var calls = mock(() => true);
-      expect(await store.mayBeLeft(), isFalse);
+      expect(await store.deleteOld(), SurfaceDeletion.done);
       expect(calls, isEmpty, reason: 'no record, no question');
 
       for (final said in ['may exist', 'out of reach', '']) {
         for (final code in ['noContainer', 'deleteFailed', 'unavailable']) {
           record.writeAsStringSync(said);
           mock(() => throw PlatformException(code: code));
-          expect(await store.mayBeLeft(), isTrue);
+          expect(await store.deleteOld(), SurfaceDeletion.outOfReach);
           // So that no later start protects it as the file of a new journal.
           expect(record.readAsStringSync(), 'out of reach');
         }
 
         calls = mock(() => true);
-        expect(await store.mayBeLeft(), isFalse);
+        expect(await store.deleteOld(), SurfaceDeletion.done);
         expect(calls.single.method, 'delete');
         expect(record.existsSync(), isFalse);
       }
 
       Directory('${record.path}/a').createSync(recursive: true);
-      expect(await store.mayBeLeft(), isFalse);
+      expect(await store.deleteOld(), SurfaceDeletion.done);
       withoutContainer();
-      expect(await store.mayBeLeft(), isTrue);
+      expect(await store.deleteOld(), SurfaceDeletion.outOfReach);
     });
 
     for (final said in ['may exist', '']) {
@@ -356,14 +356,11 @@ void main() {
             atDelete = record.readAsStringSync();
             return Completer<Object?>().future;
           });
-          final question = store.mayBeLeft();
+          final question = store.deleteOld();
           await pumpEventQueue();
           expect(atDelete, 'out of reach');
           // The start stops waiting; nothing else gets its turn.
-          await expectLater(
-            question.timeout(const Duration(milliseconds: 20)),
-            throwsA(isA<TimeoutException>()),
-          );
+          expect(await question, SurfaceDeletion.outOfReach);
           await expectLater(
             store.protect().timeout(const Duration(milliseconds: 20)),
             throwsA(isA<TimeoutException>()),
@@ -397,7 +394,7 @@ void main() {
         missing.parent.createSync();
         throw PlatformException(code: 'deleteFailed');
       });
-      expect(await store.mayBeLeft(), isTrue);
+      expect(await store.deleteOld(), SurfaceDeletion.outOfReach);
       expect(missing.readAsStringSync(), 'out of reach');
     });
 
@@ -405,7 +402,7 @@ void main() {
         'one', () async {
       record.writeAsStringSync('may exist');
       withoutContainer();
-      expect(await store.mayBeLeft(), isTrue);
+      expect(await store.deleteOld(), SurfaceDeletion.outOfReach);
       await expectLater(
         store.delete(),
         failsWith(SurfaceStoreFailure.noContainer),
@@ -414,7 +411,7 @@ void main() {
 
       // Nor does it take the answer of an earlier process back.
       store = newProcess();
-      expect(await store.mayBeLeft(), isTrue);
+      expect(await store.deleteOld(), SurfaceDeletion.outOfReach);
       expect(await store.delete(), SurfaceDeletion.outOfReach);
     });
 
@@ -485,6 +482,7 @@ void main() {
         if (!const {
           SurfaceStoreFailure.unavailable,
           SurfaceStoreFailure.notRecorded,
+          SurfaceStoreFailure.notDrawn,
         }.contains(failure))
           failure.name,
     ]);
@@ -506,7 +504,7 @@ void main() {
       final calls = mock(() => true);
       await other.protect();
       expect(await other.delete(), SurfaceDeletion.done);
-      expect(await other.mayBeLeft(), isFalse);
+      expect(await other.deleteOld(), SurfaceDeletion.done);
       expect((await other.widgets()).widgets, WidgetPresence.none);
       await expectLater(
         other.write(content),

@@ -41,6 +41,11 @@ enum SurfaceStoreFailure {
   /// The app's own record that a file may exist ([SurfaceRecord]) could not be
   /// written, so the write did not start.
   notRecorded,
+
+  /// The file was written, but the system did not take a new drawing of a
+  /// widget, which may show the content before, with a name that is hidden by
+  /// now.
+  notDrawn,
 }
 
 /// What [SurfaceStore.delete] achieved.
@@ -48,11 +53,16 @@ enum SurfaceDeletion {
   /// There is no file.
   done,
 
-  /// A file may be left in a container that the system does not give this
-  /// build, in this process nor in an earlier one; or in this one alone, when
-  /// no note could be left for a later one. Until a start finds the container
-  /// again, only removing the app deletes it.
+  /// A file may be left. On iOS it is in a container that the system does not
+  /// give this build, in this process nor in an earlier one; or in this one
+  /// alone, when no note could be left for a later one. Until a start finds the
+  /// container again, only removing the app deletes it.
   outOfReach,
+
+  /// There is no file, but the system did not take a new drawing of a widget,
+  /// which may still show the last content. Another try can help, and so does
+  /// removing the widget.
+  notDrawn,
 }
 
 /// What [SurfaceStore.widgets] answers. `hasFile` is null when the platform
@@ -109,13 +119,13 @@ abstract interface class SurfaceStore {
   /// answer at once when no note can be left for that process.
   Future<SurfaceDeletion> delete();
 
-  /// Whether the file of an earlier journal may be left, while there is no
-  /// journal that could have written one: it tries once more to delete one that
-  /// is recorded. It notes that before it tries, so that a later [protect]
+  /// Tries once more to delete the file of an earlier journal, while there is
+  /// no journal that could have written one, and answers what may be left of
+  /// it. A recorded file is noted before it tries, so that a later [protect]
   /// deletes the file and does not take it for the one of a new journal, also
-  /// when the platform never answers or the app is killed meanwhile. Never
-  /// throws.
-  Future<bool> mayBeLeft();
+  /// when the platform never answers or the app is killed meanwhile. No
+  /// answer in time is what the platform can leave behind. Never throws.
+  Future<SurfaceDeletion> deleteOld();
 
   /// Whether a widget that shows the file is installed, and whether there is a
   /// file. Never throws.
@@ -124,7 +134,8 @@ abstract interface class SurfaceStore {
 
 /// The iOS implementation, over the `io.github.zadrya.app/surfaces` channel.
 final class MethodChannelSurfaceStore implements SurfaceStore {
-  /// Creates the implementation. [_timeout] is how long [widgets] waits. There
+  /// Creates the implementation. [_timeout] is how long [widgets]
+  /// and [deleteOld] wait. There
   /// is one instance in a process ([surfaceStoreProvider]).
   new({
     this._record = const SurfaceRecord.forApp(),
@@ -217,23 +228,23 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
   });
 
   @override
-  Future<bool> mayBeLeft() => _inTurn(() async {
+  Future<SurfaceDeletion> deleteOld() => _inTurn(() async {
     final said = await _record.read();
-    if (said == SurfaceRecordState.none) return false;
+    if (said == SurfaceRecordState.none) return SurfaceDeletion.done;
     final isNoted =
         said == SurfaceRecordState.outOfReach || await _noteOutOfReach();
     try {
       await _deleteAndForget();
-      return false;
+      return SurfaceDeletion.done;
     } on SurfaceStoreException {
       if (said == SurfaceRecordState.mayExist) {
         _missedHere = true;
         // The disk may have room by now.
         if (!isNoted) await _noteOutOfReach();
       }
-      return true;
+      return SurfaceDeletion.outOfReach;
     }
-  });
+  }).timeout(_timeout, onTimeout: () => SurfaceDeletion.outOfReach);
 
   /// Deletes the file and then, only once that is confirmed, the record. A
   /// record that cannot be removed is no failure: the file is gone, and the
@@ -306,14 +317,18 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
 /// `SurfaceStore.kt` (docs/adr/0058-android-widget.md).
 ///
 /// The file is in the app's own private storage, which is always there: every
-/// delete is confirmed or fails, so there is no [SurfaceRecord] to keep.
+/// delete is confirmed or fails. So the [SurfaceRecord] never says that a file
+/// may exist, only that a widget did not take the drawing that clears it: its
+/// "out of reach" is about that drawing.
 final class PrivateSurfaceStore extends MethodChannelSurfaceStore {
   /// Creates the implementation; see [MethodChannelSurfaceStore].
-  new({super.timeout});
+  new({super.record, super.timeout});
 
   @override
-  Future<void> write(SurfaceContent content) =>
-      _inTurn(() => _call('write', encodeSurfaceContent(content)));
+  Future<void> write(SurfaceContent content) => _inTurn(() async {
+    await _call('write', encodeSurfaceContent(content));
+    await _forgetDrawing();
+  });
 
   /// Nothing to do: the manifest keeps the whole app out of backups and device
   /// transfer (ADR 0012), so no start has to wait for an answer.
@@ -321,10 +336,45 @@ final class PrivateSurfaceStore extends MethodChannelSurfaceStore {
   Future<void> protect() async {}
 
   @override
-  Future<SurfaceDeletion> delete() => _inTurn(() async {
-    await _call('delete');
+  Future<SurfaceDeletion> delete() => _inTurn(_deleteAndNote);
+
+  Future<SurfaceDeletion> _deleteAndNote() async {
+    try {
+      await _call('delete');
+    } on SurfaceStoreException catch (error) {
+      if (error.failure != SurfaceStoreFailure.notDrawn) rethrow;
+      // Without the note only the later starts say nothing: the wipe says it.
+      await _noteOutOfReach();
+      return SurfaceDeletion.notDrawn;
+    }
+    await _forgetDrawing();
     return SurfaceDeletion.done;
-  });
+  }
+
+  /// Every widget has a new drawing, so none shows an old one.
+  Future<void> _forgetDrawing() async {
+    try {
+      await _record.remove();
+    } on Exception {
+      // It is read only after a wipe, whose delete replaces it.
+    }
+  }
+
+  /// Only the exact note is a reason to say anything: a user who never wiped
+  /// must not read that a journal was deleted, whatever fails here.
+  @override
+  Future<SurfaceDeletion> deleteOld() => _inTurn(() async {
+    if (await _record.read() != SurfaceRecordState.outOfReach) {
+      return SurfaceDeletion.done;
+    }
+    try {
+      return await _deleteAndNote();
+    } on SurfaceStoreException catch (error) {
+      return error.failure == SurfaceStoreFailure.deleteFailed
+          ? SurfaceDeletion.outOfReach
+          : SurfaceDeletion.notDrawn;
+    }
+  }).timeout(_timeout, onTimeout: () => SurfaceDeletion.notDrawn);
 
   /// Android deletes the file itself when the last widget is removed, also
   /// while no Dart code runs, so it says whether there is one.
@@ -357,7 +407,7 @@ final class NoSurfaceStore implements SurfaceStore {
   Future<SurfaceDeletion> delete() async => SurfaceDeletion.done;
 
   @override
-  Future<bool> mayBeLeft() async => false;
+  Future<SurfaceDeletion> deleteOld() async => SurfaceDeletion.done;
 
   @override
   Future<SurfacePresence> widgets() async =>
