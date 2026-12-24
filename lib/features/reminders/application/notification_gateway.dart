@@ -148,9 +148,6 @@ class NotificationGateway extends _$NotificationGateway {
     // notifier, and names would then stay on show after they were hidden.
     final container = ref.container;
     for (final subscription in [
-      // First: the two after it pause it each time they rebuild, and when a
-      // read fails and nothing else listens, it is read again without a pause.
-      container.listen(hideSubstanceNamesSettingProvider, (_, _) {}),
       container.listen(substanceNamesVisibleProvider, (_, _) => _rewrite()),
       container.listen(substanceNamesDecidedProvider, (_, _) => _rewrite()),
       container.listen(languagePreferenceSettingProvider, (_, _) => _rewrite()),
