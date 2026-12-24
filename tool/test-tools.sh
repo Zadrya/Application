@@ -2030,9 +2030,10 @@ because "empty-journal.json"
 icon_set=ios/Runner/Assets.xcassets/AppIcon.appiconset
 render_icons() { python3 -I "$tool_dir/render-icons.py" "$@"; }
 dir="$(fresh icons)"
-mkdir -p "$dir/design" "$dir/$icon_set" "$dir/android/app/src/main/res"
+mkdir -p "$dir/design" "$dir/ios/Runner" "$dir/assets" "$dir/android/app/src/main/res"
 cp -R "$repo_dir/design/app-icon" "$dir/design/"
-cp "$repo_dir/$icon_set"/*.png "$dir/$icon_set/"
+cp -R "$repo_dir/ios/Runner/Assets.xcassets" "$dir/ios/Runner/"
+cp -R "$repo_dir/assets/app_icon" "$dir/assets/"
 cp -R "$repo_dir/android/app/src/main/res/drawable" "$dir/android/app/src/main/res/"
 expect "render-icons: the committed icons are what the script renders" 0 "$dir" \
   render_icons --check

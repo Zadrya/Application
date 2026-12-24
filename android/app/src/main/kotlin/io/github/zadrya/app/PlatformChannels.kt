@@ -32,6 +32,7 @@ object PlatformChannels {
                 answers = { main.post(it) }
             ) { activity.applicationContext.filesDir }
         )
+        answer(AppIconHandler.CHANNEL, AppIconHandler(AppIcons.of(activity.applicationContext)))
     }
 }
 

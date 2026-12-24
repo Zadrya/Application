@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Written by tool/render-icons.py from design/app-icon/blue.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <group
+        android:translateX="256"
+        android:translateY="256">
+        <path
+            android:pathData="M290.9 623.3 C271 553.9 284.9 479.2 328.4 421.5 C371.8 363.9 439.8 330 512 330 C584.2 330 652.2 363.9 695.6 421.5 C739.1 479.2 753 553.9 733.1 623.3 C605.3 567.7 531.6 572 512 572 C492.4 572 418.7 567.7 290.9 623.3 Z"
+            android:fillColor="#FFD4A84A" />
+        <path
+            android:pathData="M-300 760 L-60 760 C240 760 300 620 512 620 C724 620 784 760 1084 760 L1324 760 L1324 1300 L-300 1300 Z"
+            android:fillColor="#FF232D5E" />
+        <path
+            android:pathData="M-300 760 L-60 760 C240 760 300 620 512 620 C724 620 784 760 1084 760 L1324 760"
+            android:strokeColor="#FFDCE4FF"
+            android:strokeWidth="40" />
+    </group>
+</vector>
