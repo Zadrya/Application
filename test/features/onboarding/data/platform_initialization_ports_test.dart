@@ -23,6 +23,7 @@ import 'package:zadrya/features/dataset/data/dataset_assets.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_record.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
@@ -306,6 +307,7 @@ void main() {
       surfaces: surfaceStore ?? surfaces,
       appIcon: appIcon,
       closesAfterIconChange: true,
+      liveDisplay: const NoLiveDisplay(),
       directories: directories ?? () async => dirs,
       scratchDirectories: () async => [scratch],
       deleteEntity: deleteEntity,

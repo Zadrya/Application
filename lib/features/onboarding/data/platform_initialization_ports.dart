@@ -19,6 +19,7 @@ import 'package:zadrya/features/dataset/data/dataset_repository.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/onboarding/data/data_wiper.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_record.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
@@ -133,6 +134,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     required this._notifications,
     required this._surfaces,
     required this._appIcon,
+    required this._liveDisplay,
     Future<AppDirectories> Function()? directories,
     Future<DatasetRepository> Function(AppDatabase database, Directory dir)?
     datasetRepository,
@@ -153,6 +155,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   final LocalNotifications _notifications;
   final SurfaceStore _surfaces;
   final AppIconSwitcher _appIcon;
+  final LiveDisplayPort _liveDisplay;
   final Future<AppDirectories> Function() _directories;
   final Future<DatasetRepository> Function(AppDatabase, Directory)
   _datasetRepository;
@@ -179,6 +182,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     notifications: _notifications,
     surfaces: _surfaces,
     appIcon: _appIcon,
+    liveDisplay: _liveDisplay,
     lostPickTimeout: _lostPickTimeout,
     scratchDirectories: _scratchDirectories,
     deleteEntity: _deleteEntity,

@@ -55,6 +55,7 @@ import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content_codec.dart';
@@ -655,6 +656,7 @@ void main() {
             notifications: PluginLocalNotifications(),
             surfaces: SurfaceStore.forPlatform(),
             appIcon: const MethodChannelAppIconSwitcher(),
+            liveDisplay: LiveDisplayPort.forPlatform(),
             datasetRepository: (database, directory) async => DatasetRepository(
               database: database,
               store: DatasetFileStore(directory),
