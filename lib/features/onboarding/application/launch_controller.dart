@@ -69,7 +69,12 @@ final class LaunchReady extends LaunchState {
 /// The initialization stopped at [step] because of [failure].
 final class LaunchFailed extends LaunchState {
   /// Creates the state.
-  const new(this.step, this.failure, {this.wipePending = false});
+  const new(
+    this.step,
+    this.failure, {
+    this.wipePending = false,
+    this.noJournal = false,
+  });
 
   /// Where it stopped.
   final InitializationStep step;
@@ -81,6 +86,11 @@ final class LaunchFailed extends LaunchState {
   /// False when it could not even read whether there was one: [step] is the
   /// wipe then too, but nobody may have asked for a wipe.
   final bool wipePending;
+
+  /// Whether this device certainly holds no journal yet: the user came from
+  /// the welcome screen in this run and imported nothing. False whenever that
+  /// is not known, so that no screen speaks as if there were nothing to lose.
+  final bool noJournal;
 }
 
 /// The operations the initialization runs on: the platform's in the app,
@@ -128,6 +138,7 @@ class LaunchController extends _$LaunchController {
   late FirstLaunchInitializer _machine;
   late WorkInFlight _work;
   bool _welcomeConfirmed = false;
+  bool _mayHoldImport = false;
   bool _busy = false;
   Future<void> Function()? _retry;
 
@@ -137,6 +148,7 @@ class LaunchController extends _$LaunchController {
     _work = ref.watch(workInFlightProvider);
     _machine = FirstLaunchInitializer(_ports, endWork: _work.stopAll);
     _welcomeConfirmed = false;
+    _mayHoldImport = false;
     _busy = false;
     unawaited(Future.microtask(() => _guard(_start)));
     return const LaunchChecking();
@@ -175,11 +187,17 @@ class LaunchController extends _$LaunchController {
     if (state is! LaunchChoice || _busy) return false;
     _busy = true;
     var committed = false;
+    // Until it is known that nothing was written.
+    _mayHoldImport = true;
     try {
       final result = await _machine.completeOnboardingWith(
         (markDone) async => committed = await commit(markDone),
       );
-      if (result != null) _onboarded(result);
+      if (result == null) {
+        _mayHoldImport = false;
+      } else {
+        _onboarded(result);
+      }
     } on Object catch (error) {
       if (!committed) rethrow;
       // Only the type, as in _guard.
@@ -236,6 +254,7 @@ class LaunchController extends _$LaunchController {
       // Before the start, which can bring the tabs back.
       _tell(outcome);
       _welcomeConfirmed = false;
+      _mayHoldImport = false;
       _machine = FirstLaunchInitializer(_ports, endWork: _work.stopAll);
       await _start(onWipeFinished: () => outcome = const WipeCompleted());
     } on Object catch (error) {
@@ -362,7 +381,14 @@ class LaunchController extends _$LaunchController {
     bool wipePending = false,
   }) {
     _retry = retry;
-    _set(LaunchFailed(step, failure, wipePending: wipePending));
+    _set(
+      LaunchFailed(
+        step,
+        failure,
+        wipePending: wipePending,
+        noJournal: _welcomeConfirmed && !_mayHoldImport,
+      ),
+    );
   }
 
   void _tell(WipeOutcome outcome) {

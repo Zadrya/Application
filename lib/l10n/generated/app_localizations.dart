@@ -4778,11 +4778,29 @@ abstract class AppLocalizations {
   /// **'The substance data that comes with this version of Zadrya is damaged. Update the app.'**
   String get setupFailureDataset;
 
-  /// Error shown when a file or database operation fails: no free space, an error of the storage, a failed update of the database, damage that cannot be confirmed. The journal may be intact, so removing the app comes last, and as a loss. Must be true of every cause, also on a device without a journal or during a wipe.
+  /// Error shown when a file or database operation fails: no free space, an error of the storage, a failed update of the database, damage that cannot be confirmed. The retry button comes right after it, then setupStorageUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Zadrya could not read or write its files. Check that your device has free space, restart it and try again.\n\nIf it keeps happening, check whether there is an update of Zadrya: a newer version may fix it.\n\nOnly if nothing helps and you decide to give up your journal, remove Zadrya and its data from the device and install it again. That deletes the journal on this device, and it cannot be undone.'**
+  /// **'Zadrya could not read or write its files. Check that your device has free space, restart it and try again.'**
   String get setupFailureStorage;
+
+  /// Shown under the retry button, after setupFailureStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'If it keeps happening, check whether there is an update of Zadrya: a newer version may fix it.'**
+  String get setupStorageUpdate;
+
+  /// Last text of the screen, after setupStorageUpdate. Never shown when there is no journal yet or when the user already asked to wipe everything. It must not push towards deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal may still be intact, so remove Zadrya only if nothing helps and you decide to give the journal up. Removing Zadrya and its data from the device deletes the journal, and that cannot be undone. If you have an exported file, you can import it after installing Zadrya again.'**
+  String get setupStorageGiveUp;
+
+  /// Last text of the screen, instead of setupStorageGiveUp, when a wipe the user asked for did not finish.
+  ///
+  /// In en, this message translates to:
+  /// **'If the wipe still does not finish, removing Zadrya and its data from the device deletes the journal too.'**
+  String get setupStorageWipeLeft;
 
   /// Error shown when a wipe of all data could not finish because work in progress did not stop. Closing the app ends that work. Do not promise that the next start finishes the wipe.
   ///
@@ -5018,11 +5036,17 @@ abstract class AppLocalizations {
   /// **'The device did not say whether the encryption key is still there, so Zadrya did not delete your journal. Unlock the device and try again.'**
   String get wipeKeyUnknownBody;
 
-  /// Told when a wipe asked for because the journal could not be opened did not start, because a last check did not confirm it. The journal can still fail to open afterwards, each time, so it says what to do then. The title is wipeCancelledTitle. The quoted name is settingsWipe.
+  /// Told when a wipe asked for because the journal could not be opened did not start, because a last check did not confirm it. The title is wipeCancelledTitle. unreadableNotConfirmedAdvice follows it, after a space, except on the screen of a storage failure, which has its own advice.
   ///
   /// In en, this message translates to:
-  /// **'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings. If it does not open, restart the device and try again. If that does not help and you decide to give the journal up, remove Zadrya and its data from the device and install it again: that deletes the journal for good.'**
+  /// **'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it.'**
   String get unreadableNotConfirmedBody;
+
+  /// What to do after unreadableNotConfirmedBody: the journal can still fail to open afterwards, each time. The quoted name is settingsWipe.
+  ///
+  /// In en, this message translates to:
+  /// **'If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings. If it does not open, restart the device and try again. If that does not help and you decide to give the journal up, remove Zadrya and its data from the device and install it again: that deletes the journal for good.'**
+  String get unreadableNotConfirmedAdvice;
 
   /// Told when a wipe stopped part way.
   ///

@@ -15,7 +15,9 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 /// fails: a clear message for each failure, with "Try again" when a retry can
 /// help (docs/SPEC.md, UC-01; ADR 0013). It is also what a wipe of all data
 /// shows while it runs and when it fails, and it offers the wipe, after the
-/// retry, when the journal cannot be read (ADR 0043, ADR 0061). After an import
+/// retry, when the journal cannot be read (ADR 0043, ADR 0061). When the
+/// storage fails, what else can be done comes after the retry too, and giving
+/// the journal up comes last, only where there may be one. After an import
 /// that was written it says so, since the user may fear for it, or for a second
 /// one (ADR 0051).
 class SetupScreen extends ConsumerWidget {
@@ -26,11 +28,18 @@ class SetupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(launchControllerProvider);
     return switch (state) {
-      LaunchFailed(:final step, :final failure, :final wipePending) => _Failure(
-        step: step,
-        failure: failure,
-        wipePending: wipePending,
-      ),
+      LaunchFailed(
+        :final step,
+        :final failure,
+        :final wipePending,
+        :final noJournal,
+      ) =>
+        _Failure(
+          step: step,
+          failure: failure,
+          wipePending: wipePending,
+          noJournal: noJournal,
+        ),
       LaunchInitializing(step: InitializationStep.wipe) => const PopScope(
         // No way out half way: Back would leave the app.
         canPop: false,
@@ -78,11 +87,13 @@ class _Failure extends ConsumerWidget {
     required this.step,
     required this.failure,
     required this.wipePending,
+    required this.noJournal,
   });
 
   final InitializationStep step;
   final InitializationFailure failure;
   final bool wipePending;
+  final bool noJournal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -101,7 +112,8 @@ class _Failure extends ConsumerWidget {
         ref.watch(lastOnboardingImportProvider) != null;
     return OnboardingLayout(
       children: [
-        if (!wipeUnfinished) const WipeOutcomeCard(),
+        if (!wipeUnfinished)
+          WipeOutcomeCard(onStorageFailure: failure is StorageFailed),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: Icon(
@@ -147,6 +159,19 @@ class _Failure extends ConsumerWidget {
                 ref.read(launchControllerProvider.notifier).retry(),
             child: Text(l10n.setupRetry),
           ),
+        ],
+        if (failure is StorageFailed) ...[
+          const SizedBox(height: 32),
+          Text(l10n.setupStorageUpdate, style: theme.textTheme.bodyLarge),
+          if (wipeUnfinished || !noJournal) ...[
+            const SizedBox(height: 16),
+            Text(
+              wipeUnfinished
+                  ? l10n.setupStorageWipeLeft
+                  : l10n.setupStorageGiveUp,
+              style: theme.textTheme.bodyLarge,
+            ),
+          ],
         ],
         if (failure.offersWipe) ...[
           const SizedBox(height: 32),

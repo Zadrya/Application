@@ -434,7 +434,13 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.text(l10n.wipeCancelledTitle), findsOneWidget);
-      expect(find.text(l10n.unreadableNotConfirmedBody), findsOneWidget);
+      expect(
+        find.text(
+          '${l10n.unreadableNotConfirmedBody} '
+          '${l10n.unreadableNotConfirmedAdvice}',
+        ),
+        findsOneWidget,
+      );
       expect(device.hasKey && device.hasDatabase, isTrue);
     });
 
@@ -450,7 +456,10 @@ void main() {
 
       expect(find.byType(SetupScreen), findsOneWidget);
       expect(find.text(l10n.wipeKeyUnknownBody), findsOneWidget);
-      expect(find.text(l10n.unreadableNotConfirmedBody), findsNothing);
+      expect(
+        find.textContaining(l10n.unreadableNotConfirmedBody),
+        findsNothing,
+      );
       expect(device.hasKey && device.hasDatabase, isTrue);
     });
 
@@ -463,10 +472,38 @@ void main() {
 
       expect(find.byType(SetupScreen), findsOneWidget);
       expect(find.text(l10n.wipeCancelledTitle), findsOneWidget);
-      expect(find.text(l10n.unreadableNotConfirmedBody), findsOneWidget);
+      expect(
+        find.text(
+          '${l10n.unreadableNotConfirmedBody} '
+          '${l10n.unreadableNotConfirmedAdvice}',
+        ),
+        findsOneWidget,
+      );
       expect(find.text(l10n.setupFailureDatabaseUnreadable), findsOneWidget);
       expect(find.text(l10n.setupRetry), findsOneWidget);
       expect(device.hasKey && device.hasDatabase, isTrue);
+    });
+
+    appTest('a storage failure after a wipe that was not confirmed says how to '
+        'give the journal up once, under the retry (${locale.languageCode})', (
+      tester,
+    ) async {
+      final device = FakeDevice.onboarded()..databaseUnreadable = true;
+      final l10n = await wipeAfter(tester, device, (ports) {
+        device.databaseUnreadable = false;
+        ports.failures[PortOp.openDatabase] = const StorageFailed('x');
+      });
+
+      expect(find.byType(SetupScreen), findsOneWidget);
+      expect(find.text(l10n.unreadableNotConfirmedBody), findsOneWidget);
+      expect(
+        find.textContaining(l10n.unreadableNotConfirmedAdvice),
+        findsNothing,
+      );
+      expect(
+        tester.getTopLeft(find.text(l10n.setupStorageGiveUp)).dy,
+        greaterThan(tester.getBottomLeft(find.text(l10n.setupRetry)).dy),
+      );
     });
 
     appTest('a key store that stops answering before the wipe deletes nothing '

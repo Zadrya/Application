@@ -8,11 +8,14 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// What the user is told about [outcome] (docs/adr/0043-wiping-all-data.md,
 /// "The screen"): never that a wipe finished when it did not, nor that the
-/// next start will finish it.
+/// next start will finish it. With [onStorageFailure], for the screen of a
+/// `StorageFailed`, without the advice that screen gives itself after its
+/// retry.
 ({String title, String body}) wipeOutcomeText(
   AppLocalizations l10n,
-  WipeOutcome outcome,
-) => switch (outcome) {
+  WipeOutcome outcome, {
+  bool onStorageFailure = false,
+}) => switch (outcome) {
   WipeCompleted() => (
     title: l10n.wipeCompletedTitle,
     body: l10n.wipeCompletedBody,
@@ -27,7 +30,10 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
   ),
   WipeNotStarted(loss: JournalLoss.database) => (
     title: l10n.wipeCancelledTitle,
-    body: l10n.unreadableNotConfirmedBody,
+    body: onStorageFailure
+        ? l10n.unreadableNotConfirmedBody
+        : '${l10n.unreadableNotConfirmedBody} '
+              '${l10n.unreadableNotConfirmedAdvice}',
   ),
   WipeNotStarted(:final failure) => (
     title: l10n.wipeCancelledTitle,
@@ -43,14 +49,21 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 /// nothing when there was none.
 class WipeOutcomeCard extends ConsumerWidget {
   /// Creates the card.
-  const new({super.key});
+  const new({this.onStorageFailure = false, super.key});
+
+  /// Whether the screen below is the one of a `StorageFailed`.
+  final bool onStorageFailure;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final outcome = ref.watch(lastWipeProvider);
     if (outcome == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final text = wipeOutcomeText(AppLocalizations.of(context), outcome);
+    final text = wipeOutcomeText(
+      AppLocalizations.of(context),
+      outcome,
+      onStorageFailure: onStorageFailure,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Card(

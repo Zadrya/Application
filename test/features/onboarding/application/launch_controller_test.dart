@@ -282,6 +282,49 @@ void main() {
       },
     );
 
+    test('a failure says that there is no journal only while nothing can have '
+        'been imported', () async {
+      Future<bool> noJournalAfter(Future<void> Function(_App app) act) async {
+        final app = await atChoice();
+        await act(app);
+        app.ports.failures[PortOp.clearOnboardingPending] = const StorageFailed(
+          'x',
+        );
+        if (app.state is LaunchChoice) await app.controller.startFresh();
+        return (app.state as LaunchFailed).noJournal;
+      }
+
+      expect(await noJournalAfter((_) async {}), isTrue);
+      expect(
+        await noJournalAfter(
+          (app) => app.controller.finishWithImport((_) async => false),
+        ),
+        isTrue,
+        reason: 'the import wrote nothing',
+      );
+      expect(
+        await noJournalAfter((app) async {
+          app.ports.failures[PortOp.clearOnboardingPending] =
+              const StorageFailed('x');
+          await app.controller.finishWithImport(app.ports.importJournal);
+        }),
+        isFalse,
+        reason: 'imported',
+      );
+      expect(
+        await noJournalAfter(
+          (app) => expectLater(
+            app.controller.finishWithImport(
+              (_) async => throw const StorageFailed('commit'),
+            ),
+            throwsA(isA<StorageFailed>()),
+          ),
+        ),
+        isFalse,
+        reason: 'not known to have written nothing',
+      );
+    });
+
     test('is refused anywhere but at the choice', () async {
       Future<bool> commit(Future<void> Function() markDone) async =>
           fail('nothing may be written');

@@ -331,6 +331,8 @@ void main() {
     expect(find.byType(SetupScreen), findsOneWidget);
     expect(find.textContaining('Your import is saved'), findsOneWidget);
     expect(find.textContaining('nothing is imported twice'), findsOneWidget);
+    // There is a journal now.
+    expect(find.textContaining('may still be intact'), findsOneWidget);
     expect(find.text(cancelled), findsNothing);
     expect(summaryScreen, findsNothing);
     final handle = tester.ensureSemantics();
