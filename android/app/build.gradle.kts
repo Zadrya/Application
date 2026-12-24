@@ -35,6 +35,14 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    // Unit tests on the JVM: what android.jar only declares does nothing.
+    testOptions {
+        unitTests {
+            isReturnDefaultValues = true
+            all { it.useTestNG() }
+        }
+    }
 }
 
 kotlin {
@@ -45,4 +53,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    testImplementation("org.testng:testng:7.12.0")
 }

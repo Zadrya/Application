@@ -33,7 +33,7 @@ DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check check-fast ci lint lint-native format-native pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
-	integration-test integration-test-android integration-test-ios ios-needed test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
+	integration-test integration-test-android integration-test-ios ios-needed test-ios-native test-android-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -47,7 +47,7 @@ check: lint licenses test ## Lint, licenses and every test (the full Flutter sui
 check-fast: lint licenses test-scripts test-affected license-pins font-pins ## `check` with only the Flutter tests the uncommitted changes affect: the pre-commit hook
 check-fast: LINT_NATIVE_OPTIONS := --changed
 
-ci: check coverage goldens permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the builds
+ci: check coverage goldens test-android-native permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the builds
 
 lint: format-check analyze dependencies domain-purity l10n generated database-schema lint-native ## Lint Dart, Kotlin and Swift, the dependency allowlist, the purity of the domain layer, translations, generated code, the Drift schema output, workflows, YAML, Markdown and shell scripts
 	actionlint
@@ -161,6 +161,10 @@ ios-needed: ## Print ios=true or ios=false: whether the changes from BASE to HEA
 
 test-ios-native: ## Run the XCTest suite in ios/RunnerTests on an iOS simulator, after build-ios-simulator (macOS with Xcode, CI)
 	tool/ios-native-test.sh
+
+test-android-native: build-android-debug ## Run the Kotlin unit tests in android/app/src/test on the JVM
+	cd android && ../tool/gradle-retry.sh ./gradlew --quiet :app:testDebugUnitTest --test-dry-run
+	cd android && ./gradlew :app:testDebugUnitTest
 
 build-android-debug: ## Build the Android debug APK (retrying only when a Maven repository refuses a download: tool/gradle-retry.sh)
 	tool/gradle-retry.sh $(FLUTTER) build apk --debug

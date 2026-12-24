@@ -173,8 +173,10 @@ final gradlePlugin = RegExp(
 const allowedXcodeLibraries = <String, String>{};
 
 /// The Gradle libraries (`group:name`) and plugins (their id) that were
-/// reviewed, each with the reason it is safe. None today.
-const allowedGradleLibraries = <String, String>{};
+/// reviewed, each with the reason it is safe.
+const allowedGradleLibraries = <String, String>{
+  'org.testng:testng': 'runs the Kotlin unit tests, never in the app',
+};
 
 /// The Xcode project [code] without the [allowed] system frameworks: their
 /// path in the SDK with the name before it, and the comments with their name.
