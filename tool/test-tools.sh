@@ -2045,6 +2045,28 @@ open(sys.argv[1], "wb").write(data[:at] + packed + data[at + 12 + size :])
 PYTHON
 expect "render-icons: another compression of the same pixels passes" 0 "$dir" \
   render_icons --check
+printf 'x' >>"$dir/$icon_set/AppIcon.png"
+expect "render-icons: bytes after the end of a PNG fail the check" 1 "$dir" render_icons --check
+because "AppIcon.png is not what design/app-icon/ gives"
+for cut in 1 12; do
+  cp "$repo_dir/$icon_set/AppIcon.png" "$dir/$icon_set/"
+  python3 -I -c 'import os, sys
+size = os.path.getsize(sys.argv[1])
+os.truncate(sys.argv[1], size - int(sys.argv[2]))' "$dir/$icon_set/AppIcon.png" "$cut"
+  expect "render-icons: a PNG without its last $cut byte(s) fails the check" 1 "$dir" \
+    render_icons --check
+  because "AppIcon.png is not what design/app-icon/ gives"
+done
+for at in 1 13; do
+  cp "$repo_dir/$icon_set/AppIcon.png" "$dir/$icon_set/"
+  python3 -I -c 'import sys
+data = bytearray(open(sys.argv[1], "rb").read())
+data[-int(sys.argv[2])] ^= 1
+open(sys.argv[1], "wb").write(data)' "$dir/$icon_set/AppIcon.png" "$at"
+  expect "render-icons: a wrong checksum, $at byte(s) from the end, fails the check" 1 "$dir" \
+    render_icons --check
+  because "AppIcon.png is not what design/app-icon/ gives"
+done
 cp "$dir/$icon_set/AppIcon-tinted.png" "$dir/$icon_set/AppIcon.png"
 expect "render-icons: a replaced PNG fails the check" 1 "$dir" render_icons --check
 because "AppIcon.png is not what design/app-icon/ gives"
