@@ -5693,7 +5693,7 @@ abstract class AppLocalizations {
   /// **'A sip of water, if you are thirsty.'**
   String get notificationHydration;
 
-  /// Text of a supplement reminder, a redose alert or a frequency alert while names are hidden: it must not tell which one it is.
+  /// Text of every reminder and alert while names are hidden, hydration included: it must not tell which one it is.
   ///
   /// In en, this message translates to:
   /// **'Open the app to see it.'**

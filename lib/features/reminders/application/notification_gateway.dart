@@ -50,10 +50,11 @@ enum NotificationPermission {
   unknown,
 }
 
-/// The first id of the notifications whose text holds a name. The others are
-/// below it, so those to remove when names are hidden can be told apart
-/// without reading a text, also after the process that wrote them ended.
-const int _firstNamedId = LocalNotifications.idCount ~/ 2;
+/// The first id of the notifications whose text is not the neutral one. The
+/// neutral ones are below it, so those to remove when names are hidden can be
+/// told apart without reading a text, also after the process that wrote them
+/// ended.
+const int _firstTellingId = LocalNotifications.idCount ~/ 2;
 
 /// One entry of the plan in use, and the id it was given to the system with.
 final class _Entry {
@@ -214,7 +215,7 @@ class NotificationGateway extends _$NotificationGateway {
         !ref.read(substanceNamesVisibleProvider)) {
       final shown = await _system.shownIds();
       for (final id in {...pending, ...shown}) {
-        if (id >= _firstNamedId) await _system.cancel(id);
+        if (id >= _firstTellingId) await _system.cancel(id);
       }
     }
     if (plan == null) return NotificationOutcome.done;
@@ -251,9 +252,9 @@ class NotificationGateway extends _$NotificationGateway {
       strings,
       namesVisible: ref.read(substanceNamesVisibleProvider),
     );
-    final first = text.isNamed ? _firstNamedId : 0;
+    final first = text.isNeutral ? 0 : _firstTellingId;
     final id = Iterable.generate(
-      _firstNamedId,
+      _firstTellingId,
       (n) => first + n,
     ).firstWhere((id) => !taken.contains(id), orElse: () => first);
     taken.add(id);

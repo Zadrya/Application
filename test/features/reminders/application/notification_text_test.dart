@@ -53,7 +53,7 @@ void main() {
             );
             final isNamed = kind != ReminderKind.hydration;
             expect(visible.body.contains(name), isNamed, reason: kind.name);
-            expect(visible.isNamed, isNamed, reason: kind.name);
+            expect(visible.isNeutral, isFalse, reason: kind.name);
             expect(visible.title, isNot(contains(name)));
 
             final hidden = notificationText(
@@ -62,17 +62,16 @@ void main() {
               namesVisible: false,
             );
             expect('$hidden', isNot(contains(name)), reason: kind.name);
-            expect(hidden.isNamed, isFalse, reason: kind.name);
+            expect(hidden.isNeutral, isTrue, reason: kind.name);
           }
         },
       );
 
-      test('hidden, an alert reads as a supplement does', () {
+      test('hidden, every kind reads the same, hydration too', () {
         final texts = {
           for (final kind in ReminderKind.values)
-            if (kind != ReminderKind.hydration)
-              for (final isEstimate in [false, true])
-                all(request(kind, isEstimate: isEstimate), namesVisible: false),
+            for (final isEstimate in [false, true])
+              all(request(kind, isEstimate: isEstimate), namesVisible: false),
         };
         expect(texts, hasLength(1));
       });

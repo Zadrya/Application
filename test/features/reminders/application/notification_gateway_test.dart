@@ -241,6 +241,24 @@ void main() {
       expect(system.calls, isNot(contains('cancel')));
     });
 
+    test('hidden, a hydration text goes too, also one on show', () async {
+      NotificationRequest hydration(int minutes) => NotificationRequest(
+        PlannedNotification(
+          at: start.add(Duration(minutes: minutes)),
+          kind: ReminderKind.hydration,
+          reminderId: 'h',
+        ),
+      );
+      await gateway().replace([hydration(0), hydration(10)]);
+      expect(system.texts, everyElement(contains('water')));
+
+      await hideNames();
+      await settled();
+      expect(system.shown, isEmpty);
+      expect(system.texts, hasLength(1));
+      expect(system.texts.single, isNot(contains('water')));
+    });
+
     test('that cannot be read are hidden', () async {
       await gateway().replace([redose(0), redose(10)]);
       await db.customStatement('DROP TABLE setting');
