@@ -8,7 +8,7 @@
 # ones, is left out.
 #
 # Both linters are downloaded once, in the version tool/native-linters.lock
-# pins, and checked against its SHA-256 before they run. SwiftLint runs only
+# pins, and checked against its SHA-256 every time they run. SwiftLint runs only
 # where the lock has a binary, Linux x64 as in CI's lint job; elsewhere the
 # script says that it was skipped.
 #
@@ -45,6 +45,9 @@ if [[ "$mode" == --changed ]] && git rev-parse --verify --quiet HEAD >/dev/null;
   fi
 fi
 
+work="$(mktemp -d "${TMPDIR:-/tmp}/lint-native.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+
 # sources <pattern...>: the files git knows or would add, one per line
 sources() {
   local file
@@ -53,34 +56,39 @@ sources() {
   done
 }
 
-# fetch <tool>: sets `linter` to the path of its pinned file, downloading it
-# when needed, or to nothing when the lock has none for this system
+# verified <file> <sha256>: whether the file is there with that sum
+verified() {
+  [[ -f "$1" && "$(shasum -a 256 "$1" | cut -d ' ' -f 1)" == "$2" ]]
+}
+
+# fetch <tool>: sets `linter` to a file to run, or to nothing when the lock
+# has none for this system. What is kept is the download itself, checked again
+# on every run and downloaded again when it is not the pinned one; the binary
+# of an archive is unpacked from it each time, into a directory of this run.
 fetch() {
-  local version sha256 url actual partial
+  local version sha256 url download
   linter=""
   read -r version sha256 url < <(awk -v t="$1" -v o="$(uname -s)" -v a="$(uname -m)" \
     '$1 == t && ($3 == o || $3 == "any") && ($4 == a || $4 == "any") { print $2, $5, $6; exit }' "$lock") || true
   if [[ -z "${url:-}" ]]; then return 0; fi
-  linter="$store/$1-$version-${sha256:0:12}"
-  if [[ -x "$linter" ]]; then return 0; fi
-  echo "lint-native: downloading $1 $version"
-  mkdir -p "$store"
-  partial="$(mktemp -d "$store/partial.XXXXXX")"
-  # shellcheck disable=SC2064 # the directory of this call
-  trap "rm -rf '$partial'" EXIT
-  curl --fail --silent --show-error --location --retry 3 --output "$partial/download" "$url"
-  actual="$(shasum -a 256 "$partial/download" | cut -d ' ' -f 1)"
-  if [[ "$actual" != "$sha256" ]]; then
-    echo "error: SHA-256 mismatch for $url: expected $sha256, got $actual" >&2
-    exit 1
+  download="$store/$1-$version-${url##*/}"
+  if ! verified "$download" "$sha256"; then
+    if [[ -e "$download" ]]; then echo "lint-native: the kept $1 is not the pinned file" >&2; fi
+    echo "lint-native: downloading $1 $version"
+    mkdir -p "$store"
+    curl --fail --silent --show-error --location --retry 3 --output "$work/download" "$url"
+    if ! verified "$work/download" "$sha256"; then
+      echo "error: SHA-256 mismatch for $url: expected $sha256" >&2
+      exit 1
+    fi
+    mv "$work/download" "$download"
   fi
+  linter="$download"
   if [[ "$url" == *.zip ]]; then
-    unzip -q "$partial/download" "$1-static" -d "$partial"
-    mv "$partial/$1-static" "$partial/download"
+    unzip -q "$download" "$1-static" -d "$work"
+    linter="$work/$1-static"
+    chmod +x "$linter"
   fi
-  chmod +x "$partial/download"
-  mv "$partial/download" "$linter"
-  rm -rf "$partial"
 }
 
 # find_java: sets `java` to a Java that runs. macOS has a /usr/bin/java that
