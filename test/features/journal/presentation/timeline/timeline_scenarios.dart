@@ -30,8 +30,9 @@ const Map<String, Object> _dose = {
 };
 
 /// The routes of test/fixtures/journal/timeline.json: 'Alpha' has every
-/// phase, 'Beta' shorter phases, 'Gamma' only a total (approximate), and
-/// anything else no entry.
+/// phase, 'Beta' shorter phases, 'Gamma' a total that its phases outlast
+/// (approximate, the end not known), 'Epsilon' every phase and a longer
+/// total, and anything else no entry.
 final Map<String, Roa> roas = {
   'Alpha': Roa.fromJson(const {
     'route': 'oral',
@@ -61,6 +62,17 @@ final Map<String, Roa> roas = {
       'onset': {'min': 30, 'max': 60},
       'peak': {'min': 600, 'max': 900},
       'total': {'min': 240, 'max': 360},
+    },
+  }),
+  'Epsilon': Roa.fromJson(const {
+    'route': 'oral',
+    'dose': _dose,
+    'duration': {
+      'onset': {'min': 20, 'max': 40},
+      'comeup': {'min': 20, 'max': 40},
+      'peak': {'min': 60, 'max': 120},
+      'offset': {'min': 60, 'max': 120},
+      'total': {'min': 180, 'max': 960},
     },
   }),
 };

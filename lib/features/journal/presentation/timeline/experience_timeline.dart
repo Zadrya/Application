@@ -263,7 +263,9 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
       final dose = v.equivalentDose;
       final flag = v.undrawnUntil == null
           ? null
-          : l10n.timelineBeyondCurve(format.instant(v.undrawnUntil!));
+          : v.isEndKnown
+          ? l10n.timelineBeyondCurve(format.instant(v.undrawnUntil!))
+          : l10n.timelineBeyondCurveAtLeast(format.instant(v.undrawnUntil!));
       return [
         l10n.timelineReadingValue(
           format.percent(v.percentOfPeak),
@@ -331,17 +333,17 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
       }
       if (series.actual case final IntensityCurve curve) {
         final peak = curvePeak(curve);
+        final peakText = peak.from == peak.to
+            ? format.instant(peak.from)
+            : l10n.timelineTimeSpan(
+                format.instant(peak.from),
+                format.instant(peak.to),
+              );
+        final end = format.instant(curve.effectsEndAt);
         parts.add(
-          l10n.timelineSummaryCurve(
-            name,
-            peak.from == peak.to
-                ? format.instant(peak.from)
-                : l10n.timelineTimeSpan(
-                    format.instant(peak.from),
-                    format.instant(peak.to),
-                  ),
-            format.instant(curve.effectsEndAt),
-          ),
+          curve.isEndKnown
+              ? l10n.timelineSummaryCurve(name, peakText, end)
+              : l10n.timelineSummaryCurveAtLeast(name, peakText, end),
         );
         if (curve.isApproximate) {
           parts.add(l10n.timelineSummaryApproximate(name));
@@ -354,13 +356,15 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
                 .where((span) => span.planned == planned)
                 .map((span) => span.to)
                 .fold(null, (a, b) => a == null || b.isAfter(a) ? b : a);
-        if (latest(false) case final end?) {
+        // Without a known end the summary of the curve says all of this.
+        if (latest(false) case final end? when all.isEndKnown) {
           parts.add(l10n.timelineSummaryUndrawn(name, format.instant(end)));
         }
         if (latest(true) case final end?) {
-          parts.add(
-            l10n.timelineSummaryUndrawnPlanned(name, format.instant(end)),
-          );
+          final text = all.isEndKnown
+              ? l10n.timelineSummaryUndrawnPlanned
+              : l10n.timelineSummaryUndrawnPlannedAtLeast;
+          parts.add(text(name, format.instant(end)));
         }
       }
       for (final ingestion in series.ingestions) {
@@ -600,12 +604,15 @@ class _LegendEntry extends StatelessWidget {
       if (actual is IntensityCurve && actual.isApproximate)
         l10n.timelineApproximate,
       if (series.withPlanned != null) l10n.timelinePlannedLegend,
-      if (series.withPlanned ?? actual case final IntensityCurve curve) ...[
-        if (undrawnSpans(curve).any((span) => !span.planned))
-          l10n.timelineUndrawnLegend,
-        if (undrawnSpans(curve).any((span) => span.planned))
-          l10n.timelineUndrawnPlannedLegend,
-      ],
+      if (series.withPlanned ?? actual case final IntensityCurve curve)
+        for (final planned in [false, true])
+          if (undrawnSpans(curve).any((span) => span.planned == planned))
+            switch ((planned, curve.isEndKnown)) {
+              (false, true) => l10n.timelineUndrawnLegend,
+              (false, false) => l10n.timelineUndrawnLegendAtLeast,
+              (true, true) => l10n.timelineUndrawnPlannedLegend,
+              (true, false) => l10n.timelineUndrawnPlannedLegendAtLeast,
+            },
     ];
     final pattern = series.missingReason != null
         ? _Pattern.marker

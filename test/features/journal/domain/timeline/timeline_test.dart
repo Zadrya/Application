@@ -228,6 +228,7 @@ void main() {
         'equivalentDose': value.equivalentDose,
         'units': value.units,
         'beyondDrawnCurve': value.beyondDrawnCurve,
+        'isEndKnown': value.isEndKnown,
         'undrawnUntil': value.undrawnUntil == null
             ? null
             : minutesOf(value.undrawnUntil!),

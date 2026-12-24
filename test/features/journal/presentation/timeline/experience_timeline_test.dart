@@ -130,11 +130,11 @@ void main() {
       'until the latest end', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpTimeline(tester, (
-      series: seriesOf([ingestion('Gamma', 0)]),
+      series: seriesOf([ingestion('Epsilon', 0)]),
       now: at(500),
       notes: [],
     ));
-    // Now (05:20) is after the drawn triangle (ends at 03:00) and before
+    // Now (05:20) is after the drawn shape (ends at 02:20) and before
     // the latest end (13:00).
     tester.semantics.increase(plot);
     await tester.pump();
@@ -150,7 +150,7 @@ void main() {
     expect(
       plotNode(tester).label,
       contains(
-        '1. Gamma, Oral: effects can last past the drawn curve, until '
+        '1. Epsilon, Oral: effects can last past the drawn curve, until '
         'Dec 2, 1:00\u202fPM.',
       ),
     );
@@ -164,13 +164,13 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpTimeline(tester, (
       series: seriesOf([
-        ingestion('Gamma', 0),
-        ingestion('Gamma', 700, planned: true),
+        ingestion('Epsilon', 0),
+        ingestion('Epsilon', 700, planned: true),
       ]),
       now: at(1100),
       notes: const [],
     ));
-    // 21:00 + 1115 minutes: the planned dose's triangle ended at 1060, its
+    // 21:00 + 1115 minutes: the planned dose's shape ended at 1020, its
     // effects can last until 700 + 960 = 1660 (00:40 on 3 December).
     tester.semantics.increase(plot);
     await tester.pump();
@@ -187,14 +187,14 @@ void main() {
     expect(
       label,
       contains(
-        '1. Gamma, Oral: effects can last past the drawn curve, until '
+        '1. Epsilon, Oral: effects can last past the drawn curve, until '
         'Dec 2, 1:00\u202fPM.',
       ),
     );
     expect(
       label,
       contains(
-        '1. Gamma, Oral: if the planned dose is taken, its effects can last '
+        '1. Epsilon, Oral: if the planned dose is taken, its effects can last '
         'past the drawn curve, until Dec 3, 12:40\u202fAM.',
       ),
     );
@@ -205,6 +205,82 @@ void main() {
       [false, true],
     );
     handle.dispose();
+  });
+
+  testWidgets('without a known end, every text says at least until', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpTimeline(tester, (
+      series: seriesOf([
+        ingestion('Gamma', 0),
+        ingestion('Gamma', 700, planned: true),
+      ]),
+      now: at(1100),
+      notes: const [],
+    ));
+    // At 21:00 + 1115 minutes the real dose's known phases are over too
+    // (960), and its reading still says that the end is not known.
+    tester.semantics.increase(plot);
+    await tester.pump();
+    final value = plotNode(tester).value;
+    expect(
+      value,
+      contains(
+        'Some effects are not drawn here. They can last at least until '
+        'Dec 2, 1:00\u202fPM; when they end is not known.',
+      ),
+    );
+    expect(
+      value,
+      contains(
+        'With the planned redose: 0 % of peak (shading 0 % to 0 %); Some '
+        'effects are not drawn here. They can last at least until Dec 3, '
+        '12:40\u202fAM; when they end is not known.',
+      ),
+    );
+    expect(value, isNot(contains('Equivalent dose: 0 mg')));
+    final label = plotNode(tester).label;
+    expect(
+      label,
+      contains(
+        'effects can last past the drawn curve, at least until Dec 2, '
+        '1:00\u202fPM; when they end is not known.',
+      ),
+    );
+    expect(
+      label,
+      contains(
+        '1. Gamma, Oral: if the planned dose is taken, its effects can last '
+        'past the drawn curve, at least until Dec 3, 12:40\u202fAM; when '
+        'they end is not known.',
+      ),
+    );
+    expect(label, isNot(contains('can last until')));
+    expect(find.textContaining('Dotted arrow on the baseline'), findsOneWidget);
+    expect(find.textContaining('Dashed arrow on the baseline'), findsOneWidget);
+    expect(find.textContaining('line on the baseline'), findsNothing);
+    expect(
+      [for (final mark in painterOf(tester).scene.undrawn) mark.isEndKnown],
+      [false, false],
+    );
+    handle.dispose();
+  });
+
+  testWidgets('without a known end, the Spanish text fits at 200 %', (
+    tester,
+  ) async {
+    await pumpTimeline(
+      tester,
+      (series: seriesOf([ingestion('Gamma', 0)]), now: at(500), notes: []),
+      locale: const Locale('es'),
+      textScale: 2,
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      find.textContaining('al menos hasta su punta. No se sabe cuándo'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('another zone changes the clock times', (tester) async {
