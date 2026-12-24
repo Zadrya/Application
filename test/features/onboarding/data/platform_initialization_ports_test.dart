@@ -22,6 +22,7 @@ import 'package:zadrya/features/dataset/data/dataset_assets.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+import 'package:zadrya/features/surfaces/data/surface_record.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 
@@ -129,7 +130,7 @@ final class _CrashingPorts implements InitializationPorts {
   @override
   Future<void> deleteKey() => _run(PortOp.deleteKey, inner.deleteKey);
   @override
-  Future<void> deletePrivateFiles() =>
+  Future<bool> deletePrivateFiles() =>
       _run(PortOp.deletePrivateFiles, inner.deletePrivateFiles);
   @override
   Future<void> clearWipeMarkers() =>
@@ -235,13 +236,14 @@ void main() {
     CheckDatabase checkDatabase = isDatabaseUnreadable,
     Duration closeTimeout = const Duration(seconds: 10),
     Duration lostPickTimeout = const Duration(seconds: 10),
+    SurfaceStore? surfaceStore,
   }) {
     final ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
       backup: backup,
       lostPick: lostPick,
       notifications: notifications,
-      surfaces: surfaces,
+      surfaces: surfaceStore ?? surfaces,
       directories: directories ?? () async => dirs,
       scratchDirectories: () async => [scratch],
       deleteEntity: deleteEntity,
@@ -1601,6 +1603,203 @@ void main() {
         expect(await launch(portsFor()), isA<InitializationReady>());
         expect(surfaces.stored, isNull);
         expect(dirs.wipeMarker.existsSync(), isFalse);
+      });
+
+      group('and the record of the file of the widgets', () {
+        const channel = MethodChannel(MethodChannelSurfaceStore.channelName);
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+        /// The file and its container, as the Swift side sees them.
+        late bool file;
+        late bool container;
+
+        /// Called after a call took effect, before its answer.
+        Future<void>? Function(String method)? after;
+
+        /// The ports of a new process: it has its own store.
+        PlatformInitializationPorts process() => portsFor(
+          lostPickTimeout: const Duration(milliseconds: 200),
+          surfaceStore: MethodChannelSurfaceStore(
+            record: SurfaceRecord(() async => dirs.surfaceRecord),
+          ),
+        );
+
+        setUp(() {
+          file = false;
+          container = true;
+          after = null;
+          messenger.setMockMethodCallHandler(channel, (call) async {
+            if (!container) throw PlatformException(code: 'noContainer');
+            if (call.method == 'write') file = true;
+            if (call.method == 'delete') file = false;
+            await after?.call(call.method);
+            return true;
+          });
+        });
+
+        tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+        Future<void> withFile() async {
+          await onboarded();
+          await MethodChannelSurfaceStore(
+            record: SurfaceRecord(() async => dirs.surfaceRecord),
+          ).write(const NothingActive());
+          expect(file && dirs.surfaceRecord.existsSync(), isTrue);
+        }
+
+        test('is in the directory excluded from backups, with the name the '
+            'store gives it', () {
+          expect(
+            dirs.surfaceRecord.path,
+            '${dirs.database.path}/${SurfaceRecord.fileName}',
+          );
+        });
+
+        test('goes with the file', () async {
+          await withFile();
+          expect(await DataWipe(process()).wipe(), const WipeCompleted());
+          expect(file || dirs.surfaceRecord.existsSync(), isFalse);
+          expect(dirs.database.listSync(), isEmpty);
+        });
+
+        test('keep a wipe that found no container once unfinished, and the '
+            'next start deletes the file', () async {
+          await withFile();
+          container = false;
+          final ports = process();
+          expect(
+            await DataWipe(ports).wipe(),
+            const WipeUnfinished(WipeStep.files, WidgetFileOutOfReach()),
+          );
+          // The start that runs in the same process, and a retry.
+          for (var i = 0; i < 2; i++) {
+            expect(await launch(ports), isA<InitializationFailed>());
+          }
+          expect(dirs.wipeMarker.existsSync(), isTrue);
+          expect(store.storedKey, isNull);
+          expect(dirs.databaseFile.existsSync(), isFalse);
+
+          container = true;
+          WipeCompleted? finished;
+          expect(
+            await FirstLaunchInitializer(process())
+                .finishPendingWipe(onFinished: (o) => finished = o),
+            isNull,
+          );
+          expect(finished, const WipeCompleted());
+          expect(file || dirs.surfaceRecord.existsSync(), isFalse);
+          expect(dirs.wipeMarker.existsSync(), isFalse);
+        });
+
+        test('lock nobody out: a second process without a container ends the '
+            'wipe and says what may be left, and the file goes when there is '
+            'one again', () async {
+          await withFile();
+          container = false;
+          await DataWipe(process()).wipe();
+
+          final ports = process();
+          WipeCompleted? finished;
+          final machine = FirstLaunchInitializer(ports);
+          expect(
+            await machine.finishPendingWipe(onFinished: (o) => finished = o),
+            isNull,
+          );
+          expect(finished, const WipeCompleted(widgetFileMayBeLeft: true));
+          expect(await launch(ports), isA<InitializationReady>());
+          expect(file && dirs.surfaceRecord.existsSync(), isTrue);
+          await ports.close();
+
+          container = true;
+          final later = process();
+          expect(await launch(later), isA<InitializationReady>());
+          expect(file || dirs.surfaceRecord.existsSync(), isFalse);
+        });
+
+        test('do not hold a build that never had a container', () async {
+          await onboarded();
+          container = false;
+          expect(await DataWipe(process()).wipe(), const WipeCompleted());
+          expect(await launch(process()), isA<InitializationReady>());
+        });
+
+        test('survive a kill between the file and the record: the next start '
+            'finds nothing and removes it', () async {
+          await withFile();
+          // The process dies before it hears that the file is gone.
+          after = (method) =>
+              method == 'delete' ? Completer<void>().future : null;
+          expect(await DataWipe(process()).wipe(), isA<WipeUnfinished>());
+          expect(file, isFalse);
+          expect(dirs.surfaceRecord.existsSync(), isTrue);
+          expect(dirs.wipeMarker.existsSync(), isTrue);
+
+          after = null;
+          final next = process();
+          expect(await launch(next), isA<InitializationReady>());
+          expect(dirs.surfaceRecord.existsSync(), isFalse);
+        });
+
+        for (final reachable in [true, false]) {
+          for (final first in wipeOps) {
+            test('survive a kill after ${first.name} '
+                '${reachable ? 'with' : 'without'} a container', () async {
+              for (final second in [null, ...PortOp.values]) {
+                await withFile();
+                container = reachable;
+                try {
+                  await DataWipe(_CrashingPorts(process(), first)).wipe();
+                }
+                // As above.
+                // ignore: avoid_catching_errors
+                on SimulatedCrash catch (crashed) {
+                  expect(crashed.op, first);
+                }
+                await opened.last.close();
+                final started =
+                    dirs.wipeMarker.existsSync() || store.storedKey == null;
+                if (second != null) {
+                  try {
+                    await launch(_CrashingPorts(process(), second));
+                  }
+                  // As above.
+                  // ignore: avoid_catching_errors
+                  on SimulatedCrash catch (crashed) {
+                    expect(crashed.op, second);
+                  }
+                  await opened.last.close();
+                }
+
+                // Never "all gone" while the file is there, and never locked
+                // out: two more processes always reach the end.
+                final reason = 'then killed after ${second?.name}';
+                InitializationResult? result;
+                for (var i = 0; i < 2 && result is! InitializationReady; i++) {
+                  final ports = process();
+                  WipeCompleted? finished;
+                  await FirstLaunchInitializer(ports)
+                      .finishPendingWipe(onFinished: (o) => finished = o);
+                  if (finished case final outcome?) {
+                    expect(outcome.widgetFileMayBeLeft, file, reason: reason);
+                  }
+                  result = await launch(ports);
+                  await ports.close();
+                }
+                expect(result, isA<InitializationReady>(), reason: reason);
+                expect(dirs.wipeMarker.existsSync(), isFalse, reason: reason);
+                expect(dirs.surfaceRecord.existsSync(), file, reason: reason);
+                if (started && reachable) expect(file, isFalse, reason: reason);
+                container = true;
+                if (started) {
+                  expect(await launch(process()), isA<InitializationReady>());
+                  expect(file, isFalse, reason: '$reason, reachable again');
+                  await opened.last.close();
+                }
+              }
+            });
+          }
+        }
       });
 
       test('killed while it deletes the data of a lost pick is finished by '

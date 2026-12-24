@@ -182,3 +182,17 @@ final class WorkStillRunning extends InitializationFailure {
   @override
   String get kind => 'workStillRunning';
 }
+
+/// The file of the iOS widgets may exist, and the system gave no container to
+/// delete it from, so the wipe stays pending (ADR 0057). Only a new process
+/// can settle it: closing the app is the way on, a retry rarely is.
+final class WidgetFileOutOfReach extends InitializationFailure {
+  /// Creates the failure.
+  const new([super.detail = 'no container for the file of the widgets']);
+
+  @override
+  bool get canRetry => true;
+
+  @override
+  String get kind => 'widgetFileOutOfReach';
+}

@@ -4557,6 +4557,10 @@
   "@setupFailureWorkRunning": {
     "description": "Error shown when a wipe of all data could not finish because work in progress did not stop. Closing the app ends that work. Do not promise that the next start finishes the wipe."
   },
+  "setupFailureWidgetFile": "Zadrya could not reach the small file its widgets read, so that file may still be on this device. Close Zadrya completely, so that it no longer runs in the background, and open it again.",
+  "@setupFailureWidgetFile": {
+    "description": "Error shown when a wipe of all data could not finish because the system did not give access to the file of the iOS widgets. Trying again only helps after closing the app. Do not promise that the next start finishes the wipe."
+  },
   "wipeSubtitle": "Delete your journal, its key and every setting from this device.",
   "@wipeSubtitle": {
     "description": "Subtitle of the settings entry that wipes all data."
@@ -4698,6 +4702,14 @@
   "wipeCompletedBody": "Zadrya deleted your journal, its key, every setting and its files from this device. Files you exported or shared are not affected.",
   "@wipeCompletedBody": {
     "description": "Told on the welcome screen after a completed wipe."
+  },
+  "wipeWidgetFileLeftTitle": "One file may be left",
+  "@wipeWidgetFileLeftTitle": {
+    "description": "Told on the welcome screen after a wipe that could not reach the small file the iOS widgets read. Do not say that everything was deleted."
+  },
+  "wipeWidgetFileLeftBody": "Zadrya deleted your journal, its key and every setting from this device. It could not reach the small file its widgets read, so that file may still be there. It is not encrypted, and can hold the name and the time of your last dose. To delete it, remove Zadrya from this device and install it again.",
+  "@wipeWidgetFileLeftBody": {
+    "description": "Told on the welcome screen after a wipe that could not reach the small file the iOS widgets read. Removing the app deletes that file."
   },
   "wipeCancelledTitle": "Nothing was deleted",
   "@wipeCancelledTitle": {

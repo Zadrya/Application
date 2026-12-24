@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'wipePending' (false when absent) says that an earlier wipe is pending, 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key, 'workEnded' (true when absent) says whether the work in flight is certain to have ended, 'databaseUnreadable' (false when absent) that the stored key does not open the database or the file is damaged, and 'loss' (absent for a wipe from Settings) what the wipe was asked for because of: 'key' (lost or damaged) or 'database'. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', 'cancelled' or 'unfinished', with the step and the failure, or 'notStarted', with the failure if there was one); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
+  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'wipePending' (false when absent) says that an earlier wipe is pending, 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key, 'workEnded' (true when absent) says whether the work in flight is certain to have ended, 'widgetFileOutOfReach' (false when absent) that the file of the iOS widgets may be left where this build cannot reach it, now nor in an earlier process (ADR 0057), 'databaseUnreadable' (false when absent) that the stored key does not open the database or the file is damaged, and 'loss' (absent for a wipe from Settings) what the wipe was asked for because of: 'key' (lost or damaged) or 'database'. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', with 'widgetFileMayBeLeft' (false when absent), 'cancelled' or 'unfinished', with the step and the failure, or 'notStarted', with the failure if there was one); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
   "cases": [
     {
       "name": "a wipe closes the database, writes the marker, deletes the key, then the files, then the markers",
@@ -440,6 +440,62 @@
         "database": true,
         "privateFiles": true,
         "wipePending": true,
+        "onboardingPending": false
+      }
+    },
+    {
+      "name": "a file of the widgets that has no container leaves the marker for the next process, with the key already gone",
+      "source": "docs/adr/0057-ios-widget-extension.md: No container, with the record, is no delete",
+      "given": {
+        "key": "valid",
+        "database": true,
+        "onboardingDone": true,
+        "privateFiles": true
+      },
+      "fail": {
+        "deletePrivateFiles": "widgetFileOutOfReach"
+      },
+      "expect": {
+        "steps": [
+          "closeDatabase",
+          "marker",
+          "key",
+          "files"
+        ],
+        "outcome": "unfinished",
+        "step": "files",
+        "failure": "widgetFileOutOfReach",
+        "key": false,
+        "database": true,
+        "privateFiles": true,
+        "wipePending": true,
+        "onboardingPending": false
+      }
+    },
+    {
+      "name": "a file of the widgets out of reach for good does not lock the user out, and is not called deleted",
+      "source": "docs/adr/0057-ios-widget-extension.md: A later process that finds no container either ends the wipe, and the user is told",
+      "given": {
+        "key": "valid",
+        "database": true,
+        "onboardingDone": true,
+        "privateFiles": true,
+        "widgetFileOutOfReach": true
+      },
+      "expect": {
+        "steps": [
+          "closeDatabase",
+          "marker",
+          "key",
+          "files",
+          "markers"
+        ],
+        "outcome": "completed",
+        "widgetFileMayBeLeft": true,
+        "key": false,
+        "database": false,
+        "privateFiles": false,
+        "wipePending": false,
         "onboardingPending": false
       }
     },

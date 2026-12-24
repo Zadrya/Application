@@ -18,6 +18,7 @@ import 'package:zadrya/features/dataset/data/dataset_repository.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/onboarding/data/data_wiper.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+import 'package:zadrya/features/surfaces/data/surface_record.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 /// The `setting` key that records a completed onboarding; its value is the
@@ -53,8 +54,12 @@ final class AppDirectories {
   /// next to the database; it counts only while it holds `pendingWipeMarker`.
   File get wipeMarker => File('${database.path}/$wipeMarkerName');
 
+  /// The record that the file of the iOS widgets may exist (ADR 0057), next to
+  /// the database; only the [SurfaceStore] writes and removes it.
+  File get surfaceRecord => File('${database.path}/${SurfaceRecord.fileName}');
+
   /// Application Support, which holds [database] and [dataset]; the wipe
-  /// deletes everything in it but the markers.
+  /// deletes everything in it but the markers and [surfaceRecord].
   Directory get support => database.parent;
 
   /// The name of the database file.
@@ -568,9 +573,9 @@ final class PlatformInitializationPorts implements InitializationPorts {
   Future<void> deleteKey() => _wiper.deleteKey();
 
   @override
-  Future<void> deletePrivateFiles() async {
+  Future<bool> deletePrivateFiles() async {
     _requireClosed();
-    await _wiper.deletePrivateFiles();
+    return await _wiper.deletePrivateFiles();
   }
 
   @override

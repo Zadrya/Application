@@ -204,4 +204,5 @@ String failureMessage(AppLocalizations l10n, InitializationFailure failure) =>
       BundledDatasetInvalid() => l10n.setupFailureDataset,
       StorageFailed() => l10n.setupFailureStorage,
       WorkStillRunning() => l10n.setupFailureWorkRunning,
+      WidgetFileOutOfReach() => l10n.setupFailureWidgetFile,
     };

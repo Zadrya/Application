@@ -210,16 +210,19 @@ final class FirstLaunchInitializer {
 
   /// Finishes a pending wipe (step 0), if there is one, and returns null; or
   /// the failure that stopped it, with the marker kept. [onStep] is told
-  /// when a pending wipe is found. The launch calls it at start, before it
-  /// decides whether this is a first launch.
+  /// when a pending wipe is found, and [onFinished] what it came to once it is
+  /// over. The launch calls it at start, before it decides whether this is a
+  /// first launch.
   Future<InitializationFailed?> finishPendingWipe({
     void Function(InitializationStep step)? onStep,
+    void Function(WipeCompleted outcome)? onFinished,
   }) async {
     try {
-      await DataWipe(
+      final outcome = await DataWipe(
         _ports,
         endWork: _endWork,
       ).finishPending(onStart: () => onStep?.call(InitializationStep.wipe));
+      if (outcome != null) onFinished?.call(outcome);
       return null;
     } on InitializationFailure catch (failure) {
       return InitializationFailed(InitializationStep.wipe, failure);

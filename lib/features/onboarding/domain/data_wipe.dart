@@ -72,7 +72,11 @@ abstract interface class WipePorts {
   /// side files, the rest of Application Support, and the temporary, cache
   /// and documents contents. Called only once no key is stored and the
   /// database is closed.
-  Future<void> deletePrivateFiles();
+  ///
+  /// Answers whether all of it is gone. False means that only the file of the
+  /// iOS widgets may be left, out of reach for good (ADR 0057): the wipe ends,
+  /// and says so ([WipeCompleted.widgetFileMayBeLeft]).
+  Future<bool> deletePrivateFiles();
 
   /// Removes the `onboarding-pending` marker, then retires the
   /// `wipe-pending` marker ([retiredWipeMarker], durably) and removes it.
@@ -119,19 +123,29 @@ sealed class WipeOutcome {
   const new();
 }
 
-/// Everything was deleted: the key, the files and the markers.
+/// Everything was deleted: the key, the files and the markers. With
+/// [widgetFileMayBeLeft], everything the app can reach.
 final class WipeCompleted extends WipeOutcome {
   /// Creates the outcome.
-  const new();
+  const new({this.widgetFileMayBeLeft = false});
+
+  /// Whether the unencrypted file of the iOS widgets may still be on the
+  /// device, where this build cannot reach it (ADR 0057). The user must be
+  /// told, and never that everything was deleted.
+  final bool widgetFileMayBeLeft;
 
   @override
-  bool operator ==(Object other) => other is WipeCompleted;
+  bool operator ==(Object other) =>
+      other is WipeCompleted &&
+      other.widgetFileMayBeLeft == widgetFileMayBeLeft;
 
   @override
-  int get hashCode => (WipeCompleted).hashCode;
+  int get hashCode => Object.hash(WipeCompleted, widgetFileMayBeLeft);
 
   @override
-  String toString() => 'WipeCompleted()';
+  String toString() => widgetFileMayBeLeft
+      ? 'WipeCompleted(a widget file may be left)'
+      : 'WipeCompleted()';
 }
 
 /// The wipe stopped at [step] before the key was deleted, and a valid key
@@ -294,14 +308,14 @@ final class DataWipe {
     }
     try {
       start(WipeStep.files);
-      await _ports.deletePrivateFiles();
+      final allGone = await _ports.deletePrivateFiles();
       if (!workEnded) throw const WorkStillRunning();
       start(WipeStep.markers);
       await _ports.clearWipeMarkers();
+      return WipeCompleted(widgetFileMayBeLeft: !allGone);
     } on InitializationFailure catch (failure) {
       return WipeUnfinished(step, failure);
     }
-    return const WipeCompleted();
   }
 
   /// Why a wipe asked for because of [loss] must not go on: what was lost is
@@ -327,27 +341,29 @@ final class DataWipe {
   /// only retires a retired marker again, synced, and removes it, if there is
   /// one. If that write fails the marker is not removed; it is harmless, so
   /// either failure is ignored and the next start tries again.
-  /// [onStart] is told when a pending wipe is found.
+  /// [onStart] is told when a pending wipe is found. Returns the outcome of
+  /// that wipe, or null when none was pending.
   ///
   /// Throws the [InitializationFailure] of the step that failed; the marker
   /// then stays, and the caller must not create a key or open the database.
-  Future<void> finishPending({void Function()? onStart}) async {
+  Future<WipeCompleted?> finishPending({void Function()? onStart}) async {
     if (!await _ports.isWipePending()) {
       try {
         await _ports.discardRetiredMarker();
       } on InitializationFailure {
         // See above.
       }
-      return;
+      return null;
     }
     onStart?.call();
     final workEnded = await _endWork();
     await _ports.closeDatabase();
     final kept = await _deleteKey();
     if (kept != null) throw kept;
-    await _ports.deletePrivateFiles();
+    final allGone = await _ports.deletePrivateFiles();
     if (!workEnded) throw const WorkStillRunning();
     await _ports.clearWipeMarkers();
+    return WipeCompleted(widgetFileMayBeLeft: !allGone);
   }
 
   /// Deletes the key and reads the store back. Returns null when no key is

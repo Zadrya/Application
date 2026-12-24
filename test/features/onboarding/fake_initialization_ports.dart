@@ -108,6 +108,10 @@ final class FakeDevice {
   /// datasets, temporary and cache files.
   bool privateFiles;
 
+  /// Whether the file of the iOS widgets may be left, out of reach for good
+  /// (ADR 0057).
+  bool widgetFileOutOfReach = false;
+
   /// Whether the key store reports a delete as done but keeps the key.
   bool keyKeptOnDelete;
 
@@ -507,7 +511,7 @@ final class FakeInitializationPorts implements InitializationPorts {
   }
 
   @override
-  Future<void> deletePrivateFiles() async {
+  Future<bool> deletePrivateFiles() async {
     await _enter(PortOp.deletePrivateFiles);
     if (device.hasKey) throw StateError('files deleted while a key is stored');
     if (_opened) throw StateError('files deleted while the database is open');
@@ -524,6 +528,7 @@ final class FakeInitializationPorts implements InitializationPorts {
       ..imported = false
       ..tabsOpened = false;
     _leave(PortOp.deletePrivateFiles);
+    return !device.widgetFileOutOfReach;
   }
 
   @override
