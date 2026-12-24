@@ -219,6 +219,36 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 
+    appTest(
+      'a wipe that fails while the database closes, in the session of the '
+      'onboarding, still warns about the journal (${locale.languageCode})',
+      (tester) async {
+        final device = FakeDevice();
+        final ports = FakeInitializationPorts(device);
+        await pumpAppWithDatabase(tester, db: db, ports: ports, locale: locale);
+        final l10n = await messages(locale);
+        await tapVisible(tester, find.text(l10n.ageConfirmation));
+        await tapVisible(tester, find.text(l10n.welcomeContinue));
+        await tapVisible(tester, find.text(l10n.startFresh));
+        expect(find.byType(NavigationBar), findsOneWidget);
+
+        ports.failures[PortOp.closeDatabase] = const StorageFailed('x');
+        ports.failures[PortOp.openDatabase] = const StorageFailed('x');
+        GoRouter.of(tester.element(find.byType(NavigationBar))).go('/settings');
+        await tester.pumpAndSettle();
+        final entry = find.widgetWithText(ListTile, l10n.settingsWipe);
+        await tester.scrollUntilVisible(entry, 200);
+        await tapVisible(tester, entry);
+        await confirm(tester, l10n);
+        await tapVisible(tester, deleteButton(l10n));
+
+        expect(find.byType(SetupScreen), findsOneWidget);
+        expect(device.hasKey && device.hasDatabase, isTrue);
+        expect(find.text(l10n.setupStorageGiveUp), findsOneWidget);
+        expect(find.text(l10n.setupStorageWipeLeft), findsNothing);
+      },
+    );
+
     appTest('an unfinished wipe says so, and a retry that finishes it says '
         'that too (${locale.languageCode})', (tester) async {
       final device = FakeDevice.onboarded();

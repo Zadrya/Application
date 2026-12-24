@@ -190,7 +190,7 @@ final class LaunchControllerProvider
   }
 }
 
-String _$launchControllerHash() => r'11a4bceb227a8c24872a3b7d9c3bd43240e35c89';
+String _$launchControllerHash() => r'24ee6e3516309fc635dabc6d356a9eeb135c66e5';
 
 /// Drives the app from its start to the five tabs.
 ///

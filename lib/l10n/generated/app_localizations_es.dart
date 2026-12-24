@@ -3558,7 +3558,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get setupStorageGiveUp =>
-      'Puede que tu diario siga intacto, así que elimina Zadrya solo si nada funciona y decides renunciar al diario. Eliminar Zadrya y sus datos del dispositivo borra el diario, y eso no se puede deshacer. Si tienes un archivo exportado, podrás importarlo después de volver a instalar Zadrya.';
+      'Si ya tienes un diario, puede que siga intacto, así que elimina Zadrya solo si nada funciona y decides renunciar a él. Eliminar Zadrya y sus datos del dispositivo borra el diario, y eso no se puede deshacer. Si tienes un archivo exportado, podrás importarlo después de volver a instalar Zadrya.';
 
   @override
   String get setupStorageWipeLeft =>

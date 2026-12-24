@@ -3536,7 +3536,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupStorageGiveUp =>
-      'Your journal may still be intact, so remove Zadrya only if nothing helps and you decide to give the journal up. Removing Zadrya and its data from the device deletes the journal, and that cannot be undone. If you have an exported file, you can import it after installing Zadrya again.';
+      'If you already have a journal, it may still be intact, so remove Zadrya only if nothing helps and you decide to give it up. Removing Zadrya and its data from the device deletes the journal, and that cannot be undone. If you have an exported file, you can import it after installing Zadrya again.';
 
   @override
   String get setupStorageWipeLeft =>

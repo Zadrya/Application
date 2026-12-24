@@ -779,7 +779,7 @@
   "setupFailureDataset": "Los datos de sustancias que incluye esta versión de Zadrya están dañados. Actualiza la app.",
   "setupFailureStorage": "Zadrya no ha podido leer o escribir sus archivos. Comprueba que el dispositivo tiene espacio libre, reinícialo y vuelve a intentarlo.",
   "setupStorageUpdate": "Si sigue pasando, mira si hay una actualización de Zadrya: una versión más nueva puede solucionarlo.",
-  "setupStorageGiveUp": "Puede que tu diario siga intacto, así que elimina Zadrya solo si nada funciona y decides renunciar al diario. Eliminar Zadrya y sus datos del dispositivo borra el diario, y eso no se puede deshacer. Si tienes un archivo exportado, podrás importarlo después de volver a instalar Zadrya.",
+  "setupStorageGiveUp": "Si ya tienes un diario, puede que siga intacto, así que elimina Zadrya solo si nada funciona y decides renunciar a él. Eliminar Zadrya y sus datos del dispositivo borra el diario, y eso no se puede deshacer. Si tienes un archivo exportado, podrás importarlo después de volver a instalar Zadrya.",
   "setupStorageWipeLeft": "Si el borrado sigue sin terminar, eliminar Zadrya y sus datos del dispositivo también borra el diario.",
   "setupFailureWorkRunning": "Algo que Zadrya todavía estaba haciendo, como una exportación o una descarga, no se ha detenido a tiempo y aún podría dejar un archivo. Cierra Zadrya del todo, para que no siga en segundo plano, y vuelve a abrirla.",
   "wipeSubtitle": "Borra de este dispositivo tu diario, su clave y todos los ajustes.",
