@@ -24,6 +24,10 @@
 		5A0E1B2C3D4E5F6A7B8C9D63 /* SurfaceTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D61 /* SurfaceTimeline.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D65 /* CurveLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D64 /* CurveLine.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D66 /* CurveLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D64 /* CurveLine.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D68 /* ActiveExperienceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D67 /* ActiveExperienceWidget.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D6A /* ActiveExperienceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D69 /* ActiveExperienceView.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D6C /* WidgetColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D6B /* WidgetColors.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D6E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D6D /* Localizable.xcstrings */; };
 		5A0E1B2C3D4E5F6A7B8C9D70 /* SurfaceTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D6F /* SurfaceTimelineTests.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D25 /* ZadryaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D24 /* ZadryaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
@@ -92,6 +96,10 @@
 		5A0E1B2C3D4E5F6A7B8C9D52 /* SurfaceStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceStoreTests.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D61 /* SurfaceTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceTimeline.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D64 /* CurveLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurveLine.swift; sourceTree = "<group>"; };
+		5A0E1B2C3D4E5F6A7B8C9D67 /* ActiveExperienceWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveExperienceWidget.swift; sourceTree = "<group>"; };
+		5A0E1B2C3D4E5F6A7B8C9D69 /* ActiveExperienceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveExperienceView.swift; sourceTree = "<group>"; };
+		5A0E1B2C3D4E5F6A7B8C9D6B /* WidgetColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetColors.swift; sourceTree = "<group>"; };
+		5A0E1B2C3D4E5F6A7B8C9D6D /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D6F /* SurfaceTimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceTimelineTests.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D23 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D24 /* ZadryaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ZadryaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -144,6 +152,10 @@
 			isa = PBXGroup;
 			children = (
 				5A0E1B2C3D4E5F6A7B8C9D22 /* ZadryaWidgets.swift */,
+				5A0E1B2C3D4E5F6A7B8C9D67 /* ActiveExperienceWidget.swift */,
+				5A0E1B2C3D4E5F6A7B8C9D69 /* ActiveExperienceView.swift */,
+				5A0E1B2C3D4E5F6A7B8C9D6B /* WidgetColors.swift */,
+				5A0E1B2C3D4E5F6A7B8C9D6D /* Localizable.xcstrings */,
 				5A0E1B2C3D4E5F6A7B8C9D23 /* Info.plist */,
 				5A0E1B2C3D4E5F6A7B8C9D33 /* ZadryaWidgets.entitlements */,
 			);
@@ -307,6 +319,7 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
@@ -335,6 +348,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A0E1B2C3D4E5F6A7B8C9D6E /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -406,6 +420,9 @@
 				5A0E1B2C3D4E5F6A7B8C9D47 /* SurfaceContent.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D63 /* SurfaceTimeline.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D66 /* CurveLine.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D68 /* ActiveExperienceWidget.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D6A /* ActiveExperienceView.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D6C /* WidgetColors.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
