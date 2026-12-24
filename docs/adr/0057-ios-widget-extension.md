@@ -76,6 +76,8 @@ The files step of ADR 0043 deletes the directory first, once the key is gone. Wh
 
 **The record then stays**, the only thing a wipe leaves in `database/`. A later start that does get a container deletes the file before anything else is done with it, and then the record. A later wipe without a container ends at once, with the same words.
 
+**The message survives a kill.** The outcome is only in memory, so an app killed between the end of the wipe and the welcome screen would lose it. The record does not: a start that ends on the welcome screen has no journal, so any record there, whatever it says, speaks of an earlier one. That start tries to delete the file once more, for 10 seconds at most, and shows the same card if it cannot. The message counts as seen when the onboarding is done, after which the welcome screen no longer comes. Until then every start repeats it, also after Continue: telling it twice is better than never, and nothing more has to be stored.
+
 What the system has already drawn is not a file of the app: a widget can show the old content for a moment, until the system draws it again.
 
 On Android the step does nothing: there is no widget yet.

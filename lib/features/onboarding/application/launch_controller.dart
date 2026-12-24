@@ -303,7 +303,7 @@ class LaunchController extends _$LaunchController {
       return;
     }
     if (!exists) {
-      _set(const LaunchWelcome());
+      await _welcome();
       return;
     }
     await _initialize();
@@ -321,11 +321,26 @@ class LaunchController extends _$LaunchController {
     switch (result) {
       case InitializationReady(onboardingDone: true):
         _set(const LaunchReady());
+      case InitializationReady() when _welcomeConfirmed:
+        _set(const LaunchChoice());
       case InitializationReady():
-        _set(_welcomeConfirmed ? const LaunchChoice() : const LaunchWelcome());
+        await _welcome();
       case InitializationFailed(:final step, :final failure):
         _fail(step, failure, _initialize, wipePending: wipePending);
     }
+  }
+
+  /// Ends the start on the welcome screen. An earlier process may have been
+  /// killed before the user saw that a wipe left a file of the widgets, so
+  /// this is told again at every start, as long as it is so, until the
+  /// onboarding is done (ADR 0057).
+  Future<void> _welcome() async {
+    if (ref.mounted &&
+        ref.read(lastWipeProvider) == null &&
+        await _ports.mayWidgetFileBeLeft()) {
+      _tell(const WipeCompleted(widgetFileMayBeLeft: true));
+    }
+    _set(const LaunchWelcome());
   }
 
   Future<void> _completeOnboarding() async =>

@@ -169,6 +169,7 @@ enum PortOp {
   clearWipeMarkers,
   abandonWipe,
   discardRetiredMarker,
+  mayWidgetFileBeLeft,
 }
 
 /// The app process dying right after an operation took effect. An [Error],
@@ -372,6 +373,14 @@ final class FakeInitializationPorts implements InitializationPorts {
     await _enter(PortOp.excludeFromBackup);
     device.excluded = true;
     _leave(PortOp.excludeFromBackup);
+  }
+
+  @override
+  Future<bool> mayWidgetFileBeLeft() async {
+    await _enter(PortOp.mayWidgetFileBeLeft);
+    if (device.wipePending) throw StateError('asked while a wipe is pending');
+    _leave(PortOp.mayWidgetFileBeLeft);
+    return device.widgetFileOutOfReach;
   }
 
   @override

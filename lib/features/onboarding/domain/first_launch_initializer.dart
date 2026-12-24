@@ -16,6 +16,11 @@ export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 /// ([WipePorts], ADR 0043) are part of it, since every start finishes a
 /// pending wipe first.
 abstract interface class InitializationPorts implements WipePorts {
+  /// Whether the file of the iOS widgets of an earlier journal may be left
+  /// (ADR 0057). Asked when the start ends on the welcome screen, so that a
+  /// wipe killed before it could say so is still told. Never throws.
+  Future<bool> mayWidgetFileBeLeft();
+
   /// Whether the database file exists. Creates nothing.
   Future<bool> databaseExists();
 

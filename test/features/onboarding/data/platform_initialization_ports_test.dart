@@ -140,6 +140,9 @@ final class _CrashingPorts implements InitializationPorts {
   @override
   Future<void> discardRetiredMarker() =>
       _run(PortOp.discardRetiredMarker, inner.discardRetiredMarker);
+  @override
+  Future<bool> mayWidgetFileBeLeft() =>
+      _run(PortOp.mayWidgetFileBeLeft, inner.mayWidgetFileBeLeft);
 }
 
 /// The operations a start without a pending wipe calls: the others only
@@ -158,6 +161,8 @@ final List<PortOp> startOps = [
       PortOp.deletePrivateFiles,
       PortOp.clearWipeMarkers,
       PortOp.abandonWipe,
+      // Asked by the launch, before the welcome screen.
+      PortOp.mayWidgetFileBeLeft,
     }.contains(op))
       op,
 ];
@@ -1734,10 +1739,18 @@ void main() {
               WipeCompleted(widgetFileMayBeLeft: !reachable),
             );
             expect(dirs.wipeMarker.existsSync(), isFalse);
+            expect(await process().mayWidgetFileBeLeft(), !reachable);
             expect(await launch(process()), isA<InitializationReady>());
             expect(file, !reachable);
           });
         }
+
+        test('say that a file may be left when nobody answers in '
+            'time', () async {
+          await withFile();
+          after = (_) => Completer<void>().future;
+          expect(await process().mayWidgetFileBeLeft(), isTrue);
+        });
 
         test('do not hold a build that never had a container', () async {
           await onboarded();
@@ -1812,6 +1825,14 @@ void main() {
                 expect(dirs.wipeMarker.existsSync(), isFalse, reason: reason);
                 expect(dirs.surfaceRecord.existsSync(), file, reason: reason);
                 if (started && reachable) expect(file, isFalse, reason: reason);
+                // Said again at the next start, if it was not seen.
+                if (started) {
+                  expect(
+                    await process().mayWidgetFileBeLeft(),
+                    file,
+                    reason: reason,
+                  );
+                }
                 container = true;
                 if (started) {
                   expect(await launch(process()), isA<InitializationReady>());
