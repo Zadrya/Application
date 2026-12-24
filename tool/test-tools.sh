@@ -1121,6 +1121,8 @@ gradle_attempts 1
 mkdir "$dir/bin"
 cat >"$dir/bin/curl" <<'STUB'
 #!/usr/bin/env bash
+# An address is no pattern: a version can have brackets.
+[[ " $* " == *" --globoff "* ]] || exit 3
 echo "${*: -1}" >>"$ASKED"
 while read -r part status; do
   [[ "${*: -1}" == *"$part"* ]] && { printf '%s' "$status"; exit 0; }
