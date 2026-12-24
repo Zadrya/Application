@@ -8,7 +8,6 @@ import android.content.ContextWrapper
 import io.flutter.plugin.common.BinaryMessenger
 import java.nio.ByteBuffer
 import org.testng.Assert.assertEquals
-import org.testng.Assert.assertTrue
 import org.testng.annotations.Test
 
 class PlatformChannelsTest {
@@ -29,8 +28,6 @@ class PlatformChannelsTest {
                 "io.github.zadrya.app/surfaces"
             )
         )
-        // The others need the main thread: see each handler.
-        assertEquals(messenger.inBackground, setOf("io.github.zadrya.app/surfaces"))
     }
 }
 
@@ -40,7 +37,6 @@ private class FakeActivity : Activity() {
 
 private class RecordingMessenger : BinaryMessenger {
     val answered = mutableSetOf<String>()
-    val inBackground = mutableSetOf<String>()
 
     override fun setMessageHandler(
         channel: String,
@@ -55,14 +51,6 @@ private class RecordingMessenger : BinaryMessenger {
         taskQueue: BinaryMessenger.TaskQueue?
     ) {
         if (handler != null) answered += channel
-        if (taskQueue != null) inBackground += channel
-    }
-
-    override fun makeBackgroundTaskQueue(
-        options: BinaryMessenger.TaskQueueOptions
-    ): BinaryMessenger.TaskQueue {
-        assertTrue(options.isSerial)
-        return object : BinaryMessenger.TaskQueue {}
     }
 
     override fun send(channel: String, message: ByteBuffer?) = Unit

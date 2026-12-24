@@ -10,8 +10,13 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertFalse
+import org.testng.Assert.assertThrows
 import org.testng.Assert.assertTrue
 import org.testng.annotations.AfterMethod
 import org.testng.annotations.BeforeMethod
@@ -188,10 +193,44 @@ class SurfaceStoreTest {
         assertEquals(SurfaceWidgets.ofApp(ContextWrapper(null)).presence(), "none")
     }
 
-    private fun call(method: String, bytes: Any? = null, storage: () -> File = { base }) =
+    /** Asks as an engine of its own does, and gives the answer to come. */
+    private fun ask(method: String, bytes: Any? = null, storage: () -> File = { base }) =
         RecordingAnswer().also {
-            SurfaceStoreHandler(widgets, storage).onMethodCall(MethodCall(method, bytes), it)
+            SurfaceStoreHandler(widgets, answers = Runnable::run, base = storage)
+                .onMethodCall(MethodCall(method, bytes), it)
         }.answer
+
+    private fun call(method: String, bytes: Any? = null, storage: () -> File = { base }) =
+        ask(method, bytes, storage).get(10, TimeUnit.SECONDS)
+
+    /** Android can end an activity, and its engine, while a call is under way. */
+    @Test
+    fun `a write that stalls in an old engine ends before the delete of a new one`() {
+        val resumed = CountDownLatch(1)
+        val written = ask("write", "Caffeine".toByteArray()) { resumed.await().let { base } }
+        val deleted = ask("delete")
+        assertThrows(TimeoutException::class.java) { deleted.get(300, TimeUnit.MILLISECONDS) }
+        resumed.countDown()
+        assertEquals(deleted.get(10, TimeUnit.SECONDS), true)
+        assertTrue(written.isDone)
+        assertEquals(files(), emptyList<String>())
+    }
+
+    @Test
+    fun `an answer goes back where the caller wants it`() {
+        val waiting = mutableListOf<Runnable>()
+        val ran = CountDownLatch(1)
+        val result = RecordingAnswer()
+        SurfaceStoreHandler(widgets, answers = {
+            waiting += it
+            ran.countDown()
+        }) { base }
+            .onMethodCall(MethodCall("delete", null), result)
+        ran.await(10, TimeUnit.SECONDS)
+        assertFalse(result.answer.isDone)
+        waiting.single().run()
+        assertEquals(result.answer.get(), true)
+    }
 
     @Test
     fun `the channel answers true, the presence, or only a code`() {
@@ -227,17 +266,17 @@ class SurfaceStoreTest {
 }
 
 private class RecordingAnswer : MethodChannel.Result {
-    var answer: Any? = null
+    val answer = CompletableFuture<Any?>()
 
     override fun success(result: Any?) {
-        answer = result
+        answer.complete(result)
     }
 
     override fun error(code: String, message: String?, details: Any?) {
-        answer = "error $code, $message, $details"
+        answer.complete("error $code, $message, $details")
     }
 
     override fun notImplemented() {
-        answer = "not implemented"
+        answer.complete("not implemented")
     }
 }
