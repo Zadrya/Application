@@ -7,19 +7,15 @@ library;
 import 'dart:math' as math;
 
 import 'package:meta/meta.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/redose_plan.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/stats/domain/stats_period.dart';
 import 'package:zadrya/features/stats/domain/substance_stats.dart';
-import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 
 /// The most notifications iOS keeps pending for one app.
 const maxPendingNotifications = 64;
-
-/// How long before the dose that sets a redose time another dose of the
-/// substance without a curve still counts: the time the spec assumes when it
-/// knows no duration (docs/SPEC.md, Confirmed defaults, 24 h).
-const unknownEffectsWindow = Duration(hours: 24);
 
 /// The difference between the device's local time and UTC at an instant,
 /// daylight saving included.
@@ -80,18 +76,19 @@ final class PlannedNotification {
 ///
 /// Only the user's own ingestions that are not planned count, whatever is in
 /// [ingestions]; hydration and frequency also leave out one that starts after
-/// [now], redose never does. [timelineOf] gives the curve model's result for
-/// one of them, [activeUntil] the end of its effects (`calendarActiveUntil`),
-/// [localDateOf] its date in the zone it was logged in, as Stats counts it,
-/// and [offsetAt] the device's local time. [justLogged] holds the ingestions
-/// the user logged, or marked as taken, since the last plan: only they can set
-/// off a frequency alert, so that planning again never repeats one.
+/// [now], redose never does. [roasOf] gives the dataset's routes of a
+/// substance (null when it is not in the dataset), [activeUntil] the end of
+/// the effects of an ingestion (`calendarActiveUntil`), [localDateOf] its
+/// date in the zone it was logged in, as Stats counts it, and [offsetAt] the
+/// device's local time. [justLogged] holds the ingestions the user logged,
+/// or marked as taken, since the last plan: only they can set off a
+/// frequency alert, so that planning again never repeats one.
 List<PlannedNotification> planNotifications({
   required Iterable<Reminder> reminders,
   required Iterable<Ingestion> ingestions,
   required DateTime now,
   required UtcOffsetAt offsetAt,
-  required SubstanceTimeline Function(Ingestion ingestion) timelineOf,
+  required List<Roa>? Function(String substanceRef) roasOf,
   required DateTime Function(Ingestion ingestion) activeUntil,
   required LocalDateOf localDateOf,
   Set<String> justLogged = const {},
@@ -118,7 +115,7 @@ List<PlannedNotification> planNotifications({
           limit,
         ),
         SupplementReminder() => _supplement(reminder, now, offsetAt, limit),
-        RedoseAlert() => _redose(reminder, own, now, timelineOf, activeUntil),
+        RedoseAlert() => _redose(reminder, own, now, roasOf),
         FrequencyAlert() => _frequency(
           reminder,
           started,
@@ -280,56 +277,48 @@ Iterable<PlannedNotification> _supplement(
   }
 }
 
-/// One alert per substance, when the last offset of its doses starts.
+/// One alert per substance, at the time the redose form suggests
+/// ([suggestRedoseTime]), so that it never comes where the form gives none
+/// for lack of data, nor earlier.
+///
+/// The form is asked as of [now] and as of the dose that sets the time:
+/// what was not known to be over when that dose was taken keeps the alert
+/// silent, also in a later plan.
 Iterable<PlannedNotification> _redose(
   RedoseAlert reminder,
   List<Ingestion> own,
   DateTime now,
-  SubstanceTimeline Function(Ingestion) timelineOf,
-  DateTime Function(Ingestion) activeUntil,
+  List<Roa>? Function(String substanceRef) roasOf,
 ) sync* {
   final bySubstance = <String, List<Ingestion>>{};
   for (final ingestion in own) {
     (bySubstance[ingestion.substanceRef] ??= []).add(ingestion);
   }
   for (final MapEntry(key: substance, value: doses) in bySubstance.entries) {
-    ({Ingestion dose, IntensityCurve curve})? last;
-    var isUnknown = false;
-    // A redose time is never after the end of the effects, so the doses
-    // that ended cannot set a time to come.
-    for (final dose
-        in doses.where((dose) => activeUntil(dose).isAfter(now)).toList()
-          ..sort(_oldestFirst)) {
-      switch (timelineOf(dose)) {
-        case MissingDurationData():
-          isUnknown = true;
-        case final IntensityCurve curve:
-          if (last == null || !curve.redoseAt.isBefore(last.curve.redoseAt)) {
-            last = (dose: dose, curve: curve);
-          }
-      }
-    }
-    if (isUnknown || last == null || !last.curve.redoseAt.isAfter(now)) {
-      continue;
-    }
-    // A dose without a curve sets no end to its effects, however short its
-    // known phases are, so one taken shortly before counts too.
-    final since = last.dose.startAt.subtract(unknownEffectsWindow);
-    if (doses.any(
-      (dose) =>
-          (dose.endAt ?? dose.startAt).isAfter(since) &&
-          timelineOf(dose) is MissingDurationData,
-    )) {
-      continue;
-    }
-    yield PlannedNotification(
-      at: last.curve.redoseAt,
-      kind: reminder.kind,
-      reminderId: reminder.id,
-      experienceId: last.dose.experienceId,
+    final roas = roasOf(substance) ?? const <Roa>[];
+    RedoseSuggestion formAt(DateTime moment) => suggestRedoseTime(
       substanceRef: substance,
-      isEstimate: last.curve.isApproximate,
+      consumerName: null,
+      ingestions: doses,
+      roas: roas,
+      now: moment,
     );
+    // Without a dose the time is "now": every redose time has passed.
+    if (formAt(now)
+        case SuggestedRedoseTime(:final at, :final basis, :final dose?)
+        when at.isAfter(now)) {
+      if (dose.startAt.isBefore(now) && formAt(dose.startAt) is NoRedoseTime) {
+        continue;
+      }
+      yield PlannedNotification(
+        at: at,
+        kind: reminder.kind,
+        reminderId: reminder.id,
+        experienceId: dose.experienceId,
+        substanceRef: substance,
+        isEstimate: basis == RedoseBasis.total,
+      );
+    }
   }
 }
 

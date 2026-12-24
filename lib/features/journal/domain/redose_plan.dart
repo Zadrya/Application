@@ -53,13 +53,17 @@ sealed class RedoseSuggestion {
 /// The earliest time a redose is suggested at, late rather than early.
 final class SuggestedRedoseTime extends RedoseSuggestion {
   /// Creates the result.
-  const new({required this.at, required this.basis});
+  const new({required this.at, required this.basis, this.dose});
 
   /// The suggested time, in UTC.
   final DateTime at;
 
   /// Where [at] comes from.
   final RedoseBasis basis;
+
+  /// The dose whose redose time [at] is, the latest one when several share
+  /// it; null for [RedoseBasis.now].
+  final Ingestion? dose;
 }
 
 /// No suggested time: the form starts without one and says [reason].
@@ -128,6 +132,7 @@ RedoseSuggestion suggestRedoseTime({
     }
   }
   DateTime? latest;
+  Ingestion? setBy;
   var approximate = false;
   for (final group in byRoute.values) {
     switch (_timeline(group, roas)) {
@@ -138,9 +143,13 @@ RedoseSuggestion suggestRedoseTime({
           final at = effect.redoseAt;
           if (latest == null || at.isAfter(latest)) {
             latest = at;
+            setBy = effect.ingestion;
             approximate = effect.isApproximate;
-          } else if (at == latest && effect.isApproximate) {
-            approximate = true;
+          } else if (at == latest) {
+            if (_byStart(effect.ingestion, setBy!) > 0) {
+              setBy = effect.ingestion;
+            }
+            approximate = approximate || effect.isApproximate;
           }
         }
     }
@@ -151,6 +160,7 @@ RedoseSuggestion suggestRedoseTime({
   return SuggestedRedoseTime(
     at: _upToMinute(latest),
     basis: approximate ? RedoseBasis.total : RedoseBasis.offset,
+    dose: setBy,
   );
 }
 
