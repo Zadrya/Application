@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
+  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; 2C-E has the durations of the bundled dataset, whose insufflated route misses its come-up; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
   "roas": {
     "Example": [
       {
@@ -108,6 +108,58 @@
           "peak": {
             "min": 60,
             "max": 120
+          }
+        }
+      }
+    ],
+    "2C-E": [
+      {
+        "route": "oral",
+        "duration": {
+          "afterglow": {
+            "max": 1440,
+            "min": 360
+          },
+          "comeup": {
+            "max": 120,
+            "min": 60
+          },
+          "offset": {
+            "max": 180,
+            "min": 120
+          },
+          "onset": {
+            "max": 45,
+            "min": 15
+          },
+          "peak": {
+            "max": 300,
+            "min": 180
+          },
+          "total": {
+            "max": 600,
+            "min": 360
+          }
+        }
+      },
+      {
+        "route": "insufflated",
+        "duration": {
+          "afterglow": {
+            "max": 240,
+            "min": 120
+          },
+          "offset": {
+            "max": 120,
+            "min": 60
+          },
+          "onset": {
+            "max": 2,
+            "min": 1
+          },
+          "peak": {
+            "max": 240,
+            "min": 120
           }
         }
       }
@@ -962,6 +1014,32 @@
       "source": "docs/SPEC.md, Reminders and alerts: when the curve enters offset; docs/adr/0017-curve-model.md: every phase at its maximum, 40 + 40 + 120 minutes"
     },
     {
+      "name": "a time between minutes: the next whole minute",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00:30Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T21:21Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0036-plan-redose.md, Suggested time: rounded up, so the alert is never before the time the form gives (21:20:30)"
+    },
+    {
       "name": "an approximate curve: the longest total, as an estimate",
       "now": "2026-12-01T18:00Z",
       "reminders": [
@@ -1110,6 +1188,77 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the latest time of all its doses. Under the tongue it is 20:00"
     },
     {
+      "name": "two routes at one time: the later dose, and an estimate",
+      "now": "2026-12-01T21:20Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T20:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "route": "sublingual",
+          "at": "2026-12-01T21:20Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T23:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 2,
+          "substance": "Example",
+          "estimate": true
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: 20:00 + 200 minutes and 21:20 + 120 minutes are both 23:20, and one of them is an estimate"
+    },
+    {
+      "name": "two routes at one time: the later dose, whichever route came first",
+      "now": "2026-12-01T21:20Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "sublingual",
+          "at": "2026-12-01T19:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T20:00Z"
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "route": "sublingual",
+          "at": "2026-12-01T21:20Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T23:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 2,
+          "substance": "Example",
+          "estimate": true
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the same tie, with an earlier dose under the tongue"
+    },
+    {
       "name": "one alert for each substance",
       "now": "2026-12-01T18:00Z",
       "reminders": [
@@ -1234,8 +1383,8 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: 24 hours when no duration is known"
     },
     {
-      "name": "but not one 24 hours before",
-      "now": "2026-12-02T18:00Z",
+      "name": "but not one more than 24 hours before",
+      "now": "2026-12-02T18:01Z",
       "reminders": [
         {
           "id": 2,
@@ -1251,19 +1400,19 @@
         {
           "id": 2,
           "experience": 2,
-          "at": "2026-12-02T18:00Z"
+          "at": "2026-12-02T18:01Z"
         }
       ],
       "expect": [
         {
-          "at": "2026-12-02T21:20Z",
+          "at": "2026-12-02T21:21Z",
           "kind": "redose",
           "reminder": 2,
           "experience": 2,
           "substance": "Example"
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: 24 hours when no duration is known"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the form of docs/adr/0036-plan-redose.md counts a dose without durations for 24 hours, the last minute included"
     },
     {
       "name": "an older one still does while its known phases last",
@@ -1311,11 +1460,11 @@
         }
       ],
       "expect": [],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: less than 24 hours before, however short its known phases. They ended by 07:30, but not its offset"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: an end that is not known counts as 24 hours, however short the known phases. They ended by 07:30, but not its offset"
     },
     {
-      "name": "but not 24 hours before",
-      "now": "2026-12-02T06:00Z",
+      "name": "but not more than 24 hours before",
+      "now": "2026-12-02T06:01Z",
       "reminders": [
         {
           "id": 2,
@@ -1331,19 +1480,105 @@
         {
           "id": 2,
           "experience": 2,
-          "at": "2026-12-02T06:00Z"
+          "at": "2026-12-02T06:01Z"
         }
       ],
       "expect": [
         {
-          "at": "2026-12-02T09:20Z",
+          "at": "2026-12-02T09:21Z",
           "kind": "redose",
           "reminder": 2,
           "experience": 2,
           "substance": "Example"
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: less than 24 hours before"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: as the form, an end that is not known counts as 24 hours, the last minute included"
+    },
+    {
+      "name": "an afterglow after them silences it too",
+      "now": "2026-12-05T22:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "2C-E",
+          "route": "insufflated",
+          "at": "2026-12-04T19:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "2C-E",
+          "at": "2026-12-05T21:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: 2C-E, insufflated, has no come-up in assets/dataset/substances.json, so it counts for 24 hours and then its 240 minutes of afterglow (docs/adr/0036-plan-redose.md), until 23:00"
+    },
+    {
+      "name": "the silence lasts when the plan is made again later",
+      "now": "2026-12-06T00:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "2C-E",
+          "route": "insufflated",
+          "at": "2026-12-04T19:00Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "2C-E",
+          "at": "2026-12-05T21:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the dose counted until 23:00, after the oral one was taken, so no alert appears once that has passed"
+    },
+    {
+      "name": "but not after the afterglow",
+      "now": "2026-12-05T22:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "2C-E",
+          "route": "insufflated",
+          "at": "2026-12-04T16:59Z"
+        },
+        {
+          "id": 2,
+          "experience": 2,
+          "substance": "2C-E",
+          "at": "2026-12-05T21:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-06T04:45Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 2,
+          "substance": "2C-E"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: 16:59 + 24 hours + 240 minutes is before the oral dose, whose offset starts by 21:00 + 45 + 120 + 300 minutes"
     },
     {
       "name": "one of another substance does not",

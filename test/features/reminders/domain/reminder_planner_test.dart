@@ -10,9 +10,9 @@ import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/calendar_screen_rules.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/domain/redose_plan.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/domain/reminder_planner.dart';
-import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 
 typedef Json = Map<String, Object?>;
 
@@ -61,12 +61,7 @@ List<PlannedNotification> planOf(Json c) {
     ingestions: listOf(c, 'ingestions').map(ingestionFrom),
     now: DateTime.parse(c['now']! as String),
     offsetAt: (instant) => tz.TZDateTime.from(instant, zone).timeZoneOffset,
-    timelineOf: (ingestion) => SubstanceTimeline.build(
-      ingestions: [ingestion],
-      roa: roas[ingestion.substanceRef]!
-          .where((roa) => DatasetRoute(roa.route) == ingestion.route)
-          .firstOrNull,
-    ),
+    roasOf: (substance) => roas[substance],
     activeUntil: (ingestion) =>
         calendarActiveUntil(ingestion, roas[ingestion.substanceRef]),
     localDateOf: (ingestion) {
@@ -163,6 +158,86 @@ void main() {
     expect(plan[62].at, DateTime.utc(2026, 12, 3, 1, 30));
   });
 
+  // Every pair of routes of every bundled substance that has several, at many
+  // distances: whatever the data misses, the alert follows the form.
+  test('the redose alert never comes where the form gives no time', () {
+    final dataset = SubstanceDataset.fromJson(
+      jsonDecode(File('assets/dataset/substances.json').readAsStringSync())
+          as Json,
+    );
+    final now = DateTime.utc(2026, 12, 5, 22);
+    var alerts = 0;
+    var silenced = 0;
+    for (final substance in dataset.substances) {
+      for (final first in substance.roas) {
+        for (final second in substance.roas) {
+          if (identical(first, second)) continue;
+          for (final hours in const [1, 5, 12, 23, 25, 27, 29, 40]) {
+            for (final minutes in const [0, 60, 300]) {
+              Ingestion dose(int id, Roa roa, Duration ago) => Ingestion(
+                id: uuid(id),
+                experienceId: uuid(1),
+                substanceRef: substance.name,
+                route: DatasetRoute(roa.route),
+                units: 'mg',
+                startAt: now.subtract(ago),
+                zoneId: 'Europe/Madrid',
+              );
+              final doses = [
+                dose(1, first, Duration(hours: hours, minutes: minutes)),
+                dose(2, second, Duration(minutes: minutes)),
+              ];
+              RedoseSuggestion form(DateTime moment) => suggestRedoseTime(
+                substanceRef: substance.name,
+                consumerName: null,
+                ingestions: doses,
+                roas: substance.roas,
+                now: moment,
+              );
+              final plan = planNotifications(
+                reminders: [RedoseAlert(id: uuid(2), enabled: true)],
+                ingestions: doses,
+                now: now,
+                offsetAt: (_) => Duration.zero,
+                roasOf: (_) => substance.roas,
+                activeUntil: (_) => fail('not needed'),
+                localDateOf: (_) => fail('not needed'),
+              );
+              final reason =
+                  '${substance.name}: ${first.route.name} $hours h before '
+                  '${second.route.name}, $minutes min ago';
+              if (plan.isEmpty) {
+                if (form(now) is NoRedoseTime) silenced++;
+                continue;
+              }
+              alerts++;
+              final at = plan.single.at;
+              // The form now, when the alert comes, and at every time between.
+              for (
+                var moment = now;
+                !moment.isAfter(at);
+                moment = moment.add(const Duration(hours: 1))
+              ) {
+                expect(
+                  form(moment),
+                  isA<SuggestedRedoseTime>().having(
+                    (s) => s.at.isAfter(at),
+                    'later than the alert',
+                    isFalse,
+                  ),
+                  reason: reason,
+                );
+              }
+              expect(form(at), isA<SuggestedRedoseTime>(), reason: reason);
+            }
+          }
+        }
+      }
+    }
+    expect(alerts, greaterThan(1000));
+    expect(silenced, greaterThan(50));
+  });
+
   test('a date that is not a civil date is refused', () {
     expect(
       () => planNotifications(
@@ -180,7 +255,7 @@ void main() {
         ],
         now: DateTime.utc(2026, 12, 1, 20),
         offsetAt: (_) => Duration.zero,
-        timelineOf: (_) => fail('not needed'),
+        roasOf: (_) => fail('not needed'),
         activeUntil: (ingestion) => ingestion.startAt,
         localDateOf: (ingestion) => ingestion.startAt,
       ),
