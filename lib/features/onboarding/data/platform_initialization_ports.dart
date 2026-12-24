@@ -8,6 +8,7 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/database/database_opener.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
+import 'package:zadrya/core/platform/app_icon.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
@@ -123,6 +124,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     required this._lostPick,
     required this._notifications,
     required this._surfaces,
+    required this._appIcon,
     Future<AppDirectories> Function()? directories,
     Future<DatasetRepository> Function(AppDatabase database, Directory dir)?
     datasetRepository,
@@ -141,6 +143,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   final LostPickData _lostPick;
   final LocalNotifications _notifications;
   final SurfaceStore _surfaces;
+  final AppIconSwitcher _appIcon;
   final Future<AppDirectories> Function() _directories;
   final Future<DatasetRepository> Function(AppDatabase, Directory)
   _datasetRepository;
@@ -163,6 +166,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     lostPick: _lostPick,
     notifications: _notifications,
     surfaces: _surfaces,
+    appIcon: _appIcon,
     lostPickTimeout: _lostPickTimeout,
     scratchDirectories: _scratchDirectories,
     deleteEntity: _deleteEntity,
@@ -581,6 +585,9 @@ final class PlatformInitializationPorts implements InitializationPorts {
     _requireClosed();
     return await _wiper.deletePrivateFiles();
   }
+
+  @override
+  Future<bool> resetAppIcon() => _wiper.resetAppIcon();
 
   @override
   Future<void> clearWipeMarkers() => _wiper.clearWipeMarkers();

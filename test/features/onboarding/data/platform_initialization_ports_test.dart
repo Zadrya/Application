@@ -27,6 +27,7 @@ import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 
 import '../../../core/database/refused_reads.dart';
+import '../../../core/platform/fake_app_icon_switcher.dart';
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
@@ -132,6 +133,8 @@ final class _CrashingPorts implements InitializationPorts {
   @override
   Future<WidgetRemains> deletePrivateFiles() =>
       _run(PortOp.deletePrivateFiles, inner.deletePrivateFiles);
+  @override
+  Future<bool> resetAppIcon() => _run(PortOp.resetAppIcon, inner.resetAppIcon);
   @override
   Future<void> clearWipeMarkers() =>
       _run(PortOp.clearWipeMarkers, inner.clearWipeMarkers);
@@ -289,6 +292,7 @@ void main() {
       lostPick: lostPick,
       notifications: notifications,
       surfaces: surfaceStore ?? surfaces,
+      appIcon: FakeAppIconSwitcher(),
       directories: directories ?? () async => dirs,
       scratchDirectories: () async => [scratch],
       deleteEntity: deleteEntity,

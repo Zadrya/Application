@@ -112,6 +112,9 @@ final class FakeDevice {
   /// (ADR 0057).
   WidgetRemains widgetRemains = WidgetRemains.none;
 
+  /// Whether the user chose another icon than the main one (ADR 0059).
+  bool alternateIcon = false;
+
   /// Whether the key store reports a delete as done but keeps the key.
   bool keyKeptOnDelete;
 
@@ -166,6 +169,7 @@ enum PortOp {
   markWipePending,
   deleteKey,
   deletePrivateFiles,
+  resetAppIcon,
   clearWipeMarkers,
   abandonWipe,
   discardRetiredMarker,
@@ -381,6 +385,17 @@ final class FakeInitializationPorts implements InitializationPorts {
     if (device.wipePending) throw StateError('asked while a wipe is pending');
     _leave(PortOp.oldWidgetRemains);
     return device.widgetRemains;
+  }
+
+  @override
+  Future<bool> resetAppIcon() async {
+    await _enter(PortOp.resetAppIcon);
+    if (!device.wipePending || device.hasKey || device.hasDatabase) {
+      throw StateError('the icon changed before the files were deleted');
+    }
+    device.alternateIcon = false;
+    _leave(PortOp.resetAppIcon);
+    return true;
   }
 
   @override

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/core/platform/app_icon.dart';
 import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/scratch_files.dart';
 import 'package:zadrya/core/security/database_key.dart';
@@ -15,6 +16,7 @@ import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 
+import '../../../core/platform/fake_app_icon_switcher.dart';
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
@@ -37,6 +39,7 @@ void main() {
   late FakeLostPickData lostPick;
   late FakeLocalNotifications notifications;
   late FakeSurfaceStore surfaces;
+  late FakeAppIconSwitcher appIcon;
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('zadrya_wipe_');
@@ -50,6 +53,7 @@ void main() {
     lostPick = FakeLostPickData();
     notifications = FakeLocalNotifications();
     surfaces = FakeSurfaceStore();
+    appIcon = FakeAppIconSwitcher();
   });
 
   tearDown(() => temp.deleteSync(recursive: true));
@@ -63,6 +67,7 @@ void main() {
     lostPick: lostPick,
     notifications: notifications,
     surfaces: surfaces,
+    appIcon: appIcon,
     lostPickTimeout: const Duration(milliseconds: 20),
     scratchDirectories: scratchDirectories ?? () async => [cache, scratch],
     deleteEntity: deleteEntity,
@@ -119,6 +124,55 @@ void main() {
     expect(cache.existsSync() && scratch.existsSync(), isTrue);
     expect(dirs.dataset.existsSync(), isFalse);
     expect(await wipe.isWipePending(), isFalse);
+  });
+
+  group('the icon', () {
+    test('goes back to the main one', () async {
+      appIcon.icon = AppIcon.gold;
+      expect(await wiper().resetAppIcon(), isTrue);
+      expect(appIcon.icon, AppIcon.main);
+      expect(appIcon.chosen, [AppIcon.main]);
+    });
+
+    test('is not changed when it is the main one or has no other', () async {
+      for (final icon in [AppIcon.main, null]) {
+        appIcon.icon = icon;
+        expect(await wiper().resetAppIcon(), isTrue);
+      }
+      expect(appIcon.chosen, isEmpty);
+    });
+
+    test('that the system does not change back is told', () async {
+      appIcon
+        ..icon = AppIcon.gold
+        ..refuses = true;
+      expect(await wiper().resetAppIcon(), isFalse);
+      appIcon
+        ..refuses = false
+        ..ignores = true;
+      expect(await wiper().resetAppIcon(), isFalse);
+    });
+
+    test('that the system does not name is changed, and told', () async {
+      appIcon
+        ..icon = AppIcon.gold
+        ..readFails = true;
+      expect(await wiper().resetAppIcon(), isFalse);
+      expect(appIcon.icon, AppIcon.main);
+    });
+
+    test('is judged by what the system reports when it never answers the '
+        'change', () async {
+      appIcon
+        ..icon = AppIcon.gold
+        ..neverAnswers = true;
+      expect(await wiper().resetAppIcon(), isTrue);
+
+      appIcon
+        ..icon = AppIcon.gold
+        ..choosing = Completer();
+      expect(await wiper().resetAppIcon(), isFalse);
+    });
   });
 
   test('every operation can run again after it succeeded', () async {
