@@ -9,6 +9,7 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 
+import '../../core/platform/fake_app_icon_switcher.dart';
 import '../../pump_app.dart';
 import '../dataset/application/fake_dataset_settings.dart';
 import '../onboarding/fake_initialization_ports.dart';
@@ -19,7 +20,8 @@ import '../onboarding/fake_initialization_ports.dart';
 ///
 /// The substance data section reads [datasetSettings], by default a fresh
 /// install's bundled dataset; the app starts on [ports], by default over an
-/// onboarded device; [overrides] are added after these.
+/// onboarded device; the system shows [appIcon], by default the main one;
+/// [overrides] are added after these.
 Future<void> pumpAppWithDatabase(
   WidgetTester tester, {
   required AppDatabase db,
@@ -29,6 +31,7 @@ Future<void> pumpAppWithDatabase(
   SubstanceDataset? dataset,
   FakeDatasetState? datasetSettings,
   FakeInitializationPorts? ports,
+  FakeAppIconSwitcher? appIcon,
   bool settle = true,
   List<Override> overrides = const [],
   List<ProviderObserver> observers = const [],
@@ -40,6 +43,7 @@ Future<void> pumpAppWithDatabase(
     textScale: textScale,
     dataset: dataset,
     ports: ports,
+    appIcon: appIcon,
     settle: settle,
     observers: observers,
     overrides: [

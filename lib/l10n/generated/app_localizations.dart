@@ -2996,6 +2996,54 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get settingsThemeDark;
 
+  /// Settings entry and dialog title to choose the icon of the app on the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'App icon'**
+  String get settingsAppIconTitle;
+
+  /// Name of the icon the app is installed with: a golden sun over a night sky.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get settingsAppIconMain;
+
+  /// Name of the icon with a light background.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsAppIconLight;
+
+  /// Name of the icon with a blue background.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get settingsAppIconBlue;
+
+  /// Name of the icon with a golden background.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get settingsAppIconGold;
+
+  /// Shown above the icons in the dialog, on Android only.
+  ///
+  /// In en, this message translates to:
+  /// **'After a change, Android may close Zadrya, and the icon may move or disappear from your home screen. You can always open Zadrya from the list of apps.'**
+  String get settingsAppIconAndroidNote;
+
+  /// Shown under the app icon entry when the icon in use cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not say which icon is in use, so it cannot be changed now.'**
+  String get settingsAppIconReadFailed;
+
+  /// Message when the system refuses to change the app icon.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not change the icon.'**
+  String get settingsAppIconRefused;
+
   /// Settings entry and dialog title to choose the app language.
   ///
   /// In en, this message translates to:

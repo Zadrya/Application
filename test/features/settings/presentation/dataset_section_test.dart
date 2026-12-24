@@ -275,6 +275,9 @@ void main() {
       final semantics = tester.ensureSemantics();
       await openSection(tester, db, FakeDatasetState());
 
+      // Its semantics are hidden while it is off the surface.
+      await tester.ensureVisible(switchTile());
+      await tester.pumpAndSettle();
       expect(tester.widget<SwitchListTile>(switchTile()).value, isFalse);
       expect(
         find.textContaining('Only while this is on, the app looks for'),

@@ -160,7 +160,7 @@ class SettingChoiceTile<T extends Object> extends ConsumerWidget {
   ) async {
     final chosen = await showDialog<T>(
       context: context,
-      builder: (context) => _ChoiceDialog<T>(
+      builder: (context) => SettingChoiceDialog<T>(
         title: title,
         note: note,
         options: options ?? optionsFor!(read.value),
@@ -190,20 +190,37 @@ class SettingChoiceTile<T extends Object> extends ConsumerWidget {
   }
 }
 
-class _ChoiceDialog<T extends Object> extends StatelessWidget {
+/// The dialog of a setting with a fixed set of values, closed with the value
+/// the user taps, also the one already selected, or with none.
+class SettingChoiceDialog<T extends Object> extends StatelessWidget {
+  /// Creates the dialog.
   const new({
     required this.title,
-    required this.note,
     required this.options,
     required this.selected,
     required this.label,
+    this.note,
+    this.picture,
+    super.key,
   });
 
+  /// The localized name of the setting.
   final String title;
+
+  /// A localized explanation above the options.
   final String? note;
+
+  /// The values offered.
   final List<T> options;
+
+  /// The value in use.
   final T selected;
+
+  /// The localized name of a value.
   final String Function(T value) label;
+
+  /// A picture of a value, after its name and never instead of it.
+  final Widget Function(T value)? picture;
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +247,7 @@ class _ChoiceDialog<T extends Object> extends StatelessWidget {
                   child: ListTile(
                     leading: IgnorePointer(child: Radio<T>(value: option)),
                     title: Text(label(option)),
+                    trailing: picture?.call(option),
                     onTap: () => Navigator.of(context).pop(option),
                   ),
                 ),

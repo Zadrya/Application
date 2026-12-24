@@ -2835,6 +2835,38 @@
   "@settingsThemeDark": {
     "description": "Theme option: always dark."
   },
+  "settingsAppIconTitle": "App icon",
+  "@settingsAppIconTitle": {
+    "description": "Settings entry and dialog title to choose the icon of the app on the home screen."
+  },
+  "settingsAppIconMain": "Main",
+  "@settingsAppIconMain": {
+    "description": "Name of the icon the app is installed with: a golden sun over a night sky."
+  },
+  "settingsAppIconLight": "Light",
+  "@settingsAppIconLight": {
+    "description": "Name of the icon with a light background."
+  },
+  "settingsAppIconBlue": "Blue",
+  "@settingsAppIconBlue": {
+    "description": "Name of the icon with a blue background."
+  },
+  "settingsAppIconGold": "Gold",
+  "@settingsAppIconGold": {
+    "description": "Name of the icon with a golden background."
+  },
+  "settingsAppIconAndroidNote": "After a change, Android may close Zadrya, and the icon may move or disappear from your home screen. You can always open Zadrya from the list of apps.",
+  "@settingsAppIconAndroidNote": {
+    "description": "Shown above the icons in the dialog, on Android only."
+  },
+  "settingsAppIconReadFailed": "The system did not say which icon is in use, so it cannot be changed now.",
+  "@settingsAppIconReadFailed": {
+    "description": "Shown under the app icon entry when the icon in use cannot be read."
+  },
+  "settingsAppIconRefused": "The system did not change the icon.",
+  "@settingsAppIconRefused": {
+    "description": "Message when the system refuses to change the app icon."
+  },
   "settingsLanguageTitle": "Language",
   "@settingsLanguageTitle": {
     "description": "Settings entry and dialog title to choose the app language."
