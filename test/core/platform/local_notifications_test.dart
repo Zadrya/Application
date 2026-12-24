@@ -137,6 +137,63 @@ void main() {
     expect(calls.where((call) => call.method == 'initialize'), hasLength(2));
   });
 
+  group('a tap', () {
+    late List<String> opened;
+
+    setUp(() => opened = []);
+
+    Map<String, Object?> response(String? payload) => {
+      'notificationId': 1,
+      'notificationResponseType': 0,
+      'payload': payload,
+    };
+    Future<void> tap(String? payload) => messenger.handlePlatformMessage(
+      plugin.name,
+      plugin.codec.encodeMethodCall(
+        MethodCall('didReceiveNotificationResponse', response(payload)),
+      ),
+      (_) {},
+    );
+
+    test(
+      'gives its link while the app runs, and nothing without one',
+      () async {
+        await system.listenForTaps(opened.add);
+        await tap('log-ingestion');
+        await tap('');
+        await tap(null);
+        expect(opened, ['log-ingestion']);
+        expect(
+          calls.map((call) => call.method),
+          isNot(contains('requestNotificationsPermission')),
+        );
+      },
+    );
+
+    test('that comes after a notification was shown is given too', () async {
+      await system.show(notification);
+      await system.listenForTaps(opened.add);
+      await tap('log-ingestion');
+      expect(opened, ['log-ingestion']);
+    });
+
+    for (final (isLaunch, link) in [(true, 'log-ingestion'), (false, null)]) {
+      test('that started the app gives its link: $isLaunch', () async {
+        answers['getNotificationAppLaunchDetails'] = () => {
+          'notificationLaunchedApp': isLaunch,
+          'notificationResponse': response('log-ingestion'),
+        };
+        await system.listenForTaps(opened.add);
+        expect(opened, [?link]);
+        // In this order, or iOS could lose a tap between the two.
+        expect(calls.map((call) => call.method), [
+          'initialize',
+          'getNotificationAppLaunchDetails',
+        ]);
+      });
+    }
+  });
+
   test('asks for the permission only when told to', () async {
     expect(await system.isAllowed(), isTrue);
     await system.show(notification);

@@ -90,6 +90,11 @@ abstract interface class LocalNotifications {
   /// Cancels every one, pending and shown, and leaves none of their text in
   /// the app's files. The wipe runs it too (ADR 0043).
   Future<void> cancelAll();
+
+  /// Calls [onTap] with the text of the link of each notification the user
+  /// taps from now on, and of the one whose tap started the app. One without
+  /// a link calls nothing. It never asks for the permission.
+  Future<void> listenForTaps(void Function(String link) onTap);
 }
 
 /// The implementation over flutter_local_notifications and, for what the
@@ -108,6 +113,7 @@ final class PluginLocalNotifications implements LocalNotifications {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _ready;
+  void Function(String link)? _onTap;
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
@@ -227,6 +233,24 @@ final class PluginLocalNotifications implements LocalNotifications {
     if (gone != true) throw const LocalNotificationsException();
   });
 
+  @override
+  Future<void> listenForTaps(void Function(String link) onTap) =>
+      _guard(() async {
+        _onTap = onTap;
+        // First, since iOS keeps a tap for the question below only until the
+        // plugin is initialized, and gives the later ones to the callback.
+        await _initialized();
+        final launch = await _plugin.getNotificationAppLaunchDetails();
+        if (launch != null && launch.didNotificationLaunchApp) {
+          _tapped(launch.notificationResponse);
+        }
+      });
+
+  void _tapped(NotificationResponse? response) {
+    final link = response?.payload;
+    if (link != null && link.isNotEmpty) _onTap?.call(link);
+  }
+
   Future<void> _show(LocalNotification notification) => _plugin.show(
     id: notification.id,
     title: notification.title,
@@ -265,6 +289,7 @@ final class PluginLocalNotifications implements LocalNotifications {
             defaultPresentBadge: false,
           ),
         ),
+        onDidReceiveNotificationResponse: _tapped,
       ));
     } on Object {
       _ready = null;
