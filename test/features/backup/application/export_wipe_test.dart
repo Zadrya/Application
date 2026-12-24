@@ -25,6 +25,7 @@ import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
 import '../../dataset/domain/release_builder.dart';
 import '../../journal/data/journal_test_support.dart';
+import '../../surfaces/data/fake_surface_store.dart';
 import '../fake_share_sheet.dart';
 
 /// A [FakeBackupExclusion] that also creates the directory, as both real
@@ -126,6 +127,7 @@ void main() {
       backup: _CreatingBackupExclusion(),
       lostPick: FakeLostPickData(),
       notifications: FakeLocalNotifications(),
+      surfaces: FakeSurfaceStore(),
       directories: () async => dirs,
       scratchDirectories: () async => [scratch],
       datasetRepository: (db, directory) async => DatasetRepository(

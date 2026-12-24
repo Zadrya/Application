@@ -12,10 +12,13 @@ import 'package:zadrya/features/onboarding/data/data_wiper.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
+import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
+import '../../surfaces/data/fake_surface_store.dart';
 import '../fake_initialization_ports.dart';
 
 /// Root ignores file permissions, so the tests that rely on them say why
@@ -33,6 +36,7 @@ void main() {
   late FakeKeyStore store;
   late FakeLostPickData lostPick;
   late FakeLocalNotifications notifications;
+  late FakeSurfaceStore surfaces;
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('zadrya_wipe_');
@@ -45,6 +49,7 @@ void main() {
     store = FakeKeyStore(key: DatabaseKey.generate());
     lostPick = FakeLostPickData();
     notifications = FakeLocalNotifications();
+    surfaces = FakeSurfaceStore();
   });
 
   tearDown(() => temp.deleteSync(recursive: true));
@@ -57,6 +62,7 @@ void main() {
     directories: () async => dirs,
     lostPick: lostPick,
     notifications: notifications,
+    surfaces: surfaces,
     lostPickTimeout: const Duration(milliseconds: 20),
     scratchDirectories: scratchDirectories ?? () async => [cache, scratch],
     deleteEntity: deleteEntity,
@@ -572,6 +578,63 @@ void main() {
       await wipe.markWipePending();
       await expectLater(wipe.deletePrivateFiles(), throwsStateError);
       expect(notifications.calls, isEmpty);
+    });
+  });
+
+  group('the file of the widgets (ADR 0057)', () {
+    /// Populates the device, with that file too, and runs the wipe up to its
+    /// files.
+    Future<DataWiper> ready() async {
+      populate();
+      surfaces.stored = const NothingActive();
+      final wipe = wiper();
+      await wipe.markWipePending();
+      await wipe.deleteKey();
+      return wipe;
+    }
+
+    test('is deleted', () async {
+      await (await ready()).deletePrivateFiles();
+
+      expect(surfaces.stored, isNull);
+      expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+
+    test('that cannot be deleted protects nothing else, and leaves the wipe '
+        'unfinished until it can', () async {
+      final wipe = await ready();
+      surfaces.failing['delete'] = SurfaceStoreFailure.deleteFailed;
+      lostPick.stored = true;
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<StorageFailed>()),
+      );
+      expect(filesLeft(), ['support/database/wipe-pending']);
+      expect(lostPick.stored, isFalse);
+      expect(notifications.calls, ['cancelAll']);
+
+      surfaces.failing.clear();
+      await wipe.deletePrivateFiles();
+      expect(surfaces.stored, isNull);
+    });
+
+    test('whose deletion never ends does not hold the wipe for ever', () async {
+      final wipe = await ready();
+      surfaces.onCall = (_) => Completer<void>().future;
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<WorkStillRunning>()),
+      );
+      expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+
+    test('is not touched while a key is stored', () async {
+      final wipe = wiper();
+      await wipe.markWipePending();
+      await expectLater(wipe.deletePrivateFiles(), throwsStateError);
+      expect(surfaces.calls, isEmpty);
     });
   });
 

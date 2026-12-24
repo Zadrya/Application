@@ -14,6 +14,7 @@ import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart'
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
+import '../../surfaces/data/fake_surface_store.dart';
 import '../fake_initialization_ports.dart';
 
 /// A launch that is already ready, so the provider can be read on its own.
@@ -54,6 +55,7 @@ void main() {
       backup: FakeBackupExclusion(),
       lostPick: FakeLostPickData(),
       notifications: FakeLocalNotifications(),
+      surfaces: FakeSurfaceStore(),
       directories: () async => AppDirectories(
         database: Directory('${root.path}/database')..createSync(),
         dataset: Directory('${root.path}/dataset')..createSync(),

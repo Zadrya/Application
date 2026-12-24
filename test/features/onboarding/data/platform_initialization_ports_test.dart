@@ -22,11 +22,14 @@ import 'package:zadrya/features/dataset/data/dataset_assets.dart';
 import 'package:zadrya/features/dataset/domain/dataset_rejection.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
+import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 
 import '../../../core/database/refused_reads.dart';
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
+import '../../surfaces/data/fake_surface_store.dart';
 import '../fake_initialization_ports.dart' show PortOp, SimulatedCrash;
 
 /// Serves the files of the working tree under their asset keys, and
@@ -197,6 +200,7 @@ void main() {
   late _CreatingBackupExclusion backup;
   late FakeLostPickData lostPick;
   late FakeLocalNotifications notifications;
+  late FakeSurfaceStore surfaces;
   final opened = <PlatformInitializationPorts>[];
 
   setUp(() {
@@ -210,6 +214,7 @@ void main() {
     backup = _CreatingBackupExclusion();
     lostPick = FakeLostPickData();
     notifications = FakeLocalNotifications();
+    surfaces = FakeSurfaceStore();
   });
 
   tearDown(() async {
@@ -235,6 +240,7 @@ void main() {
       backup: backup,
       lostPick: lostPick,
       notifications: notifications,
+      surfaces: surfaces,
       directories: directories ?? () async => dirs,
       scratchDirectories: () async => [scratch],
       deleteEntity: deleteEntity,
@@ -317,6 +323,7 @@ void main() {
         expect(store.storedKey, key);
         expect(store.writes, 1);
         expect(backup.calls, hasLength(4), reason: 'excluded at every start');
+        expect(surfaces.calls, ['protect', 'protect']);
       },
     );
   });
@@ -677,6 +684,21 @@ void main() {
       );
       expect(dirs.databaseFile.existsSync(), isFalse);
     });
+  });
+
+  test('a file of the widgets that could end up in a backup, and cannot be '
+      'deleted, stops the start before the database', () async {
+    surfaces.failing['protect'] = SurfaceStoreFailure.deleteFailed;
+
+    final result = await FirstLaunchInitializer(portsFor()).initialize();
+
+    expect(
+      result,
+      isA<InitializationFailed>()
+          .having((r) => r.step, 'step', InitializationStep.backupExclusion)
+          .having((r) => r.failure, 'failure', isA<BackupExclusionFailed>()),
+    );
+    expect(dirs.databaseFile.existsSync(), isFalse);
   });
 
   test('a backup exclusion failure is surfaced and nothing is written into '
@@ -1363,6 +1385,7 @@ void main() {
           DateTime.utc(2027),
         );
         notifications.shown[2] = notifications.pending[1]!.$1;
+        surfaces.stored = const NothingActive();
         await ports.close();
         return store.storedKey!;
       }
@@ -1406,6 +1429,7 @@ void main() {
             expect(await secrets(), isEmpty);
             expect(scratch.listSync(), isEmpty);
             expect(notifications.texts, isEmpty);
+            expect(surfaces.stored, isNull);
           } else {
             expect(
               result,
@@ -1418,6 +1442,7 @@ void main() {
             expect(store.storedKey, oldKey);
             expect(file.readAsBytesSync(), cut);
             expect(notifications.texts, hasLength(2));
+            expect(surfaces.stored, isNotNull);
           }
           expect(dirs.wipeMarker.existsSync(), isFalse);
         });
@@ -1463,6 +1488,7 @@ void main() {
               expect(scratch.listSync(), isEmpty, reason: reason);
               expect(lostPick.stored, isFalse, reason: reason);
               expect(notifications.texts, isEmpty, reason: reason);
+              expect(surfaces.stored, isNull, reason: reason);
             } else {
               // Killed before the marker: nothing happened.
               expect(store.storedKey, oldKey, reason: reason);
@@ -1494,6 +1520,7 @@ void main() {
           notifications.onCall = null;
           expect(await launch(portsFor()), isA<InitializationReady>());
           expect(notifications.texts, isEmpty);
+          expect(surfaces.stored, isNull);
           expect(await secrets(), isEmpty);
         });
 
@@ -1516,8 +1543,42 @@ void main() {
           notifications.failing.clear();
           expect(await launch(portsFor()), isA<InitializationReady>());
           expect(notifications.texts, isEmpty);
+          expect(surfaces.stored, isNull);
         });
       }
+
+      test('killed while it deletes the file of the widgets is finished by the '
+          'next start', () async {
+        await onboarded();
+        surfaces.onCall = (call) => call == 'delete'
+            ? throw SimulatedCrash(PortOp.deletePrivateFiles)
+            : null;
+        await expectLater(
+          DataWipe(portsFor()).wipe(),
+          throwsA(isA<SimulatedCrash>()),
+        );
+        expect(store.storedKey, isNull, reason: 'the key goes first');
+        expect(surfaces.stored, isNotNull);
+
+        surfaces.onCall = null;
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(surfaces.stored, isNull);
+        expect(await secrets(), isEmpty);
+      });
+
+      test('whose file of the widgets cannot be deleted is finished by the '
+          'next start that can', () async {
+        await onboarded();
+        surfaces.failing['delete'] = SurfaceStoreFailure.deleteFailed;
+        expect(await DataWipe(portsFor()).wipe(), isA<WipeUnfinished>());
+        expect(await launch(portsFor()), isA<InitializationFailed>());
+        expect(dirs.wipeMarker.existsSync(), isTrue);
+
+        surfaces.failing.clear();
+        expect(await launch(portsFor()), isA<InitializationReady>());
+        expect(surfaces.stored, isNull);
+        expect(dirs.wipeMarker.existsSync(), isFalse);
+      });
 
       test('killed while it deletes the data of a lost pick is finished by '
           'the next start', () async {

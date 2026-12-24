@@ -415,6 +415,35 @@
       }
     },
     {
+      "name": "a file of the widgets that cannot be deleted leaves the marker for the next start, with the key already gone",
+      "source": "docs/adr/0057-ios-widget-extension.md: While the file may still be there the wipe is unfinished",
+      "given": {
+        "key": "valid",
+        "database": true,
+        "onboardingDone": true,
+        "privateFiles": true
+      },
+      "fail": {
+        "deletePrivateFiles": "storageFailed"
+      },
+      "expect": {
+        "steps": [
+          "closeDatabase",
+          "marker",
+          "key",
+          "files"
+        ],
+        "outcome": "unfinished",
+        "step": "files",
+        "failure": "storageFailed",
+        "key": false,
+        "database": true,
+        "privateFiles": true,
+        "wipePending": true,
+        "onboardingPending": false
+      }
+    },
+    {
       "name": "a pending wipe is finished although the lost key is stored again",
       "source": "docs/adr/0043-wiping-all-data.md: A wipe that was already pending is never cancelled and its marker is never written again; unless an earlier wipe is already pending",
       "given": {
