@@ -21,8 +21,8 @@ enum SurfaceRecordState {
 /// exist, for when its container cannot be asked. It holds one of two fixed
 /// words and nothing of the journal.
 ///
-/// Every operation throws a [FileSystemException], or what [_location] throws,
-/// when it did not work.
+/// A write and a removal throw a [FileSystemException], or what [_location]
+/// throws, when they did not work; [read] never throws.
 final class SurfaceRecord {
   /// Creates the record at [_location].
   const new(this._location);
@@ -46,15 +46,18 @@ final class SurfaceRecord {
   }
 
   /// What it says. Anything but the exact words, such as a write that a power
-  /// loss cut short, is [SurfaceRecordState.mayExist].
+  /// loss cut short, or a record that cannot be read, is
+  /// [SurfaceRecordState.mayExist].
   Future<SurfaceRecordState> read() async {
-    final file = await _location();
     try {
+      final file = await _location();
       return String.fromCharCodes(file.readAsBytesSync()) == _outOfReach
           ? SurfaceRecordState.outOfReach
           : SurfaceRecordState.mayExist;
     } on PathNotFoundException {
       return SurfaceRecordState.none;
+    } on Exception {
+      return SurfaceRecordState.mayExist;
     }
   }
 
