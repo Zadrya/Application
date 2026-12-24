@@ -326,9 +326,7 @@ Iterable<PlannedNotification> _redose(
     if (formAt(now)
         case SuggestedRedoseTime(:final at, :final basis, :final dose?)
         when at.isAfter(now)) {
-      if (dose.startAt.isBefore(now) && formAt(dose.startAt) is NoRedoseTime) {
-        continue;
-      }
+      if (formAt(dose.startAt) is NoRedoseTime) continue;
       yield PlannedNotification(
         at: at,
         kind: reminder.kind,
