@@ -131,3 +131,13 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 11. With names visible a tap on a redose alert opens its experience. With names hidden a tap only opens the app. Try it with the app in front, in the background and closed (swiped away): each time it opens once. Then close the app and open it from its icon: the old link does not open again.
 12. Turn on a supplement a few minutes ahead, change the zone of the phone in the system settings and come back to the app: it arrives at that time on the new clock.
 13. Log a dose with the redose alert on, and another one an hour later: only the later alert comes.
+
+## iOS: the file the widgets read
+
+Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The file the widgets read". Nothing in the app writes it until the slice that decides when, so these checks start with it. They need a signed build with the App Group on a real iPhone: a simulator does not prove the protection of a file. To look at the file, download the container of `group.io.github.zadrya.app` with Xcode (Window > Devices and Simulators), or list it from a debug build.
+
+1. Without a widget, log an ingestion: there is no `surfaces` directory. Add a widget and open the app: `surfaces/content.json` is there, and nothing else in that directory. Remove the widget and open the app: the directory is gone.
+2. Lock the phone for a few minutes and wake it: the widget on the Lock Screen still shows the content. Restart the phone and look before the first unlock: no content is shown. Unlock it: the content comes back without opening the app.
+3. Make a backup to a computer and look into it (the group's folder, `AppDomainGroup-group.io.github.zadrya.app`): there is no `content.json`.
+4. Turn on "Hide substance names": the file has no name, and the widget shows none.
+5. Wipe with a widget on the Home Screen: `surfaces` is gone and the widget shows nothing of the journal. Note how long it takes. Repeat it, kill the app while it deletes, and open it: the same holds.

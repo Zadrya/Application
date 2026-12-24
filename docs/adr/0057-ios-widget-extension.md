@@ -1,7 +1,7 @@
 # 57. iOS widget extension
 
 - Status: accepted (decided under the owner's delegated autonomy, 2026-12-12)
-- Date: 2026-12-23
+- Date: 2026-12-23 (The file the widgets read added 2026-12-24)
 
 ## Context
 
@@ -18,15 +18,43 @@ UC-10 asks for a widget of the active experience and a Live Activity (docs/SPEC.
 
 ## The container and privacy
 
-The database is encrypted, but **the group container is not**: a file there has only the protection of iOS, which by default ends at the first unlock after a restart. A widget has to be drawn while the phone is locked, so stricter protection may not be possible. **iOS also backs the container up by default**, to iCloud and to a computer, so what is written there leaves the device unless it is excluded. The container is also outside what the app guards today: `BackupExclusion` refuses a path outside Application Support (ADR 0012), and the wipe does not know it (ADR 0043).
+The database is encrypted, but **the group container is not**: a file there has only the protection of iOS, which by default ends at the first unlock after a restart. A widget has to be drawn while the phone is locked, so stricter protection may not be possible. **iOS also backs the container up by default**, to iCloud and to a computer, so what is written there leaves the device unless it is excluded. The channel of `BackupExclusion` also refuses it, as any path outside Application Support (ADR 0012).
 
-**Nothing is written there in this slice**, by the app, the extension or a test. Before anything is:
+Before anything is written there:
 
 1. it is excluded from backups when it is created and at every start, and a failure stops the write, as in ADR 0012;
 2. the UC-14 wipe deletes it, and the wipe that a start finishes does too;
 3. it holds the least a widget needs, no substance name while names are hidden, and never the database or its key.
 
 Shared `UserDefaults` are a file in the same container, which the system rewrites when it wants, so the exclusion of that file may not last. That is why the widget does not use `home_widget`, which stores its data there, but a file of the app's own in an excluded directory. With no widget installed there is no file at all: the slice that adds the data also deletes it when the last widget is removed.
+
+The first two are met by the store below. The third is for the code that will write.
+
+## The file the widgets read
+
+`SurfaceStore` (`ios/Runner/SurfaceStore.swift`, `lib/features/surfaces/data/surface_store.dart`) writes, protects and deletes one file, over the channel `io.github.zadrya.app/surfaces`. **Nothing in the app calls the write yet, on purpose**: the slice that decides when to write must first meet the conditions of ADR 0053, above all that a widget is installed. The start and the wipe already call the rest, so no version of the app can write the file without knowing how to delete it.
+
+- **Where.** `surfaces/content.json` in the container of the app group. The directory exists only while there is a file. The Dart side never learns the path.
+- **Backups.** The directory is excluded, and the flag read back, before every write. `SurfaceStore` gives `BackupExclusion` the container as its base; the channel that Dart calls keeps Application Support as its only one. Every start excludes the directory again if it exists, and deletes it if it cannot. Only when that fails too does the start stop, at the step of the backup exclusion.
+- **Protection.** `completeUntilFirstUserAuthentication`, set on the file and not left to the default. It is the strictest that works: with `complete`, and with `completeUnlessOpen`, the file cannot be opened while the phone is locked, and WidgetKit asks for a new drawing then too, so the widget would go empty on the Lock Screen. The price: from the first unlock after a restart on, the content can be read from a locked phone by whoever gets past iOS. That is why the file holds so little. Before that unlock the widget has nothing to show.
+- **Replacing it.** A file of a fixed name next to it, then `rename`. One that a killed app left is replaced by the next write and deleted with the directory.
+- **A write that fails leaves no file**, not even the one before it: that one may hold a name that has been hidden since. Only `deleteFailed` and `unavailable` say that something may be left.
+- **Reading** (`ios/Shared/`, compiled into both targets). The extension reads it as strictly as Dart, over the same vectors (ADR 0053), with a small parser of its own, since `JSONSerialization` accepts a repeated key and `1.0`. A missing, damaged or unreadable file, or one of another version, is nothing to show.
+- **Is a widget installed?** `installed`, `none` or `unknown`, from `getCurrentConfigurations`. An error, or no answer in 10 seconds, is `unknown`. Whoever writes must not take it for `installed`, nor delete as if it were `none` without deciding so. Any widget of the app counts, the placeholder too.
+- **Drawing again.** WidgetKit is asked to after every write and every delete, also a delete that found nothing: the app may have been killed between the two.
+- **Errors** are a code. No text of the system and nothing of the content leaves the handler, and nothing is logged.
+
+It uses no `UserDefaults`, no file dates and no other API for which Apple requires a declared reason, and no new entitlement, privacy key or library.
+
+### In the wipe
+
+The files step of ADR 0043 deletes the directory first, once the key is gone. While the file may still be there the wipe is unfinished: a failure, or no answer in 10 seconds, stops no other deletion, keeps the marker, and the next start repeats the step.
+
+**A container that does not resolve is no failure.** iOS gives nil when the build does not have the entitlement, not for a passing reason, so trying again at every start would lock the user out for ever. Such a build cannot have written the file, since the write needs the same container, and its extension cannot read it either. What it cannot rule out is a file from an earlier build that did have the entitlement. Nothing the app can do reaches that one; iOS deletes the container when the last app of the group is removed.
+
+What the system has already drawn is not a file of the app: a widget can show the old content for a moment, until the system draws it again.
+
+On Android the step does nothing: there is no widget yet.
 
 ## Whether the container resolves in CI
 
@@ -41,6 +69,8 @@ Shared `UserDefaults` are a file in the same container, which the system rewrite
 ## Consequences
 
 - The placeholder is in the widget gallery of every build until the real widget replaces it. It must not ship in a release (docs/manual-checks.md).
-- Later Swift files of the extension are added to the project file by hand, as the project has no synchronized folders.
+- Later Swift files of the extension are added to the project file by hand, as the project has no synchronized folders. One in `ios/Shared/` is added to both targets.
+- The Swift tests read their vectors from the checkout, so `tool/ios-needed.sh` runs the iOS job when that file changes.
+- The integration test of iOS runs unsigned, so the start and the wipe run there without a container. The Swift tests are signed, and write, read and delete in the real one.
 - Publishing needs the App Group and a second bundle identifier registered in the Apple Developer account, which does not exist yet. A build for a device cannot be signed before that.
-- No CI run proves that a signed app on a device resolves the container.
+- No CI run proves that a signed app on a device resolves the container, nor the protection of the file: a simulator may not apply it.
