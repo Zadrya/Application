@@ -16,6 +16,14 @@ part of 'notification_gateway.dart';
 /// that hides names: once they are hidden, nothing pending or shown holds
 /// one. `ReminderScheduler` gives it a plan each time the launch becomes
 /// ready: until then nothing is written or removed.
+///
+/// A call that is not answered in time is given up, and the next run starts.
+/// It can still have its effect, so the plan in use is written again when it
+/// answers, and nothing counts as done before.
+///
+/// The state is how the last plan ended, or null without one:
+/// [NotificationOutcome.failed] and [NotificationOutcome.unknown] mean that
+/// reminders may not come as planned.
 
 @ProviderFor(NotificationGateway)
 final notificationGatewayProvider = NotificationGatewayProvider._();
@@ -28,8 +36,16 @@ final notificationGatewayProvider = NotificationGatewayProvider._();
 /// that hides names: once they are hidden, nothing pending or shown holds
 /// one. `ReminderScheduler` gives it a plan each time the launch becomes
 /// ready: until then nothing is written or removed.
+///
+/// A call that is not answered in time is given up, and the next run starts.
+/// It can still have its effect, so the plan in use is written again when it
+/// answers, and nothing counts as done before.
+///
+/// The state is how the last plan ended, or null without one:
+/// [NotificationOutcome.failed] and [NotificationOutcome.unknown] mean that
+/// reminders may not come as planned.
 final class NotificationGatewayProvider
-    extends $NotifierProvider<NotificationGateway, void> {
+    extends $NotifierProvider<NotificationGateway, NotificationOutcome?> {
   /// The only way from a plan to the system's notifications, and back
   /// (docs/adr/0055-notification-delivery.md).
   ///
@@ -38,6 +54,14 @@ final class NotificationGatewayProvider
   /// that hides names: once they are hidden, nothing pending or shown holds
   /// one. `ReminderScheduler` gives it a plan each time the launch becomes
   /// ready: until then nothing is written or removed.
+  ///
+  /// A call that is not answered in time is given up, and the next run starts.
+  /// It can still have its effect, so the plan in use is written again when it
+  /// answers, and nothing counts as done before.
+  ///
+  /// The state is how the last plan ended, or null without one:
+  /// [NotificationOutcome.failed] and [NotificationOutcome.unknown] mean that
+  /// reminders may not come as planned.
   NotificationGatewayProvider._()
     : super(
         from: null,
@@ -57,16 +81,16 @@ final class NotificationGatewayProvider
   NotificationGateway create() => NotificationGateway();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
+  Override overrideWithValue(NotificationOutcome? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
+      providerOverride: $SyncValueProvider<NotificationOutcome?>(value),
     );
   }
 }
 
 String _$notificationGatewayHash() =>
-    r'97aeecab93cb4955c49dbf97f99e06bfca52c3da';
+    r'7caaa01dba66e8f7220b229075d6524c7bffe4b3';
 
 /// The only way from a plan to the system's notifications, and back
 /// (docs/adr/0055-notification-delivery.md).
@@ -76,18 +100,26 @@ String _$notificationGatewayHash() =>
 /// that hides names: once they are hidden, nothing pending or shown holds
 /// one. `ReminderScheduler` gives it a plan each time the launch becomes
 /// ready: until then nothing is written or removed.
+///
+/// A call that is not answered in time is given up, and the next run starts.
+/// It can still have its effect, so the plan in use is written again when it
+/// answers, and nothing counts as done before.
+///
+/// The state is how the last plan ended, or null without one:
+/// [NotificationOutcome.failed] and [NotificationOutcome.unknown] mean that
+/// reminders may not come as planned.
 
-abstract class _$NotificationGateway extends $Notifier<void> {
-  void build();
+abstract class _$NotificationGateway extends $Notifier<NotificationOutcome?> {
+  NotificationOutcome? build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
+    final ref = this.ref as $Ref<NotificationOutcome?, NotificationOutcome?>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
+              AnyNotifier<NotificationOutcome?, NotificationOutcome?>,
+              NotificationOutcome?,
               Object?,
               Object?
             >;

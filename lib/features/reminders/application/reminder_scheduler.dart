@@ -247,7 +247,8 @@ class ReminderScheduler extends _$ReminderScheduler {
     }
     if (gateway.holds(pending)) return;
     final outcome = await gateway.replace(pending);
-    // Waiting is not a failure: the gateway writes the plan by itself. Without
+    // Waiting is not a failure: the gateway writes the plan by itself. Nor is
+    // unknown: it has written it, and does so again if it must. Without
     // the permission, or during a wipe, only a new reason to plan helps.
     if (outcome == NotificationOutcome.failed && run == _run) _planLater();
   }

@@ -199,6 +199,8 @@ final class DataWiper {
     try {
       await _notifications.cancelAll().timeout(_lostPickTimeout);
       return null;
+    } on LocalNotificationsUnanswered {
+      return const WorkStillRunning('the notifications are being cancelled');
     } on LocalNotificationsException {
       return const StorageFailed('the notifications are still there');
     } on TimeoutException {

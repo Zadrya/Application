@@ -25,8 +25,13 @@ final class FakeLocalNotifications implements LocalNotifications {
   final failing = <String>{};
 
   /// Called at the start of each call, with its name: a test makes it wait,
-  /// or changes something meanwhile.
+  /// or changes something meanwhile. A call that waits longer than
+  /// [LocalNotifications.answerLimit] is given up, and still has its effect
+  /// when the wait ends.
   Future<void>? Function(String call)? onCall;
+
+  /// As [onCall], but once the call has had its effect.
+  Future<void>? Function(String call)? onAnswer;
 
   /// Whether the settings of the system can be opened.
   bool opensSettings = true;
@@ -44,85 +49,72 @@ final class FakeLocalNotifications implements LocalNotifications {
   /// The time of [id] comes.
   void deliver(int id) => shown[id] = pending.remove(id)!.$1;
 
-  Future<void> _called(String call) async {
+  Future<T> _called<T>(String call, T Function() effect) async {
     calls.add(call);
     await onCall?.call(call);
     if (failing.contains(call)) throw const LocalNotificationsException();
+    final result = effect();
+    await onAnswer?.call(call);
+    return result;
   }
 
-  @override
-  Future<bool> isAllowed() async {
-    await _called('isAllowed');
-    return allowed;
-  }
+  Future<T> _limited<T>(String call, T Function() effect) =>
+      answeredInTime(_called(call, effect));
 
   @override
-  Future<bool> ask() async {
-    await _called('ask');
-    return allowed;
-  }
+  Future<bool> isAllowed() => _limited('isAllowed', () => allowed);
 
   @override
-  Future<bool> openAppNotificationSettings() async {
-    await _called('openAppNotificationSettings');
-    return opensSettings;
-  }
+  Future<bool> ask() => _called('ask', () => allowed);
 
   @override
-  Future<void> show(LocalNotification notification) async {
-    await _called('show');
-    shown[notification.id] = notification;
-  }
+  Future<bool> openAppNotificationSettings() =>
+      _called('openAppNotificationSettings', () => opensSettings);
 
   @override
-  Future<void> schedule(LocalNotification notification, DateTime at) async {
-    await _called('schedule');
-    unlisted.remove(notification.id);
-    pending[notification.id] = (notification, at);
-  }
+  Future<void> show(LocalNotification notification) =>
+      _limited('show', () => shown[notification.id] = notification);
 
   @override
-  Future<Set<int>> pendingIds() async {
-    await _called('pendingIds');
-    return pending.keys.toSet();
-  }
+  Future<void> schedule(LocalNotification notification, DateTime at) =>
+      _limited('schedule', () {
+        unlisted.remove(notification.id);
+        pending[notification.id] = (notification, at);
+      });
 
   @override
-  Future<Set<int>> shownIds() async {
-    await _called('shownIds');
-    return shown.keys.toSet();
-  }
+  Future<Set<int>> pendingIds() =>
+      _limited('pendingIds', () => pending.keys.toSet());
 
   @override
-  Future<void> cancel(Set<int> ids) async {
-    await _called('cancel');
+  Future<Set<int>> shownIds() => _limited('shownIds', () => shown.keys.toSet());
+
+  @override
+  Future<void> cancel(Set<int> ids) => _limited('cancel', () {
     ids
       ..forEach(pending.remove)
       ..forEach(shown.remove);
-  }
+  });
 
   @override
-  Future<void> cancelFrom(int first) async {
-    await _called('cancelFrom');
+  Future<void> cancelFrom(int first) => _limited('cancelFrom', () {
     for (final held in [pending, unlisted, shown]) {
       held.removeWhere((id, _) => id >= first);
     }
-  }
+  });
 
   @override
-  Future<void> cancelPending() async {
-    await _called('cancelPending');
+  Future<void> cancelPending() => _limited('cancelPending', () {
     pending.clear();
     unlisted.clear();
-  }
+  });
 
   @override
-  Future<void> cancelAll() async {
-    await _called('cancelAll');
+  Future<void> cancelAll() => _limited('cancelAll', () {
     pending.clear();
     unlisted.clear();
     shown.clear();
-  }
+  });
 
   /// Called with the link of a tap, once the app listens.
   void Function(String link)? onTap;
@@ -131,9 +123,9 @@ final class FakeLocalNotifications implements LocalNotifications {
   String? launchLink;
 
   @override
-  Future<void> listenForTaps(void Function(String link) onTap) async {
-    await _called('listenForTaps');
-    this.onTap = onTap;
-    if (launchLink case final link?) onTap(link);
-  }
+  Future<void> listenForTaps(void Function(String link) onTap) =>
+      _limited('listenForTaps', () {
+        this.onTap = onTap;
+        if (launchLink case final link?) onTap(link);
+      });
 }

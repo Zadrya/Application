@@ -40,7 +40,12 @@ enum NotificationOutcome {
   /// All data is being wiped, so nothing is given to the system.
   held,
 
-  /// The system refused. A part of the plan may be pending, the nearest first.
+  /// The system did what was asked, but has not answered an earlier call that
+  /// can still change it. What is pending is written again once it answers.
+  unknown,
+
+  /// The system refused or did not answer in time. A part of the plan may be
+  /// pending, the nearest first.
   failed,
 }
 
@@ -75,6 +80,21 @@ final class _Entry {
   int? id;
 }
 
+/// A call that the system has not answered in time. It can still have its
+/// effect.
+final class _LateCall {
+  new({required this.changes, this.id, this.entry});
+
+  /// The id it gives a notification, if it does.
+  final int? id;
+
+  /// The entry of a plan it gives to the system.
+  final _Entry? entry;
+
+  /// Whether it can change what is pending or shown.
+  final bool changes;
+}
+
 /// The only way from a plan to the system's notifications, and back
 /// (docs/adr/0055-notification-delivery.md).
 ///
@@ -83,6 +103,14 @@ final class _Entry {
 /// that hides names: once they are hidden, nothing pending or shown holds
 /// one. `ReminderScheduler` gives it a plan each time the launch becomes
 /// ready: until then nothing is written or removed.
+///
+/// A call that is not answered in time is given up, and the next run starts.
+/// It can still have its effect, so the plan in use is written again when it
+/// answers, and nothing counts as done before.
+///
+/// The state is how the last plan ended, or null without one:
+/// [NotificationOutcome.failed] and [NotificationOutcome.unknown] mean that
+/// reminders may not come as planned.
 @Riverpod(keepAlive: true)
 class NotificationGateway extends _$NotificationGateway {
   late LocalNotifications _system;
@@ -99,8 +127,20 @@ class NotificationGateway extends _$NotificationGateway {
   bool _lacksRedose = false;
   int _stops = 0;
 
+  /// Every call the system has not answered, given up or not.
+  final _open = <Future<void>>{};
+
+  /// Those that were given up.
+  final _late = <_LateCall>{};
+
+  /// How many repairs may fail one after the other: a system that is late with
+  /// every call would otherwise be asked for ever.
+  static const _maxRepairs = 3;
+  int _failedRepairs = 0;
+  NotificationOutcome? _outcome;
+
   @override
-  void build() {
+  NotificationOutcome? build() {
     _system = ref.watch(localNotificationsProvider);
     _work = ref.watch(workInFlightProvider);
     ref.onDispose(_work.register(stop));
@@ -121,6 +161,7 @@ class NotificationGateway extends _$NotificationGateway {
     // What an earlier process may have left when it ended before it removed
     // the names.
     unawaited(Future.microtask(_rewrite));
+    return null;
   }
 
   /// Replaces everything pending with [requests]. Those whose time has come
@@ -142,6 +183,7 @@ class NotificationGateway extends _$NotificationGateway {
         _Entry(request),
     ];
     _lacksRedose = false;
+    _failedRepairs = 0;
     final outcomes = await Future.wait([...due.map(show), _rewrite()]);
     return outcomes.firstWhere(
       (outcome) => outcome != NotificationOutcome.done,
@@ -155,7 +197,7 @@ class NotificationGateway extends _$NotificationGateway {
   /// that is due and that the system has not shown yet.
   bool holds(List<NotificationRequest> requests) {
     final plan = _plan;
-    if (plan == null || _written != _revision) return false;
+    if (plan == null || !_isWhole) return false;
     // Those that were cancelled must be written again.
     if (_lacksRedose && requests.any(_isRedose)) return false;
     final now = ref.read(clockProvider).now();
@@ -178,7 +220,7 @@ class NotificationGateway extends _$NotificationGateway {
   Future<NotificationOutcome> cancelRedose() async {
     if (_isHeld) return NotificationOutcome.held;
     final plan = _plan;
-    final isWhole = plan != null && _written == _revision;
+    final isWhole = plan != null && _isWhole;
     final gone = [...?plan?.where((entry) => _isRedose(entry.request))];
     if (gone.isNotEmpty) {
       _plan = [
@@ -191,12 +233,13 @@ class NotificationGateway extends _$NotificationGateway {
       if (gone.isEmpty) return NotificationOutcome.done;
       return await _run((isStopped) async {
         try {
-          final pending = await _system.pendingIds();
+          final pending = await _call(_system.pendingIds);
           if (isStopped()) return NotificationOutcome.held;
-          await _system.cancel({
+          final ids = {
             for (final entry in gone)
               if (pending.contains(entry.id)) entry.id!,
-          });
+          };
+          await _call(() => _system.cancel(ids), changes: true);
           return NotificationOutcome.done;
         } on Object {
           // One may still be there. This cancels everything first, also when
@@ -212,7 +255,11 @@ class NotificationGateway extends _$NotificationGateway {
       return NotificationOutcome.done;
     });
     if (_plan != null) unawaited(_rewrite());
-    return await cleared;
+    final outcome = await cleared;
+    if (_plan == null && outcome == NotificationOutcome.failed) {
+      _ended(outcome);
+    }
+    return outcome;
   }
 
   /// [cancelRedose] when nothing is known of what is pending: an earlier
@@ -224,25 +271,40 @@ class NotificationGateway extends _$NotificationGateway {
   Future<NotificationOutcome> show(NotificationRequest request) => _run((
     isStopped,
   ) async {
-    if (!await _system.isAllowed()) return NotificationOutcome.notAllowed;
-    final taken = {...await _system.pendingIds(), ...await _system.shownIds()};
+    if (!await _call(_system.isAllowed)) return NotificationOutcome.notAllowed;
+    final taken = {
+      ...await _call(_system.pendingIds),
+      ...await _call(_system.shownIds),
+      ..._lateIds,
+    };
     if (isStopped()) return NotificationOutcome.held;
-    await _system.show(_notification(request, taken));
+    final notification = _notification(request, taken);
+    await _call(
+      () => _system.show(notification),
+      changes: true,
+      id: notification.id,
+    );
     return NotificationOutcome.done;
   });
 
   /// Cancels everything, pending and shown, and forgets the plan.
-  Future<NotificationOutcome> cancelAll() {
+  Future<NotificationOutcome> cancelAll() async {
     _plan = null;
     _revision++;
-    return _run((_) async {
-      await _system.cancelAll();
+    _ended(null);
+    final outcome = await _run((_) async {
+      await _call(_system.cancelAll, changes: true);
       return NotificationOutcome.done;
     });
+    if (_plan == null && outcome == NotificationOutcome.failed) {
+      _ended(outcome);
+    }
+    return outcome;
   }
 
   /// Reads the permission. Never asks.
-  Future<NotificationPermission> permission() => _permission(_system.isAllowed);
+  Future<NotificationPermission> permission() =>
+      _permission(() => _call(_system.isAllowed));
 
   /// Asks for the permission, which the first activation of a reminder does
   /// (docs/SPEC.md, UC-09).
@@ -259,17 +321,122 @@ class NotificationGateway extends _$NotificationGateway {
   }
 
   /// The [StopWork] of the wipe: forgets the plan, and completes once nothing
-  /// is given to the system any more. The wipe then cancels what is left.
-  Future<void> stop() {
+  /// is given to the system any more, and it has answered every call, also one
+  /// that was given up. The wipe then cancels what is left.
+  Future<void> stop() async {
     _plan = null;
     _stops++;
-    return _last;
+    _ended(null);
+    await _last;
+    while (_open.isNotEmpty) {
+      await Future.wait([..._open]);
+    }
   }
 
   static bool _isRedose(NotificationRequest request) =>
       request.planned.kind == ReminderKind.redose;
 
   bool get _isHeld => _work.isHeld || !ref.mounted;
+
+  /// Whether a late call can still change what is pending or shown.
+  bool get _isUncertain => _late.any((late) => late.changes);
+
+  /// Whether the system has the whole plan, and nothing can change it.
+  bool get _isWhole => _written == _revision && !_isUncertain;
+
+  Iterable<int> get _lateIds => _late.map((late) => late.id).nonNulls;
+
+  /// Keeps how the last plan ended, for the screens.
+  void _ended(NotificationOutcome? outcome) {
+    _outcome = outcome;
+    _publish();
+  }
+
+  void _publish() {
+    if (!ref.mounted) return;
+    state = switch (_outcome) {
+      null ||
+      NotificationOutcome.done when _isUncertain => NotificationOutcome.unknown,
+      final outcome => outcome,
+    };
+  }
+
+  /// Runs [call], and follows it until the system answers, also once it was
+  /// given up. [changes] says whether it can change what is pending or shown,
+  /// [id] and [entry] what it gives to the system.
+  Future<T> _call<T>(
+    Future<T> Function() call, {
+    bool changes = false,
+    int? id,
+    _Entry? entry,
+  }) async {
+    final answered = Completer<void>();
+    _open.add(answered.future);
+    void close() {
+      _open.remove(answered.future);
+      answered.complete();
+    }
+
+    try {
+      final result = await call();
+      close();
+      return result;
+    } on LocalNotificationsUnanswered catch (error) {
+      final late = _LateCall(id: id, entry: entry, changes: changes);
+      _late.add(late);
+      _publish();
+      unawaited(
+        error.answer.then((didIt) {
+          close();
+          _answered(late, didIt: didIt);
+        }),
+      );
+      rethrow;
+    } on Object {
+      close();
+      rethrow;
+    }
+  }
+
+  /// Makes up for what [late] did after it was given up.
+  void _answered(_LateCall late, {required bool didIt}) {
+    _late.remove(late);
+    if (!ref.mounted) return;
+    if (late.entry case final entry?) {
+      // If it is pending, the rewrite finds it there and writes it again; if
+      // not, it was shown.
+      if (didIt) {
+        entry.id ??= late.id;
+      } else if (entry.id == late.id) {
+        entry.id = null;
+      }
+    }
+    if (late.entry != null &&
+        (_plan == null || _failedRepairs >= _maxRepairs)) {
+      // Nothing is written that would cancel it. A missing alert is safer than
+      // an old one.
+      unawaited(
+        _run((isStopped) async {
+          await _clear(_plan, isStopped);
+          return NotificationOutcome.done;
+        }),
+      );
+    }
+    if (late.changes) _written = null;
+    if (_written != _revision) unawaited(_repair());
+    _publish();
+  }
+
+  /// Writes the plan again after a late answer.
+  Future<void> _repair() async {
+    if (_failedRepairs >= _maxRepairs) return;
+    final outcome = await _rewrite();
+    if (outcome == NotificationOutcome.failed) {
+      _failedRepairs++;
+    } else if (outcome != NotificationOutcome.superseded) {
+      _failedRepairs = 0;
+    }
+  }
 
   static Future<NotificationPermission> _permission(
     Future<bool> Function() read,
@@ -296,7 +463,10 @@ class NotificationGateway extends _$NotificationGateway {
     final run = _last.then((_) async {
       if (isStopped()) return NotificationOutcome.held;
       try {
-        return await body(isStopped);
+        final outcome = await body(isStopped);
+        return outcome == NotificationOutcome.done && _isUncertain
+            ? NotificationOutcome.unknown
+            : outcome;
       } on Object {
         // Never its text, which can name a substance; and a run that failed
         // must not stop the next ones.
@@ -312,32 +482,41 @@ class NotificationGateway extends _$NotificationGateway {
   Future<void> _clear(List<_Entry>? plan, bool Function() isStopped) async {
     Set<int>? pending;
     try {
-      pending = await _system.pendingIds();
+      pending = await _call(_system.pendingIds);
     } on Object {
       // Cancelled by their ids below.
     }
     if (isStopped()) return;
     _written = null;
+    _forget(plan, pending ?? const {});
+    await _call(_system.cancelPending, changes: true);
+  }
+
+  /// Has every entry of [plan] that was not shown yet written again: one that
+  /// is [pending], and one whose time has not come, which a late call may have
+  /// cancelled.
+  void _forget(List<_Entry>? plan, Set<int> pending) {
     final now = ref.read(clockProvider).now();
     for (final entry in plan ?? const <_Entry>[]) {
-      if (pending?.contains(entry.id) ??
-          entry.request.planned.at.isAfter(now)) {
+      if (pending.contains(entry.id) || entry.request.planned.at.isAfter(now)) {
         entry.id = null;
       }
     }
-    await _system.cancelPending();
   }
 
   /// Gives the plan in use to the system again, with the text of now.
-  Future<NotificationOutcome> _rewrite() {
+  Future<NotificationOutcome> _rewrite() async {
     final revision = ++_revision;
-    return _run((isStopped) => _write(revision, isStopped));
+    final outcome = await _run((isStopped) => _write(revision, isStopped));
+    if (_plan != null && revision == _revision) _ended(outcome);
+    return outcome;
   }
 
   Future<NotificationOutcome> _write(
     int revision,
     bool Function() isStopped,
   ) async {
+    if (revision != _revision) return NotificationOutcome.superseded;
     final plan = _plan;
     // Before the first reading nothing is known: what is pending or on show
     // may be what the user wants, and a plan would replace it without names.
@@ -348,36 +527,30 @@ class NotificationGateway extends _$NotificationGateway {
     }
     final Set<int> pending;
     try {
-      pending = await _system.pendingIds();
+      pending = await _call(_system.pendingIds);
     } on Object {
       // The old plan and hidden names go all the same: they are cancelled by
-      // their id. An entry whose time has not come was not shown, so the next
-      // run writes it.
-      final now = ref.read(clockProvider).now();
-      for (final entry in plan ?? const <_Entry>[]) {
-        if (entry.request.planned.at.isAfter(now)) entry.id = null;
-      }
+      // their id.
+      _forget(plan, const {});
       try {
         if (!ref.read(substanceNamesVisibleProvider)) {
-          await _system.cancelFrom(_firstTellingId);
+          await _cancelTelling();
         }
       } finally {
-        if (plan != null) await _system.cancelPending();
+        if (plan != null) await _call(_system.cancelPending, changes: true);
       }
       rethrow;
     }
-    for (final entry in plan ?? const <_Entry>[]) {
-      if (pending.contains(entry.id)) entry.id = null;
-    }
+    _forget(plan, pending);
     if (!ref.read(substanceNamesVisibleProvider)) {
-      await _system.cancelFrom(_firstTellingId);
+      await _cancelTelling();
     }
     if (plan == null) return NotificationOutcome.done;
-    await _system.cancelPending();
-    if (plan.isNotEmpty && !await _system.isAllowed()) {
+    await _call(_system.cancelPending, changes: true);
+    if (plan.isNotEmpty && !await _call(_system.isAllowed)) {
       return NotificationOutcome.notAllowed;
     }
-    final taken = await _system.shownIds();
+    final taken = {...await _call(_system.shownIds), ..._lateIds};
     // The nearest first, so that a process killed here leaves those.
     for (final entry in plan) {
       if (isStopped()) return NotificationOutcome.held;
@@ -386,20 +559,39 @@ class NotificationGateway extends _$NotificationGateway {
       if (entry.id != null) continue;
       final notification = _notification(entry.request, taken);
       final at = entry.request.planned.at;
-      if (at.isAfter(ref.read(clockProvider).now())) {
-        await _system.schedule(notification, at);
-      } else {
-        await _system.show(notification);
+      final isDue = !at.isAfter(ref.read(clockProvider).now());
+      void given() {
+        for (final other in plan) {
+          if (other.id == notification.id) other.id = _Entry.shownBefore;
+        }
+        entry.id = notification.id;
       }
-      for (final other in plan) {
-        if (other.id == notification.id) other.id = _Entry.shownBefore;
+
+      try {
+        await _call(
+          () => isDue
+              ? _system.show(notification)
+              : _system.schedule(notification, at),
+          changes: true,
+          id: notification.id,
+          entry: entry,
+        );
+      } on LocalNotificationsUnanswered {
+        // Not shown again by the next run, unless the late answer says that
+        // it was not: twice would look like two alerts.
+        if (isDue) given();
+        rethrow;
       }
-      entry.id = notification.id;
+      given();
     }
     if (isStopped()) return NotificationOutcome.held;
     _written = revision;
     return NotificationOutcome.done;
   }
+
+  /// Cancels everything whose text is not the neutral one.
+  Future<void> _cancelTelling() =>
+      _call(() => _system.cancelFrom(_firstTellingId), changes: true);
 
   /// [request] with the text it may have now and an id that is not [taken],
   /// so that it never takes the place of one on show. Adds the id to them.

@@ -72,7 +72,7 @@ The second option seems safer and is not: what a late call can still do is the s
 - **The limit is 5 seconds for each call to the plugin or to the handler.** They answer in milliseconds. A limit that is too short costs little, because the answer repairs it. It is half of the 10 seconds the wipe waits, so the handler still gets its turn in the wipe when the plugin does not answer. Asking for the permission and opening the system settings have no limit: they wait for the user, and nothing waits for them.
 - **What was given up goes no further.** After a call that is not answered, an operation makes no more calls, except the part of a removal that cancels by id. So only a single call to the system can still have an effect, and never the rest of a loop. An `initialize` that does not answer is asked again the next time, and the notification that waited for it is not given to the system.
 - **A run whose call is not answered has failed**, and the next one starts. A plan cancels everything pending before it writes, and writes nothing if that is not answered.
-- **When a late call answers, the plan in use is written again**, whole, after everything pending is cancelled. This removes an alert that the call set and brings back one that it cancelled. Without a plan, what a late call set is cancelled. The ids of late calls are not given to others, so none takes the place of a newer notification. After three repairs in a row that fail, only a new plan tries again: a system that is late with every call would otherwise be asked for ever.
+- **When a late call answers, the plan in use is written again**, whole, after everything pending is cancelled. This removes an alert that the call set and brings back one that it cancelled. Without a plan, what a late call set is cancelled. The ids of late calls are not given to others, so none takes the place of a newer notification. After three repairs in a row that fail, what a late call set is only cancelled, and a new plan tries again: a system that is late with every call would otherwise be asked for ever.
 - **`unknown`**: while a call that changes something is late, nothing counts as done. The outcome is then `unknown` where it would be `done`, and the gateway does not say that the system has the plan. Its state, for the screens, is how the last plan ended: a failure, or `unknown`, tells them that reminders may not come as planned.
 - **The wipe waits for every call, given up or not.** `stop()` completes only once the system has answered them all, so the wipe is unfinished if one never does, as before. A late answer during the wipe writes and cancels nothing, and after it only the plan of the new journal is written.
 
@@ -89,6 +89,7 @@ Reference cases, each with a call that hangs for longer than the limit:
 | `show` of one that came due while the plan was written | nothing | works late | it is shown once |
 | the same | nothing | fails late | it is shown then |
 | every call, each time | nothing | answers late | it is not asked for ever |
+| every `schedule` | nothing | works late | it is not asked for ever, and no alert is left |
 | `show` with a name | names are hidden | works late | no name is on show |
 | `cancel` of a redose alert | nothing | works late | the alert stays gone, the rest is there |
 | any | the wipe starts | answers | `stop()` ends only then, and nothing is written |
