@@ -133,7 +133,7 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 
 ## iOS: the file the widgets read
 
-Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The file the widgets read". Nothing in the app writes it until the slice that decides when, so these checks start with it. They need a signed build with the App Group on a real iPhone: a simulator does not prove the protection of a file. To look at the file, download the container of `group.io.github.zadrya.app` with Xcode (Window > Devices and Simulators), or list it from a debug build.
+Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The file the widgets read". The app writes it only while a widget that shows the content is installed (ADR 0053, Keeping the file up to date). They need a signed build with the App Group on a real iPhone: a simulator does not prove the protection of a file. To look at the file, download the container of `group.io.github.zadrya.app` with Xcode (Window > Devices and Simulators), or list it from a debug build.
 
 1. Without a widget, log an ingestion: there is no `surfaces` directory. Add a widget and open the app: `surfaces/content.json` is there, and nothing else in that directory. Remove the widget and open the app: the directory is gone.
 2. Lock the phone for a few minutes and wake it: the widget in the Today View (swipe right on the Lock Screen) still shows the content. Restart the phone and look before the first unlock: no content is shown. Unlock it: the content comes back without opening the app.

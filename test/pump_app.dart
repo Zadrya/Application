@@ -10,11 +10,13 @@ import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 import 'core/platform/fake_local_notifications.dart';
 import 'core/platform/fake_lost_pick_data.dart';
 import 'features/onboarding/fake_initialization_ports.dart';
 import 'features/substances/presentation/screen_dataset.dart';
+import 'features/surfaces/data/fake_surface_store.dart';
 
 /// Pumps the whole app in a fresh ProviderScope, with the system language,
 /// brightness and text scale given, and restores the defaults after the test.
@@ -24,7 +26,7 @@ import 'features/substances/presentation/screen_dataset.dart';
 /// fresh [FakeDevice] to go through the first launch.
 ///
 /// The picker keeps [lostPick] about a lost pick, nothing by default, and the
-/// system keeps [notifications].
+/// system keeps [notifications]. No widget is installed.
 ///
 /// The substance screens read [dataset], by default the small
 /// [screenDataset], so that tests never wait on the bundled asset, or what
@@ -59,6 +61,9 @@ Future<void> pumpApp(
         lostPickDataProvider.overrideWithValue(lostPick ?? FakeLostPickData()),
         localNotificationsProvider.overrideWithValue(
           notifications ?? FakeLocalNotifications(),
+        ),
+        surfaceStoreProvider.overrideWithValue(
+          FakeSurfaceStore()..presence = WidgetPresence.none,
         ),
         activeDatasetProvider.overrideWith(
           (ref) async => readDataset?.call() ?? dataset ?? screenDataset,
