@@ -1178,7 +1178,7 @@ fi
 # Not "dir": expect() has a local of that name, which the helpers would see.
 linters="$(fresh lint-native)"
 native="$linters/repo"
-mkdir -p "$native/tool" "$native/android/app" "$native/ios/Runner" "$native/ios/ephemeral" "$linters/bin"
+mkdir -p "$native/tool" "$native/android/app" "$native/ios/Runner" "$native/ios/ephemeral" "$linters/bin" "$linters/tmp"
 cp "$tool_dir/lint-native.sh" "$native/tool/"
 cat >"$linters/ktlint" <<'STUB'
 #!/usr/bin/env bash
@@ -1217,7 +1217,8 @@ native_commit() {
 git -C "$native" init -q
 native_commit base
 lint_native() {
-  env -u JAVA_HOME PATH="$linters/bin:$PATH" NATIVE_LINTERS_DIR="$linters/store" tool/lint-native.sh "$@"
+  env -u JAVA_HOME PATH="$linters/bin:$PATH" TMPDIR="$linters/tmp" \
+    NATIVE_LINTERS_DIR="$linters/store" tool/lint-native.sh "$@"
 }
 
 expect "lint-native: runs both linters on the files git knows" 0 "$native" lint_native
@@ -1244,12 +1245,26 @@ git -C "$native" reset -q --hard HEAD^
 expect "lint-native: --fix asks both linters to correct" 0 "$native" lint_native --fix
 because "ktlint --relative --log-level=error --format android/app/A.kt"
 because "--config ios/.swiftlint.yml --fix ios/Runner/B.swift"
+# Replaced after the download by files that find nothing in any source.
+echo "VIOLATION" >>"$native/ios/Runner/B.swift"
+for kept in "$linters/store"/*; do
+  printf '#!/bin/sh\nexit 0\n' >"$kept"
+  chmod +x "$kept"
+done
+expect "lint-native: a kept linter that was replaced is not run" 1 "$native" lint_native
+because "the kept ktlint is not the pinned file"
+because "the kept swiftlint is not the pinned file"
+because "--config ios/.swiftlint.yml ios/Runner/B.swift"
+git -C "$native" checkout -q ios
+expect "lint-native: a kept linter that is the pinned file is not downloaded again" 0 "$native" \
+  sh -c '! "$@" 2>&1 | grep downloading' sh env -u JAVA_HOME PATH="$linters/bin:$PATH" \
+  NATIVE_LINTERS_DIR="$linters/store" tool/lint-native.sh
 native_lock "$(printf '0%.0s' {1..64})" >"$native/tool/native-linters.lock"
 expect "lint-native: a download with another SHA-256 is refused" 1 "$native" lint_native
 because "SHA-256 mismatch"
 expect "lint-native: an unknown option is refused" 2 "$native" lint_native --other
-if compgen -G "$linters/store/partial.*" >/dev/null; then
-  echo "FAIL: lint-native: a partial download was left behind"
+if compgen -G "$linters/tmp/*" >/dev/null; then
+  echo "FAIL: lint-native: a temporary file was left behind"
   failures=$((failures + 1))
 fi
 
