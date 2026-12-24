@@ -66,6 +66,10 @@ abstract interface class LocalNotifications {
   /// notifications are allowed.
   Future<bool> ask();
 
+  /// Opens the page of the app's notifications in the system settings, or the
+  /// page of the app, and says whether it could.
+  Future<bool> openAppNotificationSettings();
+
   /// Shows [notification] now.
   Future<void> show(LocalNotification notification);
 
@@ -144,6 +148,11 @@ final class PluginLocalNotifications implements LocalNotifications {
       _ => await _ios!.requestPermissions(alert: true, sound: true),
     },
   ).then((allowed) => allowed ?? false);
+
+  @override
+  Future<bool> openAppNotificationSettings() =>
+      _guard(_plugin.openAppNotificationSettings)
+          .then((opened) => opened ?? false);
 
   @override
   Future<void> show(LocalNotification notification) => _guard(() async {
