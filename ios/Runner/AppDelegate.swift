@@ -47,5 +47,11 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SecureScreenChannel") {
       SecureScreenChannel.register(with: registrar.messenger(), screen: secureScreen)
     }
+    // The file the app shares with its widgets
+    // (docs/adr/0057-ios-widget-extension.md). Without the channel, Dart
+    // reports a write or a delete as failed.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SurfaceStoreChannel") {
+      SurfaceStoreChannel.register(with: registrar.messenger())
+    }
   }
 }
