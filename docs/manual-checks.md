@@ -4,10 +4,11 @@ Requirements whose verification in docs/SPEC.md is a manual review, with the ste
 
 ## The placeholder widget must not ship
 
-Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md. Before every release for iOS, until the real widget replaces it:
+Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md and docs/adr/0058-android-widget.md. Before every release, until the real widget of that system replaces it:
 
-1. `grep -rn PlaceholderWidget ios/ZadryaWidgets` finds nothing. If it finds the widget, do not release: either the real widget lands first, or the extension is left out of the app.
-2. On the release build, open the widget gallery and look for Zadrya: no widget shows only the app's name.
+1. For iOS, `grep -rn PlaceholderWidget ios/ZadryaWidgets` finds nothing. If it finds the widget, do not release: either the real widget lands first, or the extension is left out of the app.
+2. For Android, `grep -rn widget_placeholder android/app/src/main` finds nothing. If it finds the layout, do not release: either the real widget lands first, or its receiver is left out of the manifest.
+3. On the release build, open the list of widgets of the system and look for Zadrya: no widget shows only the app's name.
 
 ## Wipe everything
 

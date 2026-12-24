@@ -321,6 +321,8 @@ void main() {
             .firstMatch(match[1]!)![1]!: RegExp('android:exported="([^"]*)"')
             .firstMatch(match[1]!)?[1],
     };
+    // The app's own home screen widget (docs/adr/0058-android-widget.md).
+    expect(receivers.remove('.ExperienceWidgetProvider'), 'false');
     const package = 'com.dexterous.flutterlocalnotifications';
     expect(receivers, {
       '$package.ScheduledNotificationReceiver': 'false',
