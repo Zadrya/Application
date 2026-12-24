@@ -261,6 +261,20 @@ void main() {
     expect(calls.last.arguments, 0);
   });
 
+  test('cancelling some goes through the plugin, one by one', () async {
+    await system.cancel({3, 7});
+    expect(calls.map((call) => call.method), ['cancel', 'cancel']);
+    expect(
+      calls.map((call) => (call.arguments as Map<Object?, Object?>)['id']),
+      [3, 7],
+    );
+    answers['cancel'] = () => throw PlatformException(code: 'Caffeine');
+    await expectLater(
+      system.cancel({3}),
+      throwsA(isA<LocalNotificationsException>()),
+    );
+  });
+
   test('cancelling from an id takes the listed ones out of the list of the '
       'plugin, then every alarm', () async {
     await system.cancelFrom(4);

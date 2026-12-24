@@ -726,6 +726,38 @@ void main() {
   });
 
   group('reads', () {
+    test(
+      'what is stored reads as the stream does, problems included',
+      () async {
+        final late = (await repository.log(draft())).ingestion;
+        await repository.log(
+          draft(
+            startAt: now.subtract(const Duration(hours: 1)),
+            substanceRef: 'Caffeine',
+          ),
+        );
+        await insertRawIngestion(
+          db,
+          id: '019ad2a0-0000-7000-8000-000000000001',
+          experienceId: late.experienceId,
+          substanceRef: ' ',
+        );
+        final stored = await repository.stored();
+        final streamed = await repository.watchAll().first;
+        expect(stored.read().items, streamed.items);
+        expect(stored.read().items, hasLength(2));
+        expect(stored.read().problems, streamed.problems);
+        expect(stored.read().problems.single, isA<SkippedRow>());
+        expect(stored.substanceRefs, {'MDMA', 'Caffeine', ' '});
+
+        await db.customStatement('ALTER TABLE ingestion RENAME TO away');
+        await expectLater(
+          repository.stored(),
+          throwsA(isA<JournalStorageException>()),
+        );
+      },
+    );
+
     test('report rows they skip or change', () async {
       final experience = UuidV7().next();
       await insertRawExperience(db, experience);

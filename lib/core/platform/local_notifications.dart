@@ -78,6 +78,9 @@ abstract interface class LocalNotifications {
   /// The ids of those on show.
   Future<Set<int>> shownIds();
 
+  /// Cancels those with one of [ids], pending or shown.
+  Future<void> cancel(Set<int> ids);
+
   /// Cancels every one with the id [first] or a higher one, pending or shown,
   /// also one that [pendingIds] misses: the plugin sets an alarm before it
   /// lists it, so a process that ended in between left one.
@@ -180,6 +183,13 @@ final class PluginLocalNotifications implements LocalNotifications {
       for (final shown in await _plugin.getActiveNotifications()) ?shown.id,
     },
   );
+
+  @override
+  Future<void> cancel(Set<int> ids) => _guard(() async {
+    for (final id in ids) {
+      await _plugin.cancel(id: id);
+    }
+  });
 
   @override
   Future<void> cancelFrom(int first) => _inBoth(

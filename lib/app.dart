@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
+import 'package:zadrya/features/reminders/application/reminder_scheduler.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/app_link_inbox.dart';
@@ -39,7 +40,8 @@ class ZadryaApp extends ConsumerWidget {
       // For the whole run, so that a wipe always drops the link that waits
       // (docs/adr/0056-deep-links.md).
       ..listen(appLinkInboxProvider, (_, _) {})
-      ..listen(notificationTapsProvider, (_, _) {});
+      ..listen(notificationTapsProvider, (_, _) {})
+      ..listen(reminderSchedulerProvider, (_, _) {});
     final theme =
         ref.watch(themePreferenceSettingProvider).value?.value ??
         ThemePreference.system;

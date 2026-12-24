@@ -85,6 +85,14 @@ final class FakeLocalNotifications implements LocalNotifications {
   }
 
   @override
+  Future<void> cancel(Set<int> ids) async {
+    await _called('cancel');
+    ids
+      ..forEach(pending.remove)
+      ..forEach(shown.remove);
+  }
+
+  @override
   Future<void> cancelFrom(int first) async {
     await _called('cancelFrom');
     for (final held in [pending, unlisted, shown]) {
