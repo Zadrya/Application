@@ -126,8 +126,12 @@ jobs:
           restore-keys: pub-${{ runner.os }}-
       - name: Install Flutter
         run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
-      - name: Kotlin tests, debug and release builds, and their permissions, orientation and backup exclusion
-        run: make test-android-native permissions orientation backup
+      - name: Build the debug and release APKs and check their permissions, orientation and backup exclusion
+        run: make permissions orientation backup
+      - name: Kotlin unit tests
+        # Also after a failure above, so that neither hides the other.
+        if: ${{ !cancelled() }}
+        run: make test-android-native
       - name: Stop the Gradle daemon before saving its cache
         if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true'
         run: android/gradlew -p android --stop
