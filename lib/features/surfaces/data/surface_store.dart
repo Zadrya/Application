@@ -8,6 +8,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/features/surfaces/data/surface_record.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content_codec.dart';
+import 'package:zadrya/features/surfaces/domain/surface_file_rule.dart';
+
+export 'package:zadrya/features/surfaces/domain/surface_file_rule.dart'
+    show WidgetPresence;
 
 part 'surface_store.g.dart';
 
@@ -64,18 +68,6 @@ final class SurfaceStoreException implements Exception {
   String toString() => 'SurfaceStoreException(${failure.name})';
 }
 
-/// Whether the user has a widget of the app on a screen.
-enum WidgetPresence {
-  /// At least one.
-  installed,
-
-  /// None: there must be no file.
-  none,
-
-  /// The system did not say. It is never read as [none] or as [installed].
-  unknown,
-}
-
 /// The one file the app shares with its widgets, outside the encrypted
 /// database (docs/adr/0057-ios-widget-extension.md).
 ///
@@ -121,7 +113,7 @@ abstract interface class SurfaceStore {
   /// throws.
   Future<bool> mayBeLeft();
 
-  /// Whether a widget is installed. Never throws.
+  /// Whether a widget that shows the file is installed. Never throws.
   Future<WidgetPresence> widgets();
 }
 

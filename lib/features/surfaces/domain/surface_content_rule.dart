@@ -122,14 +122,8 @@ final class _Doses {
     isEndKnown = isEndKnown && isKnown;
   }
 
-  /// [until] in whole hours after the last dose, rounded up: an exact
-  /// length would tell many substances.
-  DateTime get coarseUntil {
-    final from = _lastTaken(last);
-    final hours =
-        until.difference(from).inMilliseconds / Duration.millisecondsPerHour;
-    return from.add(Duration(hours: hours.ceil()));
-  }
+  /// [until] as it is shown while names are hidden.
+  DateTime get coarseUntil => inWholeHoursAfter(_lastTaken(last), until);
 }
 
 /// The highest of the experience's curves, each in percent of its own peak,
