@@ -99,6 +99,20 @@ void main() {
       }
     });
 
+    test('no other file can take the place of a layer, as in dark mode', () {
+      expect(
+        {
+          for (final file in Directory(res).listSync(recursive: true))
+            if (file.uri.pathSegments.last.startsWith('ic_launcher_'))
+              file.path.replaceAll(r'\', '/'),
+        },
+        {
+          for (final layer in ['background', 'foreground', 'monochrome'])
+            '$res/drawable/ic_launcher_$layer.xml',
+        },
+      );
+    });
+
     test('no other file can take its place at some density', () {
       expect(
         [

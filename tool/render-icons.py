@@ -303,6 +303,8 @@ def same_png(found, wanted):
 
 
 def unpacked(data):
+    """The chunks of a PNG, or None when anything in it is broken or follows its
+    end."""
     if not data.startswith(HEADER):
         return None
     chunks = []
@@ -315,9 +317,13 @@ def unpacked(data):
                 body = zlib.decompress(body)
             except zlib.error:
                 return None
-        chunks.append((name, body))
         at += 12 + length
-    return chunks
+        if data[at - 4 : at] != struct.pack(">I", zlib.crc32(data[at - 8 - length : at - 4])):
+            return None
+        chunks.append((name, body))
+        if name == b"IEND":
+            return chunks if at == len(data) else None
+    return None
 
 
 def vector(icon, source, is_background):
