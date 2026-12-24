@@ -545,6 +545,44 @@ void main() {
       expect(writes(), before + 1);
       expect(shownName(), 'MDMA');
     });
+
+    testWriter('a widget that keeps its last drawing after a write is drawn '
+        'again, and the file stays for the others', (tester) async {
+      store.notDrawn = true;
+      await dose('i1');
+      await startApp(tester);
+      expect(shownName(), 'MDMA');
+      expect(count('delete'), 0);
+      final before = writes();
+      await tester.pump(SurfaceWriter.retries.first);
+      await spin(tester);
+      expect(writes(), before + 1);
+      expect(count('delete'), 0);
+
+      store.notDrawn = false;
+      await tester.pump(SurfaceWriter.retries[1]);
+      await spin(tester);
+      expect(writes(), before + 2);
+      await tester.pump(const Duration(minutes: 10));
+      await spin(tester);
+      expect(writes(), before + 2);
+    });
+
+    testWriter('a widget that keeps its last drawing after a delete is '
+        'cleared again', (tester) async {
+      store
+        ..presence = WidgetPresence.none
+        ..notDrawn = true;
+      await startApp(tester);
+      final before = count('delete');
+      store.notDrawn = false;
+      await tester.pump(SurfaceWriter.retries.first);
+      await spin(tester);
+      expect(count('delete'), before + 1);
+      await tester.pump(const Duration(minutes: 10));
+      await spin(tester);
+      expect(count('delete'), before + 1);
+    });
   });
 
   testWriter('a new reason to write begins the waits again', (tester) async {

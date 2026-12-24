@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/features/surfaces/data/surface_record.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content_codec.dart';
@@ -22,7 +23,8 @@ void main() {
     lastTakenAt: DateTime.utc(2026, 12, 5, 20),
     showUntil: DateTime.utc(2026, 12, 6, 2),
   );
-  final store = PrivateSurfaceStore();
+  late File record;
+  late PrivateSurfaceStore store;
 
   /// Answers every call with [answer] and records the calls.
   List<MethodCall> mock(FutureOr<Object?> Function() answer) {
@@ -35,6 +37,10 @@ void main() {
   }
 
   setUp(() {
+    final temp = Directory.systemTemp.createTempSync('private_surface_store');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    record = File('${temp.path}/widget-file');
+    store = PrivateSurfaceStore(record: SurfaceRecord(() async => record));
     // The record asks for its directory; here nothing may.
     messenger.setMockMethodCallHandler(
       pathProvider,
@@ -63,7 +69,7 @@ void main() {
     );
   });
 
-  test('writes the bytes of the file and deletes it, and keeps no '
+  test('writes the bytes of the file and deletes it, and leaves no '
       'record', () async {
     final calls = mock(() => true);
     await store.write(content);
@@ -96,6 +102,95 @@ void main() {
       mock(() => throw PlatformException(code: failure.name));
       await expectLater(store.delete(), failsWith(failure));
     }
+  });
+
+  test('a drawing that failed is no file, and is never called done', () async {
+    mock(() => throw PlatformException(code: 'notDrawn'));
+    expect(await store.delete(), SurfaceDeletion.notDrawn);
+    await expectLater(
+      store.write(content),
+      failsWith(SurfaceStoreFailure.notDrawn),
+    );
+  });
+
+  test('a drawing that failed is noted for the later starts, until one '
+      'works', () async {
+    mock(() => throw PlatformException(code: 'notDrawn'));
+    await store.delete();
+    expect(record.readAsStringSync(), 'out of reach');
+    mock(() => throw PlatformException(code: 'deleteFailed'));
+    await expectLater(
+      store.delete(),
+      failsWith(SurfaceStoreFailure.deleteFailed),
+    );
+    expect(record.existsSync(), isTrue);
+    mock(() => true);
+    await store.delete();
+    expect(record.existsSync(), isFalse);
+
+    record.writeAsStringSync('out of reach');
+    await store.write(content);
+    expect(record.existsSync(), isFalse);
+
+    // Without room for the note the answer is the same.
+    record.createSync();
+    Directory('${record.path}.d').createSync();
+    final stuck = PrivateSurfaceStore(
+      record: SurfaceRecord(() async => File('${record.path}.d')),
+    );
+    mock(() => throw PlatformException(code: 'notDrawn'));
+    expect(await stuck.delete(), SurfaceDeletion.notDrawn);
+    mock(() => true);
+    expect(await stuck.delete(), SurfaceDeletion.done);
+  });
+
+  test('without a note of a wipe nothing is asked or told', () async {
+    final calls = mock(() => throw PlatformException(code: 'notDrawn'));
+    expect(await store.deleteOld(), SurfaceDeletion.done);
+    for (final said in ['', 'may exist', 'out of']) {
+      record.writeAsStringSync(said);
+      expect(await store.deleteOld(), SurfaceDeletion.done);
+    }
+    record.deleteSync();
+    Directory(record.path).createSync();
+    expect(await store.deleteOld(), SurfaceDeletion.done);
+    expect(calls, isEmpty);
+  });
+
+  test('what a wipe left is tried again, and a file is not called a '
+      'drawing', () async {
+    for (final (code, left) in [
+      ('notDrawn', SurfaceDeletion.notDrawn),
+      ('deleteFailed', SurfaceDeletion.outOfReach),
+      ('unavailable', SurfaceDeletion.notDrawn),
+    ]) {
+      record.writeAsStringSync('out of reach');
+      mock(() => throw PlatformException(code: code));
+      expect(await store.deleteOld(), left, reason: code);
+      expect(record.existsSync(), isTrue);
+    }
+    mock(() => true);
+    expect(await store.deleteOld(), SurfaceDeletion.done);
+    expect(record.existsSync(), isFalse);
+  });
+
+  test('no answer in time leaves a drawing on Android and a file on '
+      'iOS', () async {
+    record.writeAsStringSync('out of reach');
+    mock(() => Completer<Object?>().future);
+    const timeout = Duration(milliseconds: 10);
+    final location = SurfaceRecord(() async => record);
+    expect(
+      await PrivateSurfaceStore(record: location, timeout: timeout).deleteOld(),
+      SurfaceDeletion.notDrawn,
+    );
+    expect(
+      await MethodChannelSurfaceStore(
+        record: location,
+        timeout: timeout,
+      ).deleteOld(),
+      SurfaceDeletion.outOfReach,
+    );
   });
 
   test('says whether there is a file, or that it cannot tell', () async {

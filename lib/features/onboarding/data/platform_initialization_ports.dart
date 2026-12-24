@@ -395,13 +395,8 @@ final class PlatformInitializationPorts implements InitializationPorts {
   }
 
   @override
-  Future<bool> mayWidgetFileBeLeft() async {
-    try {
-      return await _surfaces.mayBeLeft().timeout(_lostPickTimeout);
-    } on TimeoutException {
-      return true;
-    }
-  }
+  Future<WidgetRemains> oldWidgetRemains() async =>
+      widgetRemainsOf(await _surfaces.deleteOld());
 
   @override
   Future<void> openDatabase() async {
@@ -582,7 +577,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   Future<void> deleteKey() => _wiper.deleteKey();
 
   @override
-  Future<bool> deletePrivateFiles() async {
+  Future<WidgetRemains> deletePrivateFiles() async {
     _requireClosed();
     return await _wiper.deletePrivateFiles();
   }

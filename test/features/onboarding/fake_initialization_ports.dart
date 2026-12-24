@@ -110,7 +110,7 @@ final class FakeDevice {
 
   /// Whether the file of the iOS widgets may be left, out of reach for good
   /// (ADR 0057).
-  bool widgetFileOutOfReach = false;
+  WidgetRemains widgetRemains = WidgetRemains.none;
 
   /// Whether the key store reports a delete as done but keeps the key.
   bool keyKeptOnDelete;
@@ -169,7 +169,7 @@ enum PortOp {
   clearWipeMarkers,
   abandonWipe,
   discardRetiredMarker,
-  mayWidgetFileBeLeft,
+  oldWidgetRemains,
 }
 
 /// The app process dying right after an operation took effect. An [Error],
@@ -376,11 +376,11 @@ final class FakeInitializationPorts implements InitializationPorts {
   }
 
   @override
-  Future<bool> mayWidgetFileBeLeft() async {
-    await _enter(PortOp.mayWidgetFileBeLeft);
+  Future<WidgetRemains> oldWidgetRemains() async {
+    await _enter(PortOp.oldWidgetRemains);
     if (device.wipePending) throw StateError('asked while a wipe is pending');
-    _leave(PortOp.mayWidgetFileBeLeft);
-    return device.widgetFileOutOfReach;
+    _leave(PortOp.oldWidgetRemains);
+    return device.widgetRemains;
   }
 
   @override
@@ -520,7 +520,7 @@ final class FakeInitializationPorts implements InitializationPorts {
   }
 
   @override
-  Future<bool> deletePrivateFiles() async {
+  Future<WidgetRemains> deletePrivateFiles() async {
     await _enter(PortOp.deletePrivateFiles);
     if (device.hasKey) throw StateError('files deleted while a key is stored');
     if (_opened) throw StateError('files deleted while the database is open');
@@ -537,7 +537,7 @@ final class FakeInitializationPorts implements InitializationPorts {
       ..imported = false
       ..tabsOpened = false;
     _leave(PortOp.deletePrivateFiles);
-    return !device.widgetFileOutOfReach;
+    return device.widgetRemains;
   }
 
   @override

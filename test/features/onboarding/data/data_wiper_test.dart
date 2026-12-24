@@ -606,7 +606,7 @@ void main() {
     }
 
     test('is deleted', () async {
-      expect(await (await ready()).deletePrivateFiles(), isTrue);
+      expect(await (await ready()).deletePrivateFiles(), WidgetRemains.none);
 
       expect(surfaces.stored, isNull);
       expect(filesLeft(), ['support/database/wipe-pending']);
@@ -664,9 +664,19 @@ void main() {
       dirs.surfaceRecord.writeAsStringSync('out of reach');
       surfaces.outOfReach = true;
 
-      expect(await wipe.deletePrivateFiles(), isFalse);
+      expect(await wipe.deletePrivateFiles(), WidgetRemains.file);
       await wipe.clearWipeMarkers();
       expect(filesLeft(), ['support/database/widget-file']);
+    });
+
+    test('that is gone, but still drawn, does not hold the wipe, which says '
+        'so', () async {
+      final wipe = await ready();
+      surfaces.notDrawn = true;
+
+      expect(await wipe.deletePrivateFiles(), WidgetRemains.drawing);
+      await wipe.clearWipeMarkers();
+      expect(filesLeft(), isEmpty);
     });
 
     test('is not touched while a key is stored', () async {

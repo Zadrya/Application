@@ -17,6 +17,9 @@ final class FakeSurfaceStore implements SurfaceStore {
   /// Whether [widgets] says if there is a file, as on Android.
   bool tellsFile = false;
 
+  /// Whether a widget goes on showing the last drawing.
+  bool notDrawn = false;
+
   /// The answer of [widgets].
   WidgetPresence presence = WidgetPresence.installed;
 
@@ -48,6 +51,9 @@ final class FakeSurfaceStore implements SurfaceStore {
   Future<void> write(SurfaceContent content) async {
     await _called('write');
     stored = content;
+    if (notDrawn) {
+      throw const SurfaceStoreException(SurfaceStoreFailure.notDrawn);
+    }
   }
 
   @override
@@ -58,14 +64,15 @@ final class FakeSurfaceStore implements SurfaceStore {
     await _called('delete');
     if (outOfReach) return SurfaceDeletion.outOfReach;
     stored = null;
-    return SurfaceDeletion.done;
+    return notDrawn ? SurfaceDeletion.notDrawn : SurfaceDeletion.done;
   }
 
   @override
-  Future<bool> mayBeLeft() async {
-    await _called('mayBeLeft');
+  Future<SurfaceDeletion> deleteOld() async {
+    await _called('deleteOld');
     if (!outOfReach) stored = null;
-    return outOfReach;
+    if (outOfReach) return SurfaceDeletion.outOfReach;
+    return notDrawn ? SurfaceDeletion.notDrawn : SurfaceDeletion.done;
   }
 
   @override

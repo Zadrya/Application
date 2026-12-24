@@ -158,7 +158,7 @@ void main() {
           expect(device.wipeRetired, retired);
         }
         if (want['oldWidgetFileSought'] case final bool sought) {
-          expect(ports.calls.last == PortOp.mayWidgetFileBeLeft, sought);
+          expect(ports.calls.last == PortOp.oldWidgetRemains, sought);
         }
         if (want['result'] == 'ready') {
           expect(
@@ -184,12 +184,12 @@ void main() {
   test('the file of the widgets of an earlier journal is looked for once the '
       'database is written, and only while the onboarding is not '
       'done', () async {
-    for (final left in [false, true]) {
-      final device = FakeDevice()..widgetFileOutOfReach = left;
+    for (final left in WidgetRemains.values) {
+      final device = FakeDevice()..widgetRemains = left;
       final ports = FakeInitializationPorts(device);
       final machine = FirstLaunchInitializer(ports);
       expect(await machine.initialize(), isA<InitializationReady>());
-      expect(ports.calls.last, PortOp.mayWidgetFileBeLeft);
+      expect(ports.calls.last, PortOp.oldWidgetRemains);
       expect(
         await machine.completeOnboarding(),
         isA<InitializationReady>(),
@@ -198,7 +198,7 @@ void main() {
 
       final later = FakeInitializationPorts(device);
       await FirstLaunchInitializer(later).initialize();
-      expect(later.calls, isNot(contains(PortOp.mayWidgetFileBeLeft)));
+      expect(later.calls, isNot(contains(PortOp.oldWidgetRemains)));
     }
   });
 

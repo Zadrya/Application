@@ -4711,6 +4711,14 @@
   "@wipeWidgetFileLeftBody": {
     "description": "Told on the welcome screen after a wipe that could not reach the small file the iOS widgets read. Removing the app deletes that file."
   },
+  "wipeWidgetDrawingLeftTitle": "A widget may still show old data",
+  "@wipeWidgetDrawingLeftTitle": {
+    "description": "Told on the welcome screen after a wipe, when Android did not accept a new, empty drawing of the home screen widget. Do not say that everything was deleted."
+  },
+  "wipeWidgetDrawingLeftBody": "Zadrya deleted your journal, its key and every setting from this device. It could not clear its widget, so your home screen may still show the name and the time of your last dose. Remove the Zadrya widget from the home screen: what it shows goes with it. You can add it again afterwards.",
+  "@wipeWidgetDrawingLeftBody": {
+    "description": "Told on the welcome screen after a wipe, when Android did not accept a new, empty drawing of the home screen widget."
+  },
   "wipeCancelledTitle": "Nothing was deleted",
   "@wipeCancelledTitle": {
     "description": "Told when a wipe stopped before it deleted anything."

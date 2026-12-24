@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/presentation/tell_on_tabs.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
@@ -16,9 +17,13 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
   WipeOutcome outcome, {
   bool onStorageFailure = false,
 }) => switch (outcome) {
-  WipeCompleted(widgetFileMayBeLeft: true) => (
+  WipeCompleted(left: WidgetRemains.file) => (
     title: l10n.wipeWidgetFileLeftTitle,
     body: l10n.wipeWidgetFileLeftBody,
+  ),
+  WipeCompleted(left: WidgetRemains.drawing) => (
+    title: l10n.wipeWidgetDrawingLeftTitle,
+    body: l10n.wipeWidgetDrawingLeftBody,
   ),
   WipeCompleted() => (
     title: l10n.wipeCompletedTitle,
