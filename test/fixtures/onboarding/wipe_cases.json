@@ -504,6 +504,17 @@
       }
     },
     {
+      "name": "notifications that cannot be cancelled leave the wipe of an unreadable database unfinished",
+      "source": "docs/adr/0055-notification-delivery.md: The erase of a journal that cannot be read is the same wipe",
+      "given": { "key": "valid", "database": true, "databaseUnreadable": true, "onboardingDone": true, "privateFiles": true, "loss": "database" },
+      "fail": { "deletePrivateFiles": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files"],
+        "outcome": "unfinished", "step": "files", "failure": "storageFailed",
+        "key": false, "database": true, "privateFiles": true, "wipePending": true, "onboardingPending": false
+      }
+    },
+    {
       "name": "a pending wipe is finished although the database can be read again",
       "source": "docs/adr/0061-unreadable-database.md: `LaunchController.wipeAllData` runs `DataWipe` with its rules",
       "given": { "key": "valid", "database": true, "databaseUnreadable": false, "onboardingDone": true, "privateFiles": true, "loss": "database", "wipePending": true },

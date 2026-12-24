@@ -1405,6 +1405,7 @@ void main() {
             expect(store.storedKey, isNot(oldKey));
             expect(await secrets(), isEmpty);
             expect(scratch.listSync(), isEmpty);
+            expect(notifications.texts, isEmpty);
           } else {
             expect(
               result,
@@ -1416,6 +1417,7 @@ void main() {
             );
             expect(store.storedKey, oldKey);
             expect(file.readAsBytesSync(), cut);
+            expect(notifications.texts, hasLength(2));
           }
           expect(dirs.wipeMarker.existsSync(), isFalse);
         });
@@ -1470,22 +1472,52 @@ void main() {
         });
       }
 
-      test('killed while it cancels the notifications is finished by the next '
-          'start', () async {
-        await onboarded();
-        notifications.onCall = (_) =>
-            throw SimulatedCrash(PortOp.deletePrivateFiles);
-        await expectLater(
-          DataWipe(portsFor()).wipe(),
-          throwsA(isA<SimulatedCrash>()),
-        );
-        expect(notifications.texts, hasLength(2));
+      for (final (name, loss) in [
+        ('of a readable database', null),
+        ('of an unreadable database', JournalLoss.database),
+      ]) {
+        test('$name killed while it cancels the notifications is finished by '
+            'the next start', () async {
+          await onboarded();
+          if (loss != null) {
+            final file = dirs.databaseFile;
+            file.writeAsBytesSync(file.readAsBytesSync().sublist(0, 40000));
+          }
+          notifications.onCall = (_) =>
+              throw SimulatedCrash(PortOp.deletePrivateFiles);
+          await expectLater(
+            DataWipe(portsFor()).wipe(loss: loss),
+            throwsA(isA<SimulatedCrash>()),
+          );
+          expect(notifications.texts, hasLength(2));
 
-        notifications.onCall = null;
-        expect(await launch(portsFor()), isA<InitializationReady>());
-        expect(notifications.texts, isEmpty);
-        expect(await secrets(), isEmpty);
-      });
+          notifications.onCall = null;
+          expect(await launch(portsFor()), isA<InitializationReady>());
+          expect(notifications.texts, isEmpty);
+          expect(await secrets(), isEmpty);
+        });
+
+        test('$name whose notifications cannot be cancelled is finished by the '
+            'next start that can', () async {
+          await onboarded();
+          if (loss != null) {
+            final file = dirs.databaseFile;
+            file.writeAsBytesSync(file.readAsBytesSync().sublist(0, 40000));
+          }
+          notifications.failing.add('cancelAll');
+          expect(
+            await DataWipe(portsFor()).wipe(loss: loss),
+            isA<WipeUnfinished>(),
+          );
+          expect(await launch(portsFor()), isA<InitializationFailed>());
+          expect(dirs.wipeMarker.existsSync(), isTrue);
+          expect(store.storedKey, isNull);
+
+          notifications.failing.clear();
+          expect(await launch(portsFor()), isA<InitializationReady>());
+          expect(notifications.texts, isEmpty);
+        });
+      }
 
       test('killed while it deletes the data of a lost pick is finished by '
           'the next start', () async {
