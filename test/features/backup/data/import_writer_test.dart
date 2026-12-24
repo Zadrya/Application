@@ -465,6 +465,29 @@ void main() {
       expect(await setting(), 'true');
     });
 
+    test('stay as they are when only their setting cannot be read', () async {
+      await db.close();
+      final faults = _Faults();
+      open(faults);
+      await _seed(db, mergeDocument(_rich));
+      await _setting(db, hideNamesSetting, 'true');
+      final before = await _dump(db);
+      final preview = await writer.preview(
+        fileOf(const {}),
+        ImportMode.replace,
+      );
+      faults.failReadsOf = hideNamesSetting;
+      await expectLater(
+        writer.write(preview, wording: _wording),
+        throwsA(
+          isA<ImportFailed>().having((e) => '$e', 'text', contains('_Fault')),
+        ),
+      );
+      faults.failReadsOf = null;
+      expect(await setting(), 'true');
+      expect(await _dump(db), before);
+    });
+
     test('stay as they are with a file without settings', () async {
       await _setting(db, hideNamesSetting, '"yes"');
       await import(_pwj(pwjCasesOf('files').first), ImportMode.replace);
@@ -1292,6 +1315,9 @@ final class _Faults extends QueryInterceptor {
   /// Called before each batch.
   void Function()? onBatch;
 
+  /// Every read that asks for this value fails, such as the key of a setting.
+  String? failReadsOf;
+
   void failAt(int statement) {
     _left = statement;
     _failed = null;
@@ -1323,6 +1349,9 @@ final class _Faults extends QueryInterceptor {
     List<Object?> args,
   ) async {
     _statement('read');
+    if (failReadsOf case final value? when args.contains(value)) {
+      throw const _Fault();
+    }
     return await super.runSelect(executor, statement, args);
   }
 
