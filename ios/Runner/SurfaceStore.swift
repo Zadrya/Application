@@ -113,7 +113,7 @@ enum SurfaceStoreChannel {
     channel.setMethodCallHandler { call, result in
       if call.method == "widgets" {
         WidgetCenter.shared.getCurrentConfigurations { widgets in
-          let answer = presence(widgets)
+          let answer = presence(ofKinds: widgets.map { $0.map(\.kind) })
           DispatchQueue.main.async { result(answer) }
         }
         return
@@ -125,11 +125,12 @@ enum SurfaceStoreChannel {
     }
   }
 
-  /// Whether the user has a widget of the app. An error is no answer: it must
-  /// not read as "none".
-  static func presence<Info>(_ widgets: Result<[Info], Error>) -> String {
-    switch widgets {
-    case .success(let widgets): return widgets.isEmpty ? "none" : "installed"
+  /// Whether the user has a widget that shows the content, given the kind of
+  /// every widget of the app that is on a screen. An error is no answer: it
+  /// must not read as "none".
+  static func presence(ofKinds kinds: Result<[String], Error>) -> String {
+    switch kinds {
+    case .success(let kinds): return kinds.contains(SurfaceWidget.kind) ? "installed" : "none"
     case .failure: return "unknown"
     }
   }

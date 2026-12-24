@@ -255,11 +255,18 @@ final class SurfaceStoreTests: XCTestCase {
     XCTAssertTrue((respond("write", "text") as AnyObject) === FlutterMethodNotImplemented)
   }
 
+  func testOnlyAWidgetThatShowsTheContentCounts() {
+    let kind = SurfaceWidget.kind
+    for (kinds, answer) in [
+      ([kind], "installed"), (["PlaceholderWidget", kind, kind], "installed"),
+      (["PlaceholderWidget"], "none"), ([kind.lowercased(), kind + "2", ""], "none"), ([], "none")
+    ] {
+      XCTAssertEqual(SurfaceStoreChannel.presence(ofKinds: .success(kinds)), answer, "\(kinds)")
+    }
+  }
+
   func testAnErrorIsNotTheAnswerThatNoWidgetIsInstalled() {
-    XCTAssertEqual(SurfaceStoreChannel.presence(.success(["a widget"])), "installed")
-    XCTAssertEqual(SurfaceStoreChannel.presence(.success([String]())), "none")
     XCTAssertEqual(
-      SurfaceStoreChannel.presence(Result<[String], Error>.failure(CocoaError(.fileReadUnknown))),
-      "unknown")
+      SurfaceStoreChannel.presence(ofKinds: .failure(CocoaError(.fileReadUnknown))), "unknown")
   }
 }
