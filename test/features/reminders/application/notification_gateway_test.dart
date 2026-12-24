@@ -485,6 +485,62 @@ void main() {
     });
   });
 
+  group('a plan that the system has', () {
+    List<NotificationRequest> upTo(int last) => [
+      for (var n = 1; n <= last; n++) redose(n * 10),
+    ];
+
+    test('holds while what is to come is the same', () async {
+      expect(gateway().holds([]), isFalse, reason: 'there is none yet');
+      await gateway().replace(upTo(3));
+      expect(gateway().holds(upTo(3)), isTrue);
+      expect(gateway().holds(upTo(2)), isFalse);
+      expect(gateway().holds(upTo(4)), isFalse);
+      expect(gateway().holds([...upTo(2), redose(30, name: 'x')]), isFalse);
+
+      clock.advance(const Duration(minutes: 15));
+      expect(gateway().holds(upTo(3).sublist(1)), isTrue);
+      expect(gateway().holds(upTo(3)), isFalse);
+    });
+
+    test(
+      'holds with later ones to add while half of the places are taken',
+      () async {
+        await gateway().replace(upTo(32));
+        expect(gateway().holds(upTo(40)), isTrue);
+        expect(gateway().holds([redose(1), ...upTo(40)]), isFalse);
+        await gateway().replace(upTo(31));
+        expect(gateway().holds(upTo(40)), isFalse);
+      },
+    );
+
+    test('does not hold when it was not written, or was forgotten', () async {
+      system.allowed = false;
+      await gateway().replace(upTo(1));
+      expect(gateway().holds(upTo(1)), isFalse);
+      system.allowed = true;
+      await gateway().replace(upTo(1));
+      system.failing.add('schedule');
+      await hideNames();
+      await settled();
+      expect(gateway().holds(upTo(1)), isFalse);
+      system.failing.clear();
+      await gateway().replace(upTo(1));
+      expect(gateway().holds(upTo(1)), isTrue);
+      await gateway().stop();
+      expect(gateway().holds(upTo(1)), isFalse);
+    });
+
+    test('that is empty asks nothing about the permission', () async {
+      system.allowed = false;
+      await gateway().replace(upTo(1));
+      system.calls.clear();
+      expect(await gateway().replace([]), NotificationOutcome.done);
+      expect(system.calls, isNot(contains('isAllowed')));
+      expect(gateway().holds([]), isTrue);
+    });
+  });
+
   group('results', () {
     test('without the permission nothing is given to the system', () async {
       await gateway().replace([redose(10)]);

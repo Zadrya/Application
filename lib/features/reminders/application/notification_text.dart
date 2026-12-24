@@ -19,6 +19,15 @@ final class NotificationRequest {
   /// The substance of an alert as the app shows it, or the label of a
   /// supplement. It reaches the system only while names may be shown.
   final String? name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NotificationRequest &&
+      other.planned == planned &&
+      other.name == name;
+
+  @override
+  int get hashCode => Object.hash(planned, name);
 }
 
 /// The text of a notification, and whether it is the neutral one, which may
