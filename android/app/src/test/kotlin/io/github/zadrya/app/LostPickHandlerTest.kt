@@ -4,6 +4,7 @@ package io.github.zadrya.app
 
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import com.mr.flutter.plugin.filepicker.LostDataStore
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.lang.reflect.Proxy
@@ -22,6 +23,27 @@ class LostPickHandlerTest {
 
         LostPickHandler(context).onMethodCall(MethodCall("clear", null), RecordingResult())
 
+        assertEquals(context.calls.takeLast(4), listOf("edit", "clear", "commit", "delete"))
+    }
+
+    /**
+     * The plugin still copies the file of a lost pick, and stores its name
+     * when it is done (docs/adr/0043-wiping-all-data.md). Only a private field
+     * says so, and the request that sets it needs a JSON parser, which the
+     * android.jar of unit tests does not have.
+     */
+    @Test
+    fun `clear waits for the picker to store a pick it still copies`() {
+        val context = RecordingContext()
+        val restoring = LostDataStore::class.java.getDeclaredField("restoring")
+        restoring.isAccessible = true
+        restoring.setBoolean(LostDataStore, true)
+
+        LostPickHandler(context).onMethodCall(MethodCall("clear", null), RecordingResult())
+        val whileCopying = context.calls.toList()
+        LostDataStore.finishRestore(context, null)
+
+        assertEquals(whileCopying, emptyList<String>())
         assertEquals(context.calls.takeLast(4), listOf("edit", "clear", "commit", "delete"))
     }
 
