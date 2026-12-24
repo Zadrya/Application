@@ -203,6 +203,7 @@ final class IngestionRepository {
       (t) => OrderingTerm.asc(t.id),
     ]);
     return journalStream(
+      _database,
       query.watch().map((rows) => gather(rows.map(ingestionFromRow))),
     );
   }
@@ -241,11 +242,14 @@ final class IngestionRepository {
   /// The companions, one spelling per person: the one most rows of the
   /// journal use ([spellingsOf], docs/adr/0038-consumer-names.md); sorted.
   /// Every screen reads companions from here, so they all show it.
-  Stream<List<String>> watchCompanionNames() =>
-      journalStream(_storedNamesQuery().watch().map(_companionsFrom));
+  Stream<List<String>> watchCompanionNames() => journalStream(
+    _database,
+    _storedNamesQuery().watch().map(_companionsFrom),
+  );
 
   /// The stable color of each substance, by substance reference.
   Stream<Map<String, int>> watchSubstanceColors() => journalStream(
+    _database,
     _database
         .select(_database.substanceColors)
         .watch()

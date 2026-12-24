@@ -28,12 +28,17 @@ void main() {
       resumes = 0;
       events = [];
       source = StreamController<int>(onResume: () => resumes++);
-      subscription = keepReadErrors(source.stream)
-          .listen(events.add, onError: (Object e) => events.add('$e'));
+      final db = openTestDatabase();
+      subscription = keepReadErrors(
+        db,
+        source.stream,
+      ).listen(events.add, onError: (Object e) => events.add('$e'));
       await body();
       unawaited(subscription.cancel());
       await tester.pump();
       expect(source.hasListener, isFalse);
+      unawaited(db.close());
+      await tester.pump();
     }
 
     testWidgets('a short pause after an error does not reach the source', (

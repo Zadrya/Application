@@ -83,6 +83,32 @@ final class AppDatabase extends _$AppDatabase {
   /// Repositories wrap every write in it.
   Future<T> write<T>(Future<T> Function() action) => transaction(action);
 
+  final _openReads = <void Function()>{};
+
+  /// Calls [end] when the database closes, until the returned function is
+  /// called. Every read stream registers itself (`keepReadErrors`).
+  void Function() endOnClose(void Function() end) {
+    _openReads.add(end);
+    return () => _openReads.remove(end);
+  }
+
+  /// Closes the database and ends every open read stream.
+  ///
+  /// Drift only waits: a listener that is paused never hears that its query
+  /// has ended, and the database would stay open for as long as the pause.
+  /// Riverpod pauses the reads of every screen that is not visible, so the
+  /// wipe could not go on (docs/adr/0043-wiping-all-data.md, Amendment
+  /// 2026-12-24).
+  @override
+  Future<void> close() {
+    // First, so that Drift starts no read for a listener that is left.
+    final closed = super.close();
+    for (final end in [..._openReads]) {
+      end();
+    }
+    return closed;
+  }
+
   /// Writes [version] to `user_version` inside the migration's transaction.
   /// Drift writes it again after the migration; both are the same value.
   Future<void> _setUserVersion(int version) =>

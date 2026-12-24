@@ -268,9 +268,10 @@ final class SettingsRepository {
   /// [SettingsStorageException] on the stream, not read again in a loop
   /// ([keepReadErrors]).
   Stream<SettingRead<T>> watch<T extends Object>(SettingKey<T> key) =>
-      keepReadErrors(_query(key).watchSingleOrNull())
-          .map((row) => _readRow(key, row))
-          .transform(_typedErrors());
+      keepReadErrors(
+        _database,
+        _query(key).watchSingleOrNull(),
+      ).map((row) => _readRow(key, row)).transform(_typedErrors());
 
   /// Stores [value] under [key]. Throws an [ArgumentError], and stores
   /// nothing, when [value] is not valid for [key], and a

@@ -10,6 +10,7 @@ import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/database_key.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
@@ -71,6 +72,7 @@ void main() {
         directory: () async => dir,
       ),
       inBackground: false,
+      closeTimeout: const Duration(seconds: 3),
     );
     container = ProviderContainer(
       overrides: [initializationPortsProvider.overrideWithValue(ports)],
@@ -159,6 +161,21 @@ void main() {
       isEmpty,
     );
   });
+
+  test(
+    'wipes while a provider that is kept alive, with nothing listening to it, '
+    'holds a paused read of the journal',
+    timeout: const Timeout(Duration(seconds: 30)),
+    () async {
+      await onboard();
+      final kept = Provider<Object?>((ref) => ref.watch(allIngestionsProvider));
+      container.read(kept);
+      await settled();
+
+      expect(await controller().wipeAllData(), const WipeCompleted());
+      expect(dirs.databaseFile.existsSync(), isFalse);
+    },
+  );
 
   test('a key that cannot be deleted leaves everything intact and goes back '
       'to the tabs', () async {

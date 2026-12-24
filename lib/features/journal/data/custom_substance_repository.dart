@@ -32,6 +32,7 @@ final class CustomSubstanceRepository {
         (t) => OrderingTerm.asc(t.id),
       ]);
     return journalStream(
+      _database,
       query.watch().map((rows) => gather(rows.map(customSubstanceFromRow))),
     );
   }
@@ -123,6 +124,7 @@ final class CustomSubstanceRepository {
       (t) => OrderingTerm.asc(t.id),
     ]);
     return journalStream(
+      _database,
       query.watch().map((rows) => gather(rows.map(customUnitFromRow))),
     );
   }
