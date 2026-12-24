@@ -308,16 +308,28 @@ final class SettingsRepository {
   /// [SettingsStorageException] when the database fails.
   Future<void> write<T extends Object>(SettingKey<T> key, T value) {
     final text = key.encode(value);
-    return _guard(
-      () => _database.write(
-        () => _database
-            .into(_database.settings)
-            .insertOnConflictUpdate(
-              SettingsCompanion.insert(key: key.name, value: text),
-            ),
-      ),
-    );
+    return _guard(() => _database.write(() => _put(key.name, text)));
   }
+
+  /// Stores the answer about the live display, in one transaction. With
+  /// [hideNames] substance names are hidden everywhere outside the app too;
+  /// without it that setting is left as it is, so no answer ever shows a name
+  /// (docs/adr/0062-live-display.md, "The answer").
+  Future<void> writeLiveDisplayAnswer({
+    required bool isWanted,
+    required bool hideNames,
+  }) => _guard(
+    () => _database.write(() async {
+      const wanted = SettingKey.liveDisplayWanted;
+      const hidden = SettingKey.hideSubstanceNames;
+      if (hideNames) await _put(hidden.name, hidden.encode(true));
+      await _put(wanted.name, wanted.encode(isWanted));
+    }),
+  );
+
+  Future<void> _put(String key, String text) => _database
+      .into(_database.settings)
+      .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: text));
 
   /// The grouping window to use for a new ingestion.
   Future<Duration> groupingWindow() async =>
