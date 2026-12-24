@@ -234,6 +234,7 @@ void main() {
     OpenDatabase openDatabase = openAppDatabase,
     CheckDatabase checkDatabase = isDatabaseUnreadable,
     Duration closeTimeout = const Duration(seconds: 10),
+    Duration lostPickTimeout = const Duration(seconds: 10),
   }) {
     final ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
@@ -253,6 +254,7 @@ void main() {
       openDatabaseFile: openDatabase,
       checkDatabaseFile: checkDatabase,
       closeTimeout: closeTimeout,
+      lostPickTimeout: lostPickTimeout,
     );
     opened.add(ports);
     return ports;
@@ -699,6 +701,27 @@ void main() {
           .having((r) => r.failure, 'failure', isA<BackupExclusionFailed>()),
     );
     expect(dirs.databaseFile.existsSync(), isFalse);
+  });
+
+  test('a store of the widgets that gives no usable answer, or none in time, '
+      'stops the start too', () async {
+    Future<void> stops() async => expect(
+      await FirstLaunchInitializer(
+        portsFor(lostPickTimeout: const Duration(milliseconds: 20)),
+      ).initialize(),
+      isA<InitializationFailed>()
+          .having((r) => r.step, 'step', InitializationStep.backupExclusion)
+          .having((r) => r.failure, 'failure', isA<BackupExclusionFailed>()),
+    );
+    surfaces.failing['protect'] = SurfaceStoreFailure.unavailable;
+    await stops();
+    surfaces.failing.clear();
+    surfaces.onCall = (_) => Completer<void>().future;
+    await stops();
+    expect(dirs.databaseFile.existsSync(), isFalse);
+
+    surfaces.onCall = null;
+    expect(await launch(portsFor()), isA<InitializationReady>());
   });
 
   test('a backup exclusion failure is surfaced and nothing is written into '

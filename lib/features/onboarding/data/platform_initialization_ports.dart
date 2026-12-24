@@ -146,7 +146,8 @@ final class PlatformInitializationPorts implements InitializationPorts {
   /// How long [closeDatabase] waits for the database to close.
   final Duration _closeTimeout;
 
-  /// How long the wipe waits for a lost pick (see [DataWiper]).
+  /// How long the wipe waits for a lost pick (see [DataWiper]), and the start
+  /// for the file of the widgets to be protected.
   final Duration _lostPickTimeout;
   final Future<List<Directory>> Function()? _scratchDirectories;
   final void Function(FileSystemEntity entity)? _deleteEntity;
@@ -378,10 +379,13 @@ final class PlatformInitializationPorts implements InitializationPorts {
       }
     }
     try {
-      await _surfaces.protect();
+      await _surfaces.protect().timeout(_lostPickTimeout);
     } on SurfaceStoreException catch (error) {
-      // It could not be deleted either: it must not end up in a backup.
+      // The start stops when the file may end up in a backup, and also when
+      // nobody can say: no usable answer, although maybe there is no file.
       throw BackupExclusionFailed('the file of the widgets: $error');
+    } on TimeoutException {
+      throw const BackupExclusionFailed('the file of the widgets: no answer');
     }
   }
 
