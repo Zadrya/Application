@@ -173,9 +173,11 @@ final gradlePlugin = RegExp(
 const allowedXcodeLibraries = <String, String>{};
 
 /// The Gradle libraries (`group:name`) and plugins (their id) that were
-/// reviewed, each with the reason it is safe.
+/// reviewed, each with the reason it is safe. A library that must stay out of
+/// the app is a whole declaration, with its configuration and version.
 const allowedGradleLibraries = <String, String>{
-  'org.testng:testng': 'runs the Kotlin unit tests, never in the app',
+  'testImplementation("org.testng:testng:7.12.0")':
+      'runs the Kotlin unit tests, never in the app',
 };
 
 /// The Xcode project [code] without the [allowed] system frameworks: their
@@ -201,11 +203,14 @@ String _withoutFrameworks(String code, Iterable<String> allowed) {
 /// A block with anything else in it stays.
 String _withoutGradleLibraries(String code, Iterable<String> allowed) {
   var rest = code;
-  for (final name in allowed.map(RegExp.escape)) {
+  for (final reviewed in allowed) {
+    final name = RegExp.escape(reviewed);
     rest = rest.replaceAll(
       RegExp(
-        '\\b\\w+\\s*\\(\\s*"$name:[^":\\\$]+"\\s*\\)'
-        '|\\bid\\s*\\(\\s*"$name"\\s*\\)',
+        reviewed.contains('(')
+            ? '\\b$name'
+            : '\\b\\w+\\s*\\(\\s*"$name:[^":\\\$]+"\\s*\\)'
+                  '|\\bid\\s*\\(\\s*"$name"\\s*\\)',
       ),
       ' ',
     );
@@ -655,12 +660,14 @@ void main() {
         gradle: {
           'androidx.glance:glance-appwidget': 'draws the widget',
           'org.jetbrains.kotlin.plugin.compose': 'compiles the widget',
+          'testImplementation("org.testng:testng:7.12.0")': 'runs the tests',
         },
       );
       const glance = 'implementation("androidx.glance:glance-appwidget:1.2.0")';
       for (final source in [
         'dependencies {\n  $glance\n}',
         'plugins { id("org.jetbrains.kotlin.plugin.compose") version "2.4.0" }',
+        'dependencies {\n  testImplementation("org.testng:testng:7.12.0")\n}',
       ]) {
         expect(found(source), isEmpty, reason: source);
       }
@@ -673,6 +680,11 @@ void main() {
         r'dependencies { api("androidx.glance:glance-appwidget:$v") }',
         'dependencies { implementation(files("libs/glance.jar")) }',
         'plugins { id("org.jetbrains.kotlin.plugin.compose.x") }',
+        // A whole declaration allows no other configuration or version.
+        'dependencies { implementation("org.testng:testng:7.12.0") }',
+        'dependencies { xtestImplementation("org.testng:testng:7.12.0") }',
+        'dependencies { testImplementation("org.testng:testng:7.13.0") }',
+        'dependencies { testImplementation("org.testng:testng:+") }',
       ]) {
         expect(found(source), isNotEmpty, reason: source);
       }
