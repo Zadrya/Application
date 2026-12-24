@@ -84,6 +84,7 @@ NO_TEST_DIRS = (
     ".lefthook/",
     "LICENSES/",
     "android/",
+    "design/",
     "docs/",
     "integration_test/",
     "ios/",

@@ -73,7 +73,7 @@ The Android integration test runs the handler on real alarms: it finds one by it
 - **The payload** is a link of ADR 0056 or empty. Its type is `AppLink`, so a name cannot be put there. An experience link holds the id of the experience, a UUIDv7, whose first 48 bits are the time it was created, in clear. So a neutral notification has no link, and a tap on it only opens the app. While names are visible the link is there, and that time with it.
 - On Android the text uses the big text style, so a long one can be opened in full: "The time is approximate." comes last and would be cut off.
 - One Android channel, `reminders`, with a neutral name in the language of the app. A channel per kind would list the kinds in the system settings.
-- The small icon is a plain clock, drawn for the app, instead of the launcher icon. It is provisional: the slice of the app icon may replace it. The resource shrinker cannot see that it is used, so `res/raw/keep.xml` names it.
+- The small icon is a plain clock, drawn for the app, instead of the launcher icon. It stays a clock now that the app has its icon: at 24 dp and in one color, the sun over the hill reads as the head and shoulders of a person (ADR 0059). The resource shrinker cannot see that it is used, so `res/raw/keep.xml` names it.
 
 ### Taps
 
