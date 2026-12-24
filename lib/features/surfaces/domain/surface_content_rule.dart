@@ -12,6 +12,7 @@ import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_layout.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_series.dart';
+import 'package:zadrya/features/substances/domain/curve/effect_duration.dart';
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 import 'package:zadrya/features/substances/domain/curve/piecewise_linear.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
@@ -47,7 +48,8 @@ SurfaceContent surfaceContentAt(
       continue;
     }
     final roas = roasOf(ingestion.substanceRef);
-    final isKnown = _isEndKnown(_roaOf(roas, ingestion.route)?.duration);
+    final effects = EffectDuration.of(_roaOf(roas, ingestion.route)?.duration);
+    final isKnown = effects?.isEndKnown ?? false;
     final effectsEnd = calendarActiveUntil(ingestion, roas);
     final windowEnd = _lastTaken(ingestion).add(window);
     experiences
@@ -92,20 +94,6 @@ Duration surfaceReach(Iterable<Roa> roas, Duration window) => roas
     .map((roa) => longestEffectMinutes(roa.duration) ?? 0)
     .map((minutes) => Duration(milliseconds: (minutes * 60000).ceil()))
     .fold(window, (a, b) => a > b ? a : b);
-
-/// Whether [durations] give an end of the effects: all four phases, or the
-/// total. The sum of only some phases is a lower bound, not an end.
-bool _isEndKnown(PhaseDurations? durations) {
-  if (durations == null) return false;
-  bool has(DurationRange? range) => (range?.min ?? range?.max) != null;
-  return has(durations.total) ||
-      [
-        durations.onset,
-        durations.comeup,
-        durations.peak,
-        durations.offset,
-      ].every(has);
-}
 
 /// The user's doses of one experience that happened.
 final class _Doses {
