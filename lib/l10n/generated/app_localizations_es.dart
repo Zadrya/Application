@@ -3550,7 +3550,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get setupFailureStorage =>
-      'Zadrya no ha podido leer o escribir sus archivos. Comprueba que el dispositivo tiene espacio libre, reinícialo y vuelve a intentarlo.\n\nSi sigue pasando, mira si hay una actualización de Zadrya: una versión más nueva puede solucionarlo.\n\nSolo si nada funciona y decides renunciar a tu diario, elimina Zadrya y sus datos del dispositivo y vuelve a instalarla. Eso borra el diario de este dispositivo y no se puede deshacer.';
+      'Zadrya no ha podido leer o escribir sus archivos. Comprueba que el dispositivo tiene espacio libre, reinícialo y vuelve a intentarlo.';
+
+  @override
+  String get setupStorageUpdate =>
+      'Si sigue pasando, mira si hay una actualización de Zadrya: una versión más nueva puede solucionarlo.';
+
+  @override
+  String get setupStorageGiveUp =>
+      'Puede que tu diario siga intacto, así que elimina Zadrya solo si nada funciona y decides renunciar al diario. Eliminar Zadrya y sus datos del dispositivo borra el diario, y eso no se puede deshacer. Si tienes un archivo exportado, podrás importarlo después de volver a instalar Zadrya.';
+
+  @override
+  String get setupStorageWipeLeft =>
+      'Si el borrado sigue sin terminar, eliminar Zadrya y sus datos del dispositivo también borra el diario.';
 
   @override
   String get setupFailureWorkRunning =>
@@ -3699,7 +3711,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get unreadableNotConfirmedBody =>
-      'Justo antes de borrar nada, Zadrya no ha podido confirmar que tu diario no se puede abrir, así que no lo ha borrado. Si el diario se abre y aun así quieres borrarlo, usa \"Borrar todo\" en Ajustes. Si no se abre, reinicia el dispositivo y vuelve a intentarlo. Si no sirve y decides renunciar al diario, elimina Zadrya y sus datos del dispositivo y vuelve a instalarla: eso borra el diario para siempre.';
+      'Justo antes de borrar nada, Zadrya no ha podido confirmar que tu diario no se puede abrir, así que no lo ha borrado.';
+
+  @override
+  String get unreadableNotConfirmedAdvice =>
+      'Si el diario se abre y aun así quieres borrarlo, usa \"Borrar todo\" en Ajustes. Si no se abre, reinicia el dispositivo y vuelve a intentarlo. Si no sirve y decides renunciar al diario, elimina Zadrya y sus datos del dispositivo y vuelve a instalarla: eso borra el diario para siempre.';
 
   @override
   String get wipeUnfinishedTitle => 'El borrado no ha terminado';

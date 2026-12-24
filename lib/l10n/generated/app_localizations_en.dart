@@ -3528,7 +3528,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupFailureStorage =>
-      'Zadrya could not read or write its files. Check that your device has free space, restart it and try again.\n\nIf it keeps happening, check whether there is an update of Zadrya: a newer version may fix it.\n\nOnly if nothing helps and you decide to give up your journal, remove Zadrya and its data from the device and install it again. That deletes the journal on this device, and it cannot be undone.';
+      'Zadrya could not read or write its files. Check that your device has free space, restart it and try again.';
+
+  @override
+  String get setupStorageUpdate =>
+      'If it keeps happening, check whether there is an update of Zadrya: a newer version may fix it.';
+
+  @override
+  String get setupStorageGiveUp =>
+      'Your journal may still be intact, so remove Zadrya only if nothing helps and you decide to give the journal up. Removing Zadrya and its data from the device deletes the journal, and that cannot be undone. If you have an exported file, you can import it after installing Zadrya again.';
+
+  @override
+  String get setupStorageWipeLeft =>
+      'If the wipe still does not finish, removing Zadrya and its data from the device deletes the journal too.';
 
   @override
   String get setupFailureWorkRunning =>
@@ -3677,7 +3689,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unreadableNotConfirmedBody =>
-      'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it. If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings. If it does not open, restart the device and try again. If that does not help and you decide to give the journal up, remove Zadrya and its data from the device and install it again: that deletes the journal for good.';
+      'Just before deleting anything, Zadrya could not confirm that your journal cannot be opened, so it did not delete it.';
+
+  @override
+  String get unreadableNotConfirmedAdvice =>
+      'If the journal opens and you still want to delete it, use \"Wipe everything\" in Settings. If it does not open, restart the device and try again. If that does not help and you decide to give the journal up, remove Zadrya and its data from the device and install it again: that deletes the journal for good.';
 
   @override
   String get wipeUnfinishedTitle => 'The wipe did not finish';
