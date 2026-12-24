@@ -701,15 +701,15 @@ launcher "$dir/no-property.xml" 'android:screenOrientation="portrait"' ''
 launcher "$dir/property-false.xml" 'android:screenOrientation="portrait"' "${resizable/true/false}"
 launcher "$dir/application-property.xml" 'android:screenOrientation="portrait"' '' "$resizable"
 launcher "$dir/activity-overrides.xml" 'android:screenOrientation="portrait"' "${resizable/true/false}" "$resizable"
-alias_manifest() { # <file> <target activity of the alias>
+alias_manifest() { # <file> <target activity of the alias> <attributes of the activity> <attributes of the alias>
   cat >"$1" <<XML
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.zadrya.app">
   $uses_sdk
   <application>
-    <activity android:name="io.github.zadrya.app.MainActivity" android:screenOrientation="portrait">
+    <activity android:name="io.github.zadrya.app.MainActivity" $3>
       $resizable
     </activity>
-    <activity-alias android:name=".IconNight" android:targetActivity="$2" android:screenOrientation="portrait">
+    <activity-alias android:name=".IconNight" android:targetActivity="$2" $4>
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -719,12 +719,13 @@ alias_manifest() { # <file> <target activity of the alias>
 </manifest>
 XML
 }
-alias_manifest "$dir/alias.xml" ".MainActivity"
+alias_manifest "$dir/alias.xml" ".MainActivity" 'android:screenOrientation="portrait"' ''
+alias_manifest "$dir/alias-unlocked.xml" ".MainActivity" '' 'android:screenOrientation="portrait"'
 launcher "$dir/sdk-37.xml" 'android:screenOrientation="portrait"' "$resizable" '' "${uses_sdk/36/37}"
 launcher "$dir/sdk-40.xml" 'android:screenOrientation="portrait"' "$resizable" '' "${uses_sdk/36/40}"
 launcher "$dir/sdk-codename.xml" 'android:screenOrientation="portrait"' "$resizable" '' "${uses_sdk/36/CinnamonBun}"
 launcher "$dir/no-uses-sdk.xml" 'android:screenOrientation="portrait"' "$resizable" '' ''
-alias_manifest "$dir/alias-no-target.xml" ".Missing"
+alias_manifest "$dir/alias-no-target.xml" ".Missing" 'android:screenOrientation="portrait"' ''
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]}, open(sys.argv[1], "wb"))' "$dir/portrait.plist"
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft"]}, open(sys.argv[1], "wb"))' "$dir/landscape.plist"
 python3 -I -c 'import plistlib, sys; plistlib.dump({"UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"], "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationPortrait"]}, open(sys.argv[1], "wb"))' "$dir/ipad.plist"
@@ -752,7 +753,9 @@ because "PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY 'false'"
 expect "orientation: restricted resizability on the application passes" 0 "$dir" "$orientation" portrait.plist project.pbxproj application-property.xml
 expect "orientation: false on the activity overrides true on the application" 1 "$dir" "$orientation" portrait.plist project.pbxproj activity-overrides.xml
 because "PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY 'false'"
-expect "orientation: a launcher alias reads the property of its target activity" 0 "$dir" "$orientation" portrait.plist project.pbxproj alias.xml
+expect "orientation: a launcher alias reads the orientation and the property of its target activity" 0 "$dir" "$orientation" portrait.plist project.pbxproj alias.xml
+expect "orientation: an orientation on a launcher alias, which Android ignores, does not count" 1 "$dir" "$orientation" portrait.plist project.pbxproj alias-unlocked.xml
+because "launcher activity .IconNight has screenOrientation None"
 expect "orientation: a launcher alias without its target activity fails" 1 "$dir" "$orientation" portrait.plist project.pbxproj alias-no-target.xml
 because "launcher alias .IconNight has no target activity"
 expect "orientation: targetSdk 37 fails while ADR 0006 relies on the opt-out" 1 "$dir" "$orientation" portrait.plist project.pbxproj portrait.xml sdk-37.xml
