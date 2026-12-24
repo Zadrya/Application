@@ -72,7 +72,7 @@ plugin_refused() {
   path="${id//./\/}/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}/${BASH_REMATCH[2]}-${BASH_REMATCH[3]}.pom"
   while IFS='|' read -r name url; do
     grep -qE "^ +$name\$" "$log" || continue
-    status="$(curl --silent --location --head --max-time 20 --output /dev/null \
+    status="$(curl --globoff --silent --location --head --max-time 20 --output /dev/null \
       --write-out '%{http_code}' "$url/$path")" || true
     echo "gradle-retry: $name answers ${status:-nothing} for $id" >&2
     case "$status" in
