@@ -2066,6 +2066,33 @@ rm "$dir/design/app-icon/blue.svg.bak"
 expect "render-icons: what it cannot draw is an error, also in an alternate" 1 "$dir" \
   render_icons --check
 because "blue.svg: filled path with"
+cp "$repo_dir/design/app-icon/blue.svg" "$dir/design/app-icon/"
+sed -i.bak 's/<path id="horizon"/<path id="horizon" fill-opacity="0.5"/' "$dir/design/app-icon/gold.svg"
+rm "$dir/design/app-icon/gold.svg.bak"
+expect "render-icons: only a filled path can be faded" 1 "$dir" render_icons --check
+because "gold.svg: stroked path with"
+cp "$repo_dir/design/app-icon/gold.svg" "$dir/design/app-icon/"
+sed -i.bak 's/ fill-opacity="0.3"/ fill-opacity="1.5"/' "$dir/design/app-icon/monochrome.svg"
+rm "$dir/design/app-icon/monochrome.svg.bak"
+expect "render-icons: an opacity above 1 is an error" 1 "$dir" render_icons --check
+because "monochrome.svg: filled path with"
+cp "$repo_dir/design/app-icon/monochrome.svg" "$dir/design/app-icon/"
+sed -i.bak 's/id="hill"/id="hill" fill-opacity="0.5"/' "$dir/design/app-icon/main.svg"
+rm "$dir/design/app-icon/main.svg.bak"
+expect "render-icons: rendering a faded hill" 0 "$dir" render_icons
+expect "render-icons: a faded fill keeps its opacity on Android" 0 "$dir" \
+  grep -q 'android:fillAlpha="0.5"' android/app/src/main/res/drawable/ic_launcher_foreground.xml
+expect "render-icons: draws an image of any source" 0 "$dir" \
+  render_icons --png monochrome 16 faded.png
+last_alpha() {
+  python3 -I -c 'import sys, zlib
+data = open(sys.argv[1], "rb").read()
+at = data.index(b"IDAT")
+size = int.from_bytes(data[at - 4 : at], "big")
+print("alpha", zlib.decompress(data[at + 4 : at + 4 + size])[-1])' "$1"
+}
+expect "render-icons: a faded fill keeps its opacity in an image" 0 "$dir" last_alpha faded.png
+because "alpha 77"
 
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
