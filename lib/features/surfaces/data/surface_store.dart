@@ -146,6 +146,7 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
 
   @override
   Future<void> write(SurfaceContent content) => _inTurn(() async {
+    final said = await _record.read();
     // Every time: an earlier record may never have reached the disk, or may
     // say that the file is out of reach.
     try {
@@ -153,7 +154,21 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
     } on Exception {
       throw const SurfaceStoreException(SurfaceStoreFailure.notRecorded);
     }
-    await _call('write', encodeSurfaceContent(content));
+    try {
+      await _call('write', encodeSurfaceContent(content));
+    } on SurfaceStoreException catch (error) {
+      if (said == SurfaceRecordState.none &&
+          error.failure == SurfaceStoreFailure.noContainer) {
+        // The handler looks for the container before it writes anything, so
+        // there is still no file, and nothing for a wipe to warn about.
+        try {
+          await _record.remove();
+        } on Exception {
+          // At worst a wipe says that a file may be left.
+        }
+      }
+      rethrow;
+    }
   });
 
   @override

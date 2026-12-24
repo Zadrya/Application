@@ -140,6 +140,31 @@ void main() {
       expect(record.existsSync(), isTrue);
     });
 
+    test('goes again after a write that found no container, when there was '
+        'none before: a wipe has nothing to warn about', () async {
+      withoutContainer();
+      await expectLater(
+        store.write(content),
+        failsWith(SurfaceStoreFailure.noContainer),
+      );
+      expect(record.existsSync(), isFalse);
+      expect(await store.delete(), SurfaceDeletion.done);
+      expect(record.existsSync(), isFalse);
+    });
+
+    test('stays after a write that found no container, when there was one '
+        'before', () async {
+      for (final said in ['may exist', 'out of reach', '']) {
+        record.writeAsStringSync(said);
+        withoutContainer();
+        await expectLater(
+          store.write(content),
+          failsWith(SurfaceStoreFailure.noContainer),
+        );
+        expect(record.readAsStringSync(), 'may exist', reason: said);
+      }
+    });
+
     test('goes only after a confirmed delete', () async {
       mock(() => true);
       await store.write(content);
