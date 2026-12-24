@@ -45,7 +45,13 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
-            all { it.useTestNG() }
+            all {
+                it.useTestNG()
+                // The vectors of SurfaceContentTest: a change runs it again.
+                it.inputs.file(
+                    rootProject.file("../test/fixtures/surfaces/surface_content_file.json")
+                )
+            }
         }
     }
 }
