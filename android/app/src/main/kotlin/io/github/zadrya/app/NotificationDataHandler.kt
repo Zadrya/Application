@@ -23,6 +23,7 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "cancelAlarms" -> result.success(cancelAlarms(call.arguments as Int))
+
             "cancelFrom" -> {
                 val first = call.arguments as Int
                 // The alarms first: one could show its notification meanwhile.
@@ -30,6 +31,7 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
                 for (id in first until ID_COUNT) notifications.cancel(id)
                 result.success(found)
             }
+
             "clear" -> {
                 cancelAlarms(0)
                 notifications.cancelAll()
@@ -37,9 +39,11 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
                 // later. commit() runs after those writes, so none can bring
                 // the file back once it is deleted. Only whether the file is
                 // gone matters.
-                context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().clear().commit()
+                val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                preferences.edit().clear().commit()
                 result.success(context.deleteSharedPreferences(PREFERENCES))
             }
+
             else -> result.notImplemented()
         }
     }
