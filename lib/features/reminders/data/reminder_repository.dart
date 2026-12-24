@@ -23,6 +23,7 @@ final class ReminderRepository {
     final query = _database.select(_database.reminders)
       ..orderBy([(t) => OrderingTerm.asc(t.id)]);
     return journalStream(
+      _database,
       query.watch().map((rows) => gather(rows.map(reminderFromRow))),
     );
   }

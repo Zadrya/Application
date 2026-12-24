@@ -31,6 +31,7 @@ final class ExperienceRepository {
         (t) => OrderingTerm.desc(t.id),
       ]);
     return journalStream(
+      _database,
       query.watch().map((rows) => gather(rows.map(experienceFromRow))),
     );
   }
@@ -41,6 +42,7 @@ final class ExperienceRepository {
     final query = _database.select(_database.experiences)
       ..where((t) => t.id.equals(id));
     return journalStream(
+      _database,
       query.watch().map((rows) => gather(rows.map(experienceFromRow))),
     );
   }
@@ -84,6 +86,7 @@ final class ExperienceRepository {
       ..where((t) => t.experienceId.equals(experienceId))
       ..orderBy([(t) => OrderingTerm.asc(t.at), (t) => OrderingTerm.asc(t.id)]);
     return journalStream(
+      _database,
       query.watch().map((rows) => gather(rows.map(ratingFromRow))),
     );
   }
@@ -137,6 +140,7 @@ final class ExperienceRepository {
       ..where((t) => t.experienceId.equals(experienceId))
       ..orderBy([(t) => OrderingTerm.asc(t.at), (t) => OrderingTerm.asc(t.id)]);
     return journalStream(
+      _database,
       query.watch().map((rows) => gather(rows.map(timedNoteFromRow))),
     );
   }

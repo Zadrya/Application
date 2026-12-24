@@ -52,7 +52,7 @@ void main() {
   group('journalStream', () {
     test('turns exceptions into typed failures, keeps the rest', () async {
       expect(
-        journalStream(Stream<int>.error(const FormatException('Ana'))),
+        journalStream(db, Stream<int>.error(const FormatException('Ana'))),
         emitsError(
           isA<JournalStorageException>().having(
             (e) => e.errorType,
@@ -62,14 +62,14 @@ void main() {
         ),
       );
       expect(
-        journalStream(Stream<int>.error(const CustomUnitInUse('u'))),
+        journalStream(db, Stream<int>.error(const CustomUnitInUse('u'))),
         emitsError(isA<CustomUnitInUse>()),
       );
       expect(
-        journalStream(Stream<int>.error(StateError('closed'))),
+        journalStream(db, Stream<int>.error(StateError('closed'))),
         emitsError(isA<StateError>()),
       );
-      expect(journalStream(Stream.value(1)), emits(1));
+      expect(journalStream(db, Stream.value(1)), emits(1));
     });
   });
 

@@ -35,11 +35,12 @@ Future<T> journalWrite<T>(
   }
 }
 
-/// [stream] with every exception turned into a [JournalStorageException]
-/// that keeps only its type, as [journalWrite] does, and not read again in a
-/// loop after an error ([keepReadErrors]).
-Stream<T> journalStream<T>(Stream<T> stream) =>
-    keepReadErrors(stream).transform(
+/// [stream], a query of [database], with every exception turned into a
+/// [JournalStorageException] that keeps only its type, as [journalWrite] does,
+/// not read again in a loop after an error, and ended when the database closes
+/// ([keepReadErrors]).
+Stream<T> journalStream<T>(AppDatabase database, Stream<T> stream) =>
+    keepReadErrors(database, stream).transform(
       StreamTransformer.fromHandlers(
         handleError: (error, stackTrace, sink) {
           sink.addError(
