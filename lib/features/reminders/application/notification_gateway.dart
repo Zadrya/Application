@@ -224,7 +224,21 @@ class NotificationGateway extends _$NotificationGateway {
           ? NotificationOutcome.done
           : NotificationOutcome.waiting;
     }
-    final pending = await _system.pendingIds();
+    final Set<int> pending;
+    try {
+      pending = await _system.pendingIds();
+    } on Object {
+      // The names go all the same: they are cancelled by their id. An entry
+      // whose time has not come was not shown, so the next run writes it.
+      if (!ref.read(substanceNamesVisibleProvider)) {
+        final now = ref.read(clockProvider).now();
+        for (final entry in plan ?? const <_Entry>[]) {
+          if (entry.request.planned.at.isAfter(now)) entry.id = null;
+        }
+        await _system.cancelFrom(_firstTellingId);
+      }
+      rethrow;
+    }
     for (final entry in plan ?? const <_Entry>[]) {
       if (pending.contains(entry.id)) entry.id = null;
     }

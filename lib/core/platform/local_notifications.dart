@@ -176,19 +176,37 @@ final class PluginLocalNotifications implements LocalNotifications {
   );
 
   @override
-  Future<void> cancelFrom(int first) async {
-    // The plugin first, for its list: Android would set the alarms of it again
-    // after a restart.
-    for (final id in {...await pendingIds(), ...await shownIds()}) {
-      if (id >= first) await _guard(() => _plugin.cancel(id: id));
-    }
-    await _native('cancelFrom', first);
-  }
+  Future<void> cancelFrom(int first) => _inBoth(
+    // For the list of the plugin: Android would set its alarms again after a
+    // restart.
+    () async {
+      for (final id in {...await pendingIds(), ...await shownIds()}) {
+        if (id >= first) await _plugin.cancel(id: id);
+      }
+    },
+    () => _native('cancelFrom', first),
+  );
 
   @override
-  Future<void> cancelPending() async {
-    await _guard(_plugin.cancelAllPendingNotifications);
-    await _native('cancelAlarms', 0);
+  Future<void> cancelPending() => _inBoth(
+    _plugin.cancelAllPendingNotifications,
+    () => _native('cancelAlarms', 0),
+  );
+
+  /// Runs [plugin], then [handler] even if the plugin failed, since the
+  /// handler needs no list. Either failure is one.
+  static Future<void> _inBoth(
+    Future<void> Function() plugin,
+    Future<void> Function() handler,
+  ) async {
+    LocalNotificationsException? failure;
+    try {
+      await _guard(plugin);
+    } on LocalNotificationsException catch (error) {
+      failure = error;
+    }
+    await handler();
+    if (failure != null) throw failure;
   }
 
   /// Runs [method] of the Android handler on the ids from [first]. It answers
@@ -203,20 +221,11 @@ final class PluginLocalNotifications implements LocalNotifications {
   }
 
   @override
-  Future<void> cancelAll() async {
-    LocalNotificationsException? failure;
-    try {
-      await _guard(_plugin.cancelAll);
-    } on LocalNotificationsException catch (error) {
-      // The handler still deletes what the plugin may have failed to read.
-      failure = error;
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      final gone = await _guard(() => _channel.invokeMethod<Object?>('clear'));
-      if (gone != true) throw const LocalNotificationsException();
-    }
-    if (failure != null) throw failure;
-  }
+  Future<void> cancelAll() => _inBoth(_plugin.cancelAll, () async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final gone = await _guard(() => _channel.invokeMethod<Object?>('clear'));
+    if (gone != true) throw const LocalNotificationsException();
+  });
 
   Future<void> _show(LocalNotification notification) => _plugin.show(
     id: notification.id,

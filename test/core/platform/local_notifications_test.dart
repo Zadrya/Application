@@ -216,6 +216,31 @@ void main() {
     expect(calls.last.arguments, 4);
   });
 
+  test('the alarms are cancelled by their id also when the plugin fails, '
+      'which is still a failure', () async {
+    for (final (failing, cancel, native) in [
+      (
+        'cancelAllPendingNotifications',
+        () => system.cancelPending(),
+        'cancelAlarms',
+      ),
+      ('pendingNotificationRequests', () => system.cancelFrom(4), 'cancelFrom'),
+      ('getActiveNotifications', () => system.cancelFrom(4), 'cancelFrom'),
+      ('cancel', () => system.cancelFrom(4), 'cancelFrom'),
+    ]) {
+      calls.clear();
+      final answer = answers[failing];
+      answers[failing] = () => throw PlatformException(code: 'x');
+      await expectLater(cancel(), throwsA(isA<LocalNotificationsException>()));
+      expect(calls.last.method, native, reason: failing);
+      if (answer == null) {
+        answers.remove(failing);
+      } else {
+        answers[failing] = answer;
+      }
+    }
+  });
+
   test('an alarm that may be left is a failure', () async {
     for (final answer in <Object? Function()>[
       () => null,

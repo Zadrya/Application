@@ -1124,7 +1124,7 @@ void main() {
       // A pending notification, whose text the plugin keeps in preferences of
       // its own on Android (ADR 0055).
       final notifications = PluginLocalNotifications();
-      await notifications.schedule(
+      Future<void> plant() => notifications.schedule(
         const LocalNotification(
           id: 7,
           title: 'Reminder',
@@ -1133,6 +1133,7 @@ void main() {
         ),
         DateTime.now().add(const Duration(days: 1)),
       );
+      await plant();
       // iOS may refuse one while the user has not allowed notifications.
       if (Platform.isAndroid) {
         expect(await notifications.pendingIds(), {7});
@@ -1145,6 +1146,15 @@ void main() {
         expect(await cancelFrom(8), 0);
         expect(await cancelFrom(7), 1);
         expect(await cancelFrom(0), 0);
+        expect(await notifications.pendingIds(), {7});
+
+        // "clear" does not read the list of the plugin either, and nothing
+        // else cancels here, so it finds the alarm by its id too.
+        await plant();
+        expect(await handler.invokeMethod<bool>('clear'), isTrue);
+        expect(await cancelFrom(0), 0);
+        expect(await notifications.pendingIds(), isEmpty);
+        await plant();
         expect(await notifications.pendingIds(), {7});
       }
 
