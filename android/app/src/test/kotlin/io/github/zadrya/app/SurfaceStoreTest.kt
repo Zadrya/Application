@@ -56,6 +56,14 @@ class SurfaceStoreTest {
     private fun files() = base.walk().filter { it != base }.map { it.toRelativeString(base) }
         .sorted().toList()
 
+    /** The real disk, after what a test does first, which can fail. */
+    private fun disk(list: (Path) -> Unit = {}, delete: (Path) -> Unit = {}) =
+        object : SurfaceDisk() {
+            override fun list(directory: Path) = list(directory).let { super.list(directory) }
+
+            override fun delete(path: Path) = delete(path).let { super.delete(path) }
+        }
+
     /** The code of the error of [action], or null. */
     private fun failure(action: () -> Unit): String? = try {
         action()
@@ -102,7 +110,7 @@ class SurfaceStoreTest {
     @Test
     fun `a write that fails and cannot delete the content before says so`() {
         File(base, "surfaces/content.json/a").mkdirs()
-        val store = SurfaceStore(base, widgets) { throw IOException() }
+        val store = SurfaceStore(base, widgets, disk(delete = { throw IOException() }))
         assertEquals(failure { store.write("new".toByteArray()) }, "deleteFailed")
         assertEquals(drawn.size, 1)
     }
@@ -137,15 +145,27 @@ class SurfaceStoreTest {
         val names = listOf("content.json", "content.json.new")
         for (stuck in names) {
             names.forEach { File(base, "surfaces/$it").writeText("Caffeine") }
-            val store = SurfaceStore(base, widgets) { path: Path ->
-                if (path.endsWith(stuck)) throw IOException()
-                Files.deleteIfExists(path)
-            }
+            val store = SurfaceStore(
+                base,
+                widgets,
+                disk(delete = { if (it.endsWith(stuck)) throw IOException() })
+            )
             drawn.clear()
             assertEquals(failure { store.delete() }, "deleteFailed")
             assertEquals(files(), listOf("surfaces", "surfaces/$stuck"))
             assertEquals(drawn.size, 1)
         }
+    }
+
+    @Test
+    fun `the files are deleted although the directory cannot be listed`() {
+        File(base, "surfaces").mkdir()
+        listOf("content.json", "content.json.new").forEach {
+            File(base, "surfaces/$it").writeText("Caffeine")
+        }
+        val store = SurfaceStore(base, widgets, disk(list = { throw IOException() }))
+        assertEquals(failure { store.delete() }, "deleteFailed")
+        assertEquals(files(), listOf("surfaces"))
     }
 
     @Test

@@ -33,9 +33,12 @@ class SurfaceStoreException(val code: String) : Exception()
 class SurfaceStore(
     base: File,
     private val widgets: SurfaceWidgets,
-    private val deleteEntry: (Path) -> Unit = { Files.deleteIfExists(it) }
+    private val disk: SurfaceDisk = SurfaceDisk()
 ) {
     private val target = SurfaceFile(base)
+
+    /** Always the same name: what a killed app left is replaced, not kept. */
+    private val new = File(target.directory, "${target.file.name}.new")
 
     /**
      * Replaces the file. A failure leaves none, neither the new content nor the
@@ -44,9 +47,6 @@ class SurfaceStore(
      */
     fun write(bytes: ByteArray) {
         try {
-            // Always the same name, so one that a killed app left is replaced,
-            // and never a second copy.
-            val new = File(target.directory, "${target.file.name}.new")
             target.directory.mkdirs()
             new.writeBytes(bytes)
             if (!new.renameTo(target.file)) throw IOException()
@@ -70,11 +70,15 @@ class SurfaceStore(
         }
     }
 
-    /** Whether nothing is left. Every entry is tried; a link is not followed. */
+    /**
+     * Whether nothing is left. The two files are tried first, also when the
+     * directory cannot be listed, and then every entry of the list. A link is
+     * not followed.
+     */
     private fun deleteDirectory(): Boolean {
-        // Each directory comes before what it holds.
+        listOf(target.file, new).forEach { runCatching { disk.delete(it.toPath()) } }
         val entries = try {
-            Files.walk(target.directory.toPath()).use { it.iterator().asSequence().toList() }
+            disk.list(target.directory.toPath())
         } catch (_: NoSuchFileException) {
             return true
         } catch (_: IOException) {
@@ -82,7 +86,18 @@ class SurfaceStore(
         } catch (_: UncheckedIOException) {
             return false
         }
-        return entries.asReversed().map { runCatching { deleteEntry(it) }.isSuccess }.all { it }
+        return entries.asReversed().map { runCatching { disk.delete(it) }.isSuccess }.all { it }
+    }
+}
+
+/** What the store asks of the disk; tests replace it to fail. */
+open class SurfaceDisk {
+    /** [directory] and all it holds, each directory before what it holds. */
+    open fun list(directory: Path): List<Path> =
+        Files.walk(directory).use { it.iterator().asSequence().toList() }
+
+    open fun delete(path: Path) {
+        Files.deleteIfExists(path)
     }
 }
 
