@@ -321,7 +321,7 @@
       }
     },
     "settings": {
-      "description": "The known preferences of the setting table (SettingKey in lib/features/settings/data/settings_repository.dart), each only when stored; an absent key keeps the app's default. Internal state such as onboarding.completed is never exported.",
+      "description": "The known preferences of the setting table (SettingKey in lib/features/settings/data/settings_repository.dart), each only when stored. What an import does with a key, or without it, is not part of the format: see docs/adr/0041-import-merge-and-replace.md (Replace) and docs/adr/0052-substance-names-outside-the-app.md (When a file replaces the journal). Internal state such as onboarding.completed is never exported.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
