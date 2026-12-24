@@ -443,6 +443,47 @@ void main() {
     });
   });
 
+  group('tells the doses just logged', () {
+    late List<String> told;
+
+    setUp(() {
+      told = [];
+      repository.logged.listen(told.add);
+    });
+
+    test('once they are stored, not a planned or a refused one', () async {
+      final logged = await repository.log(draft());
+      await repository.log(draft(isPlanned: true));
+      await expectLater(
+        repository.log(draft(startAt: now.add(const Duration(hours: 1)))),
+        throwsA(isA<FutureIngestionNotPlanned>()),
+      );
+      await pumpEventQueue();
+      expect(told, [logged.ingestion.id]);
+    });
+
+    test('and one marked as taken, but no other edit', () async {
+      final planned = (await repository.log(draft(isPlanned: true))).ingestion;
+      final taken = withChanges(planned, isPlanned: false);
+      await repository.edit(taken);
+      await repository.edit(taken);
+      await repository.edit(planned);
+      await pumpEventQueue();
+      expect(told, [planned.id]);
+    });
+
+    test('but not one whose edit waits for an answer', () async {
+      final planned = (await repository.log(draft(isPlanned: true))).ingestion;
+      final change = await repository.edit(
+        withChanges(planned, isPlanned: false),
+        override: const ForceNewExperience(),
+      );
+      expect(change, isA<NeedsEmptiedExperienceConfirmation>());
+      await pumpEventQueue();
+      expect(told, isEmpty);
+    });
+  });
+
   group('edit', () {
     test('a new time keeps the experience and its sort time follows', () async {
       final logged = await repository.log(draft());
