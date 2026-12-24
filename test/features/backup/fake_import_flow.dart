@@ -16,6 +16,7 @@ import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/plan_import.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/backup/presentation/import_screen.dart';
+import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
@@ -194,6 +195,25 @@ Future<void> commitOnboardingImport(
       .read(lastOnboardingImportProvider.notifier)
       .tell(ImportSummary.of(planOf(file: file)));
   return true;
+});
+
+/// Runs [action], which moves the launch to the tabs, with real time, and lets
+/// the reads that begin then end there too.
+///
+/// A read that waits for its turn when `runAsync` returns belongs to a clock
+/// that stands still from then on. It keeps the database, so every read of the
+/// screens waits for ever, and so does closing the database in the teardown.
+Future<void> launchInRealTime(
+  WidgetTester tester,
+  ProviderContainer container,
+  Future<void> Function() action,
+) => tester.runAsync(() async {
+  await action();
+  final db = container.read(appDatabaseProvider);
+  for (var n = 0; n < 5; n++) {
+    await Future<void>.delayed(Duration.zero);
+    await db.customSelect('SELECT 1').get();
+  }
 });
 
 /// Lets a page finish its transition without settling, which a progress
