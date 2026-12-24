@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' show TableUpdate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -37,6 +39,8 @@ void main() {
   late AppDatabase db;
   late bool datasetReadable;
   late DateTime now;
+  late FutureOr<SurfaceContent> Function(SurfaceInput input, DateTime now)
+  runner;
 
   /// Every provider the content made the container read.
   late Set<Object> read;
@@ -47,6 +51,7 @@ void main() {
     datasetReadable = true;
     now = DateTime.utc(2026, 12, 5, 21);
     read = {};
+    runner = surfaceContentOf;
     updates = ProviderUpdates();
     await insertRawExperience(db, uuid('e1'));
   });
@@ -78,6 +83,9 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(FixedClock(now)),
+        surfaceRunnerProvider.overrideWithValue(
+          (input, now) async => await runner(input, now),
+        ),
         activeDatasetProvider.overrideWith(
           (ref) async =>
               datasetReadable ? screenDataset : throw StateError('unreadable'),
@@ -314,6 +322,67 @@ void main() {
       expect(values.last, isA<ActiveWithNames>());
     },
   );
+
+  test('is computed in another isolate, to the same result', () async {
+    await dose('i1');
+    await dose('i2', at: taken.add(const Duration(minutes: 30)));
+    final (container, values) = listen();
+    await settled();
+    final input = container.read(surfaceReadingProvider).input!;
+    final elsewhere = ProviderContainer();
+    addTearDown(elsewhere.dispose);
+    expect(
+      await elsewhere.read(surfaceRunnerProvider)(input, now),
+      values.last,
+    );
+  });
+
+  test('one computed from what has changed since is never given', () async {
+    await dose('i1');
+    final gate = Completer<void>();
+    runner = (input, now) async {
+      if (input.namesVisible) await gate.future;
+      return surfaceContentOf(input, now);
+    };
+    final (container, values) = listen();
+    await settled();
+    await container
+        .read(settingsRepositoryProvider)
+        .write(SettingKey.hideSubstanceNames, true);
+    await settled();
+    gate.complete();
+    await settled();
+    expect(values.last, isA<ActiveWithoutNames>());
+    expect(values.whereType<ActiveWithNames>(), isEmpty);
+  });
+
+  test('one that cannot be computed shows nothing', () async {
+    await dose('i1');
+    runner = (_, _) => throw StateError('MDMA');
+    final (_, values) = listen();
+    await settled();
+    expect(values, [null, const NothingActive()]);
+  });
+
+  test('refreshing reads again what failed, and only that', () async {
+    await dose('i1');
+    for (final table in ['ingestion', 'custom_substance', 'setting']) {
+      await hideTable(db, table);
+    }
+    datasetReadable = false;
+    final (container, values) = listen();
+    await settled();
+    expect(values.last, const NothingActive());
+    expect(container.read(surfaceReadingProvider).failed, hasLength(5));
+    for (final table in ['ingestion', 'custom_substance', 'setting']) {
+      await showTable(db, table);
+    }
+    datasetReadable = true;
+    container.read(surfaceContentProvider.notifier).refresh();
+    await settled();
+    expect((values.last! as ActiveWithNames).isEndKnown, isTrue);
+    expect(container.read(surfaceReadingProvider).failed, isEmpty);
+  });
 
   test('reads the whole of an active experience, and no other', () async {
     final old = taken.subtract(const Duration(days: 5));
