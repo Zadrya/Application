@@ -41,29 +41,73 @@ void main() {
     );
   });
 
-  test('its texts and strokes can be told from the background', () {
-    for (final (background, texts, strokes) in [
-      (
-        NightPalette.night,
-        [NightPalette.text, NightPalette.textSecondary],
-        [NightPalette.gold, NightPalette.nowDark],
-      ),
-      (
-        NightPalette.dawn,
-        [NightPalette.ink, NightPalette.inkSecondary],
-        [NightPalette.ochre, NightPalette.nowLight],
-      ),
-    ]) {
-      for (final text in texts) {
-        expect(contrast(text, background), greaterThanOrEqualTo(textMinimum));
-      }
-      for (final stroke in strokes) {
+  test('what it draws can be told from the background', () {
+    final source = File('ios/ZadryaWidgets/WidgetColors.swift')
+        .readAsStringSync();
+    // The colors by role, as the Swift source gives them to each look.
+    Map<String, String> roles(String look) => {
+      for (final match in RegExp(r'(\w+): Palette\.(\w+)').allMatches(
+        RegExp('static let $look = WidgetColors\\(([^)]*)\\)')
+            .firstMatch(source)![1]!,
+      ))
+        match[1]!: match[2]!,
+    };
+    for (final look in ['light', 'dark']) {
+      final colors = roles(look);
+      expect(colors.keys, {
+        'background',
+        'text',
+        'secondaryText',
+        'curve',
+        'now',
+      });
+      final background = palette[colors['background']]!;
+      for (final MapEntry(key: role, value: name) in colors.entries) {
+        if (role == 'background') continue;
         expect(
-          contrast(stroke, background),
-          greaterThanOrEqualTo(graphicsMinimum),
+          contrast(palette[name]!, background),
+          greaterThanOrEqualTo(
+            role.toLowerCase().endsWith('text') ? textMinimum : graphicsMinimum,
+          ),
+          reason: '$role in the $look look',
         );
       }
     }
+  });
+
+  test('nothing is drawn weaker than its color, and the tint of the user is '
+      'never the color of the curve', () {
+    final views = File('ios/ZadryaWidgets/ActiveExperienceView.swift')
+        .readAsStringSync();
+    final code = [
+      views,
+      File('ios/ZadryaWidgets/ActiveExperienceWidget.swift').readAsStringSync(),
+      File('ios/ZadryaWidgets/WidgetColors.swift').readAsStringSync(),
+    ].join().replaceAll(RegExp('//.*'), '');
+
+    expect(
+      RegExp(
+        'opacity|blendMode|brightness|saturation|blur|mask|colorMultiply|'
+        r'\.(primary|secondary|tertiary|quaternary)\b',
+      ).allMatches(code).map((match) => match[0]),
+      isEmpty,
+    );
+    // Each stroke and fill, in order: the marker, then the four of the curve.
+    expect(
+      [
+        for (final match in RegExp(
+          r'\.(?:stroke|fill)\(\s*([\w.]+)',
+        ).allMatches(views))
+          match[1],
+      ],
+      ['colors.now', for (var i = 0; i < 4; i++) 'colors.curve'],
+    );
+    expect(
+      RegExp(r'\.stroke\(colors\.now, lineWidth: 1\)\s*\.widgetAccentable\(\)')
+          .allMatches(code.replaceAll(RegExp(r'\n\s*\n'), '\n')),
+      hasLength(1),
+    );
+    expect('widgetAccentable'.allMatches(code), hasLength(1));
   });
 
   test('every text it uses is in English and in Spanish, and none is '

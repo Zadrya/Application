@@ -19,24 +19,6 @@
         }
       }
     },
-    "widget.curveEstimate" : {
-      "comment" : "VoiceOver label of the mini curve when it is an estimate.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Curve of the effects, an estimate"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Curva de los efectos, una estimación"
-          }
-        }
-      }
-    },
     "widget.description" : {
       "comment" : "Description of the widget in the system's list of widgets.",
       "extractionState" : "manual",
@@ -74,7 +56,7 @@
       }
     },
     "widget.estimate" : {
-      "comment" : "Next to a curve drawn from a total duration only.",
+      "comment" : "Under a curve drawn from a total duration only, at every size.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -87,6 +69,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Curva estimada"
+          }
+        }
+      }
+    },
+    "widget.estimateIncomplete" : {
+      "comment" : "As \"widget.estimate\", when effects of another dose may last that the curve does not show.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated curve, incomplete"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curva estimada, incompleta"
           }
         }
       }

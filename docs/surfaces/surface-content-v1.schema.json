@@ -75,7 +75,7 @@
               "$ref": "#/$defs/instant"
             },
             "isApproximate": {
-              "description": "Whether the whole curve is an estimate: draw it at half opacity.",
+              "description": "Whether the whole curve is an estimate: draw it dotted, and say in words that it is an estimate.",
               "type": "boolean"
             },
             "points": {

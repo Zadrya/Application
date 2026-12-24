@@ -65,13 +65,17 @@ private struct ActiveView: View {
           if named != nil {
             VStack(alignment: .leading, spacing: 6) {
               curve
-              notes
+              end
+                .font(.caption2)
+                .foregroundStyle(colors.secondaryText)
+                // Read as the value of the whole, at every size.
+                .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
           }
         }
       } else {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
           elapsed
           curve
         }
@@ -114,24 +118,7 @@ private struct ActiveView: View {
   @ViewBuilder
   private var curve: some View {
     if let curve = named?.curve {
-      CurveView(curve: curve, end: span.showUntil, now: date, colors: colors)
-        .frame(minHeight: 28, maxHeight: .infinity)
-        .accessibilityElement()
-        // Two texts: a choice between two literals would be a plain string.
-        .accessibilityLabel(curve.isApproximate ? Text("widget.curveEstimate") : Text("widget.curve"))
-    }
-  }
-
-  @ViewBuilder
-  private var notes: some View {
-    if let named {
-      VStack(alignment: .leading, spacing: 2) {
-        if named.curve?.isApproximate == true { Text("widget.estimate").accessibilityHidden(true) }
-        // Read as the value of the whole, at every size.
-        end.accessibilityHidden(true)
-      }
-      .font(.caption2)
-      .foregroundStyle(colors.secondaryText)
+      NotedCurveView(curve: curve, end: span.showUntil, now: date, colors: colors)
     }
   }
 
@@ -149,6 +136,38 @@ private struct ActiveView: View {
   }
 }
 
+/// The curve with what has to be written next to it. One view, so that a size
+/// without room for the note leaves out the curve too.
+private struct NotedCurveView: View {
+  let curve: SurfaceCurve
+  let end: Date
+  let now: Date
+  let colors: WidgetColors
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      CurveView(curve: curve, end: end, now: now, colors: colors)
+        .frame(minHeight: 24, maxHeight: .infinity)
+        .accessibilityElement()
+        .accessibilityLabel(Text("widget.curve"))
+      if let note {
+        note
+          .font(.caption2)
+          .foregroundStyle(colors.secondaryText)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  private var note: Text? {
+    switch CurveNote(curve) {
+    case .estimate: return Text("widget.estimate")
+    case .incompleteEstimate: return Text("widget.estimateIncomplete")
+    case nil: return nil
+    }
+  }
+}
+
 /// The mini curve, with a line where `now` is. It has no base line: one would
 /// read as "no effects" where the curve has a gap.
 private struct CurveView: View {
@@ -157,37 +176,43 @@ private struct CurveView: View {
   let now: Date
   let colors: WidgetColors
 
-  /// Half the widest stroke, and the radius of a dot.
-  private static let inset: CGFloat = 2
-
   var body: some View {
     GeometryReader { geometry in
       let rect = CGRect(origin: .zero, size: geometry.size)
-      let line = CurveLine(curve, in: rect, inset: Self.inset)
-      let marker = CurveLine.markerX(of: now, on: curve, until: end, in: rect, inset: Self.inset)
+      let line = CurveLine(curve, in: rect, inset: CurveStroke.inset)
+      let marker = CurveLine.markerX(of: now, on: curve, until: end, in: rect, inset: CurveStroke.inset)
       if let markerX = marker {
         Path { path in
           path.move(to: CGPoint(x: markerX, y: rect.minY))
           path.addLine(to: CGPoint(x: markerX, y: rect.maxY))
         }
         .stroke(colors.now, lineWidth: 1)
+        // Only this takes the tint of the user, which can be a dark one. The
+        // curve stays in the color of the texts.
+        .widgetAccentable()
       }
-      ZStack {
-        path(line.solid)
-          .stroke(colors.curve, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
-        path(line.dashed)
-          .stroke(colors.curve, style: StrokeStyle(lineWidth: 2, lineJoin: .round, dash: [2, 2]))
-        Path { path in
-          for dot in line.dots {
-            path.addEllipse(
-              in: CGRect(origin: dot, size: .zero).insetBy(dx: -Self.inset, dy: -Self.inset))
-          }
+      path(line.solid)
+        .stroke(colors.curve, style: StrokeStyle(lineWidth: CurveStroke.width, lineJoin: .round))
+      path(line.dashed)
+        .stroke(
+          colors.curve,
+          style: StrokeStyle(
+            lineWidth: CurveStroke.width, lineJoin: .round, dash: CurveStroke.dash,
+            dashPhase: CurveStroke.dashPhase))
+      path(line.dotted)
+        .stroke(
+          colors.curve,
+          style: StrokeStyle(
+            lineWidth: CurveStroke.dotWidth, lineCap: .round, lineJoin: .round,
+            dash: CurveStroke.dot))
+      Path { path in
+        for dot in line.dots {
+          path.addEllipse(
+            in: CGRect(origin: dot, size: .zero)
+              .insetBy(dx: -CurveStroke.pointWidth / 2, dy: -CurveStroke.pointWidth / 2))
         }
-        .fill(colors.curve)
       }
-      .compositingGroup()
-      .opacity(curve.isApproximate ? 0.5 : 1)
-      .widgetAccentable()
+      .fill(colors.curve)
     }
   }
 

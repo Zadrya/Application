@@ -12,12 +12,14 @@ final class SurfaceTimelineTests: XCTestCase {
   private let hour: TimeInterval = 3600
 
   private func curve(
-    _ heights: [Int: Int?] = [:], partial: [Int] = [], startAt: Date? = nil
+    _ heights: [Int: Int?] = [:], partial: [Int] = [], startAt: Date? = nil,
+    isApproximate: Bool = false
   ) -> SurfaceCurve {
     var points: [Int?] = Array(repeating: 100, count: SurfaceCurve.pointCount)
     for (index, height) in heights { points[index] = height }
     return SurfaceCurve(
-      startAt: startAt ?? taken, points: points, partial: partial, isApproximate: false)
+      startAt: startAt ?? taken, points: points, partial: partial,
+      isApproximate: isApproximate)
   }
 
   private func named(hours: Double, curve: SurfaceCurve?) -> SurfaceContent {
@@ -152,6 +154,38 @@ final class SurfaceTimelineTests: XCTestCase {
     let line = CurveLine(curve(partial: [10, 11, 12]), in: rect)
     XCTAssertEqual(line.dashed.map { $0.map(\.x) }, [[19, 20, 21, 22, 23]])
     XCTAssertEqual(line.solid.map { [$0.first?.x, $0.last?.x] }, [[10, 19], [23, 42]])
+  }
+
+  func testAnEstimateIsDottedAndNothingElse() {
+    let line = CurveLine(curve([3: nil, 5: nil], partial: [10, 11], isApproximate: true), in: rect)
+    XCTAssertEqual(line.dotted.map { [$0.first?.x, $0.last?.x] }, [[10, 12], [16, 42]])
+    XCTAssertTrue(line.solid.isEmpty && line.dashed.isEmpty)
+    XCTAssertEqual(line.dots, [CGPoint(x: 14, y: 20)])
+    XCTAssertTrue(CurveLine(curve(partial: [10]), in: rect).dotted.isEmpty)
+  }
+
+  func testAnEstimateHasItsNote() {
+    XCTAssertNil(CurveNote(curve()))
+    XCTAssertNil(CurveNote(curve(partial: [10])))
+    XCTAssertEqual(CurveNote(curve(isApproximate: true)), .estimate)
+    XCTAssertEqual(CurveNote(curve(partial: [10], isApproximate: true)), .incompleteEstimate)
+  }
+
+  func testTheStrokesCanBeToldApartInTheSmallestWidget() {
+    // One of the 32 segments, about 112 points wide on the smallest iPhone.
+    let segment: CGFloat = 112 / 32
+    let (dash, dashBreak) = (CurveStroke.dash[0], CurveStroke.dash[1])
+    let dotBreak = CurveStroke.dot[1] - CurveStroke.dotWidth
+    XCTAssertEqual(CurveStroke.dot[0], 0, "a dot and not a dash")
+    XCTAssertGreaterThanOrEqual(dash, 2 * CurveStroke.dotWidth)
+    XCTAssertGreaterThanOrEqual(dotBreak, 2)
+    XCTAssertEqual(CurveStroke.dashPhase, dash, "a break first")
+    XCTAssertLessThan(dashBreak, segment, "in the shortest stretch too")
+    // The gap of one unknown point, next to the breaks of either line.
+    XCTAssertGreaterThan(2 * segment - CurveStroke.dotWidth, 1.5 * dotBreak)
+    XCTAssertGreaterThan(2 * segment, 2 * dashBreak)
+    let widest = max(CurveStroke.width, CurveStroke.dotWidth, CurveStroke.pointWidth)
+    XCTAssertGreaterThanOrEqual(CurveStroke.inset, widest / 2)
   }
 
   func testTheMarkerIsAtTheTimeAndNowhereElse() {

@@ -168,12 +168,12 @@ Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The widget". It nee
 1. In the list of widgets Zadrya has one widget, in small and medium only, with its name and description in English and in Spanish. The preview says "Open Zadrya" or shows the real experience, never an invented one.
 2. With no experience, both sizes say "Open Zadrya" and nothing about what is active.
 3. Log a dose of a substance with all its phases: both sizes show its name, the time counting by itself and the curve with a line at the present time. The medium one says until when the effects may last. Look again after 30 minutes without opening the app: the line has moved.
-4. Compare the curve with the one in the app for a redose with a missing phase (dashed part), a substance with only a total duration (half opacity, "Estimated curve" in the medium size) and one with a gap. The dashes can be seen at both sizes.
+4. Compare the curve with the one in the app for a redose with a missing phase (dashed part), a substance with only a total duration (dotted, with "Estimated curve" under it) and one with a gap. At both sizes the dots, the dashes and the gap can be told apart, and no dotted curve is without its text. With a dose of each of the first two in one experience, the curve is dotted and the text says that it is incomplete. On the smallest iPhone, note whether the small size still has room for an estimated curve.
 5. Leave the app closed until the time in the medium size: the widget goes to "Open Zadrya" by itself. Note how late.
 6. Hide the substance names: "Since the last entry" and the time only.
 7. A tap opens the app where it was, with names visible and hidden, and opens no form.
 8. Restart the phone with an active experience and look before the first unlock: "Open Zadrya" at most. Unlock it: the content comes back within about 15 minutes without opening the app.
 9. In the system settings turn off showing the Today View on a locked phone, or data on the Lock Screen: note what is hidden, and that no curve is left behind.
-10. Light, dark and tinted Home Screens (iOS 18 and later), and the clear look where there is one: every text and the curve can be read.
+10. Light, dark and tinted Home Screens (iOS 18 and later), with a light and a dark tint, and the clear look where there is one: every text and the curve, dotted and dashed too, can be read.
 11. The largest accessibility text size, both sizes, with a long substance name: nothing is cut in half, and the time is always there.
-12. VoiceOver reads the name, the time and, in both sizes, until when the effects may last.
+12. VoiceOver reads the name (unless a large text leaves only the time), the time and, in both sizes, until when the effects may last or that this is not known, also for a substance without a curve. With names hidden it reads no end.
