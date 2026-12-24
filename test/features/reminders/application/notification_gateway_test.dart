@@ -796,6 +796,15 @@ void main() {
     });
   });
 
+  test('the settings of the system open, or do not', () async {
+    expect(await gateway().openAppNotificationSettings(), isTrue);
+    system.opensSettings = false;
+    expect(await gateway().openAppNotificationSettings(), isFalse);
+    system.failing.add('openAppNotificationSettings');
+    expect(await gateway().openAppNotificationSettings(), isFalse);
+    expect(system.calls.toSet(), {'openAppNotificationSettings'});
+  });
+
   group('the wipe', () {
     test('waits for the run under way, which gives nothing more', () async {
       final gate = Completer<void>();

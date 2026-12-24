@@ -248,6 +248,16 @@ class NotificationGateway extends _$NotificationGateway {
   /// (docs/SPEC.md, UC-09).
   Future<NotificationPermission> askPermission() => _permission(_system.ask);
 
+  /// Opens the page of the app's notifications in the system settings, where
+  /// the user can allow them again, and says whether it could.
+  Future<bool> openAppNotificationSettings() async {
+    try {
+      return await _system.openAppNotificationSettings();
+    } on LocalNotificationsException {
+      return false;
+    }
+  }
+
   /// The [StopWork] of the wipe: forgets the plan, and completes once nothing
   /// is given to the system any more. The wipe then cancels what is left.
   Future<void> stop() {

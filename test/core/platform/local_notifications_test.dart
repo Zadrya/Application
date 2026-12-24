@@ -410,6 +410,26 @@ void main() {
     }
   });
 
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    test('opens the settings of the system on ${platform.name}', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      if (platform == TargetPlatform.iOS) {
+        IOSFlutterLocalNotificationsPlugin.registerWith();
+      }
+      answers['openAppNotificationSettings'] = () => true;
+      expect(await system.openAppNotificationSettings(), isTrue);
+      expect(calls.map((call) => call.method), ['openAppNotificationSettings']);
+      answers['openAppNotificationSettings'] = () => null;
+      expect(await system.openAppNotificationSettings(), isFalse);
+      answers['openAppNotificationSettings'] = () =>
+          throw PlatformException(code: 'x');
+      await expectLater(
+        system.openAppNotificationSettings(),
+        throwsA(isA<LocalNotificationsException>()),
+      );
+    });
+  }
+
   test('the resource shrinker keeps the icon', () {
     const res = 'android/app/src/main/res';
     expect(

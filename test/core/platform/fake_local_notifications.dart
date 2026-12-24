@@ -28,6 +28,9 @@ final class FakeLocalNotifications implements LocalNotifications {
   /// or changes something meanwhile.
   Future<void>? Function(String call)? onCall;
 
+  /// Whether the settings of the system can be opened.
+  bool opensSettings = true;
+
   /// Every text the system holds.
   Iterable<String> get texts => [
     for (final (notification, _) in pending.values) notification.body,
@@ -57,6 +60,12 @@ final class FakeLocalNotifications implements LocalNotifications {
   Future<bool> ask() async {
     await _called('ask');
     return allowed;
+  }
+
+  @override
+  Future<bool> openAppNotificationSettings() async {
+    await _called('openAppNotificationSettings');
+    return opensSettings;
   }
 
   @override
