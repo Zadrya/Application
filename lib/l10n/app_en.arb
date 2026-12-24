@@ -4970,6 +4970,15 @@
   "@durationApproximate": {
     "description": "Note under a curve drawn from the total duration only."
   },
+  "durationEndNotKnown": "The phases below last longer than the total, so that total cannot be right. Effects can last at least {duration} (arrow); when they end is not known.",
+  "@durationEndNotKnown": {
+    "description": "Under a route's curve when its known phases add up to more than its total and a phase is missing.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "durationCurveNote": "Expected effects of a common dose over time. The shaded band spans the shortest to the longest durations.",
   "@durationCurveNote": {
     "description": "Note under the duration curve."
@@ -4977,6 +4986,15 @@
   "durationCurveSemantics": "Effect curve: effects last up to {duration}.",
   "@durationCurveSemantics": {
     "description": "Screen reader label of the duration curve.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "durationCurveSemanticsAtLeast": "Effect curve: effects can last at least {duration}. When they end is not known.",
+  "@durationCurveSemanticsAtLeast": {
+    "description": "Read out instead of the curve when the dataset does not say when the effects end.",
     "placeholders": {
       "duration": {
         "type": "String"

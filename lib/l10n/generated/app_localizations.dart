@@ -5348,6 +5348,12 @@ abstract class AppLocalizations {
   /// **'Approximate curve: a phase is missing, so it is drawn from the total duration only (dashed).'**
   String get durationApproximate;
 
+  /// Under a route's curve when its known phases add up to more than its total and a phase is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'The phases below last longer than the total, so that total cannot be right. Effects can last at least {duration} (arrow); when they end is not known.'**
+  String durationEndNotKnown(String duration);
+
   /// Note under the duration curve.
   ///
   /// In en, this message translates to:
@@ -5359,6 +5365,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Effect curve: effects last up to {duration}.'**
   String durationCurveSemantics(String duration);
+
+  /// Read out instead of the curve when the dataset does not say when the effects end.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect curve: effects can last at least {duration}. When they end is not known.'**
+  String durationCurveSemanticsAtLeast(String duration);
 
   /// A phase of the effects.
   ///

@@ -3981,12 +3981,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Curva aproximada: falta una fase, así que se dibuja solo a partir de la duración total (discontinua).';
 
   @override
+  String durationEndNotKnown(String duration) {
+    return 'Las fases de abajo duran más que la duración total, así que esa duración no puede ser correcta. Los efectos pueden durar al menos $duration (flecha); no se sabe cuándo terminan.';
+  }
+
+  @override
   String get durationCurveNote =>
       'Efectos esperados de una dosis común a lo largo del tiempo. La banda sombreada va de las duraciones más cortas a las más largas.';
 
   @override
   String durationCurveSemantics(String duration) {
     return 'Curva de efectos: los efectos duran hasta $duration.';
+  }
+
+  @override
+  String durationCurveSemanticsAtLeast(String duration) {
+    return 'Curva de efectos: los efectos pueden durar al menos $duration. No se sabe cuándo terminan.';
   }
 
   @override
