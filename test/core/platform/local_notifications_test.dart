@@ -566,6 +566,8 @@ void main() {
       gate.complete();
       await tester.pump();
       expect(methods(), ['initialize']);
+      final late = failed()! as LocalNotificationsUnanswered;
+      expect(await late.answer, isFalse, reason: 'nothing was shown');
 
       await system.show(notification);
       expect(methods(), ['initialize', 'initialize', 'show']);

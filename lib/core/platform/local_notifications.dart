@@ -349,7 +349,8 @@ final class PluginLocalNotifications implements LocalNotifications {
 
   /// The plugin's defaults ask for the permission on iOS while it is
   /// initialized: only [ask] does. One that fails or does not answer is asked
-  /// again the next time.
+  /// again the next time, and a late answer says that the operation that waited
+  /// for it did nothing.
   Future<void> _initialized() async {
     final ready = _ready ??= answeredInTime(
       _plugin.initialize(
@@ -367,9 +368,10 @@ final class PluginLocalNotifications implements LocalNotifications {
     );
     try {
       await ready;
-    } on Object {
+    } on Object catch (error) {
       if (identical(_ready, ready)) _ready = null;
-      rethrow;
+      if (error is! LocalNotificationsUnanswered) rethrow;
+      throw LocalNotificationsUnanswered(error.answer.then((_) => false));
     }
   }
 
