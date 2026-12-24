@@ -88,8 +88,9 @@ final class NoRedoseTime extends RedoseSuggestion {
 /// before [now]. Each route of the rest is built as a curve: when one has
 /// none, or one without a redose time (its end is not known), there is no
 /// suggestion ([NoRedoseTime]), never an invented one. When every dose was
-/// left out, one of them like that also leaves no suggestion: only a redose
-/// time can be past. Otherwise
+/// left out, one of them like that also leaves no suggestion, since only a
+/// redose time can be past, unless it was left out already when the last
+/// dose that has one was taken. Otherwise
 /// the time is the latest `redoseAt` of every dose (the latest offset
 /// start, or the end of the longest total for an approximate curve), or
 /// [now] when that is before it, rounded up to the next whole minute.
@@ -110,27 +111,24 @@ RedoseSuggestion suggestRedoseTime({
   final byRoute = <IngestionRoute, List<Ingestion>>{};
   final leftOut = <Ingestion>[];
   for (final ingestion in own) {
-    final last = ingestion.endAt ?? ingestion.startAt;
-    final activeEnd = activeEndOf(ingestion, roas);
-    final relevant = activeEnd == null
-        ? !last.isBefore(now.subtract(defaultInteractionWindow))
-        : !activeEnd.isBefore(now);
-    if (relevant) {
+    if (_counts(ingestion, roas, now)) {
       byRoute.putIfAbsent(ingestion.route, () => []).add(ingestion);
     } else {
       leftOut.add(ingestion);
     }
   }
-  // "Now" says the earlier doses are past their redose time: when every
-  // dose was left out, one without such a time leaves no suggestion.
+  // "Now" says the earlier doses are past their redose time. One without
+  // such a time leaves no suggestion, unless it was left out already when
+  // the last dose that has one was taken.
   if (byRoute.isEmpty) {
-    for (final ingestion in leftOut) {
-      switch (_timeline([ingestion], roas)) {
-        case MissingDurationData(:final reason):
-          return NoRedoseTime(_gap(reason));
-        case IntensityCurve(redoseAt: null):
-          return const NoRedoseTime(RedoseGap.incompleteDurationData);
-        case IntensityCurve():
+    final gaps = {
+      for (final ingestion in leftOut) ingestion: _gapOf(ingestion, roas),
+    };
+    final known = leftOut.where((i) => gaps[i] == null).lastOrNull;
+    for (final MapEntry(key: ingestion, value: gap) in gaps.entries) {
+      if (gap != null &&
+          (known == null || _counts(ingestion, roas, known.startAt))) {
+        return NoRedoseTime(gap);
       }
     }
   }
@@ -169,6 +167,25 @@ RedoseSuggestion suggestRedoseTime({
     dose: setBy,
   );
 }
+
+/// Whether [ingestion] can still move the redose time at [at]: its effects
+/// and after effects have not ended ([activeEndOf]) or, without duration
+/// data, it was taken no more than [defaultInteractionWindow] before.
+bool _counts(Ingestion ingestion, List<Roa> roas, DateTime at) {
+  final last = ingestion.endAt ?? ingestion.startAt;
+  final activeEnd = activeEndOf(ingestion, roas);
+  return activeEnd == null
+      ? !last.isBefore(at.subtract(defaultInteractionWindow))
+      : !activeEnd.isBefore(at);
+}
+
+/// Why [ingestion] has no redose time, or null when it has one.
+RedoseGap? _gapOf(Ingestion ingestion, List<Roa> roas) =>
+    switch (_timeline([ingestion], roas)) {
+      MissingDurationData(:final reason) => _gap(reason),
+      IntensityCurve(redoseAt: null) => RedoseGap.incompleteDurationData,
+      IntensityCurve() => null,
+    };
 
 /// The curve of [group], which shares one route, from that route's entry.
 SubstanceTimeline _timeline(List<Ingestion> group, List<Roa> roas) {

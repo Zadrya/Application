@@ -24,7 +24,7 @@ UC-04: "from the experience, 'Plan' adds an ingestion with a dashed stroke and s
 - It reads every stored ingestion of the substance (same `substance_ref`) and consumer, in any experience, so an earlier dose that the grouping window put in another experience still counts. Planned ones count too, so a second plan follows the first instead of defaulting to the same time.
 - A dose whose effects and after effects ended before now (`activeEndOf`, ADR 0019) cannot move the time and is left out; so is a dose without duration data taken more than 24 h ago (the 24 h of docs/SPEC.md, Confirmed defaults). Known phases are not the end when others are missing and there is no total: such a dose counts for 24 h, or its known phases when they are longer, and then its afterglow (ADR 0019, Amendment 2026-12-23). While it counts there is no suggested time, since it has no curve: silence is better than a time that may be early. (Until 2026-12-23 it was left out once its known phases had passed, so 2C-E insufflated 12 h ago was ignored and an oral dose alone set the time.)
 - The rest are built as curves per route. The time is the latest `redoseAt` of every dose (ADR 0017: the latest offset start with every phase at its maximum, or the end of the longest total for an approximate curve), or now when that is already past, rounded up to the next whole minute. Never earlier than either: late rather than early. The rounding also means a time picked again on the clock (to the minute) is never "earlier than suggested".
-- "Now" says that the earlier doses are past their redose time, which only a curve can tell. So when every dose was left out and one of them has no curve (no duration data and more than 24 h ago, or durations that shape no curve, past the time above), there is no suggestion, with that dose's reason, rather than "now".
+- "Now" says that the earlier doses are past their redose time, which only a curve can tell. So when every dose was left out and one of them has no curve (no duration data and more than 24 h ago, or durations that shape no curve, past the time above), there is no suggestion, with that dose's reason, rather than "now", unless a later dose with a redose time was taken after that dose had stopped counting (Amendment 2026-12-24).
 - When a counted dose has no curve (a custom substance or route, no durations, durations that shape no curve), or a curve without a known end (Amendment 2026-12-24), or there is no earlier dose, there is no suggested time. Nor is there one when the journal has rows that could not be read (ADR 0026, `SkippedRow`): an earlier dose may be among them, and the form says so. The form then starts without a time, says why, and cannot be saved until the user picks one. Such rows can also appear while the form is open, after the suggested time was filled in: that time is then cleared the same way, unless the user had already picked a time of their own. A time is never invented.
 - The form says where the time comes from (the offset, the total duration, or now), and that it is an estimate, not a recommendation to take more. A picked time earlier than the suggestion is allowed, with a notice that it is earlier than the suggested time.
 
@@ -56,3 +56,13 @@ A route can have a curve, drawn from its total, and still not say when the effec
 - it counts for 24 h, or its known phases when longer, and then its afterglow, and while it counts there is no suggested time;
 - when every dose was left out and one is like this, there is none either, never "now";
 - the form gives the existing reason, that the duration data of an earlier dose is incomplete.
+
+### An old dose without data
+
+When every dose was left out, one without a redose time took the suggestion away however old it was. A dose with only a total, taken at 20:00:30, gave 22:01; at 22:01 it no longer counted, and a dose without data 300 days earlier made the form say "no duration data" just as the alert for 22:01 came (ADR 0054).
+
+A dose without a redose time now silences the form only if it still counted when the last dose that has one was taken: 24 h, or its own active time when longer, the same limit as while a dose counts. That is conservative:
+
+- a dose without data that is alone, or that came after the last dose with a redose time, still gives no time, however long ago;
+- so does one taken less than 24 h before that dose, which says nothing about it;
+- the planner asks the same question before it sets an alert, so when the alert comes the form still gives a time.

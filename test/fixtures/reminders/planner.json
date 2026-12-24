@@ -1945,6 +1945,39 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: only times after now. The form says now, rounded up to 21:21, which is no redose time to alert at"
     },
     {
+      "name": "an old dose without data does not take the time back when it comes",
+      "now": "2026-12-01T20:30Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "insufflated",
+          "at": "2026-02-04T20:00Z"
+        },
+        {
+          "id": 2,
+          "route": "sublingual",
+          "at": "2026-12-01T20:00:30Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-01T22:01Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example",
+          "estimate": true
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: 20:00:30 + 120 minutes, rounded up; at 22:01 the form still gives a time (docs/adr/0036-plan-redose.md, Amendment 2026-12-24)"
+    },
+    {
       "name": "a planned redose does not move it",
       "now": "2026-12-01T18:00Z",
       "reminders": [
