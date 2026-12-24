@@ -32,7 +32,7 @@ DRIFT_TEST_HELPERS := test/core/database/migrations/app_database/generated
 DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check check-fast ci lint pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
+.PHONY: help setup check check-fast ci lint lint-native format-native pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
 	integration-test integration-test-android integration-test-ios ios-needed test-ios-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -45,16 +45,23 @@ setup: ## Install the git hooks in this clone
 check: lint licenses test ## Lint, licenses and every test (the full Flutter suite)
 
 check-fast: lint licenses test-scripts test-affected license-pins font-pins ## `check` with only the Flutter tests the uncommitted changes affect: the pre-commit hook
+check-fast: LINT_NATIVE_OPTIONS := --changed
 
 ci: check coverage goldens permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the builds
 
-lint: format-check analyze dependencies domain-purity l10n generated database-schema ## Lint Dart, the dependency allowlist, the purity of the domain layer, translations, generated code, the Drift schema output, workflows, YAML, Markdown and shell scripts
+lint: format-check analyze dependencies domain-purity l10n generated database-schema lint-native ## Lint Dart, Kotlin and Swift, the dependency allowlist, the purity of the domain layer, translations, generated code, the Drift schema output, workflows, YAML, Markdown and shell scripts
 	actionlint
 	zizmor --no-progress .github/workflows
 	yamllint --strict .
 	markdownlint-cli2 "**/*.md"
 	shellcheck scripts/*.sh tool/*.sh .lefthook/*/*.sh
 	scripts/check-no-em-dash.sh
+
+lint-native: ## Lint the Kotlin code with ktlint and, on Linux x64, the Swift code with SwiftLint (tool/lint-native.sh)
+	tool/lint-native.sh $(LINT_NATIVE_OPTIONS)
+
+format-native: ## Correct what ktlint and SwiftLint can correct by themselves
+	tool/lint-native.sh --fix
 
 format-check: pub-get ## Check that the Dart code is formatted (the language version comes from the resolved packages)
 	$(DART) format --output=none --set-exit-if-changed $(wildcard lib test integration_test)

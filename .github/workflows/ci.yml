@@ -59,7 +59,7 @@ jobs:
           restore-keys: pub-${{ runner.os }}-
       - name: Install Flutter
         run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
-      - name: Lint (Dart format and analyze, workflows, YAML, Markdown, shell)
+      - name: Lint (Dart format and analyze, Kotlin, Swift, workflows, YAML, Markdown, shell)
         run: make lint
 
   test:

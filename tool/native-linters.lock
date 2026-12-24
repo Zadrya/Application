@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The native linters that tool/lint-native.sh may download and run, with the
+# SHA-256 of the file each release publishes (docs/adr/0060). Dependabot does
+# not track them: bump the version, the address and the sum by hand, together.
+#
+# ktlint runs on any system with Java. SwiftLint is only listed for Linux:
+# its macOS binary needs the SourceKit library of Xcode's toolchain.
+#
+# tool version os arch sha256 url
+ktlint 2.0.0 any any 863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5 https://github.com/pinterest/ktlint/releases/download/2.0.0/ktlint
+swiftlint 0.65.1 Linux x86_64 caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d https://github.com/realm/SwiftLint/releases/download/0.65.1/swiftlint_linux_amd64.zip

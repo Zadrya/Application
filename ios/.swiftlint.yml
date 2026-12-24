@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SwiftLint's default rules (tool/lint-native.sh, docs/adr/0060).
+
+disabled_rules:
+  # Needs SourceKit, which the static Linux binary leaves out.
+  - statement_position
+
+unneeded_override:
+  excluded_methods:
+    # AppDelegate.swift has one from Flutter's template. Only the base name
+    # counts here.
+    - application
