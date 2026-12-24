@@ -68,3 +68,17 @@ Phase 4 builds the journal screens on a data layer that reads and writes experie
 - Undo (UC-03, 5 s) is the screen's: it keeps the deleted values and writes them back, or delays the delete.
 - An import (UC-12) writes rows directly and must lowercase identifiers first (ADR 0014); the data layer here never rewrites them.
 - The native time zone handlers are platform channels in `AppDelegate.swift` and `MainActivity.kt`; iOS is compiled and tested only in CI (ADR 0003).
+
+## Amendment 2026-12-24: a read that fails is not repeated at once
+
+A table that could not be read was read again without pause: with the settings, custom substance or ingestion table unreadable, the content of the surfaces (ADR 0053) gave thousands of provider updates in 1.5 s. Three behaviors, each reasonable alone, made the loop:
+
+- Riverpod notifies every error, also one equal to the last, and builds the provider that watches it again;
+- while it does, it pauses what that provider watches. When nothing else listens to the failed stream, the pause reaches Drift;
+- Drift gives a listener that resumes the last rows without a read, but keeps no error: it runs the query again, which fails again.
+
+Riverpod's retries are not the cause (they wait 200 ms, then twice as long each time), nor is disposal, nor the typed errors.
+
+Every read stream therefore goes through `keepReadErrors` (`lib/core/database/read_errors.dart`), in `journalStream` and in `SettingsRepository.watch`: after an error, a pause reaches Drift only once it has lasted 1 s, longer than any rebuild. A pause after rows is as before, so a screen that is not visible still reads nothing. The table is read again when it changes, by Riverpod's retries, and when a listener comes back after a longer pause.
+
+It is at the source and not in each provider that watches, so a new one cannot bring the loop back. A second, steady listener in each consumer would also stop it, but has to be remembered every time. `AppDatabase` cannot do it for every query: the method to override takes a type Drift does not export. So a new repository must use one of the two functions.

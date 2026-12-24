@@ -10,16 +10,20 @@ import 'package:zadrya/features/surfaces/application/name_visibility_provider.da
 
 import '../../journal/data/journal_test_support.dart';
 import '../../settings/settings_test_support.dart';
+import 'provider_updates.dart';
 
 const key = 'privacy.hideSubstanceNames';
 
 void main() {
   late AppDatabase db;
   late ProviderContainer container;
+  late ProviderUpdates updates;
 
   setUp(() {
     db = openTestDatabase();
+    updates = ProviderUpdates();
     container = ProviderContainer(
+      observers: [updates],
       overrides: [appDatabaseProvider.overrideWithValue(db)],
     );
   });
@@ -94,6 +98,31 @@ void main() {
     expect(container.read(hideSubstanceNamesSettingProvider).hasError, isTrue);
     expect(values.last, isFalse);
   });
+
+  // As the notification gateway listens to them.
+  test(
+    'a setting that cannot be read is not read in a loop',
+    timeout: const Timeout(Duration(seconds: 30)),
+    () async {
+      await hideTable(db, 'setting');
+      final values = listen();
+      final decided = <bool>[];
+      container.listen(
+        substanceNamesDecidedProvider,
+        (_, value) => decided.add(value),
+        fireImmediately: true,
+      );
+      expect(await updates.during(updateWindow), lessThan(maxUpdates));
+      expect(values, [false]);
+      expect(decided.first, isFalse);
+
+      await showTable(db, 'setting');
+      db.notifyUpdates({TableUpdate.onTable(db.settings)});
+      await settled();
+      expect(values, [false, true]);
+      expect(decided.last, isTrue);
+    },
+  );
 
   test('without an open database the names are hidden', () {
     final closed = ProviderContainer(
