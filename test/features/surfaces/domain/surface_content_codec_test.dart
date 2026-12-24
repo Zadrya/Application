@@ -26,6 +26,11 @@ void main() {
       expect(fieldsOf(content), entry['expect']);
       expect(utf8.decode(encodeSurfaceContent(content)), entry['file']);
       expect(schema.validate(parseStrictJson(bytes)), isEmpty);
+      if (content case ActiveWithNames(:final curve?)) {
+        expect(_lineOf(curve), entry['line'], reason: 'how it is drawn');
+      } else {
+        expect(entry['line'], isNull);
+      }
       for (final draw in entriesOf(entry, 'draw')) {
         final drawn = content.visibleAt(DateTime.parse(draw['now']! as String));
         expect(
@@ -65,4 +70,26 @@ void main() {
     expect(bytes.length, lessThan(maxSurfaceContentBytes ~/ 4));
     expect(decodeSurfaceContent(bytes), content);
   });
+}
+
+/// How a surface draws [curve] (ADR 0053), as the vectors write it. No Dart
+/// code draws it, so the rule is only here, to check the vectors that the
+/// native readers must meet.
+Map<String, List<int>> _lineOf(SurfaceCurve curve) {
+  bool has(int i) =>
+      i >= 0 && i < curve.points.length && curve.points[i] != null;
+  final segments = [
+    for (var i = 0; i < curve.points.length; i++)
+      if (has(i) && has(i + 1)) i,
+  ];
+  bool isDashed(int i) =>
+      curve.partial.contains(i) || curve.partial.contains(i + 1);
+  return {
+    'solid': segments.where((i) => !isDashed(i)).toList(),
+    'dashed': segments.where(isDashed).toList(),
+    'dots': [
+      for (var i = 0; i < curve.points.length; i++)
+        if (has(i) && !has(i - 1) && !has(i + 1)) i,
+    ],
+  };
 }
