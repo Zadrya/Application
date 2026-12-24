@@ -54,7 +54,8 @@ Whether a file exists cannot always be asked: without a container the system say
 
 - It is written, with a flush, before every write of the file. If it cannot be, the file is not written.
 - It holds `may exist` or `out of reach`, nothing of the journal. Any other content is a write cut short, and means `may exist`, and so does a record that cannot be read.
-- It goes only after the system confirmed a delete. One that cannot be removed then is ignored, at the start and in the wipe: the file is gone, and that is what counts. At worst a later start or wipe looks for it again, and without a container says that it may be left. A record without a file costs one more delete; a file without a record would be forgotten. As for the markers (ADR 0043, Consequences), the flush does not sync the directory entry, so a power loss just after the first write can still lose the record.
+- It goes after the system confirmed a delete, and after a write that found no container when there was no record before it: the handler looks for the container before it writes anything, so there never was a file. Without that, a build without the App Group would say after a wipe that a file may be left. An app killed between the record and that answer can still say so.
+- In every other case it stays. One that cannot be removed then is ignored, at the start and in the wipe: the file is gone, and that is what counts. At worst a later start or wipe looks for it again, and without a container says that it may be left. A record without a file costs one more delete; a file without a record would be forgotten. As for the markers (ADR 0043, Consequences), the flush does not sync the directory entry, so a power loss just after the first write can still lose the record.
 - Writes, deletes and the protection of the start run one at a time, in order, so that a late answer to a delete never removes the record of a newer write.
 
 ### In the wipe
