@@ -353,6 +353,29 @@ void main() {
       );
     }
 
+    test('is noted after a delete that failed when it could not be '
+        'before', () async {
+      final file = record..writeAsStringSync('may exist');
+      final missing = File('${temp.path}/missing/a');
+      var isFull = false;
+      store = MethodChannelSurfaceStore(
+        // Read first, then written while there is no room.
+        record: SurfaceRecord(() async {
+          if (!isFull) {
+            isFull = true;
+            return file;
+          }
+          return missing;
+        }),
+      );
+      mock(() {
+        missing.parent.createSync();
+        throw PlatformException(code: 'deleteFailed');
+      });
+      expect(await store.mayBeLeft(), isTrue);
+      expect(missing.readAsStringSync(), 'out of reach');
+    });
+
     test('noted by the question is no second process for a wipe in this '
         'one', () async {
       record.writeAsStringSync('may exist');
