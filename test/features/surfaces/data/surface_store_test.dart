@@ -292,6 +292,31 @@ void main() {
       expect(record.existsSync(), isFalse);
     });
 
+    test('is all there is to say whether a file may be left', () async {
+      var calls = mock(() => true);
+      expect(await store.mayBeLeft(), isFalse);
+      expect(calls, isEmpty, reason: 'no record, no question');
+
+      for (final said in ['may exist', 'out of reach', '']) {
+        record.writeAsStringSync(said);
+        withoutContainer();
+        expect(await store.mayBeLeft(), isTrue);
+        mock(() => throw PlatformException(code: 'deleteFailed'));
+        expect(await store.mayBeLeft(), isTrue);
+        expect(record.readAsStringSync(), said);
+
+        calls = mock(() => true);
+        expect(await store.mayBeLeft(), isFalse);
+        expect(calls.single.method, 'delete');
+        expect(record.existsSync(), isFalse);
+      }
+
+      Directory('${record.path}/a').createSync(recursive: true);
+      expect(await store.mayBeLeft(), isFalse);
+      withoutContainer();
+      expect(await store.mayBeLeft(), isTrue);
+    });
+
     test('is new again after a write', () async {
       record.writeAsStringSync('out of reach');
       mock(() => true);
@@ -379,6 +404,7 @@ void main() {
       final calls = mock(() => true);
       await android.protect();
       expect(await android.delete(), SurfaceDeletion.done);
+      expect(await android.mayBeLeft(), isFalse);
       expect(await android.widgets(), WidgetPresence.none);
       await expectLater(
         android.write(content),

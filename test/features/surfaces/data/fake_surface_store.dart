@@ -55,6 +55,12 @@ final class FakeSurfaceStore implements SurfaceStore {
   }
 
   @override
+  Future<bool> mayBeLeft() async {
+    await _called('mayBeLeft');
+    return outOfReach;
+  }
+
+  @override
   Future<WidgetPresence> widgets() async {
     calls.add('widgets');
     return presence;

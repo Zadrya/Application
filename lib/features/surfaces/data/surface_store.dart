@@ -111,6 +111,11 @@ abstract interface class SurfaceStore {
   /// answer at once when no note can be left for that process.
   Future<SurfaceDeletion> delete();
 
+  /// Whether the file of an earlier journal may be left, for a start that
+  /// finds no journal: it tries once more to delete one that is recorded.
+  /// Never throws.
+  Future<bool> mayBeLeft();
+
   /// Whether a widget is installed. Never throws.
   Future<WidgetPresence> widgets();
 }
@@ -193,6 +198,17 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
     }
   });
 
+  @override
+  Future<bool> mayBeLeft() => _inTurn(() async {
+    if (await _record.read() == SurfaceRecordState.none) return false;
+    try {
+      await _deleteAndForget();
+      return false;
+    } on SurfaceStoreException {
+      return true;
+    }
+  });
+
   /// Deletes the file and then, only once that is confirmed, the record. A
   /// record that cannot be removed is no failure: the file is gone, and the
   /// worst it can do is have a later start or wipe look for it again.
@@ -268,6 +284,9 @@ final class NoSurfaceStore implements SurfaceStore {
 
   @override
   Future<SurfaceDeletion> delete() async => SurfaceDeletion.done;
+
+  @override
+  Future<bool> mayBeLeft() async => false;
 
   @override
   Future<WidgetPresence> widgets() async => WidgetPresence.none;

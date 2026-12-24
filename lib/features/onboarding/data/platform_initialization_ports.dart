@@ -152,7 +152,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
   final Duration _closeTimeout;
 
   /// How long the wipe waits for a lost pick (see [DataWiper]), and the start
-  /// for the file of the widgets to be protected.
+  /// for the file of the widgets to be protected, or looked for.
   final Duration _lostPickTimeout;
   final Future<List<Directory>> Function()? _scratchDirectories;
   final void Function(FileSystemEntity entity)? _deleteEntity;
@@ -391,6 +391,15 @@ final class PlatformInitializationPorts implements InitializationPorts {
       throw BackupExclusionFailed('the file of the widgets: $error');
     } on TimeoutException {
       throw const BackupExclusionFailed('the file of the widgets: no answer');
+    }
+  }
+
+  @override
+  Future<bool> mayWidgetFileBeLeft() async {
+    try {
+      return await _surfaces.mayBeLeft().timeout(_lostPickTimeout);
+    } on TimeoutException {
+      return true;
     }
   }
 

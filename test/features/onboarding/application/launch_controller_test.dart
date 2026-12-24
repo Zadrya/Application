@@ -104,7 +104,9 @@ void main() {
       PortOp.isWipePending,
       PortOp.discardRetiredMarker,
       PortOp.databaseExists,
+      PortOp.mayWidgetFileBeLeft,
     ]);
+    expect(app.container.read(lastWipeProvider), isNull);
     expect(device.keyWrites, 0);
 
     await app.controller.confirmWelcome();
@@ -672,6 +674,11 @@ void main() {
         await atOnce.settled();
         expect(await atOnce.controller.wipeAllData(), left);
         expect(told(atOnce), left);
+        expect(
+          atOnce.ports.calls,
+          isNot(contains(PortOp.mayWidgetFileBeLeft)),
+          reason: 'what the wipe said is not asked again',
+        );
         expect(atOnce.state, isA<LaunchWelcome>());
 
         final byTheStart = start(
@@ -690,6 +697,47 @@ void main() {
         });
         expect(await late.controller.wipeAllData(), left);
         expect(told(late), left);
+      });
+
+      test('comes again at each start, until the onboarding is done, while '
+          'the file of the widgets may be left', () async {
+        const left = WipeCompleted(widgetFileMayBeLeft: true);
+        final device = FakeDevice.onboarded()
+          ..wipePending = true
+          ..widgetFileOutOfReach = true;
+        // Killed once the wipe is over, before the welcome screen.
+        final killed = start(device);
+        killed.ports.crashAfter = PortOp.clearWipeMarkers;
+        await killed.settled();
+        expect(device.wipePending, isFalse);
+
+        for (var i = 0; i < 2; i++) {
+          final next = start(device);
+          expect(await next.settled(), isA<LaunchWelcome>());
+          expect(told(next), left);
+        }
+
+        // Killed after Continue, with the choice still to make.
+        final chosen = start(device);
+        await chosen.settled();
+        await chosen.controller.confirmWelcome();
+        expect(chosen.state, isA<LaunchChoice>());
+        expect(told(chosen), isNull);
+        final again = start(device);
+        expect(await again.settled(), isA<LaunchWelcome>());
+        expect(told(again), left);
+
+        await again.controller.confirmWelcome();
+        await again.controller.startFresh();
+        final done = start(device);
+        expect(await done.settled(), isA<LaunchReady>());
+        expect(told(done), isNull);
+      });
+
+      test('ends when the file of the widgets is gone', () async {
+        final app = start(FakeDevice());
+        expect(await app.settled(), isA<LaunchWelcome>());
+        expect(told(app), isNull);
       });
 
       test('is the true one after each kind of wipe', () async {

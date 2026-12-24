@@ -292,6 +292,16 @@ void main() {
         expect(find.text(l10n.wipeWidgetFileLeftBody), findsOneWidget);
         expect(find.text(l10n.wipeCompletedTitle), findsNothing);
         await expectGuidelines(tester);
+
+        // The next start, had the app been killed before that was drawn.
+        await tester.pumpWidget(const SizedBox());
+        await pumpApp(
+          tester,
+          ports: FakeInitializationPorts(device),
+          locale: locale,
+        );
+        expect(find.byType(WelcomeScreen), findsOneWidget);
+        expect(find.text(l10n.wipeWidgetFileLeftTitle), findsOneWidget);
       } finally {
         handle.dispose();
       }
