@@ -101,7 +101,7 @@ The MVP includes every feature of PsychonautWiki Journal v11.11 plus calendar, r
 
 **Widgets and Live Activities**
 
-- Active experience widget (mini curve and time since the last ingestion) on iOS (WidgetKit) and Android (Glance).
+- Active experience widget (mini curve and time since the last ingestion) on iOS (WidgetKit) and Android (the system's own widgets).
 - Live Activity on iOS (Lock Screen and Dynamic Island) during an active experience; on Android, an ongoing notification.
 - Substance names visible by default; a Settings toggle hides them in widgets, Live Activities and notifications.
 
@@ -267,7 +267,7 @@ Each layer only uses the one below it. Only two things live outside the device: 
 | Curves | Custom CustomPainter | Full control of phases, shading and gestures |
 | Stats charts | fl\_chart | Ready-made bars and lines |
 | Notifications | flutter\_local\_notifications + timezone | Local reminders without a server |
-| Widgets | WidgetKit (Swift) + Glance (Kotlin), via a platform channel | The app writes one small file of its own for them, only while a widget is installed (on iOS in the App Group) |
+| Widgets | WidgetKit (Swift) + AppWidgetProvider and RemoteViews (Kotlin), via a platform channel | The app writes one small file of its own for them, only while a widget is installed (on iOS in the App Group) |
 | Live Activities | ActivityKit (Swift) via a platform channel | Lock Screen and Dynamic Island |
 | Files | file\_picker + share\_plus | Import and export through the system sheet |
 | i18n | ARB + gen-l10n | English and Spanish with ICU plurals |
@@ -283,7 +283,7 @@ No change reaches `main` without green CI; minimum 85 % coverage in domain and d
 - **Database**: Drift tests with an in-memory database and generated migration tests (`drift_dev schema steps`) for every version.
 - **Widget and golden tests**: timeline, calendar, substance pages and charts, in English and Spanish, light and dark theme, text at 100 % and 200 %.
 - **Integration / E2E** (Patrol): UC-01, UC-02, UC-11, UC-12, UC-13 and UC-14 on the iOS simulator and the Android emulator.
-- **Native**: widget and Live Activity tests in Swift (XCTest) and Glance widget tests in Kotlin.
+- **Native**: widget and Live Activity tests in Swift (XCTest) and Android widget tests in Kotlin.
 - **Data pipeline**: pytest with API response fixtures, invariant tests and signature tests.
 
 **Static quality**: `very_good_analysis` or equivalent strict lints, `dart format`, `dart fix`; SwiftLint for Swift; ktlint for Kotlin; Black and mypy for Python.
