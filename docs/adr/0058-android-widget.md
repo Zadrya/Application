@@ -35,7 +35,8 @@ It shows the app's name, reads nothing and does nothing when tapped. It is in th
 - **Reading.** `SurfaceContent.kt`, over the vectors of the Dart and Swift readers (ADR 0053), with a small parser of its own: `org.json` accepts a repeated key, `1.0` and comments. A missing, damaged, too large or newer file is nothing to show.
 - **Is a widget placed?** Only providers that draw this content count, those in `PROVIDERS` in `SurfaceStore.kt`. **The list is empty**: the placeholder reads nothing, so it is no reason to write the file, and the answer is `none`. An error is `unknown`.
 - **Drawing again.** After every write and every delete, also one that failed or found nothing, each placed widget of those providers gets the broadcast with which Android itself asks for a drawing. Android starts the app again for it if the process has ended meanwhile.
-- **Its own thread.** The calls run one at a time and in order, away from the main thread, so a disk that does not answer cannot freeze the app.
+- **One queue for the process.** The calls run one at a time and in order, away from the main thread, so a disk that does not answer cannot freeze the app. The queue belongs to the process and not to a Flutter engine: Android can end an activity with its engine and start another in the same process, and with a queue for each a write that stalled in the old one could end after the delete of the new one, and bring the file back after a wipe.
+- **What the queue does not cover.** It keeps the order in which the calls arrive, and cannot know that a write should not have been asked for. So the stop that the writer gives to the wipe (ADR 0043, Work in flight) must wait for the call under way and let none begin after it, a retry or a delayed write included.
 - **Errors** are a code. Nothing of the content or of the system's text leaves the handler, and nothing is logged.
 
 ### In the wipe

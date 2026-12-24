@@ -15,6 +15,8 @@ import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /**
  * The file could not be written or deleted. [code] is sent to Dart, and must be
@@ -153,34 +155,46 @@ class SurfaceWidgets(
  * - `widgets`: answers a `WidgetPresence` name of the Dart side.
  *
  * It has no `protect`: the manifest keeps the whole app out of backups.
+ *
+ * The calls of every engine of the process run in [QUEUE], so also with a second
+ * engine no write ends after a delete that was asked for later, and no two write
+ * the same file. [answers] gives them back, on the main thread.
  */
 class SurfaceStoreHandler(
     private val widgets: SurfaceWidgets,
+    private val answers: Executor,
     /** The private storage, which can need the disk. */
     private val base: () -> File
 ) : MethodChannel.MethodCallHandler {
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         val bytes = call.arguments
-        when {
-            call.method == "widgets" -> result.success(widgets.presence())
-            call.method == "write" && bytes is ByteArray -> answer(result) { it.write(bytes) }
-            call.method == "delete" -> answer(result) { it.delete() }
-            else -> result.notImplemented()
+        QUEUE.execute {
+            val answer: (MethodChannel.Result) -> Unit = when {
+                call.method == "widgets" -> widgets.presence().let { name -> { it.success(name) } }
+                call.method == "write" && bytes is ByteArray -> done { it.write(bytes) }
+                call.method == "delete" -> done { it.delete() }
+                else -> { it -> it.notImplemented() }
+            }
+            answers.execute { answer(result) }
         }
     }
 
-    private fun answer(result: MethodChannel.Result, action: (SurfaceStore) -> Unit) {
-        try {
+    private fun done(action: (SurfaceStore) -> Unit): (MethodChannel.Result) -> Unit {
+        val failure = try {
             action(SurfaceStore(base(), widgets))
+            return { it.success(true) }
         } catch (error: SurfaceStoreException) {
-            return result.error(error.code, null, null)
+            error
         } catch (_: Exception) {
-            return result.error("unavailable", null, null)
+            SurfaceStoreException("unavailable")
         }
-        result.success(true)
+        return { it.error(failure.code, null, null) }
     }
 
     companion object {
         const val CHANNEL = "io.github.zadrya.app/surfaces"
+
+        /** One for the process, away from the main thread, as it uses the disk. */
+        private val QUEUE = Executors.newSingleThreadExecutor { Thread(it, "surfaces") }
     }
 }
