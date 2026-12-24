@@ -103,6 +103,7 @@
   "logMissingData": "No hay datos de interacción para {name}.",
   "logStillActive": "Sus efectos pueden seguir activos.",
   "logWithinWindow": "Tomada en un margen de 24 horas.",
+  "logOnlyFollows": "Tomada más de 24 horas después, cuando los efectos de la toma que se registra pueden seguir activos.",
   "logConfirmDangerous": "Entiendo que esta combinación es peligrosa",
   "logLogAnyway": "Registrar igualmente",
   "logContinue": "Continuar",

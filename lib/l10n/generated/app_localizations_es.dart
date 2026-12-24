@@ -404,6 +404,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get logWithinWindow => 'Tomada en un margen de 24 horas.';
 
   @override
+  String get logOnlyFollows =>
+      'Tomada más de 24 horas después, cuando los efectos de la toma que se registra pueden seguir activos.';
+
+  @override
   String get logConfirmDangerous =>
       'Entiendo que esta combinación es peligrosa';
 

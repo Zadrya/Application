@@ -723,6 +723,12 @@ abstract class AppLocalizations {
   /// **'Taken within 24 hours.'**
   String get logWithinWindow;
 
+  /// Backdated entry: the other substance was taken more than 24 h after it, but the effects or after effects of the ingestion being logged may still have been running.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken more than 24 hours later, when the effects of the dose being logged may still be active.'**
+  String get logOnlyFollows;
+
   /// Checkbox the user must tick before logging a dangerous combination.
   ///
   /// In en, this message translates to:
