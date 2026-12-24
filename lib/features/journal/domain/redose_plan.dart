@@ -90,7 +90,7 @@ final class NoRedoseTime extends RedoseSuggestion {
 /// suggestion ([NoRedoseTime]), never an invented one. When every dose was
 /// left out, one of them like that also leaves no suggestion, since only a
 /// redose time can be past, unless it was left out already when the last
-/// dose that has one was taken. Otherwise
+/// dose that has one was taken (a planned one was not). Otherwise
 /// the time is the latest `redoseAt` of every dose (the latest offset
 /// start, or the end of the longest total for an approximate curve), or
 /// [now] when that is before it, rounded up to the next whole minute.
@@ -119,12 +119,14 @@ RedoseSuggestion suggestRedoseTime({
   }
   // "Now" says the earlier doses are past their redose time. One without
   // such a time leaves no suggestion, unless it was left out already when
-  // the last dose that has one was taken.
+  // the last dose that has one was taken: a planned dose was not.
   if (byRoute.isEmpty) {
     final gaps = {
       for (final ingestion in leftOut) ingestion: _gapOf(ingestion, roas),
     };
-    final known = leftOut.where((i) => gaps[i] == null).lastOrNull;
+    final known = leftOut
+        .where((i) => !i.isPlanned && gaps[i] == null)
+        .lastOrNull;
     for (final MapEntry(key: ingestion, value: gap) in gaps.entries) {
       if (gap != null &&
           (known == null || _counts(ingestion, roas, known.startAt))) {

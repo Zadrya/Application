@@ -117,6 +117,19 @@ void main() {
               isA<SuggestedRedoseTime>().having((s) => s.at, 'at', n.at),
             );
           }
+          // Where the alert is silent, so is the form, planned doses included.
+          if (c['form'] case final String reason) {
+            expect(
+              suggestRedoseTime(
+                substanceRef: 'Example',
+                consumerName: null,
+                ingestions: listOf(c, 'ingestions').map(ingestionFrom),
+                roas: roas['Example']!,
+                now: DateTime.parse(c['now']! as String),
+              ),
+              isA<NoRedoseTime>().having((n) => n.reason.name, 'why', reason),
+            );
+          }
           // The order of what is stored changes nothing.
           expect(
             planOf({
