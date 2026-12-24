@@ -40,7 +40,8 @@ void main() {
       );
       expect(
         {for (final e in expects) e['step']}..remove(null),
-        WipeStep.values.map((s) => s.name).toSet(),
+        // The icon never fails a wipe (ADR 0059).
+        WipeStep.values.map((s) => s.name).toSet()..remove('icon'),
       );
     });
 
@@ -64,7 +65,8 @@ void main() {
               )
               ..widgetRemains = WidgetRemains.values.byName(
                 given['widgetRemains'] as String? ?? 'none',
-              );
+              )
+              ..alternateIcon = given['alternateIcon'] as bool? ?? false;
         final ports = FakeInitializationPorts(
           device,
           failures: failuresOf(c['fail']),
@@ -90,6 +92,7 @@ void main() {
                 left: WidgetRemains.values.byName(
                   want['left'] as String? ?? 'none',
                 ),
+                iconNotReset: want['iconNotReset'] as bool? ?? false,
               ),
             );
           case 'notStarted':
@@ -121,6 +124,7 @@ void main() {
         expect(device.hasKey, want['key']);
         expect(device.hasDatabase, want['database']);
         expect(device.privateFiles, want['privateFiles']);
+        expect(device.alternateIcon, want['alternateIcon'] ?? false);
         expect(device.wipePending, want['wipePending']);
         expect(device.onboardingPending, want['onboardingPending']);
       });
@@ -179,6 +183,7 @@ void main() {
         PortOp.deleteKey,
         PortOp.storedKeyState,
         PortOp.deletePrivateFiles,
+        PortOp.resetAppIcon,
         PortOp.clearWipeMarkers,
       ]);
     });
@@ -284,6 +289,7 @@ void main() {
         PortOp.deleteKey,
         PortOp.storedKeyState,
         PortOp.deletePrivateFiles,
+        PortOp.resetAppIcon,
         PortOp.clearWipeMarkers,
       ]);
       expect(device.hasKey || device.hasDatabase, isFalse);
@@ -300,6 +306,30 @@ void main() {
         const WipeCompleted(left: WidgetRemains.file),
       );
       expect(device.wipePending, isFalse);
+    });
+
+    test('changes the icon back, and says when it could not', () async {
+      final device = FakeDevice.onboarded()
+        ..wipePending = true
+        ..alternateIcon = true;
+
+      expect(
+        await DataWipe(
+          FakeInitializationPorts(
+            device,
+            failures: {PortOp.resetAppIcon: const StorageFailed('refused')},
+          ),
+        ).finishPending(),
+        const WipeCompleted(iconNotReset: true),
+      );
+      expect(device.wipePending, isFalse);
+
+      device.wipePending = true;
+      expect(
+        await DataWipe(FakeInitializationPorts(device)).finishPending(),
+        const WipeCompleted(),
+      );
+      expect(device.alternateIcon, isFalse);
     });
 
     test('work that may go on keeps the marker, after the key and the files '
@@ -369,6 +399,7 @@ void main() {
         test('killed after ${crash.name}', () async {
           final device = FakeDevice.onboarded()
             ..privateFiles = true
+            ..alternateIcon = true
             ..databaseUnreadable = loss == JournalLoss.database;
           final killed = FakeInitializationPorts(device, crashAfter: crash);
           try {
@@ -398,6 +429,8 @@ void main() {
             expect(device.privateFiles, isTrue);
           }
           expect(device.wipePending, isFalse);
+          // The next start changes the icon back too, never without a wipe.
+          expect(device.alternateIcon, !wiped);
         });
       }
     });
@@ -439,11 +472,14 @@ void main() {
       expect('$notStarted', startsWith('WipeNotStarted('));
       expect('$cancelled', startsWith('WipeCancelled(key, '));
       expect('$unfinished', startsWith('WipeUnfinished(files, '));
-      expect('${const WipeCompleted()}', 'WipeCompleted()');
       const left = WipeCompleted(left: WidgetRemains.file);
       expect(left, isNot(const WipeCompleted()));
       expect(left, isNot(const WipeCompleted(left: WidgetRemains.drawing)));
-      expect('$left', 'WipeCompleted(a widget file may be left)');
+      expect(
+        const WipeCompleted(iconNotReset: true),
+        isNot(const WipeCompleted()),
+      );
+      expect('$left', 'WipeCompleted(left: file, iconNotReset: false)');
     });
   });
 }

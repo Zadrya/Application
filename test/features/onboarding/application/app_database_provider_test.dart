@@ -11,6 +11,7 @@ import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
 
+import '../../../core/platform/fake_app_icon_switcher.dart';
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
@@ -56,6 +57,7 @@ void main() {
       lostPick: FakeLostPickData(),
       notifications: FakeLocalNotifications(),
       surfaces: FakeSurfaceStore(),
+      appIcon: FakeAppIconSwitcher(),
       directories: () async => AppDirectories(
         database: Directory('${root.path}/database')..createSync(),
         dataset: Directory('${root.path}/dataset')..createSync(),

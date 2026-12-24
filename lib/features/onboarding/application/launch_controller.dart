@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/core/platform/app_icon.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
@@ -95,6 +96,7 @@ InitializationPorts initializationPorts(Ref ref) {
     lostPick: ref.watch(lostPickDataProvider),
     notifications: ref.watch(localNotificationsProvider),
     surfaces: ref.watch(surfaceStoreProvider),
+    appIcon: ref.watch(appIconSwitcherProvider),
   );
   ref.onDispose(ports.close);
   return ports;

@@ -19,6 +19,7 @@ import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/surfaces/application/surface_writer.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
+import '../../../core/platform/fake_app_icon_switcher.dart';
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
@@ -69,6 +70,7 @@ void main() {
       lostPick: FakeLostPickData(),
       notifications: FakeLocalNotifications(),
       surfaces: surfaces,
+      appIcon: FakeAppIconSwitcher(),
       directories: () async => dirs,
       scratchDirectories: () async => [cache],
       datasetRepository: (db, dir) => createDatasetRepository(

@@ -3718,6 +3718,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Zadrya deleted your journal, its key and every setting from this device. It could not clear its widget, so your home screen may still show the name and the time of your last dose. Remove the Zadrya widget from the home screen: what it shows goes with it. You can add it again afterwards.';
 
   @override
+  String get wipeIconLeftNote =>
+      'The app\'s icon could not be changed back to the main one. After the setup you can change it in Settings, under Appearance.';
+
+  @override
   String get wipeCancelledTitle => 'Nothing was deleted';
 
   @override

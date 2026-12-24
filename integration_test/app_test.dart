@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/app_version.dart';
+import 'package:zadrya/core/platform/app_icon.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
@@ -653,6 +654,7 @@ void main() {
             lostPick: LostPickData.forPlatform(),
             notifications: PluginLocalNotifications(),
             surfaces: SurfaceStore.forPlatform(),
+            appIcon: const MethodChannelAppIconSwitcher(),
             datasetRepository: (database, directory) async => DatasetRepository(
               database: database,
               store: DatasetFileStore(directory),

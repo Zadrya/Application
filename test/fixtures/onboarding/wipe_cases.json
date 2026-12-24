@@ -1,14 +1,57 @@
 {
-  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'wipePending' (false when absent) says that an earlier wipe is pending, 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key, 'workEnded' (true when absent) says whether the work in flight is certain to have ended, 'widgetRemains' ('none' when absent) what may be left of the widgets: the 'file' of the iOS widgets, where this build cannot reach it, now nor in an earlier process (ADR 0057), or the last 'drawing' of an Android widget (ADR 0058), 'databaseUnreadable' (false when absent) that the stored key does not open the database or the file is damaged, and 'loss' (absent for a wipe from Settings) what the wipe was asked for because of: 'key' (lost or damaged) or 'database'. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', with 'left' ('none' when absent, else as 'widgetRemains'), 'cancelled' or 'unfinished', with the step and the failure, or 'notStarted', with the failure if there was one); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
+  "$comment": "Reference cases of the UC-14 wipe (docs/SPEC.md, UC-14; docs/adr/0043-wiping-all-data.md), read by test/features/onboarding/domain/data_wipe_test.dart. 'cases' run DataWipe.wipe on a fake device. 'given' is what the device holds: 'key' is 'valid', 'malformed' or 'absent'; 'database', 'onboardingDone' and 'onboardingPending' (false when absent) as in initialization_cases.json; 'privateFiles' (false when absent) says that files other than the database exist (downloaded datasets, temporary and cache files); 'wipePending' (false when absent) says that an earlier wipe is pending, 'keyKeptOnDelete' (false when absent) makes the key store report a delete as done while it keeps the key, 'workEnded' (true when absent) says whether the work in flight is certain to have ended, 'widgetRemains' ('none' when absent) what may be left of the widgets: the 'file' of the iOS widgets, where this build cannot reach it, now nor in an earlier process (ADR 0057), or the last 'drawing' of an Android widget (ADR 0058), 'alternateIcon' (false when absent) that the app has another icon than the main one (docs/adr/0059-app-icons.md), 'databaseUnreadable' (false when absent) that the stored key does not open the database or the file is damaged, and 'loss' (absent for a wipe from Settings) what the wipe was asked for because of: 'key' (lost or damaged) or 'database'. 'fail' names the operations that fail before taking effect, and 'failAfter' those that take effect and then fail, each with the typed failure it raises (every call of that operation fails). 'expect' gives the steps announced, in order; the outcome ('completed', with 'left' ('none' when absent, else as 'widgetRemains') and 'iconNotReset' (false when absent), 'cancelled' or 'unfinished', with the step and the failure, or 'notStarted', with the failure if there was one); and what the device holds afterwards: 'key' (any value stored), 'database', 'privateFiles', 'wipePending' (the wipe-pending marker) and 'onboardingPending'. 'marker' are the cases of isPendingWipeMarker: the bytes found in the wipe-pending file, as code units of 'content', and whether they authorize a wipe. 'confirmation' are the cases of wipeConfirmationMatches: the word typed, the word asked for, and whether they match. 'source' is the spec line or ADR decision the case pins, quoted.",
   "cases": [
     {
-      "name": "a wipe closes the database, writes the marker, deletes the key, then the files, then the markers",
+      "name": "a wipe closes the database, writes the marker, deletes the key, then the files, changes the icon back, then removes the markers",
       "source": "docs/SPEC.md, UC-14: the key is destroyed; database, downloaded dataset, preferences, notifications, widgets and Live Activities are deleted; docs/adr/0043-wiping-all-data.md: The crash-safe order",
       "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true },
       "expect": {
-        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
         "outcome": "completed",
         "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a wipe changes the icon back to the main one",
+      "source": "docs/adr/0059-app-icons.md: The wipe: the icon goes back to the main one, in a step of its own after the files",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true, "alternateIcon": true },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
+        "outcome": "completed", "alternateIcon": false,
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "an icon that cannot be changed back ends the wipe, which says so",
+      "source": "docs/adr/0059-app-icons.md: The wipe: a failure does not leave the wipe unfinished, since an icon is no private data, and the user is told",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true, "alternateIcon": true },
+      "fail": { "resetAppIcon": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
+        "outcome": "completed", "iconNotReset": true, "alternateIcon": true,
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "an icon and a file of the widgets that stay are both told",
+      "source": "docs/adr/0059-app-icons.md: The wipe; docs/adr/0057-ios-widget-extension.md: In the wipe",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true, "alternateIcon": true, "widgetRemains": "file" },
+      "fail": { "resetAppIcon": "storageFailed" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
+        "outcome": "completed", "iconNotReset": true, "left": "file", "alternateIcon": true,
+        "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
+      }
+    },
+    {
+      "name": "a wipe that is cancelled leaves the icon alone",
+      "source": "docs/adr/0043-wiping-all-data.md: WipeCancelled: nothing was deleted; docs/adr/0059-app-icons.md: The wipe",
+      "given": { "key": "valid", "database": true, "onboardingDone": true, "privateFiles": true, "alternateIcon": true },
+      "fail": { "deleteKey": "keyStoreUnavailable" },
+      "expect": {
+        "steps": ["closeDatabase", "marker", "key"],
+        "outcome": "cancelled", "step": "key", "failure": "keyStoreUnavailable", "alternateIcon": true,
+        "key": true, "database": true, "privateFiles": true, "wipePending": false, "onboardingPending": false
       }
     },
     {
@@ -16,7 +59,7 @@
       "source": "docs/adr/0015-onboarding-recovery.md: A wipe deletes the marker together with the database, the marker last; docs/adr/0043-wiping-all-data.md: Remove the markers: onboarding-pending, then wipe-pending, last",
       "given": { "key": "valid", "database": true, "onboardingDone": false, "onboardingPending": true },
       "expect": {
-        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
         "outcome": "completed",
         "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
       }
@@ -36,7 +79,7 @@
       "source": "docs/adr/0043-wiping-all-data.md: The database key, from KeyStore, whatever it holds: a valid key, a malformed value, or nothing",
       "given": { "key": "malformed", "database": true, "onboardingDone": true },
       "expect": {
-        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
         "outcome": "completed",
         "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
       }
@@ -46,7 +89,7 @@
       "source": "docs/adr/0013-first-launch.md: Recovery from a key that is really lost is the wipe of UC-14, which the user chooses",
       "given": { "key": "absent", "database": true, "onboardingDone": true, "privateFiles": true },
       "expect": {
-        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
         "outcome": "completed",
         "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
       }
@@ -112,7 +155,7 @@
       "given": { "key": "valid", "database": true, "onboardingDone": true },
       "failAfter": { "deleteKey": "keyStoreUnavailable" },
       "expect": {
-        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
         "outcome": "completed",
         "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
       }
@@ -156,7 +199,7 @@
       "given": { "key": "valid", "database": true, "onboardingDone": false, "onboardingPending": true },
       "fail": { "clearWipeMarkers": "storageFailed" },
       "expect": {
-        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
         "outcome": "unfinished", "step": "markers", "failure": "storageFailed",
         "key": false, "database": false, "privateFiles": false, "wipePending": true, "onboardingPending": true
       }
@@ -167,7 +210,7 @@
       "given": { "key": "absent", "database": true, "onboardingDone": true, "privateFiles": true, "wipePending": true },
       "fail": { "markWipePending": "storageFailed" },
       "expect": {
-        "steps": ["closeDatabase", "key", "files", "markers"],
+        "steps": ["closeDatabase", "key", "files", "icon", "markers"],
         "outcome": "completed",
         "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
       }
@@ -320,7 +363,7 @@
           "closeDatabase",
           "marker",
           "key",
-          "files",
+          "files", "icon",
           "markers"
         ],
         "outcome": "completed",
@@ -345,7 +388,7 @@
           "closeDatabase",
           "marker",
           "key",
-          "files",
+          "files", "icon",
           "markers"
         ],
         "outcome": "completed",
@@ -487,7 +530,7 @@
           "closeDatabase",
           "marker",
           "key",
-          "files",
+          "files", "icon",
           "markers"
         ],
         "outcome": "completed",
@@ -515,6 +558,7 @@
           "marker",
           "key",
           "files",
+          "icon",
           "markers"
         ],
         "outcome": "completed",
@@ -541,7 +585,7 @@
         "steps": [
           "closeDatabase",
           "key",
-          "files",
+          "files", "icon",
           "markers"
         ],
         "outcome": "completed",
@@ -557,7 +601,7 @@
       "source": "docs/adr/0061-unreadable-database.md: It must fail with one of the two codes, or the check must report damage",
       "given": { "key": "valid", "database": true, "databaseUnreadable": true, "onboardingDone": true, "privateFiles": true, "loss": "database" },
       "expect": {
-        "steps": ["closeDatabase", "marker", "key", "files", "markers"],
+        "steps": ["closeDatabase", "marker", "key", "files", "icon", "markers"],
         "outcome": "completed",
         "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
       }
@@ -631,7 +675,7 @@
       "source": "docs/adr/0061-unreadable-database.md: `LaunchController.wipeAllData` runs `DataWipe` with its rules",
       "given": { "key": "valid", "database": true, "databaseUnreadable": false, "onboardingDone": true, "privateFiles": true, "loss": "database", "wipePending": true },
       "expect": {
-        "steps": ["closeDatabase", "key", "files", "markers"],
+        "steps": ["closeDatabase", "key", "files", "icon", "markers"],
         "outcome": "completed",
         "key": false, "database": false, "privateFiles": false, "wipePending": false, "onboardingPending": false
       }

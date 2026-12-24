@@ -17,17 +17,20 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
   WipeOutcome outcome, {
   bool onStorageFailure = false,
 }) => switch (outcome) {
-  WipeCompleted(left: WidgetRemains.file) => (
-    title: l10n.wipeWidgetFileLeftTitle,
-    body: l10n.wipeWidgetFileLeftBody,
-  ),
-  WipeCompleted(left: WidgetRemains.drawing) => (
-    title: l10n.wipeWidgetDrawingLeftTitle,
-    body: l10n.wipeWidgetDrawingLeftBody,
-  ),
-  WipeCompleted() => (
-    title: l10n.wipeCompletedTitle,
-    body: l10n.wipeCompletedBody,
+  WipeCompleted(:final left, :final iconNotReset) => (
+    title: switch (left) {
+      WidgetRemains.none => l10n.wipeCompletedTitle,
+      WidgetRemains.file => l10n.wipeWidgetFileLeftTitle,
+      WidgetRemains.drawing => l10n.wipeWidgetDrawingLeftTitle,
+    },
+    body: [
+      switch (left) {
+        WidgetRemains.none => l10n.wipeCompletedBody,
+        WidgetRemains.file => l10n.wipeWidgetFileLeftBody,
+        WidgetRemains.drawing => l10n.wipeWidgetDrawingLeftBody,
+      },
+      if (iconNotReset) l10n.wipeIconLeftNote,
+    ].join(' '),
   ),
   WipeCancelled() => (
     title: l10n.wipeCancelledTitle,

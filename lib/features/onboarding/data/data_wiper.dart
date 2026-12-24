@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:zadrya/core/platform/app_icon.dart';
 import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/platform/scratch_files.dart';
@@ -51,6 +52,7 @@ final class DataWiper {
     required this._lostPick,
     required this._notifications,
     required this._surfaces,
+    required this._appIcon,
     this._lostPickTimeout = const Duration(seconds: 10),
     Future<List<Directory>> Function()? scratchDirectories,
     void Function(FileSystemEntity entity)? deleteEntity,
@@ -62,10 +64,12 @@ final class DataWiper {
   final LostPickData _lostPick;
   final LocalNotifications _notifications;
   final SurfaceStore _surfaces;
+  final AppIconSwitcher _appIcon;
 
   /// How long [deletePrivateFiles] waits for the file of a lost pick that
   /// Android still copies, for the notifications to be cancelled, and for the
-  /// file of the widgets to be deleted.
+  /// file of the widgets to be deleted; and [resetAppIcon] for each answer of
+  /// the system.
   final Duration _lostPickTimeout;
   final Future<List<Directory>> Function() _scratchDirectories;
 
@@ -222,6 +226,32 @@ final class DataWiper {
       return const StorageFailed('the data of a lost pick is still there');
     } on TimeoutException {
       return const WorkStillRunning('a lost pick is still being copied');
+    }
+  }
+
+  /// Changes the icon back to the main one, and answers whether it is the one
+  /// in use, or the system has no other. The system is not asked to change what
+  /// is already so: iOS shows an alert for every change.
+  Future<bool> resetAppIcon() async {
+    if (await _hasMainIcon()) return true;
+    try {
+      await _appIcon.choose(AppIcon.main).timeout(_lostPickTimeout);
+    } on AppIconException {
+      // What the system reports now decides, not what the change answered.
+    } on TimeoutException {
+      // As above: iOS may answer only once the user closed its alert.
+    }
+    return await _hasMainIcon();
+  }
+
+  Future<bool> _hasMainIcon() async {
+    try {
+      final icon = await _appIcon.current().timeout(_lostPickTimeout);
+      return icon == null || icon == AppIcon.main;
+    } on AppIconException {
+      return false;
+    } on TimeoutException {
+      return false;
     }
   }
 

@@ -3741,6 +3741,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Zadrya ha borrado de este dispositivo tu diario, su clave y todos los ajustes. No ha podido vaciar su widget, así que la pantalla de inicio puede seguir mostrando el nombre de la sustancia y la hora de tu última toma. Quita el widget de Zadrya de la pantalla de inicio: lo que muestra desaparece con él. Después puedes volver a añadirlo.';
 
   @override
+  String get wipeIconLeftNote =>
+      'No se pudo volver a poner el icono principal de la app. Después de la configuración inicial puedes cambiarlo en Ajustes, en Apariencia.';
+
+  @override
   String get wipeCancelledTitle => 'No se ha borrado nada';
 
   @override

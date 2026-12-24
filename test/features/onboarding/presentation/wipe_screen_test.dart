@@ -324,6 +324,40 @@ void main() {
       );
     }
 
+    appTest('a wipe that could not change the icon back says so, next to what '
+        'was deleted (${locale.languageCode})', (tester) async {
+      for (final left in WidgetRemains.values) {
+        final l10n = await openFromSettings(
+          tester,
+          FakeInitializationPorts(
+            FakeDevice.onboarded()..widgetRemains = left,
+            failures: {PortOp.resetAppIcon: const StorageFailed('refused')},
+          ),
+          locale: locale,
+        );
+        await confirm(tester, l10n);
+        await tapVisible(tester, deleteButton(l10n));
+
+        final (title, body) = switch (left) {
+          WidgetRemains.none => (
+            l10n.wipeCompletedTitle,
+            l10n.wipeCompletedBody,
+          ),
+          WidgetRemains.file => (
+            l10n.wipeWidgetFileLeftTitle,
+            l10n.wipeWidgetFileLeftBody,
+          ),
+          WidgetRemains.drawing => (
+            l10n.wipeWidgetDrawingLeftTitle,
+            l10n.wipeWidgetDrawingLeftBody,
+          ),
+        };
+        expect(find.text(title), findsOneWidget);
+        expect(find.text('$body ${l10n.wipeIconLeftNote}'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     for (final (name, device) in [
       ('lost', () => FakeDevice(hasDatabase: true, onboardingDone: true)),
       (

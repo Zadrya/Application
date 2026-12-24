@@ -5078,6 +5078,12 @@ abstract class AppLocalizations {
   /// **'Zadrya deleted your journal, its key and every setting from this device. It could not clear its widget, so your home screen may still show the name and the time of your last dose. Remove the Zadrya widget from the home screen: what it shows goes with it. You can add it again afterwards.'**
   String get wipeWidgetDrawingLeftBody;
 
+  /// Added on the welcome screen to the text of a completed wipe when the system did not change the icon the user had chosen back to the main one. Appearance is settingsAppearanceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'The app\'s icon could not be changed back to the main one. After the setup you can change it in Settings, under Appearance.'**
+  String get wipeIconLeftNote;
+
   /// Told when a wipe stopped before it deleted anything.
   ///
   /// In en, this message translates to:

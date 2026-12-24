@@ -8,6 +8,7 @@ import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 
+import '../../core/platform/fake_app_icon_switcher.dart';
 import '../../core/platform/fake_local_notifications.dart';
 import '../../core/platform/fake_lost_pick_data.dart';
 import '../../core/security/fake_key_store.dart';
@@ -28,6 +29,7 @@ final class RealPorts {
       lostPick: FakeLostPickData(),
       notifications: FakeLocalNotifications(),
       surfaces: FakeSurfaceStore(),
+      appIcon: FakeAppIconSwitcher(),
       directories: () async => dirs,
       scratchDirectories: () async => [
         Directory('${_temp.path}/cache')..createSync(),

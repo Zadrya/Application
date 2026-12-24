@@ -4719,6 +4719,10 @@
   "@wipeWidgetDrawingLeftBody": {
     "description": "Told on the welcome screen after a wipe, when Android did not accept a new, empty drawing of the home screen widget."
   },
+  "wipeIconLeftNote": "The app's icon could not be changed back to the main one. After the setup you can change it in Settings, under Appearance.",
+  "@wipeIconLeftNote": {
+    "description": "Added on the welcome screen to the text of a completed wipe when the system did not change the icon the user had chosen back to the main one. Appearance is settingsAppearanceSection."
+  },
   "wipeCancelledTitle": "Nothing was deleted",
   "@wipeCancelledTitle": {
     "description": "Told when a wipe stopped before it deleted anything."

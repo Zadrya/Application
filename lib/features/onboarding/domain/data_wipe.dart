@@ -93,6 +93,10 @@ abstract interface class WipePorts {
   /// ([WipeCompleted.left]).
   Future<WidgetRemains> deletePrivateFiles();
 
+  /// Changes the icon of the app back to the main one, and answers whether it
+  /// is the one in use afterwards. Called only once the files are gone.
+  Future<bool> resetAppIcon();
+
   /// Removes the `onboarding-pending` marker, then retires the
   /// `wipe-pending` marker ([retiredWipeMarker], durably) and removes it.
   /// Called only once no key and no database file are left. Throws when the
@@ -128,6 +132,10 @@ enum WipeStep {
   /// Delete the database and every other private file.
   files,
 
+  /// Change the icon back to the main one. This step never fails the wipe
+  /// ([WipeCompleted.iconNotReset]).
+  icon,
+
   /// Remove the `onboarding-pending` and `wipe-pending` markers.
   markers,
 }
@@ -142,24 +150,29 @@ sealed class WipeOutcome {
 /// [left], everything the app can reach.
 final class WipeCompleted extends WipeOutcome {
   /// Creates the outcome.
-  const new({this.left = WidgetRemains.none});
+  const new({this.left = WidgetRemains.none, this.iconNotReset = false});
 
   /// What may be left of the widgets. The user must be told, and never that
   /// everything was deleted.
   final WidgetRemains left;
 
+  /// Whether the app may still have the icon the user chose. It is no private
+  /// data, so the wipe is over, but it shows that the app was changed: the
+  /// user must be told (ADR 0059).
+  final bool iconNotReset;
+
   @override
   bool operator ==(Object other) =>
-      other is WipeCompleted && other.left == left;
+      other is WipeCompleted &&
+      other.left == left &&
+      other.iconNotReset == iconNotReset;
 
   @override
-  int get hashCode => Object.hash(WipeCompleted, left);
+  int get hashCode => Object.hash(WipeCompleted, left, iconNotReset);
 
   @override
-  String toString() => switch (left) {
-    WidgetRemains.none => 'WipeCompleted()',
-    _ => 'WipeCompleted(a widget ${left.name} may be left)',
-  };
+  String toString() =>
+      'WipeCompleted(left: ${left.name}, iconNotReset: $iconNotReset)';
 }
 
 /// The wipe stopped at [step] before the key was deleted, and a valid key
@@ -324,9 +337,11 @@ final class DataWipe {
       start(WipeStep.files);
       final left = await _ports.deletePrivateFiles();
       if (!workEnded) throw const WorkStillRunning();
+      start(WipeStep.icon);
+      final iconReset = await _resetIcon();
       start(WipeStep.markers);
       await _ports.clearWipeMarkers();
-      return WipeCompleted(left: left);
+      return WipeCompleted(left: left, iconNotReset: !iconReset);
     } on InitializationFailure catch (failure) {
       return WipeUnfinished(step, failure);
     }
@@ -376,8 +391,21 @@ final class DataWipe {
     if (kept != null) throw kept;
     final left = await _ports.deletePrivateFiles();
     if (!workEnded) throw const WorkStillRunning();
+    final iconReset = await _resetIcon();
     await _ports.clearWipeMarkers();
-    return WipeCompleted(left: left);
+    return WipeCompleted(left: left, iconNotReset: !iconReset);
+  }
+
+  /// Changes the icon back, after everything private is gone and before the
+  /// markers go: Android may end the app here, and the next start then does it
+  /// again and tells the outcome. A failure is only told, never thrown: an
+  /// icon must not lock the user out of the app (ADR 0059).
+  Future<bool> _resetIcon() async {
+    try {
+      return await _ports.resetAppIcon();
+    } on InitializationFailure {
+      return false;
+    }
   }
 
   /// Deletes the key and reads the store back. Returns null when no key is
