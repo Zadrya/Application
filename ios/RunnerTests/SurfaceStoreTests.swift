@@ -71,7 +71,7 @@ final class SurfaceStoreTests: XCTestCase {
     XCTAssertEqual(files.contents(atPath: SurfaceFile.url(in: container).path), bytes)
     XCTAssertEqual(try isExcluded(directory), true)
     XCTAssertEqual(reloads, 1)
-    guard case .active = SurfaceFile.read(in: container) else {
+    guard case .content(.active) = SurfaceFile.read(in: container) else {
       return XCTFail("the extension does not read what the app wrote")
     }
   }
@@ -166,7 +166,7 @@ final class SurfaceStoreTests: XCTestCase {
 
     try store.delete()
     XCTAssertEqual(try names(in: container), [])
-    XCTAssertEqual(SurfaceFile.read(in: container), .nothing)
+    XCTAssertEqual(SurfaceFile.read(in: container), .content(.nothing))
 
     // The next start repeats the step of a wipe that was killed.
     try store.delete()
@@ -190,7 +190,7 @@ final class SurfaceStoreTests: XCTestCase {
     XCTAssertEqual(reloads, 0)
     assertFails(.noContainer) { try store.delete() }
     XCTAssertEqual(reloads, 1)
-    XCTAssertEqual(SurfaceFile.read(in: nil), .nothing)
+    XCTAssertEqual(SurfaceFile.read(in: nil), .content(.nothing))
 
     let answer = SurfaceStoreChannel.respond(
       to: FlutterMethodCall(methodName: "delete", arguments: nil), store: store)
@@ -203,11 +203,11 @@ final class SurfaceStoreTests: XCTestCase {
     defer { try? store.delete() }
 
     try store.write(bytes)
-    XCTAssertEqual(SurfaceFile.read(), SurfaceContent(bytes: bytes))
+    XCTAssertEqual(SurfaceFile.read(), .content(SurfaceContent(bytes: bytes)))
     XCTAssertEqual(try isExcluded(SurfaceFile.directory(in: container)), true)
 
     try store.delete()
-    XCTAssertEqual(SurfaceFile.read(), .nothing)
+    XCTAssertEqual(SurfaceFile.read(), .content(.nothing))
     XCTAssertFalse(files.fileExists(atPath: SurfaceFile.directory(in: container).path))
   }
 

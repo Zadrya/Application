@@ -180,12 +180,23 @@ enum SurfaceFile {
     directory(in: container).appendingPathComponent("content.json", isDirectory: false)
   }
 
-  /// What the app last wrote. No file, or one that cannot be read, as before
-  /// the first unlock after a restart, is nothing to show.
-  static func read(in container: URL? = SurfaceFile.container()) -> SurfaceContent {
-    guard let container,
-      let bytes = FileManager.default.contents(atPath: url(in: container).path)
-    else { return .nothing }
-    return SurfaceContent(bytes: bytes)
+  /// What came of reading the file.
+  enum Reading: Equatable {
+    /// There is no file, or there is one and it was read; `nothing` also for
+    /// one that this app would not write.
+    case content(SurfaceContent)
+    /// There is a file, and the system does not give it: before the first
+    /// unlock after a restart.
+    case unreadable
+  }
+
+  /// What the app last wrote.
+  static func read(in container: URL? = SurfaceFile.container()) -> Reading {
+    guard let container else { return .content(.nothing) }
+    let path = url(in: container).path
+    if let bytes = FileManager.default.contents(atPath: path) {
+      return .content(SurfaceContent(bytes: bytes))
+    }
+    return FileManager.default.fileExists(atPath: path) ? .unreadable : .content(.nothing)
   }
 }
