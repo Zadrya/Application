@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. A reminder is hydration `every` 60 minutes, or the frequency alert of its `substance` (3 uses in 30 days). `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. `reminderDeletes` are the reminders a replace deletes although the others stay. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment; an updated record is then already here, but for the `conflictsAgain` ones, which another rule counts as conflicts. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions (`in the file as i2` for a similar dose under another id), with the equal or similar taken dose on the device if there is one and how many additions its notes would get, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal or similar taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`.",
+  "$comment": "Reference cases of the import plan (planImport, docs/adr/0041-import-merge-and-replace.md), read by test/features/backup/domain/plan_import_test.dart. `device` and `file` are journals in short form: ids are a letter and a number (e experience, i ingestion, r rating, n timed note, s custom substance, u custom unit, m reminder), which the test turns into UUIDv7s; times (`at`) are minutes from one fixed moment, `ms` adds milliseconds. An ingestion left as {id} is 100 µg of LSD, oral, at 0, taken by the user; a custom unit is a `pill` of MDMA. A reminder is hydration `every` 60 minutes, or the frequency alert of its `substance` (3 uses in 30 days). `format` is zadryaJson unless given; `additions` names the records of the file with a PsychonautWiki Journal notes addition. `expect` is the whole plan as the test's view writes it, a key left out when empty: the records inserted, `counts` per kind as [inserted, already here, kept local] (then [updated] in a merge, when not zero, and [removed] for a replace; a kind left out is all zeros), the ids that change, `sortAt` in minutes. `copy of x` is the derived id of a copy. `reminderDeletes` are the reminders a replace deletes although the others stay. A merge case is also run a second time on its own result, which must add nothing, with the creation dates a PsychonautWiki Journal file lacks filled with another moment; an updated record is then already here, but for the `conflictsAgain` ones, which another rule counts as conflicts. `imports`: files as PsychonautWiki Journal writes them, read by mapPwjFile and merged one after the other into an empty journal, each at its `importedAt` (minutes), with the counts of each merge. `taken` names the planned doses the user confirmed; `plannedHereTakenInFile` has both versions (`in the file as i2` for a similar dose under another id), with the equal or similar taken dose on the device if there is one and how many additions its notes would get, and `updates` the row as it will be, each as minutes, dose and unit, then what else it has. `texts` in an `expect` is the new [title, notes] of an experience, with the label `Title`; the section `texts` imports files one after the other, each with the label `Label n` of its step (from 0), and gives the counts, the first experience's [title, notes] afterwards, and what the user then writes there (`edit`). `holds`: whether notes hold a text. `holdsTitle`: whether they hold a title. `range`: the first and last moment, in minutes. `takenHere`: the questions about planned doses, each with the equal or similar taken dose it shows (`shown`), if any. `questions`: whether the questions about planned doses are the same (`same`) for the journal `later` as for `device`. `hiddenNames`: whether substance names are hidden outside the app (`hidden`) after a replace by a file with settings, for each of the readings of the device's setting in `device` (a HideNamesReading) and the value in the file, `file`, a key left out when the file says nothing.",
   "merge": [
     {
       "name": "the same journal again adds nothing",
@@ -10527,6 +10527,74 @@
       },
       "same": false,
       "source": "docs/adr/0041-import-merge-and-replace.md, Similar doses (decided by the owner, 2026-12-23); docs/adr/0050-import-flow.md, The questions about planned doses"
+    }
+  ],
+  "hiddenNames": [
+    {
+      "name": "the file shows them: they are shown, whatever the device had",
+      "device": [
+        "absent",
+        "off",
+        "on",
+        "invalid",
+        "unread"
+      ],
+      "file": false,
+      "hidden": false,
+      "source": "docs/adr/0052-substance-names-outside-the-app.md, When a file replaces the journal (decided by the owner, 2026-12-24)"
+    },
+    {
+      "name": "the file hides them: they are hidden, whatever the device had",
+      "device": [
+        "absent",
+        "off",
+        "on",
+        "invalid",
+        "unread"
+      ],
+      "file": true,
+      "hidden": true,
+      "source": "docs/adr/0052-substance-names-outside-the-app.md, When a file replaces the journal (decided by the owner, 2026-12-24)"
+    },
+    {
+      "name": "the file says nothing and the device hides them, or may: they stay hidden",
+      "device": [
+        "on",
+        "invalid",
+        "unread"
+      ],
+      "hidden": true,
+      "source": "docs/adr/0052-substance-names-outside-the-app.md, When a file replaces the journal (decided by the owner, 2026-12-24)"
+    },
+    {
+      "name": "the file says nothing and the device shows them: they stay shown",
+      "device": [
+        "absent",
+        "off"
+      ],
+      "hidden": false,
+      "source": "docs/adr/0052-substance-names-outside-the-app.md, When a file replaces the journal (decided by the owner, 2026-12-24)"
+    },
+    {
+      "name": "the file has something that is no answer and the device hides them, or may: they stay hidden",
+      "device": [
+        "on",
+        "invalid",
+        "unread"
+      ],
+      "file": "no",
+      "hidden": true,
+      "source": "docs/adr/0052-substance-names-outside-the-app.md, When a file replaces the journal (decided by the owner, 2026-12-24)"
+    },
+    {
+      "name": "the file has something that is no answer and the device shows them: they stay shown",
+      "device": [
+        "absent",
+        "off"
+      ],
+      "file": "no",
+      "hidden": false,
+      "source": "docs/adr/0052-substance-names-outside-the-app.md, When a file replaces the journal (decided by the owner, 2026-12-24)"
     }
   ]
 }

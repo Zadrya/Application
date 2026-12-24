@@ -11,6 +11,7 @@ import 'package:zadrya/features/backup/domain/incoming_journal.dart';
 import 'package:zadrya/features/backup/domain/plan_import.dart';
 import 'package:zadrya/features/backup/domain/pwj/pwj_mapping.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
+import 'package:zadrya/features/surfaces/domain/name_visibility.dart';
 
 import '../merge_cases.dart';
 
@@ -259,6 +260,40 @@ void main() {
         }
       });
     }
+  });
+
+  group('hidden substance names after a replace', () {
+    final cases = jsonList(mergeCases, 'hiddenNames');
+    for (final c in cases) {
+      test(c['name']! as String, () {
+        expect(c['source'], isNotEmpty);
+        for (final reading in (c['device']! as List<Object?>).cast<String>()) {
+          expect(
+            hidesNamesAfterReplace(
+              HideNamesReading.values.byName(reading),
+              c['file'],
+            ),
+            c['hidden'],
+            reason: reading,
+          );
+        }
+      });
+    }
+
+    test('every reading has a case with every value in the file', () {
+      expect(
+        [
+          for (final c in cases)
+            for (final reading in c['device']! as List<Object?>)
+              '$reading, ${c['file']}',
+        ],
+        unorderedEquals([
+          for (final reading in HideNamesReading.values)
+            for (final file in [true, false, null, 'no'])
+              '${reading.name}, $file',
+        ]),
+      );
+    });
   });
 
   group('replace', () {

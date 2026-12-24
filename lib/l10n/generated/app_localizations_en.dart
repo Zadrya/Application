@@ -3155,7 +3155,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importReplaceSettings =>
-      'Your reminders and settings are replaced too, except one: whether Zadrya checks GitHub for new substance data by itself stays as it is on this device.';
+      'Your reminders and settings are replaced too, with two exceptions. Whether Zadrya checks GitHub for new substance data by itself stays as it is on this device. If substance names are hidden on this device, they stay hidden unless the file is set to show them.';
 
   @override
   String get importReplaceKeeps =>

@@ -392,6 +392,86 @@ void main() {
     );
   });
 
+  group('a replace and hidden substance names', () {
+    // What reading the setting gives, by HideNamesReading. An unread one is a
+    // database error, which rolls the import back ("any failure ...").
+    const stored = {
+      'absent': <String>[],
+      'off': ['false'],
+      'on': ['true'],
+      'invalid': ['"yes"', '1', 'null'],
+    };
+    Future<String?> setting() async => (await (db.select(
+      db.settings,
+    )..where((s) => s.key.equals(hideNamesSetting))).getSingleOrNull())?.value;
+    IncomingJournal fileOf(Json c) => mergeIncoming({
+      'file': {
+        'settings': {
+          'journal.view': 'calendar',
+          if (c.containsKey('file')) hideNamesSetting: c['file'],
+        },
+      },
+    });
+
+    for (final c in jsonList(mergeCases, 'hiddenNames')) {
+      for (final reading in (c['device']! as List<Object?>).cast<String>()) {
+        for (final value in switch (stored[reading]) {
+          null => const <String?>[],
+          [] => const <String?>[null],
+          final values => values,
+        }) {
+          test('${c['name']} ($reading: $value)', () async {
+            if (value != null) await _setting(db, hideNamesSetting, value);
+            await import(fileOf(c), ImportMode.replace);
+            expect(await setting(), switch (c['hidden']! as bool) {
+              true => 'true',
+              // An absent one shows them too.
+              false => c['file'] == false ? 'false' : isNull,
+            });
+          });
+        }
+      }
+    }
+
+    test('are hidden in the transaction of the replace', () async {
+      await _setting(db, hideNamesSetting, '"yes"');
+      final preview = await writer.preview(
+        fileOf(const {}),
+        ImportMode.replace,
+      );
+      String? within;
+      await expectLater(
+        writer.write(
+          preview,
+          wording: _wording,
+          alongside: () async {
+            within = await setting();
+            throw const _Fault();
+          },
+        ),
+        throwsA(isA<ImportFailed>()),
+      );
+      expect(within, 'true');
+      expect(await setting(), '"yes"');
+    });
+
+    test('follow the setting as it is when the import is written', () async {
+      final preview = await writer.preview(
+        fileOf(const {}),
+        ImportMode.replace,
+      );
+      await _setting(db, hideNamesSetting, 'true');
+      await writer.write(preview, wording: _wording);
+      expect(await setting(), 'true');
+    });
+
+    test('stay as they are with a file without settings', () async {
+      await _setting(db, hideNamesSetting, '"yes"');
+      await import(_pwj(pwjCasesOf('files').first), ImportMode.replace);
+      expect(await setting(), '"yes"');
+    });
+  });
+
   test('a replace keeps the device state and drops invalid settings', () async {
     await _seed(db, mergeDocument(_rich));
     await _setting(db, 'onboarding.completed', 'true');

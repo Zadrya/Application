@@ -66,8 +66,8 @@ void main() {
     ),
     (
       'import_replace',
-      1560,
-      3560,
+      1620,
+      3760,
       ImportFlowPreview(
         planOf(
           device: deviceJournal,
@@ -78,8 +78,8 @@ void main() {
     ),
     (
       'import_replace_no_export',
-      1500,
-      3440,
+      1560,
+      3640,
       ImportFlowPreview(unexportablePlan()),
     ),
     (

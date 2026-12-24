@@ -2,6 +2,7 @@
 
 - Status: accepted (decided under the owner's delegated autonomy, 2026-12-12)
 - Date: 2026-12-23
+- Amended: 2026-12-24 (When a file replaces the journal, decided by the owner)
 
 ## Context
 
@@ -38,6 +39,20 @@ Hidden means neutral text only: that something is active or due, and when. Not o
 One switch, "Hide substance names", in a section of Settings called "Lock Screen visibility", for every surface. A switch per surface would let someone hide names in one place and believe they are hidden in all. Its text says what is hidden and where, and is as true while the app shows nothing outside itself as once it does. It speaks of the Lock Screen, widgets, notifications and Live Activities only: the app switcher shows the app's own screen, which this does not hide (docs/SPEC.md, Non-functional requirements).
 
 The switch follows ADR 0029, "Read failures fail closed and visibly", with one difference: the value in use while the setting loads, and when it is invalid or cannot be read, is "hidden", not the default. So it shows as on, and when the setting is invalid or cannot be read it says in words that the names are hidden and why. An invalid value is replaced only when the user moves the switch; a setting that cannot be read cannot be changed.
+
+### When a file replaces the journal
+
+Replacing the journal from a file keeps substance names hidden, unless the file clearly says to show them (decided by the owner, 2026-12-24). The rule is `hidesNamesAfterReplace` (`lib/features/backup/domain/import_replace.dart`), for a file that has settings:
+
+| The file says | The device hides them, or its setting cannot be understood or read | The device shows them, or nothing is stored |
+| --- | --- | --- |
+| `false` | shown | shown |
+| `true` | hidden | hidden |
+| nothing, or anything else | hidden | shown |
+
+Until then a file that said nothing put the setting back to its default, which shows the names: the mistake that cannot be taken back. A file without settings (PsychonautWiki Journal) leaves the setting as it is.
+
+The setting is read, and `true` stored, in the transaction that replaces the journal, so what is outside the app never sees anything in between. When the database fails on that read, the whole replace fails and rolls back: the setting is as it was, and the names are hidden while it cannot be read.
 
 ## Consequences
 

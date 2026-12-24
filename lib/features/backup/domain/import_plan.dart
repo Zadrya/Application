@@ -427,7 +427,9 @@ final class ImportPlan {
 
   /// The stored preferences that take the place of the device's; null leaves
   /// the device's as they are. [datasetUpdatesSetting] is never among them: the
-  /// device's stays, whatever the file says.
+  /// device's stays, whatever the file says. Substance names hidden on the
+  /// device stay hidden unless [hideNamesSetting] here is false
+  /// (`hidesNamesAfterReplace`).
   final Map<String, Object?>? settings;
 
   /// The experience on the device each merged experience of the file goes
