@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' show TableUpdate;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
@@ -16,6 +17,7 @@ import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
 import 'package:zadrya/features/surfaces/application/surface_content_provider.dart';
 import 'package:zadrya/features/surfaces/application/surface_writer.dart';
 import 'package:zadrya/features/surfaces/data/surface_record.dart';
@@ -42,8 +44,12 @@ void main() {
   late ProviderContainer container;
 
   /// A process of the app over the same journal and file.
-  ProviderContainer newProcess({SurfaceStore? over}) => ProviderContainer(
+  ProviderContainer newProcess({
+    SurfaceStore? over,
+    List<Override> overrides = const [],
+  }) => ProviderContainer(
     overrides: [
+      ...overrides,
       initializationPortsProvider.overrideWithValue(ports),
       appDatabaseProvider.overrideWith(
         (ref) => ref.watch(launchControllerProvider) is LaunchReady
@@ -594,6 +600,83 @@ void main() {
     });
   }
 
+  group('a provider that throws', () {
+    testWriter('for the content does not end the writer: a name that is '
+        'hidden still goes, and the content comes back', (tester) async {
+      var isBroken = false;
+      container.dispose();
+      container = newProcess(
+        overrides: [
+          surfaceReadingProvider.overrideWith(
+            (ref) => isBroken ? throw StateError('MDMA') : surfaceReading(ref),
+          ),
+        ],
+      );
+      await dose('i1');
+      await startApp(tester);
+      expect(shownName(), 'MDMA');
+
+      var asked = count('widgets');
+      isBroken = true;
+      container.invalidate(surfaceReadingProvider);
+      await spin(tester);
+      expect(count('widgets'), greaterThan(asked));
+      expect(shownName(), 'MDMA');
+      // Riverpod has given up by then, and the writer has not.
+      for (var n = 0; n < 40; n++) {
+        await tester.pump(const Duration(seconds: 5));
+        await spin(tester);
+      }
+      asked = count('widgets');
+      await tester.pump(SurfaceWriter.retries.last);
+      await spin(tester);
+      expect(count('widgets'), greaterThan(asked));
+      expect(shownName(), 'MDMA');
+      await hideNames();
+      await spin(tester);
+      expect(store.stored, isA<ActiveWithoutNames>());
+
+      isBroken = false;
+      await hideNames(hide: false);
+      await comeBack(tester);
+      expect(shownName(), 'MDMA');
+      expect(
+        await tester.runAsync(container.read(workInFlightProvider).stopAll),
+        isTrue,
+      );
+    });
+
+    testWriter('for the names hides them, and does not end the writer', (
+      tester,
+    ) async {
+      var isBroken = false;
+      container.dispose();
+      container = newProcess(
+        overrides: [
+          substanceNamesVisibleProvider.overrideWith(
+            (ref) => isBroken
+                ? throw StateError('MDMA')
+                : substanceNamesVisible(ref),
+          ),
+        ],
+      );
+      await dose('i1');
+      await startApp(tester);
+      expect(shownName(), 'MDMA');
+
+      isBroken = true;
+      container.invalidate(substanceNamesVisibleProvider);
+      await spin(tester);
+      expect(store.stored, isA<ActiveWithoutNames>());
+
+      isBroken = false;
+      container.invalidate(substanceNamesVisibleProvider);
+      await settle(tester);
+      await comeBack(tester);
+      expect(shownName(), 'MDMA');
+    });
+  });
+
   group('the stop', () {
     testWriter('waits for the write under way, and nothing begins after '
         'it', (tester) async {
@@ -691,6 +774,30 @@ void main() {
       gate.complete();
       await settle(tester);
       expect(store.calls, hasLength(before));
+    });
+
+    testWriter('with a pass that waits for its turn: after a wipe that was '
+        'cancelled the writer works again', (tester) async {
+      await startApp(tester);
+      final gate = Completer<void>();
+      store.onCall = (call) => call == 'write' ? gate.future : null;
+      await dose('i1');
+      await settle(tester);
+      expect(store.calls.last, 'write');
+      // Waits for the write.
+      await hideNames();
+      await spin(tester);
+      ports.failures[PortOp.closeDatabase] = const StorageFailed('x');
+      final outcome = container
+          .read(launchControllerProvider.notifier)
+          .wipeAllData();
+      await spin(tester);
+      store.onCall = null;
+      gate.complete();
+      await settle(tester);
+      expect(await outcome, isA<WipeCancelled>());
+      await settle(tester);
+      expect(store.stored, isA<ActiveWithoutNames>());
     });
 
     testWriter('ends with a wipe that was cancelled: the file is written '

@@ -129,7 +129,11 @@ class SurfaceContentNotifier extends _$SurfaceContentNotifier {
   /// Computes the content again, and reads again what could not be read: after
   /// Riverpod's last retry only a change of its table would.
   void refresh() {
-    ref.read(surfaceReadingProvider).failed.forEach(ref.invalidate);
+    try {
+      ref.read(surfaceReadingProvider).failed.forEach(ref.invalidate);
+    } on Object {
+      // It failed as a whole: read again from the beginning, below.
+    }
     ref
       ..invalidate(surfaceReadingProvider)
       ..invalidateSelf();

@@ -97,9 +97,10 @@ class SurfaceWriter extends _$SurfaceWriter {
 
   /// The [StopWork] of the wipe: begins nothing more, and completes once the
   /// store has answered the last write, so that nothing is queued on the
-  /// platform either. Without an answer it never completes, and the wipe, which
-  /// waits [WorkInFlight.timeout], does not begin. The wipe then deletes the
-  /// file.
+  /// platform either. The wipe then deletes the file. Without an answer it
+  /// never completes: the wipe waits [WorkInFlight.timeout], deletes the key
+  /// and the files all the same, and ends as unfinished, for the next start to
+  /// finish.
   Future<void> stop() {
     _close();
     return _last;
@@ -122,8 +123,11 @@ class SurfaceWriter extends _$SurfaceWriter {
       // First: the two after it pause it each time they rebuild.
       container.listen(hideSubstanceNamesSettingProvider, (_, _) {}),
       // At once: names that are hidden now do not wait for the content.
-      container.listen(substanceNamesVisibleProvider, (_, _) => _sync()),
-      container.listen(substanceNamesDecidedProvider, (_, _) => _sync()),
+      for (final names in [
+        substanceNamesVisibleProvider,
+        substanceNamesDecidedProvider,
+      ])
+        container.listen(names, (_, _) => _sync(), onError: (_, _) => _sync()),
       container.listen(languagePreferenceSettingProvider, (_, _) => _again()),
     ];
     _sync();
@@ -159,6 +163,8 @@ class SurfaceWriter extends _$SurfaceWriter {
     _content = ref.container.listen(
       surfaceContentProvider,
       (_, content) => _contentChanged(content),
+      // Never its text, which can hold a name.
+      onError: (_, _) => _sync(),
       fireImmediately: true,
     );
   }
@@ -196,7 +202,14 @@ class SurfaceWriter extends _$SurfaceWriter {
     _last = _last.then((_) async {
       if (_isStopped(run)) return;
       _isQueued = false;
-      if (await _pass(run) || _isStopped(run)) return;
+      var isDone = false;
+      try {
+        isDone = await _pass(run);
+      } on Object {
+        // Never its text. A pass that failed is tried again, and [_last] never
+        // fails: no later pass would run, and the stop would never end well.
+      }
+      if (isDone || _isStopped(run)) return;
       _retry?.cancel();
       _retry = Timer(retries[_retried], () {
         if (_retried < retries.length - 1) _retried++;
@@ -207,7 +220,7 @@ class SurfaceWriter extends _$SurfaceWriter {
 
   bool _isStopped(int run) => run != _run || _work.isHeld || !ref.mounted;
 
-  /// One step. False when it has to be tried again; never throws.
+  /// One step. False, or an error, when it has to be tried again.
   Future<bool> _pass(int run) async {
     final presence = await _presence();
     if (_isStopped(run)) return true;
@@ -220,27 +233,48 @@ class SurfaceWriter extends _$SurfaceWriter {
         break;
     }
     // Read now, not when the pass was asked for: the latest wins.
-    final container = ref.container;
+    final (:content, :hasFailed) = _readContent();
     final step = surfaceStepFor(
       presence: presence,
-      namesVisible: container.read(substanceNamesDecidedProvider)
-          ? container.read(substanceNamesVisibleProvider)
-          : null,
-      content: _content?.read(),
+      namesVisible: _readNamesVisible(),
+      content: content,
       file: _file,
     );
-    var isDone = presence != WidgetPresence.unknown;
+    var isDone = presence != WidgetPresence.unknown && !hasFailed;
     switch (step) {
       case KeepFile():
         break;
       case DeleteFile():
         isDone = await _delete() && isDone;
       case WriteFile(:final content):
-        isDone = await _write(content);
+        isDone = await _write(content) && isDone;
         // What was there before may be left, with a name that is hidden now.
-        if (!isDone && !_isStopped(run)) await _delete();
+        if (_file is FileUnknown && !_isStopped(run)) await _delete();
     }
     return isDone;
+  }
+
+  /// The content now. One that failed is not known, which leaves the rule free
+  /// to take a hidden name off.
+  ({SurfaceContent? content, bool hasFailed}) _readContent() {
+    try {
+      return (content: _content?.read(), hasFailed: false);
+    } on Object {
+      return (content: null, hasFailed: true);
+    }
+  }
+
+  /// Whether names may be shown, or null before that is known. An error hides
+  /// them.
+  bool? _readNamesVisible() {
+    final container = ref.container;
+    try {
+      return container.read(substanceNamesDecidedProvider)
+          ? container.read(substanceNamesVisibleProvider)
+          : null;
+    } on Object {
+      return false;
+    }
   }
 
   Future<WidgetPresence> _presence() async {
