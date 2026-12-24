@@ -161,8 +161,6 @@ final List<PortOp> startOps = [
       PortOp.deletePrivateFiles,
       PortOp.clearWipeMarkers,
       PortOp.abandonWipe,
-      // Asked by the launch, before the welcome screen.
-      PortOp.mayWidgetFileBeLeft,
     }.contains(op))
       op,
 ];
@@ -187,6 +185,30 @@ final class _StuckOnClose extends QueryInterceptor {
     await gate;
     await super.close(inner);
   }
+}
+
+/// [_file] on a full disk: a write empties it and then fails.
+final class _FileOnFullDisk extends Fake implements File {
+  new(this._file);
+
+  final File _file;
+
+  @override
+  Uint8List readAsBytesSync() => _file.readAsBytesSync();
+
+  @override
+  void writeAsStringSync(
+    String contents, {
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+    bool flush = false,
+  }) {
+    _file.writeAsStringSync('');
+    throw FileSystemException('No space left on device', _file.path);
+  }
+
+  @override
+  void deleteSync({bool recursive = false}) => _file.deleteSync();
 }
 
 /// Root ignores file permissions, so the tests that rely on them say why
@@ -346,7 +368,9 @@ void main() {
         expect(store.storedKey, key);
         expect(store.writes, 1);
         expect(backup.calls, hasLength(4), reason: 'excluded at every start');
-        expect(surfaces.calls, ['protect', 'protect']);
+        // Only the first, whose onboarding was not done, looks for the file of
+        // an earlier journal (ADR 0057).
+        expect(surfaces.calls, ['protect', 'mayBeLeft', 'protect']);
       },
     );
   });
@@ -1636,6 +1660,9 @@ void main() {
         late bool file;
         late bool container;
 
+        /// Whether the record cannot be written.
+        late bool full;
+
         /// Called after a call took effect, before its answer.
         Future<void>? Function(String method)? after;
 
@@ -1650,12 +1677,17 @@ void main() {
         }) => portsFor(
           lostPickTimeout: timeout,
           surfaceStore: MethodChannelSurfaceStore(
-            record: SurfaceRecord(() async => dirs.surfaceRecord),
+            record: SurfaceRecord(
+              () async => full
+                  ? _FileOnFullDisk(dirs.surfaceRecord)
+                  : dirs.surfaceRecord,
+            ),
           ),
         );
 
         setUp(() {
           file = false;
+          full = false;
           container = true;
           after = null;
           messenger.setMockMethodCallHandler(channel, (call) async {
@@ -1744,6 +1776,68 @@ void main() {
           final later = process();
           expect(await launch(later), isA<InitializationReady>());
           expect(file || dirs.surfaceRecord.existsSync(), isFalse);
+        });
+
+        group('never let a new journal take over the old file, after a wipe '
+            'that ended early on a full disk', () {
+          /// The wipe, and the ports of its process.
+          Future<PlatformInitializationPorts> endedEarly() async {
+            await withFile();
+            container = false;
+            full = true;
+            final ports = process();
+            expect(
+              await DataWipe(ports).wipe(),
+              const WipeCompleted(widgetFileMayBeLeft: true),
+            );
+            expect(file && dirs.surfaceRecord.existsSync(), isTrue);
+            return ports;
+          }
+
+          test('and the container is back before Continue, in the same '
+              'process', () async {
+            final ports = await endedEarly();
+            container = true;
+            expect(await launch(ports), isA<InitializationReady>());
+            expect(file || dirs.surfaceRecord.existsSync(), isFalse);
+          });
+
+          test('and the container is back before Continue, after a '
+              'restart', () async {
+            await (await endedEarly()).close();
+            container = true;
+            expect(await launch(process()), isA<InitializationReady>());
+            expect(file || dirs.surfaceRecord.existsSync(), isFalse);
+          });
+
+          for (final restarted in [false, true]) {
+            test(
+              'and the container is back only once the onboarding is done, '
+              '${restarted ? 'after a restart' : 'in the same process'}',
+              () async {
+                var ports = await endedEarly();
+                // The wipe made room.
+                full = false;
+                if (restarted) {
+                  await ports.close();
+                  ports = process();
+                }
+                expect(await launch(ports), isA<InitializationReady>());
+                expect(file, isTrue);
+                await ports.close();
+
+                container = true;
+                expect(await launch(process()), isA<InitializationReady>());
+                expect(file || dirs.surfaceRecord.existsSync(), isFalse);
+              },
+            );
+          }
+        });
+
+        test('keep the file of the journal in use', () async {
+          await withFile();
+          expect(await launch(process()), isA<InitializationReady>());
+          expect(file && dirs.surfaceRecord.existsSync(), isTrue);
         });
 
         for (final reachable in [true, false]) {

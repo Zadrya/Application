@@ -74,8 +74,9 @@ abstract interface class WipePorts {
   /// database is closed.
   ///
   /// Answers whether all of it is gone. False means that only the file of the
-  /// iOS widgets may be left, out of reach for good (ADR 0057): the wipe ends,
-  /// and says so ([WipeCompleted.widgetFileMayBeLeft]).
+  /// iOS widgets may be left, where waiting for another process would not help
+  /// or could lock the user out (ADR 0057): the wipe ends, and says so
+  /// ([WipeCompleted.widgetFileMayBeLeft]).
   Future<bool> deletePrivateFiles();
 
   /// Removes the `onboarding-pending` marker, then retires the

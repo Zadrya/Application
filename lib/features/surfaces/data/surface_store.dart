@@ -44,9 +44,10 @@ enum SurfaceDeletion {
   /// There is no file.
   done,
 
-  /// A file may be left in a container that the system no longer gives this
-  /// build, in this process nor in an earlier one. Only removing the app
-  /// deletes it.
+  /// A file may be left in a container that the system does not give this
+  /// build, in this process nor in an earlier one; or in this one alone, when
+  /// no note could be left for a later one. Until a start finds the container
+  /// again, only removing the app deletes it.
   outOfReach,
 }
 
@@ -111,9 +112,11 @@ abstract interface class SurfaceStore {
   /// answer at once when no note can be left for that process.
   Future<SurfaceDeletion> delete();
 
-  /// Whether the file of an earlier journal may be left, for a start that
-  /// finds no journal: it tries once more to delete one that is recorded.
-  /// Never throws.
+  /// Whether the file of an earlier journal may be left, while there is no
+  /// journal that could have written one: it tries once more to delete one that
+  /// is recorded. If it cannot, it notes that, so that a later [protect]
+  /// deletes the file and does not take it for the one of a new journal. Never
+  /// throws.
   Future<bool> mayBeLeft();
 
   /// Whether a widget is installed. Never throws.
@@ -142,8 +145,9 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
   /// at a time too, so this holds up nothing that would not wait there.
   Future<void> _last = Future.value();
 
-  /// Whether this process found no container for a file that may exist. Only
-  /// the answer of another process, after it, ends the matter.
+  /// Whether this process is the one that could not delete a file that may
+  /// exist, and noted it. Only the answer of another process, after it, ends
+  /// the matter.
   bool _missedHere = false;
 
   @override
@@ -200,11 +204,16 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
 
   @override
   Future<bool> mayBeLeft() => _inTurn(() async {
-    if (await _record.read() == SurfaceRecordState.none) return false;
+    final said = await _record.read();
+    if (said == SurfaceRecordState.none) return false;
     try {
       await _deleteAndForget();
       return false;
     } on SurfaceStoreException {
+      if (said == SurfaceRecordState.mayExist) {
+        _missedHere = true;
+        await _noteOutOfReach();
+      }
       return true;
     }
   });

@@ -57,6 +57,7 @@ final class FakeSurfaceStore implements SurfaceStore {
   @override
   Future<bool> mayBeLeft() async {
     await _called('mayBeLeft');
+    if (!outOfReach) stored = null;
     return outOfReach;
   }
 

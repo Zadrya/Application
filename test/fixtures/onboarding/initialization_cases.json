@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key; 'onboardingPending', false when absent, says the marker of an unfinished onboarding of ADR 0015 exists; 'wipePending', false when absent, says the marker of a wipe in progress of ADR 0043 exists, and 'wipeRetired', false when absent, that the marker exists but was retired), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseDiscarded' (false when absent) whether an unfinished database was deleted, 'onboardingPending' (checked when present) whether the marker exists afterwards, 'wipePending' and 'wipeRetired' (checked when present) whether the wipe marker exists afterwards, pending or retired, 'databaseOpened' whether the database was created or opened. 'source' is the spec line or ADR decision the case pins, quoted.",
+  "$comment": "Reference cases of the UC-01 initialization (docs/SPEC.md, UC-01; docs/adr/0013-first-launch.md). 'given' is what the device holds when the app starts ('keyMalformed', false when absent, says the stored value is not a key; 'onboardingPending', false when absent, says the marker of an unfinished onboarding of ADR 0015 exists; 'wipePending', false when absent, says the marker of a wipe in progress of ADR 0043 exists, and 'wipeRetired', false when absent, that the marker exists but was retired), and 'fail' names the one operation that fails and the typed failure it raises. 'expect' is the result of FirstLaunchInitializer.initialize: the steps it announced, in order (reading the onboarding setting at the end belongs to the onboarding step and is not announced), and either ready (with the origin of the key) or failed (with the step and the failure). 'keyWritten' says whether a new key was stored, 'keyDiscarded' (false when absent) whether a malformed stored value was deleted, 'databaseDiscarded' (false when absent) whether an unfinished database was deleted, 'onboardingPending' (checked when present) whether the marker exists afterwards, 'wipePending' and 'wipeRetired' (checked when present) whether the wipe marker exists afterwards, pending or retired, 'databaseOpened' whether the database was created or opened, 'oldWidgetFileSought' (checked when present) whether it ended by looking for a file of the iOS widgets that an earlier journal left (ADR 0057). 'source' is the spec line or ADR decision the case pins, quoted.",
   "cases": [
     {
       "name": "a fresh install creates the key and everything after it, and the marker before the database",
@@ -40,6 +40,34 @@
         "onboardingPending": false,
         "keyWritten": false,
         "databaseOpened": true
+      }
+    },
+    {
+      "name": "an onboarding not done yet looks for a file of the widgets that an earlier journal left",
+      "source": "docs/adr/0057-ios-widget-extension.md: every initialization that finds the onboarding not done ends by trying to delete the file",
+      "given": { "key": false, "database": false, "onboardingDone": false },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "created",
+        "onboardingDone": false,
+        "keyWritten": true,
+        "databaseOpened": true,
+        "oldWidgetFileSought": true
+      }
+    },
+    {
+      "name": "a journal in use keeps the file of its widgets",
+      "source": "docs/adr/0057-ios-widget-extension.md: While the onboarding is not done, nothing can have written the file, so any record is of an earlier journal",
+      "given": { "key": true, "database": true, "onboardingDone": true },
+      "expect": {
+        "steps": ["key", "backupExclusion", "database", "bundledDataset", "datasetState"],
+        "result": "ready",
+        "keyOrigin": "existing",
+        "onboardingDone": true,
+        "keyWritten": false,
+        "databaseOpened": true,
+        "oldWidgetFileSought": false
       }
     },
     {
