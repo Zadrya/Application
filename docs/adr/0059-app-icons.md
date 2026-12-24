@@ -10,7 +10,7 @@ The spec asks for an effect curve that acts as a horizon with the sun behind it,
 ## Decision
 
 - **Design.** Draft D: a low, wide horizon with a large sun behind it, and a gap between the two. The colors are those of `NightPalette`: `surface1` to `night` for the sky, `surface2` for the hill, `text` for the line and `gold` for the sun.
-- **Alternates.** Light, blue and gold, with the same shape. This slice adds only their sources: nothing of them is in the app.
+- **Alternates.** Light, blue and gold, with the same shape, chosen in Settings (Choosing an icon).
 - **Sources.** The SVG files in `design/app-icon/`, one for each look. `make icons` (`tool/render-icons.py`) writes the PNGs of iOS and the vector drawables of Android from them. Nobody edits those by hand, and `make icons-check`, part of `make check` and of the commit hook, fails when one of them is not what its source gives.
 - **An own renderer.** The script needs only the Python standard library. It reads the few SVG elements the sources use and refuses any other. A browser or a graphics library would be one more tool to pin, and draws edges differently in each version. The script uses only basic arithmetic and square roots, so the pixels should be the same on every machine. The check compares pixels and not files, as versions of zlib compress differently.
 - **iOS.** One image of 1024 pixels for each look, which Xcode scales (iOS 17 is the minimum). The default one has no alpha channel. The dark one has no background, because the system puts its own behind it, and the tinted one is gray, both as Apple asks ("Configuring your app icon using an asset catalog").
@@ -20,23 +20,36 @@ The spec asks for an effect curve that acts as a horizon with the sun behind it,
 - **The small notification icon stays a clock** (ADR 0055). At 24 dp and in one color, the sun over a solid hill reads as the head and shoulders of a person, and the sun over the line alone as a hat. A clock says no more about the app than that it has something to do with time.
 - **The launch screens have the background of the app's first screen**, `dawn` when the phone is in light mode and `night` in dark, on both systems. The files of the Flutter template were white, on iOS also in dark mode. On Android it is a color resource and never a literal: from Android 12 on the system reads the resource behind `windowBackground`, and shows its own color when there is none. `windowSplashScreenBackground` names the same resource there. On iOS it is a named color of the asset catalog. From Android 12 on the system also shows the icon.
 
-## Alternate icons, for the slice that adds the setting
+## Choosing an icon
 
-Settled:
+- **The system keeps the choice, and is the only one asked.** Nothing is stored: a value of our own could only disagree. Settings shows what the system reports, also after a change, and says so when that is not what was asked for. The export does not carry the icon. Where the system has no other icons, Settings shows nothing.
+- **Names**: Main, Light, Blue and Gold (Principal, Claro, Azul, Dorado). The pictures in Settings come from the same sources (`assets/app_icon/`).
 
-- **iOS**: an icon set for each alternate in the same asset catalog, named in the "Alternate App Icon Sets" build setting, and `setAlternateIconName` to choose one, with `nil` for the main icon. Each needs its own dark and tinted images.
-- **Android**: an `activity-alias` of `MainActivity` for each icon, the main one included, of which exactly one is enabled. The launcher intent filter moves from the activity to the aliases.
-- **A wipe goes back to the main icon.** The system keeps the choice outside the app's files, so deleting those does not undo it.
+### iOS
 
-Open:
+- An icon set for each alternate in the asset catalog, named in the "Alternate App Icon Sets" build setting, and `setAlternateIconName`, with `nil` for the main icon. A test reads the built `Info.plist` for the names.
+- The system tells the user about every change in an alert of its own. It stays, and so the app never asks for the icon already in use.
+- **The dark image of an alternate is its own picture.** It is the icon the user chose, and the lines of the light and gold ones are dark: without their sky they would vanish on the system's dark background. **The tinted image is the main one's**, since it is gray and the system gives it its color: in that look all the icons are the same.
 
-- The step of the wipe that resets the icon, what happens when the system refuses, and how a wipe that was cut short finishes it (ADR 0043).
-- Whether the setting is stored or read from the system, so that the two cannot disagree.
-- On Android, the order of enabling and disabling, so that a crash never leaves the app without an icon, and what launchers do with an icon already on the home screen.
-- The names of the icons in both languages, and the dark, tinted and monochrome images of the alternates.
+### Android
+
+- **One `activity-alias` of `MainActivity` for each icon**, the main one included, each with a launcher entry. The manifest enables only the main one, which is also what `flutter run` finds.
+- **Never without an entry.** From Android 13 on, one call (`setComponentEnabledSettings`) changes all the entries, so there is exactly one at any moment. Before, each entry takes a call of its own, and no order gives exactly one between two calls: the new one is enabled first and the others disabled after it, so a process killed in between leaves two icons and never none. Every start of the app, and the receiver of an update (`MY_PACKAGE_REPLACED`, which needs no permission), ends that: with none or several enabled, the main one stays, because which one was wanted is not known.
+- **The names of the aliases stay for ever.** An update that removed or renamed one would leave whoever chose it without an entry until that receiver runs. A test holds the list.
+- **What the user sees.** The changes ask Android not to kill the app (`DONT_KILL_APP`). Android may still close it, since the entry it was opened from is gone, and a launcher may move the icon or drop it from the home screen, though not from its list of apps. The dialog says both before the choice, on Android only. No device has shown it yet (`docs/manual-checks.md`).
+- **What opens the app does not depend on the entry.** `MainActivity` keeps a `MAIN` filter with the category `INFO`, which shows nowhere and which `getLaunchIntentForPackage` looks for first. A notification keeps the component it was shown with, and one shown before a change would otherwise point to a disabled entry. The widgets name `MainActivity` themselves.
+- **One monochrome layer for all**: the system gives it its colors, so with themed icons on, all look the same. The system's own settings and the notifications keep the main icon, which is that of the application.
+
+### The wipe
+
+- **The icon goes back to the main one, in a step of its own after the files** and before the markers (ADR 0043). Everything private is gone by then, and if Android closes the app there, the marker is still in place: the next start does the step again, ends the wipe and tells the outcome.
+- **A failure does not leave the wipe unfinished.** An icon is no private data, and a system that always refuses would lock the user out of the app at every start. But it does show that the app was changed, so the user is told, next to what was deleted, that it could not be changed back and where to do it. What counts is what the system reports after the attempt, not what the attempt answered. Each answer has 10 seconds, since iOS may give one only once the user closed its alert.
+- A wipe that is cancelled leaves the icon alone.
+- A wipe that a later start finishes on iOS may run before the app is in front, and then the system may refuse. The user is told in the same way.
 
 ## Consequences
 
-- No Mac and no device has shown the icons yet. That the asset catalog compiles is seen in the `ios` job, and the rest is in `docs/manual-checks.md`.
+- No Mac and no device has shown the icons yet, nor a change of icon. That the asset catalog compiles and holds the alternates is seen in the `ios` job, and the rest is in `docs/manual-checks.md`.
+- A new icon needs a source, its name in `tool/render-icons.py`, in `AppIcon` in Dart, Swift and Kotlin and in the build setting, and an alias. A test fails when they do not agree.
 - A source can use only what the script reads. A new kind of shape needs a change to the script first.
 - The system draws the launch screen before the app can read which theme the user chose. So whoever chose another one than the phone's sees the color change at every start.

@@ -27,10 +27,13 @@ from itertools import accumulate
 from pathlib import Path
 
 SOURCES = Path("design/app-icon")
-IOS = Path("ios/Runner/Assets.xcassets/AppIcon.appiconset")
+IOS = Path("ios/Runner/Assets.xcassets")
+PREVIEWS = Path("assets/app_icon")
 ANDROID = Path("android/app/src/main/res/drawable")
 
 VIEW = 1024
+# Settings shows an icon at 56 points, at up to 3 pixels a point.
+PREVIEW = 168
 SVG = "{http://www.w3.org/2000/svg}"
 CURVE_STEPS = 64
 
@@ -38,18 +41,41 @@ CURVE_STEPS = 64
 # mask: that part is the square of the SVG, and the rest is around it.
 MARGIN = VIEW * 18 // 72
 
-# file: (source, color type of the PNG)
-PNGS = {
-    IOS / "AppIcon.png": ("main", "rgb"),
-    IOS / "AppIcon-dark.png": ("dark", "rgba"),
-    IOS / "AppIcon-tinted.png": ("tinted", "gray"),
-}
-# file: (source, whether it is the background)
-VECTORS = {
-    ANDROID / "ic_launcher_background.xml": ("main", True),
-    ANDROID / "ic_launcher_foreground.xml": ("main", False),
-    ANDROID / "ic_launcher_monochrome.xml": ("monochrome", False),
-}
+# The icons the user can choose in Settings instead of the main one.
+ALTERNATES = ("light", "blue", "gold")
+
+
+def pngs():
+    """file: (source, color type, size)"""
+    main = IOS / "AppIcon.appiconset"
+    files = {
+        main / "AppIcon.png": ("main", "rgb", VIEW),
+        main / "AppIcon-dark.png": ("dark", "rgba", VIEW),
+        main / "AppIcon-tinted.png": ("tinted", "gray", VIEW),
+        PREVIEWS / "main.png": ("main", "rgb", PREVIEW),
+    }
+    for name in ALTERNATES:
+        # An alternate looks the same in the dark look: it is the icon the user
+        # chose. In the tinted one the system gives the color, so all share one.
+        folder = IOS / f"AppIcon-{name}.appiconset"
+        files[folder / f"AppIcon-{name}.png"] = (name, "rgb", VIEW)
+        files[folder / f"AppIcon-{name}-dark.png"] = (name, "rgb", VIEW)
+        files[folder / f"AppIcon-{name}-tinted.png"] = ("tinted", "gray", VIEW)
+        files[PREVIEWS / f"{name}.png"] = (name, "rgb", PREVIEW)
+    return files
+
+
+def vectors():
+    """file: (source, whether it is the background)"""
+    files = {
+        ANDROID / "ic_launcher_background.xml": ("main", True),
+        ANDROID / "ic_launcher_foreground.xml": ("main", False),
+        ANDROID / "ic_launcher_monochrome.xml": ("monochrome", False),
+    }
+    for name in ALTERNATES:
+        files[ANDROID / f"ic_launcher_{name}_background.xml"] = (name, True)
+        files[ANDROID / f"ic_launcher_{name}_foreground.xml"] = (name, False)
+    return files
 
 
 class Unsupported(Exception):
@@ -391,13 +417,16 @@ def main(arguments):
         return 2
     check = bool(arguments)
 
-    # The alternates have no file yet, but must stay readable.
     icons = {path.stem: source(path.stem) for path in sorted(SOURCES.glob("*.svg"))}
     wanted = {}
-    for path, (name, kind) in PNGS.items():
-        lines = scanlines(render(icons.get(name) or source(name), VIEW), kind)
-        wanted[path] = png(VIEW, kind, lines)
-    for path, (name, is_background) in VECTORS.items():
+    drawn = {}
+    for path, look in pngs().items():
+        if look not in drawn:
+            name, kind, size = look
+            lines = scanlines(render(icons.get(name) or source(name), size), kind)
+            drawn[look] = png(size, kind, lines)
+        wanted[path] = drawn[look]
+    for path, (name, is_background) in vectors().items():
         icon = icons.get(name) or source(name)
         wanted[path] = vector(icon, name, is_background).encode()
 

@@ -338,6 +338,8 @@ void main() {
     };
     // The app's own home screen widget (docs/adr/0058-android-widget.md).
     expect(receivers.remove('.ExperienceWidgetProvider'), 'false');
+    // The choice of the app icon, after an update (docs/adr/0059-app-icons.md).
+    expect(receivers.remove('.AppIconUpdateReceiver'), 'false');
     const package = 'com.dexterous.flutterlocalnotifications';
     expect(receivers, {
       '$package.ScheduledNotificationReceiver': 'false',

@@ -53,5 +53,10 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SurfaceStoreChannel") {
       SurfaceStoreChannel.register(with: registrar.messenger())
     }
+    // The choice of the app icon (docs/adr/0059-app-icons.md). Without the
+    // channel, Settings does not offer it.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AppIconChannel") {
+      AppIconChannel.register(with: registrar.messenger())
+    }
   }
 }

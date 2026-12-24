@@ -18,6 +18,7 @@ ADR 0026 stores preferences in the encrypted `setting` table through `SettingsRe
   - `appearance.language`: `"system"`, `"en"` or `"es"`. `"system"` keeps today's behaviour: the device language when it is English or Spanish, English otherwise.
 - `ZadryaApp` applies both. Until the database is open (first launch, the setup screens) and whenever a key cannot be read, it uses the system values: a read failure never forces a theme or a language the user did not choose.
 - The language names are written in their own language ("English", "Español") in both localizations, so a user who switched by mistake can find the way back.
+- The icon of the app is chosen next to them, but it is no stored setting: the system keeps it (ADR 0059, Choosing an icon).
 
 ### Grouping window
 
