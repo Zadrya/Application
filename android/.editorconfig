@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Read by ktlint (tool/lint-native.sh, docs/adr/0060-native-lint-and-tests.md).
+root = true
+
+[*.{kt,kts}]
+# The Kotlin style guide of Android, which Flutter's Gradle template follows.
+ktlint_code_style = android_studio

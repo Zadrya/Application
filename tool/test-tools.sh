@@ -1168,6 +1168,89 @@ if compgen -G "$dir/gradle-retry.*" >/dev/null; then
   failures=$((failures + 1))
 fi
 
+# --- lint-native.sh ----------------------------------------------------------
+
+# A repository with a Kotlin and a Swift file, and a lock with two stub linters
+# for this system, served from files: each prints its name and arguments, and
+# fails when a source has the word VIOLATION. A stub java runs "-jar <file>".
+# Not "dir": expect() has a local of that name, which the helpers would see.
+linters="$(fresh lint-native)"
+native="$linters/repo"
+mkdir -p "$native/tool" "$native/android/app" "$native/ios/Runner" "$native/ios/ephemeral" "$linters/bin"
+cp "$tool_dir/lint-native.sh" "$native/tool/"
+cat >"$linters/ktlint" <<'STUB'
+#!/usr/bin/env bash
+echo "$(basename "$0" | cut -d - -f 1) $*"
+for file in "$@"; do
+  case "$file" in *.kt | *.swift) if grep -q VIOLATION "$file"; then exit 2; fi ;; esac
+done
+STUB
+cat >"$linters/bin/java" <<'STUB'
+#!/usr/bin/env bash
+[[ "$1" == -version ]] && exit 0
+shift
+exec bash "$@"
+STUB
+chmod +x "$linters/bin/java"
+python3 -I -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[2], "w") as archive:
+    archive.write(sys.argv[1], "swiftlint-static")
+' "$linters/ktlint" "$linters/swiftlint.zip"
+sha() { shasum -a 256 "$1" | cut -d ' ' -f 1; }
+native_lock() { # <sha256 of ktlint>
+  echo "ktlint 1 any any $1 file://$linters/ktlint"
+  echo "swiftlint 1 $(uname -s) $(uname -m) $(sha "$linters/swiftlint.zip") file://$linters/swiftlint.zip"
+}
+native_lock "$(sha "$linters/ktlint")" >"$native/tool/native-linters.lock"
+echo "class A" >"$native/android/app/A.kt"
+echo "class B" >"$native/ios/Runner/B.swift"
+echo "ephemeral/" >"$native/.gitignore"
+echo "VIOLATION" >"$native/ios/ephemeral/Generated.swift"
+echo "text" >"$native/README.md"
+native_commit() {
+  git -C "$native" add -A
+  git -C "$native" -c user.name=t -c user.email=t@t commit -q -m "$1"
+}
+git -C "$native" init -q
+native_commit base
+lint_native() {
+  env -u JAVA_HOME PATH="$linters/bin:$PATH" NATIVE_LINTERS_DIR="$linters/store" tool/lint-native.sh "$@"
+}
+
+expect "lint-native: runs both linters on the files git knows" 0 "$native" lint_native
+because "ktlint --relative --log-level=error android/app/A.kt"
+because "--config ios/.swiftlint.yml ios/Runner/B.swift"
+expect "lint-native: --changed does nothing without a change" 0 "$native" lint_native --changed
+because "no native code changed"
+echo "more" >>"$native/README.md"
+expect "lint-native: --changed does nothing for another file" 0 "$native" lint_native --changed
+because "no native code changed"
+echo "VIOLATION" >"$native/ios/Runner/C.swift"
+expect "lint-native: --changed lints a new Swift file and fails" 1 "$native" lint_native --changed
+because "ios/Runner/C.swift"
+rm "$native/ios/Runner/C.swift"
+echo "VIOLATION" >>"$native/android/app/A.kt"
+expect "lint-native: --changed lints a changed Kotlin file and fails" 1 "$native" lint_native --changed
+because "SwiftLint found nothing in 1 Swift files"
+native_commit violation
+expect "lint-native: a committed violation fails the full run" 1 "$native" lint_native
+rm "$native/android/app/A.kt"
+expect "lint-native: a deleted file is not linted" 0 "$native" lint_native
+because "SwiftLint found nothing in 1 Swift files"
+git -C "$native" reset -q --hard HEAD^
+expect "lint-native: --fix asks both linters to correct" 0 "$native" lint_native --fix
+because "ktlint --relative --log-level=error --format android/app/A.kt"
+because "--config ios/.swiftlint.yml --fix ios/Runner/B.swift"
+native_lock "$(printf '0%.0s' {1..64})" >"$native/tool/native-linters.lock"
+expect "lint-native: a download with another SHA-256 is refused" 1 "$native" lint_native
+because "SHA-256 mismatch"
+expect "lint-native: an unknown option is refused" 2 "$native" lint_native --other
+if compgen -G "$linters/store/partial.*" >/dev/null; then
+  echo "FAIL: lint-native: a partial download was left behind"
+  failures=$((failures + 1))
+fi
+
 # --- android-integration-test.sh ---------------------------------------------
 #
 # A stubbed flutter builds (failing when BUILD_FAILS is set, after a 429 so
