@@ -4222,4 +4222,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get checkerSingleLeft =>
       'Only one substance is left after merging, so there is no pair to check.';
+
+  @override
+  String get notificationChannel => 'Reminders';
+
+  @override
+  String get notificationTitle => 'Reminder';
+
+  @override
+  String get notificationHydration => 'A sip of water, if you are thirsty.';
+
+  @override
+  String get notificationNeutral => 'Open the app to see it.';
+
+  @override
+  String notificationSupplement(String label) {
+    return 'It is time for: $label';
+  }
+
+  @override
+  String notificationRedose(String substance) {
+    return 'The effects of $substance are estimated to be wearing off.';
+  }
+
+  @override
+  String notificationRedoseApproximate(String substance) {
+    return 'The effects of $substance are estimated to be wearing off. The time is approximate.';
+  }
+
+  @override
+  String notificationFrequency(String substance) {
+    return '$substance: your uses have reached the number you set.';
+  }
 }

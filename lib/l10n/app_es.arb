@@ -924,5 +924,13 @@
   "checkerReasonGroup": "{listedBy} indica el grupo {group}: {severity}. {member} pertenece a él.",
   "checkerMissingData": "Sin datos de interacciones para {name}: el conjunto de datos no indica ninguna, o no la conoce. Su silencio no significa que sea seguro.",
   "checkerMerged": "{merged} es la misma sustancia que {kept}, así que no se empareja con ella.",
-  "checkerSingleLeft": "Después de unir los nombres solo queda una sustancia, así que no hay ninguna pareja que comprobar."
+  "checkerSingleLeft": "Después de unir los nombres solo queda una sustancia, así que no hay ninguna pareja que comprobar.",
+  "notificationChannel": "Recordatorios",
+  "notificationTitle": "Recordatorio",
+  "notificationHydration": "Un poco de agua, si tienes sed.",
+  "notificationNeutral": "Abre la app para verlo.",
+  "notificationSupplement": "Es la hora de: {label}",
+  "notificationRedose": "Se estima que los efectos de {substance} están bajando.",
+  "notificationRedoseApproximate": "Se estima que los efectos de {substance} están bajando. La hora es aproximada.",
+  "notificationFrequency": "{substance}: tus tomas han llegado al número que pusiste."
 }
