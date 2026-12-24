@@ -849,6 +849,12 @@ abstract class AppLocalizations {
   /// **'Some effects are not drawn here and can last until {time}.'**
   String timelineBeyondCurve(String time);
 
+  /// Readout when an ingestion's drawn curve has ended, its effects can still last and the dataset does not say when they end.
+  ///
+  /// In en, this message translates to:
+  /// **'Some effects are not drawn here. They can last at least until {time}; when they end is not known.'**
+  String timelineBeyondCurveAtLeast(String time);
+
   /// Why a substance has no curve on the timeline.
   ///
   /// In en, this message translates to:
@@ -896,6 +902,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}: peak {peak}; effects can last until {end}.'**
   String timelineSummaryCurve(String name, String peak, String end);
+
+  /// Screen reader summary of one curve when the dataset does not say when the effects end.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: peak {peak}; effects can last past the drawn curve, at least until {end}; when they end is not known.'**
+  String timelineSummaryCurveAtLeast(String name, String peak, String end);
 
   /// Screen reader summary: the curve is drawn from the total duration only.
   ///
@@ -987,6 +999,12 @@ abstract class AppLocalizations {
   /// **'Dotted line on the baseline: effects can last until its end, past the drawn curve.'**
   String get timelineUndrawnLegend;
 
+  /// Legend of the marks for effects that can last past a drawn curve when the dataset does not say when they end.
+  ///
+  /// In en, this message translates to:
+  /// **'Dotted arrow on the baseline: effects can last at least until its tip. When they end is not known.'**
+  String get timelineUndrawnLegendAtLeast;
+
   /// Screen reader summary of effects that can last after a curve is no longer drawn.
   ///
   /// In en, this message translates to:
@@ -999,11 +1017,23 @@ abstract class AppLocalizations {
   /// **'Dashed line on the baseline: if the planned dose is taken, its effects can last until the line\'s end.'**
   String get timelineUndrawnPlannedLegend;
 
+  /// Legend of the marks for a planned dose's effects when the dataset does not say when they end.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed arrow on the baseline: if the planned dose is taken, its effects can last at least until its tip. When they end is not known.'**
+  String get timelineUndrawnPlannedLegendAtLeast;
+
   /// Screen reader summary of a planned dose's effects that can last after its curve is no longer drawn.
   ///
   /// In en, this message translates to:
   /// **'{name}: if the planned dose is taken, its effects can last past the drawn curve, until {end}.'**
   String timelineSummaryUndrawnPlanned(String name, String end);
+
+  /// Screen reader summary of a planned dose's effects when the dataset does not say when they end.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: if the planned dose is taken, its effects can last past the drawn curve, at least until {end}; when they end is not known.'**
+  String timelineSummaryUndrawnPlannedAtLeast(String name, String end);
 
   /// Title of the experience screen.
   ///

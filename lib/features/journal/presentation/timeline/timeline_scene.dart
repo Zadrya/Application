@@ -151,12 +151,13 @@ class UndrawnMark {
     required this.toX,
     required this.color,
     this.planned = false,
+    this.isEndKnown = true,
   });
 
   /// Where the drawn shape ends.
   final double fromX;
 
-  /// Where the effects can last until.
+  /// Where the effects can last until, at least.
   final double toX;
 
   /// The series color.
@@ -164,6 +165,9 @@ class UndrawnMark {
 
   /// Whether the ingestion is planned, not taken.
   final bool planned;
+
+  /// Whether the effects end at [toX], or nobody knows when they do.
+  final bool isEndKnown;
 }
 
 /// One series' curve paths, in pixels.
@@ -319,6 +323,7 @@ class TimelineScene {
               toX: x(span.to),
               color: color,
               planned: span.planned,
+              isEndKnown: curve.isEndKnown,
             ),
           );
         }

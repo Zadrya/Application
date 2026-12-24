@@ -488,6 +488,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String timelineBeyondCurveAtLeast(String time) {
+    return 'Parte de los efectos no se dibuja aquí. Pueden durar al menos hasta $time; no se sabe cuándo terminan.';
+  }
+
+  @override
   String timelineNoCurve(String reason) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'noRouteData': 'No hay datos de duración para esta sustancia y vía.',
@@ -528,6 +533,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String timelineSummaryCurve(String name, String peak, String end) {
     return '$name: pico $peak; los efectos pueden durar hasta $end.';
+  }
+
+  @override
+  String timelineSummaryCurveAtLeast(String name, String peak, String end) {
+    return '$name: pico $peak; los efectos pueden durar más allá de la curva dibujada, al menos hasta $end; no se sabe cuándo terminan.';
   }
 
   @override
@@ -602,6 +612,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Línea punteada sobre la base: los efectos pueden durar hasta su final, más allá de la curva dibujada.';
 
   @override
+  String get timelineUndrawnLegendAtLeast =>
+      'Flecha punteada sobre la base: los efectos pueden durar al menos hasta su punta. No se sabe cuándo terminan.';
+
+  @override
   String timelineSummaryUndrawn(String name, String end) {
     return '$name: los efectos pueden durar más allá de la curva dibujada, hasta $end.';
   }
@@ -611,8 +625,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'Línea discontinua sobre la base: si se toma la dosis planeada, sus efectos pueden durar hasta el final de la línea.';
 
   @override
+  String get timelineUndrawnPlannedLegendAtLeast =>
+      'Flecha discontinua sobre la base: si se toma la dosis planeada, sus efectos pueden durar al menos hasta su punta. No se sabe cuándo terminan.';
+
+  @override
   String timelineSummaryUndrawnPlanned(String name, String end) {
     return '$name: si se toma la dosis planeada, sus efectos pueden durar más allá de la curva dibujada, hasta $end.';
+  }
+
+  @override
+  String timelineSummaryUndrawnPlannedAtLeast(String name, String end) {
+    return '$name: si se toma la dosis planeada, sus efectos pueden durar más allá de la curva dibujada, al menos hasta $end; no se sabe cuándo terminan.';
   }
 
   @override

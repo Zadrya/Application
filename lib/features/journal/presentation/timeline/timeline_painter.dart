@@ -119,7 +119,9 @@ class TimelinePainter extends CustomPainter {
   /// A segment just above the baseline from where the shape ends to where
   /// effects can last until, closed by a bracket: dotted for a real
   /// ingestion, dashed like the planned curve for a planned one, whose
-  /// bracket is open (a tick each way) rather than a single bar.
+  /// bracket is open (a tick each way) rather than a single bar. When nobody
+  /// knows the end, an arrowhead takes the place of the bracket: filled for a
+  /// real ingestion, open for a planned one.
   static void _undrawn(Canvas canvas, UndrawnMark mark, Rect plot) {
     final paint = Paint()
       ..color = mark.color
@@ -132,6 +134,20 @@ class TimelinePainter extends CustomPainter {
         Offset(math.min(x + on, mark.toX), y),
         paint,
       );
+    }
+    if (!mark.isEndKnown) {
+      final head = Path()
+        ..moveTo(mark.toX - 7, y - 5)
+        ..lineTo(mark.toX, y)
+        ..lineTo(mark.toX - 7, y + 4);
+      canvas.drawPath(
+        mark.planned ? head : (head..close()),
+        Paint()
+          ..color = mark.color
+          ..strokeWidth = 2
+          ..style = mark.planned ? PaintingStyle.stroke : PaintingStyle.fill,
+      );
+      return;
     }
     canvas.drawLine(Offset(mark.toX, y - 6), Offset(mark.toX, y + 3), paint);
     if (mark.planned) {

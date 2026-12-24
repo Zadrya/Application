@@ -167,6 +167,7 @@ final class CurveValue {
     required this.equivalentDose,
     required this.units,
     required this.undrawnUntil,
+    required this.isEndKnown,
   });
 
   /// The expected curve, in percent of its peak.
@@ -190,8 +191,14 @@ final class CurveValue {
   /// after that ingestion's drawn (longest) shape and not after its
   /// [IngestionEffect.effectsEndAt] (docs/adr/0017-curve-model.md,
   /// Amendment 2026-12-11). Null when no ingestion is in that span. The
-  /// curve can read zero there, yet effects can still last.
+  /// curve can read zero there, yet effects can still last. Without
+  /// [isEndKnown] it is only a lower bound, and an instant after it has it
+  /// too: nobody knows that the effects are over.
   final DateTime? undrawnUntil;
+
+  /// Whether the effects end at their latest end, or only last at least
+  /// until then ([IntensityCurve.isEndKnown]).
+  final bool isEndKnown;
 
   /// Whether [undrawnUntil] is set.
   bool get beyondDrawnCurve => undrawnUntil != null;
@@ -246,8 +253,11 @@ CurveValue? _value(SubstanceTimeline? timeline, DateTime at) {
     units: timeline.units,
     undrawnUntil: _latestOrNull([
       for (final span in undrawnSpans(timeline))
-        if (!at.isBefore(span.from) && !at.isAfter(span.to)) span.to,
+        if (!at.isBefore(span.from) &&
+            (!timeline.isEndKnown || !at.isAfter(span.to)))
+          span.to,
     ]),
+    isEndKnown: timeline.isEndKnown,
   );
 }
 

@@ -486,6 +486,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String timelineBeyondCurveAtLeast(String time) {
+    return 'Some effects are not drawn here. They can last at least until $time; when they end is not known.';
+  }
+
+  @override
   String timelineNoCurve(String reason) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'noRouteData': 'No duration data for this substance and route.',
@@ -525,6 +530,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String timelineSummaryCurve(String name, String peak, String end) {
     return '$name: peak $peak; effects can last until $end.';
+  }
+
+  @override
+  String timelineSummaryCurveAtLeast(String name, String peak, String end) {
+    return '$name: peak $peak; effects can last past the drawn curve, at least until $end; when they end is not known.';
   }
 
   @override
@@ -598,6 +608,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Dotted line on the baseline: effects can last until its end, past the drawn curve.';
 
   @override
+  String get timelineUndrawnLegendAtLeast =>
+      'Dotted arrow on the baseline: effects can last at least until its tip. When they end is not known.';
+
+  @override
   String timelineSummaryUndrawn(String name, String end) {
     return '$name: effects can last past the drawn curve, until $end.';
   }
@@ -607,8 +621,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Dashed line on the baseline: if the planned dose is taken, its effects can last until the line\'s end.';
 
   @override
+  String get timelineUndrawnPlannedLegendAtLeast =>
+      'Dashed arrow on the baseline: if the planned dose is taken, its effects can last at least until its tip. When they end is not known.';
+
+  @override
   String timelineSummaryUndrawnPlanned(String name, String end) {
     return '$name: if the planned dose is taken, its effects can last past the drawn curve, until $end.';
+  }
+
+  @override
+  String timelineSummaryUndrawnPlannedAtLeast(String name, String end) {
+    return '$name: if the planned dose is taken, its effects can last past the drawn curve, at least until $end; when they end is not known.';
   }
 
   @override
