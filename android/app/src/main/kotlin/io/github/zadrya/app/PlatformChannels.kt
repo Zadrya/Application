@@ -7,6 +7,7 @@ import android.view.WindowManager
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
 import java.util.TimeZone
 
 /** Every method channel of the app, one line each. */
@@ -22,6 +23,18 @@ object PlatformChannels {
             NotificationDataHandler(activity.applicationContext)
         )
         answer(SecureScreenHandler.CHANNEL, SecureScreenHandler(activity))
+        // On a thread of its own, one call at a time and in order: it uses the
+        // disk, and no write may end after a later delete.
+        MethodChannel(
+            messenger,
+            SurfaceStoreHandler.CHANNEL,
+            StandardMethodCodec.INSTANCE,
+            messenger.makeBackgroundTaskQueue()
+        ).setMethodCallHandler(
+            SurfaceStoreHandler(SurfaceWidgets.ofApp(activity.applicationContext)) {
+                activity.applicationContext.filesDir
+            }
+        )
     }
 }
 
