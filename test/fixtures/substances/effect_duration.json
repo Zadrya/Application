@@ -1,10 +1,12 @@
 {
-  "$comment": "Reference cases of EffectDuration.of (lib/features/substances/domain/curve/effect_duration.dart; docs/adr/0017-curve-model.md, Amendment 2026-12-23): how long effects last at the longest, in minutes after the last moment taken, and whether that is their end or only a lower bound. 'cases': 'duration' is a duration object of substances.json, or null for a route without one; 'expect' is null when it says nothing about the effects, or 'minutes' and 'isEndKnown'. 'bundled': every route of the bundled dataset whose end is not known although it has some duration (some phases but not all four, and no total), read by hand from assets/dataset/substances.json, with the sum of its known phase maxima and, in 'active', longestActiveMinutes of it (docs/adr/0019-interaction-engine.md, Logging check: the later of that sum and 24 h, 1440 minutes, plus its afterglow maximum). The test fails when a new dataset adds or removes such a route, so that the list is reviewed.",
+  "$comment": "Reference cases of EffectDuration.of (lib/features/substances/domain/curve/effect_duration.dart; docs/adr/0017-curve-model.md, Amendment 2026-12-23): how long effects last at the longest, in minutes after the last moment taken, and whether that is their end or only a lower bound. 'cases': 'duration' is a duration object of substances.json, or null for a route without one; 'expect' is null when it says nothing about the effects, or 'minutes' and 'isEndKnown'. 'bundled': every route of the bundled dataset whose end is not known although it has some duration (some phases but not all four, and no total), read by hand from assets/dataset/substances.json, with the sum of its known phase maxima and, in 'active', longestActiveMinutes of it (docs/adr/0019-interaction-engine.md, Logging check: the later of that sum and 24 h, 1440 minutes, plus its afterglow maximum). The test fails when a new dataset adds or removes such a route, so that the list is reviewed. 'disproved': the same for the routes that miss a phase and have a total ('total', its maximum) that the known phases outlast, so that it cannot be right (docs/adr/0017-curve-model.md, Amendment 2026-12-24).",
   "cases": [
     { "name": "all four phases: their sum is the end", "duration": { "onset": { "min": 20, "max": 40 }, "comeup": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "offset": { "min": 60, "max": 120 }, "afterglow": { "min": 60, "max": 120 } }, "expect": { "minutes": 320, "isEndKnown": true }, "source": "docs/adr/0017-curve-model.md (When effects end): 40 + 40 + 120 + 120, the afterglow left out" },
     { "name": "a total alone is the end", "duration": { "total": { "min": 180, "max": 300 } }, "expect": { "minutes": 300, "isEndKnown": true }, "source": "docs/adr/0017-curve-model.md (Total only)" },
     { "name": "some phases and a longer total: the total is the end", "duration": { "onset": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "total": { "min": 300, "max": 480 } }, "expect": { "minutes": 480, "isEndKnown": true }, "source": "docs/adr/0017-curve-model.md (Total only)" },
-    { "name": "some phases that outlast the total: their sum is the end", "duration": { "onset": { "min": 30, "max": 60 }, "peak": { "min": 600, "max": 900 }, "total": { "min": 240, "max": 360 } }, "expect": { "minutes": 960, "isEndKnown": true }, "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-11): 60 + 900" },
+    { "name": "some phases that outlast the total: a lower bound", "duration": { "onset": { "min": 30, "max": 60 }, "peak": { "min": 600, "max": 900 }, "total": { "min": 240, "max": 360 } }, "expect": { "minutes": 960, "isEndKnown": false }, "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-24): 60 + 900 is more than 360, so the total is wrong, and the come-up and the offset are missing" },
+    { "name": "some phases as long as the total: the total is the end", "duration": { "onset": { "min": 30, "max": 60 }, "peak": { "min": 120, "max": 300 }, "total": { "min": 240, "max": 360 } }, "expect": { "minutes": 360, "isEndKnown": true }, "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-24): 60 + 300 is not more than 360, so nothing says that the total is wrong" },
+    { "name": "all four phases that outlast the total: their sum is the end", "duration": { "onset": { "min": 20, "max": 40 }, "comeup": { "min": 20, "max": 40 }, "peak": { "min": 60, "max": 120 }, "offset": { "min": 60, "max": 120 }, "total": { "min": 180, "max": 300 } }, "expect": { "minutes": 320, "isEndKnown": true }, "source": "docs/adr/0017-curve-model.md (Amendment 2026-12-24): no phase is missing, so the wrong total is not needed" },
     { "name": "onset and come-up only: a lower bound", "duration": { "onset": { "min": 20, "max": 120 }, "comeup": { "min": 60, "max": 120 } }, "expect": { "minutes": 240, "isEndKnown": false }, "source": "Datura, oral, in assets/dataset/substances.json; docs/adr/0017-curve-model.md (Amendment 2026-12-23): the peak and the offset are missing, so 120 + 120 is not the end" },
     { "name": "three phases of four: a lower bound", "duration": { "onset": { "min": 1, "max": 2 }, "peak": { "min": 120, "max": 240 }, "offset": { "min": 60, "max": 120 }, "afterglow": { "min": 120, "max": 240 } }, "expect": { "minutes": 362, "isEndKnown": false }, "source": "2C-E, insufflated, in assets/dataset/substances.json; docs/adr/0017-curve-model.md (Amendment 2026-12-23): the come-up is missing" },
     { "name": "a bound given alone counts as the maximum", "duration": { "onset": { "min": 30 }, "offset": { "max": 90 } }, "expect": { "minutes": 120, "isEndKnown": false }, "source": "docs/adr/0032-calendar-screen.md (Active interval): each phase at the larger of its known bounds" },
@@ -23,5 +25,25 @@
     { "substance": "Pethidine", "route": "oral", "minutes": 420, "active": 2040 },
     { "substance": "SAM-e", "route": "oral", "minutes": 180, "active": 1440 },
     { "substance": "Sufentanil", "route": "intravenous", "minutes": 12, "active": 1440 }
+  ],
+  "disproved": [
+    { "substance": "3-MeO-PCMo", "route": "oral", "minutes": 420, "total": 360, "active": 1620 },
+    { "substance": "3C-E", "route": "insufflated", "minutes": 810, "total": 720, "active": 1740 },
+    { "substance": "A-PHP", "route": "smoked", "minutes": 338, "total": 300, "active": 1920 },
+    { "substance": "A-PVP", "route": "oral", "minutes": 470, "total": 360, "active": 2160 },
+    { "substance": "Benzydamine", "route": "oral", "minutes": 900, "total": 480, "active": 5760 },
+    { "substance": "Clonidine", "route": "oral", "minutes": 615, "total": 480, "active": 1440 },
+    { "substance": "Desoxypipradrol", "route": "oral", "minutes": 4440, "total": 4320, "active": 4440 },
+    { "substance": "Ethylone", "route": "oral", "minutes": 255, "total": 240, "active": 2160 },
+    { "substance": "Flualprazolam", "route": "oral", "minutes": 520, "total": 480, "active": 2880 },
+    { "substance": "Gaboxadol", "route": "oral", "minutes": 183, "total": 5, "active": 1620 },
+    { "substance": "Kratom", "route": "oral", "minutes": 520, "total": 240, "active": 1440 },
+    { "substance": "Methylnaphthidate", "route": "insufflated", "minutes": 246, "total": 180, "active": 1560 },
+    { "substance": "N-Ethylhexedrone", "route": "insufflated", "minutes": 338, "total": 300, "active": 1920 },
+    { "substance": "O-Desmethyltramadol", "route": "intravenous", "minutes": 540.25, "total": 480, "active": 1620 },
+    { "substance": "Omberacetam", "route": "insufflated", "minutes": 305, "total": 300, "active": 1440 },
+    { "substance": "Oxycodone", "route": "intravenous", "minutes": 301, "total": 300, "active": 1440 },
+    { "substance": "Secobarbital", "route": "oral", "minutes": 780, "total": 600, "active": 2880 },
+    { "substance": "Tyrosine", "route": "oral", "minutes": 270, "total": 240, "active": 2160 }
   ]
 }

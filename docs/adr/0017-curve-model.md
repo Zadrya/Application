@@ -2,7 +2,7 @@
 
 - Status: accepted (decided on 2026-12-02 by delegation from the owner)
 - Date: 2026-12-02
-- Amended: 2026-12-11 (see "Amendment 2026-12-11: known phases that outlast the total")
+- Amended: 2026-12-11, 2026-12-23 and 2026-12-24 (see the amendments at the end)
 
 ## Context
 
@@ -69,10 +69,28 @@ Other places read how long effects last without a curve: the interaction window 
 
 - `EffectDuration.of` (`lib/features/substances/domain/curve/effect_duration.dart`) is the one place that adds up phases outside the curve model. It gives the longest the known durations last and whether that is the end: `isEndKnown` is true with all four phases or a total. Whoever reads an unknown end decides what it means there and its ADR says so; none may take the lower bound for the end.
 - An afterglow alone says nothing about the effects: there is no `EffectDuration`.
-- A total that the known phases outlast still counts as a known end, at the phases, as the amendment of 2026-12-11 decided.
+- A total that the known phases outlast still counted as a known end here, at the phases. The amendment of 2026-12-24 changes that.
 
 ### Consequences
 
 - The ten routes are listed in `test/fixtures/substances/effect_duration.json`; a dataset that adds or removes one fails the test, so the list is reviewed.
 - The reminder planner (ADR 0054) counts an unknown end as 24 h for hydration, and its redose alert asks the rule of the redose form.
 - The content of the surfaces (ADR 0053) treats such an end as unknown, by the same `isEndKnown`.
+
+## Amendment 2026-12-24: a total that the known phases disprove
+
+### Context
+
+A total should contain every phase. On 18 bundled routes that miss a phase, the known ones alone last longer than the total: Kratom, oral, has 520 minutes without its come-up and a total of 240. Such a total is wrong, so it does not say when the effects end, and the sum misses a phase. The amendment of 2026-12-11 moved the end to that sum, but every reader still took it for the end: the interaction check could leave early by the missing phase, and the redose form could suggest a time that was early by it.
+
+### Decision
+
+- The end is known (`EffectDuration.isEndKnown`) with all four phases, or with a total that the known phases do not outlast. A total equal to their sum is kept: nothing proves it wrong.
+- Otherwise the sum is a lower bound, as in the amendment of 2026-12-23, and every reader treats it as that amendment and its own ADR say: the interaction check and hydration count at least 24 h (ADR 0019, ADR 0054), and the surfaces show no end and no curve (ADR 0053).
+
+### Consequences
+
+- The 18 routes are listed in `test/fixtures/substances/effect_duration.json` (`disproved`): 3-MeO-PCMo, A-PVP, Benzydamine, Clonidine, Desoxypipradrol, Ethylone, Flualprazolam, Gaboxadol, Kratom, Secobarbital and Tyrosine (oral), 3C-E, Methylnaphthidate, N-Ethylhexedrone and Omberacetam (insufflated), A-PHP (smoked), O-Desmethyltramadol and Oxycodone (intravenous). A dataset that adds or removes one fails the test, so the list is reviewed.
+- No interaction window is shorter than before. Seventeen are longer, from Oxycodone (5 h to 24 h) to Benzydamine (87 h to 96 h).
+- Known limit: Desoxypipradrol, oral, keeps its 74 h. Its known phases already pass 24 h, so the shared rule adds nothing for its missing come-up. No margin is invented for it: its end is not known, and the length is to be decided with the corrections in Zadrya/Data.
+- For Zadrya/Data: Gaboxadol, oral, probably gives hours as minutes (offset 1 to 3, total 2 to 5, next to an onset of 15 to 60). The app has no special case for it.
