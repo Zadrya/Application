@@ -27,6 +27,24 @@ final class ReminderRepository {
     );
   }
 
+  /// An event after each write to what a plan is made of: the reminders, the
+  /// ingestions and the custom substances. It is false when only names
+  /// changed, which move no alert. It reads nothing.
+  Stream<bool> watchPlanChanges() => _database
+      .tableUpdates(
+        TableUpdateQuery.onAllTables([
+          _database.reminders,
+          _database.ingestions,
+          _database.customSubstances,
+        ]),
+      )
+      .map(
+        (updates) => updates.any(
+          (update) =>
+              update.table != _database.customSubstances.actualTableName,
+        ),
+      );
+
   /// Stores the reminder [build] makes with a new identifier. Throws
   /// [ReminderSlotTaken] when a stored one, on or off, has its slot, and
   /// [RecordNotFound] when its custom substance is not stored.

@@ -148,6 +148,22 @@ final class NeedsEmptiedExperienceConfirmation extends IngestionChange {
   final String experienceId;
 }
 
+/// Every stored ingestion, not checked yet: [read] does it, which takes
+/// several frames for a long journal, so it can go to another isolate first.
+@immutable
+final class StoredIngestions {
+  /// Creates the rows as stored, oldest first.
+  const new(this._rows);
+
+  final List<IngestionRow> _rows;
+
+  /// The substances they are of.
+  Set<String> get substanceRefs => {for (final row in _rows) row.substanceRef};
+
+  /// The ingestions, as [IngestionRepository.watchAll] gives them.
+  JournalRead<Ingestion> read() => gather(_rows.map(ingestionFromRow));
+}
+
 /// Reads and writes ingestions and substance colors, and keeps experiences
 /// and their sort time in step (ADR 0018, docs/adr/0026-journal-data-layer.md).
 final class IngestionRepository {
@@ -193,6 +209,21 @@ final class IngestionRepository {
 
   /// Every ingestion, oldest first.
   Stream<JournalRead<Ingestion>> watchAll() => _watch(null);
+
+  /// Every ingestion as it is stored now, oldest first. Throws a
+  /// [JournalStorageException] when it cannot be read.
+  Future<StoredIngestions> stored() async {
+    final query = _database.select(_table)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.startAt),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
+    try {
+      return StoredIngestions(await query.get());
+    } on Exception catch (error) {
+      throw JournalStorageException('${error.runtimeType}');
+    }
+  }
 
   /// The ingestions of the experience [experienceId], oldest first.
   Stream<JournalRead<Ingestion>> watchForExperience(String experienceId) =>

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderObserver;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +31,7 @@ Future<void> pumpAppWithDatabase(
   FakeInitializationPorts? ports,
   bool settle = true,
   List<Override> overrides = const [],
+  List<ProviderObserver> observers = const [],
 }) async {
   await pumpApp(
     tester,
@@ -39,6 +41,7 @@ Future<void> pumpAppWithDatabase(
     dataset: dataset,
     ports: ports,
     settle: settle,
+    observers: observers,
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       (datasetSettings ?? FakeDatasetState()).override,

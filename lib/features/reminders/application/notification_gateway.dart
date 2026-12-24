@@ -11,6 +11,7 @@ import 'package:zadrya/core/platform/platform_locales.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/reminders/application/notification_text.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/domain/reminder_planner.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
@@ -65,7 +66,12 @@ const int _firstTellingId = LocalNotifications.idCount ~/ 2;
 final class _Entry {
   new(this.request);
 
+  /// The [id] of one that was shown, once another has taken its id.
+  static const shownBefore = -1;
+
   final NotificationRequest request;
+
+  /// Null until the system has it. One that was shown keeps it.
   int? id;
 }
 
@@ -88,6 +94,9 @@ class NotificationGateway extends _$NotificationGateway {
 
   /// The [_revision] whose plan the system has whole.
   int? _written;
+
+  /// Whether [cancelRedose] took alerts out of [_plan] since [replace].
+  bool _lacksRedose = false;
   int _stops = 0;
 
   @override
@@ -99,6 +108,9 @@ class NotificationGateway extends _$NotificationGateway {
     // notifier, and names would then stay on show after they were hidden.
     final container = ref.container;
     for (final subscription in [
+      // First: the two after it pause it each time they rebuild, and when a
+      // read fails and nothing else listens, it is read again without a pause.
+      container.listen(hideSubstanceNamesSettingProvider, (_, _) {}),
       container.listen(substanceNamesVisibleProvider, (_, _) => _rewrite()),
       container.listen(substanceNamesDecidedProvider, (_, _) => _rewrite()),
       container.listen(languagePreferenceSettingProvider, (_, _) => _rewrite()),
@@ -129,6 +141,7 @@ class NotificationGateway extends _$NotificationGateway {
       for (final request in later.take(maxPendingNotifications))
         _Entry(request),
     ];
+    _lacksRedose = false;
     final outcomes = await Future.wait([...due.map(show), _rewrite()]);
     return outcomes.firstWhere(
       (outcome) => outcome != NotificationOutcome.done,
@@ -143,6 +156,8 @@ class NotificationGateway extends _$NotificationGateway {
   bool holds(List<NotificationRequest> requests) {
     final plan = _plan;
     if (plan == null || _written != _revision) return false;
+    // Those that were cancelled must be written again.
+    if (_lacksRedose && requests.any(_isRedose)) return false;
     final now = ref.read(clockProvider).now();
     final left = [
       for (final entry in plan)
@@ -152,6 +167,58 @@ class NotificationGateway extends _$NotificationGateway {
         (left.length == requests.length ||
             left.length >= maxPendingNotifications ~/ 2);
   }
+
+  /// Cancels every pending redose alert, a late one too, and takes them out
+  /// of the plan, before a new one is made: a dose may have moved them, and a
+  /// missing alert is safer than an early one. What is on show stays.
+  ///
+  /// When what is pending is not known to be the plan, everything pending goes,
+  /// since an id does not tell the kind. The rest of a plan is then written
+  /// again; one of an earlier process is not known, so the next plan does it.
+  Future<NotificationOutcome> cancelRedose() async {
+    if (_isHeld) return NotificationOutcome.held;
+    final plan = _plan;
+    final isWhole = plan != null && _written == _revision;
+    final gone = [...?plan?.where((entry) => _isRedose(entry.request))];
+    if (gone.isNotEmpty) {
+      _plan = [
+        for (final entry in plan!)
+          if (!gone.contains(entry)) entry,
+      ];
+      _lacksRedose = true;
+    }
+    if (isWhole) {
+      if (gone.isEmpty) return NotificationOutcome.done;
+      return await _run((isStopped) async {
+        try {
+          final pending = await _system.pendingIds();
+          if (isStopped()) return NotificationOutcome.held;
+          await _system.cancel({
+            for (final entry in gone)
+              if (pending.contains(entry.id)) entry.id!,
+          });
+          return NotificationOutcome.done;
+        } on Object {
+          // One may still be there. This cancels everything first, also when
+          // the list cannot be read.
+          unawaited(_rewrite());
+          rethrow;
+        }
+      });
+    }
+    // Before the rewrite, which stops a run that still writes the old plan.
+    final cleared = _run((isStopped) async {
+      await _clear(_plan, isStopped);
+      return NotificationOutcome.done;
+    });
+    if (_plan != null) unawaited(_rewrite());
+    return await cleared;
+  }
+
+  /// [cancelRedose] when nothing is known of what is pending: an earlier
+  /// process left it, and it may be older than the last dose.
+  Future<NotificationOutcome> cancelUnknown() async =>
+      _plan == null ? await cancelRedose() : NotificationOutcome.done;
 
   /// Shows [request] now, whatever its time is.
   Future<NotificationOutcome> show(NotificationRequest request) => _run((
@@ -189,6 +256,9 @@ class NotificationGateway extends _$NotificationGateway {
     return _last;
   }
 
+  static bool _isRedose(NotificationRequest request) =>
+      request.planned.kind == ReminderKind.redose;
+
   bool get _isHeld => _work.isHeld || !ref.mounted;
 
   static Future<NotificationPermission> _permission(
@@ -225,6 +295,27 @@ class NotificationGateway extends _$NotificationGateway {
     });
     _last = run;
     return run;
+  }
+
+  /// Cancels everything pending, listed or not. The entries of [plan] that were
+  /// not shown yet are then to be written again.
+  Future<void> _clear(List<_Entry>? plan, bool Function() isStopped) async {
+    Set<int>? pending;
+    try {
+      pending = await _system.pendingIds();
+    } on Object {
+      // Cancelled by their ids below.
+    }
+    if (isStopped()) return;
+    _written = null;
+    final now = ref.read(clockProvider).now();
+    for (final entry in plan ?? const <_Entry>[]) {
+      if (pending?.contains(entry.id) ??
+          entry.request.planned.at.isAfter(now)) {
+        entry.id = null;
+      }
+    }
+    await _system.cancelPending();
   }
 
   /// Gives the plan in use to the system again, with the text of now.
@@ -289,6 +380,9 @@ class NotificationGateway extends _$NotificationGateway {
         await _system.schedule(notification, at);
       } else {
         await _system.show(notification);
+      }
+      for (final other in plan) {
+        if (other.id == notification.id) other.id = _Entry.shownBefore;
       }
       entry.id = notification.id;
     }

@@ -541,6 +541,169 @@ void main() {
     });
   });
 
+  group('the redose alerts that may be outdated', () {
+    NotificationRequest supplement(int minutes) => NotificationRequest(
+      PlannedNotification(
+        at: start.add(Duration(minutes: minutes)),
+        kind: ReminderKind.supplement,
+        reminderId: 's',
+      ),
+      name: 'Magnesium',
+    );
+    final plan = [supplement(10), redose(20), supplement(30), redose(40)];
+
+    test('go, a late one too, and the rest and what is shown stay', () async {
+      await gateway().replace([redose(0), ...plan]);
+      system.calls.clear();
+      clock.advance(const Duration(minutes: 25));
+      expect(await gateway().cancelRedose(), NotificationOutcome.done);
+      expect(minutes(), [10, 30]);
+      expect(system.shown, hasLength(1));
+      expect(system.calls, ['pendingIds', 'cancel']);
+      expect(await gateway().cancelRedose(), NotificationOutcome.done);
+      expect(system.calls, hasLength(2), reason: 'there is none left');
+    });
+
+    test('that was shown stays on show, and so does what has its id', () async {
+      await gateway().replace(plan);
+      final first = system.pending.entries
+          .firstWhere((e) => e.value.$2 == redose(20).planned.at)
+          .key;
+      clock.advance(const Duration(minutes: 25));
+      system.deliver(first);
+      await gateway().cancelRedose();
+      expect(system.shown.keys, [first]);
+
+      // Dismissed, and its id is taken again when the texts are written.
+      await gateway().replace([redose(30), supplement(50)]);
+      final taken = system.pending.entries
+          .firstWhere((e) => e.value.$2 == redose(30).planned.at)
+          .key;
+      clock.advance(const Duration(minutes: 10));
+      system
+        ..deliver(taken)
+        ..shown.clear();
+      await container
+          .read(settingsRepositoryProvider)
+          .write(SettingKey.languagePreference, LanguagePreference.es);
+      await settled();
+      expect(system.pending.keys, contains(taken));
+      await gateway().cancelRedose();
+      expect(minutes(), [50]);
+    });
+
+    test('do not come back with a new text', () async {
+      await gateway().replace(plan);
+      await gateway().cancelRedose();
+      await hideNames();
+      await settled();
+      expect(minutes(), [10, 30]);
+    });
+
+    test('are written again by the same plan', () async {
+      final long = [for (var n = 1; n <= 40; n++) supplement(n), redose(50)];
+      await gateway().replace(long);
+      expect(gateway().holds(long), isTrue);
+      await gateway().cancelRedose();
+      expect(gateway().holds(long), isFalse);
+      expect(gateway().holds(long.sublist(0, 40)), isTrue);
+      await gateway().replace(long);
+      expect(gateway().holds(long), isTrue);
+      expect(minutes().last, 50);
+    });
+
+    for (final call in ['pendingIds', 'cancel']) {
+      test('go with everything when $call fails, and the rest comes back '
+          'once it works', () async {
+        await gateway().replace(plan);
+        system.unlist(system.pending.keys.last);
+        system.failing.add(call);
+        expect(await gateway().cancelRedose(), NotificationOutcome.failed);
+        await settled();
+        expect(system.unlisted, isEmpty);
+        expect(minutes(), call == 'cancel' ? [10, 30] : isEmpty);
+
+        system.failing.clear();
+        await hideNames();
+        await settled();
+        expect(minutes(), [10, 30]);
+      });
+    }
+
+    test('go also with the id of another one that was shown', () async {
+      await gateway().replace([supplement(5), redose(20)]);
+      final first = system.pending.entries
+          .firstWhere((e) => e.value.$2 == supplement(5).planned.at)
+          .key;
+      clock.advance(const Duration(minutes: 6));
+      system
+        ..deliver(first)
+        ..shown.clear();
+      await container
+          .read(settingsRepositoryProvider)
+          .write(SettingKey.languagePreference, LanguagePreference.es);
+      await settled();
+      expect(system.pending.keys, [first], reason: 'the id is taken again');
+      expect(minutes(), [20]);
+      await gateway().cancelRedose();
+      expect(system.pending, isEmpty);
+    });
+
+    test('go while the plan is still being written', () async {
+      final gate = Completer<void>();
+      var scheduled = 0;
+      system.onCall = (call) =>
+          call == 'schedule' && ++scheduled == 2 ? gate.future : null;
+      final written = gateway().replace(plan);
+      await settled();
+      final cancelled = gateway().cancelRedose();
+      gate.complete();
+      expect(await written, NotificationOutcome.superseded);
+      expect(await cancelled, NotificationOutcome.done);
+      await settled();
+      expect(minutes(), [10, 30]);
+    });
+
+    test('of an earlier process go with everything pending', () async {
+      await gateway().replace([redose(0), ...plan]);
+      container.dispose();
+      await startApp();
+      expect(await gateway().cancelUnknown(), NotificationOutcome.done);
+      expect(system.pending, isEmpty);
+      expect(system.shown, hasLength(1));
+
+      await gateway().replace(plan);
+      expect(await gateway().cancelUnknown(), NotificationOutcome.done);
+      expect(minutes(), [10, 20, 30, 40]);
+    });
+
+    test('of an earlier process go also while a plan waits for the '
+        'names', () async {
+      await gateway().replace(plan);
+      await startQuietly(_open, setting: const Stream.empty());
+      expect(await gateway().replace(plan), NotificationOutcome.waiting);
+      expect(minutes(), hasLength(4));
+      expect(await gateway().cancelRedose(), NotificationOutcome.done);
+      expect(system.pending, isEmpty);
+    });
+
+    test('are left to the wipe, which nothing outlasts', () async {
+      await gateway().replace(plan);
+      final gate = Completer<void>();
+      system.onCall = (call) => call == 'pendingIds' ? gate.future : null;
+      final before = gateway().cancelRedose();
+      await settled();
+      expect(await work.stopAll(), isFalse);
+      system.calls.clear();
+      expect(await gateway().cancelRedose(), NotificationOutcome.held);
+      work.release();
+      gate.complete();
+      expect(await before, NotificationOutcome.held);
+      await settled();
+      expect(system.calls, isEmpty);
+    });
+  });
+
   group('results', () {
     test('without the permission nothing is given to the system', () async {
       await gateway().replace([redose(10)]);
