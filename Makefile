@@ -34,7 +34,7 @@ DRIFT_TEST_HELPERS := test/core/database/migrations/app_database/generated
 DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check check-fast ci lint lint-native format-native pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
+.PHONY: help setup check check-fast ci lint lint-native format-native pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins icons icons-check goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
 	integration-test integration-test-android integration-test-ios ios-needed test-ios-native test-android-native permissions orientation backup build-android-debug build-android-release build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -46,7 +46,7 @@ setup: ## Install the git hooks in this clone
 
 check: lint licenses test ## Lint, licenses and every test (the full Flutter suite)
 
-check-fast: lint licenses test-scripts test-affected license-pins font-pins ## `check` with only the Flutter tests the uncommitted changes affect: the pre-commit hook
+check-fast: lint licenses test-scripts test-affected license-pins font-pins icons-check ## `check` with only the Flutter tests the uncommitted changes affect: the pre-commit hook
 check-fast: LINT_NATIVE_OPTIONS := --changed
 
 ci: check coverage goldens test-android-native permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the iOS builds and the tests on a device
@@ -104,7 +104,7 @@ database-schema: pub-get ## Regenerate the current Drift schema dump, the migrat
 licenses: ## Check that every file has license information (REUSE)
 	reuse lint
 
-test: test-scripts test-flutter license-pins font-pins ## Run the tests
+test: test-scripts test-flutter license-pins font-pins icons-check ## Run the tests
 
 test-scripts: pub-get ## Test the git hooks and the check scripts (needs the pub cache)
 	scripts/test-hooks.sh
@@ -128,6 +128,12 @@ license-pins: pub-get ## Check the license exceptions against tool/license-excep
 
 font-pins: ## Check the bundled Inter files against their pinned SHA-256 (assets/fonts/inter/README.md)
 	cd assets/fonts/inter && shasum -a 256 --check --strict SHA256SUMS
+
+icons: ## Render the app icons of iOS and Android from design/app-icon/ (ADR 0059)
+	python3 -I tool/render-icons.py
+
+icons-check: ## Check that the app icons are what their sources give
+	python3 -I tool/render-icons.py --check
 
 coverage: test-flutter ## Gate the coverage of the domain and data layers
 	tool/check-coverage.sh coverage/lcov.info $(DOMAIN_COVERAGE_MIN) $(COVERAGE_MIN)

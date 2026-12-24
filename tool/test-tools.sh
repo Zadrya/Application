@@ -2022,6 +2022,51 @@ expect "pwj_fixtures: a changed fixture fails the check" 1 "$dir" \
   python3 -I tool/pwj_fixtures.py --check
 because "empty-journal.json"
 
+# --- render-icons.py ---------------------------------------------------------
+
+icon_set=ios/Runner/Assets.xcassets/AppIcon.appiconset
+render_icons() { python3 -I "$tool_dir/render-icons.py" "$@"; }
+dir="$(fresh icons)"
+mkdir -p "$dir/design" "$dir/$icon_set" "$dir/android/app/src/main/res"
+cp -R "$repo_dir/design/app-icon" "$dir/design/"
+cp "$repo_dir/$icon_set"/*.png "$dir/$icon_set/"
+cp -R "$repo_dir/android/app/src/main/res/drawable" "$dir/android/app/src/main/res/"
+expect "render-icons: the committed icons are what the script renders" 0 "$dir" \
+  render_icons --check
+python3 -I - "$dir/$icon_set/AppIcon.png" <<'PYTHON'
+import struct, sys, zlib
+data = open(sys.argv[1], "rb").read()
+at = data.index(b"IDAT") - 4
+size = struct.unpack(">I", data[at : at + 4])[0]
+body = zlib.compress(zlib.decompress(data[at + 8 : at + 8 + size]), 1)
+crc = struct.pack(">I", zlib.crc32(b"IDAT" + body))
+packed = struct.pack(">I", len(body)) + b"IDAT" + body + crc
+open(sys.argv[1], "wb").write(data[:at] + packed + data[at + 12 + size :])
+PYTHON
+expect "render-icons: another compression of the same pixels passes" 0 "$dir" \
+  render_icons --check
+cp "$dir/$icon_set/AppIcon-tinted.png" "$dir/$icon_set/AppIcon.png"
+expect "render-icons: a replaced PNG fails the check" 1 "$dir" render_icons --check
+because "AppIcon.png is not what design/app-icon/ gives"
+expect "render-icons: rendering writes the icons again" 0 "$dir" render_icons
+because "wrote $icon_set/AppIcon.png"
+expect "render-icons: and then the check passes" 0 "$dir" render_icons --check
+rm "$dir/$icon_set/AppIcon-dark.png"
+expect "render-icons: a missing PNG fails the check" 1 "$dir" render_icons --check
+because "AppIcon-dark.png"
+expect "render-icons: rendering writes it again" 0 "$dir" render_icons
+because "wrote $icon_set/AppIcon-dark.png"
+sed -i.bak 's/#D4A84A/#D4A84B/' "$dir/design/app-icon/main.svg"
+rm "$dir/design/app-icon/main.svg.bak"
+expect "render-icons: a changed source makes its files stale" 1 "$dir" render_icons --check
+because "AppIcon.png"
+because "ic_launcher_foreground.xml"
+sed -i.bak 's/<path id="sun"/<path id="sun" opacity="0.5"/' "$dir/design/app-icon/blue.svg"
+rm "$dir/design/app-icon/blue.svg.bak"
+expect "render-icons: what it cannot draw is an error, also in an alternate" 1 "$dir" \
+  render_icons --check
+because "blue.svg: filled path with"
+
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
   exit 1
