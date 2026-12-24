@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -408,6 +409,181 @@ void main() {
         reason: '$call only ever names that file',
       );
     }
+  });
+
+  group('a call that is not answered in time', () {
+    const limit = LocalNotifications.answerLimit;
+
+    /// Makes [method] wait for the returned gate, and then answer [value].
+    Completer<void> hang(String method, [Object? value]) {
+      final gate = Completer<void>();
+      answers[method] = () async {
+        await gate.future;
+        return value;
+      };
+      return gate;
+    }
+
+    /// The error of [call], once it has ended.
+    Object? Function() failure(Future<Object?> call) {
+      Object? failure;
+      unawaited(call.then((_) {}, onError: (Object error) => failure = error));
+      return () => failure;
+    }
+
+    List<String> methods() => [for (final call in calls) call.method];
+
+    final operations =
+        <String, (String, Future<Object?> Function(LocalNotifications))>{
+          'isAllowed': ('areNotificationsEnabled', (s) => s.isAllowed()),
+          'show': ('show', (s) => s.show(notification)),
+          'schedule': (
+            'zonedSchedule',
+            (s) => s.schedule(
+              notification,
+              DateTime.now().add(const Duration(days: 1)),
+            ),
+          ),
+          'pendingIds': ('pendingNotificationRequests', (s) => s.pendingIds()),
+          'shownIds': ('getActiveNotifications', (s) => s.shownIds()),
+          'cancel': ('cancel', (s) => s.cancel({1, 2})),
+          'cancelFrom (the list)': (
+            'pendingNotificationRequests',
+            (s) => s.cancelFrom(0),
+          ),
+          'cancelFrom (what is shown)': (
+            'getActiveNotifications',
+            (s) => s.cancelFrom(0),
+          ),
+          'cancelFrom (one of them)': ('cancel', (s) => s.cancelFrom(0)),
+          'cancelFrom (the handler)': ('cancelFrom', (s) => s.cancelFrom(0)),
+          'cancelPending': (
+            'cancelAllPendingNotifications',
+            (s) => s.cancelPending(),
+          ),
+          'cancelPending (the handler)': (
+            'cancelAlarms',
+            (s) => s.cancelPending(),
+          ),
+          'cancelAll': ('cancelAll', (s) => s.cancelAll()),
+          'cancelAll (the handler)': ('clear', (s) => s.cancelAll()),
+          'listenForTaps': (
+            'getNotificationAppLaunchDetails',
+            (s) => s.listenForTaps((_) {}),
+          ),
+        };
+    for (final MapEntry(key: name, value: (method, operation))
+        in operations.entries) {
+      testWidgets('is given up, and asks nothing more: $name', (tester) async {
+        final gate = hang(method);
+        final failed = failure(operation(system));
+        await tester.pump(limit - const Duration(milliseconds: 1));
+        expect(failed(), isNull);
+        expect(methods().last, method);
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(failed(), isA<LocalNotificationsUnanswered>());
+
+        final late = failed()! as LocalNotificationsUnanswered;
+        bool? didIt;
+        unawaited(late.answer.then((value) => didIt = value));
+        await tester.pump(const Duration(minutes: 1));
+        expect(didIt, isNull);
+        final asked = methods();
+        gate.complete();
+        await tester.pump();
+        expect(didIt, isTrue);
+        expect(methods(), asked);
+      });
+    }
+
+    for (final (operation, call, handler) in [
+      ('cancelFrom', (LocalNotifications s) => s.cancelFrom(128), 'cancelFrom'),
+      (
+        'cancelPending',
+        (LocalNotifications s) => s.cancelPending(),
+        'cancelAlarms',
+      ),
+      ('cancelAll', (LocalNotifications s) => s.cancelAll(), 'clear'),
+    ]) {
+      testWidgets('of the plugin does not keep the handler from cancelling by '
+          'id: $operation', (tester) async {
+        final gates = [
+          hang('pendingNotificationRequests'),
+          hang('cancelAllPendingNotifications'),
+          hang('cancelAll'),
+        ];
+        final failed = failure(call(system));
+        await tester.pump(limit);
+        expect(methods().last, handler);
+        expect(failed(), isA<LocalNotificationsUnanswered>());
+        for (final gate in gates) {
+          gate.complete();
+        }
+        await tester.pump();
+      });
+    }
+
+    testWidgets('ends only when both parts were answered, and says when one '
+        'failed', (tester) async {
+      final plugin = hang('cancelAllPendingNotifications');
+      final handler = Completer<void>();
+      answers['cancelAlarms'] = () async {
+        await handler.future;
+        throw PlatformException(code: 'x', message: 'text');
+      };
+      final failed = failure(system.cancelPending());
+      await tester.pump(limit);
+      await tester.pump(limit);
+      final late = failed()! as LocalNotificationsUnanswered;
+      expect('$late', isNot(contains('text')));
+      bool? didIt;
+      unawaited(late.answer.then((value) => didIt = value));
+      plugin.complete();
+      await tester.pump();
+      expect(didIt, isNull);
+      handler.complete();
+      await tester.pump();
+      expect(didIt, isFalse);
+    });
+
+    testWidgets('did not do it all when the handler failed at once', (
+      tester,
+    ) async {
+      final plugin = hang('cancelAllPendingNotifications');
+      answers['cancelAlarms'] = () => null;
+      final failed = failure(system.cancelPending());
+      await tester.pump(limit);
+      plugin.complete();
+      expect(await (failed()! as LocalNotificationsUnanswered).answer, isFalse);
+    });
+
+    testWidgets('while the plugin is initialized gives nothing to the system '
+        'later, and it is initialized again', (tester) async {
+      final gate = hang('initialize', true);
+      final failed = failure(system.show(notification));
+      await tester.pump(limit);
+      expect(failed(), isA<LocalNotificationsUnanswered>());
+      gate.complete();
+      await tester.pump();
+      expect(methods(), ['initialize']);
+
+      await system.show(notification);
+      expect(methods(), ['initialize', 'initialize', 'show']);
+    });
+
+    testWidgets('is not one that waits for the user', (tester) async {
+      final asked = hang('requestNotificationsPermission', true);
+      final opened = hang('openAppNotificationSettings', true);
+      final results = <bool>[];
+      unawaited(system.ask().then(results.add));
+      unawaited(system.openAppNotificationSettings().then(results.add));
+      await tester.pump(const Duration(minutes: 10));
+      expect(results, isEmpty);
+      asked.complete();
+      opened.complete();
+      await tester.pump();
+      expect(results, [true, true]);
+    });
   });
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {

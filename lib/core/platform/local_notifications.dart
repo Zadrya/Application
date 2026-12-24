@@ -21,6 +21,27 @@ final class LocalNotificationsException implements Exception {
   String toString() => 'LocalNotificationsException()';
 }
 
+/// The system did not answer within [LocalNotifications.answerLimit]. What was
+/// asked can still happen.
+final class LocalNotificationsUnanswered extends LocalNotificationsException {
+  /// Creates the failure of a call that ends with [answer].
+  const new(this.answer);
+
+  /// Completes when the system answers after all, and says whether it did what
+  /// was asked. Never completes with an error.
+  final Future<bool> answer;
+}
+
+/// [call], or a [LocalNotificationsUnanswered] once it takes longer than
+/// [LocalNotifications.answerLimit].
+Future<T> answeredInTime<T>(Future<T> call) {
+  final answer = call.then((_) => true, onError: (_) => false);
+  return call.timeout(
+    LocalNotifications.answerLimit,
+    onTimeout: () => throw LocalNotificationsUnanswered(answer),
+  );
+}
+
 /// A notification as the system shows it.
 @immutable
 final class LocalNotification {
@@ -54,10 +75,17 @@ final class LocalNotification {
 /// The notifications the system keeps for the app, pending and shown
 /// (docs/adr/0055-notification-delivery.md).
 ///
-/// Every operation throws only a [LocalNotificationsException].
+/// Every operation throws only a [LocalNotificationsException], and all but
+/// [ask] and [openAppNotificationSettings] a [LocalNotificationsUnanswered]
+/// when the system does not answer one of its calls. Such an operation asks
+/// nothing more of the system, except that a removal still cancels by id.
 abstract interface class LocalNotifications {
   /// How many ids there are. The Android handler cancels the alarm of each.
   static const idCount = 256;
+
+  /// How long the system has to answer one call (ADR 0055, "A call that is not
+  /// answered").
+  static const answerLimit = Duration(seconds: 5);
 
   /// Whether the user lets the app show notifications. Never asks.
   Future<bool> isAllowed();
@@ -135,8 +163,10 @@ final class PluginLocalNotifications implements LocalNotifications {
   @override
   Future<bool> isAllowed() => _guard(
     () async => switch (defaultTargetPlatform) {
-      TargetPlatform.android => await _android!.areNotificationsEnabled(),
-      _ => (await _ios!.checkPermissions())?.isEnabled,
+      TargetPlatform.android => await answeredInTime(
+        _android!.areNotificationsEnabled(),
+      ),
+      _ => (await answeredInTime(_ios!.checkPermissions()))?.isEnabled,
     },
   ).then((allowed) => allowed ?? false);
 
@@ -166,22 +196,26 @@ final class PluginLocalNotifications implements LocalNotifications {
         await _initialized();
         final time = _wholeSecond(at);
         if (!time.isAfter(DateTime.now())) return await _show(notification);
-        await _plugin.zonedSchedule(
-          id: notification.id,
-          title: notification.title,
-          body: notification.body,
-          scheduledDate: tz.TZDateTime.from(time, tz.UTC),
-          notificationDetails: _details(notification),
-          // The owner allows no exact alarm: late, never early (ADR 0054).
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: notification.link?.text,
+        await answeredInTime(
+          _plugin.zonedSchedule(
+            id: notification.id,
+            title: notification.title,
+            body: notification.body,
+            scheduledDate: tz.TZDateTime.from(time, tz.UTC),
+            notificationDetails: _details(notification),
+            // The owner allows no exact alarm: late, never early (ADR 0054).
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            payload: notification.link?.text,
+          ),
         );
       });
 
   @override
   Future<Set<int>> pendingIds() => _guard(
     () async => {
-      for (final request in await _plugin.pendingNotificationRequests())
+      for (final request in await answeredInTime(
+        _plugin.pendingNotificationRequests(),
+      ))
         request.id,
     },
   );
@@ -189,14 +223,17 @@ final class PluginLocalNotifications implements LocalNotifications {
   @override
   Future<Set<int>> shownIds() => _guard(
     () async => {
-      for (final shown in await _plugin.getActiveNotifications()) ?shown.id,
+      for (final shown in await answeredInTime(
+        _plugin.getActiveNotifications(),
+      ))
+        ?shown.id,
     },
   );
 
   @override
   Future<void> cancel(Set<int> ids) => _guard(() async {
     for (final id in ids) {
-      await _plugin.cancel(id: id);
+      await answeredInTime(_plugin.cancel(id: id));
     }
   });
 
@@ -206,7 +243,7 @@ final class PluginLocalNotifications implements LocalNotifications {
     // restart.
     () async {
       for (final id in {...await pendingIds(), ...await shownIds()}) {
-        if (id >= first) await _plugin.cancel(id: id);
+        if (id >= first) await answeredInTime(_plugin.cancel(id: id));
       }
     },
     () => _native('cancelFrom', first),
@@ -214,24 +251,33 @@ final class PluginLocalNotifications implements LocalNotifications {
 
   @override
   Future<void> cancelPending() => _inBoth(
-    _plugin.cancelAllPendingNotifications,
+    () => answeredInTime(_plugin.cancelAllPendingNotifications()),
     () => _native('cancelAlarms', 0),
   );
 
-  /// Runs [plugin], then [handler] even if the plugin failed, since the
-  /// handler needs no list. Either failure is one.
+  /// Runs [plugin], then [handler] even if the plugin failed or did not
+  /// answer, since the handler needs no list. Either failure is one.
   static Future<void> _inBoth(
     Future<void> Function() plugin,
     Future<void> Function() handler,
   ) async {
-    LocalNotificationsException? failure;
-    try {
-      await _guard(plugin);
-    } on LocalNotificationsException catch (error) {
-      failure = error;
+    final late = <Future<bool>>[];
+    var failed = false;
+    for (final part in [plugin, handler]) {
+      try {
+        await _guard(part);
+      } on LocalNotificationsUnanswered catch (error) {
+        late.add(error.answer);
+      } on LocalNotificationsException {
+        failed = true;
+      }
     }
-    await handler();
-    if (failure != null) throw failure;
+    if (late.isNotEmpty) {
+      throw LocalNotificationsUnanswered(
+        Future.wait(late).then((all) => !failed && all.every((did) => did)),
+      );
+    }
+    if (failed) throw const LocalNotificationsException();
   }
 
   /// Runs [method] of the Android handler on the ids from [first]. It answers
@@ -240,17 +286,20 @@ final class PluginLocalNotifications implements LocalNotifications {
   Future<void> _native(String method, int first) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     final found = await _guard(
-      () => _channel.invokeMethod<Object?>(method, first),
+      () => answeredInTime(_channel.invokeMethod<Object?>(method, first)),
     );
     if (found is! int) throw const LocalNotificationsException();
   }
 
   @override
-  Future<void> cancelAll() => _inBoth(_plugin.cancelAll, () async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
-    final gone = await _guard(() => _channel.invokeMethod<Object?>('clear'));
-    if (gone != true) throw const LocalNotificationsException();
-  });
+  Future<void> cancelAll() =>
+      _inBoth(() => answeredInTime(_plugin.cancelAll()), () async {
+        if (defaultTargetPlatform != TargetPlatform.android) return;
+        final gone = await _guard(
+          () => answeredInTime(_channel.invokeMethod<Object?>('clear')),
+        );
+        if (gone != true) throw const LocalNotificationsException();
+      });
 
   @override
   Future<void> listenForTaps(void Function(String link) onTap) =>
@@ -259,7 +308,9 @@ final class PluginLocalNotifications implements LocalNotifications {
         // First, since iOS keeps a tap for the question below only until the
         // plugin is initialized, and gives the later ones to the callback.
         await _initialized();
-        final launch = await _plugin.getNotificationAppLaunchDetails();
+        final launch = await answeredInTime(
+          _plugin.getNotificationAppLaunchDetails(),
+        );
         if (launch != null && launch.didNotificationLaunchApp) {
           _tapped(launch.notificationResponse);
         }
@@ -270,12 +321,14 @@ final class PluginLocalNotifications implements LocalNotifications {
     if (link != null && link.isNotEmpty) _onTap?.call(link);
   }
 
-  Future<void> _show(LocalNotification notification) => _plugin.show(
-    id: notification.id,
-    title: notification.title,
-    body: notification.body,
-    notificationDetails: _details(notification),
-    payload: notification.link?.text,
+  Future<void> _show(LocalNotification notification) => answeredInTime(
+    _plugin.show(
+      id: notification.id,
+      title: notification.title,
+      body: notification.body,
+      notificationDetails: _details(notification),
+      payload: notification.link?.text,
+    ),
   );
 
   static NotificationDetails _details(LocalNotification notification) =>
@@ -295,10 +348,11 @@ final class PluginLocalNotifications implements LocalNotifications {
       );
 
   /// The plugin's defaults ask for the permission on iOS while it is
-  /// initialized: only [ask] does.
+  /// initialized: only [ask] does. One that fails or does not answer is asked
+  /// again the next time.
   Future<void> _initialized() async {
-    try {
-      await (_ready ??= _plugin.initialize(
+    final ready = _ready ??= answeredInTime(
+      _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings(iconName),
           iOS: DarwinInitializationSettings(
@@ -309,9 +363,12 @@ final class PluginLocalNotifications implements LocalNotifications {
           ),
         ),
         onDidReceiveNotificationResponse: _tapped,
-      ));
+      ),
+    );
+    try {
+      await ready;
     } on Object {
-      _ready = null;
+      if (identical(_ready, ready)) _ready = null;
       rethrow;
     }
   }
@@ -330,6 +387,8 @@ final class PluginLocalNotifications implements LocalNotifications {
   static Future<T> _guard<T>(Future<T> Function() call) async {
     try {
       return await call();
+    } on LocalNotificationsUnanswered {
+      rethrow;
     } on Object {
       throw const LocalNotificationsException();
     }

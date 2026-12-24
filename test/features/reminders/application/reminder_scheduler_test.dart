@@ -918,6 +918,25 @@ void main() {
       expect(times(), hasLength(64));
     });
 
+    testScheduler('that does not answer blocks no later plan', (tester) async {
+      await startApp(tester);
+      var isStuck = false;
+      system.onCall = (call) {
+        if (call != 'schedule' || isStuck) return null;
+        isStuck = true;
+        return Completer<void>().future;
+      };
+      await add(supplement);
+      await settle(tester);
+      expect(times(), isEmpty);
+      await waitForRetries(tester);
+      expect(times(), hasLength(64));
+      expect(
+        container.read(notificationGatewayProvider),
+        NotificationOutcome.unknown,
+      );
+    });
+
     testScheduler('is given nothing and asked nothing when no reminder is on, '
         'and what was pending goes', (tester) async {
       await startApp(tester);

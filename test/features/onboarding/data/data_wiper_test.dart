@@ -573,6 +573,18 @@ void main() {
       expect(filesLeft(), ['support/database/wipe-pending']);
     });
 
+    test('whose cancelling was given up may still be cancelled', () async {
+      final wipe = await ready();
+      notifications.onCall = (_) =>
+          throw LocalNotificationsUnanswered(Completer<bool>().future);
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<WorkStillRunning>()),
+      );
+      expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+
     test('are not touched while a key is stored', () async {
       final wipe = wiper();
       await wipe.markWipePending();
