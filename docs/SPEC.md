@@ -103,7 +103,8 @@ The MVP includes every feature of PsychonautWiki Journal v11.11 plus calendar, r
 
 - Active experience widget (mini curve and time since the last ingestion) on iOS (WidgetKit) and Android (the system's own widgets).
 - Live Activity on iOS (Lock Screen and Dynamic Island) during an active experience; on Android, an ongoing notification.
-- Substance names visible by default; a Settings toggle hides them in widgets, Live Activities and notifications.
+- After the first logged dose the app asks once whether to show it with substance names, without them, or not at all. Nothing is shown before the answer, which can be changed in Settings.
+- Substance names visible by default; a Settings toggle hides them in widgets, Live Activities and notifications. It always wins: hidden there, a name is hidden everywhere outside the app.
 
 **Guides**: translated harm reduction content (researching a substance, drug checking and reagents, volumetric dosing, routes of administration, set and setting, emergency signs and when to seek help).
 
@@ -167,7 +168,7 @@ Edge cases: unknown dose; unit different from the dataset's (no implicit convers
 
 **UC-09 Configure reminders and alerts**: enable each type, set times and thresholds; the first activation asks for notification permission. Edge case: permission denied (visible state and a link to system Settings).
 
-**UC-10 Widgets and Live Activity**: add a widget; starting an experience starts the Live Activity; it ends on its own when the last ingestion's offset ends, or manually. Edge case: iOS Live Activity duration limits (renewed or degraded to the widget).
+**UC-10 Widgets and Live Activity**: add a widget; starting an experience starts the Live Activity, if the user asked for it; it ends on its own when the last ingestion's offset ends, or manually, and then stays away until a new dose. Edge case: iOS Live Activity duration limits (renewed or degraded to the widget).
 
 **UC-11 Export**: encrypted with a password by default; plain JSON after an explicit warning; shared through the system share sheet.
 
