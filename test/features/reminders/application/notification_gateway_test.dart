@@ -388,6 +388,24 @@ void main() {
       expect('${system.texts}', isNot(contains('Caffeine')));
     });
 
+    test('go although the list of what is pending cannot be read, which the '
+        'next run makes up for', () async {
+      await gateway().replace([redose(10)]);
+      await gateway().show(redose(0));
+      system.failing.add('pendingIds');
+      await hideNames();
+      await settled();
+      expect(system.texts, isEmpty);
+
+      system.failing.clear();
+      await container
+          .read(settingsRepositoryProvider)
+          .write(SettingKey.languagePreference, LanguagePreference.es);
+      await settled();
+      expect(minutes(), [10], reason: 'it was cancelled, not shown');
+      expect('${system.texts}', isNot(contains('Caffeine')));
+    });
+
     test('that cannot be removed make the run fail', () async {
       await gateway().replace([redose(10)]);
       system.failing.add('cancelFrom');

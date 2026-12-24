@@ -49,7 +49,9 @@ On Android the plugin sets an alarm, which holds the text, and writes its list a
 - when names are hidden, also at the next start, those of ids 128 to 255, and what is on show with these ids;
 - in the wipe, all of them.
 
-The handler answers how many it found. Without an answer the run has failed: an alarm may be left, and the caller is told.
+The handler answers how many it found. Without an answer the run has failed: an alarm may be left. It runs also when the plugin fails, for example because its list cannot be read, and the run has still failed then: the entry stays in the list.
+
+The Android integration test runs the handler on real alarms: it finds one by its id alone, for a removal and for the wipe. It does not cover the removal of a notification on show: the emulator of CI has not been given the permission, and an app cannot give it to itself. docs/manual-checks.md covers it.
 
 ### What a notification says
 
@@ -96,7 +98,7 @@ So a name that is visible in notifications is also outside the encrypted databas
 
 - An overdue notification appears late: several can come together after a restart of the phone.
 - A notification that was due but that the system had not shown yet is lost when a new plan replaces it, since a plan holds only what comes after now. The scheduler should not plan again without a change.
-- If the app is killed right after names are hidden, before they were removed, and is not opened again, a notification with a name can still appear, or stay on show. The next start removes them. The same holds while the launch fails: nothing is removed until the database opens, or until it is erased.
+- If the app is killed right after names are hidden, before they were removed, and is not opened again, a notification with a name can still appear, or stay on show. This holds a moment longer than the removal itself: the plugin saves its list with `apply()`, which reaches the disk later. If the process dies before that, any removal (hidden names, a new plan, a cancel) is undone in the list, the next restart of the phone sets the old alarm again, and it can appear until the app is opened. The next start removes names that are hidden, and the next plan removes the rest. The wipe is not affected, because it waits for the disk. The same holds while the launch fails: nothing is removed until the database opens, or until it is erased.
 - In a wipe that ends after the key is gone and before the files step, notifications can still appear until the app is opened again.
 - An alarm that Android had already sent when names were hidden or the wipe ran can show its notification once. After hiding names the next start removes it. After a wipe no start does, because the wipe is over by then.
 - On iOS the removal is asynchronous and the system does not say when it is done.
