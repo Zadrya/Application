@@ -1428,7 +1428,7 @@
         {
           "id": 1,
           "route": "sublingual",
-          "at": "2026-12-01T19:00Z"
+          "at": "2026-12-01T19:30Z"
         },
         {
           "id": 2,
@@ -1451,7 +1451,7 @@
           "estimate": true
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the same tie, with an earlier dose under the tongue"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: the same tie, with an earlier dose under the tongue still active"
     },
     {
       "name": "one alert for each substance",
@@ -1505,6 +1505,25 @@
         {
           "id": 1,
           "route": "insufflated",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, redose: missing data gives no alert, never an invented time"
+    },
+    {
+      "name": "a substance outside the dataset, no alert",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "My tea",
           "at": "2026-12-01T18:00Z"
         }
       ],
@@ -1823,6 +1842,24 @@
       ],
       "expect": [],
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: only times after now"
+    },
+    {
+      "name": "the time has passed, between two minutes",
+      "now": "2026-12-01T21:20:30Z",
+      "reminders": [
+        {
+          "id": 2,
+          "kind": "redose"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: only times after now. The form says now, rounded up to 21:21, which is no redose time to alert at"
     },
     {
       "name": "a planned redose does not move it",
