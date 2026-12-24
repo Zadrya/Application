@@ -17,6 +17,7 @@ import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -75,6 +76,13 @@ class SurfaceStore(
         }
     }
 
+    /** Whether there is a file, or null when the disk does not say. */
+    fun hasFile(): Boolean? = try {
+        disk.exists(target.file.toPath())
+    } catch (_: IOException) {
+        null
+    }
+
     /**
      * Has a rename or a delete reach the disk, or a power loss could bring the
      * content before back, with a name that is hidden or wiped by now. The file
@@ -112,6 +120,14 @@ class SurfaceStore(
 
 /** What the store asks of the disk; tests replace it to fail or to watch. */
 open class SurfaceDisk {
+    /** Whether [path] is there; throws when that cannot be told. */
+    open fun exists(path: Path): Boolean = try {
+        Files.readAttributes(path, BasicFileAttributes::class.java)
+        true
+    } catch (_: NoSuchFileException) {
+        false
+    }
+
     /** [directory] and all it holds, each directory before what it holds. */
     open fun list(directory: Path): List<Path> =
         Files.walk(directory).use { it.iterator().asSequence().toList() }
@@ -191,7 +207,8 @@ class SurfaceWidgets(
  * The method channel of `SurfaceStore` in Dart:
  * - `write`, with the bytes of the file, and `delete`: each answers `true`, or
  *   an error whose code is that of a [SurfaceStoreException];
- * - `widgets`: answers a `WidgetPresence` name of the Dart side.
+ * - `widgets`: answers a map with `presence`, a `WidgetPresence` name of the Dart
+ *   side, and `hasFile`, null when that is not known.
  *
  * It has no `protect`: the manifest keeps the whole app out of backups.
  *
@@ -209,7 +226,7 @@ class SurfaceStoreHandler(
         val bytes = call.arguments
         QUEUE.execute {
             val answer: (MethodChannel.Result) -> Unit = when {
-                call.method == "widgets" -> widgets.presence().let { name -> { it.success(name) } }
+                call.method == "widgets" -> presence().let { answer -> { it.success(answer) } }
                 call.method == "write" && bytes is ByteArray -> done { it.write(bytes) }
                 call.method == "delete" -> done { it.delete() }
                 else -> { it -> it.notImplemented() }
@@ -217,6 +234,11 @@ class SurfaceStoreHandler(
             answers.execute { answer(result) }
         }
     }
+
+    private fun presence() = mapOf(
+        "presence" to widgets.presence(),
+        "hasFile" to runCatching { SurfaceStore(base(), widgets).hasFile() }.getOrNull()
+    )
 
     private fun done(action: (SurfaceStore) -> Unit): (MethodChannel.Result) -> Unit {
         val failure = try {
