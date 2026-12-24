@@ -114,7 +114,7 @@ On Android and on iOS, with at least one ingestion in the journal:
 
 ## Notifications
 
-Spec: UC-09, "Reminders and alerts". Design: docs/adr/0055-notification-delivery.md. Nothing in the app schedules a notification until the slice of the reminders screens, so these checks start with it. The tests replace the system, and no test sees what it shows.
+Spec: UC-09, "Reminders and alerts". Design: docs/adr/0055-notification-delivery.md. No reminder can be turned on until the slice of the reminders screens, so these checks start with it. The tests replace the system, and no test sees what it shows.
 
 On Android and on iOS, with an active experience, hydration, a supplement with a label and the redose alert turned on:
 
@@ -128,4 +128,6 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 8. With one notification on show and one pending, wipe everything. Nothing is on show, nothing arrives later, `scheduled_notifications.xml` is gone (step 6), and the app opens as on a first launch.
 9. Repeat step 8 and kill the app while it deletes. Open it: the same holds.
 10. Android: a redose alert with a long substance name and an approximate time can be expanded, and then ends with "The time is approximate."
-11. With names visible a tap on a redose alert opens its experience. With names hidden a tap only opens the app.
+11. With names visible a tap on a redose alert opens its experience. With names hidden a tap only opens the app. Try it with the app in front, in the background and closed (swiped away): each time it opens once. Then close the app and open it from its icon: the old link does not open again.
+12. Turn on a supplement a few minutes ahead, change the zone of the phone in the system settings and come back to the app: it arrives at that time on the new clock.
+13. Log a dose with the redose alert on, and another one an hour later: only the later alert comes.
