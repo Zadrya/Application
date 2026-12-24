@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:zadrya/core/database/app_database.dart';
@@ -168,6 +170,13 @@ final class IngestionRepository {
 
   $IngestionsTable get _table => _database.ingestions;
 
+  final _logged = StreamController<String>.broadcast();
+
+  /// The id of each dose the user logs from now on, or marks as taken, once
+  /// it is stored: never of a planned one, nor of an import, another edit or
+  /// a restore. No write waits for who listens, or fails because of them.
+  Stream<String> get logged => _logged.stream;
+
   Stream<JournalRead<Ingestion>> _watch(
     Expression<bool> Function($IngestionsTable t)? filter,
   ) {
@@ -234,6 +243,16 @@ final class IngestionRepository {
     IngestionDraft draft, {
     GroupingOverride? override,
     int? colorArgb,
+  }) async {
+    final logged = await _log(draft, override: override, colorArgb: colorArgb);
+    if (!draft.isPlanned) _logged.add(logged.ingestion.id);
+    return logged;
+  }
+
+  Future<LoggedIngestion> _log(
+    IngestionDraft draft, {
+    required GroupingOverride? override,
+    required int? colorArgb,
   }) => journalWrite(_database, () async {
     final now = _clock.now();
     final newExperienceId = _ids.next();
@@ -308,8 +327,30 @@ final class IngestionRepository {
     GroupingOverride? override,
     bool deleteEmptiedExperience = false,
     int? colorArgb,
-  }) => journalWrite(_database, () async {
-    final stored = await _row(edited.id);
+  }) async {
+    var isTaken = false;
+    final change = await journalWrite(_database, () async {
+      final stored = await _row(edited.id);
+      isTaken = stored.isPlanned && !edited.isPlanned;
+      return await _edit(
+        edited,
+        stored: stored,
+        override: override,
+        deleteEmptiedExperience: deleteEmptiedExperience,
+        colorArgb: colorArgb,
+      );
+    });
+    if (isTaken && change is IngestionChangeApplied) _logged.add(edited.id);
+    return change;
+  }
+
+  Future<IngestionChange> _edit(
+    Ingestion edited, {
+    required IngestionRow stored,
+    required GroupingOverride? override,
+    required bool deleteEmptiedExperience,
+    required int? colorArgb,
+  }) async {
     if (stored.experienceId != edited.experienceId) {
       throw IngestionMoved(edited.id);
     }
@@ -373,7 +414,7 @@ final class IngestionRepository {
       ingestion: updated,
       deletedExperienceId: emptied ? current : null,
     );
-  });
+  }
 
   /// Deletes the ingestion [id] and sets its experience's sort time again.
   ///
