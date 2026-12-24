@@ -15,7 +15,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const pinned =
-      '5eb17f31a2f69c117506f06dd2b96c8faa86860bb3feca863a97b316c69ae254';
+      '6529c397501f6215d7ae655d93637044b0a8a3f69ce222c1d1c8c74d8203bd71';
 
   String sha256Hex(List<int> bytes) => const DartSha256()
       .hashSync(bytes)
