@@ -82,6 +82,8 @@ private struct ActiveView: View {
     .foregroundStyle(colors.text)
     .privacySensitive()
     .accessibilityElement(children: .combine)
+    // Also where the small size has no room for it.
+    .accessibilityValue(end)
   }
 
   private var elapsed: some View {
@@ -92,7 +94,8 @@ private struct ActiveView: View {
           .lineLimit(2)
           .minimumScaleFactor(0.7)
       }
-      Text(named == nil ? "widget.sinceEntry" : "widget.since")
+      // Two texts: a choice between two literals could be a plain string.
+      (named == nil ? Text("widget.sinceEntry") : Text("widget.since"))
         .font(.caption)
         .foregroundStyle(colors.secondaryText)
       time
@@ -116,7 +119,6 @@ private struct ActiveView: View {
         .accessibilityElement()
         // Two texts: a choice between two literals would be a plain string.
         .accessibilityLabel(curve.isApproximate ? Text("widget.curveEstimate") : Text("widget.curve"))
-        .accessibilityValue(family == .systemMedium ? Text(verbatim: "") : until)
     }
   }
 
@@ -125,11 +127,18 @@ private struct ActiveView: View {
     if let named {
       VStack(alignment: .leading, spacing: 2) {
         if named.curve?.isApproximate == true { Text("widget.estimate").accessibilityHidden(true) }
-        if named.isEndKnown { until } else { Text("widget.endUnknown") }
+        // Read as the value of the whole, at every size.
+        end.accessibilityHidden(true)
       }
       .font(.caption2)
       .foregroundStyle(colors.secondaryText)
     }
+  }
+
+  /// Empty while names are hidden: the end tells too much then.
+  private var end: Text {
+    guard let named else { return Text(verbatim: "") }
+    return named.isEndKnown ? until : Text("widget.endUnknown")
   }
 
   /// Dates and not their text, so that a change of the time zone moves them.
