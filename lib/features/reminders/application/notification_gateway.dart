@@ -257,6 +257,12 @@ class NotificationGateway extends _$NotificationGateway {
               if (pending.contains(entry.id)) entry.id!,
           };
           await _call(() => _system.cancel(ids), changes: true);
+          // iOS answers before it has removed anything.
+          final left = await _call(_system.pendingIds);
+          if (isStopped()) return NotificationOutcome.held;
+          if (left.any(ids.contains)) {
+            throw const LocalNotificationsException();
+          }
           return NotificationOutcome.done;
         } on Object {
           // One may still be there. This cancels everything first, also when
@@ -617,6 +623,7 @@ class NotificationGateway extends _$NotificationGateway {
     }
     if (plan == null) return NotificationOutcome.done;
     if (plan.isNotEmpty && !await _call(_system.isAllowed)) {
+      await _check(const [], isStopped);
       return NotificationOutcome.notAllowed;
     }
     final taken = {...await _call(_system.shownIds), ..._lateIds};
@@ -653,9 +660,26 @@ class NotificationGateway extends _$NotificationGateway {
       }
       given();
     }
+    await _check(plan, isStopped);
     if (isStopped()) return NotificationOutcome.held;
     _written = revision;
     return NotificationOutcome.done;
+  }
+
+  /// Throws unless what is pending is what is still to come of [plan]: iOS
+  /// answers a removal before it is done, so its answer proves nothing.
+  Future<void> _check(List<_Entry> plan, bool Function() isStopped) async {
+    final pending = await _call(_system.pendingIds);
+    if (isStopped()) return;
+    final now = ref.read(clockProvider).now();
+    final given = {for (final entry in plan) entry.id};
+    final isWhole = plan.every(
+      (entry) =>
+          pending.contains(entry.id) || !entry.request.planned.at.isAfter(now),
+    );
+    if (!isWhole || !given.containsAll(pending)) {
+      throw const LocalNotificationsException();
+    }
   }
 
   /// Cancels everything whose text is not the neutral one.
