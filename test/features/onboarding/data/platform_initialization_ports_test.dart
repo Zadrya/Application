@@ -209,7 +209,21 @@ void main() {
   late FakeSurfaceStore surfaces;
   final opened = <PlatformInitializationPorts>[];
 
+  /// What the app ships instead of the files of the working tree.
+  late Map<String, List<int>> shipped;
+
+  /// The smallest valid dataset, for the groups that start the app hundreds of
+  /// times. Reading the real one (1 MB) took four fifths of each start, enough
+  /// for a busy machine to pass the time limit of a test. This one goes through
+  /// the same code; the other tests start with the real one.
+  final smallDataset = {
+    bundledDatasetAsset: File(
+      'test/fixtures/dataset/schema/substances/valid/minimal.json',
+    ).readAsBytesSync(),
+  };
+
   setUp(() {
+    shipped = const {};
     temp = Directory.systemTemp.createTempSync('zadrya_first_launch_');
     scratch = Directory.systemTemp.createTempSync('zadrya_scratch_');
     dirs = AppDirectories(
@@ -234,7 +248,7 @@ void main() {
 
   /// The ports of one run of the app over the shared device state.
   PlatformInitializationPorts portsFor({
-    Map<String, List<int>> assets = const {},
+    Map<String, List<int>>? assets,
     Future<AppDirectories> Function()? directories,
     void Function(FileSystemEntity entity)? deleteEntity,
     OpenDatabase openDatabase = openAppDatabase,
@@ -254,7 +268,7 @@ void main() {
       deleteEntity: deleteEntity,
       datasetRepository: (db, dir) => createDatasetRepository(
         db,
-        bundle: _DiskBundle(assets),
+        bundle: _DiskBundle(assets ?? shipped),
         directory: () async => dir,
       ),
       inBackground: false,
@@ -772,6 +786,7 @@ void main() {
     late List<int> healthy;
 
     setUp(() async {
+      shipped = smallDataset;
       await launch(portsFor());
       await opened.single.close();
       key = store.storedKey!;
@@ -1268,6 +1283,8 @@ void main() {
   });
 
   group('a launch killed after any operation resumes correctly', () {
+    setUp(() => shipped = smallDataset);
+
     /// One launch on the real stack, killed after [crash] if it gets there;
     /// returns whether it was killed.
     Future<bool> killedLaunch(PortOp crash) async {
