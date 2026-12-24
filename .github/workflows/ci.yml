@@ -91,7 +91,8 @@ jobs:
   android-build:
     name: android-build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Up to three attempts of each Gradle build (docs/adr/0060).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,7 +126,7 @@ jobs:
           restore-keys: pub-${{ runner.os }}-
       - name: Install Flutter
         run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
-      - name: Build the debug APK, run the Kotlin tests and check permissions, orientation and backup exclusion
+      - name: Kotlin tests, debug and release builds, and their permissions, orientation and backup exclusion
         run: make test-android-native permissions orientation backup
       - name: Stop the Gradle daemon before saving its cache
         if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true'

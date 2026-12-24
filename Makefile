@@ -17,6 +17,8 @@ COVERAGE_MIN ?= 85
 # Device for integration tests, empty for the only one connected.
 DEVICE ?=
 MERGED_MANIFESTS := build/app/intermediates/merged_manifest
+# What R8 writes when it shrinks the code and the resources of a release build.
+R8_REPORTS := build/app/outputs/mapping/release
 # Golden images are rendered and compared on Linux x64 only, as in CI's test job:
 # font rasterization differs on macOS. Elsewhere `make test` skips them and
 # `make goldens` runs them in Docker (tool/goldens.sh, CLAUDE.md).
@@ -33,7 +35,7 @@ DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check check-fast ci lint lint-native format-native pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
-	integration-test integration-test-android integration-test-ios ios-needed test-ios-native test-android-native permissions orientation backup build-android-debug build-ios-simulator build-ios-release \
+	integration-test integration-test-android integration-test-ios ios-needed test-ios-native test-android-native permissions orientation backup build-android-debug build-android-release build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -47,7 +49,7 @@ check: lint licenses test ## Lint, licenses and every test (the full Flutter sui
 check-fast: lint licenses test-scripts test-affected license-pins font-pins ## `check` with only the Flutter tests the uncommitted changes affect: the pre-commit hook
 check-fast: LINT_NATIVE_OPTIONS := --changed
 
-ci: check coverage goldens test-android-native permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the builds
+ci: check coverage goldens test-android-native permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the iOS builds and the tests on a device
 
 lint: format-check analyze dependencies domain-purity l10n generated database-schema lint-native ## Lint Dart, Kotlin and Swift, the dependency allowlist, the purity of the domain layer, translations, generated code, the Drift schema output, workflows, YAML, Markdown and shell scripts
 	actionlint
@@ -130,8 +132,7 @@ font-pins: ## Check the bundled Inter files against their pinned SHA-256 (assets
 coverage: test-flutter ## Gate the coverage of the domain and data layers
 	tool/check-coverage.sh coverage/lcov.info $(DOMAIN_COVERAGE_MIN) $(COVERAGE_MIN)
 
-permissions: build-android-debug ## Check the merged manifests, and the Info.plist and entitlements of every iOS target, against tool/permissions.allowed
-	cd android && ../tool/gradle-retry.sh ./gradlew --quiet :app:processReleaseMainManifest
+permissions: build-android-debug build-android-release ## Check the merged manifests of both builds, and the Info.plist and entitlements of every iOS target, against tool/permissions.allowed
 	tool/check-permissions.sh \
 		$(MERGED_MANIFESTS)/debug/processDebugMainManifest/AndroidManifest.xml \
 		$(MERGED_MANIFESTS)/release/processReleaseMainManifest/AndroidManifest.xml \
@@ -168,6 +169,12 @@ test-android-native: build-android-debug ## Run the Kotlin unit tests in android
 
 build-android-debug: ## Build the Android debug APK (retrying only when a Maven repository refuses a download: tool/gradle-retry.sh)
 	tool/gradle-retry.sh $(FLUTTER) build apk --debug
+
+build-android-release: ## Build the Android release APK for arm64, signed with the debug key, and check that R8 shrank its code and resources
+	rm -rf $(R8_REPORTS)
+	tool/gradle-retry.sh $(FLUTTER) build apk --release --target-platform android-arm64
+	@for report in mapping resources; do [[ -s "$(R8_REPORTS)/$$report.txt" ]] || \
+		{ echo "error: no $(R8_REPORTS)/$$report.txt: the release build must shrink code and resources" >&2; exit 1; }; done
 
 build-ios-simulator: ## Build the iOS app for the simulator, unsigned (macOS with Xcode)
 	$(FLUTTER) build ios --simulator --no-codesign
