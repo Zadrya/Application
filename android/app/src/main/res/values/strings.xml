@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="app_name" translatable="false">Zadrya</string>
+    <!-- The widget's name in the system's list of widgets. -->
+    <string name="widget_label">Zadrya widget</string>
+</resources>
