@@ -1314,7 +1314,7 @@ void main() {
     });
   }, skip: !Platform.isIOS);
 
-  // Registered by AppDelegate.swift and MainActivity.kt
+  // Registered by AppDelegate.swift and PlatformChannels.kt
   // (docs/adr/0026-journal-data-layer.md).
   group('device time zone through the real channel', () {
     testWidgets('reports an IANA zone, not the fallback', (_) async {

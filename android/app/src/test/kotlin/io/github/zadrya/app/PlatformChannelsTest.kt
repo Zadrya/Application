@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package io.github.zadrya.app
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import io.flutter.plugin.common.BinaryMessenger
+import java.nio.ByteBuffer
+import org.testng.Assert.assertEquals
+import org.testng.annotations.Test
+
+class PlatformChannelsTest {
+    /** A name that Dart asks and nobody answers fails only on a device. */
+    @Test
+    fun `registers every channel of the app`() {
+        val messenger = RecordingMessenger()
+
+        PlatformChannels.register(messenger, FakeActivity())
+
+        assertEquals(
+            messenger.answered,
+            setOf(
+                "io.github.zadrya.app/time_zone",
+                "io.github.zadrya.app/lost_pick",
+                "io.github.zadrya.app/notification_data",
+                "io.github.zadrya.app/secure_screen"
+            )
+        )
+    }
+}
+
+private class FakeActivity : Activity() {
+    override fun getApplicationContext(): Context = ContextWrapper(null)
+}
+
+private class RecordingMessenger : BinaryMessenger {
+    val answered = mutableSetOf<String>()
+
+    override fun setMessageHandler(
+        channel: String,
+        handler: BinaryMessenger.BinaryMessageHandler?
+    ) {
+        if (handler != null) answered += channel
+    }
+
+    override fun send(channel: String, message: ByteBuffer?) = Unit
+
+    override fun send(
+        channel: String,
+        message: ByteBuffer?,
+        callback: BinaryMessenger.BinaryReply?
+    ) = Unit
+}
