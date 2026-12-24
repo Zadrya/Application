@@ -105,7 +105,9 @@ final class DataWiper {
     }
   }
 
-  /// Deletes every private file but the two markers: everything in
+  /// Deletes every private file but the two markers and the record of the
+  /// file of the widgets ([AppDirectories.surfaceRecord]), which only the
+  /// [SurfaceStore] removes, once that file is certainly gone: everything in
   /// `database/` (SQLite's side files before `zadrya.db`), everything else in
   /// Application Support, then the contents of the scratch directories. Before
   /// them, the file of the widgets ([SurfaceStore]), which no key protects,
@@ -113,12 +115,15 @@ final class DataWiper {
   /// about a lost pick ([LostPickData]): once that is gone, no copy of its
   /// file can still appear in the cache.
   ///
+  /// Answers whether all of it is gone; false when only the file of the
+  /// widgets may be left, where this build cannot reach it (ADR 0057).
+  ///
   /// Throws when that could not be deleted, or not in time, and when anything
   /// is left in Application Support, or a possible copy of the journal
   /// ([journalCopyNames]) in a scratch directory. Any other scratch entry that
   /// cannot be deleted is left: it is not the app's, and it must not block the
   /// app at every start (ADR 0043).
-  Future<void> deletePrivateFiles() async {
+  Future<bool> deletePrivateFiles() async {
     final dirs = await _directories();
     if (!await isWipePending()) {
       throw StateError('files are only deleted with the wipe marker');
@@ -126,7 +131,7 @@ final class DataWiper {
     if (await _keyStored()) {
       throw StateError('files are never deleted while a key is stored');
     }
-    final surfacesFailure = await _deleteSurfaces();
+    final surfaces = await _deleteSurfaces();
     final notificationsFailure = await _cancelNotifications();
     final lostPickFailure = await _clearLostPick();
     final List<Directory> scratch;
@@ -135,11 +140,15 @@ final class DataWiper {
     } on Exception catch (error) {
       throw StorageFailed('the temporary directories are unavailable: $error');
     }
-    final markers = {dirs.wipeMarker.path, dirs.onboardingMarker.path};
+    final kept = {
+      dirs.wipeMarker.path,
+      dirs.onboardingMarker.path,
+      dirs.surfaceRecord.path,
+    };
     // Everything is tried before the first failure is thrown, so that one
     // file that cannot be deleted does not protect the others.
     final failures = <FileSystemException>[
-      ..._deleteDatabaseFiles(dirs, markers),
+      ..._deleteDatabaseFiles(dirs, kept),
       ..._emptyDirectory(dirs.support, keep: dirs.database),
       for (final directory in scratch)
         ..._emptyDirectory(
@@ -153,24 +162,34 @@ final class DataWiper {
         'the private files could not be deleted: ${failures.first}',
       );
     }
-    if (surfacesFailure != null) throw surfacesFailure;
+    if (surfaces.failure case final failure?) throw failure;
     if (notificationsFailure != null) throw notificationsFailure;
     if (lostPickFailure != null) throw lostPickFailure;
+    return !surfaces.outOfReach;
   }
 
   /// Deletes the unencrypted file the widgets read, in a directory shared with
-  /// their extension (ADR 0057), and returns why it could not. It is no reason
-  /// to keep the other files. A build that has no such directory has nothing
-  /// to delete, and does not fail.
-  Future<InitializationFailure?> _deleteSurfaces() async {
+  /// their extension (ADR 0057), and returns why it could not, or that it is
+  /// out of reach for good. Neither is a reason to keep the other files.
+  Future<({InitializationFailure? failure, bool outOfReach})>
+  _deleteSurfaces() async {
+    InitializationFailure failure;
     try {
-      await _surfaces.delete().timeout(_lostPickTimeout);
-      return null;
-    } on SurfaceStoreException {
-      return const StorageFailed('the file of the widgets is still there');
+      final deletion = await _surfaces.delete().timeout(_lostPickTimeout);
+      return (
+        failure: null,
+        outOfReach: deletion == SurfaceDeletion.outOfReach,
+      );
+    } on SurfaceStoreException catch (error) {
+      failure = error.failure == SurfaceStoreFailure.noContainer
+          ? const WidgetFileOutOfReach()
+          : const StorageFailed('the file of the widgets is still there');
     } on TimeoutException {
-      return const WorkStillRunning('the file of the widgets is being deleted');
+      failure = const WorkStillRunning(
+        'the file of the widgets is being deleted',
+      );
     }
+    return (failure: failure, outOfReach: false);
   }
 
   /// Cancels every notification, pending and shown, whose text the system or
@@ -318,12 +337,12 @@ final class DataWiper {
     }
   }
 
-  /// Deletes everything in `database/` but the markers: the side files and
+  /// Deletes everything in `database/` but the paths in [kept]: the side files and
   /// any other entry first, `zadrya.db` last (ADR 0015). Returns what could
   /// not be deleted.
   List<FileSystemException> _deleteDatabaseFiles(
     AppDirectories dirs,
-    Set<String> markers,
+    Set<String> kept,
   ) {
     final List<FileSystemEntity> entries;
     try {
@@ -338,7 +357,7 @@ final class DataWiper {
         ...entries.where((entity) => !isDatabase(entity)),
         ...entries.where(isDatabase),
       ])
-        if (!markers.contains(entity.path)) ?_delete(entity),
+        if (!kept.contains(entity.path)) ?_delete(entity),
     ];
   }
 

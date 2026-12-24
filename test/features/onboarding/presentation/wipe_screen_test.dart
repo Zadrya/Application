@@ -274,6 +274,29 @@ void main() {
       expect(find.text(l10n.wipeCompletedTitle), findsOneWidget);
     });
 
+    appTest('a wipe that may leave the file of the widgets never says that '
+        'everything was deleted (${locale.languageCode})', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        final device = FakeDevice.onboarded()..widgetFileOutOfReach = true;
+        final l10n = await openFromSettings(
+          tester,
+          FakeInitializationPorts(device),
+          locale: locale,
+        );
+        await confirm(tester, l10n);
+        await tapVisible(tester, deleteButton(l10n));
+
+        expect(find.byType(WelcomeScreen), findsOneWidget);
+        expect(find.text(l10n.wipeWidgetFileLeftTitle), findsOneWidget);
+        expect(find.text(l10n.wipeWidgetFileLeftBody), findsOneWidget);
+        expect(find.text(l10n.wipeCompletedTitle), findsNothing);
+        await expectGuidelines(tester);
+      } finally {
+        handle.dispose();
+      }
+    });
+
     for (final (name, device) in [
       ('lost', () => FakeDevice(hasDatabase: true, onboardingDone: true)),
       (
@@ -370,6 +393,7 @@ void main() {
       const BundledDatasetInvalid('x'),
       const StorageFailed('x'),
       const WorkStillRunning(),
+      const WidgetFileOutOfReach(),
     ]) {
       await pumpApp(
         tester,

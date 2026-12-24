@@ -241,7 +241,7 @@ class LaunchController extends _$LaunchController {
       _tell(outcome);
       _welcomeConfirmed = false;
       _machine = FirstLaunchInitializer(_ports, endWork: _work.stopAll);
-      await _start(onWipeFinished: () => outcome = const WipeCompleted());
+      await _start(onWipeFinished: (finished) => outcome = finished);
     } on Object catch (error) {
       // Only the type, as in _guard. The start finishes whatever the wipe
       // left, so it is the retry.
@@ -266,9 +266,11 @@ class LaunchController extends _$LaunchController {
     await _guard(again);
   }
 
-  /// Runs the start. [onWipeFinished] is told when it finished a wipe that
-  /// was pending.
-  Future<void> _start({void Function()? onWipeFinished}) async {
+  /// Runs the start. [onWipeFinished] is told the outcome of a wipe that was
+  /// pending and that it finished.
+  Future<void> _start({
+    void Function(WipeCompleted outcome)? onWipeFinished,
+  }) async {
     // Before anything else, so that a wipe left part way never meets a new
     // key, and its end is a first launch (ADR 0043).
     var wipePending = false;
@@ -276,6 +278,10 @@ class LaunchController extends _$LaunchController {
       onStep: (step) {
         wipePending = true;
         _set(LaunchInitializing(step));
+      },
+      onFinished: (outcome) {
+        _tell(outcome);
+        onWipeFinished?.call(outcome);
       },
     );
     if (wipeFailed != null) {
@@ -286,10 +292,6 @@ class LaunchController extends _$LaunchController {
         wipePending: wipePending,
       );
       return;
-    }
-    if (wipePending) {
-      _tell(const WipeCompleted());
-      onWipeFinished?.call();
     }
     // No wipe is pending any more, whatever its outcome was.
     _work.release();

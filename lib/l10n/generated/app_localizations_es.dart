@@ -3596,6 +3596,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Algo que Zadrya todavía estaba haciendo, como una exportación o una descarga, no se ha detenido a tiempo y aún podría dejar un archivo. Cierra Zadrya del todo, para que no siga en segundo plano, y vuelve a abrirla.';
 
   @override
+  String get setupFailureWidgetFile =>
+      'Zadrya no ha podido acceder al pequeño archivo que leen sus widgets, así que puede seguir en este dispositivo. Cierra Zadrya del todo, para que no siga en segundo plano, y vuelve a abrirla.';
+
+  @override
   String get wipeSubtitle =>
       'Borra de este dispositivo tu diario, su clave y todos los ajustes.';
 
@@ -3720,6 +3724,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get wipeCompletedBody =>
       'Zadrya ha borrado de este dispositivo tu diario, su clave, todos los ajustes y sus archivos. Los archivos que exportaste o compartiste siguen donde estén.';
+
+  @override
+  String get wipeWidgetFileLeftTitle => 'Puede quedar un archivo';
+
+  @override
+  String get wipeWidgetFileLeftBody =>
+      'Zadrya ha borrado de este dispositivo tu diario, su clave y todos los ajustes. No ha podido acceder al pequeño archivo que leen sus widgets, así que puede seguir ahí. No está cifrado y puede contener el nombre y la hora de tu última dosis. Para borrarlo, elimina Zadrya de este dispositivo y vuelve a instalarla.';
 
   @override
   String get wipeCancelledTitle => 'No se ha borrado nada';

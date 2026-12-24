@@ -16,6 +16,10 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
   WipeOutcome outcome, {
   bool onStorageFailure = false,
 }) => switch (outcome) {
+  WipeCompleted(widgetFileMayBeLeft: true) => (
+    title: l10n.wipeWidgetFileLeftTitle,
+    body: l10n.wipeWidgetFileLeftBody,
+  ),
   WipeCompleted() => (
     title: l10n.wipeCompletedTitle,
     body: l10n.wipeCompletedBody,

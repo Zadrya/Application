@@ -13,6 +13,7 @@ InitializationFailure failureNamed(String kind) => switch (kind) {
   'keyStoreUnavailable' => const KeyStoreUnavailable('injected'),
   'storageFailed' => const StorageFailed('injected'),
   'workStillRunning' => const WorkStillRunning(),
+  'widgetFileOutOfReach' => const WidgetFileOutOfReach(),
   _ => throw ArgumentError.value(kind, 'kind'),
 };
 
@@ -48,17 +49,21 @@ void main() {
         final given = c['given']! as Map<String, Object?>;
         final want = c['expect']! as Map<String, Object?>;
         final key = given['key']! as String;
-        final device = FakeDevice(
-          hasKey: key != 'absent',
-          keyMalformed: key == 'malformed',
-          hasDatabase: given['database']! as bool,
-          onboardingDone: given['onboardingDone']! as bool,
-          onboardingPending: given['onboardingPending'] as bool? ?? false,
-          privateFiles: given['privateFiles'] as bool? ?? false,
-          databaseUnreadable: given['databaseUnreadable'] as bool? ?? false,
-          keyKeptOnDelete: given['keyKeptOnDelete'] as bool? ?? false,
-          wipePending: given['wipePending'] as bool? ?? false,
-        );
+        final device =
+            FakeDevice(
+                hasKey: key != 'absent',
+                keyMalformed: key == 'malformed',
+                hasDatabase: given['database']! as bool,
+                onboardingDone: given['onboardingDone']! as bool,
+                onboardingPending: given['onboardingPending'] as bool? ?? false,
+                privateFiles: given['privateFiles'] as bool? ?? false,
+                databaseUnreadable:
+                    given['databaseUnreadable'] as bool? ?? false,
+                keyKeptOnDelete: given['keyKeptOnDelete'] as bool? ?? false,
+                wipePending: given['wipePending'] as bool? ?? false,
+              )
+              ..widgetFileOutOfReach =
+                  given['widgetFileOutOfReach'] as bool? ?? false;
         final ports = FakeInitializationPorts(
           device,
           failures: failuresOf(c['fail']),
@@ -78,7 +83,13 @@ void main() {
         expect(steps, want['steps']);
         switch (want['outcome']) {
           case 'completed':
-            expect(outcome, const WipeCompleted());
+            expect(
+              outcome,
+              WipeCompleted(
+                widgetFileMayBeLeft:
+                    want['widgetFileMayBeLeft'] as bool? ?? false,
+              ),
+            );
           case 'notStarted':
             final failure = want['failure'] as String?;
             expect(
@@ -242,7 +253,10 @@ void main() {
       final ports = FakeInitializationPorts(device);
       var started = false;
 
-      await DataWipe(ports).finishPending(onStart: () => started = true);
+      expect(
+        await DataWipe(ports).finishPending(onStart: () => started = true),
+        isNull,
+      );
 
       expect(started, isFalse);
       expect(ports.calls, [PortOp.isWipePending, PortOp.discardRetiredMarker]);
@@ -256,7 +270,10 @@ void main() {
       final ports = FakeInitializationPorts(device);
       var started = false;
 
-      await DataWipe(ports).finishPending(onStart: () => started = true);
+      expect(
+        await DataWipe(ports).finishPending(onStart: () => started = true),
+        const WipeCompleted(),
+      );
 
       expect(started, isTrue);
       expect(ports.calls, [
@@ -269,6 +286,18 @@ void main() {
       ]);
       expect(device.hasKey || device.hasDatabase, isFalse);
       expect(device.privateFiles || device.wipePending, isFalse);
+    });
+
+    test('says when the file of the widgets may be left', () async {
+      final device = FakeDevice.onboarded()
+        ..wipePending = true
+        ..widgetFileOutOfReach = true;
+
+      expect(
+        await DataWipe(FakeInitializationPorts(device)).finishPending(),
+        const WipeCompleted(widgetFileMayBeLeft: true),
+      );
+      expect(device.wipePending, isFalse);
     });
 
     test('work that may go on keeps the marker, after the key and the files '
@@ -409,6 +438,9 @@ void main() {
       expect('$cancelled', startsWith('WipeCancelled(key, '));
       expect('$unfinished', startsWith('WipeUnfinished(files, '));
       expect('${const WipeCompleted()}', 'WipeCompleted()');
+      const left = WipeCompleted(widgetFileMayBeLeft: true);
+      expect(left, isNot(const WipeCompleted()));
+      expect('$left', 'WipeCompleted(a widget file may be left)');
     });
   });
 }

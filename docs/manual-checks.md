@@ -141,3 +141,4 @@ Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The file the widget
 3. Make a backup to a computer and look into it (the group's folder, `AppDomainGroup-group.io.github.zadrya.app`): there is no `content.json`.
 4. Turn on "Hide substance names": the file has no name, and the widget shows none.
 5. Wipe with a widget on the Home Screen: `surfaces` is gone and the widget shows nothing of the journal. Note how long it takes. Repeat it, kill the app while it deletes, and open it: the same holds.
+6. On a phone that can be erased: with the file there, install over it a build of the same version without the App Group entitlement, and wipe. The app says that the wipe did not finish and asks to be closed. Close it completely and open it: the welcome screen says that one file may be left, never that everything was deleted. Install the entitled build again and go through the welcome screen: `surfaces` is gone.

@@ -4844,6 +4844,12 @@ abstract class AppLocalizations {
   /// **'Something Zadrya was still doing, such as an export or a download, did not stop in time, so it could still leave a file behind. Close Zadrya completely, so that it no longer runs in the background, and open it again.'**
   String get setupFailureWorkRunning;
 
+  /// Error shown when a wipe of all data could not finish because the system did not give access to the file of the iOS widgets. Trying again only helps after closing the app. Do not promise that the next start finishes the wipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya could not reach the small file its widgets read, so that file may still be on this device. Close Zadrya completely, so that it no longer runs in the background, and open it again.'**
+  String get setupFailureWidgetFile;
+
   /// Subtitle of the settings entry that wipes all data.
   ///
   /// In en, this message translates to:
@@ -5047,6 +5053,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Zadrya deleted your journal, its key, every setting and its files from this device. Files you exported or shared are not affected.'**
   String get wipeCompletedBody;
+
+  /// Told on the welcome screen after a wipe that could not reach the small file the iOS widgets read. Do not say that everything was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'One file may be left'**
+  String get wipeWidgetFileLeftTitle;
+
+  /// Told on the welcome screen after a wipe that could not reach the small file the iOS widgets read. Removing the app deletes that file.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya deleted your journal, its key and every setting from this device. It could not reach the small file its widgets read, so that file may still be there. It is not encrypted, and can hold the name and the time of your last dose. To delete it, remove Zadrya from this device and install it again.'**
+  String get wipeWidgetFileLeftBody;
 
   /// Told when a wipe stopped before it deleted anything.
   ///

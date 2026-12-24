@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/features/surfaces/data/surface_record.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content_codec.dart';
 
@@ -15,8 +16,8 @@ part 'surface_store.g.dart';
 /// The iOS handler (`ios/Runner/SurfaceStore.swift`) sends the same names as
 /// [PlatformException.code].
 enum SurfaceStoreFailure {
-  /// This build has no directory to share with its widgets: nothing was
-  /// written, and nothing is there.
+  /// The system gave no directory to share with the widgets: nothing was
+  /// written, and nothing is known about an earlier file.
   noContainer,
 
   /// The directory could not be excluded from backups (ADR 0012): nothing was
@@ -32,6 +33,21 @@ enum SurfaceStoreFailure {
 
   /// The platform did not answer as expected: something may be there.
   unavailable,
+
+  /// The app's own record that a file may exist ([SurfaceRecord]) could not be
+  /// read, written or removed. A write did not start.
+  notRecorded,
+}
+
+/// What [SurfaceStore.delete] achieved.
+enum SurfaceDeletion {
+  /// There is no file.
+  done,
+
+  /// A file may be left in a container that the system no longer gives this
+  /// build, in this process nor in an earlier one. Only removing the app
+  /// deletes it.
+  outOfReach,
 }
 
 /// The shared file could not be written, protected or deleted. It carries
@@ -73,18 +89,26 @@ abstract interface class SurfaceStore {
       : const NoSurfaceStore();
 
   /// Replaces the file with [content], in a directory excluded from backups,
-  /// and has the widgets drawn again. Throws a [SurfaceStoreException].
+  /// and has the widgets drawn again. Records first that a file may exist, and
+  /// writes nothing if it cannot. Throws a [SurfaceStoreException].
   Future<void> write(SurfaceContent content);
 
   /// Excludes the directory from backups again, if there is one; every start
   /// calls it (ADR 0012). A directory that cannot be excluded is deleted, and
-  /// a [SurfaceStoreException] is thrown only when that fails too.
+  /// so is a file that an earlier [delete] could not reach.
+  ///
+  /// Throws a [SurfaceStoreException] when a file may be left unprotected,
+  /// also when the platform gave no clear answer. No container is a clear
+  /// one, and not a failure: a build without the app group has to start.
   Future<void> protect();
 
   /// Deletes the file and its directory, and has the widgets drawn again.
-  /// Throws a [SurfaceStoreException] when something may be left; a build
-  /// without a container has nothing to delete, which is no failure.
-  Future<void> delete();
+  ///
+  /// Throws a [SurfaceStoreException] when something may be left and another
+  /// try can help. [SurfaceStoreFailure.noContainer] asks for a new process:
+  /// if that one finds no container either, the answer is
+  /// [SurfaceDeletion.outOfReach], so that nobody waits for ever.
+  Future<SurfaceDeletion> delete();
 
   /// Whether a widget is installed. Never throws.
   Future<WidgetPresence> widgets();
@@ -92,25 +116,98 @@ abstract interface class SurfaceStore {
 
 /// The iOS implementation, over the `io.github.zadrya.app/surfaces` channel.
 final class MethodChannelSurfaceStore implements SurfaceStore {
-  /// Creates the implementation. [_timeout] is how long [widgets] waits.
-  new({this._timeout = const Duration(seconds: 10)});
+  /// Creates the implementation. [_timeout] is how long [widgets] waits. There
+  /// is one instance in a process ([surfaceStoreProvider]).
+  new({
+    this._record = const SurfaceRecord.forApp(),
+    this._timeout = const Duration(seconds: 10),
+  });
 
   /// The name of the platform channel, shared with the Swift handler.
   static const channelName = 'io.github.zadrya.app/surfaces';
 
   static const _channel = MethodChannel(channelName);
 
+  final SurfaceRecord _record;
   final Duration _timeout;
 
-  @override
-  Future<void> write(SurfaceContent content) =>
-      _call('write', encodeSurfaceContent(content));
+  /// The last call that has to end before the next begins: a delete must not
+  /// remove the record of a write that came after it. The Swift side runs one
+  /// at a time too, so this holds up nothing that would not wait there.
+  Future<void> _last = Future.value();
+
+  /// Whether this process found no container for a file that may exist. Only
+  /// the answer of another process, after it, ends the matter.
+  bool _missedHere = false;
 
   @override
-  Future<void> protect() => _call('protect');
+  Future<void> write(SurfaceContent content) => _inTurn(() async {
+    // Every time: an earlier record may never have reached the disk, or may
+    // say that the file is out of reach.
+    await _recorded(_record.markMayExist);
+    await _call('write', encodeSurfaceContent(content));
+  });
 
   @override
-  Future<void> delete() => _call('delete');
+  Future<void> protect() => _inTurn(() async {
+    if (await _recorded(_record.read) == SurfaceRecordState.outOfReach) {
+      // What it speaks of should have been deleted: a wipe may have told the
+      // user that it could not.
+      try {
+        await _deleteAndForget();
+      } on SurfaceStoreException catch (error) {
+        if (error.failure != SurfaceStoreFailure.noContainer) rethrow;
+      }
+      return;
+    }
+    try {
+      await _call('protect');
+    } on SurfaceStoreException catch (error) {
+      if (error.failure != SurfaceStoreFailure.noContainer) rethrow;
+    }
+  });
+
+  @override
+  Future<SurfaceDeletion> delete() => _inTurn(() async {
+    try {
+      await _deleteAndForget();
+      return SurfaceDeletion.done;
+    } on SurfaceStoreException catch (error) {
+      if (error.failure != SurfaceStoreFailure.noContainer) rethrow;
+      switch (await _recorded(_record.read)) {
+        case SurfaceRecordState.none:
+          return SurfaceDeletion.done;
+        case SurfaceRecordState.outOfReach when !_missedHere:
+          return SurfaceDeletion.outOfReach;
+        case SurfaceRecordState.mayExist || SurfaceRecordState.outOfReach:
+          _missedHere = true;
+          await _recorded(_record.markOutOfReach);
+          rethrow;
+      }
+    }
+  });
+
+  /// Deletes the file and then, only once that is confirmed, the record.
+  Future<void> _deleteAndForget() async {
+    await _call('delete');
+    await _recorded(_record.remove);
+  }
+
+  /// Runs [action] once every earlier call has ended, however it ended.
+  Future<T> _inTurn<T>(Future<T> Function() action) {
+    final result = _last.then((_) => action());
+    _last = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  /// Runs [operation] on the record. Its error is not kept.
+  static Future<T> _recorded<T>(Future<T> Function() operation) async {
+    try {
+      return await operation();
+    } on Exception {
+      throw const SurfaceStoreException(SurfaceStoreFailure.notRecorded);
+    }
+  }
 
   @override
   Future<WidgetPresence> widgets() async {
@@ -156,7 +253,7 @@ final class NoSurfaceStore implements SurfaceStore {
   Future<void> protect() async {}
 
   @override
-  Future<void> delete() async {}
+  Future<SurfaceDeletion> delete() async => SurfaceDeletion.done;
 
   @override
   Future<WidgetPresence> widgets() async => WidgetPresence.none;

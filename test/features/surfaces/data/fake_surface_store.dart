@@ -11,6 +11,9 @@ final class FakeSurfaceStore implements SurfaceStore {
   /// What the file holds; null when there is none.
   SurfaceContent? stored;
 
+  /// Whether [delete] finds that the file is out of reach for good.
+  bool outOfReach = false;
+
   /// The answer of [widgets].
   WidgetPresence presence = WidgetPresence.installed;
 
@@ -44,9 +47,11 @@ final class FakeSurfaceStore implements SurfaceStore {
   Future<void> protect() => _called('protect');
 
   @override
-  Future<void> delete() async {
+  Future<SurfaceDeletion> delete() async {
     await _called('delete');
+    if (outOfReach) return SurfaceDeletion.outOfReach;
     stored = null;
+    return SurfaceDeletion.done;
   }
 
   @override

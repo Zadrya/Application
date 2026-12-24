@@ -3574,6 +3574,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something Zadrya was still doing, such as an export or a download, did not stop in time, so it could still leave a file behind. Close Zadrya completely, so that it no longer runs in the background, and open it again.';
 
   @override
+  String get setupFailureWidgetFile =>
+      'Zadrya could not reach the small file its widgets read, so that file may still be on this device. Close Zadrya completely, so that it no longer runs in the background, and open it again.';
+
+  @override
   String get wipeSubtitle =>
       'Delete your journal, its key and every setting from this device.';
 
@@ -3698,6 +3702,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wipeCompletedBody =>
       'Zadrya deleted your journal, its key, every setting and its files from this device. Files you exported or shared are not affected.';
+
+  @override
+  String get wipeWidgetFileLeftTitle => 'One file may be left';
+
+  @override
+  String get wipeWidgetFileLeftBody =>
+      'Zadrya deleted your journal, its key and every setting from this device. It could not reach the small file its widgets read, so that file may still be there. It is not encrypted, and can hold the name and the time of your last dose. To delete it, remove Zadrya from this device and install it again.';
 
   @override
   String get wipeCancelledTitle => 'Nothing was deleted';

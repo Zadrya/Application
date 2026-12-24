@@ -594,7 +594,7 @@ void main() {
     }
 
     test('is deleted', () async {
-      await (await ready()).deletePrivateFiles();
+      expect(await (await ready()).deletePrivateFiles(), isTrue);
 
       expect(surfaces.stored, isNull);
       expect(filesLeft(), ['support/database/wipe-pending']);
@@ -628,6 +628,33 @@ void main() {
         throwsA(isA<WorkStillRunning>()),
       );
       expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+
+    test('without a container asks for a new process, and its record is '
+        'kept', () async {
+      final wipe = await ready();
+      dirs.surfaceRecord.writeAsStringSync('may exist');
+      surfaces.failing['delete'] = SurfaceStoreFailure.noContainer;
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<WidgetFileOutOfReach>()),
+      );
+      expect(filesLeft(), [
+        'support/database/widget-file',
+        'support/database/wipe-pending',
+      ]);
+    });
+
+    test('that is out of reach for good does not hold the wipe, which says '
+        'so', () async {
+      final wipe = await ready();
+      dirs.surfaceRecord.writeAsStringSync('out of reach');
+      surfaces.outOfReach = true;
+
+      expect(await wipe.deletePrivateFiles(), isFalse);
+      await wipe.clearWipeMarkers();
+      expect(filesLeft(), ['support/database/widget-file']);
     });
 
     test('is not touched while a key is stored', () async {

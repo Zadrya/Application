@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/features/surfaces/data/surface_record.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content_codec.dart';
@@ -20,11 +21,26 @@ void main() {
     substance: 'Caffeine',
     isEndKnown: true,
   );
-  final store = MethodChannelSurfaceStore(
+  late Directory temp;
+  late File record;
+  late MethodChannelSurfaceStore store;
+
+  /// The store of a new process.
+  MethodChannelSurfaceStore newProcess() => MethodChannelSurfaceStore(
+    record: SurfaceRecord(() async => record),
     timeout: const Duration(milliseconds: 20),
   );
 
-  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  setUp(() {
+    temp = Directory.systemTemp.createTempSync('zadrya_surfaces_');
+    record = File('${temp.path}/${SurfaceRecord.fileName}');
+    store = newProcess();
+  });
+
+  tearDown(() {
+    messenger.setMockMethodCallHandler(channel, null);
+    temp.deleteSync(recursive: true);
+  });
 
   /// Answers every call with [answer] and records the calls.
   List<MethodCall> mock(FutureOr<Object?> Function() answer) {
@@ -38,8 +54,8 @@ void main() {
 
   final operations = <String, Future<void> Function()>{
     'write': () => store.write(content),
-    'protect': store.protect,
-    'delete': store.delete,
+    'protect': () => store.protect(),
+    'delete': () => store.delete(),
   };
 
   Matcher failsWith(SurfaceStoreFailure failure) => throwsA(
@@ -68,6 +84,8 @@ void main() {
 
     test('$name keeps only the code of an error, never its text', () async {
       for (final failure in SurfaceStoreFailure.values) {
+        // An answer of its own: see the group below.
+        if (failure == SurfaceStoreFailure.noContainer) continue;
         mock(
           () => throw PlatformException(
             code: failure.name,
@@ -85,6 +103,171 @@ void main() {
       expect(run(), failsWith(SurfaceStoreFailure.unavailable));
     });
   }
+
+  group('the record that a file may exist', () {
+    List<MethodCall> withoutContainer() =>
+        mock(() => throw PlatformException(code: 'noContainer'));
+
+    test('is on the disk before the file is written, and holds nothing of '
+        'it', () async {
+      String? atWrite;
+      mock(() {
+        atWrite = record.readAsStringSync();
+        return true;
+      });
+      await store.write(content);
+      expect(atWrite, 'may exist');
+      expect(record.readAsStringSync(), 'may exist');
+    });
+
+    test('that cannot be written stops the write', () async {
+      final calls = mock(() => true);
+      record = File('${temp.path}/missing/${SurfaceRecord.fileName}');
+      await expectLater(
+        store.write(content),
+        failsWith(SurfaceStoreFailure.notRecorded),
+      );
+      expect(calls, isEmpty);
+      expect(record.parent.existsSync(), isFalse);
+    });
+
+    test('stays after a write that failed', () async {
+      mock(() => throw PlatformException(code: 'writeFailed'));
+      await expectLater(
+        store.write(content),
+        failsWith(SurfaceStoreFailure.writeFailed),
+      );
+      expect(record.existsSync(), isTrue);
+    });
+
+    test('goes only after a confirmed delete', () async {
+      mock(() => true);
+      await store.write(content);
+      for (final answer in <FutureOr<Object?> Function()>[
+        () => false,
+        () => throw PlatformException(code: 'deleteFailed'),
+        () => throw PlatformException(code: 'noContainer'),
+      ]) {
+        mock(answer);
+        await expectLater(
+          store.delete(),
+          throwsA(isA<SurfaceStoreException>()),
+        );
+        expect(record.existsSync(), isTrue);
+      }
+      mock(() {
+        expect(record.existsSync(), isTrue);
+        return true;
+      });
+      expect(await store.delete(), SurfaceDeletion.done);
+      expect(record.existsSync(), isFalse);
+    });
+
+    test('that cannot be read, or removed, is a failure', () async {
+      // A directory in its place.
+      Directory('${record.path}/a').createSync(recursive: true);
+      for (final answer in <FutureOr<Object?> Function()>[
+        () => true,
+        () => throw PlatformException(code: 'noContainer'),
+      ]) {
+        mock(answer);
+        await expectLater(
+          store.delete(),
+          failsWith(SurfaceStoreFailure.notRecorded),
+        );
+      }
+    });
+
+    test('is not there: no container means no file', () async {
+      withoutContainer();
+      expect(await store.delete(), SurfaceDeletion.done);
+      await store.protect();
+      expect(record.existsSync(), isFalse);
+      await expectLater(
+        store.write(content),
+        failsWith(SurfaceStoreFailure.noContainer),
+      );
+    });
+
+    test('is there: no container is no delete in this process, and out of '
+        'reach in the next', () async {
+      mock(() => true);
+      await store.write(content);
+      withoutContainer();
+      for (var i = 0; i < 3; i++) {
+        await expectLater(
+          store.delete(),
+          failsWith(SurfaceStoreFailure.noContainer),
+        );
+      }
+      store = newProcess();
+      for (var i = 0; i < 2; i++) {
+        expect(await store.delete(), SurfaceDeletion.outOfReach);
+      }
+      expect(record.existsSync(), isTrue, reason: 'nothing was deleted');
+    });
+
+    test('cut short by a power loss still says that a file may '
+        'exist', () async {
+      withoutContainer();
+      for (final cut in ['', 'out of', 'out of reach.', 'xxx']) {
+        record.writeAsStringSync(cut);
+        await expectLater(
+          newProcess().delete(),
+          failsWith(SurfaceStoreFailure.noContainer),
+          reason: '"$cut"',
+        );
+      }
+    });
+
+    test('of a file out of reach has the next start delete it, once there is '
+        'a container', () async {
+      record.writeAsStringSync('out of reach');
+      withoutContainer();
+      await store.protect();
+      expect(record.existsSync(), isTrue);
+
+      mock(() => throw PlatformException(code: 'deleteFailed'));
+      await expectLater(
+        store.protect(),
+        failsWith(SurfaceStoreFailure.deleteFailed),
+      );
+
+      final calls = mock(() => true);
+      await store.protect();
+      await store.protect();
+      expect([for (final call in calls) call.method], ['delete', 'protect']);
+      expect(record.existsSync(), isFalse);
+    });
+
+    test('is new again after a write', () async {
+      record.writeAsStringSync('out of reach');
+      mock(() => true);
+      await store.write(content);
+      withoutContainer();
+      await expectLater(
+        store.delete(),
+        failsWith(SurfaceStoreFailure.noContainer),
+      );
+    });
+
+    test('of a write that follows a delete is not removed by it', () async {
+      final answers = [Completer<Object?>(), Completer<Object?>()];
+      var next = 0;
+      final calls = mock(() => answers[next++].future);
+      record.writeAsStringSync('may exist');
+      final deleted = store.delete();
+      final written = store.write(content);
+      await pumpEventQueue();
+      expect(calls.single.method, 'delete');
+      answers[0].complete(true);
+      await deleted;
+      answers[1].complete(true);
+      await written;
+      expect(calls.last.method, 'write');
+      expect(record.existsSync(), isTrue);
+    });
+  });
 
   test(
     'whether a widget is installed is unknown unless the system says',
@@ -121,7 +304,11 @@ void main() {
         .split(', ');
     expect(codes, [
       for (final failure in SurfaceStoreFailure.values)
-        if (failure != SurfaceStoreFailure.unavailable) failure.name,
+        if (!const {
+          SurfaceStoreFailure.unavailable,
+          SurfaceStoreFailure.notRecorded,
+        }.contains(failure))
+          failure.name,
     ]);
     for (final presence in WidgetPresence.values) {
       expect(swift, contains('"${presence.name}"'));
@@ -139,7 +326,7 @@ void main() {
       expect(android, isA<NoSurfaceStore>());
       final calls = mock(() => true);
       await android.protect();
-      await android.delete();
+      expect(await android.delete(), SurfaceDeletion.done);
       expect(await android.widgets(), WidgetPresence.none);
       await expectLater(
         android.write(content),

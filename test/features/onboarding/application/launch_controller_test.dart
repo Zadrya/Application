@@ -663,6 +663,35 @@ void main() {
     group('the outcome to tell', () {
       WipeOutcome? told(_App app) => app.container.read(lastWipeProvider);
 
+      test('never says that everything was deleted when the file of the '
+          'widgets may be left', () async {
+        const left = WipeCompleted(widgetFileMayBeLeft: true);
+        final atOnce = start(
+          FakeDevice.onboarded()..widgetFileOutOfReach = true,
+        );
+        await atOnce.settled();
+        expect(await atOnce.controller.wipeAllData(), left);
+        expect(told(atOnce), left);
+        expect(atOnce.state, isA<LaunchWelcome>());
+
+        final byTheStart = start(
+          FakeDevice.onboarded()
+            ..wipePending = true
+            ..widgetFileOutOfReach = true,
+        );
+        expect(await byTheStart.settled(), isA<LaunchWelcome>());
+        expect(told(byTheStart), left);
+
+        final late = start(FakeDevice.onboarded()..widgetFileOutOfReach = true);
+        await late.settled();
+        var asked = 0;
+        late.work.register(() async {
+          if (asked++ == 0) throw StateError('still writing');
+        });
+        expect(await late.controller.wipeAllData(), left);
+        expect(told(late), left);
+      });
+
       test('is the true one after each kind of wipe', () async {
         for (final (fail, outcome) in [
           (null, isA<WipeCompleted>()),

@@ -44,21 +44,21 @@ struct SurfaceStore {
 
   /// Excludes the directory from backups again, if there is one: a restore or
   /// an update of the system could clear the flag (ADR 0012). One that cannot
-  /// be excluded is deleted.
+  /// be excluded is deleted. Without a container it is `noContainer`.
   func protect() throws {
-    guard let container,
-      fileManager.fileExists(atPath: SurfaceFile.directory(in: container).path)
-    else { return }
+    guard let container else { throw SurfaceStoreError(code: .noContainer) }
+    guard fileManager.fileExists(atPath: SurfaceFile.directory(in: container).path) else { return }
     do { try exclude(in: container) } catch { try delete() }
   }
 
-  /// Deletes the directory with everything in it. Without a container this
-  /// build can neither have written there nor reach it, so nothing is left to
-  /// do. The widgets are always drawn again: a wipe that was killed after the
-  /// file was gone may not have asked for it.
+  /// Deletes the directory with everything in it. Without a container it is
+  /// `noContainer`, never "deleted": an earlier file may still be there, and
+  /// only the Dart side knows whether one was written. The widgets are always
+  /// drawn again: a wipe that was killed after the file was gone may not have
+  /// asked for it.
   func delete() throws {
     defer { reload() }
-    guard let container else { return }
+    guard let container else { throw SurfaceStoreError(code: .noContainer) }
     do {
       try fileManager.removeItem(at: SurfaceFile.directory(in: container))
     } catch CocoaError.fileNoSuchFile {

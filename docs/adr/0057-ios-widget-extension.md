@@ -38,7 +38,7 @@ The first two are met by the store below. The third is for the code that will wr
 - **Backups.** The directory is excluded, and the flag read back, before every write. `SurfaceStore` gives `BackupExclusion` the container as its base; the channel that Dart calls keeps Application Support as its only one. Every start excludes the directory again if it exists, and deletes it if it cannot. **The start fails closed**, at the step of the backup exclusion and with a retry: when the delete fails too, and also when nobody can say, because the channel gives no usable answer (`unavailable`) or none in 10 seconds, although there may be no file at all. An unprotected file in a backup cannot be taken back; a start can be tried again. "No container" is a clear answer and stops nothing, since a build without the app group has to start.
 - **Protection.** `completeUntilFirstUserAuthentication`, set on the file and not left to the default. It is the strictest that works: with `complete`, and with `completeUnlessOpen`, the file cannot be opened while the phone is locked, and WidgetKit asks for a new drawing then too, so the widget would go empty on the Lock Screen. The price: from the first unlock after a restart on, the content can be read from a locked phone by whoever gets past iOS. That is why the file holds so little. Before that unlock the widget has nothing to show.
 - **Replacing it.** A file of a fixed name next to it, then `rename`. One that a killed app left is replaced by the next write and deleted with the directory.
-- **A write that fails leaves no file**, not even the one before it: that one may hold a name that has been hidden since. Only `deleteFailed` and `unavailable` say that something may be left.
+- **A write that fails leaves no file**, not even the one before it: that one may hold a name that has been hidden since. Only `deleteFailed` and `unavailable` say that something may be left. `noContainer` and `notRecorded` say that the write did not start, and nothing about an earlier file.
 - **Reading** (`ios/Shared/`, compiled into both targets). The extension reads it as strictly as Dart, over the same vectors (ADR 0053), with a small parser of its own, since `JSONSerialization` accepts a repeated key and `1.0`. A missing, damaged or unreadable file, or one of another version, is nothing to show.
 - **Is a widget installed?** `installed`, `none` or `unknown`, from `getCurrentConfigurations`. An error, or no answer in 10 seconds, is `unknown`. Whoever writes must not take it for `installed`, nor delete as if it were `none` without deciding so. Any widget of the app counts, the placeholder too.
 - **Drawing again.** WidgetKit is asked to after every write and every delete, also a delete that found nothing: the app may have been killed between the two.
@@ -46,11 +46,32 @@ The first two are met by the store below. The third is for the code that will wr
 
 It uses no `UserDefaults`, no file dates and no other API for which Apple requires a declared reason, and no new entitlement, privacy key or library.
 
+### The record
+
+Whether a file exists cannot always be asked: without a container the system says nothing about it. So the app keeps a record of its own, `database/widget-file` (`SurfaceRecord`), next to the database, in the directory that is excluded from backups (ADR 0012).
+
+- It is written, with a flush, before every write of the file. If it cannot be, the file is not written.
+- It holds `may exist` or `out of reach`, nothing of the journal. Any other content is a write cut short, and means `may exist`.
+- It goes only after the system confirmed a delete. A record without a file costs one more delete; a file without a record would be forgotten. As for the markers (ADR 0043, Consequences), the flush does not sync the directory entry, so a power loss just after the first write can still lose the record.
+- Writes, deletes and the protection of the start run one at a time, in order, so that a late answer to a delete never removes the record of a newer write.
+
 ### In the wipe
 
 The files step of ADR 0043 deletes the directory first, once the key is gone. While the file may still be there the wipe is unfinished: a failure, or no answer in 10 seconds, stops no other deletion, keeps the marker, and the next start repeats the step.
 
-**A container that does not resolve is no failure.** iOS gives nil when the build does not have the entitlement, not for a passing reason, so trying again at every start would lock the user out for ever. Such a build cannot have written the file, since the write needs the same container, and its extension cannot read it either. What it cannot rule out is a file from an earlier build that did have the entitlement. Nothing the app can do reaches that one; iOS deletes the container when the last app of the group is removed.
+**No container, with the record, is no delete.** The Swift side answers `noContainer`, never "deleted". We assume that iOS gives nil only when the build does not have the entitlement, but nobody has shown that it never does so for a passing reason, and a wrong "deleted" would leave a file with a name behind a wipe that says it is complete. So:
+
+| The system says | The record | The wipe |
+| --- | --- | --- |
+| deleted, or nothing there | any | goes on, and the record is removed |
+| no container | none | goes on: this app wrote no file |
+| no container | `may exist` | is unfinished (`WidgetFileOutOfReach`): the record becomes `out of reach` and the marker stays |
+| no container, again in the same process | `out of reach` | is still unfinished, also after a retry; the message says to close the app |
+| no container, in a later process | `out of reach` | ends, and does not say that everything was deleted |
+
+**A later process that finds no container either ends the wipe, and the user is told.** A build that lost the group for good would otherwise be locked out at every start. The outcome is `WipeCompleted` with `widgetFileMayBeLeft`: the welcome screen says that one file may be left, what it can hold, and that removing the app deletes it (iOS deletes the container with the last app of the group). A process is told apart by the memory of the one `SurfaceStore` it has: no process number or time is stored.
+
+**The record then stays**, the only thing a wipe leaves in `database/`. A later start that does get a container deletes the file before anything else is done with it, and then the record. A later wipe without a container ends at once, with the same words.
 
 What the system has already drawn is not a file of the app: a widget can show the old content for a moment, until the system draws it again.
 

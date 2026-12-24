@@ -165,6 +165,7 @@ void main() {
           const BundledDatasetInvalid('x'): l10n.setupFailureDataset,
           const StorageFailed('x'): l10n.setupFailureStorage,
           const WorkStillRunning(): l10n.setupFailureWorkRunning,
+          const WidgetFileOutOfReach(): l10n.setupFailureWidgetFile,
         };
 
         await withSemantics(tester, () async {

@@ -182,13 +182,19 @@ final class SurfaceStoreTests: XCTestCase {
 
   // MARK: no app group, and the real one
 
-  func testWithoutAContainerNothingIsWrittenAndADeleteIsDone() throws {
-    let store = SurfaceStore(container: nil, reload: {})
+  func testWithoutAContainerEveryCallSaysSoAndNoneSaysDeleted() {
+    let store = SurfaceStore(container: nil, reload: { self.reloads += 1 })
 
     assertFails(.noContainer) { try store.write(self.bytes) }
-    try store.protect()
-    try store.delete()
+    assertFails(.noContainer) { try store.protect() }
+    XCTAssertEqual(reloads, 0)
+    assertFails(.noContainer) { try store.delete() }
+    XCTAssertEqual(reloads, 1)
     XCTAssertEqual(SurfaceFile.read(in: nil), .nothing)
+
+    let answer = SurfaceStoreChannel.respond(
+      to: FlutterMethodCall(methodName: "delete", arguments: nil), store: store)
+    XCTAssertEqual((answer as? FlutterError)?.code, "noContainer")
   }
 
   func testWritesReadsAndDeletesInTheContainerOfTheAppGroup() throws {
