@@ -5,7 +5,7 @@
 
 ## Context
 
-The spec asks for a widget of the active experience on Android ("Widgets and Live Activities", UC-10) and named Glance for it. A first version of this slice used Glance 1.2.0. It worked, but Glance draws through WorkManager, and that brought more than a widget needs:
+The spec asks for a widget of the active experience on Android ("Widgets and Live Activities", UC-10) and named Glance for it. A first version of this slice used Glance 1.2.0. It built, but Glance draws through WorkManager, and that brought more than a widget needs:
 
 - **A record of when the user logs.** WorkManager keeps its own database, `no_backup/androidx.work.workdb`, which is not encrypted. For each work it stores when it was asked for and when it started. Every new ingestion redraws the widget, so those times say about when the user last logged something, without the key of the journal. Finished rows stay for more than a day, and a deleted row can stay readable in the file and its WAL.
 - **No clean wipe.** The UC-14 wipe does not empty `no_backup/` (ADR 0043), and WorkManager has no public way to close its database, so deleting it safely would need the process to restart in the middle of a wipe.
@@ -13,7 +13,7 @@ The spec asks for a widget of the active experience on Android ("Widgets and Liv
 
 ## Decision
 
-- **Android's own widget system.** An `AppWidgetProvider` that sends `RemoteViews` made from XML layouts. It adds no library, permission, `Application` class or R8 rule, and stores nothing. The spec now says so (approved by the owner). The note on Glance tests in ADR 0060 no longer applies.
+- **Android's own widget system.** An `AppWidgetProvider` that sends `RemoteViews` made from XML layouts. It adds no library, permission, `Application` class or R8 rule, and stores nothing. The spec now says so (approved by the owner). The question of ADR 0060 stays open for the slice that adds the layouts: a test that draws them with Robolectric may need JUnit 4, whose license is not on the allowlist.
 - **One component.** `ExperienceWidgetProvider` keeps its name when the real widget lands. Its receiver is not exported: the broadcasts of the system reach it all the same, and no other app can ask it to draw.
 - **Never on the lock screen.** `widgetCategory` is `home_screen|not_keyguard`. Android 16 and later can offer home screen widgets on the lock screen unless they refuse, and anyone can read the lock screen. Offering it there would be a choice for the "Lock Screen visibility" setting.
 - **Never woken to redraw.** `updatePeriodMillis` is 0. Android still asks for a drawing when a widget is placed, after a restart and after an update of the app.
