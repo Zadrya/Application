@@ -411,21 +411,22 @@ void main() {
   });
 
   test(
-    'only iOS has a store: elsewhere nothing is written or deleted',
+    'without a store for the platform nothing is written or deleted',
     () async {
       expect(
         SurfaceStore.forPlatform(TargetPlatform.iOS),
         isA<MethodChannelSurfaceStore>(),
       );
-      final android = SurfaceStore.forPlatform(TargetPlatform.android);
-      expect(android, isA<NoSurfaceStore>());
+      // Android has its own: see private_surface_store_test.dart.
+      final other = SurfaceStore.forPlatform(TargetPlatform.linux);
+      expect(other, isA<NoSurfaceStore>());
       final calls = mock(() => true);
-      await android.protect();
-      expect(await android.delete(), SurfaceDeletion.done);
-      expect(await android.mayBeLeft(), isFalse);
-      expect(await android.widgets(), WidgetPresence.none);
+      await other.protect();
+      expect(await other.delete(), SurfaceDeletion.done);
+      expect(await other.mayBeLeft(), isFalse);
+      expect(await other.widgets(), WidgetPresence.none);
       await expectLater(
-        android.write(content),
+        other.write(content),
         failsWith(SurfaceStoreFailure.noContainer),
       );
       expect(calls, isEmpty);

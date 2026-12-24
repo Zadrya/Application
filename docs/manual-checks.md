@@ -153,3 +153,11 @@ Design: docs/adr/0059-app-icons.md. No test draws the icon the way a system does
 4. iOS 18 or later: the home screen in the light, dark and tinted looks. In the dark one the system's background is behind the sun, not a black or white square.
 5. iOS 26 or later: the clear look, light and dark. Nobody has seen it yet: write down whether the horizon and the sun can be told apart.
 6. iOS: the icon in Settings, in a search and on a notification is not blurred.
+
+## Android: the file the widget reads
+
+Spec: UC-10. Design: docs/adr/0058-android-widget.md, "The file the widget reads". Nothing in the app writes it until the slice that decides when, so these checks start with it. With a debug build; `run-as` stands for `adb shell run-as io.github.zadrya.app`.
+
+1. Without a widget, log an ingestion: `run-as ls files` shows no `surfaces`. Place a widget and open the app: `run-as ls files/surfaces` shows `content.json` and nothing else. Remove the widget and open the app: the directory is gone.
+2. Turn on "Hide substance names" with a widget placed: `run-as cat files/surfaces/content.json` has no name, and the widget shows none.
+3. Wipe with two widgets placed: `surfaces` is gone and neither widget shows anything of the journal. Note how long it takes. Repeat it, kill the app while it deletes, and open it: the same holds.

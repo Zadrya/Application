@@ -22,9 +22,10 @@ This record covers the core of the wipe (domain, data and application layers) an
 - **What the Android file picker keeps about a lost pick.** When Android ends the activity while its picker is open, file_picker stores the name and the address of the picked file in preferences of its own, `shared_prefs/flutter_file_picker_lost_data.xml`, and a file name can be sensitive. The app never uses them, since the user starts the import again (ADR 0050), so every start deletes them too (`lostPickSweepProvider`). See A lost pick below.
 - **Notifications**, pending and shown, with the text the plugin keeps on Android in `shared_prefs/scheduled_notifications.xml` (ADR 0055).
 - **The file the iOS widgets read**, unencrypted and in the container of the app group, with its directory (ADR 0057, In the wipe).
+- **The file the Android widgets read**, unencrypted and in the private storage of the app, with its directory (ADR 0058, In the wipe).
 - **The two markers** next to the database, last (see the order below).
 
-Live Activities and Android widgets do not exist yet (Phase 6). Each of them adds its own step to the file deletion step below and to this record when it lands, before the markers are removed.
+Live Activities do not exist yet (Phase 6). They add their own step to the file deletion step below and to this record when they land, before the markers are removed.
 
 ### A lost pick
 
@@ -59,7 +60,7 @@ A directory that cannot be listed counts as a failure, never as empty, in all of
 ### What stays
 
 - The bundled dataset, which is part of the app (`assets/dataset/`), read-only and not the user's.
-- What iOS has already drawn of a widget, until it draws it again, which the wipe asks for (ADR 0057).
+- What iOS or the Android home screen has already drawn of a widget, until it is drawn again, which the wipe asks for (ADR 0057). On Android a request that fails leaves the last drawing there until a restart of the phone, an update of the app or the next write or delete of the file (ADR 0058, In the wipe).
 - The file the iOS widgets read, when this build finds no container to delete it from, in two processes one after the other: for example a build without the App Group entitlement, installed over one that had it and wrote the file. One process is enough when the note for the second cannot be written, most likely because the disk is full. The user is told that it may be left, and removing the app deletes it. The record that says so, `database/widget-file`, stays with it, and holds nothing of the journal (ADR 0057, In the wipe).
 - The empty `database/` directory, which the next start excludes from backups again before writing into it (ADR 0012).
 - The Android Keystore entry that `flutter_secure_storage` wraps its values with. It holds no user data, and the plugin creates it again when needed.
@@ -72,7 +73,7 @@ The wipe is the state machine `DataWipe` (`lib/features/onboarding/domain/data_w
 1. **Close the database.** The launch leaves the tabs first, so nothing reads or writes the journal from here on. Closing waits for the database's own isolate, which answers only when the statement it runs has ended (an open transaction does not hold it), and never if that isolate is stuck. So the wait has a limit, 10 seconds: past it the step fails with `WorkStillRunning`, like any close that fails, before anything was deleted. The connection that did not close is remembered, and no later attempt deletes a file before it has closed: its late write could leave a journal file of the old database next to a new one. Closing the app ends it. The app's own reads do not hold it back: `AppDatabase.close` ends them, also those that are paused (Amendment 2026-12-24).
 2. **Write the `wipe-pending` marker**, `database/wipe-pending`, holding `pending` (see The marker), with a flush. From here on the wipe is the user's confirmed request, and the device remembers it.
 3. **Delete the key**, then read the key store back and require it to be empty. From here on the app cannot read the data: the key store no longer returns the key the database is encrypted with. On Android that does not yet prove that the key has left the disk (see Consequences).
-4. **Delete the files**: the file of the iOS widgets (ADR 0057), every notification (ADR 0055) and what the picker keeps about a lost pick, then `database/` except the markers and the record of the widgets' file (SQLite's side files before `zadrya.db`, as ADR 0015 does), the rest of Application Support, then the temporary, cache and documents contents. The data layer checks again that no key is stored and that the database is closed before deleting anything.
+4. **Delete the files**: the file of the widgets (ADR 0057, ADR 0058), every notification (ADR 0055) and what the picker keeps about a lost pick, then `database/` except the markers and the record of the widgets' file (SQLite's side files before `zadrya.db`, as ADR 0015 does), the rest of Application Support, then the temporary, cache and documents contents. The data layer checks again that no key is stored and that the database is closed before deleting anything.
 5. **Remove the markers**: `onboarding-pending` (ADR 0015: a wipe deletes it together with the database, after it), then `wipe-pending`, last: it is retired first, durably, and only then removed. The data layer checks again that no key is stored and no database file is left.
 
 Every operation is idempotent, so the same steps finish an interrupted wipe.
@@ -158,7 +159,7 @@ The word is localized ("DELETE" in English, "BORRAR" in Spanish) and belongs to 
 - A wipe whose key store keeps failing leaves the app on the setup failure screen with a retry until the store works; it never opens the old database or creates a key in the meantime.
 - A key store that never answers leaves no wipe inside the app when the journal cannot be opened, only the retry: its failure screen does not offer the wipe, and a wipe asked for because of a lost key does not start (`WipeNotStarted`). The way out is then outside the app: clearing its data in the system settings on Android, or uninstalling it (on iOS the key can stay in the Keychain, without the journal).
 - After `WipeUnfinished` caused by a key store that failed and could not be read, the data may still be readable until the next start finishes the wipe.
-- Phase 6 adds Live Activities and Android widgets to the file deletion step, and their own reference cases.
+- Phase 6 adds Live Activities to the file deletion step, and their own reference cases.
 - The wipe adds steps to the first launch: they are in the fixtures, the crash tests and the fakes, as ADR 0013 requires.
 
 ## Amendment 2026-12-24: paused reads do not hold the database open

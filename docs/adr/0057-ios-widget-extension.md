@@ -87,7 +87,7 @@ Two costs remain:
 
 What the system has already drawn is not a file of the app: a widget can show the old content for a moment, until the system draws it again.
 
-On Android the step does nothing: there is no widget yet.
+On Android the same step deletes a file in the private storage of the app, without a record (ADR 0058, In the wipe).
 
 ## Whether the container resolves in CI
 
