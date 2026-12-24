@@ -76,9 +76,9 @@ class SurfaceStore(
     }
 
     /**
-     * Has the rename reach the disk, or a power loss could bring the content
-     * before back, with a name that is hidden by now. The file is replaced
-     * either way, so a system that refuses is no failure.
+     * Has a rename or a delete reach the disk, or a power loss could bring the
+     * content before back, with a name that is hidden or wiped by now. The file
+     * is replaced or gone either way, so a system that refuses is no failure.
      */
     private fun syncDirectory() {
         try {
@@ -95,6 +95,8 @@ class SurfaceStore(
      */
     private fun deleteDirectory(): Boolean {
         listOf(target.file, new).forEach { runCatching { disk.delete(it.toPath()) } }
+        // While the directory is still there.
+        syncDirectory()
         val entries = try {
             disk.list(target.directory.toPath())
         } catch (_: NoSuchFileException) {
