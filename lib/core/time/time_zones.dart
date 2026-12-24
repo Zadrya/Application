@@ -52,7 +52,7 @@ abstract interface class DeviceTimeZone {
 
 /// The app's implementation, over the `io.github.zadrya.app/time_zone`
 /// channel, answered by `ios/Runner/AppDelegate.swift` and
-/// `android/app/src/main/kotlin/io/github/zadrya/app/MainActivity.kt`.
+/// `android/app/src/main/kotlin/io/github/zadrya/app/PlatformChannels.kt`.
 final class MethodChannelDeviceTimeZone implements DeviceTimeZone {
   /// Creates the implementation over [channel] (the app's by default).
   new([MethodChannel? channel])

@@ -61,7 +61,7 @@ abstract interface class SecureScreen {
 }
 
 /// The implementation over the `io.github.zadrya.app/secure_screen` channel,
-/// answered in `MainActivity.kt` and `ios/Runner/SecureScreen.swift`.
+/// answered in `PlatformChannels.kt` and `ios/Runner/SecureScreen.swift`.
 class MethodChannelSecureScreen implements SecureScreen {
   /// Creates the implementation over [channel] (the app's channel by default).
   new([MethodChannel? channel])
