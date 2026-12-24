@@ -119,16 +119,17 @@ for manifest in manifests:
             continue
         launchers += 1
         name = activity.get(ANDROID + "name")
-        orientation = activity.get(ANDROID + "screenOrientation")
-        if orientation != "portrait":
-            fail(f"{manifest}: launcher activity {name} has screenOrientation {orientation!r}, expected \"portrait\"")
-        # An alias runs its target activity, which is where Android reads the property.
+        # An alias runs its target activity, which is where Android reads both:
+        # an alias has no screenOrientation of its own.
         launched = activity
         if activity.tag == "activity-alias":
             launched = activities.get(qualified(activity.get(ANDROID + "targetActivity"), package))
             if launched is None:
                 fail(f"{manifest}: launcher alias {name} has no target activity in the application")
                 continue
+        orientation = launched.get(ANDROID + "screenOrientation")
+        if orientation != "portrait":
+            fail(f"{manifest}: launcher activity {name} has screenOrientation {orientation!r}, expected \"portrait\"")
         value = resizability(launched)
         if value is None and application is not None:
             value = resizability(application)
