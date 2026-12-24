@@ -2,13 +2,19 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Never on the lock screen, where anyone can read it: Android 16 and later
      allow every widget there that does not refuse with not_keyguard. The
-     system never wakes the app to redraw it (updatePeriodMillis). -->
+     system never wakes the app to redraw it (updatePeriodMillis). The preview
+     in the list of widgets is the empty widget: a made-up experience could be
+     taken for a real one. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:initialLayout="@layout/widget_placeholder"
-    android:minWidth="110dp"
-    android:minHeight="40dp"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_nothing"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:previewLayout="@layout/widget_nothing"
     android:resizeMode="horizontal|vertical"
-    android:targetCellWidth="2"
-    android:targetCellHeight="1"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen|not_keyguard" />

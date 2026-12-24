@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ContextWrapper
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.zadrya.app.SurfaceContent.NothingToShow
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -27,26 +28,58 @@ private class FirstWidget : AppWidgetProvider()
 
 private class SecondWidget : AppWidgetProvider()
 
-/**
- * What asks Android for the widgets is not covered: android.jar does nothing in
- * unit tests.
- */
+/** The home screen, and all it was asked for. [fails] says which calls do. */
+private class FakeHome(private val files: () -> List<String> = { emptyList() }) : HomeScreen {
+    var ids = mapOf<Class<*>, IntArray>(FirstWidget::class.java to intArrayOf(1))
+    var fails: (String) -> Boolean = { false }
+
+    /** What each widget shows. */
+    val shown = mutableMapOf<Int, SurfaceContent>()
+    val calls = mutableListOf<String>()
+
+    /** The files that were there at each drawing that the system took. */
+    val drawnWith = mutableListOf<List<String>>()
+    var next: Long? = null
+
+    private fun called(call: String) {
+        calls += call
+        check(!fails(call))
+    }
+
+    override fun placed(provider: Class<out AppWidgetProvider>): IntArray {
+        called("placed ${provider.simpleName}")
+        return ids[provider] ?: intArrayOf()
+    }
+
+    override fun draw(id: Int, content: SurfaceContent) {
+        called(if (content is SurfaceContent.Active) "draw $id" else "clear $id")
+        shown[id] = content
+        drawnWith += files()
+    }
+
+    override fun drawAgainAt(instant: Long?) {
+        called("again $instant")
+        next = instant
+    }
+}
+
+/** What Android itself does is not covered: see [AndroidHomeScreen]. */
 class SurfaceStoreTest {
     private lateinit var base: File
+    private lateinit var home: FakeHome
+    private lateinit var widgets: SurfaceWidgets
 
-    /** The files that were there at each new drawing. */
-    private val drawn = mutableListOf<List<String>>()
+    private val content = SurfaceContent.Active(100, 200, null)
 
-    private val widgets = SurfaceWidgets(
-        listOf(FirstWidget::class.java),
-        placed = { intArrayOf(1) },
-        update = { _, _ -> drawn += files() }
-    )
+    /** The bytes of [content]. */
+    private val bytes =
+        """{"version":1,"state":"active","lastTakenAt":100,"showUntil":200}""".toByteArray()
 
     @BeforeMethod
     fun setUp() {
         base = Files.createTempDirectory("zadrya_surfaces_").toFile()
-        drawn.clear()
+        home = FakeHome(::files)
+        widgets = SurfaceWidgets(listOf(FirstWidget::class.java), home) { 150 }
     }
 
     @AfterMethod
@@ -82,15 +115,17 @@ class SurfaceStoreTest {
     }
 
     @Test
-    fun `writes one file, replaces it, and has the widgets drawn after`() {
+    fun `writes one file, replaces it, and draws it after`() {
         val store = SurfaceStore(base, widgets)
         val written = listOf("surfaces", "surfaces/content.json")
-        for (content in listOf("a longer one", "short")) {
-            store.write(content.toByteArray())
-            assertEquals(files(), written)
-            assertEquals(File(base, "surfaces/content.json").readText(), content)
-        }
-        assertEquals(drawn, listOf(written, written))
+        store.write("something longer that nobody can read, and no widget shows".toByteArray())
+        assertEquals(home.shown, mapOf(1 to NothingToShow))
+        store.write(bytes)
+        assertEquals(files(), written)
+        assertEquals(File(base, "surfaces/content.json").readBytes(), bytes)
+        assertEquals(home.shown, mapOf(1 to content))
+        assertEquals(home.drawnWith, listOf(written, written))
+        assertEquals(home.next, 200L)
     }
 
     @Test
@@ -106,13 +141,13 @@ class SurfaceStoreTest {
     fun `a write that fails leaves nothing, not even the content before`() {
         // Each cannot be written, or not replaced.
         for (obstacle in listOf("surfaces/content.json.new/a", "surfaces/content.json/a")) {
-            drawn.clear()
+            home.shown[1] = content
             File(base, obstacle).mkdirs()
             File(base, "surfaces/content.json").takeIf { !it.exists() }?.writeText("Caffeine")
             val store = SurfaceStore(base, widgets)
             assertEquals(failure { store.write("new".toByteArray()) }, "writeFailed", obstacle)
             assertEquals(files(), emptyList<String>(), obstacle)
-            assertEquals(drawn, listOf(emptyList<String>()), obstacle)
+            assertEquals(home.shown, mapOf(1 to NothingToShow), obstacle)
         }
     }
 
@@ -121,7 +156,7 @@ class SurfaceStoreTest {
         File(base, "surfaces/content.json/a").mkdirs()
         val store = SurfaceStore(base, widgets, disk(delete = { throw IOException() }))
         assertEquals(failure { store.write("new".toByteArray()) }, "deleteFailed")
-        assertEquals(drawn.size, 1)
+        assertEquals(home.shown, mapOf(1 to NothingToShow))
     }
 
     @Test
@@ -136,16 +171,55 @@ class SurfaceStoreTest {
         File(base, "database/zadrya.db").writeText("x")
         SurfaceStore(base, widgets).delete()
         assertEquals(files(), listOf("database", "database/zadrya.db"))
-        assertEquals(drawn, listOf(files()))
     }
 
-    /** A wipe killed after the file was gone may not have asked for it. */
+    /** An app killed in between leaves nothing on the home screen. */
     @Test
-    fun `deletes nothing twice, and has the widgets drawn each time`() {
+    fun `a delete takes the content off the widgets before the file goes`() {
         val store = SurfaceStore(base, widgets)
+        store.write(bytes)
         store.delete()
+        assertEquals(home.calls.takeLast(3), listOf("placed FirstWidget", "again null", "clear 1"))
+        assertTrue("surfaces/content.json" in home.drawnWith.last())
+        assertEquals(files(), emptyList<String>())
+        // A wipe that was killed before it drew them finds no file.
+        home.shown[1] = content
         store.delete()
-        assertEquals(drawn.size, 2)
+        assertEquals(home.shown, mapOf(1 to NothingToShow))
+    }
+
+    @Test
+    fun `a widget that cannot be cleared is told, once the file is gone`() {
+        val store = SurfaceStore(base, widgets)
+        for (failing in listOf("clear 1", "placed FirstWidget")) {
+            home.fails = { false }
+            store.write(bytes)
+            home.fails = { it == failing }
+            assertEquals(failure { store.delete() }, "notDrawn", failing)
+            assertEquals(files(), emptyList<String>())
+            assertEquals(home.shown, mapOf(1 to content))
+        }
+        // The second try is enough.
+        var left = 2
+        home.fails = { it == "clear 1" && left-- > 0 }
+        assertNull(failure { store.delete() })
+        assertEquals(home.shown, mapOf(1 to NothingToShow))
+        // A file that may be left says more than a drawing.
+        home.fails = { it == "clear 1" }
+        File(base, "surfaces").mkdir()
+        val stuck = SurfaceStore(base, widgets, disk(delete = { throw IOException() }))
+        assertEquals(failure { stuck.delete() }, "deleteFailed")
+    }
+
+    /** Its content may be older than the switch that hides names. */
+    @Test
+    fun `a write that no widget shows is told, and keeps the file`() {
+        home.fails = { it == "draw 1" || it == "clear 1" }
+        assertEquals(failure { SurfaceStore(base, widgets).write(bytes) }, "notDrawn")
+        assertEquals(files(), listOf("surfaces", "surfaces/content.json"))
+        // One that failed is that first.
+        File(base, "surfaces/content.json.new").mkdirs()
+        assertEquals(failure { SurfaceStore(base, widgets).write(bytes) }, "writeFailed")
     }
 
     @Test
@@ -159,10 +233,8 @@ class SurfaceStoreTest {
                 widgets,
                 disk(delete = { if (it.endsWith(stuck)) throw IOException() })
             )
-            drawn.clear()
             assertEquals(failure { store.delete() }, "deleteFailed")
             assertEquals(files(), listOf("surfaces", "surfaces/$stuck"))
-            assertEquals(drawn.size, 1)
         }
     }
 
@@ -231,36 +303,16 @@ class SurfaceStoreTest {
     @Test
     fun `a widget is installed when one of any provider is placed`() {
         val both = listOf(FirstWidget::class.java, SecondWidget::class.java)
-
-        fun presence(providers: List<Class<out AppWidgetProvider>>, ids: (Class<*>) -> IntArray) =
-            SurfaceWidgets(providers, ids) { _, _ -> }.presence()
-
-        assertEquals(presence(emptyList()) { intArrayOf(1) }, "none")
-        assertEquals(presence(both) { intArrayOf() }, "none")
+        assertEquals(SurfaceWidgets(emptyList(), home).presence(), "none")
+        val two = SurfaceWidgets(both, home)
         for (placed in both) {
-            assertEquals(
-                presence(both) { if (it == placed) intArrayOf(7) else intArrayOf() },
-                "installed"
-            )
+            home.ids = mapOf(placed to intArrayOf(7))
+            assertEquals(two.presence(), "installed")
         }
-        assertEquals(presence(both) { throw IllegalStateException() }, "unknown")
-    }
-
-    @Test
-    fun `every placed widget is drawn, whatever another does`() {
-        val asked = mutableListOf<String>()
-        val providers =
-            listOf(FirstWidget::class.java, SecondWidget::class.java, FirstWidget::class.java)
-        SurfaceWidgets(
-            providers,
-            placed = { if (it == FirstWidget::class.java) intArrayOf(1, 2) else intArrayOf() }
-        ) { provider, ids ->
-            asked += "${provider.simpleName} ${ids.toList()}"
-            throw IllegalStateException()
-        }.redraw()
-        assertEquals(asked, listOf("FirstWidget [1, 2]", "FirstWidget [1, 2]"))
-
-        SurfaceWidgets(providers, placed = { throw IllegalStateException() }) { _, _ -> }.redraw()
+        home.ids = emptyMap()
+        assertEquals(two.presence(), "none")
+        home.fails = { it.startsWith("placed") }
+        assertEquals(two.presence(), "unknown")
     }
 
     @Test
@@ -270,13 +322,73 @@ class SurfaceStoreTest {
         assertNull(SurfaceStore(base, widgets, refusing).hasFile())
     }
 
-    /**
-     * The placeholder is not a reason to write the file. The slice of the real
-     * widget changes this (docs/adr/0058-android-widget.md).
-     */
+    /** A wipe that was killed after it cleared the widgets left the file. */
     @Test
-    fun `no widget of the app shows the content yet`() {
-        assertTrue(SurfaceWidgets.PROVIDERS.isEmpty())
+    fun `nothing is drawn from the file while a wipe is pending`() {
+        val store = SurfaceStore(base, widgets)
+        val marker = File(base, "database/wipe-pending")
+        marker.parentFile!!.mkdirs()
+        store.write(bytes)
+        for ((said, shown) in listOf(
+            "pending" to NothingToShow,
+            "retired" to content,
+            "pend" to content,
+            "" to content
+        )) {
+            marker.writeText(said)
+            assertTrue(store.draw())
+            assertEquals(home.shown, mapOf(1 to shown), said)
+        }
+        // One that cannot be read says nothing about the journal.
+        marker.delete()
+        marker.mkdirs()
+        assertTrue(store.draw())
+        assertEquals(home.shown, mapOf(1 to NothingToShow))
+        assertNull(home.next)
+        marker.delete()
+        assertTrue(store.draw())
+        assertEquals(home.shown, mapOf(1 to content))
+    }
+
+    @Test
+    fun `every placed widget is drawn, whatever another does`() {
+        val providers = listOf(FirstWidget::class.java, SecondWidget::class.java)
+        home.ids = mapOf(providers[0] to intArrayOf(1, 2), providers[1] to intArrayOf(3))
+        val widgets = SurfaceWidgets(providers, home) { 150 }
+        assertTrue(widgets.show(content))
+        assertEquals(home.shown, mapOf(1 to content, 2 to content, 3 to content))
+        // One that cannot be drawn shows nothing, rather than what is older.
+        home.fails = { it == "draw 1" }
+        assertTrue(widgets.show(content))
+        assertEquals(home.shown, mapOf(1 to NothingToShow, 2 to content, 3 to content))
+        home.fails = { it == "clear 1" || it == "placed SecondWidget" }
+        assertFalse(widgets.show(NothingToShow))
+        assertEquals(home.shown[2], NothingToShow)
+    }
+
+    @Test
+    fun `a widget is drawn again when its content begins and ends`() {
+        fun showAt(now: Long) = SurfaceWidgets(listOf(FirstWidget::class.java), home) { now }
+            .show(content).let { home.next to home.shown[1] }
+        // The clock was set back.
+        assertEquals(showAt(99), 100L to NothingToShow)
+        assertEquals(showAt(100), 200L to content)
+        assertEquals(showAt(200), null to NothingToShow)
+        // Without a widget nothing wakes the app.
+        home.ids = emptyMap()
+        assertEquals(showAt(150).first, null)
+    }
+
+    @Test
+    fun `a content that nothing would take away is not drawn`() {
+        home.fails = { it == "again 200" }
+        assertTrue(widgets.show(content))
+        assertEquals(home.shown, mapOf(1 to NothingToShow))
+    }
+
+    @Test
+    fun `the widget of the app shows the content`() {
+        assertEquals(SurfaceWidgets.PROVIDERS, listOf(ExperienceWidgetProvider::class.java))
         assertEquals(SurfaceWidgets.ofApp(ContextWrapper(null)).presence(), "none")
     }
 
@@ -341,18 +453,6 @@ class SurfaceStoreTest {
         for (answer in listOf(call("write"), call("write", "text"), call("protect"))) {
             assertEquals(answer, "not implemented")
         }
-        assertEquals(files(), emptyList<String>())
-    }
-
-    /** A new drawing that fails is no reason for a wipe to stop. */
-    @Test
-    fun `a file is deleted although no widget can be drawn`() {
-        File(base, "surfaces/a").mkdirs()
-        val broken = SurfaceWidgets(
-            listOf(FirstWidget::class.java),
-            placed = { throw IllegalStateException() }
-        ) { _, _ -> }
-        SurfaceStore(base, broken).delete()
         assertEquals(files(), emptyList<String>())
     }
 }

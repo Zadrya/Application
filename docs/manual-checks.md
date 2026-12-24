@@ -2,13 +2,6 @@
 
 Requirements whose verification in docs/SPEC.md is a manual review, with the steps to follow before a release that touches them. Record the device, the OS version and the result in the release's pull request.
 
-## The placeholder widget must not ship
-
-Spec: UC-10. Design: docs/adr/0058-android-widget.md. iOS has its real widget. Before every release, until Android has its own:
-
-1. For Android, `grep -rn widget_placeholder android/app/src/main` finds nothing. If it finds the layout, do not release: either the real widget lands first, or the layout, its provider and the receiver in the manifest are taken out.
-2. On the release build, open the list of widgets of the system and look for Zadrya: no widget shows only the app's name.
-
 ## Wipe everything
 
 Spec: UC-14. Design: docs/adr/0043-wiping-all-data.md, "The screen". The integration test wipes a real device from Settings; these are the things it cannot see.
@@ -160,6 +153,21 @@ Spec: UC-10. Design: docs/adr/0058-android-widget.md, "The file the widget reads
 1. Without a widget, log an ingestion: `run-as ls files` shows no `surfaces`. Place a widget and open the app: `run-as ls files/surfaces` shows `content.json` and nothing else. Remove the widget and open the app: the directory is gone.
 2. Turn on "Hide substance names" with a widget placed: `run-as cat files/surfaces/content.json` has no name, and the widget shows none.
 3. Wipe with two widgets placed: `surfaces` is gone and neither widget shows anything of the journal. Note how long it takes. Repeat it, kill the app while it deletes, and open it: the same holds.
+4. A drawing that fails: no phone does it on request, so build the app once with `error("refused")` as the first line of `draw` in `AndroidHomeScreen.kt`, installed over a build whose widget shows a name. Wipe: the welcome screen says that a widget may still show old data, never that everything was deleted, and `surfaces` is gone. Close and open the app: it says so again. Remove the widget: nothing of the journal is left on the home screen. Clear the storage of the app and place a widget with the same build: the welcome screen says nothing about a wipe. Do not keep that build.
+
+## Android: the widget of the active experience
+
+Spec: UC-10. Design: docs/adr/0058-android-widget.md. On a phone and with a release build, as the tests draw nothing: they do not know whether a home screen accepts the layouts, nor how late Android is.
+
+1. In the list of widgets, Zadrya has one widget, its preview says "Open Zadrya", and it shows no made-up experience. It is not offered for the lock screen (Android 16 and later).
+2. With an active experience: the widget shows the substance, the time counting, the curve and its start and end. Compare the curve with the timeline of the app. With an estimated one (a substance with only a total duration), it is dotted and "Estimated curve" is under it in every size that shows it; its dots and the dashes of a partial stretch can be told apart. Resize it to every size, turn the phone, and set the largest text: nothing is cut in the middle, and the time is always whole, also at the smallest height. Then change the text size with the widget on screen, without opening the app: the time is still whole.
+3. In light and dark mode, and after changing it with the widget on screen, texts and curve can be read. In Spanish, the texts are in Spanish.
+4. A tap opens the app where it was, with names shown and hidden, and never a dose form.
+5. Turn on "Hide substance names" and go to the home screen: the name and the curve are gone at once.
+6. Restart the phone: before the first unlock the widget shows no content, and after it the time is right. Set the clock an hour ahead and back, and change the zone: the time and the hours follow.
+7. The end: with the app closed, note how long after the end the widget turns to "Open Zadrya": with the phone in use, with its screen off for an hour, in battery saver, and with the app not opened for some days. Until then it says when the effects may end, and nothing false. Stop the app by force before the end and look a day later: what is left names a date that has passed.
+8. Remove the last widget and place one again, without opening the app: it says "Open Zadrya". Open the app: the experience is there. Do the same with the app only in the background, not closed.
+9. With TalkBack: the name, the time and the notes are read, and the curve says its start and end. In the smallest size, the end is said too, or that it is not known; with names hidden it is not.
 
 ## iOS: the widget of the active experience
 

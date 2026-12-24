@@ -66,13 +66,18 @@
             </intent-filter>
         </receiver>
         <!-- The home screen widget (docs/adr/0058-android-widget.md). The system
-             reaches the receiver although it is not exported. -->
+             reaches the receiver although it is not exported. The last three
+             actions change what it shows without the app: the elapsed time,
+             the times and the language. -->
         <receiver
             android:name=".ExperienceWidgetProvider"
             android:exported="false"
             android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.intent.action.LOCALE_CHANGED"/>
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

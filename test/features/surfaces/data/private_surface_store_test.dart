@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
+import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/surfaces/data/surface_record.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
@@ -265,11 +267,27 @@ void main() {
       SurfaceStoreFailure.writeFailed.name,
       SurfaceStoreFailure.deleteFailed.name,
       SurfaceStoreFailure.unavailable.name,
+      SurfaceStoreFailure.notDrawn.name,
     });
     for (final presence in WidgetPresence.values) {
       expect(kotlin, contains('"${presence.name}"'));
     }
     expect(kotlin, contains('"presence" to'));
     expect(kotlin, contains('"hasFile" to'));
+  });
+
+  test('Kotlin reads the wipe marker where Dart writes it, and as Dart '
+      'does', () {
+    final dirs = AppDirectories(
+      database: Directory('files/database'),
+      dataset: Directory('files/dataset'),
+    );
+    final kotlin = File(
+      'android/app/src/main/kotlin/io/github/zadrya/app/WipeMarker.kt',
+    ).readAsStringSync();
+    String constant(String name) =>
+        RegExp('$name = "([^"]*)"').firstMatch(kotlin)![1]!;
+    expect('files/${constant('PATH')}', dirs.wipeMarker.path);
+    expect(constant('PENDING'), pendingWipeMarker);
   });
 }
