@@ -163,19 +163,71 @@ void main() {
       expect(record.existsSync(), isFalse);
     });
 
-    test('that cannot be read, or removed, is a failure', () async {
+    group('that cannot be read, written or removed', () {
       // A directory in its place.
-      Directory('${record.path}/a').createSync(recursive: true);
-      for (final answer in <FutureOr<Object?> Function()>[
-        () => true,
-        () => throw PlatformException(code: 'noContainer'),
-      ]) {
-        mock(answer);
+      setUp(() => Directory('${record.path}/a').createSync(recursive: true));
+
+      test('stops the write', () async {
+        final calls = mock(() => true);
         await expectLater(
-          store.delete(),
+          store.write(content),
           failsWith(SurfaceStoreFailure.notRecorded),
         );
-      }
+        expect(calls, isEmpty);
+      });
+
+      test('does not undo a confirmed delete', () async {
+        mock(() => true);
+        expect(await store.delete(), SurfaceDeletion.done);
+      });
+
+      test('says that a file may exist: the start protects it, and only that '
+          'can fail', () async {
+        final calls = mock(() => true);
+        await store.protect();
+        expect(calls.single.method, 'protect');
+        withoutContainer();
+        await store.protect();
+        mock(() => throw PlatformException(code: 'deleteFailed'));
+        await expectLater(
+          store.protect(),
+          failsWith(SurfaceStoreFailure.deleteFailed),
+        );
+      });
+
+      test('ends a wipe without a container at once: no later process could '
+          'know of this one', () async {
+        withoutContainer();
+        expect(await store.delete(), SurfaceDeletion.outOfReach);
+        expect(await newProcess().delete(), SurfaceDeletion.outOfReach);
+      });
+    });
+
+    test('that can be written but not read ends the wipe at once '
+        'too', () async {
+      withoutContainer();
+      var asked = 0;
+      final writeOnly = MethodChannelSurfaceStore(
+        // Read, written, read back.
+        record: SurfaceRecord(
+          () async => ++asked == 2 ? record : throw const FileSystemException(),
+        ),
+      );
+      expect(await writeOnly.delete(), SurfaceDeletion.outOfReach);
+      expect(asked, 3);
+      expect(record.existsSync(), isTrue);
+    });
+
+    test('that cannot be removed does not stop the start that deleted a file '
+        'out of reach', () async {
+      record.writeAsStringSync('out of reach');
+      mock(() {
+        if (record.existsSync()) record.deleteSync();
+        Directory('${record.path}/a').createSync(recursive: true);
+        return true;
+      });
+      await store.protect();
+      expect(await store.delete(), SurfaceDeletion.done);
     });
 
     test('is not there: no container means no file', () async {

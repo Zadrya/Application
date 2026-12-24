@@ -35,7 +35,7 @@ enum SurfaceStoreFailure {
   unavailable,
 
   /// The app's own record that a file may exist ([SurfaceRecord]) could not be
-  /// read, written or removed. A write did not start.
+  /// written, so the write did not start.
   notRecorded,
 }
 
@@ -107,7 +107,8 @@ abstract interface class SurfaceStore {
   /// Throws a [SurfaceStoreException] when something may be left and another
   /// try can help. [SurfaceStoreFailure.noContainer] asks for a new process:
   /// if that one finds no container either, the answer is
-  /// [SurfaceDeletion.outOfReach], so that nobody waits for ever.
+  /// [SurfaceDeletion.outOfReach], so that nobody waits for ever. It is the
+  /// answer at once when no note can be left for that process.
   Future<SurfaceDeletion> delete();
 
   /// Whether a widget is installed. Never throws.
@@ -144,13 +145,17 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
   Future<void> write(SurfaceContent content) => _inTurn(() async {
     // Every time: an earlier record may never have reached the disk, or may
     // say that the file is out of reach.
-    await _recorded(_record.markMayExist);
+    try {
+      await _record.markMayExist();
+    } on Exception {
+      throw const SurfaceStoreException(SurfaceStoreFailure.notRecorded);
+    }
     await _call('write', encodeSurfaceContent(content));
   });
 
   @override
   Future<void> protect() => _inTurn(() async {
-    if (await _recorded(_record.read) == SurfaceRecordState.outOfReach) {
+    if (await _record.read() == SurfaceRecordState.outOfReach) {
       // What it speaks of should have been deleted: a wipe may have told the
       // user that it could not.
       try {
@@ -174,23 +179,41 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
       return SurfaceDeletion.done;
     } on SurfaceStoreException catch (error) {
       if (error.failure != SurfaceStoreFailure.noContainer) rethrow;
-      switch (await _recorded(_record.read)) {
+      switch (await _record.read()) {
         case SurfaceRecordState.none:
           return SurfaceDeletion.done;
         case SurfaceRecordState.outOfReach when !_missedHere:
           return SurfaceDeletion.outOfReach;
         case SurfaceRecordState.mayExist || SurfaceRecordState.outOfReach:
           _missedHere = true;
-          await _recorded(_record.markOutOfReach);
-          rethrow;
+          if (await _noteOutOfReach()) rethrow;
+          // No later process can know that this one tried.
+          return SurfaceDeletion.outOfReach;
       }
     }
   });
 
-  /// Deletes the file and then, only once that is confirmed, the record.
+  /// Deletes the file and then, only once that is confirmed, the record. A
+  /// record that cannot be removed is no failure: the file is gone, and the
+  /// worst it can do is have a later start or wipe look for it again.
   Future<void> _deleteAndForget() async {
     await _call('delete');
-    await _recorded(_record.remove);
+    try {
+      await _record.remove();
+    } on Exception {
+      // See above.
+    }
+  }
+
+  /// Leaves the note for a later process, and reads it back: only one that can
+  /// be read says anything.
+  Future<bool> _noteOutOfReach() async {
+    try {
+      await _record.markOutOfReach();
+    } on Exception {
+      return false;
+    }
+    return await _record.read() == SurfaceRecordState.outOfReach;
   }
 
   /// Runs [action] once every earlier call has ended, however it ended.
@@ -198,15 +221,6 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
     final result = _last.then((_) => action());
     _last = result.then((_) {}, onError: (_) {});
     return result;
-  }
-
-  /// Runs [operation] on the record. Its error is not kept.
-  static Future<T> _recorded<T>(Future<T> Function() operation) async {
-    try {
-      return await operation();
-    } on Exception {
-      throw const SurfaceStoreException(SurfaceStoreFailure.notRecorded);
-    }
   }
 
   @override

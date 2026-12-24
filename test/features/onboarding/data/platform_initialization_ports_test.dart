@@ -1717,6 +1717,28 @@ void main() {
           expect(file || dirs.surfaceRecord.existsSync(), isFalse);
         });
 
+        for (final reachable in [true, false]) {
+          test('end when the record can be neither read nor written, '
+              '${reachable ? 'with' : 'without'} a container, and no start '
+              'stops', () async {
+            await onboarded();
+            file = true;
+            container = reachable;
+            Directory('${dirs.surfaceRecord.path}/a')
+                .createSync(recursive: true);
+            expect(await launch(process()), isA<InitializationReady>());
+            await opened.last.close();
+
+            expect(
+              await DataWipe(process()).wipe(),
+              WipeCompleted(widgetFileMayBeLeft: !reachable),
+            );
+            expect(dirs.wipeMarker.existsSync(), isFalse);
+            expect(await launch(process()), isA<InitializationReady>());
+            expect(file, !reachable);
+          });
+        }
+
         test('do not hold a build that never had a container', () async {
           await onboarded();
           container = false;

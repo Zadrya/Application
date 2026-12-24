@@ -53,8 +53,8 @@ It uses no `UserDefaults`, no file dates and no other API for which Apple requir
 Whether a file exists cannot always be asked: without a container the system says nothing about it. So the app keeps a record of its own, `database/widget-file` (`SurfaceRecord`), next to the database, in the directory that is excluded from backups (ADR 0012).
 
 - It is written, with a flush, before every write of the file. If it cannot be, the file is not written.
-- It holds `may exist` or `out of reach`, nothing of the journal. Any other content is a write cut short, and means `may exist`.
-- It goes only after the system confirmed a delete. A record without a file costs one more delete; a file without a record would be forgotten. As for the markers (ADR 0043, Consequences), the flush does not sync the directory entry, so a power loss just after the first write can still lose the record.
+- It holds `may exist` or `out of reach`, nothing of the journal. Any other content is a write cut short, and means `may exist`, and so does a record that cannot be read.
+- It goes only after the system confirmed a delete. One that cannot be removed then is ignored, at the start and in the wipe: the file is gone, and that is what counts. At worst a later start or wipe looks for it again, and without a container says that it may be left. A record without a file costs one more delete; a file without a record would be forgotten. As for the markers (ADR 0043, Consequences), the flush does not sync the directory entry, so a power loss just after the first write can still lose the record.
 - Writes, deletes and the protection of the start run one at a time, in order, so that a late answer to a delete never removes the record of a newer write.
 
 ### In the wipe
@@ -70,6 +70,7 @@ The files step of ADR 0043 deletes the directory first, once the key is gone. Wh
 | no container | `may exist` | is unfinished (`WidgetFileOutOfReach`): the record becomes `out of reach` and the marker stays |
 | no container, again in the same process | `out of reach` | is still unfinished, also after a retry; the message says to close the app |
 | no container, in a later process | `out of reach` | ends, and does not say that everything was deleted |
+| no container | `out of reach` cannot be written, or not read back | ends at once, and does not say that everything was deleted: no later process could know that this one tried, so waiting for one would lock the user out |
 
 **A later process that finds no container either ends the wipe, and the user is told.** A build that lost the group for good would otherwise be locked out at every start. The outcome is `WipeCompleted` with `widgetFileMayBeLeft`: the welcome screen says that one file may be left, what it can hold, and that removing the app deletes it (iOS deletes the container with the last app of the group). A process is told apart by the memory of the one `SurfaceStore` it has: no process number or time is stored.
 
