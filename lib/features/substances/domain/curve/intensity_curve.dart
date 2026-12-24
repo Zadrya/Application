@@ -100,7 +100,8 @@ final class MissingDurationData extends SubstanceTimeline {
 @immutable
 final class IngestionEffect {
   new _(this.ingestion, ShapeSet shapes, Dose? ranges)
-    : isApproximate = shapes.isApproximate {
+    : isApproximate = shapes.isApproximate,
+      isEndKnown = shapes.isEndKnown {
     final start = ingestion.startAt;
     final spreadMinutes = _minutes(ingestion.endAt ?? start, start);
     PiecewiseLinear unit(EffectShape shape) =>
@@ -118,7 +119,7 @@ final class IngestionEffect {
     offsetStartAt = isApproximate
         ? null
         : _after(last, shapes.longest.offsetStart);
-    redoseAt = offsetStartAt ?? effectsEndAt;
+    redoseAt = isEndKnown ? offsetStartAt ?? effectsEndAt : null;
     afterglowEndAt = shapes.afterglow == null
         ? null
         : _after(last, longestEnd + shapes.afterglow!);
@@ -149,18 +150,26 @@ final class IngestionEffect {
   /// Whether the shape comes from the total duration only.
   final bool isApproximate;
 
+  /// Whether the effects end at [effectsEndAt]. When false (a phase is
+  /// missing and the known ones outlast the total), that is only as far as
+  /// they are known to last: never show or use it as the end
+  /// (docs/adr/0017-curve-model.md, Amendment 2026-12-24).
+  final bool isEndKnown;
+
   /// When the offset starts at the latest, with every phase at its maximum;
   /// null for an approximate shape.
   late final DateTime? offsetStartAt;
 
   /// When the redose alert fires: [offsetStartAt], or for an approximate
   /// shape, which has none, [effectsEndAt], later than any real offset start
-  /// so never early. Flagged by [isApproximate].
-  late final DateTime redoseAt;
+  /// so never early. Flagged by [isApproximate]. Null when the end is not
+  /// known ([isEndKnown]): any time could be early.
+  late final DateTime? redoseAt;
 
   /// When the effects end at the latest: the end of the offset with every
   /// phase at its maximum, of the longest total, or of the known phases at
-  /// their maximum (ShapeSet.knownPhases), whichever is latest.
+  /// their maximum (ShapeSet.knownPhases), whichever is latest. Only a lower
+  /// bound without [isEndKnown].
   late final DateTime effectsEndAt;
 
   /// When the afterglow ends at the latest, if the dataset gives one.
@@ -230,13 +239,18 @@ final class IntensityCurve extends SubstanceTimeline {
   /// Whether any part is approximate, to be drawn as such.
   bool get isApproximate => effects.any((e) => e.isApproximate);
 
+  /// Whether the effects end at [effectsEndAt], or only last at least until
+  /// then ([IngestionEffect.isEndKnown]).
+  bool get isEndKnown => effects.every((e) => e.isEndKnown);
+
   /// Whether any ingestion is planned.
   bool get hasPlanned => effects.any((e) => e.isPlanned);
 
   /// The height of the expected curve at its highest.
   double get peak => curve.max;
 
-  /// When the last effects end, at the latest.
+  /// When the last effects end, at the latest; only a lower bound without
+  /// [isEndKnown].
   ///
   /// The interaction window and the redose alert must use a timeline built
   /// from the real ingestions only: a planned one has not happened.
@@ -249,14 +263,17 @@ final class IntensityCurve extends SubstanceTimeline {
       _latest(effects.map((e) => e.offsetStartAt).nonNulls);
 
   /// When the redose alert fires for the last ingestion: the latest
-  /// [IngestionEffect.redoseAt], approximate when [isApproximate]. Build
-  /// from the real ingestions only, as for [effectsEndAt].
-  DateTime get redoseAt => _latest(effects.map((e) => e.redoseAt))!;
+  /// [IngestionEffect.redoseAt], approximate when [isApproximate]; null
+  /// without [isEndKnown]. Build from the real ingestions only, as for
+  /// [effectsEndAt].
+  DateTime? get redoseAt =>
+      isEndKnown ? _latest(effects.map((e) => e.redoseAt).nonNulls) : null;
 
   /// The end of the interaction window, the effects or after effects of
   /// docs/SPEC.md (Interactions): the latest afterglow end, or
-  /// [effectsEndAt] when that is later or no afterglow is known. Build from
-  /// the real ingestions only, as for [effectsEndAt].
+  /// [effectsEndAt] when that is later or no afterglow is known. Without
+  /// [isEndKnown] the window is longer (`activeEndOf`). Build from the real
+  /// ingestions only, as for [effectsEndAt].
   DateTime get afterglowEndAt => _latest([
     effectsEndAt,
     ...effects.map((e) => e.afterglowEndAt).nonNulls,

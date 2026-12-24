@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/substances/domain/curve/effect_duration.dart';
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 
 /// The reference cases (test/fixtures/README.md).
@@ -81,6 +82,7 @@ void main() {
         final curve = timeline as IntensityCurve;
         expect(curve.origin, origin);
         expect(curve.isApproximate, expected['approximate']);
+        expect(curve.isEndKnown, expected['endKnown'] ?? true);
         if (expected['hasPlanned'] case final bool hasPlanned) {
           expect(curve.hasPlanned, hasPlanned);
         }
@@ -132,6 +134,39 @@ void main() {
         }
       });
     }
+  });
+
+  test('every bundled curve has a redose time only when its end is known', () {
+    final dataset = SubstanceDataset.fromJson(
+      jsonDecode(File('assets/dataset/substances.json').readAsStringSync())
+          as Map<String, Object?>,
+    );
+    final open = <String>[];
+    for (final substance in dataset.substances) {
+      for (final roa in substance.roas) {
+        final timeline = SubstanceTimeline.build(
+          ingestions: [
+            ingestionFrom(0, {
+              'at': 0,
+              'units': roa.dose?.units ?? 'mg',
+              'route': roa.route.name,
+            }),
+          ],
+          roa: roa,
+        );
+        if (timeline is! IntensityCurve) continue;
+        final name = '${substance.name}, ${roa.route.name}';
+        final isEndKnown = EffectDuration.of(roa.duration)!.isEndKnown;
+        expect(timeline.isEndKnown, isEndKnown, reason: name);
+        expect(timeline.redoseAt != null, isEndKnown, reason: name);
+        expect(timeline.effects.single.redoseAt, timeline.redoseAt);
+        if (!isEndKnown) open.add(name);
+      }
+    }
+    // The 18 listed in effect_duration.json without Gaboxadol, which has no
+    // curve.
+    expect(open, hasLength(17));
+    expect(open, isNot(contains('Gaboxadol, oral')));
   });
 
   group('IntensityCurve', () {

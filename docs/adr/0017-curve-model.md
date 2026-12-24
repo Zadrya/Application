@@ -87,6 +87,8 @@ A total should contain every phase. On 18 bundled routes that miss a phase, the 
 
 - The end is known (`EffectDuration.isEndKnown`) with all four phases, or with a total that the known phases do not outlast. A total equal to their sum is kept: nothing proves it wrong.
 - Otherwise the sum is a lower bound, as in the amendment of 2026-12-23, and every reader treats it as that amendment and its own ADR say: the interaction check and hydration count at least 24 h (ADR 0019, ADR 0054), and the surfaces show no end and no curve (ADR 0053).
+- The curve model carries it as `isEndKnown` on `IngestionEffect` and `IntensityCurve`. `effectsEndAt` stays, as the lower bound, and `redoseAt` is null: a time that could be early is no time. The redose form and the alert then give none (ADR 0036, ADR 0054).
+- The curve is still drawn from the total: it is the only shape the data gives, and it is already marked approximate.
 
 ### Consequences
 
