@@ -164,6 +164,56 @@ final class HideSubstanceNamesSettingProvider
 String _$hideSubstanceNamesSettingHash() =>
     r'b2a116a66726245383790422722be2432c583d84';
 
+/// Whether the user wants the live display (docs/adr/0062-live-display.md).
+/// Absent means that the question has not been answered.
+
+@ProviderFor(liveDisplayWantedSetting)
+final liveDisplayWantedSettingProvider = LiveDisplayWantedSettingProvider._();
+
+/// Whether the user wants the live display (docs/adr/0062-live-display.md).
+/// Absent means that the question has not been answered.
+
+final class LiveDisplayWantedSettingProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<SettingRead<bool>>,
+          SettingRead<bool>,
+          Stream<SettingRead<bool>>
+        >
+    with
+        $FutureModifier<SettingRead<bool>>,
+        $StreamProvider<SettingRead<bool>> {
+  /// Whether the user wants the live display (docs/adr/0062-live-display.md).
+  /// Absent means that the question has not been answered.
+  LiveDisplayWantedSettingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'liveDisplayWantedSettingProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$liveDisplayWantedSettingHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<SettingRead<bool>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<SettingRead<bool>> create(Ref ref) {
+    return liveDisplayWantedSetting(ref);
+  }
+}
+
+String _$liveDisplayWantedSettingHash() =>
+    r'b7dce8eb1d989fb3f8a3973b80cc83417cf9972b';
+
 /// How the timeline shows times.
 
 @ProviderFor(timelineTimeModeSetting)

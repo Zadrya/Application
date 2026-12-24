@@ -36,6 +36,12 @@ Stream<SettingRead<Duration>> groupingWindowSetting(Ref ref) =>
 Stream<SettingRead<bool>> hideSubstanceNamesSetting(Ref ref) =>
     ref.watch(settingsRepositoryProvider).watch(SettingKey.hideSubstanceNames);
 
+/// Whether the user wants the live display (docs/adr/0062-live-display.md).
+/// Absent means that the question has not been answered.
+@riverpod
+Stream<SettingRead<bool>> liveDisplayWantedSetting(Ref ref) =>
+    ref.watch(settingsRepositoryProvider).watch(SettingKey.liveDisplayWanted);
+
 /// How the timeline shows times.
 @riverpod
 Stream<SettingRead<TimelineTimeMode>> timelineTimeModeSetting(Ref ref) =>

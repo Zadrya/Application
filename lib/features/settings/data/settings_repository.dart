@@ -9,6 +9,7 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/read_errors.dart';
 import 'package:zadrya/features/settings/domain/grouping_window_choices.dart'
     as window_rules;
+import 'package:zadrya/features/surfaces/domain/live_display_record.dart';
 
 /// How a time on the timeline is shown (docs/SPEC.md, "Timeline").
 enum TimelineTimeMode {
@@ -122,7 +123,34 @@ final class SettingKey<T extends Object> {
     _identity,
   );
 
-  /// Every key, in declaration order: the preferences an export carries
+  /// Whether the user wants the live display. Nothing is stored until the
+  /// question is answered, and only a stored `true` shows one
+  /// (docs/adr/0062-live-display.md, "The answer").
+  static const liveDisplayWanted = SettingKey<bool>._(
+    'liveDisplay.wanted',
+    false,
+    _decodeBool,
+    _identity,
+  );
+
+  /// What the app remembers of the live display between two processes; no
+  /// preference (docs/adr/0062-live-display.md, "What is remembered").
+  static const liveDisplayRecord = SettingKey<LiveDisplayRecord>._(
+    'liveDisplay.record',
+    LiveDisplayRecord.empty,
+    LiveDisplayRecord.fromJson,
+    _encodeRecord,
+  );
+
+  /// The keys of this device alone, in declaration order: no export carries
+  /// them, and no import changes them, not even a replace
+  /// (docs/adr/0062-live-display.md, "Exports and imports").
+  static const List<SettingKey<Object>> ofDevice = [
+    liveDisplayWanted,
+    liveDisplayRecord,
+  ];
+
+  /// Every other key, in declaration order: the preferences an export carries
   /// (docs/adr/0040-export-file-layout-and-versioning.md, The document).
   static const List<SettingKey<Object>> values = [
     groupingWindow,
@@ -180,6 +208,8 @@ final class SettingKey<T extends Object> {
   static bool? _decodeBool(Object? json) => json is bool ? json : null;
 
   static Object? _identity(Object value) => value;
+
+  static Object? _encodeRecord(LiveDisplayRecord value) => value.toJson();
 
   static Object? _encodeName(Enum value) => value.name;
 
