@@ -222,8 +222,11 @@ class SurfaceWriter extends _$SurfaceWriter {
 
   /// One step. False, or an error, when it has to be tried again.
   Future<bool> _pass(int run) async {
-    final presence = await _presence();
+    final (widgets: presence, :hasFile) = await _presence();
     if (_isStopped(run)) return true;
+    // Removing the last widget deletes it on Android without the app: one that
+    // was placed again since would stay empty.
+    if (hasFile == false && _file is FileHolds) _file = const NoFile();
     switch (presence) {
       case WidgetPresence.installed:
         _followContent();
@@ -277,11 +280,11 @@ class SurfaceWriter extends _$SurfaceWriter {
     }
   }
 
-  Future<WidgetPresence> _presence() async {
+  Future<SurfacePresence> _presence() async {
     try {
       return await _store.widgets().timeout(presenceLimit);
     } on Object {
-      return WidgetPresence.unknown;
+      return (widgets: WidgetPresence.unknown, hasFile: null);
     }
   }
 

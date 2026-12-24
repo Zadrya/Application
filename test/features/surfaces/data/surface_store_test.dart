@@ -452,18 +452,18 @@ void main() {
     () async {
       for (final presence in WidgetPresence.values) {
         mock(() => presence.name);
-        expect(await store.widgets(), presence);
+        expect((await store.widgets()).widgets, presence);
       }
       for (final answer in [null, true, 0, 'some']) {
         mock(() => answer);
-        expect(await store.widgets(), WidgetPresence.unknown);
+        expect((await store.widgets()).widgets, WidgetPresence.unknown);
       }
       mock(() => throw PlatformException(code: 'x'));
-      expect(await store.widgets(), WidgetPresence.unknown);
+      expect((await store.widgets()).widgets, WidgetPresence.unknown);
       mock(() => Completer<Object?>().future);
-      expect(await store.widgets(), WidgetPresence.unknown);
+      expect((await store.widgets()).widgets, WidgetPresence.unknown);
       messenger.setMockMethodCallHandler(channel, null);
-      expect(await store.widgets(), WidgetPresence.unknown);
+      expect((await store.widgets()).widgets, WidgetPresence.unknown);
     },
   );
 
@@ -507,7 +507,7 @@ void main() {
       await other.protect();
       expect(await other.delete(), SurfaceDeletion.done);
       expect(await other.mayBeLeft(), isFalse);
-      expect(await other.widgets(), WidgetPresence.none);
+      expect((await other.widgets()).widgets, WidgetPresence.none);
       await expectLater(
         other.write(content),
         failsWith(SurfaceStoreFailure.noContainer),

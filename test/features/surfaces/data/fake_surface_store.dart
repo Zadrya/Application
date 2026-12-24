@@ -14,6 +14,9 @@ final class FakeSurfaceStore implements SurfaceStore {
   /// Whether [delete] finds that the file is out of reach for good.
   bool outOfReach = false;
 
+  /// Whether [widgets] says if there is a file, as on Android.
+  bool tellsFile = false;
+
   /// The answer of [widgets].
   WidgetPresence presence = WidgetPresence.installed;
 
@@ -66,8 +69,8 @@ final class FakeSurfaceStore implements SurfaceStore {
   }
 
   @override
-  Future<WidgetPresence> widgets() async {
+  Future<SurfacePresence> widgets() async {
     await _called('widgets');
-    return presence;
+    return (widgets: presence, hasFile: tellsFile ? stored != null : null);
   }
 }

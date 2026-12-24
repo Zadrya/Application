@@ -55,6 +55,10 @@ enum SurfaceDeletion {
   outOfReach,
 }
 
+/// What [SurfaceStore.widgets] answers. `hasFile` is null when the platform
+/// does not say: that is no reason to believe anything else about the file.
+typedef SurfacePresence = ({WidgetPresence widgets, bool? hasFile});
+
 /// The shared file could not be written, protected or deleted. It carries
 /// nothing of the content, nor of the platform's error.
 final class SurfaceStoreException implements Exception {
@@ -113,8 +117,9 @@ abstract interface class SurfaceStore {
   /// throws.
   Future<bool> mayBeLeft();
 
-  /// Whether a widget that shows the file is installed. Never throws.
-  Future<WidgetPresence> widgets();
+  /// Whether a widget that shows the file is installed, and whether there is a
+  /// file. Never throws.
+  Future<SurfacePresence> widgets();
 }
 
 /// The iOS implementation, over the `io.github.zadrya.app/surfaces` channel.
@@ -261,16 +266,23 @@ final class MethodChannelSurfaceStore implements SurfaceStore {
   }
 
   @override
-  Future<WidgetPresence> widgets() async {
+  Future<SurfacePresence> widgets() async {
     try {
-      final name = await _channel
-          .invokeMethod<Object?>('widgets')
-          .timeout(_timeout);
-      return WidgetPresence.values.asNameMap()[name] ?? WidgetPresence.unknown;
+      return _presenceOf(
+        await _channel.invokeMethod<Object?>('widgets').timeout(_timeout),
+      );
     } on Exception {
-      return WidgetPresence.unknown;
+      return (widgets: WidgetPresence.unknown, hasFile: null);
     }
   }
+
+  /// What the platform's [answer] says: here the name of a [WidgetPresence].
+  /// Only the app deletes the file on iOS, so it is not asked for that.
+  SurfacePresence _presenceOf(Object? answer) =>
+      (widgets: _widgetsNamed(answer), hasFile: null);
+
+  static WidgetPresence _widgetsNamed(Object? name) =>
+      WidgetPresence.values.asNameMap()[name] ?? WidgetPresence.unknown;
 
   Future<void> _call(String method, [Uint8List? bytes]) async {
     final Object? done;
@@ -313,6 +325,19 @@ final class PrivateSurfaceStore extends MethodChannelSurfaceStore {
     await _call('delete');
     return SurfaceDeletion.done;
   });
+
+  /// Android deletes the file itself when the last widget is removed, also
+  /// while no Dart code runs, so it says whether there is one.
+  @override
+  SurfacePresence _presenceOf(Object? answer) => answer is Map
+      ? (
+          widgets: MethodChannelSurfaceStore._widgetsNamed(answer['presence']),
+          hasFile: switch (answer['hasFile']) {
+            final bool hasFile => hasFile,
+            _ => null,
+          },
+        )
+      : (widgets: WidgetPresence.unknown, hasFile: null);
 }
 
 /// The implementation for a platform without widgets: there is nothing to
@@ -335,7 +360,8 @@ final class NoSurfaceStore implements SurfaceStore {
   Future<bool> mayBeLeft() async => false;
 
   @override
-  Future<WidgetPresence> widgets() async => WidgetPresence.none;
+  Future<SurfacePresence> widgets() async =>
+      (widgets: WidgetPresence.none, hasFile: null);
 }
 
 /// The app's [SurfaceStore]; tests override it.

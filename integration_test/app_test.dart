@@ -1336,7 +1336,10 @@ void main() {
 
       expect(await store.delete(), SurfaceDeletion.done);
       expect(directory.existsSync(), isFalse);
-      expect(await store.widgets(), WidgetPresence.none);
+      expect(await store.widgets(), (
+        widgets: WidgetPresence.none,
+        hasFile: false,
+      ));
     });
   }, skip: !Platform.isAndroid);
 

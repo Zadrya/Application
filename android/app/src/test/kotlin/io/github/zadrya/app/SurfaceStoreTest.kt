@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertFalse
+import org.testng.Assert.assertNull
 import org.testng.Assert.assertThrows
 import org.testng.Assert.assertTrue
 import org.testng.annotations.AfterMethod
@@ -60,8 +61,11 @@ class SurfaceStoreTest {
     private fun disk(
         list: (Path) -> Unit = {},
         delete: (Path) -> Unit = {},
-        sync: (Path) -> Unit = {}
+        sync: (Path) -> Unit = {},
+        exists: (Path) -> Unit = {}
     ) = object : SurfaceDisk() {
+        override fun exists(path: Path) = exists(path).let { super.exists(path) }
+
         override fun list(directory: Path) = list(directory).let { super.list(directory) }
 
         override fun delete(path: Path) = delete(path).let { super.delete(path) }
@@ -259,6 +263,13 @@ class SurfaceStoreTest {
         SurfaceWidgets(providers, placed = { throw IllegalStateException() }) { _, _ -> }.redraw()
     }
 
+    @Test
+    fun `a disk that does not say whether there is a file is no answer`() {
+        assertEquals(SurfaceStore(base, widgets).hasFile(), false)
+        val refusing = disk(exists = { throw IOException() })
+        assertNull(SurfaceStore(base, widgets, refusing).hasFile())
+    }
+
     /**
      * The placeholder is not a reason to write the file. The slice of the real
      * widget changes this (docs/adr/0058-android-widget.md).
@@ -312,8 +323,13 @@ class SurfaceStoreTest {
     fun `the channel answers true, the presence, or only a code`() {
         assertEquals(call("write", "x".toByteArray()), true)
         assertTrue(File(base, "surfaces/content.json").exists())
-        assertEquals(call("widgets"), "installed")
+        assertEquals(call("widgets"), mapOf("presence" to "installed", "hasFile" to true))
         assertEquals(call("delete"), true)
+        assertEquals(call("widgets"), mapOf("presence" to "installed", "hasFile" to false))
+        assertEquals(
+            call("widgets") { throw IllegalStateException("Caffeine") },
+            mapOf("presence" to "installed", "hasFile" to null)
+        )
         assertFalse(File(base, "surfaces").exists())
 
         File(base, "surfaces/content.json/a").mkdirs()

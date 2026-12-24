@@ -98,6 +98,36 @@ void main() {
     }
   });
 
+  test('says whether there is a file, or that it cannot tell', () async {
+    for (final (answer, expected) in <(Object?, SurfacePresence)>[
+      (
+        {'presence': 'installed', 'hasFile': false},
+        (widgets: WidgetPresence.installed, hasFile: false),
+      ),
+      (
+        {'presence': 'none', 'hasFile': true},
+        (widgets: WidgetPresence.none, hasFile: true),
+      ),
+      (
+        {'presence': 'unknown', 'hasFile': null},
+        (widgets: WidgetPresence.unknown, hasFile: null),
+      ),
+      (
+        {'presence': 1, 'hasFile': 'no'},
+        (widgets: WidgetPresence.unknown, hasFile: null),
+      ),
+      ('installed', (widgets: WidgetPresence.unknown, hasFile: null)),
+    ]) {
+      mock(() => answer);
+      expect(await store.widgets(), expected);
+    }
+    mock(() => throw PlatformException(code: 'x'));
+    expect(await store.widgets(), (
+      widgets: WidgetPresence.unknown,
+      hasFile: null,
+    ));
+  });
+
   test('one call ends before the next begins', () async {
     final answers = [Completer<Object?>(), Completer<Object?>()];
     var next = 0;
@@ -144,5 +174,7 @@ void main() {
     for (final presence in WidgetPresence.values) {
       expect(kotlin, contains('"${presence.name}"'));
     }
+    expect(kotlin, contains('"presence" to'));
+    expect(kotlin, contains('"hasFile" to'));
   });
 }

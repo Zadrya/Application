@@ -527,6 +527,26 @@ void main() {
     });
   });
 
+  group('on Android', () {
+    testWriter('a widget placed again after the last one was removed gets its '
+        'content', (tester) async {
+      store.tellsFile = true;
+      await dose('i1');
+      await startApp(tester);
+      expect(shownName(), 'MDMA');
+      await comeBack(tester);
+      final before = writes();
+      await comeBack(tester);
+      expect(writes(), before, reason: 'the file is still there');
+
+      // Removed and placed again meanwhile, without a look in between.
+      store.stored = null;
+      await comeBack(tester);
+      expect(writes(), before + 1);
+      expect(shownName(), 'MDMA');
+    });
+  });
+
   testWriter('a new reason to write begins the waits again', (tester) async {
     await startApp(tester);
     store.failing['write'] = SurfaceStoreFailure.writeFailed;
