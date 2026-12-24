@@ -101,11 +101,11 @@ It does not follow the clock: the writer has it computed again (below).
 - **One call at a time**, and each decides from what is true when its turn comes, so the latest content wins.
 - **A write that failed** is followed by a delete, since one that did not start leaves the file before it. It is never taken for written, and nobody is told: there is nothing the user could do, and the empty widget asks to open the app.
 - **Trying again.** A write or delete that failed, and an answer that did not come, are tried again after 5 s, 30 s and 2 min, then every 2 min while the app runs. It does not give up, unlike the reminders (ADR 0054): what is left could be a name that was hidden. Any other reason to look at the file begins again with 5 s.
-- **The wipe.** It registers its stop with `workInFlightProvider`. The stop waits for the call under way, nothing begins after it, and the wipe then deletes the file. A cancelled wipe brings the launch back, and the file with it.
+- **The wipe.** It registers its stop with `workInFlightProvider`. The stop ends only when the store has answered the call under way, so nothing is queued on the platform either; without an answer in 10 seconds the wipe does not begin (ADR 0043). Nothing begins after the stop, and the wipe then deletes the file. A cancelled wipe brings the launch back, and the file with it.
 
 The bytes are made on the UI isolate: a content with a name of 60 emoji and a full curve, 661 bytes, took 0.09 ms the first time and 0.02 ms on average, compiled ahead of time on an x64 server. It was not measured on a phone, but a phone could be fifty times slower and still fit it in a frame.
 
-**Until a widget shows the content nothing is written.** The iOS handler counts only the kinds of widget that show it (ADR 0057), and there is none yet; Android has no store.
+**Only a widget that shows the content counts.** The writer trusts the answer of the store, which has to tell the kinds of widget apart (ADR 0057): a placeholder is no reason to write. Where there is no store, nothing is written.
 
 ### Nothing to show
 

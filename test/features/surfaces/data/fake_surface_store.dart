@@ -24,6 +24,10 @@ final class FakeSurfaceStore implements SurfaceStore {
   /// as in the app; any other failure leaves what is [stored].
   final failing = <String, SurfaceStoreFailure>{};
 
+  /// Whether a failed write leaves the file before it, as one that did not
+  /// start does ([SurfaceStoreFailure.notRecorded]).
+  bool keepsFileOnFailedWrite = false;
+
   /// Called at the start of each call, with its name: a test makes it wait,
   /// or throw.
   Future<void>? Function(String call)? onCall;
@@ -32,7 +36,7 @@ final class FakeSurfaceStore implements SurfaceStore {
     calls.add(call);
     await onCall?.call(call);
     if (failing[call] case final failure?) {
-      if (call == 'write') stored = null;
+      if (call == 'write' && !keepsFileOnFailedWrite) stored = null;
       throw SurfaceStoreException(failure);
     }
   }
@@ -63,7 +67,7 @@ final class FakeSurfaceStore implements SurfaceStore {
 
   @override
   Future<WidgetPresence> widgets() async {
-    calls.add('widgets');
+    await _called('widgets');
     return presence;
   }
 }

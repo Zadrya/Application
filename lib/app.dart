@@ -7,6 +7,7 @@ import 'package:zadrya/core/theme/app_theme.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/reminders/application/reminder_scheduler.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/surfaces/application/surface_writer.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/app_link_inbox.dart';
 import 'package:zadrya/navigation/notification_taps.dart';
@@ -41,7 +42,8 @@ class ZadryaApp extends ConsumerWidget {
       // (docs/adr/0056-deep-links.md).
       ..listen(appLinkInboxProvider, (_, _) {})
       ..listen(notificationTapsProvider, (_, _) {})
-      ..listen(reminderSchedulerProvider, (_, _) {});
+      ..listen(reminderSchedulerProvider, (_, _) {})
+      ..listen(surfaceWriterProvider, (_, _) {});
     final theme =
         ref.watch(themePreferenceSettingProvider).value?.value ??
         ThemePreference.system;

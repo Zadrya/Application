@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -15,6 +16,8 @@ import 'package:zadrya/features/onboarding/application/app_database_provider.dar
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/surfaces/application/surface_writer.dart';
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
@@ -49,6 +52,7 @@ void main() {
   late FakeKeyStore store;
   late PlatformInitializationPorts ports;
   late ProviderContainer container;
+  late FakeSurfaceStore surfaces;
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('zadrya_wipe_app_');
@@ -58,12 +62,13 @@ void main() {
     );
     cache = Directory('${temp.path}/cache')..createSync();
     store = FakeKeyStore();
+    surfaces = FakeSurfaceStore();
     ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
       backup: _CreatingBackupExclusion(),
       lostPick: FakeLostPickData(),
       notifications: FakeLocalNotifications(),
-      surfaces: FakeSurfaceStore(),
+      surfaces: surfaces,
       directories: () async => dirs,
       scratchDirectories: () async => [cache],
       datasetRepository: (db, dir) => createDatasetRepository(
@@ -75,7 +80,10 @@ void main() {
       closeTimeout: const Duration(seconds: 3),
     );
     container = ProviderContainer(
-      overrides: [initializationPortsProvider.overrideWithValue(ports)],
+      overrides: [
+        initializationPortsProvider.overrideWithValue(ports),
+        surfaceStoreProvider.overrideWithValue(surfaces),
+      ],
     );
   });
 
@@ -173,6 +181,36 @@ void main() {
       await settled();
 
       expect(await controller().wipeAllData(), const WipeCompleted());
+      expect(dirs.databaseFile.existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'waits for a write of the file of the widgets, then deletes it, and '
+    'nothing writes it again',
+    timeout: const Timeout(Duration(seconds: 30)),
+    () async {
+      await onboard();
+      final gate = Completer<void>();
+      surfaces.onCall = (call) => call == 'write' ? gate.future : null;
+      container.listen(surfaceWriterProvider, (_, _) {});
+      while (!surfaces.calls.contains('write')) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      final wipe = controller().wipeAllData();
+      await settled();
+      expect(surfaces.calls.last, 'write');
+      expect(dirs.databaseFile.existsSync(), isTrue);
+      gate.complete();
+      expect(await wipe, const WipeCompleted());
+      expect(surfaces.stored, isNull);
+      expect(surfaces.calls.where((call) => call == 'write'), hasLength(1));
+
+      // Longer than a burst and the first retry of a pass would take.
+      await Future<void>.delayed(SurfaceWriter.burst * 2);
+      expect(surfaces.stored, isNull);
+      expect(surfaces.calls.where((call) => call == 'write'), hasLength(1));
       expect(dirs.databaseFile.existsSync(), isFalse);
     },
   );
