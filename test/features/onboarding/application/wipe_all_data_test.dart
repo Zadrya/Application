@@ -18,6 +18,7 @@ import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/surfaces/application/surface_writer.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 import '../../../core/platform/fake_app_icon_switcher.dart';
@@ -67,6 +68,7 @@ void main() {
       surfaces: surfaces,
       appIcon: appIcon,
       closesAfterIconChange: true,
+      liveDisplay: const NoLiveDisplay(),
       directories: () async => dirs,
       scratchDirectories: () async => [cache],
       datasetRepository: (db, dir) => createDatasetRepository(

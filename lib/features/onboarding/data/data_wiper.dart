@@ -13,6 +13,7 @@ import 'package:zadrya/core/security/key_store.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 /// The directories whose contents the wipe deletes besides Application
@@ -53,6 +54,7 @@ final class DataWiper {
     required this._notifications,
     required this._surfaces,
     required this._appIcon,
+    required this._liveDisplay,
     this._lostPickTimeout = const Duration(seconds: 10),
     Future<List<Directory>> Function()? scratchDirectories,
     void Function(FileSystemEntity entity)? deleteEntity,
@@ -67,11 +69,12 @@ final class DataWiper {
   final LocalNotifications _notifications;
   final SurfaceStore _surfaces;
   final AppIconSwitcher _appIcon;
+  final LiveDisplayPort _liveDisplay;
 
   /// How long [deletePrivateFiles] waits for the file of a lost pick that
-  /// Android still copies, for the notifications to be cancelled, and for the
-  /// file of the widgets to be deleted; and [resetAppIcon] for each answer of
-  /// the system.
+  /// Android still copies, for the notifications to be cancelled, for the file
+  /// of the widgets to be deleted, and for the live display to end; and
+  /// [resetAppIcon] for each answer of the system.
   final Duration _lostPickTimeout;
   final Future<List<Directory>> Function() _scratchDirectories;
 
@@ -134,7 +137,8 @@ final class DataWiper {
   /// once that file is certainly gone: everything in
   /// `database/` (SQLite's side files before `zadrya.db`), everything else in
   /// Application Support, then the contents of the scratch directories. Before
-  /// them, the file of the widgets ([SurfaceStore]), which no key protects,
+  /// them, the live display ([LiveDisplayPort]) and the file of the widgets
+  /// ([SurfaceStore]), which no key protects,
   /// every notification ([LocalNotifications]), and what the picker keeps
   /// about a lost pick ([LostPickData]): once that is gone, no copy of its
   /// file can still appear in the cache.
@@ -154,6 +158,8 @@ final class DataWiper {
     if (await _keyStored()) {
       throw StateError('files are never deleted while a key is stored');
     }
+    // First: anyone can read it on a locked phone.
+    final liveDisplayFailure = await _endLiveDisplay();
     final surfaces = await _deleteSurfaces();
     final notificationsFailure = await _cancelNotifications();
     final lostPickFailure = await _clearLostPick();
@@ -186,10 +192,31 @@ final class DataWiper {
         'the private files could not be deleted: ${failures.first}',
       );
     }
+    if (liveDisplayFailure != null) throw liveDisplayFailure;
     if (surfaces.failure case final failure?) throw failure;
     if (notificationsFailure != null) throw notificationsFailure;
     if (lostPickFailure != null) throw lostPickFailure;
     return surfaces.left;
+  }
+
+  /// Ends the live display (ADR 0062), whose content is in the hands of the
+  /// system, and returns why it could not. It is no reason to keep the files.
+  Future<InitializationFailure?> _endLiveDisplay() async {
+    try {
+      return switch (await _liveDisplay.end().timeout(_lostPickTimeout)) {
+        LiveDisplayResult.done || LiveDisplayResult.gone => null,
+        LiveDisplayResult.notAllowed ||
+        LiveDisplayResult.refused ||
+        LiveDisplayResult.failed => const StorageFailed(
+          'the live display is still there',
+        ),
+      };
+    } on TimeoutException {
+      return const WorkStillRunning('the live display is being ended');
+    } on Exception {
+      // Never its text.
+      return const StorageFailed('the live display is still there');
+    }
   }
 
   /// Deletes the unencrypted file the widgets read, in a directory shared with

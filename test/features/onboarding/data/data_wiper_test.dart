@@ -13,6 +13,7 @@ import 'package:zadrya/features/onboarding/data/data_wiper.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
 
@@ -20,6 +21,7 @@ import '../../../core/platform/fake_app_icon_switcher.dart';
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../../core/security/fake_key_store.dart';
+import '../../surfaces/data/fake_live_display.dart';
 import '../../surfaces/data/fake_surface_store.dart';
 import '../fake_initialization_ports.dart';
 
@@ -40,6 +42,7 @@ void main() {
   late FakeLocalNotifications notifications;
   late FakeSurfaceStore surfaces;
   late FakeAppIconSwitcher appIcon;
+  late FakeLiveDisplay liveDisplay;
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('zadrya_wipe_');
@@ -54,6 +57,7 @@ void main() {
     notifications = FakeLocalNotifications();
     surfaces = FakeSurfaceStore();
     appIcon = FakeAppIconSwitcher();
+    liveDisplay = FakeLiveDisplay();
   });
 
   tearDown(() => temp.deleteSync(recursive: true));
@@ -68,6 +72,7 @@ void main() {
     notifications: notifications,
     surfaces: surfaces,
     appIcon: appIcon,
+    liveDisplay: liveDisplay,
     lostPickTimeout: const Duration(milliseconds: 20),
     scratchDirectories: scratchDirectories ?? () async => [cache, scratch],
     deleteEntity: deleteEntity,
@@ -738,6 +743,129 @@ void main() {
       await wipe.markWipePending();
       await expectLater(wipe.deletePrivateFiles(), throwsStateError);
       expect(surfaces.calls, isEmpty);
+    });
+  });
+
+  group('the live display (ADR 0062)', () {
+    /// Populates the device, with one on show, and runs the wipe up to its
+    /// files.
+    Future<DataWiper> ready() async {
+      populate();
+      liveDisplay.shown = ActiveWithNames(
+        lastTakenAt: DateTime.utc(2026, 12, 5, 20),
+        showUntil: DateTime.utc(2026, 12, 6, 1),
+        substance: 'MDMA',
+        isEndKnown: true,
+      );
+      final wipe = wiper();
+      await wipe.markWipePending();
+      await wipe.deleteKey();
+      return wipe;
+    }
+
+    test('is ended, before anything else', () async {
+      final order = <String>[];
+      liveDisplay.onCall = (call) {
+        order.add(call);
+        return null;
+      };
+      surfaces.onCall = (call) {
+        order.add(call);
+        return null;
+      };
+      expect(await (await ready()).deletePrivateFiles(), WidgetRemains.none);
+
+      expect(order, ['end', 'delete']);
+      expect(liveDisplay.shown, isNull);
+      expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+
+    test('that cannot be ended protects nothing else, and leaves the wipe '
+        'unfinished until it can', () async {
+      for (final result in [
+        LiveDisplayResult.failed,
+        LiveDisplayResult.refused,
+        LiveDisplayResult.notAllowed,
+        null,
+      ]) {
+        final wipe = await ready();
+        surfaces.stored = const NothingActive();
+        lostPick.stored = true;
+        if (result == null) {
+          liveDisplay.onCall = (_) => throw const FormatException('MDMA');
+        } else {
+          liveDisplay.results['end'] = result;
+        }
+
+        await expectLater(
+          wipe.deletePrivateFiles(),
+          throwsA(
+            isA<StorageFailed>().having(
+              (e) => '$e',
+              'text',
+              isNot(contains('MDMA')),
+            ),
+          ),
+          reason: '$result',
+        );
+        expect(filesLeft(), ['support/database/wipe-pending']);
+        expect(lostPick.stored, isFalse);
+        expect(surfaces.stored, isNull);
+        expect(notifications.calls, contains('cancelAll'));
+
+        liveDisplay
+          ..results.clear()
+          ..onCall = null;
+        await wipe.deletePrivateFiles();
+        expect(liveDisplay.shown, isNull);
+        await wipe.clearWipeMarkers();
+        store = FakeKeyStore(key: DatabaseKey.generate());
+      }
+    });
+
+    test('that ended meanwhile is gone', () async {
+      final wipe = await ready();
+      liveDisplay.results['end'] = LiveDisplayResult.gone;
+      expect(await wipe.deletePrivateFiles(), WidgetRemains.none);
+    });
+
+    test('whose end never comes does not hold the wipe for ever', () async {
+      final wipe = await ready();
+      liveDisplay.onCall = (_) => Completer<void>().future;
+
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<WorkStillRunning>()),
+      );
+      expect(filesLeft(), ['support/database/wipe-pending']);
+    });
+
+    test('is ended by the next process when this one is killed before '
+        'it', () async {
+      final wipe = await ready();
+      liveDisplay.onCall = (_) =>
+          throw SimulatedCrash(PortOp.deletePrivateFiles);
+      await expectLater(
+        wipe.deletePrivateFiles(),
+        throwsA(isA<SimulatedCrash>()),
+      );
+      expect(liveDisplay.shown, isNotNull);
+
+      liveDisplay.onCall = null;
+      final next = wiper();
+      expect(await next.isWipePending(), isTrue);
+      await next.deleteKey();
+      await next.deletePrivateFiles();
+      await next.clearWipeMarkers();
+      expect(liveDisplay.shown, isNull);
+      expect(filesLeft(), isEmpty);
+    });
+
+    test('is not touched while a key is stored', () async {
+      final wipe = wiper();
+      await wipe.markWipePending();
+      await expectLater(wipe.deletePrivateFiles(), throwsStateError);
+      expect(liveDisplay.calls, isEmpty);
     });
   });
 

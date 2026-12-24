@@ -10,6 +10,7 @@ import 'package:zadrya/features/onboarding/application/app_database_provider.dar
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
 import 'package:zadrya/features/onboarding/domain/first_launch_initializer.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 
 import '../../../core/platform/fake_app_icon_switcher.dart';
 import '../../../core/platform/fake_local_notifications.dart';
@@ -58,6 +59,7 @@ void main() {
       notifications: FakeLocalNotifications(),
       surfaces: FakeSurfaceStore(),
       appIcon: FakeAppIconSwitcher(),
+      liveDisplay: const NoLiveDisplay(),
       directories: () async => AppDirectories(
         database: Directory('${root.path}/database')..createSync(),
         dataset: Directory('${root.path}/dataset')..createSync(),

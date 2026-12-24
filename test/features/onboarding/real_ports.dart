@@ -7,6 +7,7 @@ import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
 import 'package:zadrya/features/dataset/data/dataset_assets.dart';
 import 'package:zadrya/features/onboarding/data/platform_initialization_ports.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 
 import '../../core/platform/fake_app_icon_switcher.dart';
 import '../../core/platform/fake_local_notifications.dart';
@@ -30,6 +31,7 @@ final class RealPorts {
       notifications: FakeLocalNotifications(),
       surfaces: FakeSurfaceStore(),
       appIcon: FakeAppIconSwitcher(),
+      liveDisplay: const NoLiveDisplay(),
       directories: () async => dirs,
       scratchDirectories: () async => [
         Directory('${_temp.path}/cache')..createSync(),
