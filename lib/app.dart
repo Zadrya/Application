@@ -8,6 +8,7 @@ import 'package:zadrya/features/backup/application/export_service.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/app_link_inbox.dart';
+import 'package:zadrya/navigation/notification_taps.dart';
 import 'package:zadrya/navigation/router.dart';
 
 /// The root widget of the app: the five tabs of [routerProvider], in the
@@ -37,7 +38,8 @@ class ZadryaApp extends ConsumerWidget {
       ..listen(lostPickSweepProvider, (_, _) {})
       // For the whole run, so that a wipe always drops the link that waits
       // (docs/adr/0056-deep-links.md).
-      ..listen(appLinkInboxProvider, (_, _) {});
+      ..listen(appLinkInboxProvider, (_, _) {})
+      ..listen(notificationTapsProvider, (_, _) {});
     final theme =
         ref.watch(themePreferenceSettingProvider).value?.value ??
         ThemePreference.system;

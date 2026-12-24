@@ -106,4 +106,17 @@ final class FakeLocalNotifications implements LocalNotifications {
     unlisted.clear();
     shown.clear();
   }
+
+  /// Called with the link of a tap, once the app listens.
+  void Function(String link)? onTap;
+
+  /// The link of the notification whose tap started the app.
+  String? launchLink;
+
+  @override
+  Future<void> listenForTaps(void Function(String link) onTap) async {
+    await _called('listenForTaps');
+    this.onTap = onTap;
+    if (launchLink case final link?) onTap(link);
+  }
 }

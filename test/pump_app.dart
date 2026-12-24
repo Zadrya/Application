@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
+import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 
+import 'core/platform/fake_local_notifications.dart';
 import 'core/platform/fake_lost_pick_data.dart';
 import 'features/onboarding/fake_initialization_ports.dart';
 import 'features/substances/presentation/screen_dataset.dart';
@@ -21,7 +23,8 @@ import 'features/substances/presentation/screen_dataset.dart';
 /// device whose onboarding is complete, so it opens on the tabs. Pass a
 /// fresh [FakeDevice] to go through the first launch.
 ///
-/// The picker keeps [lostPick] about a lost pick, nothing by default.
+/// The picker keeps [lostPick] about a lost pick, nothing by default, and the
+/// system keeps [notifications].
 ///
 /// The substance screens read [dataset], by default the small
 /// [screenDataset], so that tests never wait on the bundled asset, or what
@@ -34,6 +37,7 @@ Future<void> pumpApp(
   double textScale = 1,
   FakeInitializationPorts? ports,
   FakeLostPickData? lostPick,
+  FakeLocalNotifications? notifications,
   bool settle = true,
   SubstanceDataset? dataset,
   SubstanceDataset Function()? readDataset,
@@ -53,6 +57,9 @@ Future<void> pumpApp(
           ports ?? FakeInitializationPorts(FakeDevice.onboarded()),
         ),
         lostPickDataProvider.overrideWithValue(lostPick ?? FakeLostPickData()),
+        localNotificationsProvider.overrideWithValue(
+          notifications ?? FakeLocalNotifications(),
+        ),
         activeDatasetProvider.overrideWith(
           (ref) async => readDataset?.call() ?? dataset ?? screenDataset,
         ),
