@@ -298,12 +298,13 @@ void main() {
       expect(calls, isEmpty, reason: 'no record, no question');
 
       for (final said in ['may exist', 'out of reach', '']) {
-        record.writeAsStringSync(said);
-        withoutContainer();
-        expect(await store.mayBeLeft(), isTrue);
-        mock(() => throw PlatformException(code: 'deleteFailed'));
-        expect(await store.mayBeLeft(), isTrue);
-        expect(record.readAsStringSync(), said);
+        for (final code in ['noContainer', 'deleteFailed', 'unavailable']) {
+          record.writeAsStringSync(said);
+          mock(() => throw PlatformException(code: code));
+          expect(await store.mayBeLeft(), isTrue);
+          // So that no later start protects it as the file of a new journal.
+          expect(record.readAsStringSync(), 'out of reach');
+        }
 
         calls = mock(() => true);
         expect(await store.mayBeLeft(), isFalse);
@@ -315,6 +316,23 @@ void main() {
       expect(await store.mayBeLeft(), isFalse);
       withoutContainer();
       expect(await store.mayBeLeft(), isTrue);
+    });
+
+    test('noted by the question is no second process for a wipe in this '
+        'one', () async {
+      record.writeAsStringSync('may exist');
+      withoutContainer();
+      expect(await store.mayBeLeft(), isTrue);
+      await expectLater(
+        store.delete(),
+        failsWith(SurfaceStoreFailure.noContainer),
+      );
+      expect(await newProcess().delete(), SurfaceDeletion.outOfReach);
+
+      // Nor does it take the answer of an earlier process back.
+      store = newProcess();
+      expect(await store.mayBeLeft(), isTrue);
+      expect(await store.delete(), SurfaceDeletion.outOfReach);
     });
 
     test('is new again after a write', () async {

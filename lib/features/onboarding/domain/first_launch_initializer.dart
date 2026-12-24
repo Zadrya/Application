@@ -17,8 +17,11 @@ export 'package:zadrya/features/onboarding/domain/initialization_failure.dart';
 /// pending wipe first.
 abstract interface class InitializationPorts implements WipePorts {
   /// Whether the file of the iOS widgets of an earlier journal may be left
-  /// (ADR 0057). Asked when the start ends on the welcome screen, so that a
-  /// wipe killed before it could say so is still told. Never throws.
+  /// (ADR 0057). It tries to delete the file, and if it cannot, notes that for
+  /// the later starts. Called only while the onboarding is not done: when the
+  /// start ends on the welcome screen, so that a wipe killed before it could
+  /// say so is still told, and at the end of every initialization. Never
+  /// throws.
   Future<bool> mayWidgetFileBeLeft();
 
   /// Whether the database file exists. Creates nothing.
@@ -192,12 +195,13 @@ final class InitializationFailed extends InitializationResult {
 ///    onboarding) or opened;
 /// 4. the bundled dataset, read and validated;
 /// 5. the active dataset, recorded in `dataset_state`;
-/// 6. the onboarding setting: read at the end of [initialize], written by
-///    [completeOnboarding] when the user starts using the app, or together
-///    with an import by [completeOnboardingWith]. The marker is
-///    removed only after the setting is recorded, and a result with
-///    `onboardingDone` is only returned once it is gone, so no journal data
-///    is ever written to a database that could be deleted.
+/// 6. the onboarding setting: read at the end of [initialize] (while it is
+///    not done, a file of the widgets left by an earlier journal is deleted
+///    then, ADR 0057), written by [completeOnboarding] when the user starts
+///    using the app, or together with an import by [completeOnboardingWith].
+///    The marker is removed only after the setting is recorded, and a result
+///    with `onboardingDone` is only returned once it is gone, so no journal
+///    data is ever written to a database that could be deleted.
 ///
 /// Apart from finishing the wipe the user confirmed (step 0), a valid key is
 /// never deleted or replaced, a database is only deleted while its
@@ -273,7 +277,16 @@ final class FirstLaunchInitializer {
       final done = await _ports.isOnboardingDone();
       // A crash between recording the setting and removing the marker
       // leaves the marker: remove it before the tabs open.
-      if (done) await _ports.clearOnboardingPending();
+      if (done) {
+        await _ports.clearOnboardingPending();
+      } else {
+        // No journal could write a file for the widgets yet, so one that is
+        // recorded is left from before a wipe, and has to go before this
+        // journal can take it for its own (ADR 0057). The database was just
+        // written, so there is probably room for the note too. Whether it is
+        // gone changes nothing here: the welcome screen tells it.
+        await _ports.mayWidgetFileBeLeft();
+      }
       final ready = InitializationReady(
         keyOrigin: keyOrigin,
         onboardingDone: done,

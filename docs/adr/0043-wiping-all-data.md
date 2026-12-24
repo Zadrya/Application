@@ -60,7 +60,7 @@ A directory that cannot be listed counts as a failure, never as empty, in all of
 
 - The bundled dataset, which is part of the app (`assets/dataset/`), read-only and not the user's.
 - What iOS has already drawn of a widget, until it draws it again, which the wipe asks for (ADR 0057).
-- The file the iOS widgets read, when this build finds no container to delete it from, in two processes one after the other: for example a build without the App Group entitlement, installed over one that had it and wrote the file. The user is told that it may be left, and removing the app deletes it. The record that says so, `database/widget-file`, stays with it, and holds nothing of the journal (ADR 0057, In the wipe).
+- The file the iOS widgets read, when this build finds no container to delete it from, in two processes one after the other: for example a build without the App Group entitlement, installed over one that had it and wrote the file. One process is enough when the note for the second cannot be written, most likely because the disk is full. The user is told that it may be left, and removing the app deletes it. The record that says so, `database/widget-file`, stays with it, and holds nothing of the journal (ADR 0057, In the wipe).
 - The empty `database/` directory, which the next start excludes from backups again before writing into it (ADR 0012).
 - The Android Keystore entry that `flutter_secure_storage` wraps its values with. It holds no user data, and the plugin creates it again when needed.
 

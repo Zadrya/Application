@@ -70,13 +70,20 @@ The files step of ADR 0043 deletes the directory first, once the key is gone. Wh
 | no container | `may exist` | is unfinished (`WidgetFileOutOfReach`): the record becomes `out of reach` and the marker stays |
 | no container, again in the same process | `out of reach` | is still unfinished, also after a retry; the message says to close the app |
 | no container, in a later process | `out of reach` | ends, and does not say that everything was deleted |
-| no container | `out of reach` cannot be written, or not read back | ends at once, and does not say that everything was deleted: no later process could know that this one tried, so waiting for one would lock the user out |
+| no container | `out of reach` cannot be written, or not read back | ends at once, and does not say that everything was deleted: no later process could know that this one tried, so waiting for one would lock the user out. The likely cause is a full disk. The price: a container that was missing only for a moment gets no second try from the wipe, only from the onboarding and the later starts (below) |
 
 **A later process that finds no container either ends the wipe, and the user is told.** A build that lost the group for good would otherwise be locked out at every start. The outcome is `WipeCompleted` with `widgetFileMayBeLeft`: the welcome screen says that one file may be left, what it can hold, and that removing the app deletes it (iOS deletes the container with the last app of the group). A process is told apart by the memory of the one `SurfaceStore` it has: no process number or time is stored.
 
 **The record then stays**, the only thing a wipe leaves in `database/`. A later start that does get a container deletes the file before anything else is done with it, and then the record. A later wipe without a container ends at once, with the same words.
 
 **The message survives a kill.** The outcome is only in memory, so an app killed between the end of the wipe and the welcome screen would lose it. The record does not: a start that ends on the welcome screen has no journal, so any record there, whatever it says, speaks of an earlier one. That start tries to delete the file once more, for 10 seconds at most, and shows the same card if it cannot. The message counts as seen when the onboarding is done, after which the welcome screen no longer comes. Until then every start repeats it, also after Continue: telling it twice is better than never, and nothing more has to be stored.
+
+**A new journal never takes the old file for its own.** A start only protects a file whose record says `may exist`, and deletes one that is `out of reach`. A wipe that ended early could leave the first, and then the content of the wiped journal, not encrypted, would be kept for good. While the onboarding is not done, nothing can have written the file, so any record is of an earlier journal. So every initialization that finds the onboarding not done ends by trying to delete the file, and both ways out of the onboarding, "Start fresh" and an import, come after one. The user cannot reach the new journal around it, in the same process or after a restart. If the delete fails, for whatever reason, the record becomes `out of reach`, and the first start that can deletes the file. This runs after the database was written, so the disk probably has room for the note by then. We chose this moment over asking again on the welcome screen right after the wipe: it covers the time that screen is open too, and it does not depend on what the wipe said.
+
+Two costs remain:
+
+- If the note cannot be written then either, and the container comes back only after that, later starts protect the old file, until the next write replaces it or the next wipe deletes it. The user was told that a file may be left.
+- The note may now also stand for a delete that failed with the container there. A later wipe that finds no container then ends after one process and not two, and says that a file may be left.
 
 What the system has already drawn is not a file of the app: a widget can show the old content for a moment, until the system draws it again.
 
