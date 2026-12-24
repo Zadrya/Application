@@ -1,5 +1,5 @@
 {
-  "$comment": "Test vectors of the file the widgets, the Live Activity and the Android notification read, version 1 (docs/surfaces/surface-content-v1.schema.json, ADR 0053), for the Dart, Swift and Kotlin readers. 'file' is the whole file as text, to be read as UTF-8. 'valid': every reader gives 'expect' (instants here as ISO 8601, in the file as integer milliseconds since the Unix epoch), the app writes exactly 'file', and 'draw' says whether the surface shows it at each clock time. 'refused': every reader shows nothing.",
+  "$comment": "Test vectors of the file the widgets, the Live Activity and the Android notification read, version 1 (docs/surfaces/surface-content-v1.schema.json, ADR 0053), for the Dart, Swift and Kotlin readers. 'file' is the whole file as text, to be read as UTF-8. 'valid': every reader gives 'expect' (instants here as ISO 8601, in the file as integer milliseconds since the Unix epoch), the app writes exactly 'file', and 'draw' says whether the surface shows it at each clock time. 'line', for each curve, is how it is drawn: 'solid' and 'dashed' are its segments, each by the index of its first point, and 'dots' the points with a height and no neighbor that has one. 'refused': every reader shows nothing.",
   "valid": [
     {
       "name": "nothing active",
@@ -40,6 +40,7 @@
           "partial": []
         }
       },
+      "line": {"solid": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], "dashed": [], "dots": []},
       "draw": [
         {"now": "2026-12-05T19:59:00.000Z", "shows": false},
         {"now": "2026-12-05T20:00:00.000Z", "shows": true},
@@ -64,6 +65,7 @@
           "partial": []
         }
       },
+      "line": {"solid": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], "dashed": [], "dots": []},
       "draw": [{"now": "2026-12-05T21:00:00.000Z", "shows": true}],
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
@@ -83,8 +85,29 @@
           "partial": [14, 15, 16, 17, 18, 19]
         }
       },
+      "line": {"solid": [0, 1, 2, 3, 4, 5, 6], "dashed": [14, 15, 16, 17, 18, 19], "dots": []},
       "draw": [{"now": "2026-12-06T00:00:00.000Z", "shows": true}],
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a curve with points alone, at both ends too, and a dashed segment on each side of a partial point",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796512800000,\"showUntil\":1796530800000,\"substance\":\"LongTotal\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[30,null,100,null,0,40,60,50,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,5],\"partial\":[6]}}",
+      "expect": {
+        "state": "activeNamed",
+        "lastTakenAt": "2026-12-05T23:20:00.000Z",
+        "showUntil": "2026-12-06T04:20:00.000Z",
+        "substance": "LongTotal",
+        "isEndKnown": true,
+        "curve": {
+          "startAt": "2026-12-05T20:00:00.000Z",
+          "isApproximate": false,
+          "points": [30, null, 100, null, 0, 40, 60, 50, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 5],
+          "partial": [6]
+        }
+      },
+      "line": {"solid": [4], "dashed": [5, 6], "dots": [0, 2, 32]},
+      "draw": [{"now": "2026-12-06T00:00:00.000Z", "shows": true}],
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: How a surface draws the points"
     },
     {
       "name": "an end that is not known, no curve",
@@ -380,6 +403,26 @@
     {
       "name": "a control character in the name",
       "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796522400000,\"substance\":\"MD\tMA\",\"isEndKnown\":true,\"curve\":{\"startAt\":1796500800000,\"isApproximate\":false,\"points\":[0,0,0,0,0,0,25,63,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,85,75,66,57,47,38,29,19,10,0],\"partial\":[]}}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a key with a Kelvin sign, which some languages take for a K",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796544000000,\"substance\":\"Caffeine\",\"isEnd\u212anown\":false}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "nested too deeply",
+      "file": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "half a surrogate pair before another escape",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796544000000,\"substance\":\"MD\\ud83c\\u0041\",\"isEndKnown\":false}",
+      "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
+    },
+    {
+      "name": "a name of 62 code points that look like 31 letters",
+      "file": "{\"version\":1,\"state\":\"activeNamed\",\"lastTakenAt\":1796500800000,\"showUntil\":1796544000000,\"substance\":\"e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301\",\"isEndKnown\":false}",
       "source": "docs/adr/0053-content-of-surfaces-outside-the-app.md: The file"
     },
     {
