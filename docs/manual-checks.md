@@ -155,7 +155,7 @@ Design: docs/adr/0059-app-icons.md. No test draws the icon the way a system does
 
 ## Android: the file the widget reads
 
-Spec: UC-10. Design: docs/adr/0058-android-widget.md, "The file the widget reads". Nothing in the app writes it until the slice that decides when, so these checks start with it. With a debug build; `run-as` stands for `adb shell run-as io.github.zadrya.app`.
+Spec: UC-10. Design: docs/adr/0058-android-widget.md, "The file the widget reads". The app writes it only while a widget is installed (ADR 0053, Keeping the file up to date). With a debug build; `run-as` stands for `adb shell run-as io.github.zadrya.app`.
 
 1. Without a widget, log an ingestion: `run-as ls files` shows no `surfaces`. Place a widget and open the app: `run-as ls files/surfaces` shows `content.json` and nothing else. Remove the widget and open the app: the directory is gone.
 2. Turn on "Hide substance names" with a widget placed: `run-as cat files/surfaces/content.json` has no name, and the widget shows none.
@@ -163,7 +163,7 @@ Spec: UC-10. Design: docs/adr/0058-android-widget.md, "The file the widget reads
 
 ## iOS: the widget of the active experience
 
-Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The widget". It needs the slice that writes the file, and a real iPhone.
+Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The widget". It needs a real iPhone.
 
 1. In the list of widgets Zadrya has one widget, in small and medium only, with its name and description in English and in Spanish. The preview says "Open Zadrya" or shows the real experience, never an invented one.
 2. With no experience, both sizes say "Open Zadrya" and nothing about what is active.

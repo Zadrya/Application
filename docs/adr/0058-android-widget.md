@@ -26,7 +26,7 @@ It shows the app's name, reads nothing and does nothing when tapped. It is in th
 
 ### The file the widget reads
 
-`SurfaceStore` (`SurfaceStore.kt`, and `PrivateSurfaceStore` in `lib/features/surfaces/data/surface_store.dart`) writes and deletes one file, over the same channel and with the same Dart port as on iOS (ADR 0057). **Nothing in the app calls the write yet, on purpose**: the slice that decides when must first meet the conditions of ADR 0053.
+`SurfaceStore` (`SurfaceStore.kt`, and `PrivateSurfaceStore` in `lib/features/surfaces/data/surface_store.dart`) writes and deletes one file, over the same channel and with the same Dart port as on iOS (ADR 0057). `SurfaceWriter` decides when (ADR 0053, Keeping the file up to date).
 
 - **Where.** `surfaces/content.json` in the app's private storage (`files/`, Application Support for Dart). No other app can read it. It is not encrypted by the app, and Android decrypts the storage at the first unlock after a restart. The directory exists only while there is a file.
 - **Backups.** The rules of ADR 0012 exclude every domain of the app whole, from backup and from device transfer, and `make backup` checks them in the built manifest. So nothing had to be added, and a start has nothing to protect: it does not ask the Kotlin side, and cannot be stopped by it.
