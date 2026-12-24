@@ -230,6 +230,8 @@ Iterable<PlannedNotification> _hydration(
     if (end == null || dose.until.isAfter(end)) end = dose.until;
   }
   if (end == null) return;
+  // The one place for the limits on hydration, which are not built yet (ADR
+  // 0054, Open): an earlier [end] here, and times left out below.
   final start = stretch.first.ingestion.startAt;
   final interval = Duration(minutes: reminder.everyMinutes);
   final passed =

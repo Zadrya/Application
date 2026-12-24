@@ -75,6 +75,10 @@ The spec has two reminders, "hydration during an active experience, and a supple
 - **Nothing waits for it**: a dose is stored before anyone is told, and no failure of a plan reaches the write or a log.
 - **Nothing here asks for the permission** (UC-09: the first activation does).
 
+## Open: the limits on hydration
+
+The owner decided the limits: hydration reminders stop 24 hours after the first dose, and none comes between 23:00 and 08:00 unless a dose was logged in the last 6 hours. **They are not built yet**: today the reminders go on for as long as effects overlap. The place for the limits is marked in `_hydration` (`reminder_planner.dart`). **The settings screen for reminders must not ship before they are.** Until then no one can turn a reminder on, and one that an import brings arrives switched off.
+
 ## Consequences
 
 - The redose alert of an earlier dose can still come at its old time, too early for the new dose, if the app dies in the moment between storing the dose and cancelling the alert, or if the system refuses to cancel it. The next start plans again.
