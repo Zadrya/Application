@@ -497,20 +497,29 @@ void main() {
 
   test('a replace keeps the device state and drops invalid settings', () async {
     await _seed(db, mergeDocument(_rich));
-    await _setting(db, 'onboarding.completed', 'true');
+    // Of this device alone (ADR 0062).
+    const ofDevice = {
+      'onboarding.completed': 'true',
+      'liveDisplay.wanted': 'false',
+      'liveDisplay.record': '{}',
+    };
+    for (final MapEntry(:key, :value) in ofDevice.entries) {
+      await _setting(db, key, value);
+    }
     await db.into(db.datasetStates).insert(_datasetState);
     final file = mergeIncoming({
       'file': {
         'settings': {
           'journal.view': 'calendar',
           'journal.groupingWindowMinutes': 99999999,
+          'liveDisplay.wanted': true,
         },
       },
     });
     await import(file, ImportMode.replace);
     expect(
       {for (final s in await db.select(db.settings).get()) s.key: s.value},
-      {'onboarding.completed': 'true', 'journal.view': '"calendar"'},
+      {...ofDevice, 'journal.view': '"calendar"'},
     );
     expect(
       (await db.select(db.datasetStates).getSingle()).activeVersion,

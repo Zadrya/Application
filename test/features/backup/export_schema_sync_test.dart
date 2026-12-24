@@ -73,7 +73,7 @@ void main() {
 
   group('settings', () {
     // The source is read to count the declared keys: a new key fails here
-    // until SettingKey.values lists it.
+    // until SettingKey.values lists it, or ofDevice when no export has it.
     final declared = RegExp(r'static const \w+ = SettingKey<')
         .allMatches(
           File('lib/features/settings/data/settings_repository.dart')
@@ -85,8 +85,9 @@ void main() {
     final properties = settings['properties']! as Map<String, Object?>;
 
     test('the schema has exactly the keys of SettingKey', () {
-      expect(keys, hasLength(declared));
-      expect(keys.toSet(), hasLength(declared));
+      final all = [...keys, ...SettingKey.ofDevice];
+      expect(all, hasLength(declared));
+      expect(all.toSet(), hasLength(declared));
       expect(properties.keys.toSet(), {for (final k in keys) k.name});
     });
 

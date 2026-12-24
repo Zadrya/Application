@@ -229,6 +229,9 @@ void main() {
     await store(SettingKey.journalView.name, ' "calendar" ');
     await store(SettingKey.languagePreference.name, '"es"');
     await store('onboarding.completed', 'true');
+    for (final key in SettingKey.ofDevice) {
+      await store(key.name, 'true');
+    }
     final document = await snapshot();
     expect(document.settings, {
       // Names are hidden while the value cannot be understood (ADR 0052).
