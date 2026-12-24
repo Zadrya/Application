@@ -1320,9 +1320,7 @@ void main() {
 
   // In SurfaceStore.kt (docs/adr/0058-android-widget.md).
   group('the file of the widgets through the real Android channel', () {
-    testWidgets('is written and deleted, and no widget shows it yet', (
-      _,
-    ) async {
+    testWidgets('is written and deleted, without a widget placed', (_) async {
       final store = SurfaceStore.forPlatform();
       const content = NothingActive();
       final support = await getApplicationSupportDirectory();

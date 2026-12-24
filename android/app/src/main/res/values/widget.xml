@@ -4,5 +4,7 @@
 <resources>
     <color name="widget_background">#F4EEDF</color>
     <color name="widget_text">#1A1A2E</color>
+    <color name="widget_secondary_text">#4E4C5E</color>
+    <color name="widget_curve">#A8742A</color>
     <dimen name="widget_corner">16dp</dimen>
 </resources>

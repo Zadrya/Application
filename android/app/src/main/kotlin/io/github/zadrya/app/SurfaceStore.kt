@@ -2,11 +2,8 @@
 
 package io.github.zadrya.app
 
-import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -39,14 +36,16 @@ class SurfaceStore(
     private val disk: SurfaceDisk = SurfaceDisk()
 ) {
     private val target = SurfaceFile(base)
+    private val wipe = WipeMarker(base)
 
     /** Always the same name: what a killed app left is replaced, not kept. */
     private val new = File(target.directory, "${target.file.name}.new")
 
     /**
-     * Replaces the file. A failure leaves none, neither the new content nor the
-     * one before it, which may have a name that is hidden by now; only
-     * `deleteFailed` says that something may be left.
+     * Replaces the file and draws it. A write that fails leaves none, neither
+     * the new content nor the one before it, which may have a name that is
+     * hidden by now; only `deleteFailed` says that something may be left. With
+     * `notDrawn` the file is written, and a widget may show the content before.
      */
     fun write(bytes: ByteArray) {
         try {
@@ -57,24 +56,41 @@ class SurfaceStore(
             if (!new.renameTo(target.file)) throw IOException()
             syncDirectory()
         } catch (_: IOException) {
-            delete()
+            try {
+                delete()
+            } catch (error: SurfaceStoreException) {
+                if (error.code == "deleteFailed") throw error
+            }
             throw SurfaceStoreException("writeFailed")
         }
-        widgets.redraw()
+        if (!draw()) throw SurfaceStoreException("notDrawn")
     }
 
     /**
-     * Deletes the directory with everything in it. The widgets are always drawn
-     * again, and after it: a wipe that was killed once the file was gone may not
-     * have asked for it.
+     * Takes the content off every widget, and then deletes the directory with
+     * everything in it. In this order an app that is killed between them leaves
+     * nothing on the home screen. The widgets are always drawn, also when there
+     * is no file: an earlier try may have been killed before it drew them.
+     *
+     * With `notDrawn` nothing is left but what a widget may still show.
      */
     fun delete() {
-        try {
-            if (!deleteDirectory()) throw SurfaceStoreException("deleteFailed")
-        } finally {
-            widgets.redraw()
-        }
+        val nothing = SurfaceContent.NothingToShow
+        val cleared = widgets.show(nothing)
+        val deleted = deleteDirectory()
+        // A second try for what the first could not draw.
+        val drawn = cleared || widgets.show(nothing)
+        if (!deleted) throw SurfaceStoreException("deleteFailed")
+        if (!drawn) throw SurfaceStoreException("notDrawn")
     }
+
+    /**
+     * Draws what the file says now, and answers as [SurfaceWidgets.show]. While
+     * a wipe is pending that is nothing: one that was killed after it cleared
+     * the widgets may have left the file.
+     */
+    fun draw(): Boolean =
+        widgets.show(if (wipe.mayBePending()) SurfaceContent.NothingToShow else target.read())
 
     /** Whether there is a file, or null when the disk does not say. */
     fun hasFile(): Boolean? = try {
@@ -141,65 +157,65 @@ open class SurfaceDisk {
         FileChannel.open(path, StandardOpenOption.READ).use { it.force(true) }
 }
 
-/**
- * The widgets that show the content of the file: those of [providers]. [placed]
- * gives the ids of the widgets of one that are on a screen, and [update] asks it
- * to draw them.
- */
+/** What the home screen does for [SurfaceWidgets]. Every call can throw. */
+interface HomeScreen {
+    /** The ids of the widgets of [provider] that are on a screen. */
+    fun placed(provider: Class<out AppWidgetProvider>): IntArray
+
+    /** Replaces the drawing of one widget; returns once the system has it. */
+    fun draw(id: Int, content: SurfaceContent)
+
+    /**
+     * Has the widgets drawn again soon after [instant], also when the app does
+     * not run, and never before it. Null for never. It replaces an earlier one.
+     */
+    fun drawAgainAt(instant: Long?)
+}
+
+/** The widgets that show the content of the file: those of [providers]. */
 class SurfaceWidgets(
     private val providers: List<Class<out AppWidgetProvider>>,
-    private val placed: (Class<out AppWidgetProvider>) -> IntArray,
-    private val update: (Class<out AppWidgetProvider>, IntArray) -> Unit
+    private val home: HomeScreen,
+    private val now: () -> Long = System::currentTimeMillis
 ) {
     /**
      * Whether there is one, as a `WidgetPresence` name of the Dart side. An
      * error is no answer: it must not read as "none".
      */
     fun presence(): String = try {
-        if (providers.any { placed(it).isNotEmpty() }) "installed" else "none"
+        if (providers.any { home.placed(it).isNotEmpty() }) "installed" else "none"
     } catch (_: RuntimeException) {
         "unknown"
     }
 
     /**
-     * Asks for a new drawing of every one: the home screen keeps the last until
-     * then. An error stops neither the others nor the caller, who may be in the
-     * middle of a wipe.
+     * Draws what [content] shows now in every widget, and answers whether the
+     * system took a drawing for each. No error is thrown, and one widget that
+     * cannot be drawn keeps no other from it: the caller may be in the middle of
+     * a wipe.
      */
-    fun redraw() {
-        for (provider in providers) {
-            runCatching {
-                val ids = placed(provider)
-                if (ids.isNotEmpty()) update(provider, ids)
-            }
+    fun show(content: SurfaceContent): Boolean {
+        val placed = providers.map { runCatching { home.placed(it) } }
+        val ids = placed.mapNotNull { it.getOrNull() }.flatMap { it.toList() }
+        val now = now()
+        val next = if (ids.isEmpty()) null else content.nextChangeAfter(now)
+        // What nothing would take away at its end is not drawn at all.
+        val canEnd = runCatching { home.drawAgainAt(next) }.isSuccess
+        val visible = if (canEnd) content.visibleAt(now) else SurfaceContent.NothingToShow
+        val drawn = ids.map { id ->
+            runCatching { home.draw(id, visible) }
+                .recoverCatching { home.draw(id, SurfaceContent.NothingToShow) }
+                .isSuccess
         }
+        return placed.all { it.isSuccess } && drawn.all { it }
     }
 
     companion object {
-        /**
-         * Every provider that draws the content of [SurfaceFile]. None does yet:
-         * [ExperienceWidgetProvider] is a placeholder that reads nothing, so it
-         * is no reason to write the file.
-         */
-        internal val PROVIDERS = emptyList<Class<out AppWidgetProvider>>()
+        /** Every provider that draws the content of [SurfaceFile]. */
+        internal val PROVIDERS: List<Class<out AppWidgetProvider>> =
+            listOf(ExperienceWidgetProvider::class.java)
 
-        fun ofApp(context: Context) = SurfaceWidgets(
-            PROVIDERS,
-            placed = { provider ->
-                // Null on a device without widgets.
-                context.getSystemService(AppWidgetManager::class.java)
-                    ?.getAppWidgetIds(ComponentName(context, provider)) ?: intArrayOf()
-            },
-            // The system delivers it even if the app is killed right after.
-            update = { provider, ids ->
-                context.sendBroadcast(
-                    Intent(context, provider)
-                        .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                        .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-                )
-            }
-        )
+        fun ofApp(context: Context) = SurfaceWidgets(PROVIDERS, AndroidHomeScreen(context))
     }
 }
 
@@ -208,13 +224,15 @@ class SurfaceWidgets(
  * - `write`, with the bytes of the file, and `delete`: each answers `true`, or
  *   an error whose code is that of a [SurfaceStoreException];
  * - `widgets`: answers a map with `presence`, a `WidgetPresence` name of the Dart
- *   side, and `hasFile`, null when that is not known.
+ *   side, and `hasFile`, null when that is not known. The file goes without Dart
+ *   when the last widget is removed ([ExperienceWidgetProvider]).
  *
  * It has no `protect`: the manifest keeps the whole app out of backups.
  *
  * The calls of every engine of the process run in [QUEUE], so also with a second
  * engine no write ends after a delete that was asked for later, and no two write
- * the same file. [answers] gives them back, on the main thread.
+ * the same file; nor does a widget draw what it read before a delete, since
+ * [ExperienceWidgetProvider] uses it too. [answers] gives them back, on the main thread.
  */
 class SurfaceStoreHandler(
     private val widgets: SurfaceWidgets,
@@ -256,6 +274,6 @@ class SurfaceStoreHandler(
         const val CHANNEL = "io.github.zadrya.app/surfaces"
 
         /** One for the process, away from the main thread, as it uses the disk. */
-        private val QUEUE = Executors.newSingleThreadExecutor { Thread(it, "surfaces") }
+        internal val QUEUE = Executors.newSingleThreadExecutor { Thread(it, "surfaces") }
     }
 }

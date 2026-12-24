@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="widget_label">Widget de Zadrya</string>
+    <string name="widget_label">Experiencia activa</string>
+    <string name="widget_description">El tiempo desde tu última toma y una pequeña curva de los efectos. Si ocultas los nombres de las sustancias en Zadrya, solo el tiempo.</string>
+    <string name="widget_nothing">Abre Zadrya</string>
+    <string name="widget_since">Desde la última toma</string>
+    <string name="widget_since_entry">Desde la última anotación</string>
+    <string name="widget_until">Los efectos pueden durar hasta: %1$s</string>
+    <string name="widget_end_unknown">No se sabe cuándo terminan los efectos</string>
+    <string name="widget_estimate">Curva estimada</string>
+    <string name="widget_estimate_incomplete">Curva estimada, incompleta</string>
+    <string name="widget_curve_description">Curva de los efectos, desde %1$s hasta %2$s como muy tarde</string>
+    <string name="widget_curve_estimate_description">Curva de los efectos, una estimación, desde %1$s hasta %2$s como muy tarde</string>
 </resources>

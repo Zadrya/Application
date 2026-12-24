@@ -1,7 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="app_name" translatable="false">Zadrya</string>
     <!-- The widget's name in the system's list of widgets. -->
-    <string name="widget_label">Zadrya widget</string>
+    <string name="widget_label">Active experience</string>
+    <!-- Under the name in the list of widgets. -->
+    <string name="widget_description">The time since your last ingestion and a small curve of the effects. With substance names hidden in Zadrya, only the time.</string>
+    <!-- Whenever there is nothing to draw, for any reason. It must not say
+         that nothing is active, nor that anything is safe (ADR 0053). -->
+    <string name="widget_nothing">Open Zadrya</string>
+    <!-- Above the time that has passed. -->
+    <string name="widget_since">Since the last ingestion</string>
+    <!-- The same while substance names are hidden: it does not say that
+         something was taken. -->
+    <string name="widget_since_entry">Since the last entry</string>
+    <!-- The latest end of the effects, as a date and a time. It errs late,
+         and never promises that they are over. -->
+    <string name="widget_until">Effects may last until: %1$s</string>
+    <!-- The data does not say when the effects end. -->
+    <string name="widget_end_unknown">When the effects end is not known</string>
+    <!-- Next to a curve drawn from a total duration only. -->
+    <string name="widget_estimate">Estimated curve</string>
+    <!-- The same, for a curve with a stretch where another dose may still have
+         effects that are not drawn. -->
+    <string name="widget_estimate_incomplete">Estimated curve, incomplete</string>
+    <!-- What TalkBack reads for the curve: the day and time of its start
+         and end. -->
+    <string name="widget_curve_description">Curve of the effects, from %1$s until %2$s at the latest</string>
+    <!-- The same for a curve that is an estimate. -->
+    <string name="widget_curve_estimate_description">Curve of the effects, an estimate, from %1$s until %2$s at the latest</string>
 </resources>
