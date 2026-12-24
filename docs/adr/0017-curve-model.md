@@ -67,12 +67,12 @@ Other places read how long effects last without a curve: the interaction window 
 
 ### Decision
 
-- `EffectDuration.of` (`lib/features/substances/domain/curve/effect_duration.dart`) is the one place that adds up phases outside the curve model. It gives the longest the known durations last and whether that is the end: `isEndKnown` is true with all four phases or a total. Whoever reads an unknown end decides what it means there and its ADR says so; none may take the lower bound for the end. One reader does not follow this yet: the reminder planner (ADR 0054; see the Consequences).
+- `EffectDuration.of` (`lib/features/substances/domain/curve/effect_duration.dart`) is the one place that adds up phases outside the curve model. It gives the longest the known durations last and whether that is the end: `isEndKnown` is true with all four phases or a total. Whoever reads an unknown end decides what it means there and its ADR says so; none may take the lower bound for the end.
 - An afterglow alone says nothing about the effects: there is no `EffectDuration`.
 - A total that the known phases outlast still counts as a known end, at the phases, as the amendment of 2026-12-11 decided.
 
 ### Consequences
 
 - The ten routes are listed in `test/fixtures/substances/effect_duration.json`; a dataset that adds or removes one fails the test, so the list is reviewed.
-- Open: `planNotifications` (ADR 0054) still takes `calendarActiveUntil` for the end. For the ten routes hydration reminders stop at the lower bound (Datura, oral, after 4 h), and the redose alert is silent for 24 h but not for the afterglow after them, so it can give a time where the redose form gives none. Nothing calls the planner yet, and it must follow the rule before anything does.
+- The reminder planner (ADR 0054) counts an unknown end as 24 h for hydration, and its redose alert asks the rule of the redose form.
 - The content of the surfaces (ADR 0053) already treats such an end as unknown, with a check of its own.

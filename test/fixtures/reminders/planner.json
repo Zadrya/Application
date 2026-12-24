@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; 2C-E has the durations of the bundled dataset, whose insufflated route misses its come-up; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
+  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; 2C-E has the durations of the bundled dataset, whose insufflated route misses its come-up; Datura has its bundled durations, an onset and a come-up of 240 minutes together at the most; Afterglow has only an afterglow; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
   "roas": {
     "Example": [
       {
@@ -160,6 +160,32 @@
           "peak": {
             "max": 240,
             "min": 120
+          }
+        }
+      }
+    ],
+    "Datura": [
+      {
+        "route": "oral",
+        "duration": {
+          "comeup": {
+            "max": 120,
+            "min": 60
+          },
+          "onset": {
+            "max": 120,
+            "min": 20
+          }
+        }
+      }
+    ],
+    "Afterglow": [
+      {
+        "route": "oral",
+        "duration": {
+          "afterglow": {
+            "min": 60,
+            "max": 600
           }
         }
       }
@@ -424,7 +450,153 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: counted from the first dose of the stretch. The second ends at 22:20, which is too late for a reminder"
     },
     {
-      "name": "known phases count without a curve",
+      "name": "an end that is not known: 24 hours, and no more",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 360
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T06:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: Datura, oral, has only an onset and a come-up in assets/dataset/substances.json. They end after 240 minutes, but nobody knows when the effects do. The 24 hours end at 18:00, too late for a reminder"
+    },
+    {
+      "name": "nothing after those 24 hours",
+      "now": "2026-12-02T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 30
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: never more than 24 hours after the dose because of an unknown end alone"
+    },
+    {
+      "name": "known phases longer than 24 hours last as long as they do",
+      "now": "2026-12-03T06:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 360
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "route": "transdermal",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-03T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-03T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: the known phases when they are longer. 60 + 2880 minutes end on 2026-12-03 at 19:00"
+    },
+    {
+      "name": "an unknown end after a time range counts from its end",
+      "now": "2026-12-01T21:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 360
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Datura",
+          "at": "2026-12-01T18:00Z",
+          "end": "2026-12-01T21:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T06:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: 24 hours after the last moment taken, 21:00; the rhythm counts from the start"
+    },
+    {
+      "name": "a time range without duration data lasts as long as the range",
       "now": "2026-12-01T18:00Z",
       "reminders": [
         {
@@ -438,8 +610,9 @@
       "ingestions": [
         {
           "id": 1,
-          "substance": "Partial",
-          "at": "2026-12-01T18:00Z"
+          "route": "insufflated",
+          "at": "2026-12-01T18:00Z",
+          "end": "2026-12-01T20:30Z"
         }
       ],
       "expect": [
@@ -456,7 +629,29 @@
           "experience": 1
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: the end of the calendar's activity (docs/adr/0021-calendar-aggregation.md). 60 + 120 minutes end at 21:00"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: no duration, so nothing after the last moment taken"
+    },
+    {
+      "name": "only an afterglow known, no reminder",
+      "now": "2026-12-01T18:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "substance": "Afterglow",
+          "at": "2026-12-01T18:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, hydration: nothing says how long its effects last, or that they do, as without duration data"
     },
     {
       "name": "no duration data, no reminder",

@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
-import 'package:zadrya/features/journal/domain/calendar_screen_rules.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/redose_plan.dart';
@@ -62,8 +61,6 @@ List<PlannedNotification> planOf(Json c) {
     now: DateTime.parse(c['now']! as String),
     offsetAt: (instant) => tz.TZDateTime.from(instant, zone).timeZoneOffset,
     roasOf: (substance) => roas[substance],
-    activeUntil: (ingestion) =>
-        calendarActiveUntil(ingestion, roas[ingestion.substanceRef]),
     localDateOf: (ingestion) {
       final local = tz.TZDateTime.from(
         ingestion.startAt,
@@ -200,7 +197,6 @@ void main() {
                 now: now,
                 offsetAt: (_) => Duration.zero,
                 roasOf: (_) => substance.roas,
-                activeUntil: (_) => fail('not needed'),
                 localDateOf: (_) => fail('not needed'),
               );
               final reason =
@@ -256,7 +252,6 @@ void main() {
         now: DateTime.utc(2026, 12, 1, 20),
         offsetAt: (_) => Duration.zero,
         roasOf: (_) => fail('not needed'),
-        activeUntil: (ingestion) => ingestion.startAt,
         localDateOf: (ingestion) => ingestion.startAt,
       ),
       throwsArgumentError,

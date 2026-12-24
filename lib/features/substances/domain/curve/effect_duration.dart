@@ -5,6 +5,10 @@ import 'dart:math' as math;
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 
+/// How long effects are assumed to last when nobody knows when they end: the
+/// 24 h the spec falls back to (docs/SPEC.md, Confirmed defaults).
+const unknownEffectsDuration = Duration(hours: 24);
+
 /// How long the effects of a route last at the longest, and whether the
 /// dataset says when they end (docs/adr/0017-curve-model.md, Amendment
 /// 2026-12-23).
@@ -44,6 +48,13 @@ final class EffectDuration {
   /// are known. Otherwise [minutes] is only a lower bound, since nobody
   /// knows how long the missing phases last: never read it as the end.
   final bool isEndKnown;
+
+  /// How long to count the effects as lasting where ending early would be
+  /// the harm: [minutes] when the end is known, otherwise
+  /// [unknownEffectsDuration], or [minutes] when that is longer.
+  double get assumedMinutes => isEndKnown
+      ? minutes
+      : math.max(minutes, unknownEffectsDuration.inMinutes.toDouble());
 }
 
 /// The larger known bound of [range], or null when it has none.
