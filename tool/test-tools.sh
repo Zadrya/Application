@@ -1572,6 +1572,51 @@ if compgen -G "$dir/android-integration.*" >/dev/null; then
   failures=$((failures + 1))
 fi
 
+# --- check-frozen-schemas.sh --------------------------------------------------
+
+frozen="$tool_dir/check-frozen-schemas.sh"
+# commit_all <directory> <message>: a commit of everything in a fixture
+commit_all() {
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "$2"
+}
+dir="$(fresh frozen)"
+git -C "$dir" init -q -b main
+mkdir -p "$dir/drift_schemas/app_database" "$dir/docs/export" "$dir/lib"
+echo '{"v": 1}' >"$dir/drift_schemas/app_database/drift_schema_v1.json"
+echo '{"v": 1}' >"$dir/docs/export/zadrya-export-v1.schema.json"
+commit_all "$dir" one
+echo '{"v": 1, "x": 1}' >"$dir/docs/export/zadrya-export-v1.schema.json"
+expect "frozen schemas: before the first shared version they may change" 0 "$dir" "$frozen"
+because "unchanged since 0 shared version(s)"
+git -C "$dir" checkout -q .
+git -C "$dir" tag v0.1.0
+git -C "$dir" tag vendored
+echo x >"$dir/lib/a.dart"
+echo '{"v": 2}' >"$dir/drift_schemas/app_database/drift_schema_v2.json"
+echo '{"v": 2}' >"$dir/docs/export/zadrya-export-v2.schema.json"
+commit_all "$dir" two
+expect "frozen schemas: new versions next to them pass" 0 "$dir/lib" "$frozen"
+because "unchanged since 1 shared version(s)"
+git -C "$dir" tag v0.2.0
+for frozen_file in drift_schemas/app_database/drift_schema_v1.json docs/export/zadrya-export-v1.schema.json; do
+  echo '{"v": 1, "x": 1}' >"$dir/$frozen_file"
+  expect "frozen schemas: a change of $frozen_file fails" 1 "$dir" "$frozen"
+  because "$frozen_file is frozen since v0.1.0"
+  rm "${dir:?}/${frozen_file:?}"
+  expect "frozen schemas: so does its removal" 1 "$dir" "$frozen"
+  because "$frozen_file is frozen since v0.1.0"
+  git -C "$dir" checkout -q .
+done
+echo '{"v": 3}' >"$dir/drift_schemas/app_database/drift_schema_v2.json"
+commit_all "$dir" three
+expect "frozen schemas: a later version freezes its own, also once it is committed" 1 "$dir" "$frozen"
+because "drift_schema_v2.json is frozen since v0.2.0"
+shallow="$(fresh frozen-shallow)"
+git clone -q --depth 1 "file://$dir" "$shallow" 2>/dev/null
+CI=true expect "frozen schemas: a clone without the tags is no pass in CI" 1 "$shallow" "$frozen"
+because "this clone is shallow"
+
 # --- ios-needed.sh -----------------------------------------------------------
 
 ios_needed="$tool_dir/ios-needed.sh"
