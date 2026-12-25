@@ -397,6 +397,84 @@ void main() {
       );
     });
 
+    /// [count] supplements a day, from 15:00 on, 10 minutes apart.
+    Future<void> addSupplements(int count) async {
+      for (var n = 0; n < count; n++) {
+        await add(
+          (id) => SupplementReminder(
+            id: id,
+            enabled: true,
+            minuteOfDay: 15 * 60 + 10 * n,
+            label: 'Magnesium',
+          ),
+        );
+      }
+    }
+
+    for (final (count, day) in [
+      (1, 31),
+      (2, 15),
+      (8, 1),
+      (8, 4),
+      (8, 7),
+      (8, 30),
+      (32, 1),
+    ]) {
+      testScheduler('on day $day, $count supplements last as long as on the '
+          'first', (tester) async {
+        await startApp(tester);
+        await addSupplements(count);
+        await settle(tester);
+        final last = times().last;
+        await comeBack(tester, Duration(days: day));
+        expect(times(), hasLength(64));
+        // An hour less once summer time has begun.
+        expect(
+          times().last - last,
+          anyOf(Duration(days: day), Duration(days: day, hours: -1)),
+        );
+      });
+    }
+
+    testScheduler('supplements share the places with hydration while it is '
+        'active, and have them all again afterwards', (tester) async {
+      await startApp(tester);
+      await addSupplements(8);
+      await add(
+        (id) => HydrationReminder(id: id, enabled: true, everyMinutes: 30),
+      );
+      await log();
+      await settle(tester);
+      expect(times(), hasLength(64));
+      final active = system.pending.values
+          .where((entry) => entry.$1.body.contains('Magnesium'))
+          .length;
+      expect(active, inInclusiveRange(32, 63));
+      await comeBack(tester, const Duration(days: 2));
+      expect(
+        system.pending.values.where(
+          (entry) => entry.$1.body.contains('Magnesium'),
+        ),
+        hasLength(64),
+      );
+    });
+
+    testScheduler('it is written once a day at most, and loses nothing that '
+        'is due', (tester) async {
+      await startApp(tester);
+      await addSupplements(8);
+      await settle(tester);
+      // 15:05 the next day, with the one of 15:00 not shown yet.
+      await comeBack(tester, const Duration(days: 1, hours: 2, minutes: 5));
+      expect(times(), hasLength(64));
+      expect(system.shown, isNotEmpty);
+      system.calls.clear();
+      for (var n = 0; n < 4; n++) {
+        await comeBack(tester, const Duration(hours: 2));
+      }
+      expect(system.calls, isEmpty);
+    });
+
     testScheduler('another zone moves the supplements', (tester) async {
       await startApp(tester);
       await add(supplement);

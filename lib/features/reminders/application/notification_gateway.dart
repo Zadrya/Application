@@ -123,6 +123,12 @@ class NotificationGateway extends _$NotificationGateway {
   List<_Entry>? _plan;
   int _revision = 0;
 
+  /// When [_plan] was made or last extended.
+  DateTime? _filledAt;
+
+  /// How long a plan that lacks only later notifications stays as it is.
+  static const _refillAfter = Duration(hours: 12);
+
   /// The [_revision] whose plan the system has whole.
   int? _written;
 
@@ -182,6 +188,9 @@ class NotificationGateway extends _$NotificationGateway {
 
   /// Replaces everything pending with [requests]. Those whose time has come
   /// are shown at once, also when a newer plan follows.
+  ///
+  /// One of the plan before that is due, and that the system has not shown yet,
+  /// is shown too when [requests] only add later ones.
   Future<NotificationOutcome> replace(
     Iterable<NotificationRequest> requests,
   ) async {
@@ -194,10 +203,23 @@ class NotificationGateway extends _$NotificationGateway {
       (request.planned.at.isAfter(now) ? later : due).add(request);
     }
     later.sort((a, b) => a.planned.at.compareTo(b.planned.at));
+    final late = _isExtendedBy(requests.toList())
+        ? _plan!.where(
+            (entry) =>
+                !entry.request.planned.at.isAfter(now) &&
+                requests.any(
+                  (other) =>
+                      other.planned.reminderId ==
+                      entry.request.planned.reminderId,
+                ),
+          )
+        : const <_Entry>[];
     _plan = [
+      ...late,
       for (final request in later.take(maxPendingNotifications))
         _Entry(request),
     ];
+    _filledAt = now;
     _lacksRedose = false;
     _failedRepairs = 0;
     _failedClears = 0;
@@ -213,22 +235,35 @@ class NotificationGateway extends _$NotificationGateway {
   }
 
   /// Whether the system has a plan that [requests] would not improve: what is
-  /// still to come is the same, or [requests] only adds later ones while half
-  /// of the places are still taken. Replacing it would lose a notification
-  /// that is due and that the system has not shown yet.
+  /// still to come is the same, or [requests] only add later ones while half of
+  /// the places are still taken and the plan was filled in the last 12 hours.
+  /// So it is not written at each return to the app, and the app adds what one
+  /// day has used up when it is opened on the next.
   bool holds(List<NotificationRequest> requests) {
-    final plan = _plan;
-    if (plan == null || !_isWhole) return false;
+    if (!_isExtendedBy(requests)) return false;
+    final left = _left.length;
+    return left == requests.length ||
+        left >= maxPendingNotifications ~/ 2 &&
+            ref.read(clockProvider).now().difference(_filledAt!) < _refillAfter;
+  }
+
+  /// Whether the system has a plan whose part still to come is the first of
+  /// [requests], or all of them.
+  bool _isExtendedBy(List<NotificationRequest> requests) {
+    if (_plan == null || !_isWhole) return false;
     // Those that were cancelled must be written again.
     if (_lacksRedose && requests.any(_isRedose)) return false;
+    final left = _left;
+    return listEquals(left, requests.take(left.length).toList());
+  }
+
+  /// What is still to come of the plan.
+  List<NotificationRequest> get _left {
     final now = ref.read(clockProvider).now();
-    final left = [
-      for (final entry in plan)
+    return [
+      for (final entry in _plan ?? const <_Entry>[])
         if (entry.request.planned.at.isAfter(now)) entry.request,
     ];
-    return listEquals(left, requests.take(left.length).toList()) &&
-        (left.length == requests.length ||
-            left.length >= maxPendingNotifications ~/ 2);
   }
 
   /// Cancels every pending redose alert, a late one too, and takes them out

@@ -515,6 +515,57 @@ void main() {
       },
     );
 
+    test('holds with later ones to add for 12 hours after it was filled, and '
+        'for as long as it likes with none', () async {
+      List<NotificationRequest> days(int from, int to) => [
+        for (var n = from; n <= to; n++) redose(n * 24 * 60),
+      ];
+      await gateway().replace(days(1, 40));
+      clock.advance(const Duration(hours: 11, minutes: 59));
+      expect(gateway().holds(days(1, 41)), isTrue);
+      clock.advance(const Duration(minutes: 1));
+      expect(gateway().holds(days(1, 41)), isFalse);
+      expect(gateway().holds(days(1, 40)), isTrue);
+      await gateway().replace(days(1, 41));
+      expect(gateway().holds(days(1, 42)), isTrue);
+    });
+
+    test('that gets later ones loses none that is due and not shown yet, and '
+        'shows none twice', () async {
+      await gateway().replace(upTo(3));
+      clock.advance(const Duration(minutes: 25));
+      system.deliver(system.pending.keys.first);
+      expect(system.shown, hasLength(1));
+      await gateway().replace(upTo(5).sublist(2));
+      expect(system.shown, hasLength(2), reason: 'the one of 20 minutes');
+      expect(minutes(), [30, 40, 50]);
+
+      system.shown.clear();
+      clock.advance(const Duration(minutes: 1));
+      await gateway().replace(upTo(6).sublist(2));
+      expect(system.shown, isEmpty);
+      expect(minutes(), [30, 40, 50, 60]);
+    });
+
+    test(
+      'that gets later ones drops a due one whose reminder is off',
+      () async {
+        await gateway().replace(upTo(1));
+        clock.advance(const Duration(minutes: 15));
+        await gateway().replace([
+          NotificationRequest(
+            PlannedNotification(
+              at: start.add(const Duration(minutes: 30)),
+              kind: ReminderKind.supplement,
+              reminderId: 'other',
+            ),
+          ),
+        ]);
+        expect(system.shown, isEmpty);
+        expect(minutes(), [30]);
+      },
+    );
+
     test('does not hold when it was not written, or was forgotten', () async {
       system.allowed = false;
       await gateway().replace(upTo(1));
