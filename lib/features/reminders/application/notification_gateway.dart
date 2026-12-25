@@ -143,6 +143,9 @@ class NotificationGateway extends _$NotificationGateway {
   /// The same for cancelling what a late call set, when nothing is written.
   int _failedClears = 0;
 
+  /// How many entries were answered after they were given up.
+  int _lateEntries = 0;
+
   /// Whether a late call may have set an old notification that nothing has
   /// cancelled since.
   bool _mayHoldOld = false;
@@ -314,6 +317,7 @@ class NotificationGateway extends _$NotificationGateway {
   Future<NotificationOutcome> cancelAll() async {
     _plan = null;
     _revision++;
+    _failedClears = 0;
     _ended(null);
     final outcome = await _run((_) async {
       await _call(_system.cancelAll, changes: true);
@@ -355,6 +359,10 @@ class NotificationGateway extends _$NotificationGateway {
     while (_open.isNotEmpty) {
       await Future.wait([..._open]);
     }
+    // The wipe cancels it, and the next journal has nothing old.
+    _mayHoldOld = false;
+    _failedClears = 0;
+    _publish();
   }
 
   static bool _isRedose(NotificationRequest request) =>
@@ -382,6 +390,10 @@ class NotificationGateway extends _$NotificationGateway {
       null || NotificationOutcome.done || NotificationOutcome.notAllowed
           when _isUncertain =>
         NotificationOutcome.unknown,
+      // Without a plan no other outcome tells of it. Not before the last try,
+      // which mostly cancels it.
+      null when _mayHoldOld && _failedClears >= _maxRepairs =>
+        NotificationOutcome.failed,
       final outcome => outcome,
     };
   }
@@ -436,7 +448,10 @@ class NotificationGateway extends _$NotificationGateway {
         entry.id = null;
       }
     }
-    if (late.entry != null) _mayHoldOld = true;
+    if (late.entry != null) {
+      _mayHoldOld = true;
+      _lateEntries++;
+    }
     if (late.changes) _written = null;
     if (_mayHoldOld && !_isRepaired) {
       unawaited(_clearOld());
@@ -459,6 +474,7 @@ class NotificationGateway extends _$NotificationGateway {
     });
     if (outcome != NotificationOutcome.failed) return;
     _failedClears++;
+    _publish();
     _tryAgain(() {
       if (_mayHoldOld && !_isRepaired) unawaited(_clearOld());
     });
@@ -556,9 +572,12 @@ class NotificationGateway extends _$NotificationGateway {
 
   /// Cancels everything pending, also what a late call had set.
   Future<void> _cancelPending() async {
+    final lateEntries = _lateEntries;
     await _call(_system.cancelPending, changes: true);
-    _mayHoldOld = false;
+    // One set while the reply was on its way is still pending.
+    if (lateEntries == _lateEntries) _mayHoldOld = false;
     _failedClears = 0;
+    _publish();
   }
 
   /// Has every entry of [plan] that was not shown yet written again: one that
