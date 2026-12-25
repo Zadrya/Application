@@ -58,7 +58,6 @@ import 'package:zadrya/features/reminders/presentation/reminders_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/features/surfaces/data/android_live_display.dart';
-import 'package:zadrya/features/surfaces/data/live_activity_channel.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
@@ -260,45 +259,70 @@ Future<void> logCatalogDose(
   await tester.pump();
 }
 
-/// What iOS says of the Live Activity. A limit of its own, so that a system
-/// that never answers fails the test and does not hang the job.
-Future<LiveDisplayState> lookAtLiveActivity() =>
-    const LiveActivityChannel().look().timeout(const Duration(seconds: 20));
+/// Whether tool/android-integration-test.sh grants the permission to notify,
+/// beside the tests.
+const bool areNotificationsGranted = bool.fromEnvironment(
+  'ZADRYA_NOTIFICATIONS_GRANTED',
+);
 
-/// Waits, for [timeout] at most, until iOS says one of [states], and gives what
-/// it said last.
-Future<LiveDisplayState> liveActivityWithin(
+/// What the system says of the live display. A limit of its own, so that one
+/// that never answers fails the test and does not hang the job.
+Future<LiveDisplayState> lookAtLiveDisplay() =>
+    LiveDisplayPort.forPlatform().look().timeout(const Duration(seconds: 20));
+
+/// Waits, for [timeout] at most, until the system says one of [states], and
+/// gives what it said last.
+Future<LiveDisplayState> liveDisplayWithin(
   WidgetTester tester,
   Set<LiveDisplayState> states, {
   Duration timeout = const Duration(seconds: 20),
 }) async {
   final end = DateTime.now().add(timeout);
-  var said = await lookAtLiveActivity();
+  var said = await lookAtLiveDisplay();
   while (!states.contains(said) && DateTime.now().isBefore(end)) {
     await tester.pump(const Duration(milliseconds: 500));
-    said = await lookAtLiveActivity();
+    said = await lookAtLiveDisplay();
   }
-  debugPrint('The Live Activity: ${said.name}');
+  debugPrint('The live display: ${said.name}');
   return said;
 }
 
-/// What iOS can say once the app has asked for a Live Activity: a simulator
-/// may refuse to start one, which the Swift tests allow too. Never `unknown`,
-/// which is also what a missing channel reads as.
-const Set<LiveDisplayState> liveActivityAnswers = {
-  LiveDisplayState.onShow,
-  LiveDisplayState.nothing,
-  LiveDisplayState.notAllowed,
-};
+/// Whether the test may answer the question with a yes. On Android the system
+/// asks after one that finds no permission, in a dialog that no test can
+/// answer: so only once the permission is there.
+Future<bool> mayAskForLiveDisplay() async =>
+    !Platform.isAndroid ||
+    await waitUntilAllowed(
+      () async => await lookAtLiveDisplay() == LiveDisplayState.nothing,
+    );
+
+/// Checks that one is on show after a yes. On iOS a simulator may refuse to
+/// start one, which the Swift tests allow too, but never `unknown`: that is
+/// also what a missing channel reads as.
+Future<void> expectLiveDisplay(WidgetTester tester) async => expect(
+  await liveDisplayWithin(tester, {LiveDisplayState.onShow}),
+  isIn({
+    LiveDisplayState.onShow,
+    if (Platform.isIOS) ...{
+      LiveDisplayState.nothing,
+      LiveDisplayState.notAllowed,
+    },
+  }),
+);
+
+/// Checks that none is on show.
+Future<void> expectNoLiveDisplay() async => expect(
+  await lookAtLiveDisplay(),
+  isIn({LiveDisplayState.nothing, LiveDisplayState.notAllowed}),
+);
 
 /// Whether the app may post notifications on Android. In CI
 /// tool/android-integration-test.sh grants that once the app is installed,
 /// beside the tests, and says so here: then this waits for it.
 Future<bool> waitUntilAllowed(Future<bool> Function() isAllowed) async {
-  const isGranted = bool.fromEnvironment('ZADRYA_NOTIFICATIONS_GRANTED');
   final waited = Stopwatch()..start();
   while (!await isAllowed()) {
-    if (!isGranted) return false;
+    if (!areNotificationsGranted) return false;
     expect(
       waited.elapsed,
       lessThan(const Duration(seconds: 60)),
@@ -423,25 +447,26 @@ void main() {
       await pollUntilFound(tester, card);
       expect(card, findsOneWidget);
 
-      // UC-10, on iOS alone for now: nothing is on show before the answer, and
-      // the answer brings a Live Activity where the simulator starts one.
-      if (Platform.isIOS) {
-        final withNames = find.text(l10n.liveDisplayAnswerWithNames);
-        await pollUntilFound(tester, withNames);
-        expect(
-          await lookAtLiveActivity(),
-          isIn({LiveDisplayState.nothing, LiveDisplayState.notAllowed}),
-        );
-        await tapVisible(tester, withNames);
-        await pollUntil(
-          tester,
-          () => find.text(l10n.liveDisplayQuestionTitle).evaluate().isEmpty,
-          description: 'the question to go',
-        );
-        expect(
-          await liveActivityWithin(tester, {LiveDisplayState.onShow}),
-          isIn(liveActivityAnswers),
-        );
+      // UC-10: nothing is on show before the answer, and a yes brings it.
+      final question = find.text(l10n.liveDisplayQuestionTitle);
+      await pollUntilFound(tester, question);
+      await expectNoLiveDisplay();
+      final isYes = await mayAskForLiveDisplay();
+      await tapVisible(
+        tester,
+        find.text(
+          isYes ? l10n.liveDisplayAnswerWithNames : l10n.liveDisplayAnswerNo,
+        ),
+      );
+      await pollUntil(
+        tester,
+        () => question.evaluate().isEmpty,
+        description: 'the question to go',
+      );
+      if (isYes) {
+        await expectLiveDisplay(tester);
+      } else {
+        await expectNoLiveDisplay();
       }
 
       // 2. Search for it, then for something absent, then clear the search.
@@ -1188,12 +1213,10 @@ void main() {
       await logCatalogDose(tester, l10n, substance: 'Caffeine', dose: '100');
       await pollUntilFound(tester, logged);
       await pollUntilSnackBarGone(tester, l10n.logSaved);
-      // The answer of the journal flow is still stored, so there is one again.
-      if (Platform.isIOS) {
-        expect(
-          await liveActivityWithin(tester, {LiveDisplayState.onShow}),
-          isIn(liveActivityAnswers),
-        );
+      // The answer of the journal flow is still stored, so after a yes there is
+      // one again.
+      if (!Platform.isAndroid || areNotificationsGranted) {
+        await expectLiveDisplay(tester);
       }
       final oldKey = await keyStore.read();
       final download = File('${directories.dataset.path}/left/over.json')
@@ -1281,12 +1304,7 @@ void main() {
 
       await pumpUntilFound(tester, find.byType(WelcomeScreen));
       expect(find.text(l10n.wipeCompletedTitle), findsOneWidget);
-      if (Platform.isIOS) {
-        expect(
-          await lookAtLiveActivity(),
-          isIn({LiveDisplayState.nothing, LiveDisplayState.notAllowed}),
-        );
-      }
+      await expectNoLiveDisplay();
       expect(await keyStore.read(), isNull);
       expect(directories.databaseFile.existsSync(), isFalse);
       expect(directories.wipeMarker.existsSync(), isFalse);
