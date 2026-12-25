@@ -800,6 +800,48 @@ void main() {
       });
     }
 
+    test('that the system refuses to cancel twice are shown once when the old '
+        'one comes', () async {
+      final doses = [redose(10), redose(20)];
+      await gateway().replace(doses);
+      final old = system.pending.keys.first;
+      system.failing.addAll(['cancel', 'cancelPending']);
+      expect(await gateway().cancelDoseAlerts(), NotificationOutcome.failed);
+      expect(await gateway().replace(doses), NotificationOutcome.failed);
+      clock.advance(const Duration(minutes: 15));
+      system
+        ..deliver(old)
+        ..failing.clear();
+      await container
+          .read(settingsRepositoryProvider)
+          .write(SettingKey.languagePreference, LanguagePreference.es);
+      await settled();
+      expect(system.shown.keys, [old]);
+      expect(minutes(), [20]);
+    });
+
+    test(
+      'give their ids back to one that is shown at once meanwhile',
+      () async {
+        final doses = [redose(10), redose(20)];
+        await gateway().replace(doses);
+        final old = system.pending.keys.first;
+        await gateway().cancelDoseAlerts();
+        await gateway().show(redose(0, name: 'MDMA'));
+        expect(system.shown.keys, [old], reason: 'the id is taken again');
+        system.failing.add('isAllowed');
+        expect(await gateway().replace(doses), NotificationOutcome.failed);
+        system.failing.clear();
+        clock.advance(const Duration(minutes: 15));
+        await container
+            .read(settingsRepositoryProvider)
+            .write(SettingKey.languagePreference, LanguagePreference.es);
+        await settled();
+        expect(system.shown, hasLength(2), reason: 'the one of 10 minutes too');
+        expect(minutes(), [20]);
+      },
+    );
+
     test('go also with the id of another one that was shown', () async {
       await gateway().replace([supplement(5), redose(20)]);
       final first = system.pending.entries
