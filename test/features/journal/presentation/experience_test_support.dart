@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/database/uuid_v7.dart';
 import 'package:zadrya/core/theme/night_palette.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
@@ -33,9 +34,15 @@ Future<Seeded> seedExperience(
   bool withExtras = true,
 }) async {
   final seeded = await tester.runAsync(() async {
+    // Two of the doses start together, and then the id decides the order: one
+    // millisecond apart, the ids always sort as the doses were logged.
+    var idTime = logNow;
     final ingestions = IngestionRepository(
       database: db,
       clock: FixedClock(logNow),
+      ids: UuidV7(
+        clock: () => idTime = idTime.add(const Duration(milliseconds: 1)),
+      ),
     );
     final experiences = ExperienceRepository(db);
     IngestionDraft mdma(
