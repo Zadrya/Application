@@ -547,6 +547,46 @@ void main() {
       expect(minutes(), [30, 40, 50, 60]);
     });
 
+    test('that gets later ones shows one once that the system shows while the '
+        'old plan is cancelled', () async {
+      await gateway().replace(upTo(2));
+      clock.advance(const Duration(minutes: 15));
+      final due = system.pending.keys.first;
+      system.onCall = (call) {
+        if (call == 'cancelPending') system.deliver(due);
+        return null;
+      };
+      await gateway().replace(upTo(3).sublist(1));
+      expect(system.shown.keys, [due]);
+      expect(minutes(), [20, 30]);
+      expect(gateway().holds(upTo(3).sublist(1)), isTrue);
+    });
+
+    test('shows that one once also when the run fails after that', () async {
+      await gateway().replace(upTo(2));
+      clock.advance(const Duration(minutes: 15));
+      final due = system.pending.keys.first;
+      system.onCall = (call) {
+        if (call != 'cancelPending') return null;
+        system
+          ..onCall = null
+          ..deliver(due)
+          ..failing.add('isAllowed');
+        return null;
+      };
+      expect(
+        await gateway().replace(upTo(3).sublist(1)),
+        NotificationOutcome.failed,
+      );
+      system.failing.clear();
+      await container
+          .read(settingsRepositoryProvider)
+          .write(SettingKey.languagePreference, LanguagePreference.es);
+      await settled();
+      expect(system.shown.keys, [due]);
+      expect(minutes(), [20, 30]);
+    });
+
     test('that gets later ones shows only those due within the last day, also '
         'when the clock was set far ahead', () async {
       List<NotificationRequest> days(int from, int to) => [
