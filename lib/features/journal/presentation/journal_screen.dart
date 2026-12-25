@@ -35,7 +35,8 @@ class JournalScreen extends ConsumerStatefulWidget {
   final ValueChanged<String>? onOpenExperience;
 
   /// Shown under the first experience, except during a search: above it, it
-  /// would hide the dose just logged on a small screen.
+  /// would hide the dose just logged on a small screen. That is the first one
+  /// unless a favorite is pinned above it.
   final Widget? notice;
 
   @override
