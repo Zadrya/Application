@@ -327,8 +327,8 @@ final class PluginLocalNotifications implements LocalNotifications {
   }
 
   /// Makes the Android channel, or gives the one that is there its present
-  /// name. The plugin makes none for a notification that updates its channel,
-  /// and Android drops one without a channel: neither says so.
+  /// name. Android drops a notification without a channel and does not say so,
+  /// while an error of this call is a failure.
   Future<void> _prepare(LocalNotification notification) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
@@ -353,21 +353,23 @@ final class PluginLocalNotifications implements LocalNotifications {
     ),
   );
 
-  static NotificationDetails _details(LocalNotification notification) =>
-      NotificationDetails(
-        android: AndroidNotificationDetails(
-          _reminders,
-          notification.channelName,
-          icon: iconName,
-          visibility: NotificationVisibility.private,
-          // Without it Android cuts a text after its first line.
-          styleInformation: BigTextStyleInformation(notification.body),
-          // Only the name follows the language: the system keeps the rest as
-          // the user left it.
-          channelAction: AndroidNotificationChannelAction.update,
-        ),
-        iOS: const DarwinNotificationDetails(presentBadge: false),
-      );
+  static NotificationDetails _details(
+    LocalNotification notification,
+  ) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      _reminders,
+      notification.channelName,
+      icon: iconName,
+      visibility: NotificationVisibility.private,
+      // Without it Android cuts a text after its first line.
+      styleInformation: BigTextStyleInformation(notification.body),
+      // With the default channelAction the plugin makes a missing channel
+      // when a scheduled one comes. The name of one that is there follows the
+      // language in _prepare, and the system keeps the rest as the user left
+      // it.
+    ),
+    iOS: const DarwinNotificationDetails(presentBadge: false),
+  );
 
   /// The plugin's defaults ask for the permission on iOS while it is
   /// initialized: only [ask] does. One that fails or does not answer is asked
