@@ -54,6 +54,7 @@ import 'package:zadrya/features/onboarding/data/platform_initialization_ports.da
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
+import 'package:zadrya/features/reminders/presentation/reminders_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/features/surfaces/data/android_live_display.dart';
@@ -1308,7 +1309,7 @@ void main() {
     });
 
     // UC-01 with an import, on the device: the real key store, reader, isolates
-    // and database. The last test of this group, since it needs the fresh
+    // and database. After the wipe, since it needs the fresh
     // install the wipe leaves; it starts from an onboarding closed halfway.
     testWidgets('ends the first launch with an import', (tester) async {
       final picker = FakeImportFilePicker(await getTemporaryDirectory())
@@ -1364,6 +1365,79 @@ void main() {
       expect(summary, findsNothing);
       expect(find.text('Caffeine'), findsNothing, reason: 'wiped before');
     });
+
+    // UC-09 on the device (docs/adr/0063-reminder-screens.md): the real
+    // database, plan and alarms. The imported dose is long over, so only the
+    // one logged here has an alert.
+    testWidgets('a dose gets its redose alert, until all is turned off', (
+      tester,
+    ) async {
+      final notifications = PluginLocalNotifications();
+      // Without the permission the switch would open the system's question.
+      if (!await waitUntilAllowed(notifications.isAllowed)) {
+        markTestSkipped('the app may not post notifications here');
+        return;
+      }
+      addTearDown(notifications.cancelAll);
+      // The app plans in the background, so a frame alone does not wait.
+      Future<void> waitForPending(int count) async {
+        final waited = Stopwatch()..start();
+        while ((await notifications.pendingIds()).length != count) {
+          expect(
+            waited.elapsed,
+            lessThan(const Duration(seconds: 60)),
+            reason: 'the system never had $count pending',
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await launchApp(tester);
+      await pumpUntilFound(tester, find.byType(JournalScreen));
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(JournalScreen)),
+      );
+      Future<void> openTab(String label) => tapVisible(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(label),
+        ),
+      );
+      final screen = find.byType(RemindersScreen);
+      final redose = find.widgetWithText(
+        SwitchListTile,
+        l10n.remindersRedoseSwitch,
+      );
+      bool isOn() => tester.widget<SwitchListTile>(redose).value;
+
+      await openTab(l10n.settingsTab);
+      final settings = find.byType(SettingsScreen);
+      await pumpUntilFound(tester, settings);
+      final row = find.text(l10n.settingsRemindersTitle);
+      await scrollToIn(tester, row, screen: settings);
+      await tester.tap(row);
+      await pumpUntilFound(tester, redose);
+      await tapVisible(tester, redose);
+      await pollUntil(tester, isOn, description: 'the alert to be on');
+
+      await openTab(l10n.journalTab);
+      await pumpUntilFound(tester, find.byType(JournalScreen).hitTestable());
+      expect(await notifications.pendingIds(), isEmpty);
+      await logCatalogDose(tester, l10n, substance: 'Caffeine', dose: '100');
+      await waitForPending(1);
+      await pollUntilSnackBarGone(tester, l10n.logSaved);
+
+      await openTab(l10n.settingsTab);
+      await pumpUntilFound(tester, screen.hitTestable());
+      final allOff = find.text(l10n.remindersAllOff);
+      await scrollToIn(tester, allOff, screen: screen);
+      await tester.tap(allOff);
+      await pollUntilFound(tester, find.text(l10n.remindersAllOffDone));
+      await waitForPending(0);
+      await scrollToIn(tester, redose, screen: screen, delta: -200);
+      expect(isOn(), isFalse);
+    }, skip: !Platform.isAndroid);
   });
 
   // One file on purpose: every integration test file is a separate build and
