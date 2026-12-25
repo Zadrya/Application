@@ -39,6 +39,9 @@ enum class WidgetNote {
     END_UNKNOWN
 }
 
+/** What TalkBack hears where it is not to be seen. */
+enum class WidgetSpoken { NAME, SINCE, END }
+
 /**
  * Which parts of the content a widget has room for
  * (docs/adr/0058-android-widget.md). With a small widget or a large text the
@@ -65,10 +68,23 @@ data class WidgetPlan(
     val noteSize get() = NOTE_TEXT * fontScale
 
     /**
-     * Whether the end, or that it is not known, can be read somewhere: in a note
-     * or in the description of the curve. If not, only TalkBack says it.
+     * What is left out of the drawing of [content] and only TalkBack says, so
+     * that it never hears a bare time.
      */
-    val showsEnd: Boolean
+    fun spoken(content: SurfaceContent.Active): List<WidgetSpoken> = buildList {
+        val isNamed = content.named != null
+        if (!showsLabels) {
+            if (isNamed) add(WidgetSpoken.NAME)
+            add(WidgetSpoken.SINCE)
+        }
+        if (isNamed && !showsEnd) add(WidgetSpoken.END)
+    }
+
+    /**
+     * Whether the end, or that it is not known, can be read somewhere: in a note
+     * or in the description of the curve.
+     */
+    private val showsEnd: Boolean
         get() = curve != null || WidgetNote.UNTIL in notes || WidgetNote.END_UNKNOWN in notes
 
     companion object {
@@ -86,11 +102,19 @@ data class WidgetPlan(
         private const val LINE = 1.35f
         private const val TIME_WIDTH = 4.8f
 
-        /** The width of the longest note, in its size: some 50 letters. */
-        private const val NOTE_WIDTH = 25f
+        /**
+         * The widths of the words of the longest end, in its size and with some
+         * room for a wider font: "Los efectos pueden durar hasta: mié, 24 sept,
+         * 11:40 p. m.". The time is one word, whose space does not break.
+         */
+        private val END_WORDS = listOf(1.7f, 3.5f, 3.5f, 2.5f, 2.9f, 2f, 1.2f, 2.3f, 5.2f)
+        private const val SPACE = 0.25f
 
-        /** That of a date or a time under the curve, some nine letters. */
-        private const val MOMENT_WIDTH = 4.5f
+        /** The same for the longest label: "Estimated curve, incomplete". */
+        private val LABEL_WORDS = listOf(4.7f, 3f, 5.3f)
+
+        /** That of "11:40 p. m." under the curve, the widest date or time. */
+        private const val MOMENT_WIDTH = 5f
 
         private const val WIDE = 250f
         private const val MIN_CURVE = 28f
@@ -141,8 +165,10 @@ data class WidgetPlan(
             line: (Float) -> Float
         ): Pair<WidgetSize?, List<WidgetNote>>? {
             val end = if (named.isEndKnown) WidgetNote.UNTIL else WidgetNote.END_UNKNOWN
-            val lines = maxOf(2f, ceil(NOTE_WIDTH * line(NOTE_TEXT) / LINE / width))
-            val note = lines * line(NOTE_TEXT)
+
+            fun high(words: List<Float>) =
+                maxOf(2, lines(words, width * LINE / line(NOTE_TEXT))) * line(NOTE_TEXT)
+            val endHeight = high(END_WORDS)
             val curve = named.curve
             val label = when {
                 curve?.isApproximate != true -> emptyList()
@@ -150,14 +176,37 @@ data class WidgetPlan(
                 else -> listOf(WidgetNote.ESTIMATE_INCOMPLETE)
             }
             if (curve != null && width >= 2 * MOMENT_WIDTH * line(NOTE_TEXT) / LINE) {
-                for (notes in listOf(label + end, label)) {
+                val labelHeight = if (label.isEmpty()) 0f else high(LABEL_WORDS)
+                for ((notes, high) in listOf(
+                    label + end to labelHeight + endHeight,
+                    label to labelHeight
+                )) {
                     // The start and the end under it: a date over a time.
-                    val left = height - notes.size * note - 2 * line(NOTE_TEXT)
+                    val left = height - high - 2 * line(NOTE_TEXT)
                     if (left >= MIN_CURVE) return WidgetSize(width, left) to notes
                 }
             }
-            if (note <= height) return null to listOf(end)
+            if (endHeight <= height) return null to listOf(end)
             return null
+        }
+
+        /**
+         * The lines of [words] in a [width], both in the size of the text. Words
+         * do not fill a narrow line, and one that is wider than it is broken.
+         */
+        private fun lines(words: List<Float>, width: Float): Int {
+            var lines = 0
+            var left = 0f
+            for (word in words) {
+                if (SPACE + word <= left) {
+                    left -= SPACE + word
+                } else {
+                    val needed = ceil(word / width).toInt()
+                    lines += needed
+                    left = needed * width - word
+                }
+            }
+            return lines
         }
     }
 }

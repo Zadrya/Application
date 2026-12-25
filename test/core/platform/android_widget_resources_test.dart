@@ -135,6 +135,8 @@ void main() {
       expect(found(r'@\+id/(\w+)', 'widget_active_unnamed'), {
         'widget_since',
         'widget_time',
+        // Only what the time counts from: WidgetPlanTest.kt.
+        'widget_spoken',
       });
     });
 

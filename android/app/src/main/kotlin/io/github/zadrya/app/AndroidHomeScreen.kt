@@ -117,6 +117,29 @@ class AndroidHomeScreen(private val context: Context) : HomeScreen {
             setSize(R.id.widget_since, plan.labelSize)
             show(R.id.widget_since, plan.showsLabels)
             content.named?.let { setNamed(it, content.showUntil, plan) }
+            val spoken = plan.spoken(content)
+            show(R.id.widget_spoken, spoken.isNotEmpty())
+            setContentDescription(
+                R.id.widget_spoken,
+                spoken.joinToString(". ") { spoken(it, content) }
+            )
+        }
+    }
+
+    private fun spoken(part: WidgetSpoken, content: SurfaceContent.Active): String {
+        val named = content.named
+        return when (part) {
+            WidgetSpoken.NAME -> named?.substance.orEmpty()
+
+            WidgetSpoken.SINCE -> context.getString(
+                if (named == null) R.string.widget_since_entry else R.string.widget_since
+            )
+
+            WidgetSpoken.END -> if (named?.isEndKnown == true) {
+                context.getString(R.string.widget_until, moment(content.showUntil))
+            } else {
+                context.getString(R.string.widget_end_unknown)
+            }
         }
     }
 
@@ -146,15 +169,6 @@ class AndroidHomeScreen(private val context: Context) : HomeScreen {
 
                     WidgetNote.END_UNKNOWN -> context.getString(R.string.widget_end_unknown)
                 }
-            }
-        )
-        show(R.id.widget_spoken, !plan.showsEnd)
-        setContentDescription(
-            R.id.widget_spoken,
-            if (named.isEndKnown) {
-                context.getString(R.string.widget_until, until)
-            } else {
-                context.getString(R.string.widget_end_unknown)
             }
         )
         val curve = named.curve

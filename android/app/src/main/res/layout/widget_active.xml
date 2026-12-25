@@ -38,7 +38,7 @@
         android:textColor="@color/widget_text"
         android:textSize="22dp"
         android:textStyle="bold" />
-    <!-- The end, for TalkBack alone, where there is no room to show it. -->
+    <!-- What has no room, for TalkBack alone. -->
     <TextView
         android:id="@+id/widget_spoken"
         android:layout_width="match_parent"

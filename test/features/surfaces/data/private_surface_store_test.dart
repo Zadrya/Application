@@ -195,6 +195,23 @@ void main() {
     );
   });
 
+  test('a record that is not read in time is no reason to say '
+      'anything', () async {
+    record.writeAsStringSync('out of reach');
+    final calls = mock(() => true);
+    final location = Completer<File>();
+    final late = PrivateSurfaceStore(
+      record: SurfaceRecord(() => location.future),
+      timeout: const Duration(milliseconds: 10),
+    );
+    expect(await late.deleteOld(), SurfaceDeletion.done);
+    expect(calls, isEmpty);
+    // It is still tried.
+    location.complete(record);
+    await late.delete();
+    expect(record.existsSync(), isFalse);
+  });
+
   test('says whether there is a file, or that it cannot tell', () async {
     for (final (answer, expected) in <(Object?, SurfacePresence)>[
       (
