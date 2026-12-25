@@ -13,8 +13,8 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Removes what flutter_local_notifications can leave behind: alarms it does
- * not list, and the preferences in which it keeps the text of the pending
- * notifications (docs/adr/0055-notification-delivery.md). Dart calls it
+ * not list, the preferences in which it keeps the text of the pending
+ * notifications, and names in the notification history (docs/adr/0055-notification-delivery.md). Dart calls it
  * through `LocalNotifications`.
  *
  * It stays on the main thread, where the plugin writes that file too.
@@ -29,13 +29,20 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
                 // The alarms first: one could show its notification meanwhile.
                 val found = cancelAlarms(first)
                 for (id in first until ID_COUNT) notifications.cancel(id)
-                // Names are hidden, now or since an earlier process: this runs at
-                // every start until none is left. It is not waited for.
+                // Names are hidden, now or since an earlier process: Dart asks for
+                // this at every start until none is left. The live display has a
+                // queue of its own and is not waited for.
                 val app = context.applicationContext
                 LiveDisplayHandler.QUEUE.execute {
                     runCatching { AndroidLiveDisplay.of(app).namesHidden() }
                 }
+                history.namesHidden(REMINDERS)
                 result.success(found)
+            }
+
+            "willName" -> {
+                history.willName(REMINDERS)
+                result.success(true)
             }
 
             "clear" -> {
@@ -48,12 +55,16 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
                 // gone matters.
                 val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
                 preferences.edit().clear().commit()
-                result.success(context.deleteSharedPreferences(PREFERENCES))
+                val isGone = context.deleteSharedPreferences(PREFERENCES)
+                history.wiped(REMINDERS)
+                result.success(isGone)
             }
 
             else -> result.notImplemented()
         }
     }
+
+    private val history get() = NotificationHistory.of(context)
 
     private val notifications get() = context.getSystemService(NotificationManager::class.java)
 
@@ -79,6 +90,9 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
 
     companion object {
         const val CHANNEL = "io.github.zadrya.app/notification_data"
+
+        // The Android channel of PluginLocalNotifications in Dart.
+        private const val REMINDERS = "reminders"
 
         // LocalNotifications.idCount in Dart.
         private const val ID_COUNT = 256

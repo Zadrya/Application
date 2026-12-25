@@ -39,6 +39,7 @@ void main() {
       'clear': () => true,
       'cancelAlarms': () => 0,
       'cancelFrom': () => 0,
+      'willName': () => true,
     };
     for (final channel in [plugin, own]) {
       messenger.setMockMethodCallHandler(channel, (call) async {
@@ -63,6 +64,13 @@ void main() {
     body: 'text',
     channelName: 'Reminders',
     link: LogIngestionLink(),
+  );
+
+  const telling = LocalNotification(
+    id: LocalNotifications.firstTellingId,
+    title: 'Reminder',
+    body: 'Caffeine',
+    channelName: 'Reminders',
   );
 
   Map<Object?, Object?> sent(String method) =>
@@ -151,6 +159,39 @@ void main() {
       await expectLater(give(), throwsA(isA<LocalNotificationsException>()));
       expect(calls.last.method, 'createNotificationChannel');
       answers.remove('createNotificationChannel');
+    }
+  });
+
+  test('says that a text may name something before Android has it, and gives '
+      'nothing when that is not noted', () async {
+    const last = LocalNotification(
+      id: LocalNotifications.firstTellingId - 1,
+      title: 'Reminder',
+      body: 'text',
+      channelName: 'Reminders',
+    );
+    await system.show(last);
+    expect(calls.map((call) => call.method), isNot(contains('willName')));
+    final at = DateTime.now().add(const Duration(days: 1));
+    for (final (give, method) in [
+      (() => system.show(telling), 'show'),
+      (() => system.schedule(telling, at), 'zonedSchedule'),
+    ]) {
+      calls.clear();
+      await give();
+      expect(calls.reversed.take(2).map((call) => call.method), [
+        method,
+        'willName',
+      ]);
+      for (final answer in <Object? Function()>[
+        () => null,
+        () => throw PlatformException(code: 'x'),
+      ]) {
+        answers['willName'] = answer;
+        await expectLater(give(), throwsA(isA<LocalNotificationsException>()));
+        expect(calls.last.method, 'willName');
+      }
+      answers['willName'] = () => true;
     }
   });
 
@@ -308,7 +349,7 @@ void main() {
   test('on iOS, initializing does not ask either', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     IOSFlutterLocalNotificationsPlugin.registerWith();
-    await system.show(notification);
+    await system.show(telling);
     expect(calls.map((call) => call.method), ['initialize', 'show']);
     final arguments = sent('initialize');
     final requests = arguments.keys.whereType<String>().where(
@@ -529,7 +570,8 @@ void main() {
       contains('CHANNEL = "${PluginLocalNotifications.channelName}"'),
     );
     expect(handler, contains('ID_COUNT = ${LocalNotifications.idCount}'));
-    for (final method in ['clear', 'cancelAlarms', 'cancelFrom']) {
+    expect(handler, contains('REMINDERS = "reminders"'));
+    for (final method in ['clear', 'cancelAlarms', 'cancelFrom', 'willName']) {
       expect(handler, contains('"$method" ->'));
     }
     for (final call in ['getSharedPreferences(', 'deleteSharedPreferences(']) {
@@ -718,22 +760,24 @@ void main() {
       ]);
     });
 
-    testWidgets('while the channel is made gives nothing to the system later', (
-      tester,
-    ) async {
+    testWidgets('before a notification is given gives nothing to the system '
+        'later', (tester) async {
       final at = DateTime.now().add(const Duration(days: 1));
-      for (final give in [
-        () => system.show(notification),
-        () => system.schedule(notification, at),
+      for (final (step, give) in [
+        for (final step in ['willName', 'createNotificationChannel']) ...[
+          (step, () => system.show(telling)),
+          (step, () => system.schedule(telling, at)),
+        ],
       ]) {
-        final gate = hang('createNotificationChannel');
+        answers['willName'] = () => true;
+        final gate = hang(step, true);
         final failed = failure(give());
         await tester.pump(limit);
         final late = failed()! as LocalNotificationsUnanswered;
         gate.complete();
         await tester.pump();
         expect(await late.answer, isFalse, reason: 'nothing was shown');
-        expect(methods().last, 'createNotificationChannel');
+        expect(methods().last, step);
       }
     });
 

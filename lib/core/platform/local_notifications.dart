@@ -84,6 +84,10 @@ abstract interface class LocalNotifications {
   /// How many ids there are. The Android handler cancels the alarm of each.
   static const idCount = 256;
 
+  /// The first id of those whose text is not the neutral one (ADR 0055, "What a
+  /// notification says").
+  static const int firstTellingId = idCount ~/ 2;
+
   /// How long the system has to answer one call (ADR 0055, "A call that is not
   /// answered").
   static const answerLimit = Duration(seconds: 5);
@@ -117,7 +121,9 @@ abstract interface class LocalNotifications {
 
   /// Cancels every one with the id [first] or a higher one, pending or shown,
   /// also one that [pendingIds] misses: the plugin sets an alarm before it
-  /// lists it, so a process that ended in between left one.
+  /// lists it, so a process that ended in between left one. Only for hidden
+  /// names: on Android it also removes them from the notification history, and
+  /// with them, if there may be any, all that is on show or snoozed.
   Future<void> cancelFrom(int first);
 
   /// Cancels every one that waits for its time, also one that [pendingIds]
@@ -357,6 +363,9 @@ final class PluginLocalNotifications implements LocalNotifications {
   /// Makes the Android channel, or gives the one that is there its present
   /// name. Android drops a notification without a channel and does not say so,
   /// while an error of this call is a failure.
+  ///
+  /// Then notes, for one that is not neutral, that a name may be in the channel
+  /// from now on.
   Future<void> _prepare(LocalNotification notification) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
@@ -365,6 +374,11 @@ final class PluginLocalNotifications implements LocalNotifications {
           AndroidNotificationChannel(_reminders, notification.channelName),
         ),
       );
+      if (notification.id < LocalNotifications.firstTellingId) return;
+      final isNoted = await answeredInTime(
+        _channel.invokeMethod<Object?>('willName'),
+      );
+      if (isNoted != true) throw const LocalNotificationsException();
     } on LocalNotificationsUnanswered catch (error) {
       // Its late answer does not show the notification.
       throw LocalNotificationsUnanswered(error.answer.then((_) => false));

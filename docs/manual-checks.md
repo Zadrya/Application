@@ -128,6 +128,8 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 16. Android: with a reminder on, after a first notification came, block only the channel "Reminders" in the system settings and come back: the message of step 15 is there, and it goes once the channel is allowed again.
 17. With one notification on show and one pending, tap "Turn everything off": nothing is on show, and nothing arrives later.
 18. With TalkBack and with VoiceOver, go through the reminders screen: each switch says its name, what it does and whether it is on, and the message of step 15 is read out when it appears.
+19. Android 12 or later, with the notification history turned on in the system settings and names visible: let a redose alert come and dismiss it, and see that the history has its name. Hide names: the name is gone from the history, also from the list of dismissed ones. Repeat it, and kill the app right after the switch: the name is gone after the next start. Repeat it with a wipe instead. On Android 11 the name stays for up to 24 hours.
+20. Android: block the channel "Reminders" in the system settings with a reminder on, then hide names and come back: the reminders screen still says that it is blocked, and it is still blocked in the system settings.
 
 ## iOS: the file the widgets read
 

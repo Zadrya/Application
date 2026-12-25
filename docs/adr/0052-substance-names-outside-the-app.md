@@ -38,6 +38,8 @@ Hidden means neutral text only: that something is active or due, and when. Not o
 
 One switch, "Hide substance names", in a section of Settings called "Lock Screen visibility", for every surface. A switch per surface would let someone hide names in one place and believe they are hidden in all. Its text says what is hidden and where, and is as true while the app shows nothing outside itself as once it does. It speaks of the Lock Screen, widgets, notifications and Live Activities only: the app switcher shows the app's own screen, which this does not hide (docs/SPEC.md, Non-functional requirements).
 
+It holds for what was shown too: names go from what is on show, from what is pending, and from the notification history of Android, except on Android 11, where no app can delete them (ADR 0055, The notification history).
+
 The question about the live display has an answer without names, which turns this switch on: it is not a second one (docs/adr/0062-live-display.md, The answer).
 
 The switch follows ADR 0029, "Read failures fail closed and visibly", with one difference: the value in use while the setting loads, and when it is invalid or cannot be read, is "hidden", not the default. So it shows as on, and when the setting is invalid or cannot be read it says in words that the names are hidden and why. An invalid value is replaced only when the user moves the switch; a setting that cannot be read cannot be changed.
