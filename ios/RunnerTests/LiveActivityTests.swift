@@ -7,7 +7,7 @@ import XCTest
 @testable import Runner
 
 /// Tests for `LiveActivity` (ios/Runner/LiveActivity.swift) over a stand-in for
-/// ActivityKit, and once over the real one.
+/// ActivityKit.
 @MainActor
 final class LiveActivityTests: XCTestCase {
   private func activity(_ system: FakeActivities) -> LiveActivity {
@@ -263,29 +263,6 @@ final class LiveActivityTests: XCTestCase {
     XCTAssertEqual(order, ["start", "started", "end"])
   }
 
-  // MARK: ActivityKit
-
-  /// Skipped, and so not counted, where the system starts none for the tests.
-  func testTheSystemStartsChangesAndEndsOne() async throws {
-    let activity = LiveActivity(system: SystemLiveActivities())
-    let now = Date().timeIntervalSince1970 - 60
-    let cleared = await activity.end()
-    XCTAssertEqual(cleared, "done")
-    let started = await activity.start(activityBytes(taken: now))
-    if ["notAllowed", "refused"].contains(started) {
-      throw XCTSkip("the system starts no Live Activity here: \(started)")
-    }
-    var answers = [started, await activity.look()]
-    answers.append(await activity.update(activityBytes(nil, taken: now)))
-    answers.append(await activity.look())
-    answers.append(await activity.start(activityBytes(taken: now)))
-    let count = SystemLiveActivities().all.filter { $0.phase != .gone }.count
-    answers.append(await activity.end())
-    answers.append(await activity.look())
-    XCTAssertEqual(answers, ["done", "onShow", "done", "onShow", "done", "done", "nothing"])
-    XCTAssertEqual(count, 1)
-  }
-
   private func status(_ id: String, _ bytes: Data) -> LiveActivityStatus {
     LiveActivityStatus(id: id, phase: .onShow, state: LiveState(bytes: bytes))
   }
@@ -367,5 +344,50 @@ final class LiveActivityContentTests: XCTestCase {
     let decoded = try JSONDecoder().decode(LiveState.self, from: JSONEncoder().encode(largest))
     XCTAssertEqual(decoded, largest)
     XCTAssertFalse("\(LiveState(bytes: activityBytes()))".contains("Caffeine"))
+  }
+}
+
+/// Test with ActivityKit itself.
+@MainActor
+final class LiveActivitySystemTests: XCTestCase {
+  /// Skipped, and so not counted, where the system starts none for the tests.
+  func testTheSystemStartsChangesAndEndsOne() async throws {
+    try await betweenCallsOfTheApp {
+      let activity = LiveActivity(system: SystemLiveActivities())
+      let now = Date().timeIntervalSince1970 - 60
+      let cleared = await activity.end()
+      XCTAssertEqual(cleared, "done")
+      let started = await activity.start(activityBytes(taken: now))
+      if ["notAllowed", "refused"].contains(started) {
+        throw XCTSkip("the system starts no Live Activity here: \(started)")
+      }
+      var answers = [started, await activity.look()]
+      answers.append(await activity.update(activityBytes(nil, taken: now)))
+      answers.append(await activity.look())
+      answers.append(await activity.start(activityBytes(taken: now)))
+      let count = SystemLiveActivities().all.filter { $0.phase != .gone }.count
+      answers.append(await activity.end())
+      answers.append(await activity.look())
+      XCTAssertEqual(answers, ["done", "onShow", "done", "onShow", "done", "done", "nothing"])
+      XCTAssertEqual(count, 1)
+    }
+  }
+
+  /// The app that hosts the tests runs too, and without a journal it ends what
+  /// is on show (docs/adr/0062-live-display.md). In the queue of its channel,
+  /// its calls come before or after `work`, never within it.
+  private func betweenCallsOfTheApp(
+    _ work: @escaping @MainActor () async throws -> Void
+  ) async throws {
+    try await withCheckedThrowingContinuation { (isOver: CheckedContinuation<Void, Error>) in
+      LiveActivityChannel.calls.add {
+        do {
+          try await work()
+          isOver.resume()
+        } catch {
+          isOver.resume(throwing: error)
+        }
+      }
+    }
   }
 }

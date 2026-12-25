@@ -225,7 +225,8 @@ struct SystemLiveActivities: LiveActivities {
 enum LiveActivityChannel {
   static let name = "io.github.zadrya.app/live_activity"
 
-  private static let calls = CallsInOrder()
+  /// Not private: a test with the real system waits for its turn here.
+  static let calls = CallsInOrder()
 
   static func register(with messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: name, binaryMessenger: messenger)
