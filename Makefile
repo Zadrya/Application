@@ -19,6 +19,11 @@ DEVICE ?=
 MERGED_MANIFESTS := build/app/intermediates/merged_manifest
 # What R8 writes when it shrinks the code and the resources of a release build.
 R8_REPORTS := build/app/outputs/mapping/release
+# What `make build-android-release` builds for: R8 does the same for each. CI's
+# emulator, for the smoke test, is android-x64.
+ANDROID_PLATFORM ?= android-arm64
+# The file that `make smoke-test-android` tries.
+APK ?= build/app/outputs/flutter-apk/app-release.apk
 # Golden images are rendered and compared on Linux x64 only, as in CI's test job:
 # font rasterization differs on macOS. Elsewhere `make test` skips them and
 # `make goldens` runs them in Docker (tool/goldens.sh, CLAUDE.md).
@@ -35,7 +40,7 @@ DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check check-fast ci lint lint-native format-native pub-get format-check analyze dependencies domain-purity l10n generated database-schema frozen-schemas licenses font-pins icons icons-check goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
-	integration-test integration-test-android integration-test-ios ios-needed test-ios-native test-android-native permissions orientation backup build-android-debug build-android-release release-apk build-ios-simulator build-ios-release \
+	integration-test integration-test-android integration-test-ios ios-needed test-ios-native test-android-native permissions orientation backup build-android-debug build-android-release release-apk smoke-test-android build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -179,14 +184,17 @@ test-android-native: build-android-debug ## Run the Kotlin unit tests in android
 build-android-debug: ## Build the Android debug APK (retrying only when a Maven repository refuses a download: tool/gradle-retry.sh)
 	tool/gradle-retry.sh $(FLUTTER) build apk --debug
 
-build-android-release: ## Build the Android release APK for arm64, signed with the debug key, and check that R8 shrank its code and resources
+build-android-release: ## Build the Android release APK for arm64 (or ANDROID_PLATFORM), signed with the debug key, and check that R8 shrank its code and resources
 	rm -rf $(R8_REPORTS)
-	tool/gradle-retry.sh $(FLUTTER) build apk --release --target-platform android-arm64
+	tool/gradle-retry.sh $(FLUTTER) build apk --release --target-platform $(ANDROID_PLATFORM)
 	@for report in mapping resources; do [[ -s "$(R8_REPORTS)/$$report.txt" ]] || \
 		{ echo "error: no $(R8_REPORTS)/$$report.txt: the release build must shrink code and resources" >&2; exit 1; }; done
 
 release-apk: ## Build the APK to share, signed with the key of the owner, in build/release/ (docs/releasing-android.md)
 	FLUTTER="$(FLUTTER)" tool/release-apk.sh
+
+smoke-test-android: ## Start a finished APK (APK=path) on an Android emulator (DEVICE=id), from its first launch into the journal; removes the app
+	DEVICE="$(DEVICE)" python3 -I tool/android_smoke_test.py "$(APK)"
 
 build-ios-simulator: ## Build the iOS app for the simulator, unsigned (macOS with Xcode)
 	$(FLUTTER) build ios --simulator --no-codesign

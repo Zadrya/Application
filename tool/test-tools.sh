@@ -1813,6 +1813,106 @@ git -C "$dir" remote set-url origin "$origin-gone"
 expect "release: without the tags of the server there is no file" 1 "$dir" release_run
 release_refused "could not fetch the tags"
 
+# --- android_smoke_test.py ----------------------------------------------------
+#
+# The stubbed adb is an app with three screens, the one it shows in $dir/screen.
+# "Continue" is only seen after a swipe and works once the age is confirmed.
+
+smoke_test="$tool_dir/android_smoke_test.py"
+dir="$(fresh smoke)"
+echo x >"$dir/app.apk"
+cat >"$dir/adb" <<'STUB'
+#!/usr/bin/env bash
+cd "$(dirname "$0")" || exit 1
+echo "$*" >>calls
+[[ "$1" != -s ]] || shift 2
+part() { # <text> <top> <bottom> [<checked>]
+  echo "<node package=\"io.github.zadrya.app\" text=\"\" content-desc=\"$1\" checked=\"${4:-false}\" bounds=\"[0,$2][100,$3]\"/>"
+}
+screen="$(cat screen 2>/dev/null)"
+case "$*" in
+  get-serialno) echo "${ADB_SERIAL:-emulator-5554}" ;;
+  install*) [[ -z "${NO_INSTALL:-}" ]] || { echo "INSTALL_FAILED_NO_MATCHING_ABIS"; exit 1; } ;;
+  *resolve-activity*) printf 'priority=0\nio.github.zadrya.app/.MainActivityBlue\n' ;;
+  *"am start"*)
+    echo "${screen:-welcome}" >screen
+    [[ "$screen" != stopped ]] || echo "${AFTER:-journal}" >screen ;;
+  *"am force-stop"*) echo stopped >screen ;;
+  *pidof*) [[ -n "${DIES:-}" && "$screen" == choice ]] || echo 1234 ;;
+  *"logcat -d -b crash"*) [[ -z "${CRASHES:-}" ]] || echo "Process: io.github.zadrya.app, PID: 1234" ;;
+  *"flutter:E"*) [[ -z "${THROWS:-}" ]] || echo "E/flutter: Unhandled Exception: x" ;;
+  *"input swipe"*) touch swiped ;;
+  *"input tap 50 150")
+    # The first tap is lost, and one too many would take the check away.
+    if [[ ! -e tapped ]]; then touch tapped; elif [[ -e adult ]]; then rm adult; else touch adult; fi ;;
+  *"input tap 50 350") [[ ! -e adult ]] || echo choice >screen ;;
+  *"input tap 50 550") [[ -n "${STUCK:-}" ]] || echo "${END:-journal}" >screen ;;
+  *"uiautomator dump"*)
+    # Not idle at the first try, as with an animation.
+    [[ -e tried ]] || { touch tried; echo "ERROR: could not get idle state."; exit 0; }
+    {
+      echo "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\">"
+      part "" 0 1000
+      echo '<node package="com.android.systemui" text="Start fresh" content-desc="" bounds="[0,0][9,9]"/>'
+      case "$screen" in
+        welcome)
+          part "Welcome to Zadrya" 0 50
+          part "I am 18 or older&#10;Zadrya is only for adults." 100 200 "$([[ ! -e adult ]] || echo true)"
+          [[ ! -e swiped ]] || part Continue 300 400 ;;
+        choice) part "Start fresh&#10;Begin with an empty journal." 500 600 ;;
+        journal) part "Nothing logged yet. Tap + to log an ingestion." 500 600 ;;
+        failed) part "Zadrya could not start" 500 600 ;;
+      esac
+      echo "</hierarchy>"
+    } >dump ;;
+  *"rm -f"*) rm -f dump ;;
+  *"exec-out cat"*) cat dump 2>/dev/null || exit 1 ;;
+esac
+STUB
+chmod +x "$dir/adb"
+smoke_run() {
+  rm -f "${dir:?}/screen" "${dir:?}/calls" "${dir:?}/adult" "${dir:?}/swiped" "${dir:?}/tapped" "${dir:?}/tried"
+  ADB="$dir/adb" SMOKE_LIMIT="${limit:-20}" DEVICE="${device:-}" python3 -I "$smoke_test" "${apk:-app.apk}"
+}
+# smoke_removed: the app is not left on the emulator
+smoke_removed() {
+  if [[ "$(tail -n 1 "$dir/calls")" != "-s emulator-5554 uninstall io.github.zadrya.app" ]]; then
+    echo "FAIL:   ... but the app is still installed"
+    failures=$((failures + 1))
+  fi
+}
+expect "smoke test: from the first launch into the journal, twice" 0 "$dir" smoke_run
+because "the app starts, makes its journal and opens it again"
+smoke_removed
+CRASHES=1 expect "smoke test: a crash fails" 1 "$dir" smoke_run
+because "error: the app crashed"
+smoke_removed
+THROWS=1 expect "smoke test: so does an error of Dart" 1 "$dir" smoke_run
+because "the app has an unhandled exception"
+DIES=1 expect "smoke test: so does a process that is gone" 1 "$dir" smoke_run
+because "the process 1234 of the app is gone"
+END=failed expect "smoke test: so does an app that says it could not start" 1 "$dir" smoke_run
+because 'the app says "Zadrya could not start"'
+AFTER=welcome expect "smoke test: so does a journal that is gone after a restart" 1 "$dir" smoke_run
+because 'the app says "Welcome to Zadrya"'
+limit=1 END=blank expect "smoke test: so does a screen that never comes, and says what is there" 1 "$dir" smoke_run
+because "the app never showed"
+because "--- what the app shows"
+limit=1 STUCK=1 expect "smoke test: so does a button that does nothing" 1 "$dir" smoke_run
+because '"Start fresh" does nothing'
+NO_INSTALL=1 expect "smoke test: so does a file that cannot be installed" 1 "$dir" smoke_run
+because "INSTALL_FAILED_NO_MATCHING_ABIS"
+apk=none.apk expect "smoke test: a file that is not there is told" 2 "$dir" smoke_run
+because "there is no file none.apk"
+for smoke_serial in R5CT1234567 "error: more than one device/emulator"; do
+  ADB_SERIAL="$smoke_serial" expect "smoke test: nothing is removed from '$smoke_serial'" 2 "$dir" smoke_run
+  because "got '$smoke_serial'"
+  if grep -q install "$dir/calls"; then
+    echo "FAIL:   ... but it touched an app"
+    failures=$((failures + 1))
+  fi
+done
+
 # --- ios-needed.sh -----------------------------------------------------------
 
 ios_needed="$tool_dir/ios-needed.sh"
