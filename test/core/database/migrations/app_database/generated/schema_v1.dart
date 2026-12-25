@@ -751,7 +751,7 @@ class Reminder extends Table with TableInfo {
   List<String> get customConstraints => const [
     'PRIMARY KEY (id)',
     'CHECK (length(id) = 36 AND substr(id, 15, 1) = \'7\' AND substr(id, 20, 1) IN (\'8\', \'9\', \'a\', \'b\'))',
-    'CHECK (kind IN (\'hydration\', \'supplement\', \'redose\', \'frequency\'))',
+    'CHECK (kind IN (\'hydration\', \'supplement\', \'redose\', \'frequency\', \'planned\'))',
     'CHECK (json_valid(schedule))',
     'CHECK (json_valid(params))',
   ];

@@ -341,7 +341,7 @@ class Reminders extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 
-  /// hydration, supplement, redose or frequency.
+  /// hydration, supplement, redose, frequency or planned.
   TextColumn get kind => text()();
 
   /// Whether it fires; off until the user turns it on.
@@ -357,7 +357,8 @@ class Reminders extends Table {
   List<String> get customConstraints => [
     "CHECK (length(id) = 36 AND substr(id, 15, 1) = '7' "
         "AND substr(id, 20, 1) IN ('8', '9', 'a', 'b'))",
-    "CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency'))",
+    'CHECK (kind IN '
+        "('hydration', 'supplement', 'redose', 'frequency', 'planned'))",
     'CHECK (json_valid(schedule))',
     'CHECK (json_valid(params))',
   ];

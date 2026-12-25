@@ -418,6 +418,10 @@ def every_table():
                 "id": uuid(0xD4), "kind": "frequency", "enabled": False, "schedule": {},
                 "params": {"substanceRef": uuid(0xC5), "uses": 3, "windowDays": 30},
             },
+            {
+                "id": uuid(0xD5), "kind": "planned", "enabled": True,
+                "schedule": {}, "params": {},
+            },
         ],
         "settings": {
             "journal.groupingWindowMinutes": 720,
@@ -562,7 +566,7 @@ INVALID = [
     ("substance-color-negative", "a negative color", change("substanceColors|0|colorArgb", -1),
      "$.substanceColors[0].colorArgb", "minimum", "schema v1: CHECK (color_argb BETWEEN 0 AND 0xFFFFFFFF)"),
     ("reminder-unknown-kind", "a reminder kind the schema does not close over", change("reminders|0|kind", "sleep"),
-     "$.reminders[0].kind", "enum", "schema v1: CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency'))"),
+     "$.reminders[0].kind", "enum", "schema v1: CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency', 'planned'))"),
     ("reminder-schedule-as-text", "a schedule written as JSON text", change("reminders|0|schedule", "{}"),
      "$.reminders[0].schedule", "type", ADR_LAYOUT + ": schedule and params are JSON objects, not text"),
     ("reminder-unknown-schedule-key", "a schedule with a key no kind has", change("reminders|2|schedule|hour", 9),

@@ -254,7 +254,7 @@
       "file": "invalid/reminder-unknown-kind.json",
       "path": "$.reminders[0].kind",
       "keyword": "enum",
-      "source": "schema v1: CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency'))"
+      "source": "schema v1: CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency', 'planned'))"
     },
     {
       "name": "a schedule written as JSON text",

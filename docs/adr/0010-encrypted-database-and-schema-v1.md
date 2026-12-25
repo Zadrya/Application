@@ -38,6 +38,7 @@ The tables, names and key fields are the spec's. Where it is silent:
 - `dataset_state` is a single row: an INTEGER `id` primary key with `CHECK (id = 1)`. Because `id` is the rowid, writes name it explicitly.
 - Indexes: the four the spec lists (`experience.sort_at`; `ingestion.start_at`, `(substance_ref, start_at)` and `consumer_name`), plus one on `experience_id` in each of the three child tables, which the experience screens and cascading deletes read by.
 - `ingestion.is_planned`, INTEGER 0 or 1, default 0, marks a planned redose (UC-04; UC-02 allows future times only as planned). The spec's table first left it out; the owner decided to add it to schema v1, since nothing had shipped, and the spec has the column on `main` since 80fd694.
+- `reminder.kind` got `planned` in schema v1 in place, on 2026-12-25 (ADR 0054): there was still no release and no tag. A development build installed before keeps the old `CHECK`, so it cannot turn that reminder on until the app is installed again.
 - Not added, because the spec's table does not name it: a zone for experiences, ratings and notes. If a feature needs one, it comes as a new schema version through a tested migration.
 
 ### Migrations and generated code

@@ -4413,6 +4413,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String notificationPlanned(String substance, String time) {
+    return 'Planeaste una toma de $substance ($time). Revisa tu plan o márcala como tomada en el diario.';
+  }
+
+  @override
   String get settingsRemindersTitle => 'Configurar recordatorios y alertas';
 
   @override

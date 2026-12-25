@@ -82,6 +82,7 @@ Json viewOf(PlannedNotification n) => {
   'kind': n.kind.name,
   'reminder': number(n.reminderId),
   if (n.experienceId case final id?) 'experience': number(id),
+  if (n.ingestionId case final id?) 'ingestion': number(id),
   'substance': ?n.substanceRef,
   if (n.isEstimate) 'estimate': true,
 };
@@ -94,6 +95,7 @@ void main() {
     'supplement',
     'redose',
     'frequency',
+    'planned',
     'all',
   ]) {
     group(section, () {

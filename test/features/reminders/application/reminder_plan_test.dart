@@ -92,6 +92,41 @@ void main() {
     expect(nameOf(uuid(8)), isNull);
   });
 
+  for (final (zone, device, expected) in [
+    ('Europe/Madrid', 'Europe/Madrid', (hour: 10, minute: 0)),
+    ('Europe/Madrid', 'America/New_York', (hour: 10, minute: 0)),
+    ('UTC', 'Europe/Madrid', (hour: 10, minute: 0)),
+    ('Mars/Olympus_Mons', 'America/New_York', (hour: 4, minute: 0)),
+  ]) {
+    test('a planned dose of $zone has the time of its own zone, or that of the '
+        'device in $device when nobody knows it', () {
+      final request = planRequests(
+        PlanInput(
+          reminders: [PlannedDoseReminder(id: uuid(3), enabled: true)],
+          now: now,
+          zone: DeviceZone(device),
+          journal: StoredIngestions([
+            IngestionRow(
+              id: uuid(100),
+              experienceId: uuid(50),
+              substanceRef: 'MDMA',
+              route: 'oral',
+              units: 'mg',
+              startAt: DateTime.utc(2026, 12, 30, 9).millisecondsSinceEpoch,
+              tz: zone,
+              isEstimate: false,
+              notes: '',
+              isPlanned: true,
+            ),
+          ]),
+        ),
+      ).single;
+      expect(request.planned.at, DateTime.utc(2026, 12, 30, 9));
+      expect(request.clock, expected);
+      expect(request.name, 'MDMA');
+    });
+  }
+
   test(
     'the app computes it in another isolate, with the same result',
     () async {

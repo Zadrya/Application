@@ -60,11 +60,16 @@ final class PlanInput {
 List<NotificationRequest> planRequests(PlanInput input) {
   // Another isolate has a time zone database of its own.
   initializeTimeZoneDatabase();
+  final offsetAt = deviceOffsetIn(input.zone);
   final journal = input.journal.read();
   final hasSkipped = journal.problems.any((problem) => problem is SkippedRow);
   final labels = {
     for (final reminder in input.reminders)
       if (reminder is SupplementReminder) reminder.id: reminder.label,
+  };
+  final zones = {
+    for (final ingestion in journal.items)
+      if (ingestion.isPlanned) ingestion.id: ingestion.zoneId,
   };
   return [
     for (final planned in planNotifications(
@@ -74,7 +79,7 @@ List<NotificationRequest> planRequests(PlanInput input) {
       ],
       ingestions: journal.items,
       now: input.now,
-      offsetAt: deviceOffsetIn(input.zone),
+      offsetAt: offsetAt,
       roasOf: (substance) => input.roas[substance],
       localDateOf: (ingestion) =>
           civilDateIn(ingestion.startAt, ingestion.zoneId).date,
@@ -88,8 +93,25 @@ List<NotificationRequest> planRequests(PlanInput input) {
           final ref when isUuidV7(ref) => input.customNames[ref],
           final ref => ref,
         },
+        clock: switch (zones[planned.ingestionId]) {
+          final zone? => _clockIn(planned.at, zone, offsetAt),
+          null => null,
+        },
       ),
   ];
+}
+
+/// The time of [instant] on the clock of [zoneId]. A zone nobody knows, or one
+/// that is `UTC`, mostly because it could not be read (ADR 0026), gives that of
+/// the device.
+ClockTime _clockIn(DateTime instant, String zoneId, UtcOffsetAt offsetAt) {
+  final location = zoneId == DeviceZone.utcFallback.id
+      ? null
+      : locateZone(zoneId);
+  final local = location == null
+      ? instant.add(offsetAt(instant))
+      : tz.TZDateTime.from(instant, location);
+  return (hour: local.hour, minute: local.minute);
 }
 
 /// The device's offset at an instant. The `UTC` fallback is not the device's

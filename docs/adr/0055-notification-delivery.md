@@ -116,9 +116,11 @@ Reference cases, each with a call that hangs for longer than the limit:
 | Supplement | the user's label | the neutral text |
 | Redose | the effects of the substance are estimated to be wearing off | the neutral text |
 | Frequency | the threshold the user set for the substance was reached | the neutral text |
+| Planned dose | a dose of the substance was planned for that time | the neutral text |
 
 - The title is always "Reminder". The neutral text only invites to open the app, and is the same for every kind (owner: hidden means neutral text, with no hint). Hydration has it too, although its own text names nothing, because it tells that an experience is active. What is left is that a notification exists, and when.
 - A redose text never says or implies that taking more is safe, and says so when its time is approximate.
+- The text of a planned dose says that it was planned, and for when: it can come late, so "now" could be wrong. It never says that it is time to take it, nor that it is safe, and it holds no amount.
 - A setting that is unread or unreadable counts as hidden, as in ADR 0052.
 - **Ids say whether a text is neutral**: 0 to 127 for the neutral one, 128 to 255 for any other. So the others are removed without reading any text, also by a process that did not write them. When names are hidden, everything pending is cancelled and written again and what is shown with another text is removed; if the app ended first, the next start does it. Neutral ones on show stay, unless the channel is cleared (The notification history).
 - The ids do not tell the kind. A range for redose would let a new process cancel only those, but it would change the numbering that alarms already set and the Android handler share, and tell the kind of a neutral notification to whoever reads the plugin's file. So a process that did not make the plan cancels everything pending instead.

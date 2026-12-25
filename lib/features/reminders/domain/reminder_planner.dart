@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/experience_grouping.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
@@ -40,6 +41,7 @@ final class PlannedNotification {
     required this.kind,
     required this.reminderId,
     this.experienceId,
+    this.ingestionId,
     this.substanceRef,
     this.isEstimate = false,
   });
@@ -56,6 +58,9 @@ final class PlannedNotification {
   /// The experience it is about; null for a supplement.
   final String? experienceId;
 
+  /// The planned dose it is about; null for any other kind.
+  final String? ingestionId;
+
   /// The substance of an alert, as `Ingestion.substanceRef`: a dataset name
   /// is in clear here, so it is never shown without asking the setting that
   /// hides names. Null for a reminder.
@@ -71,21 +76,30 @@ final class PlannedNotification {
       other.kind == kind &&
       other.reminderId == reminderId &&
       other.experienceId == experienceId &&
+      other.ingestionId == ingestionId &&
       other.substanceRef == substanceRef &&
       other.isEstimate == isEstimate;
 
   @override
-  int get hashCode =>
-      Object.hash(at, kind, reminderId, experienceId, substanceRef, isEstimate);
+  int get hashCode => Object.hash(
+    at,
+    kind,
+    reminderId,
+    experienceId,
+    ingestionId,
+    substanceRef,
+    isEstimate,
+  );
 }
 
 /// The notifications to have pending at [now] for the enabled [reminders],
 /// nearest first, at most [limit]. When there are more, the alerts keep their
 /// places first, and supplements and hydration share the others.
 ///
-/// Only the user's own ingestions that are not planned count, whatever is in
-/// [ingestions]; hydration and frequency also leave out one that starts after
-/// [now], redose never does. [roasOf] gives the dataset's routes of a
+/// Only the user's own ingestions count, whatever is in [ingestions]: the
+/// planned ones for [PlannedDoseReminder], and the others for every other
+/// kind. Hydration and frequency also leave out one that starts after [now],
+/// redose never does. [roasOf] gives the dataset's routes of a
 /// substance (null when it is not in the dataset), [localDateOf] the date of
 /// an ingestion in the zone it was logged in, as Stats counts it, and
 /// [offsetAt] the device's local time. [justLogged] holds the ingestions the
@@ -111,6 +125,13 @@ List<PlannedNotification> planNotifications({
     for (final ingestion in own)
       if (!ingestion.startAt.isAfter(now)) ingestion,
   ];
+  final notPassed = [
+    for (final ingestion in ingestions)
+      if (ingestion.isPlanned &&
+          sameConsumer(ingestion.consumerName, null) &&
+          ingestion.startAt.isAfter(now))
+        ingestion,
+  ];
   final planned = <PlannedNotification>[
     for (final reminder in _onePerSlot(reminders))
       ...switch (reminder) {
@@ -131,6 +152,7 @@ List<PlannedNotification> planNotifications({
           localDateOf,
           justLogged,
         ),
+        PlannedDoseReminder() => _planned(reminder, notPassed),
       },
   ]..sort(_nearestFirst);
   return List.unmodifiable(_withinLimit(planned, limit));
@@ -138,9 +160,9 @@ List<PlannedNotification> planNotifications({
 
 /// At most [limit] of [planned], which is nearest first, in its order.
 ///
-/// The alerts come first: there is one for each substance, and another
-/// reminder must never take its place. Of the places left, supplements have
-/// half, so that weeks of them and a long experience leave room for each
+/// The alerts come first: there is one for each substance or planned dose, and
+/// another reminder must never take its place. Of the places left, supplements
+/// have half, so that weeks of them and a long experience leave room for each
 /// other; what one of the two does not need goes to the other.
 List<PlannedNotification> _withinLimit(
   List<PlannedNotification> planned,
@@ -168,7 +190,7 @@ List<PlannedNotification> _withinLimit(
 }
 
 bool _isAlert(ReminderKind kind) => switch (kind) {
-  ReminderKind.frequency || ReminderKind.redose => true,
+  ReminderKind.frequency || ReminderKind.redose || ReminderKind.planned => true,
   ReminderKind.supplement || ReminderKind.hydration => false,
 };
 
@@ -188,6 +210,7 @@ Iterable<Reminder> _onePerSlot(Iterable<Reminder> reminders) {
 /// The order at the same moment.
 const List<ReminderKind> _byImportance = [
   ReminderKind.frequency,
+  ReminderKind.planned,
   ReminderKind.redose,
   ReminderKind.supplement,
   ReminderKind.hydration,
@@ -201,9 +224,11 @@ int _nearestFirst(PlannedNotification a, PlannedNotification b) {
       .compareTo(_byImportance.indexOf(b.kind));
   if (byKind != 0) return byKind;
   final byReminder = a.reminderId.compareTo(b.reminderId);
-  return byReminder != 0
-      ? byReminder
-      : (a.substanceRef ?? '').compareTo(b.substanceRef ?? '');
+  if (byReminder != 0) return byReminder;
+  final bySubstance = (a.substanceRef ?? '').compareTo(b.substanceRef ?? '');
+  return bySubstance != 0
+      ? bySubstance
+      : (a.ingestionId ?? '').compareTo(b.ingestionId ?? '');
 }
 
 typedef _Active = ({Ingestion ingestion, DateTime until, bool isShort});
@@ -403,6 +428,23 @@ Iterable<PlannedNotification> _redose(
     }
   }
 }
+
+/// One for each of [doses], when it is to start: the instant counts, in
+/// whatever zone the device is by then.
+Iterable<PlannedNotification> _planned(
+  PlannedDoseReminder reminder,
+  List<Ingestion> doses,
+) => [
+  for (final dose in doses)
+    PlannedNotification(
+      at: dose.startAt,
+      kind: reminder.kind,
+      reminderId: reminder.id,
+      experienceId: dose.experienceId,
+      ingestionId: dose.id,
+      substanceRef: dose.substanceRef,
+    ),
+];
 
 /// Now, when a dose just logged leaves the count of the window at the
 /// threshold or above.
