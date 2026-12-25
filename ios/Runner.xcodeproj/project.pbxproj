@@ -35,6 +35,7 @@
 		5A0E1B2C3D4E5F6A7B8C9D92 /* LiveActivityContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D90 /* LiveActivityContent.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D94 /* LiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D93 /* LiveActivity.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D96 /* ActiveExperienceLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D95 /* ActiveExperienceLiveActivity.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D9A /* FakeActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D99 /* FakeActivities.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D98 /* LiveActivityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D97 /* LiveActivityTests.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D25 /* ZadryaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D24 /* ZadryaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
@@ -113,6 +114,7 @@
 		5A0E1B2C3D4E5F6A7B8C9D90 /* LiveActivityContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityContent.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D93 /* LiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivity.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D95 /* ActiveExperienceLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveExperienceLiveActivity.swift; sourceTree = "<group>"; };
+		5A0E1B2C3D4E5F6A7B8C9D99 /* FakeActivities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeActivities.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D97 /* LiveActivityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityTests.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D23 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D24 /* ZadryaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ZadryaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -158,6 +160,7 @@
 				5A0E1B2C3D4E5F6A7B8C9D52 /* SurfaceStoreTests.swift */,
 				5A0E1B2C3D4E5F6A7B8C9D6F /* SurfaceTimelineTests.swift */,
 				5A0E1B2C3D4E5F6A7B8C9D83 /* AppIconSwitcherTests.swift */,
+				5A0E1B2C3D4E5F6A7B8C9D99 /* FakeActivities.swift */,
 				5A0E1B2C3D4E5F6A7B8C9D97 /* LiveActivityTests.swift */,
 			);
 			path = RunnerTests;
@@ -428,6 +431,7 @@
 				5A0E1B2C3D4E5F6A7B8C9D51 /* SurfaceStoreTests.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D70 /* SurfaceTimelineTests.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D82 /* AppIconSwitcherTests.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D9A /* FakeActivities.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D98 /* LiveActivityTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

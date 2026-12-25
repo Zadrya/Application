@@ -73,8 +73,9 @@ abstract interface class LiveDisplayPort {
   Future<void> askPermission();
 
   /// Shows [content] in a new one, which lives from now on, and ends any other
-  /// once it is on show. When it is not [LiveDisplayResult.done], no other was
-  /// ended.
+  /// once it is on show. [LiveDisplayResult.refused] leaves the others as they
+  /// were, [LiveDisplayResult.notAllowed] leaves none, and after
+  /// [LiveDisplayResult.failed] only [look] tells what is there.
   Future<LiveDisplayResult> start(ActiveContent content);
 
   /// Shows [content] in the one that is on show, also one of an earlier

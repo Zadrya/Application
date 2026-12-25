@@ -13,6 +13,9 @@ struct ActiveExperienceAttributes: ActivityAttributes {
     /// widget. As `Data`, a description of this value is only its length.
     let bytes: Data
 
+    /// Without a name or a time: what one that is ended leaves behind.
+    static let nothing = Self(bytes: Data(#"{"version":1,"state":"none"}"#.utf8))
+
     /// What the bytes say; `nothing` for any this app would not write.
     var content: SurfaceContent { SurfaceContent(bytes: bytes) }
 
