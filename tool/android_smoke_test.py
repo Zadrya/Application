@@ -16,8 +16,12 @@ emulator, never on a phone.
 
 Usage: python3 -I tool/android_smoke_test.py <apk>
 Environment: DEVICE (the emulator, default the only one), ADB (default the adb
-in PATH or in ANDROID_HOME), SMOKE_LIMIT (seconds for each screen, default 90).
+in PATH, in ANDROID_HOME or where Android Studio puts it on a Mac), SMOKE_LIMIT
+(seconds for each screen, default 90).
 """
+
+# The python3 of Apple is 3.9, which cannot evaluate "str | None".
+from __future__ import annotations
 
 import json
 import os
@@ -224,10 +228,12 @@ def _print_evidence(device: Device, app: App) -> None:
 
 
 def _find_adb() -> str:
+    # The same default as tool/release-apk.sh.
+    sdk = os.environ.get("ANDROID_HOME") or Path.home() / "Library/Android/sdk"
     return (
         os.environ.get("ADB")
         or shutil.which("adb")
-        or f"{os.environ.get('ANDROID_HOME', '')}/platform-tools/adb"
+        or str(Path(sdk) / "platform-tools/adb")
     )
 
 
