@@ -229,7 +229,24 @@ Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The widget". It nee
 
 ## iOS: the Live Activity
 
-Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The Live Activity", and docs/adr/0062-live-display.md. It needs a real iPhone with a Dynamic Island and one without, and a version of the app that asks the question.
+Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The Live Activity", and docs/adr/0062-live-display.md. It needs a real iPhone with a Dynamic Island and one without, and a second phone or a Mac for the notes.
+
+The order to walk through them, so that nothing has to be set up twice:
+
+1. The question, below: A with a journal of an earlier version, then B to D.
+2. The short ones, with one experience: 1, 2, 11, 14, 4, 3, 9, 12 and 15.
+3. What takes it off: 7, the first half of 8, then 13.
+4. The first part of 10, the wipe with one on show and the kill during the wipe. A release waits for this one: do not go on if it fails.
+5. The ones that need hours, on two days or two phones: 5, then 6 with the second halves of 8 and 10 on the one that the system ended.
+
+The question:
+
+- A. Install the version before this one, log an ingestion with a long experience, and install this one over it. Lock the phone: nothing is there. Open the app: the question is at the top of the Journal tab. Leave it, lock the phone, open the app again: still nothing on the Lock Screen, and the question is still there.
+- B. On a new installation the question comes after the first ingestion, not before, and the undo of that ingestion can still be tapped.
+- C. Answer "Not at all": nothing is there, also after a second ingestion. Turn it on in Settings: it is there at once. Wipe, log an ingestion and answer "Without substance names": no name on the Lock Screen, and "Hide substance names" is on in Settings.
+- D. Wipe, log an ingestion, and forbid Live Activities for Zadrya in the system settings before the answer. Answer with names: the question goes, and a message says that nothing is shown until it is allowed there. Settings in the app says the same under the switch, and no longer once the switch is off. Allow them, turn the switch on and open the app again: it is there.
+
+With one on show:
 
 1. Answer the question with names and log an ingestion with a curve: the Lock Screen shows the substance, the time, the curve without a line at the present time, and until when the effects may last. The compact island shows a clock and the time, without the name. With another Live Activity running, the minimal one shows only the clock. Hold the island: it has the same as the Lock Screen. On the phone without an island the same appears on the Lock Screen.
 2. A tap on each of them opens the app where it was, and nothing else.
@@ -243,6 +260,6 @@ Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The Live Activity",
 10. Wipe with one on show, and once more with one that the system ended after eight hours and that is still on the Lock Screen: it goes at once, and the app says that everything was deleted. If the second leaves the wipe unfinished, the system does not take off one it has ended: write it down in ADR 0057. Then, with one on show that has a name, kill the app during the wipe and open it again: it goes at that start, before the welcome screen says that everything was deleted. Do it several times, also with one that the system ended. If the app reports success and one is still there, the system did not list it, and the wipe says something that is not true: note which of the two cases it was, how long it stayed and whether it still had the name, write it down in ADR 0057, and do not release the Live Activity before it is settled.
 11. In English and in Spanish, in light and in dark, with the always-on display, and with the largest text: nothing is cut, and what does not fit is left out whole. With VoiceOver the Lock Screen is read as one element with the name, the time and the end, and the compact island says what the time counts.
 12. With the phone connected to Console on a Mac, search for the name of the substance while one starts, changes and ends: it appears in no log.
-13. Restart the phone with one on show that has a name. Note whether it is back before the phone is unlocked, and after, and what it says. Open the app: there is one at most, with the right content. Repeat it, and wipe right after the restart: nothing is left.
+13. Take one off by hand, close the app from the app switcher, restart the phone and open the app: it stays away. Log a later dose: it is back. Then restart the phone with one on show that has a name. Note whether it is back before the phone is unlocked, and after, and what it says. Open the app: there is one at most, with the right content. Repeat it, and wipe right after the restart: nothing is left.
 14. Put the phone in StandBy (charging, on its side): it shows the clock, and after a tap the same as the Lock Screen over the whole screen, not cut. With names hidden, no name.
 15. Connect the phone to CarPlay (iOS 26 or later): note whether it is there, and which look. With names hidden, no name. With names, write down in ADR 0057 whether the name can be read there.
