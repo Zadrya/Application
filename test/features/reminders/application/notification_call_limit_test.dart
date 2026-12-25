@@ -1026,6 +1026,28 @@ void main() {
       await tester.pump();
       expect(system.texts, isEmpty);
     });
+
+    testLimit('and ends in the next journal takes no old alert there for '
+        'cancelled', (tester) async {
+      final gate = hang('schedule');
+      unawaited(gateway().replace([redose(10)]));
+      await giveUp(tester);
+      var hasEnded = false;
+      unawaited(gateway().stop().then((_) => hasEnded = true));
+      unawaited(work.stopAll());
+      await tester.pump(work.timeout);
+      await system.cancelAll();
+      work.release();
+      expect(hasEnded, isFalse);
+
+      refuseOnce('cancelPending');
+      gate.complete();
+      await tester.pump();
+      expect(hasEnded, isTrue);
+      expect(minutes(), [10], reason: 'the clear was refused');
+      await tester.pump(const Duration(seconds: 5));
+      expect(minutes(), isEmpty);
+    });
   });
 
   testLimit('the permission is unknown when the system does not answer', (
