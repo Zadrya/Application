@@ -54,7 +54,7 @@ When names are hidden, the one on show is replaced at once by the unnamed conten
 
 A live display that the user ended stays away until a dose **later than the last dose it was about**. This is simpler than "for that experience", and stricter in one case: when an older experience is still active, it does not take the place of the one that was ended. Someone who has just taken it off the Lock Screen does not expect another.
 
-- It is ended by hand when the system says so, or when it is gone before its end and before its longest life, and the system does not say why. The second includes a restart of the phone. It errs towards not showing.
+- It is ended by hand when the system says so, or when it is gone before its end and before its longest life, and the system does not say why. The second includes a restart of the phone or an update of the app that the native part cannot tell from a removal by hand. It errs towards not showing. A native part that can tell them apart says "ended by the system", also when nothing can be seen any more, and another starts when the app is opened.
 - One that is gone because the user forbids live displays in the system's settings was not ended by hand: it comes back when they are allowed.
 - "Not at all" forgets it, so asking for the live display again shows it at once. The app then ends the live display once more, because the system keeps saying that the user ended it until then. An answer that is missing or cannot be read forgets nothing.
 - A dose it was ended for that is later than now is ignored and forgotten: the clock was wrong then, and nothing would show until that time.
@@ -101,7 +101,7 @@ The wipe ends the live display first of the files step (ADR 0043), before the fi
 ## Consequences
 
 - A live display can stay on an iOS Lock Screen after its end, marked as out of date, until the app is opened or the system removes it.
-- After a restart of an Android phone it does not come back until the next dose, unless the native part can tell a restart from a removal by hand.
+- After a restart of an Android phone, or an update of the app, it is not there until the app is opened, or until the next dose if the native part cannot tell that from a removal by hand.
 - An app killed between a start and the note of it, whose live display is then ended by hand before the next start, shows it once more, unless the system says that the user ended it.
 - While the launch fails, a live display of an earlier process stays as it is, like the notifications (ADR 0055).
 - The native slices have to prove what no test here can: that the system ends it, or marks it, on time, that nothing of the content is in a log, and that `end` leaves nothing on the screen.
