@@ -1581,6 +1581,9 @@ void main() {
                   >()!
                   .getNotificationChannels())!
               .any((one) => one.id == 'reminders');
+      // A test before this one may have given a name, and turning everything
+      // off keeps the note of it.
+      await notifications.cancelAll(forWipe: true);
       if (!await isAllowed()) return;
       final at = DateTime.now().add(const Duration(days: 1));
       await notifications.schedule(reminder(7), at);
