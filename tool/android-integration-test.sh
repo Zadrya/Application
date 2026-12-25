@@ -47,6 +47,7 @@
 # (default the adb in PATH or in ANDROID_HOME),
 # DDS_RETRY_DELAY (seconds before the retry, default 10), GRANT_LIMIT and
 # GRANT_DELAY (seconds in all and between two tries, default 900 and 1),
+# EVIDENCE_LIMIT (seconds for each question to adb after a failure, default 20),
 # RUNNER_TEMP, and
 # GRADLE_RETRY_DELAYS (tool/gradle-retry.sh).
 set -uo pipefail
@@ -56,6 +57,7 @@ read -ra flutter <<<"${FLUTTER:-flutter}"
 retry_delay="${DDS_RETRY_DELAY:-10}"
 grant_limit="${GRANT_LIMIT:-900}"
 grant_delay="${GRANT_DELAY:-1}"
+evidence_limit="${EVIDENCE_LIMIT:-20}"
 # require_seconds <name> <value>
 require_seconds() {
   [[ ! "$2" =~ ^[0-9]+$ ]] || return 0
@@ -65,6 +67,7 @@ require_seconds() {
 require_seconds DDS_RETRY_DELAY "$retry_delay"
 require_seconds GRANT_LIMIT "$grant_limit"
 require_seconds GRANT_DELAY "$grant_delay"
+require_seconds EVIDENCE_LIMIT "$evidence_limit"
 build=("${flutter[@]}" build apk --debug)
 command=("${flutter[@]}" test integration_test)
 if [[ -n "${DEVICE:-}" ]]; then
@@ -74,6 +77,8 @@ app_id=io.github.zadrya.app
 adb=("${ADB:-$(command -v adb || echo "${ANDROID_HOME:-}/platform-tools/adb")}")
 grants=
 if [[ "${CI:-}" == true && -z "${DEVICE:-}" ]]; then
+  # Says on stderr that it starts one, which is no part of the serial.
+  "${adb[@]}" start-server >/dev/null 2>&1
   serial="$("${adb[@]}" get-serialno 2>&1)"
   if [[ "$serial" != emulator-* ]]; then
     echo "error: with CI=true and no DEVICE the app is removed, which only an emulator may lose, got '${serial:0:300}'" >&2
@@ -87,7 +92,7 @@ granter=
 
 # grant_notifications: let the app post notifications, once it is installed
 grant_notifications() {
-  local output deadline=$((SECONDS + grant_limit))
+  local output deadline=$((SECONDS + 10#$grant_limit))
   until output="$("${adb[@]}" shell pm grant "$app_id" android.permission.POST_NOTIFICATIONS 2>&1)"; do
     if ((SECONDS >= deadline)); then
       echo "error: could not grant POST_NOTIFICATIONS to $app_id in $grant_limit seconds: ${output:0:300}" >&2
@@ -105,22 +110,32 @@ stop_granting() {
   granter=
 }
 
-# print_evidence: what the emulator and adb know about the app, its process and
-# the connection
+# ask_adb <argument...>: what adb answers, for at most $evidence_limit seconds.
+# "adb logcat" does not fail when its device is gone: it waits for it for ever.
+ask_adb() {
+  local status=0
+  timeout -k 5 "$evidence_limit" "${adb[@]}" "$@" 2>&1 || status=$?
+  if ((status == 124 || status == 137)); then
+    echo "(stopped: adb did not end in $evidence_limit seconds)"
+  fi
+}
+
+# print_evidence: what adb and the emulator know about the connection, the app
+# and its process
 print_evidence() {
   local events='am_(proc_|kill|crash|anr|low_memory)|boot_progress_start|lowmemorykiller'
-  events+='|(Zygote|DEBUG|libc|adbd) *\('
+  events+='|(Zygote|DEBUG|libc|adbd) *\(|waiting for device|^\(stopped'
+  echo "--- the emulator for adb, and the log of its server (at most 50 lines)"
+  ask_adb get-state
+  tail -n 50 "${TMPDIR:-/tmp}/adb.$(id -u).log" 2>&1 | cut -c 1-300
   echo "--- the crash log of the emulator (at most 100 lines)"
-  "${adb[@]}" logcat -d -b crash -v time -v UTC -t 100 2>&1 | cut -c 1-300
+  ask_adb logcat -d -b crash -v time -v UTC -t 100 | cut -c 1-300
   echo "--- the app and the processes that ended, as the emulator logged them (at most 200 lines)"
-  "${adb[@]}" logcat -d -b main,system,events -v time -v UTC 2>&1 |
+  ask_adb logcat -d -b main,system,events -v time -v UTC |
     grep -E "$app_id|$events" | tail -n 200 | cut -c 1-300
   echo "--- the lines of flutter in the log of the emulator (at most 50)"
-  "${adb[@]}" logcat -d -b main -v time -v UTC 2>&1 |
-    grep -E '[VDIWEF]/(flutter|DartVM)' | tail -n 50 | cut -c 1-300
-  echo "--- the emulator for adb, and the log of its server (at most 50 lines)"
-  "${adb[@]}" get-state 2>&1
-  tail -n 50 "${TMPDIR:-/tmp}/adb.$(id -u).log" 2>&1 | cut -c 1-300
+  ask_adb logcat -d -b main -v time -v UTC |
+    grep -E '[VDIWEF]/(flutter|DartVM)|^\(stopped' | tail -n 50 | cut -c 1-300
   echo "--- end of the evidence"
 }
 

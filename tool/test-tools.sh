@@ -1365,7 +1365,12 @@ echo "$*" >>"$ADB_CALLS"
 if [[ "$1" == -s ]]; then
   shift 2
 fi
+if [[ "$1" == logcat && -n "${ADB_HANGS:-}" ]]; then
+  echo "- waiting for device -" >&2
+  exec sleep 30
+fi
 case "$*" in
+  start-server) echo "* daemon not running; starting now" >&2 ;;
   get-serialno) echo "${ADB_SERIAL:-emulator-5554}" ;;
   uninstall*)
     rm -f "$ADB_CALLS.granted"
@@ -1460,10 +1465,12 @@ android_adb() {
 }
 android_grant="-s emulator-5554 uninstall io.github.zadrya.app
 -s emulator-5554 shell pm grant io.github.zadrya.app android.permission.POST_NOTIFICATIONS"
-android_log="-s emulator-5554 logcat -d -b crash -v time -v UTC -t 100
+android_start="start-server
+get-serialno"
+android_log="-s emulator-5554 get-state
+-s emulator-5554 logcat -d -b crash -v time -v UTC -t 100
 -s emulator-5554 logcat -d -b main,system,events -v time -v UTC
--s emulator-5554 logcat -d -b main -v time -v UTC
--s emulator-5554 get-state"
+-s emulator-5554 logcat -d -b main -v time -v UTC"
 expect "android: outside CI the permissions are left alone" 0 "$dir" android_run pass
 android_adb ""
 expect "android: nor is the log of a phone read when a test fails" 1 "$dir" android_run test
@@ -1473,7 +1480,7 @@ android_adb ""
 # The stubbed tests end only when the permission is there.
 ci=true waits=granted ADB_REFUSALS=3 expect "android: in CI it is granted beside the tests, once the app is there" 0 "$dir" android_run pass
 because "granted POST_NOTIFICATIONS to io.github.zadrya.app"
-android_adb "get-serialno
+android_adb "$android_start
 $android_grant"
 if [[ "$(cat "$dir/args")" != "test integration_test -d emulator-5554 --dart-define=ZADRYA_NOTIFICATIONS_GRANTED=true" ]]; then
   echo "FAIL:   ... but flutter got '$(cat "$dir/args")'"
@@ -1486,11 +1493,27 @@ because "Process 1234 exited due to signal 9"
 because "The Dart VM service is listening"
 because "transport of the emulator is gone"
 because "FATAL EXCEPTION: main"
-android_adb "get-serialno
+android_adb "$android_start
 $android_grant
 $android_log
 $android_grant
 $android_log"
+# "adb logcat" waits for a device that is gone.
+android_since=$SECONDS
+ci=true ADB_HANGS=1 EVIDENCE_LIMIT=1 waits=granted expect "android: a log that never ends keeps neither the retry" 0 "$dir" android_run "dds pass"
+because "stopped: adb did not end in 1 seconds"
+because "waiting for device"
+because "retrying once"
+android_attempts 2
+ci=true ADB_HANGS=1 EVIDENCE_LIMIT=1 waits=granted expect "android: nor the status of flutter" 1 "$dir" android_run test
+because "no retry"
+android_attempts 1
+if ((SECONDS - android_since >= 25)); then
+  echo "FAIL:   ... but it waited for adb"
+  failures=$((failures + 1))
+fi
+ci=true GRANT_LIMIT=08 waits=granted expect "android: a limit with a leading zero is a decimal number" 0 "$dir" android_run pass
+because "granted POST_NOTIFICATIONS to io.github.zadrya.app"
 ci=true GRANT_LIMIT=0 ADB_REFUSALS=99 waits=0.5 expect "android: a permission that cannot be granted is told, and the tests decide" 0 "$dir" android_run pass
 because "could not grant POST_NOTIFICATIONS to io.github.zadrya.app in 0 seconds: Unknown package"
 ci=true GRANT_LIMIT=60 ADB_REFUSALS=99999 waits=0.5 expect "android: the tries end with the tests" 0 "$dir" android_run pass
@@ -1504,7 +1527,7 @@ fi
 for android_serial in R5CT1234567 unknown "error: more than one device/emulator"; do
   ci=true ADB_SERIAL="$android_serial" expect "android: in CI nothing is removed from '$android_serial'" 2 "$dir" android_run pass
   because "got '$android_serial'"
-  android_adb "get-serialno"
+  android_adb "$android_start"
   if [[ -e "$dir/state" || -e "$dir/builds" ]]; then
     echo "FAIL:   ... but flutter ran"
     failures=$((failures + 1))
@@ -1514,6 +1537,8 @@ grant_delay=x expect "android: a non-integer delay between two grants is refused
 because "GRANT_DELAY must be a non-negative integer"
 GRANT_LIMIT=-1 expect "android: a negative limit for the grant is refused" 2 "$dir" android_run pass
 because "GRANT_LIMIT must be a non-negative integer"
+EVIDENCE_LIMIT=1s expect "android: a limit for the log with a unit is refused" 2 "$dir" android_run pass
+because "EVIDENCE_LIMIT must be a non-negative integer"
 DDS_RETRY_DELAY=x expect "android: a non-integer retry delay is refused" 2 "$dir" "$android_test"
 because "DDS_RETRY_DELAY must be a non-negative integer"
 if compgen -G "$dir/android-integration.*" >/dev/null; then
