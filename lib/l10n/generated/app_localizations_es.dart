@@ -4529,7 +4529,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String remindersHydrationLimits(String from, String to) {
-    return 'Se detiene 24 horas después de la primera toma de una sesión. No llega ninguno entre las $from y las $to salvo que hayas hecho una toma en las últimas 6 horas. Sin datos de duración no hay recordatorio.';
+    return 'Si los efectos pueden durar más de 12 horas, o no se sabe cuánto duran, se detiene 24 horas después de la primera toma de una sesión. No llega ninguno entre las $from y las $to salvo que hayas hecho una toma en las últimas 6 horas. Sin datos de duración no hay recordatorio.';
   }
 
   @override
