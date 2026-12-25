@@ -2,6 +2,7 @@
 
 - Status: accepted (decided under the owner's delegated autonomy; what the owner had settled before is marked "owner")
 - Date: 2026-12-24
+- Amended: 2026-12-25 (planned doses, asked for by the owner)
 
 ## Context
 
@@ -38,6 +39,15 @@ UC-09 asks for a place to "enable each type, set times and thresholds; the first
 - **The app suggests no number**, and both fields start empty: a value filled in would read as a recommendation. The form says that no number is known to be safe, also while it shows an error. The screen says that staying below the number does not make a use safe.
 - The screen says when it alerts: as a dose is logged, and again with each further use while the count is at the number or above, a redose counted too (ADR 0054).
 
+### Planned doses
+
+- One switch of its own (owner, 2026-12-25), off at first like the others, for every planned dose of the user's own.
+- **The form of a planned dose has the same switch**, right under "Planned", while the dose is still to come and is the user's own: that is where someone thinks of a reminder. It is there for a new dose, a planned redose and a stored planned dose, and not when one is marked as taken. It is the same setting, and the text under it says that it holds for every planned dose. It is stored at once, not with the form, as a switch of settings is.
+- A choice for each dose was not made: it needs a column, a migration and another export (ADR 0054), and a second place to look when a reminder does not come.
+- Turned on there, it asks for the permission in the same way, and the form says so while notifications are not allowed. The way to the system settings stays on the reminders screen.
+- While the reminders cannot be read the form shows no switch, and the dose can be logged all the same.
+- The texts say that the notification is about a plan. None says that it is time to take the dose or that it is safe.
+
 ### The permission
 
 - It is asked for when a reminder is turned on while no other is, and never at another time. The question comes before the row is written, so the plan that follows the write already has the answer.
@@ -60,7 +70,7 @@ One message at the top, the first of these that holds, while any reminder is on.
 
 - With no reminder on, a plan that could not be made, `failed` and `unknown` mean that an old notification may still appear, and the screen says so. The gateway is `failed` without a plan once the system has refused three times to cancel an old alert (ADR 0055).
 - `ReminderScheduler` keeps whether its last plan could be made: until now nothing told the user (ADR 0054, Consequences).
-- **Doses that cannot be read** silence the redose alert (ADR 0054), bring no hydration reminder of their own, and are missing from the count of a frequency rule, so its alert can be missing. Each of the three says so while it is on.
+- **Doses that cannot be read** silence the redose alert (ADR 0054), bring no hydration reminder of their own, and are missing from the count of a frequency rule, so its alert can be missing. Each of the three says so while it is on. So does the reminder of planned doses: a planned dose that cannot be read has none.
 - When the system settings cannot be opened, the screen says where to look.
 
 ### Hidden names

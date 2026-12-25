@@ -30,6 +30,10 @@ void main() {
     SwitchListTile,
     'Remind me to drink water',
   );
+  final planned = find.widgetWithText(
+    SwitchListTile,
+    'Remind me of planned doses',
+  );
   final notAllowed = find.textContaining('Notifications are not allowed');
   final notPlanned = find.textContaining('could not be passed on');
   bool isOn(WidgetTester tester, Finder tile) =>
@@ -60,6 +64,7 @@ void main() {
     appTest('everything is off at first, and nothing asked', (tester) async {
       await openReminders(tester, db, system);
       expect(isOn(tester, redose), isFalse);
+      expect(isOn(tester, planned), isFalse);
       expect(isOn(tester, hydration), isFalse);
       expect(await storedReminders(tester, db), isEmpty);
       expect(count('ask'), 0);
@@ -75,11 +80,13 @@ void main() {
       expect(count('ask'), 1);
       await tapShown(tester, hydration);
       expect(isOn(tester, hydration), isTrue);
+      await tapShown(tester, planned);
+      expect(isOn(tester, planned), isTrue);
       expect(count('ask'), 1);
       final rows = await storedReminders(tester, db);
       expect(
         {for (final row in rows) (row.kind, row.enabled)},
-        {('redose', true), ('hydration', true)},
+        {('redose', true), ('hydration', true), ('planned', true)},
       );
     });
 
@@ -244,6 +251,7 @@ void main() {
 
     for (final (kind, schedule, tile, text) in [
       ('redose', '{}', redose, 'so there is no redose alert for now'),
+      ('planned', '{}', planned, 'planned one of those, it brings no reminder'),
       (
         'hydration',
         '{"everyMinutes": 60}',
@@ -497,7 +505,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
-      expect(switches, hasLength(3));
+      expect(switches, hasLength(4));
       semantics.dispose();
     });
   }

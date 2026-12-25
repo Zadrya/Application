@@ -5648,6 +5648,30 @@
   "@remindersRedoseUnreadable": {
     "description": "Under the redose switch while it is on and a dose cannot be read."
   },
+  "remindersPlannedSection": "Planned doses",
+  "@remindersPlannedSection": {
+    "description": "Heading of the reminder of planned doses."
+  },
+  "remindersPlannedSwitch": "Remind me of planned doses",
+  "@remindersPlannedSwitch": {
+    "description": "Switch: a notification at the time of each dose the user planned. Shown on the reminders screen and where a dose is planned."
+  },
+  "remindersPlannedAbout": "One notification at the time of each dose you planned, so that you can check your plan. It never means that taking it is safe.",
+  "@remindersPlannedAbout": {
+    "description": "What the reminder of planned doses does. It must never say or imply that it is safe or time to take the dose."
+  },
+  "remindersPlannedLimits": "It covers every planned dose of your own. One that you move, delete or mark as taken takes its reminder with it.",
+  "@remindersPlannedLimits": {
+    "description": "Which doses the reminder of planned doses covers, and that it follows them."
+  },
+  "remindersPlannedForAll": "This holds for every dose you plan, not only for this one. The notification says that you planned it, never that taking it is safe.",
+  "@remindersPlannedForAll": {
+    "description": "Under the switch in the form of a planned dose: it is one setting for all of them."
+  },
+  "remindersPlannedUnreadable": "Some doses in your journal cannot be read. If you planned one of those, it brings no reminder.",
+  "@remindersPlannedUnreadable": {
+    "description": "Under the switch while it is on and the journal has doses that cannot be read."
+  },
   "remindersHydrationUnreadable": "Some doses in your journal cannot be read. Those doses bring no reminders to drink water.",
   "@remindersHydrationUnreadable": {
     "description": "Under the hydration switch while it is on and a dose cannot be read."

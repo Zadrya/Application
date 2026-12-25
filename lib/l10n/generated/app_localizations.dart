@@ -6059,6 +6059,42 @@ abstract class AppLocalizations {
   /// **'Some doses in your journal cannot be read, so there is no redose alert for now: it could come too early.'**
   String get remindersRedoseUnreadable;
 
+  /// Heading of the reminder of planned doses.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned doses'**
+  String get remindersPlannedSection;
+
+  /// Switch: a notification at the time of each dose the user planned. Shown on the reminders screen and where a dose is planned.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me of planned doses'**
+  String get remindersPlannedSwitch;
+
+  /// What the reminder of planned doses does. It must never say or imply that it is safe or time to take the dose.
+  ///
+  /// In en, this message translates to:
+  /// **'One notification at the time of each dose you planned, so that you can check your plan. It never means that taking it is safe.'**
+  String get remindersPlannedAbout;
+
+  /// Which doses the reminder of planned doses covers, and that it follows them.
+  ///
+  /// In en, this message translates to:
+  /// **'It covers every planned dose of your own. One that you move, delete or mark as taken takes its reminder with it.'**
+  String get remindersPlannedLimits;
+
+  /// Under the switch in the form of a planned dose: it is one setting for all of them.
+  ///
+  /// In en, this message translates to:
+  /// **'This holds for every dose you plan, not only for this one. The notification says that you planned it, never that taking it is safe.'**
+  String get remindersPlannedForAll;
+
+  /// Under the switch while it is on and the journal has doses that cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Some doses in your journal cannot be read. If you planned one of those, it brings no reminder.'**
+  String get remindersPlannedUnreadable;
+
   /// Under the hydration switch while it is on and a dose cannot be read.
   ///
   /// In en, this message translates to:

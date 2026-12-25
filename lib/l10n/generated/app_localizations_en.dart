@@ -4468,6 +4468,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some doses in your journal cannot be read, so there is no redose alert for now: it could come too early.';
 
   @override
+  String get remindersPlannedSection => 'Planned doses';
+
+  @override
+  String get remindersPlannedSwitch => 'Remind me of planned doses';
+
+  @override
+  String get remindersPlannedAbout =>
+      'One notification at the time of each dose you planned, so that you can check your plan. It never means that taking it is safe.';
+
+  @override
+  String get remindersPlannedLimits =>
+      'It covers every planned dose of your own. One that you move, delete or mark as taken takes its reminder with it.';
+
+  @override
+  String get remindersPlannedForAll =>
+      'This holds for every dose you plan, not only for this one. The notification says that you planned it, never that taking it is safe.';
+
+  @override
+  String get remindersPlannedUnreadable =>
+      'Some doses in your journal cannot be read. If you planned one of those, it brings no reminder.';
+
+  @override
   String get remindersHydrationUnreadable =>
       'Some doses in your journal cannot be read. Those doses bring no reminders to drink water.';
 
