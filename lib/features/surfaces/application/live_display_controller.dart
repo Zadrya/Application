@@ -133,12 +133,16 @@ class LiveDisplayController extends _$LiveDisplayController {
   /// Completes once the user has turned the live display on, and has answered
   /// the question of the system, if there is one: whether the phone does not
   /// allow it. To be called before the yes is stored. False when the launch
-  /// ends first, or when it is asked again: a yes that was not stored is given
-  /// twice, and told once. It does not complete without a yes.
+  /// ends first, when it is asked again, or after [forgetNextYes]. It does
+  /// not complete without a yes.
   Future<bool> isNextYesForbidden() {
     _settleNextYes(isForbidden: false);
     return (_nextYes = Completer<bool>()).future;
   }
+
+  /// Ends the wait of [isNextYesForbidden]: that yes was not stored, so a later
+  /// one is not its own.
+  void forgetNextYes() => _settleNextYes(isForbidden: false);
 
   void _settleNextYes({required bool isForbidden}) {
     _nextYes?.complete(isForbidden);
@@ -305,7 +309,13 @@ class LiveDisplayController extends _$LiveDisplayController {
     }
     if (_hasAsked && state != LiveDisplayState.unknown) {
       _hasAsked = false;
-      _settleNextYes(isForbidden: state == LiveDisplayState.notAllowed);
+      // Read again: it may have been turned off since the question.
+      final isStillWanted =
+          _wishOf(ref.container.read(liveDisplayWantedSettingProvider)) ==
+          LiveDisplayWish.yes;
+      _settleNextYes(
+        isForbidden: isStillWanted && state == LiveDisplayState.notAllowed,
+      );
     }
     if (_record == null) {
       final record = await _readRecord();
