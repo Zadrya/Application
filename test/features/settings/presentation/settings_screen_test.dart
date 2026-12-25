@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:drift/drift.dart' show TableUpdate;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +10,7 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/theme/night_palette.dart';
 import 'package:zadrya/features/backup/presentation/export_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
-import 'package:zadrya/features/settings/data/settings_repository.dart';
+import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
@@ -354,6 +355,38 @@ void main() {
       Theme.of(tester.element(find.byType(SettingsScreen))).colorScheme.surface,
       NightPalette.night,
     );
+  });
+
+  appTest('a value chosen during a reload is not compared with the old '
+      'one', (tester) async {
+    const key = 'appearance.themeMode';
+    await tester.runAsync(() => storeSetting(db, key, '"dark"'));
+    await openSettings(tester, db);
+    await tester.tap(tile('Theme'));
+    await tester.pumpAndSettle();
+    // Without telling the stream: only the reload can find it.
+    await tester.runAsync(
+      () => db.customStatement('UPDATE setting SET value = ? WHERE "key" = ?', [
+        '"light"',
+        key,
+      ]),
+    );
+    ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
+        .invalidate(themePreferenceSettingProvider);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Dark'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Compared with the old value, the choice would be dropped in silence.
+    expect(
+      find.text('The setting could not be saved. Nothing was changed.'),
+      findsOneWidget,
+    );
+    expect(await storedSetting(tester, db, key), '"light"');
   });
 
   appTest('opens the licenses', (tester) async {

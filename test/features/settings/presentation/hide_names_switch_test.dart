@@ -187,6 +187,27 @@ void main() {
     await read();
   });
 
+  appTest('a tap that comes before the switch shows a reload writes '
+      'nothing', (tester) async {
+    await openSwitch(tester, db);
+    // Without telling the stream: only the reload can find it.
+    await tester.runAsync(
+      () => db.customStatement(
+        'INSERT INTO setting ("key", value) VALUES (?, ?)',
+        [key, '"yes"'],
+      ),
+    );
+    ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
+        .invalidate(hideSubstanceNamesSettingProvider);
+    await tapSwitch(tester);
+
+    expect(
+      find.text('The setting could not be saved. Nothing was changed.'),
+      findsOneWidget,
+    );
+    expect(await stored(tester, db), '"yes"');
+  });
+
   appTest('an invalid value shows the names as hidden, says so, and is '
       'replaced only by a choice', (tester) async {
     await tester.runAsync(() => storeSetting(db, key, '"yes"'));
