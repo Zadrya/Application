@@ -94,7 +94,10 @@ abstract interface class WipePorts {
   Future<WidgetRemains> deletePrivateFiles();
 
   /// Changes the icon of the app back to the main one, and answers whether it
-  /// is the one in use afterwards. Called only once the files are gone.
+  /// is the one in use afterwards. Called only once the files are gone. Where
+  /// the system closes the app a moment after the change, it first leaves a
+  /// note for the next start that the wipe was completed (ADR 0059); a note
+  /// that cannot be written changes nothing.
   Future<bool> resetAppIcon();
 
   /// Removes the `onboarding-pending` marker, then retires the
@@ -397,9 +400,11 @@ final class DataWipe {
   }
 
   /// Changes the icon back, after everything private is gone and before the
-  /// markers go: Android may end the app here, and the next start then does it
-  /// again and tells the outcome. A failure is only told, never thrown: an
-  /// icon must not lock the user out of the app (ADR 0059).
+  /// markers go. Android closes the app a moment after the change, most likely
+  /// once the wipe is over: the ports leave a note for the next start, which
+  /// tells the outcome then. If the app ends before the markers are gone, the
+  /// next start finishes the wipe and tells it. A failure is only told, never
+  /// thrown: an icon must not lock the user out of the app (ADR 0059).
   Future<bool> _resetIcon() async {
     try {
       return await _ports.resetAppIcon();

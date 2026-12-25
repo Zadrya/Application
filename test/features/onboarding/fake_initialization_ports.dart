@@ -115,6 +115,10 @@ final class FakeDevice {
   /// Whether the user chose another icon than the main one (ADR 0059).
   bool alternateIcon = false;
 
+  /// Whether a completed wipe is noted, as on Android, which closes the app
+  /// after a change of its icon (ADR 0059).
+  bool wipeNoted = false;
+
   /// Whether the key store reports a delete as done but keeps the key.
   bool keyKeptOnDelete;
 
@@ -174,6 +178,8 @@ enum PortOp {
   abandonWipe,
   discardRetiredMarker,
   oldWidgetRemains,
+  wasWipeCompleted,
+  forgetCompletedWipe,
 }
 
 /// The app process dying right after an operation took effect. An [Error],
@@ -388,11 +394,28 @@ final class FakeInitializationPorts implements InitializationPorts {
   }
 
   @override
+  Future<bool> wasWipeCompleted() async {
+    await _enter(PortOp.wasWipeCompleted);
+    if (device.wipePending) throw StateError('asked while a wipe is pending');
+    if (device.onboardingDone) throw StateError('told next to a journal');
+    _leave(PortOp.wasWipeCompleted);
+    return device.wipeNoted;
+  }
+
+  @override
+  Future<void> forgetCompletedWipe() async {
+    await _enter(PortOp.forgetCompletedWipe);
+    device.wipeNoted = false;
+    _leave(PortOp.forgetCompletedWipe);
+  }
+
+  @override
   Future<bool> resetAppIcon() async {
     await _enter(PortOp.resetAppIcon);
     if (!device.wipePending || device.hasKey || device.hasDatabase) {
       throw StateError('the icon changed before the files were deleted');
     }
+    if (device.alternateIcon) device.wipeNoted = true;
     device.alternateIcon = false;
     _leave(PortOp.resetAppIcon);
     return true;
@@ -510,7 +533,9 @@ final class FakeInitializationPorts implements InitializationPorts {
   Future<void> markWipePending() async {
     await _enter(PortOp.markWipePending);
     if (_opened) throw StateError('the wipe marker written, database open');
-    device.wipePending = true;
+    device
+      ..wipeNoted = false
+      ..wipePending = true;
     _leave(PortOp.markWipePending);
   }
 

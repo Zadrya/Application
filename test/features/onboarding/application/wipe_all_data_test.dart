@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/platform/app_icon.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/security/database_key.dart';
 import 'package:zadrya/core/security/database_key_manager.dart';
@@ -54,23 +55,18 @@ void main() {
   late PlatformInitializationPorts ports;
   late ProviderContainer container;
   late FakeSurfaceStore surfaces;
+  late FakeAppIconSwitcher appIcon;
 
-  setUp(() {
-    temp = Directory.systemTemp.createTempSync('zadrya_wipe_app_');
-    dirs = AppDirectories(
-      database: Directory('${temp.path}/support/database'),
-      dataset: Directory('${temp.path}/support/dataset'),
-    );
-    cache = Directory('${temp.path}/cache')..createSync();
-    store = FakeKeyStore();
-    surfaces = FakeSurfaceStore();
+  /// The ports of a new process on the same device, and its container.
+  void newProcess() {
     ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
       backup: _CreatingBackupExclusion(),
       lostPick: FakeLostPickData(),
       notifications: FakeLocalNotifications(),
       surfaces: surfaces,
-      appIcon: FakeAppIconSwitcher(),
+      appIcon: appIcon,
+      closesAfterIconChange: true,
       directories: () async => dirs,
       scratchDirectories: () async => [cache],
       datasetRepository: (db, dir) => createDatasetRepository(
@@ -87,6 +83,19 @@ void main() {
         surfaceStoreProvider.overrideWithValue(surfaces),
       ],
     );
+  }
+
+  setUp(() {
+    temp = Directory.systemTemp.createTempSync('zadrya_wipe_app_');
+    dirs = AppDirectories(
+      database: Directory('${temp.path}/support/database'),
+      dataset: Directory('${temp.path}/support/dataset'),
+    );
+    cache = Directory('${temp.path}/cache')..createSync();
+    store = FakeKeyStore();
+    surfaces = FakeSurfaceStore();
+    appIcon = FakeAppIconSwitcher();
+    newProcess();
   });
 
   tearDown(() async {
@@ -170,6 +179,53 @@ void main() {
       )..where((s) => s.key.equals('test.secret'))).get(),
       isEmpty,
     );
+  });
+
+  test('tells a new process that everything was deleted, when Android closed '
+      'the app after the wipe changed its icon, until the user goes '
+      'on', () async {
+    await onboard();
+    appIcon.icon = AppIcon.gold;
+    expect(await controller().wipeAllData(), const WipeCompleted());
+    expect(appIcon.icon, AppIcon.main);
+    expect(dirs.wipeMarker.existsSync(), isFalse);
+
+    Future<WipeOutcome?> restart() async {
+      container.dispose();
+      await ports.close();
+      newProcess();
+      container.listen(launchControllerProvider, (_, _) {});
+      await settled();
+      final told = container.read(lastWipeProvider);
+      return told;
+    }
+
+    for (var i = 0; i < 2; i++) {
+      expect(await restart(), const WipeCompleted());
+      expect(state(), isA<LaunchWelcome>());
+    }
+    await controller().confirmWelcome();
+    expect(container.read(lastWipeProvider), isNull);
+    // Closed before the choice: the user already went on.
+    expect(await restart(), isNull);
+    expect(state(), isA<LaunchWelcome>());
+
+    await controller().confirmWelcome();
+    await controller().startFresh();
+    expect(await restart(), isNull);
+    expect(state(), isA<LaunchReady>());
+  });
+
+  test('never tells of an old wipe next to a new journal, even with its note '
+      'still there', () async {
+    await onboard();
+    dirs.wipeNote.writeAsStringSync('completed');
+    container.dispose();
+    await ports.close();
+    newProcess();
+    container.listen(launchControllerProvider, (_, _) {});
+    expect(await settled(), isA<LaunchReady>());
+    expect(container.read(lastWipeProvider), isNull);
   });
 
   test(

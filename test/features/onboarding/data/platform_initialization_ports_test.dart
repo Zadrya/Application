@@ -14,6 +14,7 @@ import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/database_exception.dart';
 import 'package:zadrya/core/database/database_opener.dart';
 import 'package:zadrya/core/database/encrypted_sqlite.dart';
+import 'package:zadrya/core/platform/app_icon.dart';
 import 'package:zadrya/core/platform/backup_exclusion.dart';
 import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/security/database_key.dart';
@@ -146,6 +147,12 @@ final class _CrashingPorts implements InitializationPorts {
   @override
   Future<WidgetRemains> oldWidgetRemains() =>
       _run(PortOp.oldWidgetRemains, inner.oldWidgetRemains);
+  @override
+  Future<bool> wasWipeCompleted() =>
+      _run(PortOp.wasWipeCompleted, inner.wasWipeCompleted);
+  @override
+  Future<void> forgetCompletedWipe() =>
+      _run(PortOp.forgetCompletedWipe, inner.forgetCompletedWipe);
 }
 
 /// What is told of the file of the iOS widgets when it [mayBeLeft].
@@ -168,6 +175,9 @@ final List<PortOp> startOps = [
       PortOp.deletePrivateFiles,
       PortOp.clearWipeMarkers,
       PortOp.abandonWipe,
+      PortOp.resetAppIcon,
+      PortOp.wasWipeCompleted,
+      PortOp.forgetCompletedWipe,
     }.contains(op))
       op,
 ];
@@ -236,6 +246,7 @@ void main() {
   late FakeLostPickData lostPick;
   late FakeLocalNotifications notifications;
   late FakeSurfaceStore surfaces;
+  late FakeAppIconSwitcher appIcon;
   final opened = <PlatformInitializationPorts>[];
 
   /// What the app ships instead of the files of the working tree.
@@ -264,6 +275,7 @@ void main() {
     lostPick = FakeLostPickData();
     notifications = FakeLocalNotifications();
     surfaces = FakeSurfaceStore();
+    appIcon = FakeAppIconSwitcher();
   });
 
   tearDown(() async {
@@ -292,7 +304,8 @@ void main() {
       lostPick: lostPick,
       notifications: notifications,
       surfaces: surfaceStore ?? surfaces,
-      appIcon: FakeAppIconSwitcher(),
+      appIcon: appIcon,
+      closesAfterIconChange: true,
       directories: directories ?? () async => dirs,
       scratchDirectories: () async => [scratch],
       deleteEntity: deleteEntity,
@@ -1465,6 +1478,7 @@ void main() {
         );
         notifications.shown[2] = notifications.pending[1]!.$1;
         surfaces.stored = const NothingActive();
+        appIcon.icon = AppIcon.gold;
         await ports.close();
         return store.storedKey!;
       }
@@ -1482,6 +1496,7 @@ void main() {
         PortOp.deleteKey,
         PortOp.storedKeyState,
         PortOp.deletePrivateFiles,
+        PortOp.resetAppIcon,
         PortOp.clearWipeMarkers,
       ];
 
@@ -1568,14 +1583,112 @@ void main() {
               expect(lostPick.stored, isFalse, reason: reason);
               expect(notifications.texts, isEmpty, reason: reason);
               expect(surfaces.stored, isNull, reason: reason);
+              expect(appIcon.icon, AppIcon.main, reason: reason);
             } else {
               // Killed before the marker: nothing happened.
+              expect(appIcon.icon, AppIcon.gold, reason: reason);
               expect(store.storedKey, oldKey, reason: reason);
               expect(await secrets(), hasLength(1), reason: reason);
             }
           }
         });
       }
+
+      group('that changed the icon back, after which Android closes the app '
+          '(ADR 0059)', () {
+        /// The next start, up to the welcome screen: whether it tells that
+        /// the wipe was completed, and why.
+        Future<({bool finished, bool noted})> nextStart() async {
+          final ports = portsFor();
+          var finished = false;
+          final failed = await FirstLaunchInitializer(ports)
+              .finishPendingWipe(onFinished: (_) => finished = true);
+          expect(failed, isNull);
+          return (finished: finished, noted: await ports.wasWipeCompleted());
+        }
+
+        Future<void> kill(DataWipe wipe) async {
+          await expectLater(wipe.wipe(), throwsA(isA<SimulatedCrash>()));
+          await opened.last.close();
+        }
+
+        test('is told by the next start when the markers are gone', () async {
+          await onboarded();
+          expect(await DataWipe(portsFor()).wipe(), const WipeCompleted());
+          expect(dirs.wipeNote.readAsStringSync(), 'completed');
+          expect(dirs.database.listSync(), hasLength(1));
+
+          // Until the user goes on.
+          for (var i = 0; i < 2; i++) {
+            expect(await nextStart(), (finished: false, noted: true));
+          }
+          await portsFor().forgetCompletedWipe();
+          expect(await nextStart(), (finished: false, noted: false));
+          expect(dirs.database.listSync(), isEmpty);
+        });
+
+        for (final last in wipeOps) {
+          test('is told when the app closes after ${last.name}, or it never '
+              'began', () async {
+            await onboarded();
+            await kill(DataWipe(_CrashingPorts(portsFor(), last)));
+
+            final (:finished, :noted) = await nextStart();
+            if (last == PortOp.closeDatabase) {
+              expect(finished || noted, isFalse);
+              expect(appIcon.icon, AppIcon.gold);
+            } else {
+              expect(finished, last != PortOp.clearWipeMarkers);
+              expect(noted, isTrue, reason: 'it can still be closed');
+              expect(appIcon.icon, AppIcon.main);
+            }
+          });
+        }
+
+        test('is told when the app closes before the note is there', () async {
+          await onboarded();
+          appIcon.onChanged = () => throw SimulatedCrash(PortOp.resetAppIcon);
+          await kill(DataWipe(portsFor()));
+          appIcon.onChanged = null;
+          expect(dirs.wipeNote.existsSync(), isFalse);
+          expect(await nextStart(), (finished: true, noted: false));
+        });
+
+        test('ends all the same when the note cannot be written or '
+            'removed', () async {
+          await onboarded();
+          Directory('${dirs.wipeNote.path}/x').createSync(recursive: true);
+          expect(await DataWipe(portsFor()).wipe(), const WipeCompleted());
+          expect(dirs.wipeMarker.existsSync(), isFalse);
+          expect(await nextStart(), (finished: false, noted: false));
+        });
+
+        test('is not told by a note that was cut short', () async {
+          await onboarded();
+          await DataWipe(portsFor()).wipe();
+          for (final content in ['', 'comp', 'completed\n', 'pending']) {
+            dirs.wipeNote.writeAsStringSync(content);
+            expect(await nextStart(), (finished: false, noted: false));
+          }
+        });
+
+        test('leaves no note without a change, and a new wipe takes the old '
+            'one away', () async {
+          await onboarded();
+          appIcon.icon = AppIcon.main;
+          dirs.wipeNote.writeAsStringSync('completed');
+          expect(await DataWipe(portsFor()).wipe(), const WipeCompleted());
+          expect(dirs.wipeNote.existsSync(), isFalse);
+
+          await onboarded();
+          appIcon.refuses = true;
+          expect(
+            await DataWipe(portsFor()).wipe(),
+            const WipeCompleted(iconNotReset: true),
+          );
+          expect(dirs.wipeNote.existsSync(), isFalse);
+        });
+      });
 
       for (final (name, loss) in [
         ('of a readable database', null),
@@ -1730,7 +1843,7 @@ void main() {
           await withFile();
           expect(await DataWipe(process()).wipe(), const WipeCompleted());
           expect(file || dirs.surfaceRecord.existsSync(), isFalse);
-          expect(dirs.database.listSync(), isEmpty);
+          expect(dirs.database.listSync().single.path, dirs.wipeNote.path);
         });
 
         test('keep a wipe that found no container once unfinished, and the '
@@ -2077,7 +2190,7 @@ void main() {
             expect(await DataWipe(process()).wipe(), const WipeCompleted());
             expect(file.parent.existsSync(), isFalse);
             expect(drawn, isNull);
-            expect(dirs.database.listSync(), isEmpty);
+            expect(dirs.database.listSync().single.path, dirs.wipeNote.path);
           },
         );
 

@@ -24,6 +24,16 @@ abstract interface class InitializationPorts implements WipePorts {
   /// every initialization. Never throws.
   Future<WidgetRemains> oldWidgetRemains();
 
+  /// Whether a wipe that an earlier process completed has not been told yet:
+  /// Android closes the app a moment after the wipe changed its icon back
+  /// (ADR 0059). Called only when the start ends on the welcome screen.
+  /// Changes nothing and never throws; what cannot be read is false.
+  Future<bool> wasWipeCompleted();
+
+  /// Forgets what [wasWipeCompleted] says, once the user went on. Never
+  /// throws.
+  Future<void> forgetCompletedWipe();
+
   /// Whether the database file exists. Creates nothing.
   Future<bool> databaseExists();
 
