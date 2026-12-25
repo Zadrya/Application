@@ -81,6 +81,10 @@ final class _Entry {
 
   /// Null until the system has it. One that was shown keeps it.
   int? id;
+
+  /// The [id] it had before it was cancelled to be written again. The system
+  /// can show it in that moment.
+  int? cancelledId;
 }
 
 /// A call that the system has not answered in time. It can still have its
@@ -639,7 +643,9 @@ class NotificationGateway extends _$NotificationGateway {
     final now = ref.read(clockProvider).now();
     for (final entry in plan ?? const <_Entry>[]) {
       if (pending.contains(entry.id) || entry.request.planned.at.isAfter(now)) {
-        entry.id = null;
+        entry
+          ..cancelledId = entry.id ?? entry.cancelledId
+          ..id = null;
       }
     }
   }
@@ -700,7 +706,17 @@ class NotificationGateway extends _$NotificationGateway {
       await _check(const [], isStopped);
       return NotificationOutcome.notAllowed;
     }
-    final taken = {...await _call(_system.shownIds), ..._lateIds};
+    final onShow = await _call(_system.shownIds);
+    final now = ref.read(clockProvider).now();
+    for (final entry in plan) {
+      // Shown after what is pending was listed, and before it was cancelled.
+      if (entry.id == null &&
+          onShow.contains(entry.cancelledId) &&
+          !entry.request.planned.at.isAfter(now)) {
+        entry.id = entry.cancelledId;
+      }
+    }
+    final taken = {...onShow, ..._lateIds};
     // The nearest first, so that a process killed here leaves those.
     for (final entry in plan) {
       if (isStopped()) return NotificationOutcome.held;
@@ -715,6 +731,7 @@ class NotificationGateway extends _$NotificationGateway {
       // one would then be taken for the one that is pending.
       for (final other in plan) {
         if (other.id == notification.id) other.id = _Entry.shownBefore;
+        if (other.cancelledId == notification.id) other.cancelledId = null;
       }
       void given() => entry.id = notification.id;
 

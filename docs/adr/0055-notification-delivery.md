@@ -37,6 +37,7 @@ Both receivers of the plugin are declared by the app and are not exported.
 - **A crash between cancelling and scheduling** leaves fewer notifications, the nearest ones, and never one of the old plan next to one of the new. The next plan completes them, so the scheduler plans each time the launch becomes ready. Once per process is not enough: a wipe makes the gateway forget its plan, and one that is cancelled brings the tabs back in the same process.
 - **The redose alerts can go without a plan** (`cancelRedose`; when, is in ADR 0054, Scheduling): pending ones are cancelled one by one and leave the plan too, so that no rewrite for the language or the names brings them back, and the same plan is written again when it comes. What is on show stays. If the gateway does not know that what is pending is its plan, or the system refuses, everything pending goes, and what is left of the plan is written again. This does not wait for the names.
 - **What is due is shown at once**, also when a newer plan follows.
+- **The system can show one while its plan is replaced**, after the gateway has read what is pending and before that is cancelled. The gateway then finds it on show with the id it had, and does not show it again, also when that run fails and another one writes the plan.
 - **At most 64** are pending, the nearest first (ADR 0054).
 - **Nothing before the names are known.** Until the launch is ready and the setting has been read, a plan waits and nothing is removed: it would replace names the user allows with neutral text. What is shown at once does not wait, and is neutral. A setting that cannot be read, once the database is open, counts as hidden.
 - **Results are typed**: done, superseded, waiting, not allowed, held by the wipe, unknown, or failed. An error of the plugin can quote a notification, so its text is dropped where it is caught.
@@ -91,6 +92,7 @@ Reference cases, each with a call that hangs for longer than the limit:
 | `schedule` of a redose alert | a newer plan without it | works late and sets it | the alert is gone, the newer plan is there |
 | `schedule` of a redose alert | the redose alerts are cancelled | works late and sets it | the alert is gone, the rest is there |
 | `schedule` | nothing | works late | it is pending once |
+| none: one that is due is shown by the system between the list of what is pending and `cancelPending` | the plan is filled up | the run ends, or fails and the plan is written again | it is shown once |
 | `schedule` with the id of one that was shown, when a plan is filled up | nothing | works late, or is refused and sets it all the same | it is pending once, and the one that was shown does not come again |
 | `show` of one that came due while the plan was written | nothing | works late | it is shown once |
 | the same | nothing | fails late | it is shown then |
