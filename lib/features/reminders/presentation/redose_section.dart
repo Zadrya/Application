@@ -33,10 +33,11 @@ class RedoseSection extends ConsumerWidget {
             Text(l10n.remindersRedoseLimits),
             // Such a row may be the last dose, so nothing is planned
             // (docs/adr/0054-reminder-model-and-planner.md, Scheduling).
-            if (isOn && ref.watch(allIngestionsProvider.select(_hasSkipped)))
+            if (isOn && ref.watch(allIngestionsProvider.select(hasSkippedRow)))
               SettingsStatusLine(text: l10n.remindersRedoseUnreadable),
           ],
           write: (settings, {required on}) => settings.setKind(
+            ReminderKind.redose,
             (id) => RedoseAlert(id: id, enabled: on),
             on: on,
           ),
@@ -44,7 +45,4 @@ class RedoseSection extends ConsumerWidget {
       ],
     );
   }
-
-  static bool _hasSkipped(AsyncValue<JournalRead<Object>> read) =>
-      read.value?.problems.any((problem) => problem is SkippedRow) ?? false;
 }

@@ -242,25 +242,42 @@ void main() {
       expect(note, findsNothing);
     });
 
-    appTest('without a redose alert because of a dose that cannot be read is '
-        'told under its switch', (tester) async {
-      await insertReminder(tester, db, 1, 'redose', enabled: true);
-      await tester.runAsync(() async {
-        const experience = '019ad2a0-0000-7000-8000-0000000000e1';
-        await insertRawExperience(db, experience);
-        await insertRawIngestion(
+    for (final (kind, schedule, tile, text) in [
+      ('redose', '{}', redose, 'so there is no redose alert for now'),
+      (
+        'hydration',
+        '{"everyMinutes": 60}',
+        hydration,
+        'Those doses bring no reminders to drink water',
+      ),
+    ]) {
+      appTest('that misses a dose that cannot be read is told under the switch '
+          'of $kind', (tester) async {
+        await insertReminder(
+          tester,
           db,
-          id: '019ad2a0-0000-7000-8000-0000000000f1',
-          experienceId: experience,
-          route: ' ',
+          1,
+          kind,
+          enabled: true,
+          schedule: schedule,
         );
+        await tester.runAsync(() async {
+          const experience = '019ad2a0-0000-7000-8000-0000000000e1';
+          await insertRawExperience(db, experience);
+          await insertRawIngestion(
+            db,
+            id: '019ad2a0-0000-7000-8000-0000000000f1',
+            experienceId: experience,
+            route: ' ',
+          );
+        });
+        await openReminders(tester, db, system);
+        expect(find.textContaining('cannot be read'), findsOneWidget);
+        expect(find.textContaining(text), findsOneWidget);
+        await tapShown(tester, tile);
+        expect(find.textContaining('cannot be read'), findsNothing);
       });
-      await openReminders(tester, db, system);
-      final note = find.textContaining('doses in your journal cannot be read');
-      expect(note, findsOneWidget);
-      await tapShown(tester, redose);
-      expect(note, findsNothing);
-    });
+    }
   });
 
   group('hydration', () {
@@ -305,6 +322,32 @@ void main() {
       expect((await storedReminders(tester, db)).map((row) => row.enabled), [
         false,
         false,
+      ]);
+    });
+
+    appTest('of two rows is turned off whole, or not at all', (tester) async {
+      for (final n in [1, 2]) {
+        await insertReminder(
+          tester,
+          db,
+          n,
+          'hydration',
+          enabled: true,
+          schedule: '{"everyMinutes": 60}',
+        );
+      }
+      await tester.runAsync(
+        () => db.customStatement(
+          'CREATE TRIGGER refuse BEFORE UPDATE ON reminder '
+          "WHEN OLD.id LIKE '%d2' BEGIN SELECT RAISE(ABORT, 'no'); END",
+        ),
+      );
+      await openReminders(tester, db, system);
+      await tapShown(tester, hydration);
+      expect(find.textContaining('Nothing was changed'), findsOneWidget);
+      expect((await storedReminders(tester, db)).map((row) => row.enabled), [
+        true,
+        true,
       ]);
     });
 
@@ -400,7 +443,7 @@ void main() {
   appTest('hidden names are explained, only while they are hidden', (
     tester,
   ) async {
-    final note = find.textContaining('This screen still shows names');
+    final note = find.textContaining('Names inside the app are not hidden');
     await openReminders(tester, db, system);
     expect(note, findsNothing);
     await tester.runAsync(

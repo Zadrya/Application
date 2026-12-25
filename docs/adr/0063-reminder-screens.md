@@ -14,7 +14,7 @@ UC-09 asks for a place to "enable each type, set times and thresholds; the first
 - Settings has one row, "Reminders and alerts", which opens a screen of its own (`/settings/reminders`, `lib/features/reminders/presentation/`). Everything about reminders is there, so the shared Settings screen stays short.
 - Every kind is off until the user turns it on (docs/SPEC.md). The screen says what each one does and does not do: the redose alert never says that another dose is safe (owner), only the user's own doses count (owner), and hydration has its limits (ADR 0054).
 - It says that notifications can be late, since the app asks for no exact alarm (owner).
-- **One switch for the redose alert, one for hydration.** An import can leave several rows of one kind (ADR 0054). The switch then stands for the one the planner uses, the enabled one with the smallest id, or the first when none is on. Turning it off turns off every one of them.
+- **One switch for the redose alert, one for hydration.** An import can leave several rows of one kind (ADR 0054). The switch then stands for the one the planner uses, the enabled one with the smallest id, or the first when none is on. Turning it off turns off every one of them at once. A new interval is written to that row only: another one keeps its own, and shows it when it is the one in use.
 - **The interval of hydration** is one of 30, 45, 60, 90, 120, 180, 240 and 360 minutes. Another valid one, from an import, is listed in its place and never rounded, as the grouping window (ADR 0029).
 - **A reminder that cannot be read** is shown as such and can be deleted, without a guess of what it was. It never fires.
 - **Turn everything off** switches every row off, also one that cannot be read, and then takes back what is pending and on show (`cancelAll`). It deletes nothing, so it asks for no confirmation. If the system does not confirm, the screen says that a notification may still appear. If the rows cannot be written nothing is cancelled, and it says that nothing changed: the next plan would bring everything back.
@@ -39,9 +39,9 @@ One message at the top, the first of these that holds, while any reminder is on.
 | The system did not answer a call in time (`unknown`) | reminders may not come as planned | none: the gateway writes the plan again by itself |
 | The permission could not be read | reminders may not appear | the system settings |
 
-- With no reminder on, `failed` and `unknown` mean that an old notification may still appear, and the screen says so.
+- With no reminder on, a plan that could not be made, `failed` and `unknown` mean that an old notification may still appear, and the screen says so. The gateway is `failed` without a plan once the system has refused three times to cancel an old alert (ADR 0055).
 - `ReminderScheduler` keeps whether its last plan could be made: until now nothing told the user (ADR 0054, Consequences).
-- **Doses that cannot be read** silence the redose alert (ADR 0054), so its row says so while it is on.
+- **Doses that cannot be read** silence the redose alert (ADR 0054), and bring no hydration reminder of their own. Each of the two says so under its switch while it is on.
 - When the system settings cannot be opened, the screen says where to look.
 
 ### Hidden names

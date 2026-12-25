@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/reminders/application/notification_gateway.dart';
 import 'package:zadrya/features/reminders/application/reminder_providers.dart';
 import 'package:zadrya/features/reminders/application/reminder_scheduler.dart';
@@ -203,6 +204,10 @@ Future<bool> deleteReminder(
     return false;
   }
 }
+
+/// Whether [read] misses a row that could not be read.
+bool hasSkippedRow(AsyncValue<JournalRead<Object>> read) =>
+    read.value?.problems.any((problem) => problem is SkippedRow) ?? false;
 
 /// The time [minuteOfDay] minutes after midnight, as the device writes times.
 String formatWallTime(BuildContext context, int minuteOfDay) =>

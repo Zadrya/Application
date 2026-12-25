@@ -5954,7 +5954,7 @@ abstract class AppLocalizations {
   /// On the reminders screen, while the setting that hides substance names is on.
   ///
   /// In en, this message translates to:
-  /// **'Substance names are hidden outside the app, so every notification has the same text, which does not say what it is about. This screen still shows names.'**
+  /// **'Substance names are hidden outside the app, so every notification has the same text, which does not say what it is about. Names inside the app are not hidden.'**
   String get remindersNamesHidden;
 
   /// Instead of the reminders when they cannot be read.
@@ -6046,6 +6046,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some doses in your journal cannot be read, so there is no redose alert for now: it could come too early.'**
   String get remindersRedoseUnreadable;
+
+  /// Under the hydration switch while it is on and a dose cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Some doses in your journal cannot be read. Those doses bring no reminders to drink water.'**
+  String get remindersHydrationUnreadable;
 
   /// Heading of the hydration reminder.
   ///

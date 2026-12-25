@@ -241,4 +241,22 @@ void main() {
       (redose.id, false),
     ]);
   });
+
+  test('one kind is switched off, also a row that cannot be read', () async {
+    await insert(_first, 'hydration', schedule: '{"everyMinutes": 5}');
+    await insert(_second, 'hydration', schedule: '{"everyMinutes": 60}');
+    await db
+        .update(db.reminders)
+        .write(const RemindersCompanion(enabled: Value(true)));
+    final redose = await repository.create(
+      (id) => RedoseAlert(id: id, enabled: true),
+    );
+    await repository.disable(ReminderKind.hydration);
+    final rows = await db.select(db.reminders).get();
+    expect(rows.map((row) => (row.id, row.enabled)), [
+      (_first, false),
+      (_second, false),
+      (redose.id, true),
+    ]);
+  });
 }

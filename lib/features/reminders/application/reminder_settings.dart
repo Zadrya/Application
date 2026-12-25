@@ -40,7 +40,12 @@ ReminderTrouble? reminderTrouble({
 }) {
   final refused = lastPlan == NotificationOutcome.failed;
   final unanswered = lastPlan == NotificationOutcome.unknown;
-  if (!anyOn) return refused || unanswered ? ReminderTrouble.leftover : null;
+  if (!anyOn) {
+    // A plan that failed did not cancel what was pending either.
+    return planFailed || refused || unanswered
+        ? ReminderTrouble.leftover
+        : null;
+  }
   if (permission == NotificationPermission.notAllowed) {
     return ReminderTrouble.notAllowed;
   }
@@ -88,10 +93,11 @@ final class ReminderSettings {
     return permission;
   }
 
-  /// Turns the only reminder of the kind [T] on, which [create] makes when
-  /// there is none, or every one of that kind off. Returns whether
-  /// notifications are allowed, or null when it does not matter.
+  /// Turns the only reminder of [kind], the type [T], on, which [create] makes
+  /// when there is none, or every one of that kind off, at once. Returns
+  /// whether notifications are allowed, or null when it does not matter.
   Future<NotificationPermission?> setKind<T extends Reminder>(
+    ReminderKind kind,
     T Function(String id) create, {
     required bool on,
   }) async {
@@ -106,13 +112,7 @@ final class ReminderSettings {
         };
       });
     }
-    final repository = _ref.read(reminderRepositoryProvider);
-    final stored = await repository.watchAll().first;
-    for (final reminder in stored.items.whereType<T>()) {
-      if (reminder.enabled) {
-        await repository.update(reminder.withEnabled(enabled: false));
-      }
-    }
+    await _ref.read(reminderRepositoryProvider).disable(kind);
     return null;
   }
 
