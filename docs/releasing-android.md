@@ -81,6 +81,13 @@ With the APK file itself, on your phone, in this order. It takes about half an h
 
 A Zadrya on your phone that was built in another way, such as with `flutter run`, has another signature, and Android refuses the file over it. Export its journal, remove it, and import the journal later.
 
+**Do you keep your own journal in the Zadrya on this phone?** These steps log invented doses into it, and step 9 deletes all of it. So do this first, before you install the new file:
+
+- "Export data" in Settings, encrypted, saved outside the app. Test that file: "Import data", the file and its password. The preview has the numbers of your journal. Cancel there.
+- Then install the new file over the app, and see that your entries are still there. That is step 7, done early. For step 1 it is enough that the app opens.
+
+After step 9, bring back **this** file, not the one of step 8, which has the invented doses. The import of the first launch leaves the settings out, so choose "Start fresh", then "Import data" in Settings and "Replace my journal": that brings the settings too, all but the automatic check for updates, which you turn on again yourself. Your reminders come back switched off: turn them on again too.
+
 1. **Install and first start.** Send the file to yourself in the way your friends will get it, and open it from there. The app opens from its icon with the welcome screen, and "Start fresh" leads to an empty journal.
 2. **Log a dose** of a substance that has a curve. The experience shows it, and its curve.
 3. **Live display.** The app asks "Show the active experience on the Lock Screen?". Answer "With substance names" and allow the notifications. The notification shows the substance and the time counting, without a sound, and it is on the locked phone too. Turn on "Hide substance names" in Settings: the name is gone from it. Turn it off again.
