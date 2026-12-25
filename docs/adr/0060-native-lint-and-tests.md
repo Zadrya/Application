@@ -22,6 +22,6 @@ The spec asks for ktlint, SwiftLint, XCTest and Kotlin tests on every pull reque
 ## Consequences
 
 - Tests of Glance widgets with Robolectric or `glance-testing` may need JUnit 4. That is a decision about the license allowlist, for the owner, before the widget slice adds them.
-- The release build does not prove that the shrunk app starts: nothing runs it. A class that R8 removes and only reflection or the manifest names is found on a device.
+- The release build does not prove that the shrunk app starts: nothing runs it. A class that R8 removes and only reflection or the manifest names is found on a device. (Amended 2026-12-25: the `integration-android` job now builds it for the emulator and starts it, ADR 0065.)
 - Only `main` saves the Gradle cache (ADR 0024), so a pull request that adds a library downloads it in every run until it is merged. When Maven Central refuses it for longer than the retries wait, the job fails and has to be run again, on another runner.
 - Dependabot does not track the linters: bump `tool/native-linters.lock` by hand.

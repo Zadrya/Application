@@ -275,11 +275,21 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Integration smoke test on the Android emulator
+      # Before the emulator starts, and without a daemon left next to it. The
+      # emulator is x86_64, and R8 does the same for every architecture
+      # (docs/adr/0065-android-signed-release.md).
+      - name: Build the release app for the emulator
+        run: |
+          make build-android-release ANDROID_PLATFORM=android-x64
+          android/gradlew -p android --stop
+      - name: Integration tests and the release app on the Android emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: make integration-test-android
+          # Each line runs only when the one before it passed.
+          script: |
+            make integration-test-android
+            make smoke-test-android
