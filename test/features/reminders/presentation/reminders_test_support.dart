@@ -42,8 +42,11 @@ Future<void> openReminders(
 Future<void> settlePlan(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await _letReadsEnd(tester);
-  await tester.pump(ReminderScheduler.burst);
-  await _letReadsEnd(tester);
+  // Twice: the write itself can end only during the first one.
+  for (var n = 0; n < 2; n++) {
+    await tester.pump(ReminderScheduler.burst);
+    await _letReadsEnd(tester);
+  }
   await tester.pumpAndSettle();
 }
 

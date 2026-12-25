@@ -8,6 +8,7 @@ import 'package:meta/meta.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+import 'package:zadrya/features/reminders/application/reminder_scheduler.dart';
 
 import '../../core/platform/fake_app_icon_switcher.dart';
 import '../../core/platform/fake_local_notifications.dart';
@@ -64,6 +65,9 @@ Future<void> unmountApp(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 1));
   }
+  // A plan of the reminders that still reads cannot end without the app, and
+  // its limit is a timer too.
+  await tester.pump(ReminderScheduler.limit);
 }
 
 /// Stores [json] under [key] as an import could, bypassing the repository.
