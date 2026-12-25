@@ -137,6 +137,7 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 25. Plan a dose for five minutes from now and turn on "Remind me of planned doses" in the form, then close the app: the notification comes at that time or some minutes later, says the time it was planned for, and a tap opens its experience. Repeat with the names hidden: the text is the neutral one and a tap opens the app only.
 26. Plan another one, then move it, delete it with its undo, and mark it as taken: the notification follows each change, and none comes for a dose that is gone or taken. Android can still list none of them, so wait for the time.
 27. With a planned dose pending, change the time zone of the device and open the app: the notification comes at the same moment as before, with the time of the zone the dose was logged in.
+28. Android: plan a dose for a few minutes from now, end the app's process (swipe it away) and leave the phone locked and unplugged. A few minutes after the time, if nothing has come yet, open the app: the notification does not come any more, which is the known limit of ADR 0054, and it never comes twice. Note how late it comes when the app stays closed.
 
 ## iOS: the file the widgets read
 
