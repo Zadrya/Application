@@ -332,9 +332,41 @@ void main() {
       });
     }
 
+    test('is made before it is read, for whoever has a reminder', () async {
+      answers['requestNotificationsPermission'] = () => true;
+      for (final read in [system.isAllowed, system.ask]) {
+        calls.clear();
+        await read(channelName: 'Recordatorios');
+        expect(calls.skip(1).map((call) => call.method), [
+          'createNotificationChannel',
+          'getNotificationChannels',
+        ]);
+        final made = sent('createNotificationChannel');
+        expect((made['id'], made['name']), ('reminders', 'Recordatorios'));
+        calls.clear();
+        await read();
+        expect(
+          calls.map((call) => call.method),
+          isNot(contains('createNotificationChannel')),
+        );
+      }
+    });
+
+    test('that cannot be made is no yes', () async {
+      answers['requestNotificationsPermission'] = () => true;
+      answers['createNotificationChannel'] = () =>
+          throw PlatformException(code: 'x');
+      for (final read in [system.isAllowed, system.ask]) {
+        await expectLater(
+          read(channelName: 'Reminders'),
+          throwsA(isA<LocalNotificationsException>()),
+        );
+      }
+    });
+
     test('does not matter when the app may show nothing', () async {
       answers['areNotificationsEnabled'] = () => false;
-      expect(await system.isAllowed(), isFalse);
+      expect(await system.isAllowed(channelName: 'Reminders'), isFalse);
       expect(calls.map((call) => call.method), ['areNotificationsEnabled']);
     });
 

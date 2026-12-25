@@ -125,11 +125,12 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 13. Log a dose with the redose alert on, and another one an hour later: only the later alert comes.
 14. On an iPhone, set several reminders for the next minutes, change them quickly several times and close the app: exactly the last ones come, none is missing and none is old. iOS removes notifications after it has answered, so a missing one is what to look for.
 15. On a fresh install turn on the redose alert and refuse the permission. The switch stays on, and the screen says that no reminder can appear. "Open system settings" opens the page of Zadrya's notifications (on iOS before 15.4 the page of the app). Allow them there and come back: the message is gone, and a dose logged now gets its alert. Turn them off in the system settings and come back: the message is there again.
-16. Android: with a reminder on, after a first notification came, block only the channel "Reminders" in the system settings and come back: the message of step 15 is there, and it goes once the channel is allowed again.
+16. Android: with a reminder on, before any notification came, block only the channel "Reminders" in the system settings and come back: the message of step 15 is there, and it goes once the channel is allowed again.
 17. With one notification on show and one pending, tap "Turn everything off": nothing is on show, and nothing arrives later.
 18. With TalkBack and with VoiceOver, go through the reminders screen: each switch says its name, what it does and whether it is on, and the message of step 15 is read out when it appears.
 19. Android 12 or later, with the notification history turned on in the system settings and names visible: let a redose alert come and dismiss it, and see that the history has its name. Hide names: the name is gone from the history, also from the list of dismissed ones. Repeat it, and kill the app right after the switch: the name is gone after the next start. Repeat it with a wipe instead. On Android 11 the name stays for up to 24 hours: "Hide substance names", the wipe screen and its outcome say so and nowhere else does a phone show that text, the menus they name are there, and turning the history off removes the name.
 20. Android: block the channel "Reminders" in the system settings with a reminder on, then hide names and come back: the reminders screen still says that it is blocked, and it is still blocked in the system settings.
+21. Android: with the channel "Reminders" blocked, wipe everything, set the app up again and turn on the redose alert: the screen says at once that no reminder can appear.
 
 ## iOS: the file the widgets read
 
