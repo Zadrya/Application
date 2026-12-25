@@ -58,7 +58,7 @@ void main() {
               locale: locale,
               brightness: brightness,
               textScale: scale,
-              overrides: [liveDisplayPortProvider.overrideWithValue(display)],
+              liveDisplay: display,
             );
             if (isSetting) {
               GoRouter.of(tester.element(find.byType(NavigationBar)))

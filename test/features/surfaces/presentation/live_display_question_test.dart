@@ -38,11 +38,7 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester, {LiveDisplayPort? port}) =>
-      pumpJournal(
-        tester,
-        db,
-        overrides: [liveDisplayPortProvider.overrideWithValue(port ?? display)],
-      );
+      pumpJournal(tester, db, liveDisplay: port ?? display);
 
   Future<Map<String, String>> stored() async => {
     for (final row in await db.select(db.settings).get())
@@ -56,8 +52,9 @@ void main() {
   }
 
   group('the question', () {
-    testWidgets('is not asked where no live display is possible, which is '
-        'every platform for now', (tester) async {
+    testWidgets('is not asked where no live display is possible', (
+      tester,
+    ) async {
       await addDose();
       await pumpJournal(tester, db);
       expect(find.byType(Card), findsWidgets);
@@ -146,12 +143,7 @@ void main() {
           'of equal weight (${locale.languageCode})', (tester) async {
         final handle = tester.ensureSemantics();
         await addDose();
-        await pumpJournal(
-          tester,
-          db,
-          locale: locale,
-          overrides: [liveDisplayPortProvider.overrideWithValue(display)],
-        );
+        await pumpJournal(tester, db, locale: locale, liveDisplay: display);
         final read = tester.semantics
             .simulatedAccessibilityTraversal()
             .map((node) => node.label)
