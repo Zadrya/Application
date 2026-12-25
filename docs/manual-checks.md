@@ -199,6 +199,8 @@ Spec: UC-10. Design: docs/adr/0064-android-live-notification.md and docs/adr/006
 12. Snooze it, if the phone offers that, then hide names: it comes back without a name.
 13. `adb logcat` while it starts, changes and ends has no name and no time of a dose.
 14. With TalkBack: the name, the time, the curve with its start and end, and "Remove" are read.
+15. Notification history (Android 11 and later: system settings, Notifications, Notification history), turned on before the first dose. With a name on show, hide names, then open the history: no name. The same when the one with the name was swiped away before names were hidden, and after a wipe. On Android 11 the name stays there for up to 24 hours (docs/adr/0055-notification-delivery.md). While names are shown they stay in the history, also after the end.
+16. Change the sound or the importance of "Elapsed time" in the system settings, then hide names: the choice is still there. Block it, then hide names and show them again: it is still blocked. Wipe, choose names again and log a dose: nothing is shown, and it is listed as blocked.
 
 ## iOS: the widget of the active experience
 

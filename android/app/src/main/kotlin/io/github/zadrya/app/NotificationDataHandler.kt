@@ -29,6 +29,12 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
                 // The alarms first: one could show its notification meanwhile.
                 val found = cancelAlarms(first)
                 for (id in first until ID_COUNT) notifications.cancel(id)
+                // Names are hidden, now or since an earlier process: this runs at
+                // every start until none is left. It is not waited for.
+                val app = context.applicationContext
+                LiveDisplayHandler.QUEUE.execute {
+                    runCatching { AndroidLiveDisplay.of(app).namesHidden() }
+                }
                 result.success(found)
             }
 

@@ -1500,12 +1500,18 @@ void main() {
         (shown.id, shown.channelId, shown.title),
         (1000, 'live_display', 'Caffeine'),
       );
-      // The system takes one away that it cannot draw, a moment later.
+      // The system takes one away that it cannot draw, a moment later. The
+      // emulator of CI is too narrow for the curve, so it draws text.
       await Future<void>.delayed(const Duration(seconds: 2));
       expect(await display.look(), LiveDisplayState.onShow);
 
-      // The name goes at once when names are hidden.
+      // The name goes at once when names are hidden, and from the history of
+      // the system with its channel: the note that one was given goes last.
+      final support = await getApplicationSupportDirectory();
+      final note = File('${support.path}/named-channels/live_display');
+      expect(note.existsSync(), isTrue);
       expect(await display.update(unnamed), LiveDisplayResult.done);
+      expect(note.existsSync(), isFalse);
       final hidden = (await listed()).single;
       expect('${hidden.title} ${hidden.body}', isNot(contains('Caffeine')));
 

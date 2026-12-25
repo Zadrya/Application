@@ -111,7 +111,8 @@ void main() {
     expect(drawing, contains('cancel(TAG, ID)'));
     // As the plugin does without a tag: the reminders are cancelled one by one.
     expect(kotlin('NotificationDataHandler'), isNot(contains('.cancelAll()')));
-    expect(drawing, contains('CHANNEL = "live_display"'));
+    expect(drawing, contains('CHANNEL = LiveDisplay.CHANNEL'));
+    expect(kotlin('LiveDisplay'), contains('CHANNEL = "live_display"'));
     expect(
       File('lib/core/platform/local_notifications.dart').readAsStringSync(),
       isNot(contains("'live_display'")),
