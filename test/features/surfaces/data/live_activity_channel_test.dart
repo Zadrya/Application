@@ -158,8 +158,4 @@ void main() {
       'nil',
     ]);
   });
-
-  test('nothing is on show until the question exists', () {
-    expect(LiveDisplayPort.forPlatform(), isA<NoLiveDisplay>());
-  });
 }

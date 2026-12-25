@@ -108,7 +108,7 @@ To draw the entries ahead, the system keeps them itself, with the name, until th
 
 ## The Live Activity
 
-The iOS side of the live display (ADR 0062, which decides when there is one). `LiveActivityChannel` (`lib/features/surfaces/data/`) is the port, `LiveActivity` (`ios/Runner/LiveActivity.swift`) does the work over the channel `io.github.zadrya.app/live_activity`, and `ActiveExperienceLiveActivity` (`ios/ZadryaWidgets/`) draws it. The app does not use it yet: `LiveDisplayPort.forPlatform` returns it only in the change that brings the question.
+The iOS side of the live display (ADR 0062, which decides when there is one). `LiveActivityChannel` (`lib/features/surfaces/data/`) is the port, `LiveActivity` (`ios/Runner/LiveActivity.swift`) does the work over the channel `io.github.zadrya.app/live_activity`, and `ActiveExperienceLiveActivity` (`ios/ZadryaWidgets/`) draws it. `LiveDisplayPort.forPlatform` gives it to the app on iOS. Nothing is shown before the user has answered the question of ADR 0062 with a yes.
 
 **What the system gets.** The fixed part of the Live Activity (`ActiveExperienceAttributes`) is empty: it can never be changed, not even to take a hidden name off. The state is the bytes of ADR 0053, the same as in the file of the widget, so the strict reader and its vectors serve both. The largest is under 1 KB, and ActivityKit takes 4 KB; one that would not fit is refused before the system sees it. As bytes, a description of the state in a log shows only its length.
 

@@ -26,6 +26,7 @@ UC-10 asks for a Live Activity on iOS and an ongoing notification on Android whi
 - Only a stored `true` shows a live display. A value that is absent, cannot be understood or cannot be read shows none, and ends one that is on show.
 - "Without names" stores both settings in one transaction. The controller still asks the database about the names right before each step, because it can hear of the wish before it hears of the names.
 - The question and the row in Settings exist only where the port says that there can be a live display.
+- **After an update nothing changes until the user answers.** Someone with doses in the journal, also with an experience that is active at that moment, finds the question in the Journal tab. Until a yes is stored the app only asks the system what is there, at every start, and gives it nothing.
 - **The question is a card in the Journal tab, not a dialog.** It covers nothing, not even the undo of the dose just logged, the answers look the same, and it can be left alone: it stays there, and nothing is shown. It appears once the journal has a dose of the user, not a planned one or one of someone else. So it also appears after an import or an update of the app, for someone who logged long ago. It is not asked again over a stored value that cannot be understood: Settings says so.
 - The system's own question (notifications on Android) follows only a yes. When the phone still does not allow a live display after it, a message says that nothing is shown until that changes in the settings of the phone. The yes stays stored. Settings says the same under the switch, only while it is on: before a yes, the permission may be missing only because nobody asked.
 - The first tap is the answer: the card takes no other while it is stored, or after.
@@ -82,7 +83,9 @@ The answer and the record belong to the device (`SettingKey.ofDevice`). No expor
 
 `LiveDisplayPort` (`lib/features/surfaces/data/live_display_port.dart`) is the same for both systems: `look`, `askPermission`, `start`, `update`, `end` and `maxLife`. What it demands of an implementation is in its comments; "not allowed" also means that nothing is on the screen, "ended by the user" is only said when that is certain, and `maxLife` has a margin. The states are unsupported, not allowed, on show, nothing, ended by the user, ended by the system and unknown. The results are done, not allowed, refused, gone and failed.
 
-**`NoLiveDisplay` is what every platform gets for now**, so nothing is shown and nothing can be asked. The one of iOS is written (`LiveActivityChannel`, ADR 0057, The Live Activity); the change that brings the question makes `LiveDisplayPort.forPlatform` return it.
+`LiveDisplayPort.forPlatform` gives iOS its own (`LiveActivityChannel`, ADR 0057, The Live Activity). **Android gets `NoLiveDisplay` for now**, so nothing is shown there and nothing can be asked.
+
+**No test reaches a real one by accident.** `pumpApp` starts the app without a live display, a test that builds `ZadryaApp` itself overrides `liveDisplayPortProvider`, and `test/flutter_test_config.dart` fails any test that calls the channel of a real one without a handler of its own. A port reads every failure as an answer, so nothing else would tell.
 
 ### The controller
 
