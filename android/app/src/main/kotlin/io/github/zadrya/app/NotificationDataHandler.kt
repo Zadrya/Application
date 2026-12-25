@@ -15,8 +15,9 @@ import io.flutter.plugin.common.MethodChannel
 /**
  * Removes what flutter_local_notifications can leave behind: alarms it does
  * not list, the preferences in which it keeps the text of the pending
- * notifications, and names in the notification history (docs/adr/0055-notification-delivery.md). Dart calls it
- * through `LocalNotifications`.
+ * notifications, and names in the notification history
+ * (docs/adr/0055-notification-delivery.md). Dart calls it through
+ * `LocalNotifications`.
  *
  * It stays on the main thread, where the plugin writes that file too.
  */

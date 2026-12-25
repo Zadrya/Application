@@ -26,7 +26,8 @@ interface NotificationChannels {
  *
  * A file in the private storage at [base] says for each channel that a name may
  * have been in it, so that names that were hidden are removed also by a later
- * process, and a channel without one is left alone.
+ * process, and a channel without one is left alone. It is empty until names are
+ * hidden while the channel cannot be cleared yet.
  */
 class NotificationHistory(base: File, private val channels: NotificationChannels) {
     private val named = File(base, "named-channels")
@@ -34,9 +35,20 @@ class NotificationHistory(base: File, private val channels: NotificationChannels
     /** To call before a name is given to [channel]. Throws if it cannot be noted. */
     fun willName(channel: String) {
         val note = File(named, channel)
-        if (note.exists()) return
+        if (note.exists() && note.length() == 0L) return
         Files.createDirectories(named.toPath())
         Files.write(note.toPath(), ByteArray(0))
+    }
+
+    /** Names are hidden, but one is still on show in [channel]: [ended] clears it. */
+    fun namesHiddenOnShow(channel: String) {
+        val note = File(named, channel)
+        if (note.exists()) Files.write(note.toPath(), ByteArray(1))
+    }
+
+    /** Nothing is on show in [channel] any more: clears it if that had to wait. */
+    fun ended(channel: String) {
+        if (File(named, channel).length() > 0) namesHidden(channel)
     }
 
     /** Names are hidden: clears [channel] if a name may have been in it. */

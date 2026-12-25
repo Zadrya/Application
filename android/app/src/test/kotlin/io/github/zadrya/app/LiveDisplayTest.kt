@@ -237,6 +237,28 @@ class LiveDisplayTest {
     }
 
     @Test
+    fun `one ended after names were hidden leaves none, and again until it worked`() {
+        live.start(named)
+        live.namesHidden()
+        assertEquals(screen.history, listOf(named))
+        screen.clearThrows = true
+        assertThrows(IllegalStateException::class.java) { live.end() }
+        screen.clearThrows = false
+        assertEquals(process().end(), "done")
+        assertEquals(screen.history, emptyList<SurfaceContent.Active>())
+        assertTrue(screen.hasChannel)
+        assertFalse(note.exists())
+        assertFalse(file.exists())
+
+        // Names are shown again before the end: the history is that of the phone.
+        live.start(named)
+        live.namesHidden()
+        live.update(named)
+        assertEquals(live.end(), "done")
+        assertEquals(screen.history, listOf(named, named))
+    }
+
+    @Test
     fun `a name that cannot be noted is not shown`() {
         File(base, "named-channels").writeText("in the way")
         assertThrows(IOException::class.java) { live.start(named) }

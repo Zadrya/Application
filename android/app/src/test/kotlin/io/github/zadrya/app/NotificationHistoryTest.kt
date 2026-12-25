@@ -64,6 +64,22 @@ class NotificationHistoryTest {
     }
 
     @Test
+    fun `with one on show it waits for the end, unless a name comes again`() {
+        history.namesHiddenOnShow("a")
+        history.ended("a")
+        history.willName("a")
+        history.ended("a")
+        history.namesHiddenOnShow("a")
+        history.willName("a")
+        history.ended("a")
+        assertEquals(cleared, emptyList<Pair<String, Boolean>>())
+        history.namesHiddenOnShow("a")
+        history.ended("a")
+        history.ended("a")
+        assertEquals(cleared, listOf("a" to true))
+    }
+
+    @Test
     fun `what did not work is done again`() {
         history.willName("a")
         throws = true
