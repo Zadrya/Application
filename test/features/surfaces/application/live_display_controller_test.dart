@@ -826,6 +826,60 @@ void main() {
     });
   });
 
+  group('what is remembered', () {
+    testDisplay('is read again by itself after a read that failed', (
+      tester,
+    ) async {
+      faults.key = SettingKey.liveDisplayRecord.name;
+      await dose('i1');
+      await startWanted(tester);
+      expect(count('start'), 0);
+      faults.key = null;
+      await tester.pump(LiveDisplayController.retries.first);
+      await settle(tester);
+      expect(shownName(), 'MDMA');
+    });
+
+    testDisplay('does not take one that the app ended before it could read '
+        'the record for one ended by hand', (tester) async {
+      await dose('i1');
+      await startWanted(tester);
+      container.dispose();
+      final settings = SettingsRepository(db);
+      await settings.write(SettingKey.hideSubstanceNames, true);
+      faults.key = SettingKey.liveDisplayRecord.name;
+      container = newProcess();
+      await startApp(tester);
+      expect(display.shown, isNull);
+      faults.key = null;
+      await tester.pump(LiveDisplayController.retries.first);
+      await settle(tester);
+      expect(display.shown, isA<ActiveWithoutNames>());
+    });
+
+    testDisplay('is read again after a read that failed: one ended by hand '
+        'does not come back', (tester) async {
+      final settings = SettingsRepository(db);
+      await settings.write(SettingKey.liveDisplayWanted, true);
+      await settings.write(
+        SettingKey.liveDisplayRecord,
+        LiveDisplayRecord(endedFor: taken),
+      );
+      faults.key = SettingKey.liveDisplayRecord.name;
+      await dose('i1');
+      await startApp(tester);
+      expect(count('look'), greaterThan(0));
+      expect(count('start'), 0);
+      faults.key = null;
+      await tester.pump(LiveDisplayController.retries.first);
+      await settle(tester);
+      expect(count('start'), 0);
+      await dose('i2', at: start);
+      await settle(tester);
+      expect(display.shown, isNotNull);
+    });
+  });
+
   testDisplay('"not at all" and then yes brings back one that was ended by '
       'hand', (tester) async {
     await dose('i1');
@@ -838,6 +892,23 @@ void main() {
     await want();
     await settle(tester);
     expect(shownName(), 'MDMA');
+  });
+
+  testDisplay('the system asks also when it did not say at first that it is '
+      'not allowed', (tester) async {
+    await dose('i1');
+    await startApp(tester);
+    display.state = LiveDisplayState.unknown;
+    await want();
+    await settle(tester);
+    expect(count('ask'), 0);
+    display
+      ..state = LiveDisplayState.notAllowed
+      ..allowsWhenAsked = true;
+    await tester.pump(LiveDisplayController.retries.first);
+    await settle(tester);
+    expect(count('ask'), 1);
+    expect(display.shown, isNotNull);
   });
 
   group('a provider that throws', () {

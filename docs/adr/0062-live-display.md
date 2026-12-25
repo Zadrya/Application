@@ -71,6 +71,8 @@ iOS ends a Live Activity after some hours. `maxLife` of the port says how many. 
 
 `liveDisplay.record`, in the encrypted database: the last dose, end and start of the one on show and whether it had a name, and the last dose of the one ended by hand. No name. It is what tells, in a new process, a live display that was ended by hand from one that never was. It is written after the system answered, with one exception: before a content with a name replaces one without, the note already says that there may be a name. If that note cannot be stored, the name is not given to the system. So an app that is killed in between, or that hears of a failure although the change is on the screen, still takes the name off when names are hidden.
 
+A record that cannot be read is read again. Until then nothing starts, since the user may have ended one by hand. One that cannot be understood counts as empty.
+
 ### Exports and imports
 
 The answer and the record belong to the device (`SettingKey.ofDevice`). No export has them, so the format of ADR 0040 does not change, and no import touches them, not even a replace: a file must not put a journal on the Lock Screen of a phone whose user said no, or was never asked. An import still follows the rule of ADR 0052 for hidden names.
