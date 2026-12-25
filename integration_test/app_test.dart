@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -1342,6 +1343,87 @@ void main() {
         widgets: WidgetPresence.none,
         hasFile: false,
       ));
+    });
+  }, skip: !Platform.isAndroid);
+
+  // The plugin and the system together (docs/adr/0055-notification-delivery.md):
+  // only the list of the system says that a reminder is on show. In CI
+  // tool/android-integration-test.sh grants the permission and says so here.
+  group('the reminders through the real Android plugin', () {
+    const isGranted = bool.fromEnvironment('ZADRYA_NOTIFICATIONS_GRANTED');
+    final notifications = PluginLocalNotifications();
+    final plugin = FlutterLocalNotificationsPlugin();
+
+    LocalNotification reminder(int id) => LocalNotification(
+      id: id,
+      title: 'Reminder',
+      body: 'planted text $id',
+      channelName: 'Reminders',
+    );
+
+    Future<ActiveNotification?> listed(int id) async =>
+        (await plugin.getActiveNotifications())
+            .where((one) => one.id == id && one.tag == null)
+            .firstOrNull;
+
+    // With nothing on show and no channel, as after an installation.
+    Future<bool> isAllowed() async {
+      await notifications.cancelAll();
+      final android = plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()!;
+      await android.deleteNotificationChannel(channelId: 'reminders');
+      final channels = (await android.getNotificationChannels())!;
+      expect(channels.map((one) => one.id), isNot(contains('reminders')));
+      final isAllowed = await notifications.isAllowed();
+      expect(
+        isAllowed || !isGranted,
+        isTrue,
+        reason:
+            'POST_NOTIFICATIONS was granted before the tests, and the app does '
+            'not have it: see tool/android-integration-test.sh',
+      );
+      return isAllowed;
+    }
+
+    Future<ActiveNotification> waitFor(int id, Duration limit) async {
+      final waited = Stopwatch()..start();
+      while (true) {
+        final shown = await listed(id);
+        if (shown != null) return shown;
+        expect(
+          waited.elapsed,
+          lessThan(limit),
+          reason: 'the system never listed the reminder',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+    }
+
+    testWidgets('one is on show', (_) async {
+      addTearDown(notifications.cancelAll);
+      if (!await isAllowed()) return;
+      await notifications.show(reminder(7));
+      final shown = await waitFor(7, const Duration(seconds: 10));
+      expect(
+        (shown.channelId, shown.title, shown.body),
+        ('reminders', 'Reminder', 'planted text 7'),
+      );
+    });
+
+    testWidgets('a scheduled one comes on show, never early', (_) async {
+      addTearDown(notifications.cancelAll);
+      if (!await isAllowed()) return;
+      final at = DateTime.now().add(const Duration(seconds: 6));
+      await notifications.schedule(reminder(8), at);
+      expect(await notifications.pendingIds(), {8});
+      expect(await listed(8), isNull);
+      // The alarm is not exact, so the system may take its time.
+      final shown = await waitFor(8, const Duration(minutes: 2));
+      expect(DateTime.now().isBefore(at), isFalse);
+      expect((shown.channelId, shown.body), ('reminders', 'planted text 8'));
+      expect(await notifications.pendingIds(), isEmpty);
     });
   }, skip: !Platform.isAndroid);
 

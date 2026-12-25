@@ -110,7 +110,43 @@ void main() {
 
   test('a time that has passed is shown at once', () async {
     await system.schedule(notification, DateTime.utc(2020));
-    expect(calls.map((call) => call.method), ['initialize', 'show']);
+    expect(calls.map((call) => call.method), [
+      'initialize',
+      'createNotificationChannel',
+      'show',
+    ]);
+  });
+
+  test('makes the channel before each notification, since the plugin does not '
+      'and Android drops one without', () async {
+    final at = DateTime.now().add(const Duration(days: 1));
+    for (final (give, method) in [
+      (() => system.show(notification), 'show'),
+      (() => system.schedule(notification, at), 'zonedSchedule'),
+    ]) {
+      calls.clear();
+      await give();
+      expect(calls.reversed.take(2).map((call) => call.method), [
+        method,
+        'createNotificationChannel',
+      ]);
+      final made = sent('createNotificationChannel');
+      final details =
+          sent(method)['platformSpecifics']! as Map<Object?, Object?>;
+      expect((made['id'], made['name']), ('reminders', 'Reminders'));
+      expect(details['channelId'], 'reminders');
+      // Later ones cannot change them: the first one must be right.
+      for (final key in ['importance', 'playSound', 'enableVibration']) {
+        expect(made[key], details[key], reason: key);
+      }
+
+      calls.clear();
+      answers['createNotificationChannel'] = () =>
+          throw PlatformException(code: 'x');
+      await expectLater(give(), throwsA(isA<LocalNotificationsException>()));
+      expect(calls.last.method, 'createNotificationChannel');
+      answers.remove('createNotificationChannel');
+    }
   });
 
   test('is private on the Lock Screen, with its own icon and only a link as '
@@ -210,6 +246,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     IOSFlutterLocalNotificationsPlugin.registerWith();
     await system.show(notification);
+    expect(calls.map((call) => call.method), ['initialize', 'show']);
     final arguments = sent('initialize');
     final requests = arguments.keys.whereType<String>().where(
       (key) => key.startsWith('request'),
@@ -572,7 +609,31 @@ void main() {
       expect(await late.answer, isFalse, reason: 'nothing was shown');
 
       await system.show(notification);
-      expect(methods(), ['initialize', 'initialize', 'show']);
+      expect(methods(), [
+        'initialize',
+        'initialize',
+        'createNotificationChannel',
+        'show',
+      ]);
+    });
+
+    testWidgets('while the channel is made gives nothing to the system later', (
+      tester,
+    ) async {
+      final at = DateTime.now().add(const Duration(days: 1));
+      for (final give in [
+        () => system.show(notification),
+        () => system.schedule(notification, at),
+      ]) {
+        final gate = hang('createNotificationChannel');
+        final failed = failure(give());
+        await tester.pump(limit);
+        final late = failed()! as LocalNotificationsUnanswered;
+        gate.complete();
+        await tester.pump();
+        expect(await late.answer, isFalse, reason: 'nothing was shown');
+        expect(methods().last, 'createNotificationChannel');
+      }
     });
 
     testWidgets('is not one that waits for the user', (tester) async {
