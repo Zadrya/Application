@@ -116,6 +116,8 @@ void main() {
         'widget_active_unnamed',
         'widget_active',
         'widget_active_wide',
+        // The room for them in the live display (ADR 0064).
+        'live_display',
       });
     });
 
@@ -138,6 +140,14 @@ void main() {
         // Only what the time counts from: WidgetPlanTest.kt.
         'widget_spoken',
       });
+    });
+
+    test('have the height in the live display that is counted with', () {
+      final room = File(
+        'android/app/src/main/kotlin/io/github/zadrya/app/LiveDisplayRoom.kt',
+      ).readAsStringSync();
+      final height = RegExp(r'HEIGHT = (\d+)').firstMatch(room)![1]!;
+      expect(found(r'layout_height="(\w+)"', 'live_display'), {'${height}dp'});
     });
 
     test('have the same parts beside the time as under it', () {

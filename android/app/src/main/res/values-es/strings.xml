@@ -12,4 +12,7 @@
     <string name="widget_estimate_incomplete">Curva estimada, incompleta</string>
     <string name="widget_curve_description">Curva de los efectos, desde %1$s hasta %2$s como muy tarde</string>
     <string name="widget_curve_estimate_description">Curva de los efectos, una estimación, desde %1$s hasta %2$s como muy tarde</string>
+    <string name="live_display_channel">Tiempo transcurrido</string>
+    <string name="live_display_channel_description">El tiempo desde tu última anotación, mientras quieras verlo. Sin sonido.</string>
+    <string name="live_display_remove">Quitar</string>
 </resources>

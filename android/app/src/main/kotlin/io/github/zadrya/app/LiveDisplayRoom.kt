@@ -5,7 +5,7 @@ package io.github.zadrya.app
 /**
  * The room for the curve in the opened notification. Android does not tell the
  * app its size, so this is the least that can be counted on
- * (docs/adr/0063-android-live-notification.md).
+ * (docs/adr/0064-android-live-notification.md).
  */
 object LiveDisplayRoom {
     /** In res/layout/live_display.xml too. Android gives 256 to all of it. */

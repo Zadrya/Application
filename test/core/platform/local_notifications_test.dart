@@ -289,7 +289,7 @@ void main() {
     expect(calls.map((call) => call.method), all);
   });
 
-  // docs/adr/0063-android-live-notification.md
+  // docs/adr/0064-android-live-notification.md
   test('no removal touches the live display, which is no reminder', () async {
     answers['getActiveNotifications'] = () => [
       {'id': 5},
@@ -407,6 +407,8 @@ void main() {
     expect(receivers.remove('.ExperienceWidgetProvider'), 'false');
     // The choice of the app icon, after an update (docs/adr/0059-app-icons.md).
     expect(receivers.remove('.AppIconUpdateReceiver'), 'false');
+    // The live display (docs/adr/0064-android-live-notification.md).
+    expect(receivers.remove('.LiveDisplayReceiver'), 'false');
     const package = 'com.dexterous.flutterlocalnotifications';
     expect(receivers, {
       '$package.ScheduledNotificationReceiver': 'false',
