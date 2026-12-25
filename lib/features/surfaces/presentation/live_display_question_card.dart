@@ -100,23 +100,21 @@ class _LiveDisplayQuestionCardState
     if (_isSaving) return;
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
+    final display = ref.read(liveDisplayControllerProvider.notifier);
     setState(() => _isSaving = true);
     if (isWanted) {
       // Not awaited: the system may ask the user first. The card is gone then,
       // and nothing else would say why nothing is shown.
       unawaited(
-        ref
-            .read(liveDisplayControllerProvider.notifier)
-            .isNextYesForbidden()
-            .then((isForbidden) {
-              if (!isForbidden || !messenger.mounted) return;
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(l10n.liveDisplayAnswerNotAllowed),
-                  duration: const Duration(seconds: 10),
-                ),
-              );
-            }),
+        display.isNextYesForbidden().then((isForbidden) {
+          if (!isForbidden || !messenger.mounted) return;
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(l10n.liveDisplayAnswerNotAllowed),
+              duration: const Duration(seconds: 10),
+            ),
+          );
+        }),
       );
     }
     try {
@@ -124,6 +122,7 @@ class _LiveDisplayQuestionCardState
           .read(settingsRepositoryProvider)
           .writeLiveDisplayAnswer(isWanted: isWanted, hideNames: hideNames);
     } on Object {
+      display.forgetNextYes();
       messenger.showSnackBar(SnackBar(content: Text(l10n.settingsSaveFailed)));
       // Only now: a stored answer is not given twice.
       if (mounted) setState(() => _isSaving = false);

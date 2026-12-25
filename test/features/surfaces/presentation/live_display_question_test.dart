@@ -347,6 +347,45 @@ void main() {
       );
     });
 
+    testWidgets('says nothing in Settings after a yes that was not stored', (
+      tester,
+    ) async {
+      display.state = LiveDisplayState.notAllowed;
+      await addDose();
+      await open(tester);
+      await hideTable(db, 'setting');
+      await answer(tester, withNames);
+      await showTable(db, 'setting');
+      await answer(tester, 'Not at all');
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .clearSnackBars();
+      await storeSetting(db, 'liveDisplay.wanted', 'true');
+      await tester.pumpAndSettle();
+      expect(display.calls, contains('ask'));
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('says nothing once it was turned off before the system '
+        'answered', (tester) async {
+      display
+        ..state = LiveDisplayState.notAllowed
+        ..onCall = (call) {
+          if (call == 'ask') display.state = LiveDisplayState.unknown;
+          return null;
+        };
+      await addDose();
+      await open(tester);
+      await answer(tester, withNames);
+      await storeSetting(db, 'liveDisplay.wanted', 'false');
+      await tester.pumpAndSettle();
+      display.state = LiveDisplayState.notAllowed;
+      await tester.pump(LiveDisplayController.retries.first);
+      await tester.pumpAndSettle();
+      expect(display.calls.last, 'look');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
     testWidgets('a no on a phone that does not allow it says nothing', (
       tester,
     ) async {
