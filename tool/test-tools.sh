@@ -1205,6 +1205,16 @@ shift
 exec bash "$@"
 STUB
 chmod +x "$linters/bin/java"
+# A move into the store from another directory may not be one step.
+cat >"$linters/bin/mv" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$(dirname "$1")" != "$(dirname "$2")" ]]; then
+  echo "moved from another directory: $1" >&2
+  exit 9
+fi
+exec /bin/mv "$@"
+STUB
+chmod +x "$linters/bin/mv"
 python3 -I -c '
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[2], "w") as archive:
@@ -1235,6 +1245,8 @@ lint_native() {
 expect "lint-native: runs both linters on the files git knows" 0 "$native" lint_native
 because "ktlint --relative --log-level=error android/app/A.kt"
 because "--config ios/.swiftlint.yml ios/Runner/B.swift"
+because "ktlint found nothing in 1 Kotlin files"
+because "SwiftLint found nothing in 1 Swift files"
 expect "lint-native: --changed does nothing without a change" 0 "$native" lint_native --changed
 because "no native code changed"
 echo "more" >>"$native/README.md"
@@ -1256,6 +1268,8 @@ git -C "$native" reset -q --hard HEAD^
 expect "lint-native: --fix asks both linters to correct" 0 "$native" lint_native --fix
 because "ktlint --relative --log-level=error --format android/app/A.kt"
 because "--config ios/.swiftlint.yml --fix ios/Runner/B.swift"
+because "ktlint found nothing in 1 Kotlin files"
+because "SwiftLint found nothing in 1 Swift files"
 # Replaced after the download by files that find nothing in any source.
 echo "VIOLATION" >>"$native/ios/Runner/B.swift"
 for kept in "$linters/store"/*; do
@@ -1266,6 +1280,7 @@ expect "lint-native: a kept linter that was replaced is not run" 1 "$native" lin
 because "the kept ktlint is not the pinned file"
 because "the kept swiftlint is not the pinned file"
 because "--config ios/.swiftlint.yml ios/Runner/B.swift"
+because "ktlint found nothing in 1 Kotlin files"
 git -C "$native" checkout -q ios
 expect "lint-native: a kept linter that is the pinned file is not downloaded again" 0 "$native" \
   sh -c '! "$@" 2>&1 | grep downloading' sh env -u JAVA_HOME PATH="$linters/bin:$PATH" \
@@ -1274,7 +1289,7 @@ native_lock "$(printf '0%.0s' {1..64})" >"$native/tool/native-linters.lock"
 expect "lint-native: a download with another SHA-256 is refused" 1 "$native" lint_native
 because "SHA-256 mismatch"
 expect "lint-native: an unknown option is refused" 2 "$native" lint_native --other
-if compgen -G "$linters/tmp/*" >/dev/null; then
+if compgen -G "$linters/tmp/*" >/dev/null || compgen -G "$linters/store/.*[!.]*" >/dev/null; then
   echo "FAIL: lint-native: a temporary file was left behind"
   failures=$((failures + 1))
 fi
