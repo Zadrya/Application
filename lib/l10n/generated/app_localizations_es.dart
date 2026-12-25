@@ -2146,7 +2146,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsAppIconAndroidNote =>
-      'Después de un cambio, Android puede cerrar Zadrya, y el icono puede moverse o desaparecer de tu pantalla de inicio. Siempre puedes abrir Zadrya desde la lista de apps.';
+      'Después de un cambio, Android suele cerrar Zadrya al cabo de un momento, y el icono puede moverse o desaparecer de tu pantalla de inicio. Siempre puedes abrir Zadrya desde la lista de apps.';
 
   @override
   String get settingsAppIconReadFailed =>
