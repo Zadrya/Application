@@ -24,6 +24,8 @@ UC-09 asks for a place to "enable each type, set times and thresholds; the first
 - It is asked for when a reminder is turned on while no other is, and never at another time. The question comes before the row is written, so the plan that follows the write already has the answer.
 - **A refusal does not undo the choice.** The reminder is on, and the screen says that nothing can appear, with a button to the page of the system settings. Switching it back off would hide the reason, and the user would have to find the switch again after allowing notifications.
 - The app does not ask again while a reminder is on: the systems show their question once or twice and then answer by themselves. The button is the way.
+- On Android the permission is also that of the channel: a user who blocks only "Reminders" there gets the same message (ADR 0055).
+- **A question that is never answered** keeps the switch disabled until the screen is left. The question is the system's own dialog, so it is in front of the app until then, and a second one would ask twice.
 - The permission is read when the screen opens and each time the app is in front again. If it was allowed meanwhile and the last plan had ended without it, a new plan is made.
 
 ### What the screen says when a reminder may not come

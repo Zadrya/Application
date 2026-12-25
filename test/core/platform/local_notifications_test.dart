@@ -29,6 +29,7 @@ void main() {
       'initialize': () => true,
       'areNotificationsEnabled': () => true,
       'requestNotificationsPermission': () => false,
+      'getNotificationChannels': () => <Object?>[],
       'pendingNotificationRequests': () => [
         {'id': 3, 'title': 't', 'body': 'b', 'payload': ''},
       ],
@@ -244,6 +245,64 @@ void main() {
     );
     expect(await system.ask(), isFalse);
     expect(calls.last.method, 'requestNotificationsPermission');
+  });
+
+  group('the Android channel', () {
+    Map<String, Object?> channel(String id, Importance importance) => {
+      'id': id,
+      'name': 'Reminders',
+      'showBadge': true,
+      'importance': importance.value,
+      'bypassDnd': false,
+      'playSound': true,
+      'enableLights': false,
+      'enableVibration': true,
+      'ledColor': 0,
+      'audioAttributesUsage': AudioAttributesUsage.notification.value,
+    };
+
+    setUp(() => answers['requestNotificationsPermission'] = () => true);
+
+    for (final (name, channels, isAllowed) in [
+      ('that does not exist yet blocks nothing', <Object?>[], true),
+      (
+        'that is quiet still shows',
+        [channel('reminders', Importance.min)],
+        true,
+      ),
+      (
+        'that is blocked alone shows nothing',
+        [channel('reminders', Importance.none)],
+        false,
+      ),
+      (
+        'of something else does not count',
+        [
+          channel('other', Importance.none),
+          channel('reminders', Importance.defaultImportance),
+        ],
+        true,
+      ),
+    ]) {
+      test(name, () async {
+        answers['getNotificationChannels'] = () => channels;
+        expect(await system.isAllowed(), isAllowed);
+        expect(await system.ask(), isAllowed);
+      });
+    }
+
+    test('does not matter when the app may show nothing', () async {
+      answers['areNotificationsEnabled'] = () => false;
+      expect(await system.isAllowed(), isFalse);
+      expect(calls.map((call) => call.method), ['areNotificationsEnabled']);
+    });
+
+    test('that cannot be read is no yes', () async {
+      answers['getNotificationChannels'] = () => null;
+      for (final read in [system.isAllowed, system.ask]) {
+        await expectLater(read(), throwsA(isA<LocalNotificationsException>()));
+      }
+    });
   });
 
   test('on iOS, initializing does not ask either', () async {
@@ -507,6 +566,10 @@ void main() {
     final operations =
         <String, (String, Future<Object?> Function(LocalNotifications))>{
           'isAllowed': ('areNotificationsEnabled', (s) => s.isAllowed()),
+          'isAllowed (the channel)': (
+            'getNotificationChannels',
+            (s) => s.isAllowed(),
+          ),
           'show': ('show', (s) => s.show(notification)),
           'schedule': (
             'zonedSchedule',

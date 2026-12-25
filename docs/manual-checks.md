@@ -108,7 +108,7 @@ On Android and on iOS, with at least one ingestion in the journal:
 
 Spec: UC-09, "Reminders and alerts". Design: docs/adr/0055-notification-delivery.md and docs/adr/0063-reminder-screens.md. The reminders are in Settings > "Set reminders and alerts". The tests replace the system, and no test sees what it shows.
 
-On Android and on iOS, with an active experience, hydration, a supplement with a label and the redose alert turned on:
+On Android and on iOS, with an active experience, hydration, a supplement with a label and the redose alert turned on. A supplement cannot be added before the next slice of the reminder screens, so until then go through these steps without one, and leave step 12 out:
 
 1. A fresh install asks for no permission at start. The first reminder turned on asks for it once.
 2. Each notification appears, never before its time. Note how late it is with the screen off for an hour. On Android it vibrates or not as the channel "Reminders" says in the system settings: the app removes the permission `VIBRATE`, and this is the only check that it is not needed.
@@ -125,8 +125,9 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 13. Log a dose with the redose alert on, and another one an hour later: only the later alert comes.
 14. On an iPhone, set several reminders for the next minutes, change them quickly several times and close the app: exactly the last ones come, none is missing and none is old. iOS removes notifications after it has answered, so a missing one is what to look for.
 15. On a fresh install turn on the redose alert and refuse the permission. The switch stays on, and the screen says that no reminder can appear. "Open system settings" opens the page of Zadrya's notifications (on iOS before 15.4 the page of the app). Allow them there and come back: the message is gone, and a dose logged now gets its alert. Turn them off in the system settings and come back: the message is there again.
-16. With one notification on show and one pending, tap "Turn everything off": nothing is on show, and nothing arrives later.
-17. With TalkBack and with VoiceOver, go through the reminders screen: each switch says its name, what it does and whether it is on, and the message of step 15 is read out when it appears.
+16. Android: with a reminder on, after a first notification came, block only the channel "Reminders" in the system settings and come back: the message of step 15 is there, and it goes once the channel is allowed again.
+17. With one notification on show and one pending, tap "Turn everything off": nothing is on show, and nothing arrives later.
+18. With TalkBack and with VoiceOver, go through the reminders screen: each switch says its name, what it does and whether it is on, and the message of step 15 is read out when it appears.
 
 ## iOS: the file the widgets read
 
