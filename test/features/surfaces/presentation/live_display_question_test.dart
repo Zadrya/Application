@@ -297,6 +297,33 @@ void main() {
       }
     });
 
+    testWidgets('comes under a pinned favorite, above the newest '
+        'experience', (tester) async {
+      for (final (n, at, title) in [
+        (1, '2026-11-01T10:00:00Z', 'Favorite'),
+        (2, '2026-12-01T10:00:00Z', 'Newest'),
+      ]) {
+        final id = await addListExperience(
+          db,
+          n,
+          sortAt: at,
+          title: title,
+          favorite: n == 1,
+        );
+        await addListIngestion(db, id, 'MDMA', at);
+      }
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(400, 1600);
+      addTearDown(tester.view.reset);
+      await open(tester);
+      final tops = [
+        for (final text in ['Favorite', title, 'Newest'])
+          tester.getTopLeft(find.text(text)).dy,
+      ];
+      expect(tops, [...tops]..sort());
+    });
+
     testWidgets('does not offer names that Settings hides', (tester) async {
       await addDose();
       await storeSetting(db, 'privacy.hideSubstanceNames', 'true');
