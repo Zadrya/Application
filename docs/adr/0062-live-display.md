@@ -83,7 +83,7 @@ The answer and the record belong to the device (`SettingKey.ofDevice`). No expor
 
 `LiveDisplayPort` (`lib/features/surfaces/data/live_display_port.dart`) is the same for both systems: `look`, `askPermission`, `start`, `update`, `end` and `maxLife`. What it demands of an implementation is in its comments; "not allowed" also means that nothing is on the screen, "ended by the user" is only said when that is certain, and `maxLife` has a margin. The states are unsupported, not allowed, on show, nothing, ended by the user, ended by the system and unknown. The results are done, not allowed, refused, gone and failed.
 
-`LiveDisplayPort.forPlatform` gives iOS its own (`LiveActivityChannel`, ADR 0057, The Live Activity). **Android gets `NoLiveDisplay` for now**, so nothing is shown there and nothing can be asked.
+`LiveDisplayPort.forPlatform` gives iOS `LiveActivityChannel` (ADR 0057, The Live Activity) and Android `AndroidLiveDisplay` (ADR 0064). Any other platform gets `NoLiveDisplay`, where nothing is shown and nothing can be asked.
 
 **No test reaches a real one by accident.** `pumpApp` starts the app without a live display, a test that builds `ZadryaApp` itself overrides `liveDisplayPortProvider`, and `test/flutter_test_config.dart` fails any test that calls the channel of a real one without a handler of its own. A port reads every failure as an answer, so nothing else would tell.
 

@@ -22,6 +22,7 @@ import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/surfaces/application/live_display_controller.dart';
 import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
 import 'package:zadrya/features/surfaces/application/surface_content_provider.dart';
+import 'package:zadrya/features/surfaces/data/android_live_display.dart';
 import 'package:zadrya/features/surfaces/data/live_activity_channel.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/domain/live_display_record.dart';
@@ -217,18 +218,16 @@ void main() {
       expect(await record(), LiveDisplayRecord.empty);
     });
 
-    test('which is every platform but iOS for now', () {
+    test('which is every platform but iOS and Android', () {
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       for (final platform in TargetPlatform.values) {
         debugDefaultTargetPlatformOverride = platform;
         final app = ProviderContainer();
-        expect(
-          app.read(liveDisplayPortProvider),
-          platform == TargetPlatform.iOS
-              ? isA<LiveActivityChannel>()
-              : isA<NoLiveDisplay>(),
-          reason: '$platform',
-        );
+        expect(app.read(liveDisplayPortProvider), switch (platform) {
+          TargetPlatform.iOS => isA<LiveActivityChannel>(),
+          TargetPlatform.android => isA<AndroidLiveDisplay>(),
+          _ => isA<NoLiveDisplay>(),
+        }, reason: '$platform');
         app.dispose();
       }
     });

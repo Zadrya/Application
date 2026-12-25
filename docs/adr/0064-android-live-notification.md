@@ -11,7 +11,7 @@ UC-10 asks for an ongoing notification on Android while an experience is active.
 
 `LiveDisplay` (`LiveDisplay.kt`) decides, in Kotlin without Android, and is tested. `AndroidLiveDisplay.kt` is the thin layer over `NotificationManager`, and `AndroidLiveDisplay` in Dart (`lib/features/surfaces/data/android_live_display.dart`) is the port, on the channel `io.github.zadrya.app/live_display`.
 
-**The port is not connected.** `LiveDisplayPort.forPlatform()` still gives `NoLiveDisplay`, so nothing calls this code, no notification channel is created and nobody is asked. One line there connects it, in the slice where the user can be asked and can answer. Even then only a stored yes starts one (ADR 0062).
+`LiveDisplayPort.forPlatform()` gives it to the app on Android. Only a stored yes starts one (ADR 0062): before it the app only looks, no notification channel is created, and the system asks nothing.
 
 ### What it shows
 

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
+import 'package:zadrya/features/surfaces/data/android_live_display.dart';
 import 'package:zadrya/features/surfaces/data/live_activity_channel.dart';
 
 /// The Inter files declared in pubspec.yaml, loaded before every test file.
@@ -21,11 +22,15 @@ const materialIconsFont = 'fonts/MaterialIcons-Regular.otf';
 
 /// The channels of the live display (docs/adr/0062-live-display.md). A test
 /// reaches one only when it sets a handler of its own.
-const List<String> liveDisplayChannels = [LiveActivityChannel.channelName];
+const List<String> liveDisplayChannels = [
+  LiveActivityChannel.channelName,
+  AndroidLiveDisplay.channelName,
+];
 
 /// Fails each test that asked the system for a live display by accident: the
 /// port gives any failure as an answer, so nothing else would tell. A test
-/// that starts the app overrides `liveDisplayPortProvider`.
+/// that starts the app overrides `liveDisplayPortProvider`. A call in a
+/// `setUpAll` goes unnoticed: it runs before the guard is there.
 void _guardLiveDisplay() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
