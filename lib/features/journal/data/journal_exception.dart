@@ -88,8 +88,8 @@ final class CustomSubstanceInUse extends JournalException {
   String toString() => 'CustomSubstanceInUse($id)';
 }
 
-/// The reminder [id] already is the one hydration reminder, redose alert or
-/// frequency alert of its substance
+/// The reminder [id] already is the one hydration reminder, redose alert,
+/// reminder of planned doses or frequency alert of its substance
 /// (docs/adr/0054-reminder-model-and-planner.md, Model).
 final class ReminderSlotTaken extends JournalException {
   /// Creates the exception.
