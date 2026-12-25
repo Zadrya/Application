@@ -21,6 +21,7 @@ class JournalScreen extends ConsumerStatefulWidget {
     required this.onLog,
     required this.onOpenCalendar,
     this.onOpenExperience,
+    this.notice,
     super.key,
   });
 
@@ -32,6 +33,9 @@ class JournalScreen extends ConsumerStatefulWidget {
 
   /// Opens the experience with this id.
   final ValueChanged<String>? onOpenExperience;
+
+  /// Shown above the experiences, except during a search.
+  final Widget? notice;
 
   @override
   ConsumerState<JournalScreen> createState() => _JournalScreenState();
@@ -83,6 +87,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             source: source,
             query: _query,
             onOpenExperience: widget.onOpenExperience,
+            notice: widget.notice,
             onRetryNames: () => retryCustomSubstanceNames(ref),
           ),
           _ => Center(
@@ -102,6 +107,7 @@ class _List extends StatelessWidget {
     required this.query,
     required this.onOpenExperience,
     required this.onRetryNames,
+    required this.notice,
   });
 
   final JournalListSource source;
@@ -110,6 +116,7 @@ class _List extends StatelessWidget {
 
   /// Reads the custom substances again.
   final VoidCallback onRetryNames;
+  final Widget? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +152,7 @@ class _List extends StatelessWidget {
             ),
           ),
         ),
+      if (!searching) ?notice,
       if (!searching && results.isEmpty)
         _Message(l10n.journalListNothingReadable),
     ];

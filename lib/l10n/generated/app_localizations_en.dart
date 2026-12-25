@@ -2221,6 +2221,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'This setting could not be read, so substance names are hidden and it cannot be changed now. Nothing was changed.';
 
   @override
+  String get liveDisplayQuestionTitle =>
+      'Show the active experience on the Lock Screen?';
+
+  @override
+  String get liveDisplayQuestionBody =>
+      'While an experience is active, Zadrya can show it on the Lock Screen and among the notifications. Anyone who can see the phone can see it too, also while it is locked. Nothing is shown until you choose, and you can change it in Settings.';
+
+  @override
+  String get liveDisplayQuestionNames =>
+      'If you choose \"Without substance names\", they are also hidden in widgets and in every other notification.';
+
+  @override
+  String get liveDisplayQuestionNamesHidden =>
+      'Substance names are hidden in Settings, so none is shown.';
+
+  @override
+  String get liveDisplayAnswerWithNames => 'With substance names';
+
+  @override
+  String get liveDisplayAnswerWithoutNames => 'Without substance names';
+
+  @override
+  String get liveDisplayAnswerNo => 'Not at all';
+
+  @override
   String get settingsDataSection => 'Your data';
 
   @override

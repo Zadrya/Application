@@ -24,6 +24,7 @@ import 'package:zadrya/features/stats/presentation/tolerance_class_screen.dart';
 import 'package:zadrya/features/substances/presentation/interaction_checker_screen.dart';
 import 'package:zadrya/features/substances/presentation/substance_screen.dart';
 import 'package:zadrya/features/substances/presentation/substances_screen.dart';
+import 'package:zadrya/features/surfaces/presentation/live_display_question_card.dart';
 import 'package:zadrya/navigation/app_shell.dart';
 
 part 'routes.g.dart';
@@ -204,6 +205,7 @@ class JournalRoute extends GoRouteData with $JournalRoute {
       // it was opened.
       onOpenExperience: (id) =>
           unawaited(ExperienceRoute(id: id).push<void>(context)),
+      notice: const LiveDisplayQuestionCard(),
     );
   }
 }
