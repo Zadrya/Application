@@ -1590,7 +1590,8 @@ void main() {
       expect((await hasChannel(), note.existsSync()), (true, false));
 
       // The channel is there again at once. That it was deleted shows in the
-      // neutral one on show, which nothing else takes away (from Android 12).
+      // neutral one on show, which nothing else takes away. Before Android 12
+      // (API 31) hiding leaves the channel alone, so that one stays.
       await notifications.show(reminder(8));
       await waitFor(8, const Duration(seconds: 10));
       const first = LocalNotifications.firstTellingId;
@@ -1599,8 +1600,11 @@ void main() {
       await notifications.cancelFrom(first);
       expect((await hasChannel(), note.existsSync()), (true, false));
       expect(await notifications.pendingIds(), {7});
+      final api = await Process.run('getprop', ['ro.build.version.sdk']);
+      final clearsWhenHidden =
+          (int.tryParse('${api.stdout}'.trim()) ?? 31) >= 31;
       final waited = Stopwatch()..start();
-      while (await listed(8) != null) {
+      while (clearsWhenHidden && await listed(8) != null) {
         expect(
           waited.elapsed,
           lessThan(const Duration(seconds: 10)),
