@@ -79,6 +79,13 @@ class LiveDisplayController extends _$LiveDisplayController {
 
   /// Whether the user has just turned it on, so that the system may ask.
   bool _mayAsk = false;
+
+  /// Whether that has been done, and the system has not yet said what came of
+  /// it.
+  bool _hasAsked = false;
+
+  /// Who waits for what comes of the next yes ([isNextYesForbidden]).
+  Completer<bool>? _nextYes;
   Future<void> _last = Future.value();
 
   /// Whether a pass waits for its turn: it sees every change until then.
@@ -121,6 +128,21 @@ class LiveDisplayController extends _$LiveDisplayController {
   Future<void> stop() {
     _close();
     return _last;
+  }
+
+  /// Completes once the user has turned the live display on, and has answered
+  /// the question of the system, if there is one: whether the phone does not
+  /// allow it. To be called before the yes is stored. False when the launch
+  /// ends first, or when it is asked again: a yes that was not stored is given
+  /// twice, and told once. It does not complete without a yes.
+  Future<bool> isNextYesForbidden() {
+    _settleNextYes(isForbidden: false);
+    return (_nextYes = Completer<bool>()).future;
+  }
+
+  void _settleNextYes({required bool isForbidden}) {
+    _nextYes?.complete(isForbidden);
+    _nextYes = null;
   }
 
   void _follow(LaunchState launch) {
@@ -172,6 +194,8 @@ class LiveDisplayController extends _$LiveDisplayController {
   void _close() {
     _run++;
     _isQueued = false;
+    _hasAsked = false;
+    _settleNextYes(isForbidden: false);
     _burst?.cancel();
     _burst = null;
     _retry?.cancel();
@@ -270,6 +294,7 @@ class LiveDisplayController extends _$LiveDisplayController {
         LiveDisplayWish.yes;
     if (_mayAsk && isWanted && state != LiveDisplayState.unknown) {
       _mayAsk = false;
+      _hasAsked = true;
       if (state == LiveDisplayState.notAllowed) {
         await _ask();
         if (_isStopped(run)) return true;
@@ -277,6 +302,10 @@ class LiveDisplayController extends _$LiveDisplayController {
         if (_isStopped(run)) return true;
         if (state != LiveDisplayState.unknown) this.state = state;
       }
+    }
+    if (_hasAsked && state != LiveDisplayState.unknown) {
+      _hasAsked = false;
+      _settleNextYes(isForbidden: state == LiveDisplayState.notAllowed);
     }
     if (_record == null) {
       final record = await _readRecord();

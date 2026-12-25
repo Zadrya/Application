@@ -2246,6 +2246,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveDisplayAnswerNo => 'Not at all';
 
   @override
+  String get liveDisplayAnswerNotAllowed =>
+      'The phone does not allow Zadrya to show the active experience. Nothing is shown until you allow it in the settings of the phone, under Zadrya.';
+
+  @override
   String get settingsLiveDisplayTitle => 'Show the active experience';
 
   @override
@@ -2262,7 +2266,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLiveDisplayNotAllowed =>
-      'The settings of the phone do not allow Zadrya to show it, so nothing is shown.';
+      'The settings of the phone do not allow Zadrya to show it, so nothing is shown. You can allow it there, under Zadrya.';
 
   @override
   String get settingsDataSection => 'Your data';

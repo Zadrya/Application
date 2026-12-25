@@ -2977,6 +2977,10 @@
   "@liveDisplayAnswerNo": {
     "description": "Answer to liveDisplayQuestionTitle: nothing is shown outside the app."
   },
+  "liveDisplayAnswerNotAllowed": "The phone does not allow Zadrya to show the active experience. Nothing is shown until you allow it in the settings of the phone, under Zadrya.",
+  "@liveDisplayAnswerNotAllowed": {
+    "description": "Message after the answer liveDisplayAnswerWithNames or liveDisplayAnswerWithoutNames, when Live Activities or notifications are not allowed for the app in the system's settings. The answer is stored."
+  },
   "settingsLiveDisplayTitle": "Show the active experience",
   "@settingsLiveDisplayTitle": {
     "description": "Switch: show the active experience on the Lock Screen and among the notifications. Only shown where the phone can."
@@ -2993,9 +2997,9 @@
   "@settingsLiveDisplayReadFailed": {
     "description": "Under the switch settingsLiveDisplayTitle, shown as off and disabled, when its stored value cannot be read."
   },
-  "settingsLiveDisplayNotAllowed": "The settings of the phone do not allow Zadrya to show it, so nothing is shown.",
+  "settingsLiveDisplayNotAllowed": "The settings of the phone do not allow Zadrya to show it, so nothing is shown. You can allow it there, under Zadrya.",
   "@settingsLiveDisplayNotAllowed": {
-    "description": "Under the switch settingsLiveDisplayTitle when Live Activities or notifications are turned off for the app in the system's settings."
+    "description": "Under the switch settingsLiveDisplayTitle, only while it is on, when Live Activities or notifications are turned off for the app in the system's settings."
   },
   "settingsDataSection": "Your data",
   "@settingsDataSection": {

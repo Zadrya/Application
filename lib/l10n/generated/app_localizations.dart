@@ -3176,6 +3176,12 @@ abstract class AppLocalizations {
   /// **'Not at all'**
   String get liveDisplayAnswerNo;
 
+  /// Message after the answer liveDisplayAnswerWithNames or liveDisplayAnswerWithoutNames, when Live Activities or notifications are not allowed for the app in the system's settings. The answer is stored.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone does not allow Zadrya to show the active experience. Nothing is shown until you allow it in the settings of the phone, under Zadrya.'**
+  String get liveDisplayAnswerNotAllowed;
+
   /// Switch: show the active experience on the Lock Screen and among the notifications. Only shown where the phone can.
   ///
   /// In en, this message translates to:
@@ -3200,10 +3206,10 @@ abstract class AppLocalizations {
   /// **'This setting could not be read, so the active experience is not shown and it cannot be changed now. Nothing was changed.'**
   String get settingsLiveDisplayReadFailed;
 
-  /// Under the switch settingsLiveDisplayTitle when Live Activities or notifications are turned off for the app in the system's settings.
+  /// Under the switch settingsLiveDisplayTitle, only while it is on, when Live Activities or notifications are turned off for the app in the system's settings.
   ///
   /// In en, this message translates to:
-  /// **'The settings of the phone do not allow Zadrya to show it, so nothing is shown.'**
+  /// **'The settings of the phone do not allow Zadrya to show it, so nothing is shown. You can allow it there, under Zadrya.'**
   String get settingsLiveDisplayNotAllowed;
 
   /// Heading of the Settings section with export, import and wipe.
