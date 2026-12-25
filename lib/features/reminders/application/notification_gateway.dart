@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/domain/app_link.dart';
 import 'package:zadrya/core/domain/uuid_v7_text.dart';
@@ -215,11 +216,13 @@ class NotificationGateway extends _$NotificationGateway {
             (entry) =>
                 !entry.request.planned.at.isAfter(now) &&
                 now.difference(entry.request.planned.at) < _keptWhenDue &&
-                requests.any(
-                  (other) =>
-                      other.planned.reminderId ==
-                      entry.request.planned.reminderId,
-                ),
+                // An alert about a dose is cancelled when it no longer holds.
+                (_isDoseAlert(entry.request) ||
+                    requests.any(
+                      (other) =>
+                          other.planned.reminderId ==
+                          entry.request.planned.reminderId,
+                    )),
           )
         : const <_Entry>[];
     _plan = [
@@ -243,15 +246,17 @@ class NotificationGateway extends _$NotificationGateway {
   }
 
   /// Whether the system has a plan that [requests] would not improve: what is
-  /// still to come is the same, or [requests] only add later ones while half of
-  /// the places are still taken and the plan was filled in the last 12 hours.
+  /// still to come is the same, or [requests] only add later ones, none of them
+  /// an alert about a dose, while half of the places are still taken and the
+  /// plan was filled in the last 12 hours.
   /// So it is not written at each return to the app, and the app adds what one
   /// day has used up when it is opened on the next.
   bool holds(List<NotificationRequest> requests) {
     if (!_isExtendedBy(requests)) return false;
     final left = _left.length;
     return left == requests.length ||
-        left >= maxPendingNotifications ~/ 2 &&
+        !requests.skip(left).any(_isDoseAlert) &&
+            left >= maxPendingNotifications ~/ 2 &&
             ref.read(clockProvider).now().difference(_filledAt!) < _refillAfter;
   }
 
@@ -785,6 +790,8 @@ class NotificationGateway extends _$NotificationGateway {
       request,
       strings,
       namesVisible: ref.read(substanceNamesVisibleProvider),
+      use24Hours:
+          WidgetsBinding.instance.platformDispatcher.alwaysUse24HourFormat,
     );
     final first = text.isNeutral ? 0 : _firstTellingId;
     final id = Iterable.generate(

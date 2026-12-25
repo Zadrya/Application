@@ -90,7 +90,7 @@ final class NotificationGatewayProvider
 }
 
 String _$notificationGatewayHash() =>
-    r'289e887f8aee8e4fe2993e0fdfdaa036e1149851';
+    r'0e1816d747cff16abee5e9359ed3408d5ae57365';
 
 /// The only way from a plan to the system's notifications, and back
 /// (docs/adr/0055-notification-delivery.md).

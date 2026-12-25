@@ -96,6 +96,15 @@ void main() {
         name: name,
       );
 
+  NotificationRequest supplement(int minutes, {String reminderId = 's'}) =>
+      NotificationRequest(
+        PlannedNotification(
+          at: start.add(Duration(minutes: minutes)),
+          kind: ReminderKind.supplement,
+          reminderId: reminderId,
+        ),
+      );
+
   List<int> minutes() => [
     for (final (_, at) in system.pending.values) at.difference(start).inMinutes,
   ]..sort();
@@ -507,18 +516,30 @@ void main() {
     test(
       'holds with later ones to add while half of the places are taken',
       () async {
+        List<NotificationRequest> upTo(int last) => [
+          for (var n = 1; n <= last; n++) supplement(n * 10),
+        ];
         await gateway().replace(upTo(32));
         expect(gateway().holds(upTo(40)), isTrue);
-        expect(gateway().holds([redose(1), ...upTo(40)]), isFalse);
+        expect(gateway().holds([supplement(1), ...upTo(40)]), isFalse);
         await gateway().replace(upTo(31));
         expect(gateway().holds(upTo(40)), isFalse);
       },
     );
 
+    test('does not hold when an alert about a dose is one of the later ones: '
+        'a dose planned months ahead is written at once', () async {
+      final supplements = [
+        for (var n = 1; n <= 40; n++) supplement(n * 24 * 60),
+      ];
+      await gateway().replace(supplements);
+      expect(gateway().holds([...supplements, redose(90 * 24 * 60)]), isFalse);
+    });
+
     test('holds with later ones to add for 12 hours after it was filled, and '
         'for as long as it likes with none', () async {
       List<NotificationRequest> days(int from, int to) => [
-        for (var n = from; n <= to; n++) redose(n * 24 * 60),
+        for (var n = from; n <= to; n++) supplement(n * 24 * 60),
       ];
       await gateway().replace(days(1, 40));
       clock.advance(const Duration(hours: 11, minutes: 59));
@@ -606,21 +627,22 @@ void main() {
     test(
       'that gets later ones drops a due one whose reminder is off',
       () async {
-        await gateway().replace(upTo(1));
+        await gateway().replace([supplement(10)]);
         clock.advance(const Duration(minutes: 15));
-        await gateway().replace([
-          NotificationRequest(
-            PlannedNotification(
-              at: start.add(const Duration(minutes: 30)),
-              kind: ReminderKind.supplement,
-              reminderId: 'other',
-            ),
-          ),
-        ]);
+        await gateway().replace([supplement(30, reminderId: 'other')]);
         expect(system.shown, isEmpty);
         expect(minutes(), [30]);
       },
     );
+
+    test('that gets later ones shows a due alert about a dose, also when it '
+        'was the last of its kind', () async {
+      await gateway().replace([redose(10)]);
+      clock.advance(const Duration(minutes: 15));
+      await gateway().replace([supplement(30)]);
+      expect(system.shown, hasLength(1));
+      expect(minutes(), [30]);
+    });
 
     test('does not hold when it was not written, or was forgotten', () async {
       system.allowed = false;
