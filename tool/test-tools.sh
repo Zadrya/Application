@@ -1302,6 +1302,15 @@ read -ra plan <"$PLAN"
 outcome="${plan[n - 1]:-${plan[${#plan[@]} - 1]}}"
 file=/work/integration_test/app_test.dart
 echo "Installing build/app/outputs/flutter-apk/app-debug.apk...          616ms"
+case "${waits:-}" in
+  "") ;;
+  granted) # at most 10 seconds
+    for ((i = 0; i < 200; i++)); do
+      [[ ! -e "$ADB_CALLS.granted" ]] || break
+      sleep 0.05
+    done ;;
+  *) sleep "$waits" ;;
+esac
 dds_load() {
   echo "::group::❌ loading $file (failed)"
   echo "Failed to load \"$file\": Failed to start Dart Development Service"
@@ -1348,20 +1357,36 @@ esac
 [[ "$outcome" == pass ]] || exit 1
 STUB
 chmod +x "$dir/flutter"
-# A stubbed adb records its calls in $ADB_CALLS and fails on the word in
-# $ADB_FAILS.
+# A stubbed adb records its calls in $ADB_CALLS. It grants nothing for the first
+# $ADB_REFUSALS tries, and logs one line that matters and one that does not.
 cat >"$dir/adb" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$ADB_CALLS"
-[[ -z "${ADB_FAILS:-}" || " $* " != *" $ADB_FAILS "* ]]
+case "$*" in
+  uninstall*)
+    rm -f "$ADB_CALLS.granted"
+    exit 1 ;;
+  *"pm grant"*)
+    if (($(grep -c "pm grant" "$ADB_CALLS") <= ${ADB_REFUSALS:-0})); then
+      echo "Unknown package"
+      exit 255
+    fi
+    touch "$ADB_CALLS.granted"
+    ;;
+  *"-b crash"*) echo "FATAL EXCEPTION: main" ;;
+  logcat*)
+    echo "I/am_proc_died: [0,1234,io.github.zadrya.app]"
+    echo "I/Other: nothing of ours"
+    ;;
+esac
 STUB
 chmod +x "$dir/adb"
 # android_run <plan>: run the script with the stubs; a case can prefix device
 # and ci
 android_run() {
   echo "$1" >"$dir/plan"
-  rm -f "$dir/state" "$dir/args" "$dir/builds" "$dir/adb-calls"
-  CI="${ci:-}" ADB="$dir/adb" ADB_CALLS="$dir/adb-calls" PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" BUILDS="$dir/builds" FLUTTER="$dir/flutter" \
+  rm -f "$dir/state" "$dir/args" "$dir/builds" "$dir/adb-calls" "$dir/adb-calls.granted"
+  CI="${ci:-}" GRANT_DELAY=0.05 ADB="$dir/adb" ADB_CALLS="$dir/adb-calls" PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" BUILDS="$dir/builds" FLUTTER="$dir/flutter" \
     DEVICE="${device:-}" DDS_RETRY_DELAY=0 GRADLE_RETRY_DELAYS="" RUNNER_TEMP="$dir" "$android_test"
 }
 android_attempts() { # <expected>
@@ -1418,37 +1443,50 @@ android_attempts 1
 expect "android: a retry that fails a test fails" 1 "$dir" android_run "dds test"
 because "no retry"
 android_attempts 2
-# android_adb <expected>: the calls of adb, one a line
+# android_adb <expected>: the calls of adb, one a line, repeated ones once
 android_adb() {
-  if [[ "$(cat "$dir/adb-calls" 2>/dev/null)" != "$1" ]]; then
-    echo "FAIL:   ... but adb got '$(cat "$dir/adb-calls" 2>/dev/null)'"
+  local calls
+  calls="$(uniq "$dir/adb-calls" 2>/dev/null)"
+  if [[ "$calls" != "$1" ]]; then
+    echo "FAIL:   ... but adb got '$calls'"
     failures=$((failures + 1))
   fi
 }
-android_grant="install -t -r build/app/outputs/flutter-apk/app-debug.apk
+android_grant="uninstall io.github.zadrya.app
 shell pm grant io.github.zadrya.app android.permission.POST_NOTIFICATIONS"
+android_log="logcat -d -b crash -t 100
+logcat -d -v time -b main,system,events"
 expect "android: outside CI the permissions are left alone" 0 "$dir" android_run pass
+android_adb ""
+expect "android: nor is the log of a phone read when a test fails" 1 "$dir" android_run test
 android_adb ""
 ci=true device=emulator-5554 expect "android: with DEVICE they are left alone in CI too" 0 "$dir" android_run pass
 android_adb ""
-ci=true expect "android: in CI the app may post notifications" 0 "$dir" android_run pass
+# The stubbed tests end only when the permission is there.
+ci=true waits=granted ADB_REFUSALS=3 expect "android: in CI it is granted beside the tests, once the app is there" 0 "$dir" android_run pass
 because "granted POST_NOTIFICATIONS to io.github.zadrya.app"
 android_adb "$android_grant"
 if [[ "$(cat "$dir/args")" != "test integration_test --dart-define=ZADRYA_NOTIFICATIONS_GRANTED=true" ]]; then
   echo "FAIL:   ... but flutter got '$(cat "$dir/args")'"
   failures=$((failures + 1))
 fi
-ci=true expect "android: a retry grants it again, since flutter uninstalls the app" 0 "$dir" android_run "dds pass"
+ci=true waits=granted expect "android: a retry grants it again, and each failed run prints the log" 1 "$dir" android_run "dds test"
+because "am_proc_died: [0,1234,io.github.zadrya.app]"
+because "FATAL EXCEPTION: main"
 android_adb "$android_grant
-$android_grant"
-for word in install grant; do
-  ci=true ADB_FAILS=$word expect "android: a failed adb $word in CI runs no test" 1 "$dir" android_run pass
-  because "could not install the app and grant it POST_NOTIFICATIONS: no test ran"
-  if [[ -e "$dir/state" ]]; then
-    echo "FAIL:   ... but the tests ran"
-    failures=$((failures + 1))
-  fi
-done
+$android_log
+$android_grant
+$android_log"
+ci=true GRANT_LIMIT=0 ADB_REFUSALS=99 waits=0.5 expect "android: a permission that cannot be granted is told, and the tests decide" 0 "$dir" android_run pass
+because "could not grant POST_NOTIFICATIONS to io.github.zadrya.app in 0 seconds: Unknown package"
+ci=true GRANT_LIMIT=60 ADB_REFUSALS=99999 waits=0.5 expect "android: the tries end with the tests" 0 "$dir" android_run pass
+sleep 0.3
+android_tries="$(wc -l <"$dir/adb-calls")"
+sleep 0.5
+if [[ "$(wc -l <"$dir/adb-calls")" != "$android_tries" ]]; then
+  echo "FAIL:   ... but adb is still called"
+  failures=$((failures + 1))
+fi
 DDS_RETRY_DELAY=x expect "android: a non-integer retry delay is refused" 2 "$dir" "$android_test"
 because "DDS_RETRY_DELAY must be a non-negative integer"
 if compgen -G "$dir/android-integration.*" >/dev/null; then

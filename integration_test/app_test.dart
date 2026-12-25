@@ -1376,15 +1376,23 @@ void main() {
       await android.deleteNotificationChannel(channelId: 'reminders');
       final channels = (await android.getNotificationChannels())!;
       expect(channels.map((one) => one.id), isNot(contains('reminders')));
-      final isAllowed = await notifications.isAllowed();
-      expect(
-        isAllowed || !isGranted,
-        isTrue,
-        reason:
-            'POST_NOTIFICATIONS was granted before the tests, and the app does '
-            'not have it: see tool/android-integration-test.sh',
-      );
-      return isAllowed;
+      // The script grants it once the app is installed, beside the tests.
+      final waited = Stopwatch()..start();
+      while (!await notifications.isAllowed()) {
+        if (!isGranted) {
+          markTestSkipped('the app may not post notifications here');
+          return false;
+        }
+        expect(
+          waited.elapsed,
+          lessThan(const Duration(seconds: 60)),
+          reason:
+              'the app never got POST_NOTIFICATIONS: see '
+              'tool/android-integration-test.sh',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      return true;
     }
 
     Future<ActiveNotification> waitFor(int id, Duration limit) async {
@@ -1415,7 +1423,7 @@ void main() {
     testWidgets('a scheduled one comes on show, never early', (_) async {
       addTearDown(notifications.cancelAll);
       if (!await isAllowed()) return;
-      final at = DateTime.now().add(const Duration(seconds: 6));
+      final at = DateTime.now().add(const Duration(seconds: 20));
       await notifications.schedule(reminder(8), at);
       expect(await notifications.pendingIds(), {8});
       expect(await listed(8), isNull);
