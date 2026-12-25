@@ -20,7 +20,10 @@
 # the totals and what the app group test found (ADR 0057), and the last 200
 # lines of the log on a failure. A run that passes fewer than MIN_TESTS test
 # cases fails, so a target, a class or a case that silently drops out of the
-# scheme cannot pass: raise MIN_TESTS when you add cases.
+# scheme cannot pass: raise MIN_TESTS when you add cases. It counts lines of the
+# log, and one can be lost (98 of 99 on 2026-12-25), so it stays one below the
+# number of cases. A skipped test fails the run by itself, with its reason: the
+# test with the real ActivityKit skips itself where the system starts none.
 #
 # Usage: tool/ios-native-test.sh
 # Environment: RUNNER_TEMP (where the log goes), MIN_TESTS (default 98).
@@ -66,8 +69,8 @@ xcodebuild test \
 
 # Xcode prints "Test Case '...' passed" for serial runs and "Test case '...'
 # passed on 'Clone 1 of ...'" for parallel ones, so the match ignores case.
-case_pattern="test case '[^']+' (passed|failed)"
-grep -iE "$case_pattern|^Executed [0-9]+ tests?|app group: |error:" "$log" || true
+case_pattern="test case '[^']+' (passed|failed|skipped)"
+grep -iE "$case_pattern|: Test skipped|^Executed [0-9]+ tests?|app group: |error:" "$log" || true
 # The app's own output can share a line with another process, or be lost.
 if ! grep -q "app group: " "$log"; then
   echo "warning: the log has no \"app group:\" line, so what AppGroupTests found is not shown: only its result says whether the container resolves" >&2
@@ -78,6 +81,18 @@ if ((status != 0)); then
   echo "::endgroup::"
   echo "error: xcodebuild test failed with status $status" >&2
   exit "$status"
+fi
+# The lines are "Test Case '-[Class test]' skipped (0.1 seconds)." and, before
+# it, "<file>:<line>: -[Class test] : Test skipped - <reason>". The totals say it
+# too, in case that line is the one that is lost.
+skipped="$(sed -nE "s/.*[Tt]est [Cc]ase '([^']+)' skipped.*/\1/p" "$log")"
+if [[ -n "$skipped" ]] || grep -qE "Executed [0-9]+ tests?, with [1-9][0-9]* tests? skipped" "$log"; then
+  while IFS= read -r name; do
+    reason="$(grep -F -- "$name : Test skipped" "$log" | sed -E 's/.* : Test skipped( - |: )?//' | head -n 1 || true)"
+    echo "error: skipped: ${name:-a test the log does not name}: ${reason:-the log gives no reason}" >&2
+  done <<<"$skipped"
+  echo "error: a skipped test checks nothing, so none may be skipped here" >&2
+  exit 1
 fi
 passed="$(grep -ciE "test case '[^']+' passed" "$log" || true)"
 failed="$(grep -ciE "test case '[^']+' failed" "$log" || true)"

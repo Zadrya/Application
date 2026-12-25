@@ -350,7 +350,8 @@ final class LiveActivityContentTests: XCTestCase {
 /// Test with ActivityKit itself.
 @MainActor
 final class LiveActivitySystemTests: XCTestCase {
-  /// Skipped, and so not counted, where the system starts none for the tests.
+  /// Skipped where the system starts none for the tests, which fails the job
+  /// and says why (tool/ios-native-test.sh).
   func testTheSystemStartsChangesAndEndsOne() async throws {
     try await betweenCallsOfTheApp {
       let activity = LiveActivity(system: SystemLiveActivities())
