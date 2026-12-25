@@ -608,6 +608,46 @@ void main() {
       expect(minutes(), [20, 30]);
     });
 
+    test('that is replaced while the system refuses to cancel the old one '
+        'shows one once that comes from the old one', () async {
+      await gateway().replace(upTo(2));
+      final old = system.pending.keys.first;
+      system.failing.add('cancelPending');
+      expect(await gateway().replace(upTo(3)), NotificationOutcome.failed);
+      clock.advance(const Duration(minutes: 15));
+      system
+        ..deliver(old)
+        ..failing.clear();
+      await container
+          .read(settingsRepositoryProvider)
+          .write(SettingKey.languagePreference, LanguagePreference.es);
+      await settled();
+      expect(system.shown.keys, [old]);
+      expect(minutes(), [20, 30]);
+    });
+
+    test('that a failed run cancelled does not take one shown at once for its '
+        'own', () async {
+      await gateway().replace(upTo(2));
+      system.onCall = (call) {
+        if (call == 'cancelPending') system.failing.add('isAllowed');
+        return null;
+      };
+      expect(await gateway().replace(upTo(3)), NotificationOutcome.failed);
+      system
+        ..onCall = null
+        ..failing.clear();
+      clock.advance(const Duration(minutes: 15));
+      await gateway().show(redose(15, name: 'MDMA'));
+      expect(system.shown, hasLength(1));
+      await container
+          .read(settingsRepositoryProvider)
+          .write(SettingKey.languagePreference, LanguagePreference.es);
+      await settled();
+      expect(system.shown, hasLength(2), reason: 'the one of 10 minutes too');
+      expect(minutes(), [20, 30]);
+    });
+
     test('that gets later ones shows only those due within the last day, also '
         'when the clock was set far ahead', () async {
       List<NotificationRequest> days(int from, int to) => [

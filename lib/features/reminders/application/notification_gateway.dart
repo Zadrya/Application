@@ -225,10 +225,15 @@ class NotificationGateway extends _$NotificationGateway {
                     )),
           )
         : const <_Entry>[];
+    // The system may still show the old one of a reminder that stays.
+    final held = {
+      for (final entry in _plan ?? const <_Entry>[])
+        entry.request: entry.id ?? entry.cancelledId,
+    };
     _plan = [
       ...late,
       for (final request in later.take(maxPendingNotifications))
-        _Entry(request),
+        _Entry(request)..cancelledId = held[request],
     ];
     _filledAt = now;
     _lacksDoseAlerts = false;
@@ -353,6 +358,10 @@ class NotificationGateway extends _$NotificationGateway {
         };
         if (isStopped()) return NotificationOutcome.held;
         final notification = _notification(request, taken);
+        // The one that had this id did not come: it is free.
+        for (final entry in _plan ?? const <_Entry>[]) {
+          if (entry.cancelledId == notification.id) entry.cancelledId = null;
+        }
         await _call(
           () => _system.show(notification),
           changes: true,
