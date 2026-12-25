@@ -6206,7 +6206,7 @@ abstract class AppLocalizations {
   /// Under remindersSupplementAbout. 64 is the most iOS keeps, and one supplement takes one each day. Coming back to the app fills them up (ADR 0054).
   ///
   /// In en, this message translates to:
-  /// **'The device keeps only the next 64 notifications of Zadrya, so without opening the app these reminders run out: after about two months with one a day, and after about a week with eight. Hydration reminders can take up to half of the places while an experience is active. Open the app now and then to fill them up, and once after a trip, so that they follow the new clock.'**
+  /// **'The device keeps only the next 64 notifications of Zadrya, so without opening the app these reminders run out: after about two months with one a day, and after about a week with eight. Hydration reminders can take up to half of the places while an experience is active, and each planned dose takes one. Open the app now and then to fill them up, and once after a trip, so that they follow the new clock.'**
   String get remindersSupplementLimits;
 
   /// Button that opens the form of a new supplement reminder, and the title of that form.
