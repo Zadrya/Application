@@ -3390,6 +3390,190 @@
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner, 2026-12-25): the reminders of the first ended at 08:00, so the second starts another stretch, with its own rhythm"
     },
     {
+      "name": "a dose without a known end more than 24 hours after the first of short ones",
+      "now": "2026-12-02T09:00Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T08:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T13:00Z"
+        },
+        {
+          "id": 3,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 4,
+          "at": "2026-12-01T23:00Z"
+        },
+        {
+          "id": 5,
+          "at": "2026-12-02T04:00Z"
+        },
+        {
+          "id": 6,
+          "experience": 2,
+          "substance": "SAM-e",
+          "at": "2026-12-02T09:00Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T10:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T11:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T12:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T13:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T14:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T15:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T16:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T17:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T18:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T19:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T20:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-02T21:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T07:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        },
+        {
+          "at": "2026-12-03T08:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 2
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner, 2026-12-25): the limit of the session has passed, so SAM-e starts another, with its own 24 hours, until 09:00 the next day"
+    },
+    {
+      "name": "a dose exactly when the reminders end keeps the rhythm",
+      "now": "2026-12-01T23:20Z",
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 60
+          }
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-01T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-01T23:20Z"
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-02T00:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T01:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T02:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T03:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        },
+        {
+          "at": "2026-12-02T04:00Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner, 2026-12-25): the effects of the first dose end at 23:20, and those of the second at 04:40"
+    },
+    {
       "name": "a single dose at 22:00",
       "now": "2026-12-01T21:00Z",
       "reminders": [
