@@ -9,6 +9,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/reminders/application/reminder_scheduler.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
 import 'package:zadrya/features/surfaces/application/surface_content_provider.dart';
@@ -440,6 +441,13 @@ class LiveDisplayController extends _$LiveDisplayController {
       await _port.askPermission();
     } on Object {
       // What the system says next is what counts.
+    }
+    try {
+      // On Android it is the permission of the reminders too, and its dialog
+      // only pauses the app, which is no reason of theirs to plan again.
+      ref.container.read(reminderSchedulerProvider.notifier).planAgain();
+    } on Object {
+      // The next reason to plan does it.
     }
   }
 
