@@ -1487,6 +1487,39 @@ void main() {
       );
     });
 
+    testWidgets('hidden names clear the channel, and a wipe deletes it', (
+      _,
+    ) async {
+      addTearDown(notifications.cancelAll);
+      final support = await getApplicationSupportDirectory();
+      final note = File('${support.path}/named-channels/reminders');
+      Future<bool> hasChannel() async =>
+          (await plugin
+                  .resolvePlatformSpecificImplementation<
+                    AndroidFlutterLocalNotificationsPlugin
+                  >()!
+                  .getNotificationChannels())!
+              .any((one) => one.id == 'reminders');
+      if (!await isAllowed()) return;
+      final at = DateTime.now().add(const Duration(days: 1));
+      await notifications.schedule(reminder(7), at);
+      expect((await hasChannel(), note.existsSync()), (true, false));
+
+      // The channel is there again at once, so only the note says that it was
+      // cleared.
+      const first = LocalNotifications.firstTellingId;
+      await notifications.schedule(reminder(first), at);
+      expect(note.existsSync(), isTrue);
+      await notifications.cancelFrom(first);
+      expect((await hasChannel(), note.existsSync()), (true, false));
+      expect(await notifications.pendingIds(), {7});
+
+      await notifications.schedule(reminder(first), at);
+      await notifications.cancelAll();
+      expect(note.existsSync(), isFalse);
+      expect(await hasChannel(), isFalse);
+    });
+
     testWidgets('a scheduled one comes on show, never early', (_) async {
       addTearDown(notifications.cancelAll);
       if (!await isAllowed()) return;

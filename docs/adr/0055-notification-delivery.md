@@ -117,7 +117,7 @@ Reference cases, each with a call that hangs for longer than the limit:
 - The title is always "Reminder". The neutral text only invites to open the app, and is the same for every kind (owner: hidden means neutral text, with no hint). Hydration has it too, although its own text names nothing, because it tells that an experience is active. What is left is that a notification exists, and when.
 - A redose text never says or implies that taking more is safe, and says so when its time is approximate.
 - A setting that is unread or unreadable counts as hidden, as in ADR 0052.
-- **Ids say whether a text is neutral**: 0 to 127 for the neutral one, 128 to 255 for any other. So the others are removed without reading any text, also by a process that did not write them. When names are hidden, everything pending is cancelled and written again and what is shown with another text is removed; if the app ended first, the next start does it. Neutral ones on show stay.
+- **Ids say whether a text is neutral**: 0 to 127 for the neutral one, 128 to 255 for any other. So the others are removed without reading any text, also by a process that did not write them. When names are hidden, everything pending is cancelled and written again and what is shown with another text is removed; if the app ended first, the next start does it. Neutral ones on show stay, unless the channel is cleared (The notification history).
 - The ids do not tell the kind. A range for redose would let a new process cancel only those, but it would change the numbering that alarms already set and the Android handler share, and tell the kind of a neutral notification to whoever reads the plugin's file. So a process that did not make the plan cancels everything pending instead.
 - When names are shown again, pending ones are written with them. Ones on show are left as they are.
 - On Android every notification has private visibility, so a Lock Screen set to hide sensitive content shows only that the app has one. iOS has no such choice per notification: the user's "Show Previews" decides.
@@ -125,6 +125,25 @@ Reference cases, each with a call that hangs for longer than the limit:
 - On Android the text uses the big text style, so a long one can be opened in full: "The time is approximate." comes last and would be cut off.
 - One Android channel, `reminders`, with a neutral name in the language of the app. A channel per kind would list the kinds in the system settings. The app makes it itself before it gives any notification to the plugin, a scheduled one too, and a failure to make it is a failure of that call. That also gives the channel its name in the language of the app. The plugin makes one that is missing when a scheduled notification comes (`channelAction: createIfNotExists`). With `update` it makes none, Android drops a notification without a channel, and neither says so: that was the case until 2026-12-25. The user can block the channel alone, and Android then still says that the app may show notifications, so a channel without importance counts as a missing permission. One that is missing is not blocked: the app makes it before the next notification.
 - The small icon is a plain clock, drawn for the app, instead of the launcher icon. It stays a clock now that the app has its icon: at 24 dp and in one color, the sun over the hill reads as the head and shoulders of a person (ADR 0059). The resource shrinker cannot see that it is used, so `res/raw/keep.xml` names it.
+
+### The notification history
+
+From Android 11 the user can turn on a history of notifications in the system settings. It keeps the title and the text of each one for 24 hours, whatever the app does with the notification afterwards. The sources of Android 11 to 16 say what an app can do about it:
+
+- From Android 12, deleting a channel also deletes its history, and the list of its notifications that were dismissed. Making it again with the same id does not bring them back, but does bring back what the user chose for the channel, a block included.
+- On Android 11 (API 30) it does neither, and nothing else an app can do reaches the history.
+
+So, for the channel of the reminders and that of the live display (docs/adr/0062-live-display.md):
+
+- **While names are shown the history is left alone.** The user allows names on this phone, and its history is part of it.
+- **When names are hidden**, a channel in which a name may have been is deleted and made again at once. Without the channel nobody could tell that the user had blocked it.
+- **An empty file** in the private storage, `named-channels/<channel>`, says that a name may have been there. It is written before the system gets the name, also for one that is only pending, and a name that cannot be noted is not given. It is deleted only after the channel. So an app killed in between clears it at the next start, and later starts leave it alone.
+- **The wipe always deletes the channels**, and does not make them again.
+- `NotificationHistory.kt` does this. For the reminders, `cancelFrom` is the call that hides names. Before Android 12 hiding names leaves the channels as they are, since it would delete nothing.
+
+What it costs: with a channel, Android takes away everything on show in it, and every notification of the app that the user had snoozed, of the other channel too. One with a name should go anyway. A neutral one can go with it, when it came before names were shown, or in the other channel. It happens only when names are hidden after a name was given, and in the wipe.
+
+What stays: on Android 11, names for up to 24 hours. From Android 12, only the name in a notification whose alarm Android had already sent when names were hidden: it can come after the channel was cleared, and then be in the history for a day.
 
 ### Taps
 
@@ -139,6 +158,8 @@ Reference cases, each with a call that hangs for longer than the limit:
 | --- | --- | --- |
 | Android, `shared_prefs/scheduled_notifications.xml` | the whole of each pending notification, text included, as plain JSON | the app's sandbox and the device's encryption, not the database key |
 | Android, the system's alarms and shown notifications | the same text, in memory | the system |
+| Android 11 and later, the notification history of the system, if the user turned it on | the title and the text of each one shown, for 24 hours (The notification history) | the system |
+| Android, `named-channels/reminders` | nothing: that it exists says that a name may have been given | the app's sandbox |
 | Android, `shared_prefs/notification_plugin_cache.xml` | the name of the icon | nothing private in it |
 | iOS, the system's store of pending and delivered notifications | the text and the link | the system |
 | iOS, `UserDefaults` | how to present in the foreground | nothing private in it |
@@ -148,11 +169,11 @@ So a name that is visible in notifications is also outside the encrypted databas
 ### The wipe
 
 - The gateway registers its stop with `workInFlightProvider`: the run under way ends before its next notification, the plan is forgotten, and nothing requested before or during the hold is written after it, also when a call of the system outlasts the wipe. A plan asked for meanwhile is refused, not kept.
-- The step that deletes the files first cancels every reminder through the plugin. On Android it does not use the `cancelAll` of the system, which would also take the live display (ADR 0064). On Android `NotificationDataHandler` then cancels the alarm of each of the 256 ids, cancels what is shown with one of them, and deletes `scheduled_notifications.xml`, waiting for the disk. It does so even when the plugin fails or does not answer.
+- The step that deletes the files first cancels every reminder through the plugin. On Android it does not use the `cancelAll` of the system, which would also take the live display (ADR 0064). On Android `NotificationDataHandler` then cancels the alarm of each of the 256 ids, cancels what is shown with one of them, deletes `scheduled_notifications.xml`, waiting for the disk, and deletes the channel with its history (above). It does so even when the plugin fails or does not answer.
 - The alarms are cancelled by id because the plugin's own "cancel all" only knows its list.
 - `shared_prefs/` is never emptied: the wrapped database key is in it.
 - A failure, or no answer in 10 seconds, does not stop the other files from being deleted. The wipe stays unfinished and the next start repeats the step, as after a crash. The erase of a journal that cannot be read is the same wipe (ADR 0061), and one that its last check stops leaves the notifications as they were.
-- Left behind: the channel with its neutral name, the icon's name, and the permission the user gave.
+- Left behind: on Android 11 the history of the last 24 hours, if the user turned it on; the icon's name, and the permission the user gave.
 
 ## Consequences
 
@@ -165,7 +186,7 @@ So a name that is visible in notifications is also outside the encrypted databas
 - While a call never answers, every new reason to plan writes the plan again, which loses a notification that is due and not shown yet, and a wipe ends as unfinished and is completed at the next start (ADR 0043).
 - If the app is killed right after names are hidden, before they were removed, and is not opened again, a notification with a name can still appear, or stay on show. This holds a moment longer than the removal itself: the plugin saves its list with `apply()`, which reaches the disk later. If the process dies before that, any removal (hidden names, a new plan, a cancel) is undone in the list, the next restart of the phone sets the old alarm again, and it can appear until the app is opened. The next start removes names that are hidden, and the next plan removes the rest. The wipe is not affected, because it waits for the disk. The same holds while the launch fails: nothing is removed until the database opens, or until it is erased.
 - In a wipe that ends after the key is gone and before the files step, notifications can still appear until the app is opened again.
-- An alarm that Android had already sent when names were hidden or the wipe ran can show its notification once. After hiding names the next start removes it. After a wipe no start does, because the wipe is over by then.
+- An alarm that Android had already sent when names were hidden or the wipe ran can show its notification once. After hiding names the next start removes it. After a wipe no start does, because the wipe is over by then: the plugin makes the channel again for it.
 - An update of the plugin can move its preferences: a test compares the names with the pinned source, and fails first.
 
 ### Not proven
