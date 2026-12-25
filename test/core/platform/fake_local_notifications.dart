@@ -21,6 +21,9 @@ final class FakeLocalNotifications implements LocalNotifications {
   /// What the user allows.
   bool allowed = true;
 
+  /// Whether a wipe cancelled everything, which deletes the Android channel.
+  bool wiped = false;
+
   /// The calls that fail and change nothing.
   final failing = <String>{};
 
@@ -115,7 +118,8 @@ final class FakeLocalNotifications implements LocalNotifications {
   });
 
   @override
-  Future<void> cancelAll() => _limited('cancelAll', () {
+  Future<void> cancelAll({bool forWipe = false}) => _limited('cancelAll', () {
+    wiped |= forWipe;
     pending.clear();
     unlisted.clear();
     shown.clear();

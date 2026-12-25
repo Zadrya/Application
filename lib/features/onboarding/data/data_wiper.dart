@@ -246,7 +246,7 @@ final class DataWiper {
   /// why it could not. It is no reason to keep the files.
   Future<InitializationFailure?> _cancelNotifications() async {
     try {
-      await _notifications.cancelAll().timeout(_lostPickTimeout);
+      await _notifications.cancelAll(forWipe: true).timeout(_lostPickTimeout);
       return null;
     } on LocalNotificationsUnanswered {
       return const WorkStillRunning('the notifications are being cancelled');

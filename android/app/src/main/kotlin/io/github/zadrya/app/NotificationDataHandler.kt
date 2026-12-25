@@ -62,7 +62,10 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
                 val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
                 preferences.edit().clear().commit()
                 val isGone = context.deleteSharedPreferences(PREFERENCES)
-                history.wiped(REMINDERS)
+                // Only in the wipe. Turning the reminders off must not take the
+                // history and what is snoozed, nor hide that the user blocked
+                // the channel.
+                if (call.arguments == true) history.wiped(REMINDERS)
                 result.success(isGone)
             }
 

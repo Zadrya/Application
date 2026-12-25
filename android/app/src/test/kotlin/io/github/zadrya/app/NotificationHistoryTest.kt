@@ -84,10 +84,17 @@ class NotificationHistoryTest {
         history.willName("a")
         throws = true
         assertThrows(IllegalStateException::class.java) { history.namesHidden("a") }
-        assertThrows(IllegalStateException::class.java) { history.wiped("a") }
         throws = false
         history.namesHidden("a")
         assertEquals(cleared, listOf("a" to true))
+    }
+
+    @Test
+    fun `a wipe goes on when the system keeps the channel of the reminders`() {
+        history.willName("reminders")
+        throws = true
+        history.wiped("reminders")
+        assertFalse(File(base, "named-channels/reminders").exists())
     }
 
     @Test
