@@ -24,6 +24,7 @@ class ReminderSwitch extends ConsumerStatefulWidget {
     required this.write,
     this.details = const [],
     this.isRule = false,
+    this.contentPadding,
     super.key,
   });
 
@@ -46,6 +47,9 @@ class ReminderSwitch extends ConsumerStatefulWidget {
 
   /// Whether it is a frequency rule, of which a substance has one.
   final bool isRule;
+
+  /// The space around it, or null for that of a list.
+  final EdgeInsetsGeometry? contentPadding;
 
   @override
   ConsumerState<ReminderSwitch> createState() => _ReminderSwitchState();
@@ -77,6 +81,7 @@ class _ReminderSwitchState extends ConsumerState<ReminderSwitch> {
 
   @override
   Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: widget.contentPadding,
     value: widget.value,
     onChanged: _isBusy ? null : (on) => unawaited(_change(on)),
     // The thumb shows a mark too, so the state never depends on color.

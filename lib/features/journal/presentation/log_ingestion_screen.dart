@@ -21,6 +21,7 @@ import 'package:zadrya/features/journal/presentation/interaction_warning_screen.
 import 'package:zadrya/features/journal/presentation/log_dose_section.dart';
 import 'package:zadrya/features/journal/presentation/log_labels.dart';
 import 'package:zadrya/features/journal/presentation/substance_picker.dart';
+import 'package:zadrya/features/reminders/presentation/planned_dose_switch.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/substances/domain/dose/dose_classification.dart';
 import 'package:zadrya/features/substances/domain/dose/dose_text.dart';
@@ -718,6 +719,16 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                   ? null
                   : (value) => setState(() => _planned = value),
             ),
+            // Only a dose of the user's own that is still to come is reminded.
+            if (planned && _timeChosen && startUtc.isAfter(now))
+              ValueListenableBuilder(
+                valueListenable: _consumer,
+                builder: (context, consumer, child) =>
+                    consumer.text.trim().isEmpty
+                    ? child!
+                    : const SizedBox.shrink(),
+                child: const PlannedDoseSwitch(),
+              ),
             if (zone?.isFallback ?? false)
               _Notice(
                 text: editing == null

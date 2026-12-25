@@ -4492,6 +4492,28 @@ class AppLocalizationsEs extends AppLocalizations {
       'Algunas tomas de tu diario no se pueden leer, así que por ahora no hay alerta de redosis: podría llegar demasiado pronto.';
 
   @override
+  String get remindersPlannedSection => 'Tomas planeadas';
+
+  @override
+  String get remindersPlannedSwitch => 'Recordarme las tomas planeadas';
+
+  @override
+  String get remindersPlannedAbout =>
+      'Una notificación a la hora de cada toma que planeaste, para que revises tu plan. Nunca significa que tomarla sea seguro.';
+
+  @override
+  String get remindersPlannedLimits =>
+      'Vale para todas tus propias tomas planeadas. Si mueves, eliminas o marcas como tomada una, su recordatorio cambia con ella.';
+
+  @override
+  String get remindersPlannedForAll =>
+      'Vale para todas las tomas que planees, no solo para esta. La notificación dice que la planeaste, nunca que tomarla sea seguro.';
+
+  @override
+  String get remindersPlannedUnreadable =>
+      'Algunas tomas de tu diario no se pueden leer. Si planeaste alguna de ellas, no tiene recordatorio.';
+
+  @override
   String get remindersHydrationUnreadable =>
       'Algunas tomas de tu diario no se pueden leer. Por esas tomas no hay recordatorios de beber agua.';
 

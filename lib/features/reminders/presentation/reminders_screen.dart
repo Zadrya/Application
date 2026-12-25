@@ -14,6 +14,7 @@ import 'package:zadrya/features/reminders/application/reminder_settings.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/presentation/frequency_section.dart';
 import 'package:zadrya/features/reminders/presentation/hydration_section.dart';
+import 'package:zadrya/features/reminders/presentation/planned_dose_switch.dart';
 import 'package:zadrya/features/reminders/presentation/redose_section.dart';
 import 'package:zadrya/features/reminders/presentation/reminder_widgets.dart';
 import 'package:zadrya/features/reminders/presentation/supplement_section.dart';
@@ -109,6 +110,7 @@ class _Reminders extends ConsumerWidget {
         ReminderParagraph(l10n.remindersIntro),
         if (namesHidden) ReminderParagraph(l10n.remindersNamesHidden),
         RedoseSection(read.items),
+        PlannedDoseSection(read.items),
         HydrationSection(read.items),
         SupplementSection(read.items),
         FrequencySection(read.items),

@@ -28,8 +28,8 @@ void main() {
   tearDown(() => db.close());
 
   for (final (screen, height100, height200) in [
-    ('reminders', 1680.0, 4770.0),
-    ('reminders_trouble', 2190.0, 6020.0),
+    ('reminders', 1920.0, 5480.0),
+    ('reminders_trouble', 2430.0, 6720.0),
     ('supplement_new', 800.0, 1200.0),
     ('supplement_edit', 800.0, 1200.0),
     ('frequency_new', 800.0, 1400.0),
