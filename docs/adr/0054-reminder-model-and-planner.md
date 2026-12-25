@@ -98,7 +98,7 @@ The spec has two reminders, "hydration during an active experience, and a supple
 ## Consequences
 
 - The redose alert of an earlier dose can still come at its old time, too early for the new dose, if the app dies in the moment between storing the dose and cancelling the alert, or if the system refuses to cancel it. The next start plans again.
-- When planning keeps failing there is no redose alert after a change, and nothing tells the user. In a new process hydration and supplements are missing too, until a plan succeeds.
+- When planning keeps failing there is no redose alert after a change; the reminders screen says so (ADR 0063). In a new process hydration and supplements are missing too, until a plan succeeds.
 - A change of the device's zone while the app stays in front is seen at the next plan.
 - Supplements run out when the app is never opened: a plan holds 64 notifications at most, about two months of one supplement and less with several. A repeating system notification could replace them, if it keeps the rules above.
 - A frequency alert is lost when the app dies between storing a dose and planning. Repeating one at every start would be worse.

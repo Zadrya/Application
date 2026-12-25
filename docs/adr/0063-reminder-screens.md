@@ -1,0 +1,53 @@
+# 63. Reminder screens
+
+- Status: accepted (decided under the owner's delegated autonomy; what the owner had settled before is marked "owner")
+- Date: 2026-12-24
+
+## Context
+
+UC-09 asks for a place to "enable each type, set times and thresholds; the first activation asks for notification permission", with one edge case, "permission denied (visible state and a link to system Settings)" (docs/SPEC.md). The model, the plan and the way to the system exist (ADR 0054, ADR 0055). The spec does not say what a refused permission does to the switch, what the user sees when a reminder may not come, or how the limits of the reminders are told. A reminder the user trusts and that never comes is worse than none, so these screens say what does not work.
+
+## Decision
+
+### The screen
+
+- Settings has one row, "Reminders and alerts", which opens a screen of its own (`/settings/reminders`, `lib/features/reminders/presentation/`). Everything about reminders is there, so the shared Settings screen stays short.
+- Every kind is off until the user turns it on (docs/SPEC.md). The screen says what each one does and does not do: the redose alert never says that another dose is safe (owner), only the user's own doses count (owner), and hydration has its limits (ADR 0054).
+- It says that notifications can be late, since the app asks for no exact alarm (owner).
+- **One switch for the redose alert, one for hydration.** An import can leave several rows of one kind (ADR 0054). The switch then stands for the one the planner uses, the enabled one with the smallest id, or the first when none is on. Turning it off turns off every one of them.
+- **The interval of hydration** is one of 30, 45, 60, 90, 120, 180, 240 and 360 minutes. Another valid one, from an import, is listed in its place and never rounded, as the grouping window (ADR 0029).
+- **A reminder that cannot be read** is shown as such and can be deleted, without a guess of what it was. It never fires.
+- **Turn everything off** switches every row off, also one that cannot be read, and then takes back what is pending and on show (`cancelAll`). It deletes nothing, so it asks for no confirmation. If the system does not confirm, the screen says that a notification may still appear. If the rows cannot be written nothing is cancelled, and it says that nothing changed: the next plan would bring everything back.
+
+### The permission
+
+- It is asked for when a reminder is turned on while no other is, and never at another time. The question comes before the row is written, so the plan that follows the write already has the answer.
+- **A refusal does not undo the choice.** The reminder is on, and the screen says that nothing can appear, with a button to the page of the system settings. Switching it back off would hide the reason, and the user would have to find the switch again after allowing notifications.
+- The app does not ask again while a reminder is on: the systems show their question once or twice and then answer by themselves. The button is the way.
+- The permission is read when the screen opens and each time the app is in front again. If it was allowed meanwhile and the last plan had ended without it, a new plan is made.
+
+### What the screen says when a reminder may not come
+
+One message at the top, the first of these that holds, while any reminder is on. A reminder that is turned on without the permission says so at once too, since the top may be out of view:
+
+| State | Message | Action |
+| --- | --- | --- |
+| The permission is `notAllowed` | nothing can appear | the system settings |
+| The last plan could not be made, or the system refused it (`failed`) | reminders may not come as planned | try again |
+| The system did not answer a call in time (`unknown`) | reminders may not come as planned | none: the gateway writes the plan again by itself |
+| The permission could not be read | reminders may not appear | the system settings |
+
+- With no reminder on, `failed` and `unknown` mean that an old notification may still appear, and the screen says so.
+- `ReminderScheduler` keeps whether its last plan could be made: until now nothing told the user (ADR 0054, Consequences).
+- **Doses that cannot be read** silence the redose alert (ADR 0054), so its row says so while it is on.
+- When the system settings cannot be opened, the screen says where to look.
+
+### Hidden names
+
+While substance names are hidden, every notification has the same neutral text (ADR 0055), so a hydration reminder and a redose alert look alike. The screen says that, and that names inside the app are not hidden: whoever hides names could take the names on this screen for a failure of that setting.
+
+## Consequences
+
+- A user can have a reminder on that never appears, if the permission was refused and the message ignored. The message is on the reminders screen only, not on the Settings row.
+- A frequency alert or a due reminder that the system refuses when it is shown is lost without a message (ADR 0054).
+- Turning everything off forgets which reminders were on.
