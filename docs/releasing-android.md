@@ -38,12 +38,16 @@ Three rules protect the journals of your friends:
    export ZADRYA_KEYSTORE=~/zadrya-key/zadrya-release.p12
    ```
 
+5. Put the certificate of the key into the repository, **before the first file is built**. It is public, every APK holds it. On an up to date `main`, run `make release-apk`: it asks for the password and stops at once, with a line such as `echo 3f… >tool/release-certificate.sha256`. Run that line on a new branch and merge it through a pull request.
+
+   From then on `make release-apk` only signs with this key. If the file is ever missing, take it from the tag of the last version, never from the key that you have at hand: that one could be the wrong one.
+
 **If you lose the key or the password**, nobody can make them again. No installed app can be updated any more: each friend has to export the journal, remove the app, install one with a new key and import. **If somebody else gets the key and the password**, they can make an update that Android accepts as yours. Tell your friends to install nothing until they hear from you.
 
 ## Each version
 
-1. Raise `version` in `pubspec.yaml` in a pull request, both parts: `0.1.0+1` becomes `0.2.0+2`. The first version that you share is `0.1.0+1`, as it is.
-2. When it is merged and CI is green on `main`:
+1. Raise `version` in `pubspec.yaml` in a pull request, both parts: `0.1.0+1` becomes `0.2.0+2`. The first version that you share is `0.1.0+1`, as it is: for that one, the pull request with the certificate is the last thing to merge.
+2. When it is merged and CI is green on `main`. This commit is the one that is built, and later tagged:
 
    ```sh
    git switch main && git pull
@@ -51,21 +55,25 @@ Three rules protect the journals of your friends:
    ```
 
    It asks for the password, builds for a few minutes and writes two files to `build/release/`, for example `zadrya-0.1.0-1.apk` and `zadrya-0.1.0-1.apk.sha256`. If something is not right it says why and writes no file.
-3. Compare "certificate SHA-256" with the one of the last version. It must be the same. The first time, write it to `tool/release-certificate.sha256` in a pull request: from then on the command compares it for you.
-4. Try the file on the emulator, which has to be in English. This removes the Zadrya that is on that emulator:
+   It ends with the steps that are left, with the commands filled in. Keep that text until the file is sent.
+3. Try the file on the emulator, which has to be in English. This removes the Zadrya that is on that emulator. Start it in another terminal, and go on when its home screen is there:
+
+   ```sh
+   ~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_37.0
+   ```
 
    ```sh
    make smoke-test-android APK=build/release/zadrya-0.1.0-1.apk DEVICE=emulator-5554
    ```
 
-5. Try it on your own phone: [Before you share it](#before-you-share-it).
-6. Tag the commit that was built, and push the tag. From now on the format of the journal and of the export in this version is frozen, and `make lint` refuses a change.
+4. Try it on your own phone: [Before you share it](#before-you-share-it).
+5. Tag the commit that was built, and push the tag: copy the command that `make release-apk` printed. It names that commit, so it is right also when `main` has moved on. From now on the format of the journal and of the export in this version is frozen, and `make lint` refuses a change.
 
    ```sh
-   git tag -a v0.1.0 -m "Zadrya 0.1.0" && git push origin v0.1.0
+   git tag -a v0.1.0 <the commit that was built> -m "Zadrya 0.1.0" && git push origin v0.1.0
    ```
 
-7. Send the APK file and the SHA-256 of the file. Send the SHA-256 in another way than the file if you can, such as another messenger. Send too where the source code is, as the license asks: `https://github.com/Zadrya/Application/tree/v0.1.0`.
+6. Send the APK file and the SHA-256 of the file. Send the SHA-256 in another way than the file if you can, such as another messenger. Send too where the source code is, as the license asks: `https://github.com/Zadrya/Application/tree/v0.1.0`.
 
 ## Before you share it
 
