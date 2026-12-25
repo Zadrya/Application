@@ -33,8 +33,16 @@ final class ShownDisplay {
   /// When the system began to show it: its life is counted from here.
   final DateTime startedAt;
 
-  /// Whether it had the name of a substance.
+  /// Whether it had the name of a substance, or may have got one.
   final bool isNamed;
+
+  /// This note of one that may have a name.
+  ShownDisplay withName() => ShownDisplay(
+    lastTakenAt: lastTakenAt,
+    showUntil: showUntil,
+    startedAt: startedAt,
+    isNamed: true,
+  );
 
   @override
   bool operator ==(Object other) =>

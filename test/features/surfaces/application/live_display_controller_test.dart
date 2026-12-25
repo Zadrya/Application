@@ -2,7 +2,9 @@
 
 import 'dart:async';
 
-import 'package:drift/drift.dart' show TableUpdate;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, TableUpdate;
+import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,6 +41,7 @@ void main() {
   late FakeInitializationPorts ports;
   late FixedClock clock;
   late AppDatabase db;
+  late _FailingReads faults;
   late SurfaceRunner runner;
   late ProviderContainer container;
 
@@ -67,7 +70,12 @@ void main() {
     display = FakeLiveDisplay();
     ports = FakeInitializationPorts(FakeDevice.onboarded());
     clock = FixedClock(start);
-    db = openTestDatabase();
+    faults = _FailingReads();
+    db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw.execute('PRAGMA foreign_keys = ON'),
+      ).interceptWith(faults),
+    );
     runner = (input, now) async => surfaceContentOf(input, now);
     container = newProcess();
   }
@@ -563,6 +571,17 @@ void main() {
       expect((await record()).shown!.startedAt, start);
     });
 
+    testDisplay('no longer allows a change: what may be left is '
+        'ended', (tester) async {
+      await dose('i1');
+      await startWanted(tester);
+      display.results['update'] = LiveDisplayResult.notAllowed;
+      await hideNames();
+      await settle(tester);
+      expect(count('end'), 1);
+      expect(display.shown, isNot(isA<ActiveWithNames>()));
+    });
+
     testDisplay('no longer allows it: that is told, and it was not ended by '
         'hand', (tester) async {
       await startWanted(tester);
@@ -651,6 +670,159 @@ void main() {
       await tester.pump(LiveDisplayController.retries.first);
       await settle(tester);
       expect(display.shown, isA<ActiveWithoutNames>());
+    });
+  });
+
+  group('a hidden name', () {
+    testDisplay('goes from one that the system has ended, also when it '
+        'refuses to start another', (tester) async {
+      for (final result in [
+        LiveDisplayResult.refused,
+        LiveDisplayResult.notAllowed,
+      ]) {
+        await dose('i1');
+        await startWanted(tester);
+        expect(shownName(), 'MDMA');
+        display
+          ..state = LiveDisplayState.endedBySystem
+          ..results['start'] = result;
+        await hideNames();
+        await settle(tester);
+        expect(display.shown, isNull, reason: '$result');
+        display
+          ..state = null
+          ..results.clear();
+        await db.delete(db.ingestions).go();
+        await hideNames(hide: false);
+        await settle(tester);
+      }
+    });
+
+    testDisplay('goes also when the change that showed it failed after it '
+        'was on the screen, and so did the end', (tester) async {
+      await SettingsRepository(db).write(SettingKey.hideSubstanceNames, true);
+      await dose('i1');
+      await startWanted(tester);
+      expect(display.shown, isA<ActiveWithoutNames>());
+      display
+        ..failsAfterwards.add('update')
+        ..results['end'] = LiveDisplayResult.failed;
+      await hideNames(hide: false);
+      await settle(tester);
+      expect(shownName(), 'MDMA');
+
+      display
+        ..results.clear()
+        ..state = LiveDisplayState.unknown;
+      await hideNames();
+      await settle(tester);
+      expect(display.shown, isNull);
+    });
+
+    testDisplay('goes also when the app was killed right after the change '
+        'that showed it', (tester) async {
+      await SettingsRepository(db).write(SettingKey.hideSubstanceNames, true);
+      await dose('i1');
+      await startWanted(tester);
+      final killed = Completer<void>();
+      display.onCall = (call) {
+        if (call != 'update') return null;
+        // On the screen, and the app never hears of it.
+        display.shown = ActiveWithNames(
+          lastTakenAt: taken,
+          showUntil: display.shown!.showUntil,
+          substance: 'MDMA',
+          isEndKnown: true,
+        );
+        return killed.future;
+      };
+      await hideNames(hide: false);
+      await settle(tester);
+      expect(shownName(), 'MDMA');
+      expect((await record()).shown!.isNamed, isTrue);
+      container.dispose();
+      await SettingsRepository(db).write(SettingKey.hideSubstanceNames, true);
+      display
+        ..onCall = null
+        ..state = LiveDisplayState.unknown;
+      container = newProcess();
+      await startApp(tester);
+      expect(display.shown, isNull);
+    });
+
+    testDisplay('is not given to the system while the note of it cannot be '
+        'stored', (tester) async {
+      await SettingsRepository(db).write(SettingKey.hideSubstanceNames, true);
+      await dose('i1');
+      await startWanted(tester);
+      await db.customStatement(
+        'CREATE TRIGGER stuck BEFORE UPDATE ON setting '
+        "WHEN new.key = 'liveDisplay.record' "
+        "BEGIN SELECT RAISE(ABORT, 'x'); END",
+      );
+      await hideNames(hide: false);
+      await settle(tester);
+      expect(display.shown, isA<ActiveWithoutNames>());
+      await db.customStatement('DROP TRIGGER stuck');
+      await tester.pump(LiveDisplayController.retries.first);
+      await settle(tester);
+      expect(shownName(), 'MDMA');
+    });
+
+    testDisplay('that is hidden while the note is stored is not given to the '
+        'system', (tester) async {
+      var isVisible = false;
+      container.dispose();
+      container = newProcess(
+        overrides: [
+          substanceNamesVisibleProvider.overrideWith((ref) => isVisible),
+        ],
+      );
+      await dose('i1');
+      await startWanted(tester);
+      expect(display.shown, isA<ActiveWithoutNames>());
+      final names = <String?>[];
+      display.onCall = (call) {
+        names.add(shownName());
+        return null;
+      };
+      final gate = faults.gate = Completer<void>();
+      isVisible = true;
+      container.invalidate(substanceNamesVisibleProvider);
+      await settle(tester);
+      expect(faults.isWaiting, isTrue);
+      isVisible = false;
+      container.invalidate(substanceNamesVisibleProvider);
+      gate.complete();
+      await settle(tester);
+      await comeBack(tester);
+      expect(names, everyElement(isNull));
+      expect(display.shown, isA<ActiveWithoutNames>());
+    });
+
+    testDisplay('is not shown while the database does not say whether names '
+        'are hidden', (tester) async {
+      container.dispose();
+      container = newProcess(
+        overrides: [
+          hideSubstanceNamesSettingProvider.overrideWith(
+            (ref) =>
+                Stream.value(const SettingRead(false, SettingSource.absent)),
+          ),
+        ],
+      );
+      await SettingsRepository(db).write(SettingKey.liveDisplayWanted, true);
+      faults.key = SettingKey.hideSubstanceNames.name;
+      await dose('i1');
+      await startApp(tester);
+      expect(container.read(substanceNamesVisibleProvider), isTrue);
+      expect(count('look'), greaterThan(0));
+      expect(count('start'), 0);
+
+      faults.key = null;
+      await tester.pump(LiveDisplayController.retries.first);
+      await settle(tester);
+      expect(shownName(), 'MDMA');
     });
   });
 
@@ -808,4 +980,37 @@ void main() {
       expect(display.shown, isA<ActiveWithoutNames>());
     });
   });
+}
+
+/// Fails every read of the setting [key], and makes the writes of the record
+/// wait for [gate].
+final class _FailingReads extends QueryInterceptor {
+  String? key;
+  Completer<void>? gate;
+
+  /// Whether a write has come to the [gate].
+  bool isWaiting = false;
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    if (gate case final gate?
+        when args.contains(SettingKey.liveDisplayRecord.name)) {
+      isWaiting = true;
+      await gate.future;
+    }
+    return await executor.runInsert(statement, args);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => args.contains(key) && key != null
+      ? Future.error(const FormatException('MDMA'))
+      : executor.runSelect(statement, args);
 }
