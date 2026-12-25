@@ -4554,7 +4554,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindersSupplementLimits =>
-      'The device keeps only the next 64 notifications of Zadrya, so without opening the app these reminders run out: after about two months with one a day, and after about a week with eight. Hydration reminders can take up to half of the places while an experience is active. Open the app now and then to fill them up, and once after a trip, so that they follow the new clock.';
+      'The device keeps only the next 64 notifications of Zadrya, so without opening the app these reminders run out: after about two months with one a day, and after about a week with eight. Hydration reminders can take up to half of the places while an experience is active, and each planned dose takes one. Open the app now and then to fill them up, and once after a trip, so that they follow the new clock.';
 
   @override
   String get remindersSupplementAdd => 'Add a supplement';

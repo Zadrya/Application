@@ -4503,7 +4503,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get remindersPlannedLimits =>
-      'Vale para todas tus propias tomas planeadas. Si mueves, eliminas o marcas como tomada una, su recordatorio cambia con ella.';
+      'Vale para todas tus propias tomas planeadas. Si mueves, eliminas o marcas como tomada una, su recordatorio se mueve o desaparece con ella.';
 
   @override
   String get remindersPlannedForAll =>
@@ -4580,7 +4580,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get remindersSupplementLimits =>
-      'El dispositivo solo guarda las próximas 64 notificaciones de Zadrya, así que si no abres la app estos recordatorios se agotan: a los dos meses más o menos con uno al día, y a la semana más o menos con ocho. Los recordatorios de hidratación pueden ocupar hasta la mitad de los huecos mientras una experiencia está activa. Abre la app de vez en cuando para volver a llenarlos, y una vez después de un viaje, para que sigan el nuevo reloj.';
+      'El dispositivo solo guarda las próximas 64 notificaciones de Zadrya, así que si no abres la app estos recordatorios se agotan: a los dos meses más o menos con uno al día, y a la semana más o menos con ocho. Los recordatorios de hidratación pueden ocupar hasta la mitad de los huecos mientras una experiencia está activa, y cada toma planeada ocupa uno. Abre la app de vez en cuando para volver a llenarlos, y una vez después de un viaje, para que sigan el nuevo reloj.';
 
   @override
   String get remindersSupplementAdd => 'Añadir un suplemento';
