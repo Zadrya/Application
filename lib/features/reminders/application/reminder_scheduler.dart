@@ -61,7 +61,7 @@ class ReminderScheduler extends _$ReminderScheduler {
   int? _planning;
   bool _again = false;
 
-  /// How many changes could move a redose alert.
+  /// How many changes could move an alert about a dose.
   int _moves = 0;
 
   /// The doses logged since the last plan.
@@ -144,7 +144,9 @@ class ReminderScheduler extends _$ReminderScheduler {
   void _alertsMayMove() {
     if (_changes == null) return;
     _moves++;
-    unawaited(ref.read(notificationGatewayProvider.notifier).cancelRedose());
+    unawaited(
+      ref.read(notificationGatewayProvider.notifier).cancelDoseAlerts(),
+    );
     _planSoon();
   }
 
@@ -187,8 +189,7 @@ class ReminderScheduler extends _$ReminderScheduler {
         _give([
           for (final request in requests)
             // Read before a change that can move it: the next plan has it.
-            if (isCurrent || request.planned.kind != ReminderKind.redose)
-              request,
+            if (isCurrent || !request.planned.kind.isDoseAlert) request,
         ], run),
       );
     } on Object {

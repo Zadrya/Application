@@ -89,7 +89,7 @@ final class ReminderSchedulerProvider
   }
 }
 
-String _$reminderSchedulerHash() => r'f1a24fe47255d743275337937511bc8316c74bf5';
+String _$reminderSchedulerHash() => r'0f0c5f06341beab41598e343046852e769a3b608';
 
 /// Keeps the pending notifications in step with the reminders and the journal
 /// (docs/adr/0054-reminder-model-and-planner.md, Scheduling): it reads what a

@@ -664,11 +664,11 @@ void main() {
       await gateway().replace([redose(0), ...plan]);
       system.calls.clear();
       clock.advance(const Duration(minutes: 25));
-      expect(await gateway().cancelRedose(), NotificationOutcome.done);
+      expect(await gateway().cancelDoseAlerts(), NotificationOutcome.done);
       expect(minutes(), [10, 30]);
       expect(system.shown, hasLength(1));
       expect(system.calls, ['pendingIds', 'cancel', 'pendingIds']);
-      expect(await gateway().cancelRedose(), NotificationOutcome.done);
+      expect(await gateway().cancelDoseAlerts(), NotificationOutcome.done);
       expect(system.calls, hasLength(3), reason: 'there is none left');
     });
 
@@ -679,7 +679,7 @@ void main() {
           .key;
       clock.advance(const Duration(minutes: 25));
       system.deliver(first);
-      await gateway().cancelRedose();
+      await gateway().cancelDoseAlerts();
       expect(system.shown.keys, [first]);
 
       // Dismissed, and its id is taken again when the texts are written.
@@ -696,13 +696,13 @@ void main() {
           .write(SettingKey.languagePreference, LanguagePreference.es);
       await settled();
       expect(system.pending.keys, contains(taken));
-      await gateway().cancelRedose();
+      await gateway().cancelDoseAlerts();
       expect(minutes(), [50]);
     });
 
     test('do not come back with a new text', () async {
       await gateway().replace(plan);
-      await gateway().cancelRedose();
+      await gateway().cancelDoseAlerts();
       await hideNames();
       await settled();
       expect(minutes(), [10, 30]);
@@ -712,7 +712,7 @@ void main() {
       final long = [for (var n = 1; n <= 40; n++) supplement(n), redose(50)];
       await gateway().replace(long);
       expect(gateway().holds(long), isTrue);
-      await gateway().cancelRedose();
+      await gateway().cancelDoseAlerts();
       expect(gateway().holds(long), isFalse);
       expect(gateway().holds(long.sublist(0, 40)), isTrue);
       await gateway().replace(long);
@@ -726,7 +726,7 @@ void main() {
         await gateway().replace(plan);
         system.unlist(system.pending.keys.last);
         system.failing.add(call);
-        expect(await gateway().cancelRedose(), NotificationOutcome.failed);
+        expect(await gateway().cancelDoseAlerts(), NotificationOutcome.failed);
         await settled();
         expect(system.unlisted, isEmpty);
         expect(minutes(), call == 'cancel' ? [10, 30] : isEmpty);
@@ -753,7 +753,7 @@ void main() {
       await settled();
       expect(system.pending.keys, [first], reason: 'the id is taken again');
       expect(minutes(), [20]);
-      await gateway().cancelRedose();
+      await gateway().cancelDoseAlerts();
       expect(system.pending, isEmpty);
     });
 
@@ -764,7 +764,7 @@ void main() {
           call == 'schedule' && ++scheduled == 2 ? gate.future : null;
       final written = gateway().replace(plan);
       await settled();
-      final cancelled = gateway().cancelRedose();
+      final cancelled = gateway().cancelDoseAlerts();
       gate.complete();
       expect(await written, NotificationOutcome.superseded);
       expect(await cancelled, NotificationOutcome.done);
@@ -791,7 +791,7 @@ void main() {
       await startQuietly(_open, setting: const Stream.empty());
       expect(await gateway().replace(plan), NotificationOutcome.waiting);
       expect(minutes(), hasLength(4));
-      expect(await gateway().cancelRedose(), NotificationOutcome.done);
+      expect(await gateway().cancelDoseAlerts(), NotificationOutcome.done);
       expect(system.pending, isEmpty);
     });
 
@@ -799,11 +799,11 @@ void main() {
       await gateway().replace(plan);
       final gate = Completer<void>();
       system.onCall = (call) => call == 'pendingIds' ? gate.future : null;
-      final before = gateway().cancelRedose();
+      final before = gateway().cancelDoseAlerts();
       await settled();
       expect(await work.stopAll(), isFalse);
       system.calls.clear();
-      expect(await gateway().cancelRedose(), NotificationOutcome.held);
+      expect(await gateway().cancelDoseAlerts(), NotificationOutcome.held);
       work.release();
       gate.complete();
       expect(await before, NotificationOutcome.held);

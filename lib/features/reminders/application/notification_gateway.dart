@@ -11,7 +11,6 @@ import 'package:zadrya/core/platform/platform_locales.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/work/work_in_flight.dart';
 import 'package:zadrya/features/reminders/application/notification_text.dart';
-import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/domain/reminder_planner.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
@@ -140,8 +139,8 @@ class NotificationGateway extends _$NotificationGateway {
   /// The [_revision] whose plan the system has whole.
   int? _written;
 
-  /// Whether [cancelRedose] took alerts out of [_plan] since [replace].
-  bool _lacksRedose = false;
+  /// Whether [cancelDoseAlerts] took alerts out of [_plan] since [replace].
+  bool _lacksDoseAlerts = false;
   int _stops = 0;
 
   /// Every call the system has not answered, given up or not.
@@ -229,7 +228,7 @@ class NotificationGateway extends _$NotificationGateway {
         _Entry(request),
     ];
     _filledAt = now;
-    _lacksRedose = false;
+    _lacksDoseAlerts = false;
     _failedRepairs = 0;
     _failedClears = 0;
     final outcomes = await Future.wait([...due.map(show), _rewrite()]);
@@ -261,7 +260,7 @@ class NotificationGateway extends _$NotificationGateway {
   bool _isExtendedBy(List<NotificationRequest> requests) {
     if (_plan == null || !_isWhole) return false;
     // Those that were cancelled must be written again.
-    if (_lacksRedose && requests.any(_isRedose)) return false;
+    if (_lacksDoseAlerts && requests.any(_isDoseAlert)) return false;
     final left = _left;
     return listEquals(left, requests.take(left.length).toList());
   }
@@ -275,24 +274,24 @@ class NotificationGateway extends _$NotificationGateway {
     ];
   }
 
-  /// Cancels every pending redose alert, a late one too, and takes them out
-  /// of the plan, before a new one is made: a dose may have moved them, and a
-  /// missing alert is safer than an early one. What is on show stays.
+  /// Cancels every pending alert about a dose, a late one too, and takes them
+  /// out of the plan, before a new one is made: a dose may have moved them, and
+  /// a missing alert is safer than an early one. What is on show stays.
   ///
   /// When what is pending is not known to be the plan, everything pending goes,
   /// since an id does not tell the kind. The rest of a plan is then written
   /// again; one of an earlier process is not known, so the next plan does it.
-  Future<NotificationOutcome> cancelRedose() async {
+  Future<NotificationOutcome> cancelDoseAlerts() async {
     if (_isHeld) return NotificationOutcome.held;
     final plan = _plan;
     final isWhole = plan != null && _isWhole;
-    final gone = [...?plan?.where((entry) => _isRedose(entry.request))];
+    final gone = [...?plan?.where((entry) => _isDoseAlert(entry.request))];
     if (gone.isNotEmpty) {
       _plan = [
         for (final entry in plan!)
           if (!gone.contains(entry)) entry,
       ];
-      _lacksRedose = true;
+      _lacksDoseAlerts = true;
     }
     if (isWhole) {
       if (gone.isEmpty) return NotificationOutcome.done;
@@ -333,10 +332,10 @@ class NotificationGateway extends _$NotificationGateway {
     return outcome;
   }
 
-  /// [cancelRedose] when nothing is known of what is pending: an earlier
+  /// [cancelDoseAlerts] when nothing is known of what is pending: an earlier
   /// process left it, and it may be older than the last dose.
   Future<NotificationOutcome> cancelUnknown() async =>
-      _plan == null ? await cancelRedose() : NotificationOutcome.done;
+      _plan == null ? await cancelDoseAlerts() : NotificationOutcome.done;
 
   /// Shows [request] now, whatever its time is.
   Future<NotificationOutcome> show(NotificationRequest request) =>
@@ -421,8 +420,8 @@ class NotificationGateway extends _$NotificationGateway {
   Future<bool> _isAllowed() =>
       _call(() => _system.isAllowed(channelName: _strings.notificationChannel));
 
-  static bool _isRedose(NotificationRequest request) =>
-      request.planned.kind == ReminderKind.redose;
+  static bool _isDoseAlert(NotificationRequest request) =>
+      request.planned.kind.isDoseAlert;
 
   bool get _isHeld => _work.isHeld || !ref.mounted;
 
