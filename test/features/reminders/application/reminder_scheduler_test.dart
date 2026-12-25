@@ -151,6 +151,7 @@ void main() {
     label: 'Magnesium',
   );
   Reminder redose(String id) => RedoseAlert(id: id, enabled: true);
+  Reminder planned(String id) => PlannedDoseReminder(id: id, enabled: true);
   Reminder hydration(String id) => HydrationReminder(id: id, enabled: true);
   Reminder often(String id) => FrequencyAlert(
     id: id,
@@ -165,6 +166,7 @@ void main() {
     AdministrationRoute route = AdministrationRoute.oral,
     DateTime? at,
     bool isPlanned = false,
+    String? consumer,
   }) async => (await journal().log(
     IngestionDraft(
       substanceRef: substance,
@@ -173,6 +175,7 @@ void main() {
       startAt: at ?? clock.now(),
       zoneId: 'Europe/Madrid',
       isPlanned: isPlanned,
+      consumerName: consumer,
     ),
   )).ingestion;
 
@@ -1055,6 +1058,162 @@ void main() {
       expect(writes(), 0);
       expect(system.calls, isNot(contains('ask')));
       expect(plans, isEmpty, reason: 'the journal is not even read');
+    });
+  });
+
+  group('a planned dose', () {
+    const ahead = Duration(days: 6);
+    Ingestion changed(Ingestion dose, {DateTime? at, bool isPlanned = true}) =>
+        Ingestion(
+          id: dose.id,
+          experienceId: dose.experienceId,
+          substanceRef: dose.substanceRef,
+          route: dose.route,
+          units: dose.units,
+          startAt: at ?? dose.startAt,
+          zoneId: dose.zoneId,
+          isPlanned: isPlanned,
+        );
+
+    testScheduler('is reminded at its time, which moves with it', (
+      tester,
+    ) async {
+      await startApp(tester);
+      await add(planned);
+      final dose = await log(at: start.add(ahead), isPlanned: true);
+      await settle(tester);
+      expect(times(), [ahead]);
+      expect(pending(), contains('MDMA'));
+      expect(
+        system.pending.values.single.$1.link?.text,
+        'experience:${dose.experienceId}',
+      );
+
+      const later = Duration(days: 9);
+      await journal().edit(changed(dose, at: start.add(later)));
+      await settle(tester);
+      expect(times(), [later]);
+    });
+
+    testScheduler('has none once it is marked as taken, nor after its time', (
+      tester,
+    ) async {
+      await startApp(tester);
+      await add(planned);
+      final dose = await log(at: start.add(ahead), isPlanned: true);
+      await log(
+        at: start.add(const Duration(hours: 1)),
+        substance: 'Caffeine',
+        isPlanned: true,
+      );
+      await settle(tester);
+      expect(times(), [const Duration(hours: 1), ahead]);
+
+      clock.advance(const Duration(hours: 2));
+      system.pending.removeWhere((_, value) => !value.$2.isAfter(clock.now()));
+      await journal().edit(changed(dose, at: clock.now(), isPlanned: false));
+      await settle(tester);
+      expect(times(), isEmpty);
+      expect(system.shown, isEmpty);
+    });
+
+    testScheduler('loses it with its experience, and has it again with the '
+        'undo', (tester) async {
+      await startApp(tester);
+      await add(planned);
+      final dose = await log(at: start.add(ahead), isPlanned: true);
+      await settle(tester);
+      final undo = container.read(journalUndoProvider);
+      final result = await undo.deleteIngestion(
+        dose.id,
+        deleteEmptiedExperience: true,
+      );
+      await settle(tester);
+      expect(times(), isEmpty);
+
+      await undo.restore(result.deleted!);
+      await settle(tester);
+      expect(times(), [ahead]);
+    });
+
+    testScheduler('of a companion, or with the reminder off, has none', (
+      tester,
+    ) async {
+      await startApp(tester);
+      final reminder = await add(planned);
+      await log(at: start.add(ahead), isPlanned: true, consumer: 'Alex');
+      await settle(tester);
+      expect(times(), isEmpty);
+      await log(at: start.add(ahead), isPlanned: true);
+      await settle(tester);
+      expect(times(), [ahead]);
+      await container
+          .read(reminderRepositoryProvider)
+          .setEnabled(reminder.id, enabled: false);
+      await settle(tester);
+      expect(times(), isEmpty);
+    });
+
+    testScheduler('keeps the instant when the device moves to another zone, '
+        'and the time of its own', (tester) async {
+      await startApp(tester);
+      await add(planned);
+      await log(at: DateTime.utc(2026, 12, 30, 9), isPlanned: true);
+      await settle(tester);
+      final before = times();
+      expect(pending(), contains('10:00 AM'));
+
+      zone.zone = const DeviceZone('America/New_York');
+      await comeBack(tester, const Duration(hours: 13));
+      expect(times(), before);
+      expect(pending(), contains('10:00 AM'));
+    });
+
+    testScheduler('that can be read is reminded next to one that cannot', (
+      tester,
+    ) async {
+      await startApp(tester);
+      await add(planned);
+      final dose = await log(at: start.add(ahead), isPlanned: true);
+      await insertRawIngestion(
+        db,
+        id: '0198c0de-0000-7000-8000-000000000003',
+        substanceRef: ' ',
+        experienceId: dose.experienceId,
+      );
+      await settle(tester);
+      expect(times(), [ahead]);
+    });
+
+    testScheduler('stored in another way than by logging it, as an import '
+        'does, is reminded', (tester) async {
+      await ReminderRepository(db).create(planned);
+      await startApp(tester);
+      final dose = await log(isPlanned: true, at: start.add(ahead * 2));
+      await insertRawIngestion(
+        db,
+        id: '0198c0de-0000-7000-8000-000000000003',
+        experienceId: dose.experienceId,
+        startAt: start.add(ahead).millisecondsSinceEpoch,
+        isPlanned: true,
+      );
+      await settle(tester);
+      expect(times(), [ahead, ahead * 2]);
+    });
+
+    testScheduler('months ahead has its place next to many supplements', (
+      tester,
+    ) async {
+      await startApp(tester);
+      await add(planned);
+      await add(supplement);
+      await settle(tester);
+      expect(times(), hasLength(64));
+      const months = Duration(days: 120);
+      await log(at: start.add(months), isPlanned: true);
+      await settle(tester);
+      expect(times(), hasLength(64));
+      expect(times().last, months);
     });
   });
 
