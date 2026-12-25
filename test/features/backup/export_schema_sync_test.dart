@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/features/dataset/domain/json_schema.dart';
 import 'package:zadrya/features/dataset/domain/strict_json.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/settings/data/settings_repository.dart';
 
 import '../journal/data/journal_test_support.dart';
@@ -70,6 +71,29 @@ void main() {
       expect(fieldsOf(def), columns.difference(implied).union(nested));
     });
   }
+
+  test('the kinds of a reminder are the same in the app, the export schema and '
+      'the check of the table', () async {
+    final db = openTestDatabase();
+    addTearDown(db.close);
+    final kinds = [for (final kind in ReminderKind.values) kind.name];
+    final record = defs['reminder']! as Map<String, Object?>;
+    final properties = record['properties']! as Map<String, Object?>;
+    expect(
+      (properties['kind']! as Map<String, Object?>)['enum'],
+      unorderedEquals(kinds),
+    );
+    final table = await db
+        .customSelect("SELECT sql FROM sqlite_master WHERE name = 'reminder'")
+        .getSingle();
+    final check = RegExp(r'CHECK \(kind IN \(([^)]*)\)\)')
+        .firstMatch(table.read<String>('sql'))!
+        .group(1)!;
+    expect(
+      check.split(', '),
+      unorderedEquals([for (final kind in kinds) "'$kind'"]),
+    );
+  });
 
   group('settings', () {
     // The source is read to count the declared keys: a new key fails here

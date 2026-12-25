@@ -92,14 +92,23 @@ void main() {
     expect(nameOf(uuid(8)), isNull);
   });
 
-  for (final (zone, device, expected) in [
-    ('Europe/Madrid', 'Europe/Madrid', (hour: 10, minute: 0)),
-    ('Europe/Madrid', 'America/New_York', (hour: 10, minute: 0)),
-    ('UTC', 'Europe/Madrid', (hour: 10, minute: 0)),
-    ('Mars/Olympus_Mons', 'America/New_York', (hour: 4, minute: 0)),
+  const madrid = 'Europe/Madrid';
+  const newYork = 'America/New_York';
+  final winter = DateTime.utc(2026, 12, 30, 9);
+  for (final (at, zone, device, expected) in [
+    (winter, madrid, madrid, (hour: 10, minute: 0)),
+    (winter, madrid, newYork, (hour: 10, minute: 0)),
+    (winter, 'UTC', madrid, (hour: 10, minute: 0)),
+    (winter, 'Mars/Olympus_Mons', newYork, (hour: 4, minute: 0)),
+    // After the clocks change, the first and the second 02:30 of a night, and
+    // a device whose clocks change on another day.
+    (DateTime.utc(2027, 6, 30, 8), madrid, madrid, (hour: 10, minute: 0)),
+    (DateTime.utc(2027, 10, 31, 0, 30), madrid, madrid, (hour: 2, minute: 30)),
+    (DateTime.utc(2027, 10, 31, 1, 30), madrid, madrid, (hour: 2, minute: 30)),
+    (DateTime.utc(2027, 3, 20, 9), 'UTC', newYork, (hour: 5, minute: 0)),
   ]) {
-    test('a planned dose of $zone has the time of its own zone, or that of the '
-        'device in $device when nobody knows it', () {
+    test('a planned dose of $zone at $at has the time of its own zone, or that '
+        'of the device in $device when nobody knows it', () {
       final request = planRequests(
         PlanInput(
           reminders: [PlannedDoseReminder(id: uuid(3), enabled: true)],
@@ -112,7 +121,7 @@ void main() {
               substanceRef: 'MDMA',
               route: 'oral',
               units: 'mg',
-              startAt: DateTime.utc(2026, 12, 30, 9).millisecondsSinceEpoch,
+              startAt: at.millisecondsSinceEpoch,
               tz: zone,
               isEstimate: false,
               notes: '',
@@ -121,7 +130,7 @@ void main() {
           ]),
         ),
       ).single;
-      expect(request.planned.at, DateTime.utc(2026, 12, 30, 9));
+      expect(request.planned.at, at);
       expect(request.clock, expected);
       expect(request.name, 'MDMA');
     });
