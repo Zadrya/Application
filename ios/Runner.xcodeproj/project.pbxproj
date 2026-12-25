@@ -34,6 +34,7 @@
 		5A0E1B2C3D4E5F6A7B8C9D91 /* LiveActivityContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D90 /* LiveActivityContent.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D92 /* LiveActivityContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D90 /* LiveActivityContent.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D94 /* LiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D93 /* LiveActivity.swift */; };
+		5A0E1B2C3D4E5F6A7B8C9D96 /* ActiveExperienceLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D95 /* ActiveExperienceLiveActivity.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D98 /* LiveActivityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D97 /* LiveActivityTests.swift */; };
 		5A0E1B2C3D4E5F6A7B8C9D25 /* ZadryaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A0E1B2C3D4E5F6A7B8C9D24 /* ZadryaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
@@ -111,6 +112,7 @@
 		5A0E1B2C3D4E5F6A7B8C9D83 /* AppIconSwitcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconSwitcherTests.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D90 /* LiveActivityContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityContent.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D93 /* LiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivity.swift; sourceTree = "<group>"; };
+		5A0E1B2C3D4E5F6A7B8C9D95 /* ActiveExperienceLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveExperienceLiveActivity.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D97 /* LiveActivityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityTests.swift; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D23 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5A0E1B2C3D4E5F6A7B8C9D24 /* ZadryaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ZadryaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -167,6 +169,7 @@
 				5A0E1B2C3D4E5F6A7B8C9D22 /* ZadryaWidgets.swift */,
 				5A0E1B2C3D4E5F6A7B8C9D67 /* ActiveExperienceWidget.swift */,
 				5A0E1B2C3D4E5F6A7B8C9D69 /* ActiveExperienceView.swift */,
+				5A0E1B2C3D4E5F6A7B8C9D95 /* ActiveExperienceLiveActivity.swift */,
 				5A0E1B2C3D4E5F6A7B8C9D6B /* WidgetColors.swift */,
 				5A0E1B2C3D4E5F6A7B8C9D6D /* Localizable.xcstrings */,
 				5A0E1B2C3D4E5F6A7B8C9D23 /* Info.plist */,
@@ -441,6 +444,7 @@
 				5A0E1B2C3D4E5F6A7B8C9D66 /* CurveLine.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D68 /* ActiveExperienceWidget.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D6A /* ActiveExperienceView.swift in Sources */,
+				5A0E1B2C3D4E5F6A7B8C9D96 /* ActiveExperienceLiveActivity.swift in Sources */,
 				5A0E1B2C3D4E5F6A7B8C9D6C /* WidgetColors.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
