@@ -58,7 +58,7 @@ Three rules protect the journals of your friends:
    make smoke-test-android APK=build/release/zadrya-0.1.0-1.apk DEVICE=emulator-5554
    ```
 
-5. From the second version on, install it on a phone over the last one that you sent, with some entries in it, and see that they are still there.
+5. Try it on your own phone: [Before you share it](#before-you-share-it).
 6. Tag the commit that was built, and push the tag. From now on the format of the journal and of the export in this version is frozen, and `make lint` refuses a change.
 
    ```sh
@@ -66,6 +66,24 @@ Three rules protect the journals of your friends:
    ```
 
 7. Send the APK file and the SHA-256 of the file. Send the SHA-256 in another way than the file if you can, such as another messenger. Send too where the source code is, as the license asks: `https://github.com/Zadrya/Application/tree/v0.1.0`.
+
+## Before you share it
+
+With the APK file itself, on your phone, in this order. It takes about half an hour, most of it waiting. These are the points of [the manual checks](manual-checks.md) that matter most for somebody who just uses the app; the rest is there.
+
+A Zadrya on your phone that was built in another way, such as with `flutter run`, has another signature, and Android refuses the file over it. Export its journal, remove it, and import the journal later.
+
+1. **Install and first start.** Send the file to yourself in the way your friends will get it, and open it from there. The app opens from its icon with the welcome screen, and "Start fresh" leads to an empty journal.
+2. **Log a dose** of a substance that has a curve. The experience shows it, and its curve.
+3. **Live display.** The app asks "Show the active experience on the Lock Screen?". Answer "With substance names" and allow the notifications. The notification shows the substance and the time counting, without a sound, and it is on the locked phone too. Turn on "Hide substance names" in Settings: the name is gone from it. Turn it off again.
+4. **Widget.** Add the one of Zadrya to the home screen: it shows the active experience. A tap opens the app.
+5. **Planned dose, with the app closed.** Plan a dose for five minutes from now and turn on "Remind me of planned doses" in the form. Swipe the app away and lock the phone. The notification comes at that time or some minutes later, never before, and a tap on it opens the experience. If it does not come, look at the battery settings of the phone: some makers stop the reminders of apps that are closed. Tell your friends what you had to change.
+6. **Restart the phone**, with another dose planned for later. Do not open the app: its notification still comes.
+7. **Update.** From the second version on, install the last file that you sent on a phone, log something there, and open the new one over it. For the first version, open the same file once more. Android offers to update, not to install, and then the entries, the settings and the widget are still there.
+8. **Export and import.** "Export data" in Settings, encrypted, and save the file outside the app. Then choose "Import data", that file and its password: the preview has the numbers of your journal. Cancel there.
+9. **Wipe.** "Wipe everything" in Settings. The welcome screen says that everything was deleted, and the notification of the live display and the content of the widget are gone. Choose "Import a journal" and take the file of step 8: your entries are back.
+
+If one of these fails, do not share the file. Write down the phone, its Android version and the step.
 
 ## What to tell your friends
 
@@ -77,4 +95,10 @@ Three rules protect the journals of your friends:
 
 Who wants to compare the SHA-256 can do it on a computer: `shasum -a 256 <file>` on a Mac or Linux, `Get-FileHash <file>` in PowerShell on Windows.
 
-Google has announced that phones with Google services will only install apps of [verified developers](https://developer.android.com/developer-verification), country by country. If a friend cannot install the file for that reason, that is what is missing. Read there what applies now.
+## Google's developer verification
+
+Read on 2026-12-25 on [Google's pages](https://developer.android.com/developer-verification); this can change, so read them again before each version ([questions](https://developer.android.com/developer-verification/guides/faq), [limited distribution](https://developer.android.com/developer-verification/guides/limited-distribution)).
+
+An app that you send directly as a file is **not covered yet**, also not in Brazil, Indonesia, Singapore and Thailand, where it began on 2026-09-30 for some stores. In 2027 it is to reach the apps on all certified Android phones. Google gives no date for files that are sent directly. From then on an app that is not registered can only be installed **and updated** with adb, or on a phone where the "advanced flow" was set up, once, with a wait of a day.
+
+Optional, but best done before that starts: a free **limited distribution account**, made for hobbyists who share with friends. It needs no government ID and allows up to 50 devices. You register the app and its key there, and each friend accepts an invitation, a link or a QR code, on the phone. It needs a Google account with 2-Step Verification and a payments profile, which gives Google your legal name and address.

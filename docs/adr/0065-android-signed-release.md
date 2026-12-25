@@ -54,7 +54,7 @@ The `integration-android` job builds the release app before the emulator starts 
 
 - Whoever loses the key or its password can never update the installed apps. The backup of the key is the owner's task, and docs/releasing-android.md says so first.
 - With Play App Signing, Google signs with a key of its own unless it is given this one. If the app of the Play Store gets another key, friends cannot update to it and must export, remove and import. To decide before the store release.
-- Google announced that certified phones will only install apps of verified developers, in some countries first. The spec has the registration of the package and the key in its list. Until then a friend may see a warning, or a refusal, that the app cannot avoid.
+- Google's developer verification does not cover files that are sent directly yet, and is to do so in 2027 or later. An app that is not registered then can no longer be updated in the normal way. The spec has the registration of the package and the key in its list, and docs/releasing-android.md says what the owner can do.
 - The size of the file grows with every architecture. Two files, or the bundle of a store, can come later without a change for who has the app.
 - The checks trust the tags. A file that was sent without a tag is unknown to them.
 - The smoke test needs the English texts, and changes with the screens of the first launch.
