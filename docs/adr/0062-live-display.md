@@ -28,6 +28,7 @@ UC-10 asks for a Live Activity on iOS and an ongoing notification on Android whi
 - The question and the row in Settings exist only where the port says that there can be a live display.
 - **The question is a card in the Journal tab, not a dialog.** It covers nothing, not even the undo of the dose just logged, the answers look the same, and it can be left alone: it stays there, and nothing is shown. It appears once the journal has a dose of the user, not a planned one or one of someone else. So it also appears after an import or an update of the app, for someone who logged long ago. It is not asked again over a stored value that cannot be understood: Settings says so.
 - The system's own question (notifications on Android) follows only a yes.
+- The first tap is the answer: the card takes no other while it is stored, or after.
 
 ### Start, change and end
 
