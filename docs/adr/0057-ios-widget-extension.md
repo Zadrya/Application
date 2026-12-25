@@ -175,7 +175,7 @@ The iOS side of the live display (ADR 0062, which decides when there is one). `L
 
 - Nothing here shows the widget as drawn: the Mac job builds it and tests the logic, and its look needs a device (docs/manual-checks.md).
 - Later Swift files of the extension are added to the project file by hand, as the project has no synchronized folders. One in `ios/Shared/` is added to both targets.
-- The Swift tests start, change and end one real Live Activity in the simulator. Where the system refuses to start it that test is skipped, and it is not part of the minimum number of tests: look in the log of the iOS job whether it ran.
+- The Swift tests start, change and end one real Live Activity in the simulator. Where the system refuses to start it that test is skipped, and a skipped test fails the iOS job, with its name and reason (`tool/ios-native-test.sh`): so a green job means that it ran.
 - The Swift tests read their vectors from the checkout, so `tool/ios-needed.sh` runs the iOS job when that file changes.
 - The integration test of iOS runs unsigned, so the start and the wipe run there without a container. It answers the question with names after the first dose and looks at what iOS says: nothing before the answer, and nothing after the wipe. Whether one was on show in between is in the log of the iOS job, in the step of the integration test ("The live display: onShow", which `tool/ios-integration-test.sh` lets through), and not demanded, since a simulator may refuse to start one. The Swift tests are signed, and write, read and delete in the real one.
 - Publishing needs the App Group and a second bundle identifier registered in the Apple Developer account, which does not exist yet. A build for a device cannot be signed before that.

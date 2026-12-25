@@ -2276,6 +2276,42 @@ print("alpha", zlib.decompress(data[at + 4 : at + 4 + size])[-1])' "$1"
 expect "render-icons: a faded fill keeps its opacity in an image" 0 "$dir" last_alpha faded.png
 because "alpha 77"
 
+# --- ios-native-test.sh ------------------------------------------------------
+#
+# A stubbed xcrun lists one iPhone, and a stubbed xcodebuild prints the lines
+# Xcode does: $PASSED cases that passed, and what $LAST says after them.
+
+dir="$(fresh ios-native)"
+cat >"$dir/xcrun" <<'STUB'
+#!/usr/bin/env bash
+echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-26-1": [{"name": "iPhone 17", "udid": "U"}]}}'
+STUB
+cat >"$dir/xcodebuild" <<'STUB'
+#!/usr/bin/env bash
+echo "app group: resolved"
+for ((i = 1; i <= PASSED; i++)); do echo "Test Case '-[RunnerTests.ATests test$i]' passed (0.001 seconds)."; done
+printf '%b' "${LAST:-}"
+STUB
+chmod +x "$dir/xcrun" "$dir/xcodebuild"
+ios_native() { # <cases that passed> [last lines]
+  env -u MIN_TESTS PATH="$dir:$PATH" RUNNER_TEMP="$dir" PASSED="$1" LAST="${2:-}" "$tool_dir/ios-native-test.sh"
+}
+skip_name="-[RunnerTests.LiveActivityTests testOne]"
+skip_reason="/src/LiveActivityTests.swift:9: $skip_name : Test skipped - the system starts none: refused\n"
+skip_line="Test Case '$skip_name' skipped (0.010 seconds).\n"
+expect "ios-native: all tests passed" 0 "$dir" ios_native 99 "\t Executed 99 tests, with 0 failures (0 unexpected) in 1.0 (1.1) seconds\n"
+because "RunnerTests passed: 99 test cases"
+expect "ios-native: one lost line is no failure" 0 "$dir" ios_native 98
+expect "ios-native: fewer tests than the minimum fail" 1 "$dir" ios_native 97
+because "expected at least 98 passing"
+expect "ios-native: a skipped test fails, with its name and reason" 1 "$dir" ios_native 98 "$skip_reason$skip_line"
+because "error: skipped: $skip_name: the system starts none: refused"
+expect "ios-native: a skipped test fails also with enough others" 1 "$dir" ios_native 99 "$skip_line"
+because "error: skipped: $skip_name: the log gives no reason"
+expect "ios-native: a skip that only the totals tell fails" 1 "$dir" ios_native 98 \
+  "\t Executed 99 tests, with 1 test skipped and 0 failures (0 unexpected) in 1.0 (1.1) seconds\n"
+because "a test the log does not name"
+
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
   exit 1
