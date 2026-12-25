@@ -1367,8 +1367,10 @@ void main() {
     });
 
     // UC-09 on the device (docs/adr/0063-reminder-screens.md): the real
-    // database, plan and alarms. The imported dose is long over, so only the
-    // one logged here has an alert.
+    // database, plan and plugin. What is pending is read from the plugin's own
+    // list, not from the alarms of Android: the wipe above and the reminder
+    // that comes on show below prove those. The imported dose is long over, so
+    // only the one logged here has an alert.
     testWidgets('a dose gets its redose alert, until all is turned off', (
       tester,
     ) async {
