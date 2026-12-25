@@ -1774,6 +1774,10 @@ void main() {
         expect(dirs.wipeMarker.existsSync(), isFalse);
       });
 
+      /// How long a test in which nobody answers waits. Only such a test
+      /// shortens a limit: a busy machine can take longer than any short one.
+      const noAnswer = Duration(milliseconds: 200);
+
       group('and the record of the file of the widgets', () {
         const channel = MethodChannel(MethodChannelSurfaceStore.channelName);
         final messenger =
@@ -1789,12 +1793,7 @@ void main() {
         /// Called after a call took effect, before its answer.
         Future<void>? Function(String method)? after;
 
-        const noAnswer = Duration(milliseconds: 200);
-
         /// The ports of a new process: it has its own store.
-        ///
-        /// Only a test in which nobody answers shortens [timeout]: a busy
-        /// machine can take longer than any short one.
         PlatformInitializationPorts process({
           Duration timeout = const Duration(seconds: 10),
         }) => portsFor(
@@ -2124,11 +2123,16 @@ void main() {
         /// The Kotlin side stops for good before this step of its delete.
         String? killedBefore;
 
+        /// Completes when it has stopped there.
+        late Completer<void> killed;
+
         /// Whether the system takes no new drawing.
         late bool refused;
 
-        PlatformInitializationPorts process() => portsFor(
-          lostPickTimeout: const Duration(milliseconds: 200),
+        PlatformInitializationPorts process({
+          Duration timeout = const Duration(seconds: 10),
+        }) => portsFor(
+          lostPickTimeout: timeout,
           surfaceStore: PrivateSurfaceStore(
             record: SurfaceRecord(() async => dirs.surfaceRecord),
           ),
@@ -2137,10 +2141,14 @@ void main() {
         setUp(() {
           file = File('${temp.path}/surfaces/content.json');
           drawn = killedBefore = null;
+          killed = Completer();
           refused = false;
           messenger.setMockMethodCallHandler(channel, (call) async {
             Future<void> step(String name, void Function() act) {
-              if (killedBefore == name) return Completer<void>().future;
+              if (killedBefore == name) {
+                if (!killed.isCompleted) killed.complete();
+                return Completer<void>().future;
+              }
               act();
               return Future.value();
             }
@@ -2202,11 +2210,13 @@ void main() {
             await withFile();
             killedBefore = step;
             expect(
-              await DataWipe(process()).wipe(),
+              await DataWipe(process(timeout: noAnswer)).wipe(),
               const WipeUnfinished(WipeStep.files, WorkStillRunning('x')),
             );
             expect(dirs.wipeMarker.existsSync(), isTrue);
             expect(store.storedKey, isNull);
+            // A slow Kotlin side can get there after the limit.
+            await killed.future;
             // Nothing is on the home screen from before the file goes.
             expect(drawn, step == 'clear' ? isNotNull : isNull);
 
@@ -2261,7 +2271,10 @@ void main() {
           expect(await launch(process()), isA<InitializationReady>());
           expect(await process().oldWidgetRemains(), WidgetRemains.none);
           killedBefore = 'clear';
-          expect(await process().oldWidgetRemains(), WidgetRemains.none);
+          expect(
+            await process(timeout: noAnswer).oldWidgetRemains(),
+            WidgetRemains.none,
+          );
         });
 
         test('do not hold a start, which has nothing to protect', () async {
@@ -2270,7 +2283,10 @@ void main() {
             channel,
             (_) => Completer<Object?>().future,
           );
-          expect(await launch(process()), isA<InitializationReady>());
+          expect(
+            await launch(process(timeout: noAnswer)),
+            isA<InitializationReady>(),
+          );
         });
       });
 
@@ -2454,6 +2470,8 @@ void main() {
         }
 
         gate.complete();
+        // Without a limit: the short one is only for the gate that is shut.
+        await ports.close();
         expect(await DataWipe(ports).wipe(), const WipeCompleted());
         expect(dirs.databaseFile.existsSync(), isFalse);
       });
