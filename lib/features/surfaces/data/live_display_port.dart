@@ -2,6 +2,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/features/surfaces/data/android_live_display.dart';
 import 'package:zadrya/features/surfaces/data/live_activity_channel.dart';
 import 'package:zadrya/features/surfaces/domain/live_display_rule.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
@@ -48,11 +49,10 @@ enum LiveDisplayResult {
 /// No call throws for a reason the system gives: it is a [LiveDisplayResult].
 abstract interface class LiveDisplayPort {
   /// The implementation of [platform], by default the one the app runs on.
-  /// That of Android (docs/adr/0064-android-live-notification.md) is not
-  /// connected yet, so nothing is asked or shown there.
   factory forPlatform([TargetPlatform? platform]) =>
       switch (platform ?? defaultTargetPlatform) {
         TargetPlatform.iOS => const LiveActivityChannel(),
+        TargetPlatform.android => AndroidLiveDisplay(),
         _ => const NoLiveDisplay(),
       };
 

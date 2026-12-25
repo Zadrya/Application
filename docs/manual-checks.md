@@ -194,9 +194,9 @@ Spec: UC-10. Design: docs/adr/0058-android-widget.md. On a phone and with a rele
 
 ## Android: the live display
 
-Spec: UC-10. Design: docs/adr/0064-android-live-notification.md and docs/adr/0062-live-display.md. It can only be checked once the app asks whether to show it. On a phone with Android 14 or later and on one with an earlier version, in a release build, as the tests replace the system.
+Spec: UC-10. Design: docs/adr/0064-android-live-notification.md and docs/adr/0062-live-display.md. On a phone with Android 14 or later and on one with an earlier version, in a release build, as the tests replace the system.
 
-1. Before the question is answered, log a dose: no notification, no question of the system, and the system settings list no "Elapsed time" for the app.
+1. Before the question is answered, log a dose: no notification, no question of the system, and the system settings list no "Elapsed time" for the app. The same after installing this version over an earlier one with an active experience in the journal: only the question of the app is there.
 2. Answer with names: the system asks for the permission once (Android 13 and later). The notification shows the substance and the time counting, makes no sound and leaves no badge on the icon. Opened, it shows the curve with its dates, nothing cut, in light and dark mode, and in Spanish with the phone in Spanish. A substance with only a total duration has a dotted curve with "Estimated curve".
 3. With the largest text, opened: text without a curve, with the end and its date.
 4. A tap opens the app where it was, and never a dose form.
@@ -214,7 +214,8 @@ Spec: UC-10. Design: docs/adr/0064-android-live-notification.md and docs/adr/006
 16. Change the sound or the importance of "Elapsed time" in the system settings, then hide names: the choice is still there. Block it, then hide names and show them again: it is still blocked. Wipe, choose names again and log a dose: nothing is shown, and it is listed as blocked.
 17. With the phone in a language written from right to left: the text and the button are readable, and the curve still runs from left to right, with its start under its left end.
 18. On a phone of a maker that changes the notifications (Samsung and Xiaomi at least), step 2 and step 6 again: nothing is cut, and no name on a Lock Screen that hides what is sensitive.
-19. On a foldable phone: open it with the live display on show, then close it. Note whether the curve is cut before the next change.
+19. Refuse notifications for the app with a reminder turned on (a hydration reminder and a dose just logged). Then answer the question with a yes and allow them: the reminder comes at its time, without closing the app. Refuse them instead: a message says that nothing is shown until they are allowed.
+20. On a foldable phone: open it with the live display on show, then close it. Note whether the curve is cut before the next change.
 
 ## iOS: the widget of the active experience
 
