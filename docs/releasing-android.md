@@ -86,11 +86,11 @@ A Zadrya on your phone that was built in another way, such as with `flutter run`
 - "Export data" in Settings, encrypted, saved outside the app. Test that file: "Import data", the file and its password. The preview has the numbers of your journal. Cancel there.
 - Then install the new file over the app, and see that your entries are still there. That is step 7, done early. For step 1 it is enough that the app opens.
 
-After step 9, bring back **this** file, not the one of step 8, which has the invented doses. The import of the first launch leaves the settings out, so choose "Start fresh", then "Import data" in Settings and "Replace my journal": that brings the settings too, all but the automatic check for updates, which you turn on again yourself. Your reminders come back switched off: turn them on again too.
+After step 9 the app is open with the invented doses. Choose "Import data" in Settings, **this** file (not the one of step 8) and "Replace my journal", and type the word it asks for. Your entries and settings are back, except the automatic check for updates and the app icon, which you set again. The app asks again about the Lock Screen. Your reminders come back switched off: turn them on again.
 
 1. **Install and first start.** Send the file to yourself in the way your friends will get it, and open it from there. The app opens from its icon with the welcome screen, and "Start fresh" leads to an empty journal.
 2. **Log a dose** of a substance that has a curve. The experience shows it, and its curve.
-3. **Live display.** The app asks "Show the active experience on the Lock Screen?". Answer "With substance names" and allow the notifications. The notification shows the substance and the time counting, without a sound, and it is on the locked phone too. Turn on "Hide substance names" in Settings: the name is gone from it. Turn it off again.
+3. **Live display.** The app asks "Show the active experience on the Lock Screen?". Answer "With substance names" and allow the notifications. If you answered it before, it does not ask: turn it on in Settings, with the names. The notification shows the substance and the time counting, without a sound, and it is on the locked phone too. Turn on "Hide substance names" in Settings: the name is gone from it. Turn it off again.
 4. **Widget.** Add the one of Zadrya to the home screen: it shows the active experience. A tap opens the app.
 5. **Planned dose, with the app closed.** Plan a dose for five minutes from now and turn on "Remind me of planned doses" in the form. Swipe the app away and lock the phone. The notification comes at that time or some minutes later, never before, and a tap on it opens the experience. If it does not come, look at the battery settings of the phone: some makers stop the reminders of apps that are closed. Tell your friends what you had to change.
 6. **Restart the phone**, with another dose planned for later. Do not open the app: its notification still comes.
@@ -98,7 +98,7 @@ After step 9, bring back **this** file, not the one of step 8, which has the inv
 8. **Export and import.** "Export data" in Settings, encrypted, and save the file outside the app. Then choose "Import data", that file and its password: the preview has the numbers of your journal. Cancel there.
 9. **Wipe.** "Wipe everything" in Settings. The welcome screen says that everything was deleted, and the notification of the live display and the content of the widget are gone. Choose "Import a journal" and take the file of step 8: your entries are back.
 
-If one of these fails, do not share the file. Write down the phone, its Android version and the step.
+If one of these fails, do not share the file. Write down the phone, its Android version and the step. If you keep your own journal on this phone, bring back your file then too, as described above: the invented doses are already in it.
 
 ## What to tell your friends
 
