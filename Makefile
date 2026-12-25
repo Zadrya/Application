@@ -35,7 +35,7 @@ DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
 .PHONY: help setup check check-fast ci lint lint-native format-native pub-get format-check analyze dependencies domain-purity l10n generated database-schema frozen-schemas licenses font-pins icons icons-check goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
-	integration-test integration-test-android integration-test-ios ios-needed test-ios-native test-android-native permissions orientation backup build-android-debug build-android-release build-ios-simulator build-ios-release \
+	integration-test integration-test-android integration-test-ios ios-needed test-ios-native test-android-native permissions orientation backup build-android-debug build-android-release release-apk build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
 help: ## List the targets
@@ -184,6 +184,9 @@ build-android-release: ## Build the Android release APK for arm64, signed with t
 	tool/gradle-retry.sh $(FLUTTER) build apk --release --target-platform android-arm64
 	@for report in mapping resources; do [[ -s "$(R8_REPORTS)/$$report.txt" ]] || \
 		{ echo "error: no $(R8_REPORTS)/$$report.txt: the release build must shrink code and resources" >&2; exit 1; }; done
+
+release-apk: ## Build the APK to share, signed with the key of the owner, in build/release/ (docs/releasing-android.md)
+	FLUTTER="$(FLUTTER)" tool/release-apk.sh
 
 build-ios-simulator: ## Build the iOS app for the simulator, unsigned (macOS with Xcode)
 	$(FLUTTER) build ios --simulator --no-codesign
