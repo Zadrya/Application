@@ -20,7 +20,7 @@ UC-10 asks for an ongoing notification on Android while an experience is active.
 - **Names hidden**: "Since the last entry" and the time, and nothing else. No layout of ours, no dose, curve, end or link.
 - **A tap opens the app** as its icon does, and nothing in it.
 - **A button, "Remove"**, in both. Before Android 14 an ongoing notification cannot be swiped away, so without it only Settings could end it.
-- **Silent**: a channel of low importance, without a badge. The channel is called "Elapsed time": a long press on the notification shows that name, with names hidden too, and it stays in the system settings after a wipe. The system keeps the importance that the user chooses there.
+- **Silent**: a channel of low importance, without a badge. The channel is called "Elapsed time": a long press on the notification shows that name, with names hidden too, and in the system settings, where it is listed from the first one until a wipe. The system keeps what the user chooses there, for 30 days also after the channel was deleted (below).
 - **Texts are in the language of the system**, as in the widget, and change with the next change of the content.
 - **Only on the phone** (`setLocalOnly`): the question speaks of the Lock Screen, not of a watch.
 - **It is not one of the "Live Updates" of Android 16.** They need another permission.
@@ -61,9 +61,19 @@ Android does not say why a notification is not there any more. It sends the dele
 - **The file**, `live-display` in the private storage, has the word, that random number, the boot count and the time of the last update of the app. Nothing of the content, no time of the journal. It is there from a start to the next end, and backups exclude it like everything else (ADR 0012). If it cannot be written, the live display is shown all the same and only the reason is lost.
 - **Swiped away while a change is on its way**, Android can show it again. The receiver then takes it off, since the user meant it.
 
+### In the notification history
+
+From Android 11 the user can turn on a history of notifications. It keeps the title and the text of each, so a name, for 24 hours, whatever the app does with the notification. From Android 12 it is deleted with the channel; on Android 11 nothing the app can do deletes it. What this means for every notification of the app, and what the user is told, is in ADR 0055.
+
+- **While names are shown, the history is left alone**, also at the end: the user allows names on this phone, and the history is part of it.
+- **When names are hidden** the channel is deleted and made again, if a name may have been in it. The one with the name goes with it, and the neutral one is a new notification: for a moment there is none.
+- **A file says that a name may have been in it**, `named-channels/live_display` in the private storage, empty. It is written before the name is given, and a name that cannot be noted is not given. It goes only after the channel. So an app killed in between does it again: with the next change without a name, or at the next start, when names are still hidden and nothing of the live display is on show.
+- **The wipe always deletes the channel** and does not make it again. A missing channel says nothing of a block by the user, which comes back with it: so a start makes the channel first, and then looks whether it may show anything.
+- **What it costs**: with a channel, Android also drops every notification of the app that the user had snoozed, those of the reminders too, and one without a name that was snoozed before names were shown and hidden again. It happens only when names are hidden after one was shown, and in the wipe.
+
 ### An answer comes when the system has done it
 
-`notify` and `cancel` return before the system has acted, and it drops changes without an error when an app sends too many. A dropped change could leave a name on the screen that is hidden now. So each drawing has a random number of its own, and an answer waits until the list of active notifications has it, or has none after an end: for two seconds at most, and then it is `failed`, which ADR 0062 follows with an end. The calls run in one queue of the process, off the main thread, with what the receiver hears.
+`notify` and `cancel` return before the system has acted, and it drops changes without an error when an app sends too many. A dropped change could leave a name on the screen that is hidden now. So each drawing has a random number of its own, and an answer waits until the list of active notifications has it, or has none after an end: for two seconds at most, and then it is `failed`, which ADR 0062 follows with an end.
 
 ### Next to the reminders
 
@@ -85,6 +95,6 @@ The notification itself, as with the reminders. No intent has anything of the jo
 
 - In battery saver or with the phone asleep the end can come some minutes late. The elapsed time is then still right, and the opened one names an end that has passed.
 - After a restart it is not there until the app is opened. To bring it back alone, its content would have to be in a file.
-- A snoozed notification: Android is expected to list it as active, so it counts as on show, and comes back by itself with the latest change.
+- A snoozed notification is still in the list of active ones, so it counts as on show, and comes back by itself with the latest change.
 - Turning notifications off and on again without opening the app in between looks like a swipe.
-- The Kotlin tests replace the system. The integration test shows a real one where the app has the permission, which `tool/android-integration-test.sh` grants in CI and nowhere else, and otherwise proves the refusals. Told of the grant, it fails without the permission. The emulator of CI is too narrow for the curve, so it shows the text. **From memory of Android's sources, not proven here**: that the delete intent also comes at the time-out, that an update of the app removes notifications, that a snoozed one is listed, and that the list has a notification as soon as it is accepted. No answer is wrong if the first two are not so. docs/manual-checks.md covers them.
+- The Kotlin tests replace the system. The integration test shows a real one where the app has the permission, which `tool/android-integration-test.sh` grants in CI and nowhere else, and otherwise proves the refusals. Told of the grant, it fails without the permission. The emulator of CI is too narrow for the curve, so it shows the text. Read in the sources of Android 11, 12, 13, 14, 15 and 16, and not tried on a phone: the history, that a snoozed one is listed, that the delete intent also comes at the time-out, and that an update of the app removes notifications. Makers change Android, so docs/manual-checks.md covers them.

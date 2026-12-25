@@ -6,6 +6,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.github.zadrya.app.SurfaceContent.NothingToShow
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -13,25 +14,40 @@ import org.testng.Assert.assertEquals
 import org.testng.Assert.assertFalse
 import org.testng.Assert.assertNotEquals
 import org.testng.Assert.assertNull
+import org.testng.Assert.assertThrows
 import org.testng.Assert.assertTrue
 import org.testng.annotations.AfterMethod
 import org.testng.annotations.BeforeMethod
 import org.testng.annotations.Test
 
 /** The notifications of the system: what was asked is done [delay] looks later. */
-private class FakeScreen : LiveDisplayScreen {
+private class FakeScreen :
+    LiveDisplayScreen,
+    NotificationChannels {
     var allowed = true
+    var hasChannel = false
+
+    /** By the user, also while there is no channel. */
+    var isBlocked = false
     var display: PostedDisplay? = null
     var content: SurfaceContent.Active? = null
     var bootAndVersion = "1 1"
     var delay = 0
     var drops = false
     var throws = false
+    var clearThrows = false
     val calls = mutableListOf<String>()
+
+    /** What the history of the system has. */
+    val history = mutableListOf<SurfaceContent.Active>()
     private var coming: (() -> Unit)? = null
     private var looks = 0
 
-    override fun isAllowed() = allowed
+    override fun isAllowed() = allowed && !(hasChannel && isBlocked)
+
+    override fun createChannel() {
+        hasChannel = true
+    }
 
     override fun posted(): PostedDisplay? {
         check(!throws)
@@ -51,6 +67,7 @@ private class FakeScreen : LiveDisplayScreen {
     override fun show(content: SurfaceContent.Active, display: PostedDisplay) {
         calls += "show"
         comes {
+            history += content
             this.content = content
             this.display = display
         }
@@ -58,6 +75,15 @@ private class FakeScreen : LiveDisplayScreen {
 
     override fun cancel() {
         calls += "cancel"
+        comes(::gone)
+    }
+
+    override fun clear(channel: String, isKept: Boolean) {
+        assertEquals(channel, "live_display")
+        calls += if (isKept) "clear" else "clear for good"
+        check(!clearThrows)
+        history.clear()
+        hasChannel = isKept
         comes(::gone)
     }
 
@@ -95,7 +121,8 @@ class LiveDisplayTest {
         base.deleteRecursively()
     }
 
-    private fun process() = LiveDisplay(base, screen, { now }) { pauses++ }
+    private fun process() =
+        LiveDisplay(base, screen, NotificationHistory(base, screen), { now }) { pauses++ }
 
     private val file get() = File(base, "live-display")
 
@@ -114,7 +141,7 @@ class LiveDisplayTest {
         assertNotEquals(screen.display!!.start, first.start)
         assertEquals(live.end(), "done")
         assertNull(screen.display)
-        assertEquals(base.list()!!.toList(), emptyList<String>())
+        assertEquals(base.list()!!.toList(), listOf("named-channels"))
         assertEquals(live.look(), "nothing")
         assertEquals(live.end(), "done")
     }
@@ -145,6 +172,70 @@ class LiveDisplayTest {
         live.removed(screen.display!!.start, byUser = true)
         screen.gone()
         assertEquals(live.look(), "endedByUser")
+    }
+
+    private val note get() = File(base, "named-channels/live_display")
+
+    @Test
+    fun `no name stays in the history once names are hidden`() {
+        live.start(named)
+        assertTrue(note.exists())
+        assertEquals(live.update(hidden), "done")
+        assertFalse(note.exists())
+        assertEquals(screen.history, listOf(hidden))
+        assertEquals(live.start(named), "done")
+        assertEquals(live.start(hidden), "done")
+        assertEquals(screen.history, listOf(hidden))
+        assertEquals(live.update(hidden), "done")
+        assertEquals(screen.calls.count { it == "clear" }, 2)
+    }
+
+    @Test
+    fun `while names are shown the history is that of the phone`() {
+        live.start(named)
+        live.update(named)
+        live.end()
+        live.look()
+        assertEquals(screen.calls, listOf("show", "show", "cancel"))
+        assertEquals(screen.history, listOf(named, named))
+        // Nor is it touched when no name was given.
+        note.delete()
+        screen.calls.clear()
+        live.start(hidden)
+        live.end()
+        live.namesHidden()
+        assertEquals(screen.calls, listOf("show", "cancel"))
+    }
+
+    @Test
+    fun `names of earlier ones go too, and again until it worked`() {
+        live.start(named)
+        screen.gone()
+        screen.clearThrows = true
+        assertThrows(IllegalStateException::class.java) { live.namesHidden() }
+        assertTrue(note.exists())
+        screen.clearThrows = false
+        process().namesHidden()
+        assertEquals(screen.history, emptyList<SurfaceContent.Active>())
+        screen.calls.clear()
+        process().namesHidden()
+        assertEquals(screen.calls, emptyList<String>())
+
+        // The one on show is changed or ended by the app.
+        live.start(named)
+        assertEquals(live.look(), "onShow")
+        screen.calls.clear()
+        live.namesHidden()
+        assertEquals(screen.calls, emptyList<String>())
+    }
+
+    @Test
+    fun `a name that cannot be noted is not shown`() {
+        File(base, "named-channels").writeText("in the way")
+        assertThrows(IOException::class.java) { live.start(named) }
+        assertEquals(screen.calls, emptyList<String>())
+        assertFalse(file.exists())
+        assertEquals(live.start(hidden), "done")
     }
 
     @Test
@@ -247,6 +338,21 @@ class LiveDisplayTest {
     }
 
     @Test
+    fun `a channel that was blocked before a wipe is known at the first start`() {
+        screen.isBlocked = true
+        assertEquals(live.look(), "nothing")
+        assertEquals(live.start(named), "notAllowed")
+        assertEquals(live.look(), "notAllowed")
+        assertEquals(screen.calls, emptyList<String>())
+        // Without the permission there is no need for one.
+        screen.isBlocked = false
+        screen.hasChannel = false
+        screen.allowed = false
+        assertEquals(live.start(named), "notAllowed")
+        assertFalse(screen.hasChannel)
+    }
+
+    @Test
     fun `nothing is shown outside its time`() {
         for (time in listOf(99L, 200L)) {
             now = time
@@ -277,7 +383,14 @@ class LiveDisplayTest {
         assertFalse(file.exists())
         screen.posted()
         assertNull(screen.display)
-        assertEquals(process().end(), "done")
+        live.namesHidden()
+        assertFalse("clear" in screen.calls)
+        // Whatever is known of it: nothing may be left.
+        for (process in 1..2) {
+            assertEquals(process().end(), "done")
+            assertEquals(screen.calls.last(), "clear for good")
+            assertFalse(note.exists())
+        }
     }
 
     @Test

@@ -29,24 +29,26 @@ class AndroidLiveDisplay(private val context: Context) : LiveDisplayScreen {
     override fun isAllowed(): Boolean = manager.areNotificationsEnabled() &&
         manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
 
+    // Called only by a start, so the system settings list it only for who wants it.
+    override fun createChannel() = manager.createNotificationChannel(
+        NotificationChannel(
+            CHANNEL,
+            context.getString(R.string.live_display_channel),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = context.getString(R.string.live_display_channel_description)
+            setShowBadge(false)
+        }
+    )
+
     override fun posted(): PostedDisplay? =
         manager.activeNotifications.firstOrNull { it.tag == TAG && it.id == ID }
             ?.notification?.extras
-            ?.let { PostedDisplay(it.getInt(EXTRA_START), it.getInt(EXTRA_VERSION)) }
+            ?.let {
+                PostedDisplay(it.getInt(EXTRA_START), it.getInt(EXTRA_VERSION))
+            }
 
     override fun show(content: SurfaceContent.Active, display: PostedDisplay) {
-        // Only now, so that the system settings list it only for who wants it.
-        // One that is there takes the name in the language of the system.
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL,
-                context.getString(R.string.live_display_channel),
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = context.getString(R.string.live_display_channel_description)
-                setShowBadge(false)
-            }
-        )
         val neutral = builder(content, display, R.string.widget_since_entry)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
         val named = content.named
@@ -130,7 +132,7 @@ class AndroidLiveDisplay(private val context: Context) : LiveDisplayScreen {
     )
 
     companion object {
-        private const val CHANNEL = "live_display"
+        private const val CHANNEL = LiveDisplay.CHANNEL
         private const val TAG = "live_display"
 
         /** The reminders have those below LocalNotifications.idCount in Dart. */
@@ -138,7 +140,11 @@ class AndroidLiveDisplay(private val context: Context) : LiveDisplayScreen {
         internal const val EXTRA_START = "io.github.zadrya.app.START"
         private const val EXTRA_VERSION = "io.github.zadrya.app.VERSION"
 
-        fun of(context: Context) = LiveDisplay(context.filesDir, AndroidLiveDisplay(context))
+        fun of(context: Context) = LiveDisplay(
+            context.filesDir,
+            AndroidLiveDisplay(context),
+            NotificationHistory.of(context)
+        )
     }
 }
 

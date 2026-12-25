@@ -25,8 +25,11 @@ data class PostedDisplay(
 
 /** What the system does for [LiveDisplay]. Every call can throw. */
 interface LiveDisplayScreen {
-    /** Whether the user lets the app show it. */
+    /** Whether the user lets the app show it. A missing channel blocks nothing. */
     fun isAllowed(): Boolean
+
+    /** Makes the channel, or gives the one that is there its present name. */
+    fun createChannel()
 
     /** What is on the screen now, or null. */
     fun posted(): PostedDisplay?
@@ -100,6 +103,7 @@ class LiveDisplayMark(base: File) {
 class LiveDisplay(
     base: File,
     private val screen: LiveDisplayScreen,
+    private val history: NotificationHistory,
     private val now: () -> Long = System::currentTimeMillis,
     private val pause: () -> Unit = { Thread.sleep(PAUSE_MILLIS) }
 ) {
@@ -124,7 +128,11 @@ class LiveDisplay(
     fun start(content: SurfaceContent): String {
         if (wipe.mayBePending()) return "refused"
         if (!screen.isAllowed()) return "notAllowed"
+        // After a wipe only now is it known that the user had blocked it.
+        screen.createChannel()
+        if (!screen.isAllowed()) return "notAllowed"
         val visible = content.visibleAt(now()) as? SurfaceContent.Active ?: return "refused"
+        prepare(visible)
         val before = mark.read()
         val start = Random.nextInt()
         // First: the user can take it away as soon as it is there.
@@ -139,11 +147,13 @@ class LiveDisplay(
         val posted = screen.posted() ?: return if (screen.isAllowed()) "gone" else "notAllowed"
         val visible = content.visibleAt(now()) as? SurfaceContent.Active
             ?: return if (end() == "done") "gone" else "failed"
+        prepare(visible)
         return if (post(visible, posted.start)) "done" else "failed"
     }
 
     fun end(): String {
         screen.cancel()
+        if (wipe.mayBePending()) history.wiped(CHANNEL)
         if (!comesTrue { screen.posted() == null }) return "failed"
         mark.delete()
         return "done"
@@ -166,6 +176,18 @@ class LiveDisplay(
         mark.write(LiveDisplayMark.Mark(state, start, screen.life()))
     }
 
+    /**
+     * Names are hidden: removes those of earlier ones from the history. One on
+     * show is left to the [update] or the [end] that follows.
+     */
+    fun namesHidden() {
+        if (!wipe.mayBePending() && screen.posted() == null) history.namesHidden(CHANNEL)
+    }
+
+    /** Without a name, a change alone would leave an earlier one in the history. */
+    private fun prepare(content: SurfaceContent.Active) =
+        if (content.named != null) history.willName(CHANNEL) else history.namesHidden(CHANNEL)
+
     private fun post(content: SurfaceContent.Active, start: Int): Boolean {
         val display = PostedDisplay(start, Random.nextInt())
         screen.show(content, display)
@@ -181,6 +203,9 @@ class LiveDisplay(
     }
 
     companion object {
+        /** Its notification channel. */
+        const val CHANNEL = "live_display"
+
         /** Two seconds at most: the system answers in milliseconds. */
         const val TRIES = 40
         private const val PAUSE_MILLIS = 50L
