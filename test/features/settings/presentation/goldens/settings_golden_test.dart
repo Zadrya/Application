@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/platform/app_icon.dart';
+import 'package:zadrya/core/platform/notification_history.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
@@ -17,6 +18,7 @@ import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/dataset/presentation/dataset_update_prompt.dart';
 import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/surfaces/application/live_display_question.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/app_shell.dart';
 
@@ -104,11 +106,12 @@ Future<void> showPictures(WidgetTester tester) async {
 
 /// The settings screen (also with a hidden names setting that cannot be
 /// understood, the substance data section's fallback notice and a failed
-/// check, and with a running check while a download
-/// waits), the "Use now" dialog and the custom units screen, in English and
-/// Spanish, dark and light, at 100 % and 200 % text. Each surface is tall
-/// enough for the whole screen: the test checks that nothing is left to
-/// scroll.
+/// check, with a running check while a download waits, and with the note about
+/// the notification history of Android 11 and the switch of the live
+/// display), the "Use now" dialog and the
+/// custom units screen, in English and Spanish, dark and light, at 100 % and
+/// 200 % text. Each surface is tall enough for the whole screen: the test
+/// checks that nothing is left to scroll.
 void main() {
   late AppDatabase db;
 
@@ -120,6 +123,7 @@ void main() {
     ('settings', '/settings', 2760.0, 7580.0),
     ('settings_dataset', '/settings', 2980.0, 8450.0),
     ('settings_update', '/settings', 2880.0, 7840.0),
+    ('settings_android11', '/settings', 3060.0, 8700.0),
     ('custom_units', '/settings/custom-units', 1000.0, 1900.0),
   ];
 
@@ -154,7 +158,16 @@ void main() {
                 'settings_update' => waitingDetails,
                 _ => null,
               }),
-              overrides: [FakeUpdateState(updateStateOf(screen)).override],
+              overrides: [
+                FakeUpdateState(updateStateOf(screen)).override,
+                notificationHistoryStaysProvider.overrideWith(
+                  (ref) async => screen == 'settings_android11',
+                ),
+                // The live display too, so that both show together.
+                liveDisplayOfferedProvider.overrideWithValue(
+                  screen == 'settings_android11',
+                ),
+              ],
             );
             GoRouter.of(tester.element(find.byType(NavigationBar)))
                 .go(location);

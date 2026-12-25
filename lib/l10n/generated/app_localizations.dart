@@ -3122,6 +3122,12 @@ abstract class AppLocalizations {
   /// **'Anything Zadrya shows on the Lock Screen or in widgets, notifications and Live Activities can name substances. While this is on, it never does, nor does it show a title, route, dose, person or color that could give them away.'**
   String get settingsHideNamesSubtitle;
 
+  /// Only on Android 11: under the switch settingsHideNamesTitle, in the list of what the wipe cannot delete, and with the outcome of a wipe. It must not say that the history is on: the app cannot know. The names of the menus are those of Android 11.
+  ///
+  /// In en, this message translates to:
+  /// **'Android 11 can keep past notifications in its notification history for up to 24 hours, with the names in them, and no app can delete them from there. Turning the history off in the phone\'s settings does: Apps & notifications > Notifications > Notification history.'**
+  String get notificationHistoryNote;
+
   /// Under the switch settingsHideNamesTitle, shown as on, when its stored value is invalid.
   ///
   /// In en, this message translates to:

@@ -2941,6 +2941,10 @@
   "@settingsHideNamesSubtitle": {
     "description": "Under the switch settingsHideNamesTitle. It must be true whether or not the app has widgets, notifications or Live Activities yet, so it never says that they exist. Live Activities is Apple's name for them."
   },
+  "notificationHistoryNote": "Android 11 can keep past notifications in its notification history for up to 24 hours, with the names in them, and no app can delete them from there. Turning the history off in the phone's settings does: Apps & notifications > Notifications > Notification history.",
+  "@notificationHistoryNote": {
+    "description": "Only on Android 11: under the switch settingsHideNamesTitle, in the list of what the wipe cannot delete, and with the outcome of a wipe. It must not say that the history is on: the app cannot know. The names of the menus are those of Android 11."
+  },
   "settingsHideNamesInvalid": "The saved value could not be understood, so substance names are hidden until you turn this off.",
   "@settingsHideNamesInvalid": {
     "description": "Under the switch settingsHideNamesTitle, shown as on, when its stored value is invalid."

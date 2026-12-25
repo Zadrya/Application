@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/platform/notification_history.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/presentation/tell_on_tabs.dart';
@@ -11,11 +12,13 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 /// "The screen"): never that a wipe finished when it did not, nor that the
 /// next start will finish it. With [onStorageFailure], for the screen of a
 /// `StorageFailed`, without the advice that screen gives itself after its
-/// retry.
+/// retry. With [historyStays] (`notificationHistoryStaysProvider`), also what
+/// a wipe that finished leaves in the notification history.
 ({String title, String body}) wipeOutcomeText(
   AppLocalizations l10n,
   WipeOutcome outcome, {
   bool onStorageFailure = false,
+  bool historyStays = false,
 }) => switch (outcome) {
   WipeCompleted(:final left, :final iconNotReset) => (
     title: switch (left) {
@@ -30,6 +33,7 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
         WidgetRemains.drawing => l10n.wipeWidgetDrawingLeftBody,
       },
       if (iconNotReset) l10n.wipeIconLeftNote,
+      if (historyStays) l10n.notificationHistoryNote,
     ].join(' '),
   ),
   WipeCancelled() => (
@@ -75,6 +79,7 @@ class WipeOutcomeCard extends ConsumerWidget {
       AppLocalizations.of(context),
       outcome,
       onStorageFailure: onStorageFailure,
+      historyStays: ref.watch(notificationHistoryStaysProvider).value ?? false,
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/platform/notification_history.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
@@ -347,6 +348,39 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final (locale, title, text) in [
+    (
+      const Locale('en', 'US'),
+      'Hide substance names',
+      'Android 11 can keep past notifications in its notification history',
+    ),
+    (
+      const Locale('es', 'ES'),
+      'Ocultar los nombres de las sustancias',
+      'Android 11 puede guardar las notificaciones pasadas en su historial',
+    ),
+  ]) {
+    appTest('only where no app can clear the notification history, says so '
+        '(${locale.languageCode})', (tester) async {
+      for (final stays in [true, false]) {
+        await openSwitch(
+          tester,
+          db,
+          locale: locale,
+          tile: switchTile(title),
+          overrides: [
+            notificationHistoryStaysProvider.overrideWith((ref) async => stays),
+          ],
+        );
+        expect(
+          find.textContaining(text, skipOffstage: false),
+          stays ? findsOneWidget : findsNothing,
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
 
   appTest('in Spanish, at 200 % text', (tester) async {
     await openSwitch(

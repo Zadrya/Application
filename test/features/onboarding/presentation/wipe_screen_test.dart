@@ -3,10 +3,12 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/platform/notification_history.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
@@ -47,6 +49,7 @@ void main() {
     FakeInitializationPorts ports, {
     Locale locale = english,
     double textScale = 1,
+    List<Override> overrides = const [],
   }) async {
     await pumpAppWithDatabase(
       tester,
@@ -54,6 +57,7 @@ void main() {
       ports: ports,
       locale: locale,
       textScale: textScale,
+      overrides: overrides,
     );
     final l10n = await messages(locale);
     GoRouter.of(tester.element(find.byType(NavigationBar))).go('/settings');
@@ -127,6 +131,7 @@ void main() {
           ]) {
             expect(find.text(text), findsOneWidget);
           }
+          expect(find.text(l10n.notificationHistoryNote), findsNothing);
           for (final heading in [
             l10n.wipeDeletedTitle,
             l10n.wipeKeptTitle,
@@ -323,6 +328,25 @@ void main() {
         },
       );
     }
+
+    appTest('where no app can clear the notification history, the screen and '
+        'the outcome say so (${locale.languageCode})', (tester) async {
+      final l10n = await openFromSettings(
+        tester,
+        FakeInitializationPorts(FakeDevice.onboarded()),
+        locale: locale,
+        overrides: [
+          notificationHistoryStaysProvider.overrideWith((ref) async => true),
+        ],
+      );
+      expect(find.text(l10n.notificationHistoryNote), findsOneWidget);
+      await confirm(tester, l10n);
+      await tapVisible(tester, deleteButton(l10n));
+      expect(
+        find.text('${l10n.wipeCompletedBody} ${l10n.notificationHistoryNote}'),
+        findsOneWidget,
+      );
+    });
 
     appTest('a wipe that could not change the icon back says so, next to what '
         'was deleted (${locale.languageCode})', (tester) async {
