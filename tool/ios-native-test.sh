@@ -70,7 +70,7 @@ xcodebuild test \
 # Xcode prints "Test Case '...' passed" for serial runs and "Test case '...'
 # passed on 'Clone 1 of ...'" for parallel ones, so the match ignores case.
 case_pattern="test case '[^']+' (passed|failed|skipped)"
-grep -iE "$case_pattern|: Test skipped|^Executed [0-9]+ tests?|app group: |error:" "$log" || true
+grep -iE "$case_pattern|: Test skipped|^[[:space:]]*Executed [0-9]+ tests?|app group: |error:" "$log" || true
 # The app's own output can share a line with another process, or be lost.
 if ! grep -q "app group: " "$log"; then
   echo "warning: the log has no \"app group:\" line, so what AppGroupTests found is not shown: only its result says whether the container resolves" >&2
@@ -84,11 +84,12 @@ if ((status != 0)); then
 fi
 # The lines are "Test Case '-[Class test]' skipped (0.1 seconds)." and, before
 # it, "<file>:<line>: -[Class test] : Test skipped - <reason>". The totals say it
-# too, in case that line is the one that is lost.
-skipped="$(sed -nE "s/.*[Tt]est [Cc]ase '([^']+)' skipped.*/\1/p" "$log")"
+# too, in case that line is the one that is lost, or sed fails: the one of macOS
+# does at a line that is not valid UTF-8, unless it reads bytes (LC_ALL=C).
+skipped="$(LC_ALL=C sed -nE "s/.*[Tt]est [Cc]ase '([^']+)' skipped.*/\1/p" "$log" || true)"
 if [[ -n "$skipped" ]] || grep -qE "Executed [0-9]+ tests?, with [1-9][0-9]* tests? skipped" "$log"; then
   while IFS= read -r name; do
-    reason="$(grep -F -- "$name : Test skipped" "$log" | sed -E 's/.* : Test skipped( - |: )?//' | head -n 1 || true)"
+    reason="$(grep -F -- "$name : Test skipped" "$log" | LC_ALL=C sed -E 's/.* : Test skipped( - |: )?//' | head -n 1 || true)"
     echo "error: skipped: ${name:-a test the log does not name}: ${reason:-the log gives no reason}" >&2
   done <<<"$skipped"
   echo "error: a skipped test checks nothing, so none may be skipped here" >&2
