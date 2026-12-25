@@ -1458,19 +1458,21 @@ void main() {
     Future<bool> isAllowed() async {
       expect(await display.end(), LiveDisplayResult.done);
       expect(await listed(), isEmpty);
-      final state = await display.look();
-      if (state != LiveDisplayState.notAllowed) {
-        expect(state, LiveDisplayState.nothing);
-        return true;
+      // The script grants it once the app is installed, beside the tests.
+      final waited = Stopwatch()..start();
+      while (await display.look() == LiveDisplayState.notAllowed) {
+        if (!isGranted) return false;
+        expect(
+          waited.elapsed,
+          lessThan(const Duration(seconds: 60)),
+          reason:
+              'the app never got POST_NOTIFICATIONS: see '
+              'tool/android-integration-test.sh',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 250));
       }
-      expect(
-        isGranted,
-        isFalse,
-        reason:
-            'POST_NOTIFICATIONS was granted before the tests, and the app does '
-            'not have it: see tool/android-integration-test.sh',
-      );
-      return false;
+      expect(await display.look(), LiveDisplayState.nothing);
+      return true;
     }
 
     testWidgets('is shown where it is allowed, changed, and ended', (_) async {
