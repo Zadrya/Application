@@ -175,8 +175,8 @@ void main() {
     await startApp(tester);
   }
 
-  testDisplay('before the launch is ready nothing is asked, also not of one '
-      'left behind', (tester) async {
+  testDisplay('before the launch is ready nothing is given to the system, and '
+      'one left behind ends', (tester) async {
     display.shown = ActiveWithoutNames(
       lastTakenAt: taken,
       showUntil: start.add(const Duration(hours: 1)),
@@ -189,12 +189,13 @@ void main() {
     await startApp(tester);
     expect(container.read(launchControllerProvider), isNot(isA<LaunchReady>()));
     await comeBack(tester);
-    expect(display.calls, isEmpty);
+    expect(display.shown, isNull);
+    expect(display.calls.toSet(), {'look', 'end'});
 
     final launch = container.read(launchControllerProvider.notifier);
     unawaited(launch.confirmWelcome());
     await settle(tester);
-    expect(display.calls, isEmpty);
+    expect(display.calls.toSet(), {'look', 'end'});
     unawaited(launch.startFresh());
     await settle(tester);
     expect(shownName(), 'MDMA');
@@ -1049,6 +1050,139 @@ void main() {
       container.invalidate(substanceNamesVisibleProvider);
       await spin(tester);
       expect(display.shown, isA<ActiveWithoutNames>());
+    });
+  });
+
+  group('without a journal', () {
+    final leftover = ActiveWithNames(
+      lastTakenAt: taken,
+      showUntil: start.add(const Duration(hours: 5)),
+      substance: 'MDMA',
+      isEndKnown: true,
+    );
+
+    /// A device without a journal, with [leftover] on show.
+    void empty({LiveDisplayPort? over}) {
+      container.dispose();
+      ports = FakeInitializationPorts(FakeDevice());
+      container = newProcess(over: over);
+      display.shown = leftover;
+    }
+
+    testDisplay('one that a wipe left ends at the welcome screen, also one '
+        'that is listed late, and then nobody looks', (tester) async {
+      empty();
+      await startApp(tester);
+      expect(container.read(launchControllerProvider), isA<LaunchWelcome>());
+      expect(display.calls, ['look', 'end']);
+      expect(display.shown, isNull);
+
+      for (final wait in LiveDisplayController.leftoverLooks) {
+        display.shown = leftover;
+        await tester.pump(wait);
+        await spin(tester);
+        expect(display.shown, isNull);
+      }
+      display.shown = leftover;
+      await tester.pump(const Duration(hours: 1));
+      await spin(tester);
+      expect(count('look'), 3);
+
+      await comeBack(tester);
+      expect(display.shown, isNull);
+      expect(display.calls.toSet(), {'look', 'end'});
+    });
+
+    testDisplay('and at the choice after it', (tester) async {
+      empty();
+      await startApp(tester);
+      final launch = container.read(launchControllerProvider.notifier);
+      await launch.confirmWelcome();
+      expect(container.read(launchControllerProvider), isA<LaunchChoice>());
+      display.shown = leftover;
+      await settle(tester);
+      expect(display.shown, isNull);
+    });
+
+    testDisplay('one that the system ended goes too', (tester) async {
+      empty();
+      display.state = LiveDisplayState.endedBySystem;
+      await startApp(tester);
+      expect(display.calls, ['look', 'end']);
+    });
+
+    testDisplay('an end that fails is tried at the next look, and holds up '
+        'nothing', (tester) async {
+      empty();
+      display.onCall = (call) =>
+          call == 'end' ? throw StateError('MDMA') : null;
+      await startApp(tester);
+      expect(container.read(launchControllerProvider), isA<LaunchWelcome>());
+      expect(display.shown, isNotNull);
+      display.onCall = null;
+      await tester.pump(LiveDisplayController.leftoverLooks.first);
+      await spin(tester);
+      expect(display.shown, isNull);
+    });
+
+    testDisplay('nothing is ended where nothing is on show, or nothing is '
+        'said', (tester) async {
+      for (final state in [
+        LiveDisplayState.nothing,
+        LiveDisplayState.notAllowed,
+        LiveDisplayState.endedByUser,
+        LiveDisplayState.unknown,
+      ]) {
+        empty();
+        display.state = state;
+        await startApp(tester);
+      }
+      expect(display.calls.toSet(), {'look'});
+    });
+
+    testDisplay('a phone that can have none is asked once', (tester) async {
+      empty();
+      display.state = LiveDisplayState.unsupported;
+      await startApp(tester);
+      await tester.pump(const Duration(minutes: 1));
+      await spin(tester);
+      expect(display.calls, ['look']);
+    });
+
+    testDisplay('a look under way when the user goes on ends nothing, and the '
+        'journal waits for it', (tester) async {
+      empty();
+      final gate = Completer<void>();
+      display.onCall = (call) => call == 'look' ? gate.future : null;
+      await startApp(tester);
+      final launch = container.read(launchControllerProvider.notifier);
+      await launch.confirmWelcome();
+      await launch.startFresh();
+      await settle(tester);
+      expect(display.calls, ['look']);
+      display.onCall = null;
+      gate.complete();
+      await settle(tester);
+      // No answer is stored: the first look of the journal ends it.
+      expect(display.calls.take(3), ['look', 'look', 'end']);
+      expect(display.shown, isNull);
+      await tester.pump(const Duration(minutes: 1));
+      await settle(tester);
+      expect(count('end'), 1);
+    });
+
+    testDisplay('none is looked for while the start fails: there may be a '
+        'journal', (tester) async {
+      container.dispose();
+      ports = FakeInitializationPorts(
+        FakeDevice.onboarded()..databaseUnreadable = true,
+      );
+      container = newProcess();
+      display.shown = leftover;
+      await startApp(tester);
+      await comeBack(tester);
+      expect(container.read(launchControllerProvider), isA<LaunchFailed>());
+      expect(display.calls, isEmpty);
     });
   });
 

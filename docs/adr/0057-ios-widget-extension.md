@@ -152,7 +152,7 @@ The iOS side of the live display (ADR 0062, which decides when there is one). `L
 
 - that ending with immediate dismissal takes off one that the system had ended before. We rely on it for the wipe, and for a hidden name on one that the system left on the Lock Screen;
 - that `Activity.activities` also lists one that the system ended and that is still on the Lock Screen. If it does not, the app cannot see it: a wipe would say that everything was deleted, and hiding the names would do nothing, while a name stays there for up to four hours;
-- that the list is complete 0.4 seconds after the first call of a new process. If it takes longer, a wipe finished at that start would miss one that is still on show, and the app then sees it at its next look;
+- that the list is complete 0.4 seconds after the first call of a new process. If it takes longer, a wipe finished at that start would miss one that is still on show, and the app sees it at a later look, also on the welcome screen, and ends it then (ADR 0062, The wipe);
 - that a change can be read back at once. If it takes longer than two seconds, the Live Activity is ended and not left with what it said before;
 - what becomes of one that is on show when the user forbids them, and after a restart;
 - whether one that was ended still goes out of date.

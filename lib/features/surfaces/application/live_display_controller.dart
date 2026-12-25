@@ -30,10 +30,11 @@ part 'live_display_controller.g.dart';
 /// the question and the row in Settings exist only where there can be a live
 /// display.
 ///
-/// It works only while the launch is ready, and reads nothing of the journal
-/// until the user has asked for a live display and the system has one. Nothing
-/// waits for it, and no failure is logged. `ZadryaApp` keeps it for the whole
-/// run.
+/// While no journal is open yet, or none any more, it only ends what a wipe
+/// may have left. Everything else needs a ready launch, and reads nothing of
+/// the journal until the user has asked for a live display and the system has
+/// one. Nothing waits for it, and no failure is logged. `ZadryaApp` keeps it
+/// for the whole run.
 @Riverpod(keepAlive: true)
 class LiveDisplayController extends _$LiveDisplayController {
   /// How long a new content waits for the changes that come with it.
@@ -51,6 +52,10 @@ class LiveDisplayController extends _$LiveDisplayController {
   /// How long the system may take to say what is on show: names that were
   /// hidden wait for it.
   static const lookLimit = Duration(seconds: 2);
+
+  /// When it looks again for one that a wipe may have left, after the first
+  /// look: iOS can list one late (docs/adr/0057-ios-widget-extension.md).
+  static const leftoverLooks = [Duration(seconds: 3), Duration(seconds: 10)];
 
   late LiveDisplayPort _port;
   late WorkInFlight _work;
@@ -95,6 +100,10 @@ class LiveDisplayController extends _$LiveDisplayController {
   Timer? _end;
   Timer? _retry;
   int _retried = 0;
+
+  /// Whether the launch is where no journal is open: nothing may be on show.
+  bool _hasNoJournal = false;
+  Timer? _leftover;
 
   @override
   LiveDisplayState? build() {
@@ -152,6 +161,10 @@ class LiveDisplayController extends _$LiveDisplayController {
 
   void _follow(LaunchState launch) {
     _close();
+    if (launch is LaunchWelcome || launch is LaunchChoice) {
+      _hasNoJournal = true;
+      _endLeftover();
+    }
     if (launch is! LaunchReady) return;
     final run = _run;
     // The providers over the launch are told of it after this, or before.
@@ -204,6 +217,8 @@ class LiveDisplayController extends _$LiveDisplayController {
     _burst?.cancel();
     _burst = null;
     _retry?.cancel();
+    _hasNoJournal = false;
+    _leftover?.cancel();
     _watched?.forEach((subscription) => subscription.close());
     _watched = null;
     _unfollowContent();
@@ -211,11 +226,42 @@ class LiveDisplayController extends _$LiveDisplayController {
 
   /// The app came back.
   void _refresh() {
+    if (_hasNoJournal) _endLeftover();
     if (_watched == null) return;
     if (_content != null) {
       ref.container.read(surfaceContentProvider.notifier).refresh();
     }
     _sync();
+  }
+
+  /// Without a journal: ends what is on show, and looks again after
+  /// [leftoverLooks]. Reads nothing of the app, and tells nobody.
+  void _endLeftover([int looks = 0]) {
+    _leftover?.cancel();
+    _leftover = looks == leftoverLooks.length
+        ? null
+        : Timer(leftoverLooks[looks], () => _endLeftover(looks + 1));
+    if (_isQueued) return;
+    _isQueued = true;
+    final run = _run;
+    _last = _last.then((_) async {
+      if (_isStopped(run)) return;
+      _isQueued = false;
+      final state = await _look();
+      if (_isStopped(run)) return;
+      switch (state) {
+        case LiveDisplayState.unsupported:
+          _leftover?.cancel();
+        case LiveDisplayState.onShow || LiveDisplayState.endedBySystem:
+          // One that fails is ended by a later look, or not at all.
+          await _called(_port.end);
+        case LiveDisplayState.notAllowed ||
+            LiveDisplayState.nothing ||
+            LiveDisplayState.endedByUser ||
+            LiveDisplayState.unknown:
+          break;
+      }
+    });
   }
 
   void _followContent() {
@@ -287,6 +333,8 @@ class LiveDisplayController extends _$LiveDisplayController {
 
   /// One step. False, or an error, when it has to be tried again.
   Future<bool> _pass(int run) async {
+    // Also without an answer: iOS may list one only after a wipe was reported
+    // as complete (docs/adr/0062-live-display.md, "What a wipe may leave").
     var state = await _look();
     if (_isStopped(run)) return true;
     if (state != LiveDisplayState.unknown) this.state = state;

@@ -16,6 +16,7 @@ import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
 import 'package:zadrya/features/reminders/application/reminder_providers.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
@@ -249,9 +250,34 @@ void main() {
     expect(display.shown, isNull);
     expect(files, [true], reason: 'ended once, before the files');
     expect(real.dirs.databaseFile.existsSync(), isFalse);
-    final before = asked().length;
+    var before = asked().length;
     await spin(tester, 40);
     expect(asked(), hasLength(before), reason: 'nothing starts it again');
+
+    // The system lists one only now, which the wipe could not see: it goes
+    // while the welcome screen is there, also in a later process.
+    final leftover = ActiveWithNames(
+      lastTakenAt: first.lastTakenAt,
+      showUntil: first.showUntil,
+      substance: 'MDMA',
+      isEndKnown: true,
+    );
+    display.shown = leftover;
+    const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await until(tester, () => display.shown == null, 'the leftover goes');
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    await kill(tester);
+    display.shown = leftover;
+    await start(tester);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(display.shown, isNull);
+    expect(real.dirs.databaseFile.existsSync(), isFalse);
+    before = asked().length;
 
     // A new journal is asked again: the wipe took the answer too.
     await onboard(tester);
@@ -259,6 +285,13 @@ void main() {
     expect(card, findsOneWidget);
     expect(find.text(withNames), findsOneWidget);
     expect(asked(), hasLength(before));
+
+    // One seen only once there is a journal goes too, without an answer.
+    await kill(tester);
+    display.shown = leftover;
+    await start(tester);
+    expect(card, findsOneWidget);
+    expect(display.shown, isNull);
     await end(tester);
   });
 
