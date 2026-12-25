@@ -5,11 +5,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/platform/secure_screen.dart';
+import 'package:zadrya/core/widgets/two_line_app_bar.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
-
-/// The largest scale an [AppBar] gives its title: `_kMaxTitleTextScaleFactor`
-/// in `app_bar.dart` of material_ui 1.12.0, which is private.
-const _maxTitleTextScale = 1.34;
 
 /// The page of a password screen, protected from screenshots and the app
 /// switcher for exactly as long as it exists (ADR 0039, "Protecting the
@@ -34,31 +31,13 @@ class PasswordScaffold extends StatelessWidget {
   final VoidCallback onUnprotected;
 
   @override
-  Widget build(BuildContext context) {
-    final titleSize = Theme.of(context).textTheme.titleLarge!.fontSize!;
-    // From the size of the title: Android scales large sizes less.
-    final titleScale =
-        MediaQuery.textScalerOf(context)
-            .clamp(minScaleFactor: 1, maxScaleFactor: _maxTitleTextScale)
-            .scale(titleSize) /
-        titleSize;
-    return SecureScreenScope(
-      onError: (_) => onUnprotected(),
-      child: Scaffold(
-        appBar: AppBar(
-          // Room for a title of two lines, at the largest scale that the app
-          // bar gives its title: the Spanish ones are long. In whole pixels, so
-          // that the lines below stay sharp.
-          toolbarHeight: (kToolbarHeight * titleScale).ceilToDouble(),
-          title: Semantics(
-            header: true,
-            child: Text(title, softWrap: true, maxLines: 2),
-          ),
-        ),
-        body: SafeArea(child: body),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SecureScreenScope(
+    onError: (_) => onUnprotected(),
+    child: Scaffold(
+      appBar: twoLineAppBar(context, title),
+      body: SafeArea(child: body),
+    ),
+  );
 }
 
 /// A password field that nothing learns from or corrects, shown or not
