@@ -1721,7 +1721,7 @@ release_version() {
 # release_run: with the stubs; a case can prefix key, password and alias
 release_run() {
   STUBS="$stubs" DEBUG_DIGEST="$debug_digest" FLUTTER="$stubs/flutter" JAVA_HOME="$stubs/java" \
-    ANDROID_HOME="$stubs/sdk" GRADLE_RETRY_DELAYS="" ZADRYA_KEYSTORE="${key-$keys/owner.p12}" \
+    ANDROID_HOME="${sdk-$stubs/sdk}" GRADLE_RETRY_DELAYS="" ZADRYA_KEYSTORE="${key-$keys/owner.p12}" \
     ZADRYA_KEYSTORE_PASSWORD="${password-correct-horse}" ZADRYA_KEY_ALIAS="${alias:-}" \
     "$release_apk" </dev/null
 }
@@ -1752,6 +1752,10 @@ echo "correct-horse zadrya $debug_digest CN=Zadrya" >"$keys/same.p12"
 key="$keys/same.p12" expect "release: so is the certificate that Gradle signed with" 1 "$dir" release_run
 release_refused "still signed with the debug key"
 rm -f "${stubs:?}/args"
+sdk="$stubs/none" expect "release: a missing SDK is told" 1 "$dir" release_run
+release_refused "no apksigner in $stubs/none/build-tools"
+sdk='' HOME="$stubs/none" expect "release: also where Android Studio puts it" 1 "$dir" release_run
+release_refused "no apksigner in $stubs/none/Library/Android/sdk/build-tools"
 key='' expect "release: without a key there is no file" 1 "$dir" release_run
 release_refused "ZADRYA_KEYSTORE is not set"
 key="$keys/none.p12" expect "release: nor with one that is not there" 1 "$dir" release_run
@@ -1801,6 +1805,7 @@ echo "$owner_digest" >"$dir/tool/release-certificate.sha256"
 commit_all "$dir" certificate
 expect "release: with its certificate in the repository it is compared" 0 "$dir" release_run
 because "the same as in tool/release-certificate.sha256"
+password=correct-horse expect "release: a variable named password does not reach the build" 0 "$dir" release_run
 rm -r "${dir:?}/build/release"
 echo "correct-horse zadrya $(printf 'c%.0s' {1..64}) CN=Zadrya" >"$keys/second.p12"
 key="$keys/second.p12" expect "release: another key could not update the app, and is refused" 1 "$dir" release_run

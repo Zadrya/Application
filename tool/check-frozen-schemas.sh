@@ -19,8 +19,11 @@ if [[ "${CI:-}" == true && "$(git rev-parse --is-shallow-repository)" == true ]]
   echo "error: this clone is shallow, so it may lack the tags of the shared versions" >&2
   exit 1
 fi
-cd "$(git rev-parse --show-toplevel)"
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
 
+# Not read from a pipe: git failing would look like no tag at all.
+tags="$(git tag --list 'v[0-9]*')"
 status=0
 count=0
 while IFS= read -r tag; do
@@ -37,6 +40,6 @@ while IFS= read -r tag; do
     echo "error: $file is frozen since $tag: add a new schema version instead of changing it" >&2
     status=1
   done <<<"$changed"
-done < <(git tag --list 'v[0-9]*')
+done <<<"$tags"
 ((status == 0)) || exit "$status"
 echo "frozen schemas: unchanged since $count shared version(s)"
