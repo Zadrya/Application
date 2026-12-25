@@ -3134,6 +3134,48 @@ abstract class AppLocalizations {
   /// **'This setting could not be read, so substance names are hidden and it cannot be changed now. Nothing was changed.'**
   String get settingsHideNamesReadFailed;
 
+  /// Title of a card in the journal, shown once after the first logged dose, where the phone can show the active experience outside the app. Neutral: no answer is suggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the active experience on the Lock Screen?'**
+  String get liveDisplayQuestionTitle;
+
+  /// Text of the card liveDisplayQuestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'While an experience is active, Zadrya can show it on the Lock Screen and among the notifications. Anyone who can see the phone can see it too, also while it is locked. Nothing is shown until you choose, and you can change it in Settings.'**
+  String get liveDisplayQuestionBody;
+
+  /// Under liveDisplayQuestionBody: what the answer liveDisplayAnswerWithoutNames changes elsewhere. It quotes the text of that button.
+  ///
+  /// In en, this message translates to:
+  /// **'If you choose \"Without substance names\", they are also hidden in widgets and in every other notification.'**
+  String get liveDisplayQuestionNames;
+
+  /// Instead of liveDisplayQuestionNames while the setting settingsHideNamesTitle is on; the answer with names is not offered then.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance names are hidden in Settings, so none is shown.'**
+  String get liveDisplayQuestionNamesHidden;
+
+  /// Answer to liveDisplayQuestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'With substance names'**
+  String get liveDisplayAnswerWithNames;
+
+  /// Answer to liveDisplayQuestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Without substance names'**
+  String get liveDisplayAnswerWithoutNames;
+
+  /// Answer to liveDisplayQuestionTitle: nothing is shown outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Not at all'**
+  String get liveDisplayAnswerNo;
+
   /// Heading of the Settings section with export, import and wipe.
   ///
   /// In en, this message translates to:

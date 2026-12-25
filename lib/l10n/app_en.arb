@@ -2949,6 +2949,34 @@
   "@settingsHideNamesReadFailed": {
     "description": "Under the switch settingsHideNamesTitle, shown as on and disabled, when its stored value cannot be read."
   },
+  "liveDisplayQuestionTitle": "Show the active experience on the Lock Screen?",
+  "@liveDisplayQuestionTitle": {
+    "description": "Title of a card in the journal, shown once after the first logged dose, where the phone can show the active experience outside the app. Neutral: no answer is suggested."
+  },
+  "liveDisplayQuestionBody": "While an experience is active, Zadrya can show it on the Lock Screen and among the notifications. Anyone who can see the phone can see it too, also while it is locked. Nothing is shown until you choose, and you can change it in Settings.",
+  "@liveDisplayQuestionBody": {
+    "description": "Text of the card liveDisplayQuestionTitle."
+  },
+  "liveDisplayQuestionNames": "If you choose \"Without substance names\", they are also hidden in widgets and in every other notification.",
+  "@liveDisplayQuestionNames": {
+    "description": "Under liveDisplayQuestionBody: what the answer liveDisplayAnswerWithoutNames changes elsewhere. It quotes the text of that button."
+  },
+  "liveDisplayQuestionNamesHidden": "Substance names are hidden in Settings, so none is shown.",
+  "@liveDisplayQuestionNamesHidden": {
+    "description": "Instead of liveDisplayQuestionNames while the setting settingsHideNamesTitle is on; the answer with names is not offered then."
+  },
+  "liveDisplayAnswerWithNames": "With substance names",
+  "@liveDisplayAnswerWithNames": {
+    "description": "Answer to liveDisplayQuestionTitle."
+  },
+  "liveDisplayAnswerWithoutNames": "Without substance names",
+  "@liveDisplayAnswerWithoutNames": {
+    "description": "Answer to liveDisplayQuestionTitle."
+  },
+  "liveDisplayAnswerNo": "Not at all",
+  "@liveDisplayAnswerNo": {
+    "description": "Answer to liveDisplayQuestionTitle: nothing is shown outside the app."
+  },
   "settingsDataSection": "Your data",
   "@settingsDataSection": {
     "description": "Heading of the Settings section with export, import and wipe."

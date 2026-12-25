@@ -2239,6 +2239,31 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo leer este ajuste, así que los nombres de las sustancias se ocultan y ahora no se puede cambiar. No se ha modificado nada.';
 
   @override
+  String get liveDisplayQuestionTitle =>
+      '¿Mostrar la experiencia activa en la pantalla de bloqueo?';
+
+  @override
+  String get liveDisplayQuestionBody =>
+      'Mientras una experiencia está activa, Zadrya puede mostrarla en la pantalla de bloqueo y entre las notificaciones. Cualquiera que vea el teléfono también puede verla, incluso bloqueado. No se muestra nada hasta que elijas, y puedes cambiarlo en los ajustes.';
+
+  @override
+  String get liveDisplayQuestionNames =>
+      'Si eliges «Sin nombres de sustancias», también se ocultan en los widgets y en todas las demás notificaciones.';
+
+  @override
+  String get liveDisplayQuestionNamesHidden =>
+      'Los nombres de las sustancias están ocultos en los ajustes, así que no se muestra ninguno.';
+
+  @override
+  String get liveDisplayAnswerWithNames => 'Con nombres de sustancias';
+
+  @override
+  String get liveDisplayAnswerWithoutNames => 'Sin nombres de sustancias';
+
+  @override
+  String get liveDisplayAnswerNo => 'No mostrarla';
+
+  @override
   String get settingsDataSection => 'Tus datos';
 
   @override
