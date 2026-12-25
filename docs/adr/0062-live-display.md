@@ -81,7 +81,7 @@ The answer and the record belong to the device (`SettingKey.ofDevice`). No expor
 
 `LiveDisplayPort` (`lib/features/surfaces/data/live_display_port.dart`) is the same for both systems: `look`, `askPermission`, `start`, `update`, `end` and `maxLife`. What it demands of an implementation is in its comments; "not allowed" also means that nothing is on the screen, "ended by the user" is only said when that is certain, and `maxLife` has a margin. The states are unsupported, not allowed, on show, nothing, ended by the user, ended by the system and unknown. The results are done, not allowed, refused, gone and failed.
 
-**`NoLiveDisplay` is the only implementation for now, on every platform**, so nothing is shown and nothing can be asked.
+**`NoLiveDisplay` is what every platform gets for now**, so nothing is shown and nothing can be asked. The one of iOS is written (`LiveActivityChannel`, ADR 0057, The Live Activity); the change that brings the question makes `LiveDisplayPort.forPlatform` return it.
 
 ### The controller
 

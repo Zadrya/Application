@@ -1,7 +1,7 @@
 # 57. iOS widget extension
 
 - Status: accepted (decided under the owner's delegated autonomy, 2026-12-12)
-- Date: 2026-12-23 (The file the widgets read, and The widget, added 2026-12-24)
+- Date: 2026-12-23 (The file the widgets read, The widget, and The Live Activity, added 2026-12-24)
 
 ## Context
 
@@ -12,7 +12,7 @@ UC-10 asks for a widget of the active experience and a Live Activity (docs/SPEC.
 - **Target.** `ZadryaWidgets` is a WidgetKit extension, `io.github.zadrya.app.ZadryaWidgets`, embedded in Runner. It inherits iOS 17.0 and `TARGETED_DEVICE_FAMILY = 1` from the project (ADR 0006), and its version numbers are the app's (`FLUTTER_BUILD_NAME`, `FLUTTER_BUILD_NUMBER`). It uses no Flutter code and no package, and Swift links the system frameworks by itself.
 - **Embedding.** "Embed Foundation Extensions" runs before Flutter's "Thin Binary" phase. That phase reads the `Info.plist` of the built app, so an embed phase after it closes a build cycle.
 - **One widget**, that of the active experience (The widget, below). It replaced a placeholder that showed the app's name.
-- **App group.** `group.io.github.zadrya.app`, in the entitlements of both targets. No other entitlement: no push, so Live Activities will be updated by the app alone.
+- **App group.** `group.io.github.zadrya.app`, in the entitlements of both targets. No other entitlement: no push, so Live Activities are updated by the app alone.
 - **Permission check.** `make permissions` also reads every file that `INFOPLIST_FILE` and `CODE_SIGN_ENTITLEMENTS` name in the Xcode project, in any target and configuration (`tool/ios_privacy_files.py`). An entitlement is pinned with its value, so a second group fails too. The check also fails on a path it cannot follow (missing, with a variable, outside `ios/`, or set in an `.xcconfig`), on a privacy key or entitlement given by another setting, such as `INFOPLIST_KEY_NSCameraUsageDescription`, and on an entitlements file that no target names. It does not see what a build phase script changes in the built app.
 - **How the widget gets its data** (decided by the owner, 2026-12-23): without `home_widget`. The app writes a small file of its own, through its own platform channel, and only while a widget is installed.
 
@@ -106,6 +106,49 @@ On Android the same step deletes a file in the private storage of the app, witho
 
 To draw the entries ahead, the system keeps them itself, with the name, until the next reload. No API deletes that copy: hiding the names or a wipe asks for a new drawing, and the system decides when.
 
+## The Live Activity
+
+The iOS side of the live display (ADR 0062, which decides when there is one). `LiveActivityChannel` (`lib/features/surfaces/data/`) is the port, `LiveActivity` (`ios/Runner/LiveActivity.swift`) does the work over the channel `io.github.zadrya.app/live_activity`, and `ActiveExperienceLiveActivity` (`ios/ZadryaWidgets/`) draws it. The app does not use it yet: `LiveDisplayPort.forPlatform` returns it only in the change that brings the question.
+
+**What the system gets.** The fixed part of the Live Activity (`ActiveExperienceAttributes`) is empty: it can never be changed, not even to take a hidden name off. The state is the bytes of ADR 0053, the same as in the file of the widget, so the strict reader and its vectors serve both. The largest is under 1 KB, and ActivityKit takes 4 KB; one that would not fit is refused before the system sees it. As bytes, a description of the state in a log shows only its length.
+
+**The system keeps the state** itself, to draw it, outside the app and its encryption, and after a restart we do not know for how long. No API deletes that copy; ending the Live Activity is all the app can do. With iOS 18 and watchOS 11 or later the system also shows Live Activities on a paired Apple Watch, and newer systems on a Mac. The app cannot turn that off, only the user can. So "with substance names" can put the name on those too.
+
+**What is drawn.**
+
+- On the Lock Screen, and as a banner on a phone without a Dynamic Island: the medium widget. With names visible the substance, the time since the last ingestion, the curve with its notes, and until when the effects may last. With names hidden only the time, under "Since the last entry".
+- In the Dynamic Island, held open: the same, in the colors of the dark look, as the island is always black. Compact: a clock and the elapsed time. Minimal: the clock. Neither has the name, also when names are visible: they stay over other apps, for anyone who sees the phone.
+- **No line at the present time.** The system draws a Live Activity again only when the app changes it or when it goes out of date, so the line would stand still and point to the wrong place. Only the elapsed time moves, counted by the system.
+- **Out of date** (`staleDate`, the end of the content): "Open Zadrya", with no time, name or curve. The same for a state that cannot be read, or is past its end by the clock of the phone, and while the system hides private content.
+- The date is written next to the end when that is a day or more after the last dose. The widget counts from the time it is drawn for, which here is not known.
+
+**The calls.** They run one at a time, in order.
+
+- `done` means that the system was seen to hold it: after a start or a change, one on show with exactly this state; after an end, none left. The app looks for up to two seconds, then answers `failed`, and the controller ends what is there.
+- A start asks for the new one first and ends the others only once it is on show. If they cannot be ended, the answer is `failed`, although a new one is there: the others may have a hidden name.
+- An earlier process can leave several, when it was killed between the two. A look says that there is one, and the next change leaves only one.
+- What the system says no to is `notAllowed` when the user forbids Live Activities and `refused` otherwise: the app is not in the foreground, or there are too many. `notAllowed` also says that nothing is on the screen, so each call that finds them forbidden ends what is still there first. If that does not work, a look says what it sees, and a change or a start is `failed`.
+- **ActivityKit does not say who took one off**, the user or the system, so the app never says that the user did: it answers `nothing`, and ADR 0062 decides by the time it lived. For that the longest life is given as 7 hours and 45 minutes, a quarter of an hour less than the system's: one that the system ends must never look as if it had been taken off by hand, or it would stay away. The price: one taken off by hand in that last quarter comes back.
+- One that is ended and still there is `endedBySystem`, because the app only ends with immediate dismissal. Apple's description of that state also names a person, but taking one off the Lock Screen makes it `dismissed`, which is gone.
+
+**The wipe** ends every one in the step it has for that (ADR 0043). While the system still lists one, the wipe is unfinished, also when it is one that the system had ended before.
+
+**What cannot be done while the app is closed.**
+
+- End it on time. It goes out of date at its end and says "Open Zadrya" until the app is opened, or the system or the user removes it.
+- Renew it. The system ends one after eight hours, and may leave it on the Lock Screen for up to four more. What is drawn in that time is up to the system: we do not know whether one that was ended still goes out of date.
+- Take a name off. That needs the app to run; hiding the names is done in the app, which then changes it at once.
+- Start one, or bring it back after a restart of the phone.
+
+**What only a phone can confirm.** Apple documents the eight and four hours, the 4 KB, that a start needs the foreground, and that a stale or a dismissed one is told apart. It does not say, and no test here shows:
+
+- that ending with immediate dismissal takes off one that the system had ended before. We rely on it for the wipe, and for a hidden name on one that the system left on the Lock Screen;
+- that a change can be read back at once. If it takes longer than two seconds, the Live Activity is ended and not left with what it said before;
+- what becomes of one that is on show when the user forbids them, and after a restart;
+- whether one that was ended still goes out of date.
+
+`NSSupportsLiveActivities` in the `Info.plist` of the app declares the feature. It is no privacy key and no entitlement, and `tool/permissions.allowed` does not list it. The user allows or forbids Live Activities on the Lock Screen and in the system settings; the app has no question of its own to show.
+
 ## Whether the container resolves in CI
 
 `AppGroupTests` asks for the container and **its result is the answer**: it fails when the container does not resolve, and is not skipped. It also asks for a group that no entitlement names, which tells whether the simulator checks entitlements at all. `tool/ios-native-test.sh` shows what it found; for that the Swift tests run in one simulator instead of parallel clones, whose output xcodebuild leaves out.
@@ -120,6 +163,7 @@ To draw the entries ahead, the system keeps them itself, with the name, until th
 
 - Nothing here shows the widget as drawn: the Mac job builds it and tests the logic, and its look needs a device (docs/manual-checks.md).
 - Later Swift files of the extension are added to the project file by hand, as the project has no synchronized folders. One in `ios/Shared/` is added to both targets.
+- The Swift tests start, change and end one real Live Activity in the simulator. Where the system refuses to start it that test is skipped, and it is not part of the minimum number of tests: look in the log of the iOS job whether it ran.
 - The Swift tests read their vectors from the checkout, so `tool/ios-needed.sh` runs the iOS job when that file changes.
 - The integration test of iOS runs unsigned, so the start and the wipe run there without a container. The Swift tests are signed, and write, read and delete in the real one.
 - Publishing needs the App Group and a second bundle identifier registered in the Apple Developer account, which does not exist yet. A build for a device cannot be signed before that.

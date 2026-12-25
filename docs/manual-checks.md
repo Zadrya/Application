@@ -197,3 +197,20 @@ Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The widget". It nee
 10. Light, dark and tinted Home Screens (iOS 18 and later), with a light and a dark tint, and the clear look where there is one: every text and the curve, dotted and dashed too, can be read.
 11. The largest accessibility text size, both sizes, with a long substance name: nothing is cut in half, and the time is always there.
 12. VoiceOver reads the name (unless a large text leaves only the time), the time and, in both sizes, until when the effects may last or that this is not known, also for a substance without a curve. With names hidden it reads no end.
+
+## iOS: the Live Activity
+
+Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The Live Activity", and docs/adr/0062-live-display.md. It needs a real iPhone with a Dynamic Island and one without, and a version of the app that asks the question.
+
+1. Answer the question with names and log an ingestion with a curve: the Lock Screen shows the substance, the time, the curve without a line at the present time, and until when the effects may last. The compact island shows a clock and the time, without the name. With another Live Activity running, the minimal one shows only the clock. Hold the island: it has the same as the Lock Screen. On the phone without an island the same appears on the Lock Screen.
+2. A tap on each of them opens the app where it was, and nothing else.
+3. Turn on "Hide substance names" and lock the phone at once: no name, no curve and no end, on the Lock Screen and in the island. The same on a paired Apple Watch and on a Mac, if they show it.
+4. Log a dose whose curve is an estimate: dotted, in full color, with "Estimated curve". Edit it: the content changes without a sound or a vibration.
+5. Close the app from the app switcher and leave it closed past the end: it says "Open Zadrya", with no time. Note how late. Open the app: it goes.
+6. Leave the app closed for more than eight hours of a long experience. Note when it leaves the island, what the Lock Screen shows until it goes, and when that is. Open the app: a new one is there, and only one. Repeat it, and turn on "Hide substance names" while the ended one is still on the Lock Screen with a name: it goes at once.
+7. Swipe it off the Lock Screen and open the app: it stays away. Log a later dose: it is back.
+8. Forbid Live Activities for Zadrya in the system settings: it goes, and Settings in the app says so. Allow them again: it is back once the app is opened. Repeat it with one that the system ended after eight hours and that is still on the Lock Screen.
+9. Kill the app with one on show and open it: there is still one, not two, and it follows the next change.
+10. Wipe with one on show, and once more with one that the system ended after eight hours and that is still on the Lock Screen: it goes at once, and the app says that everything was deleted. If the second leaves the wipe unfinished, the system does not take off one it has ended: write it down in ADR 0057.
+11. In English and in Spanish, in light and in dark, with the always-on display, and with the largest text: nothing is cut, and what does not fit is left out whole. With VoiceOver the Lock Screen is read as one element with the name, the time and the end, and the compact island says what the time counts.
+12. With the phone connected to Console on a Mac, search for the name of the substance while one starts, changes and ends: it appears in no log.
