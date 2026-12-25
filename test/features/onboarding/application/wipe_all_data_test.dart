@@ -125,11 +125,25 @@ void main() {
     return state();
   }
 
+  /// Where a start ends. It works with real files, so it takes as long as the
+  /// disk does: a number of turns would not be enough on a slow machine.
+  Future<LaunchState> launched() async {
+    final waited = Stopwatch()..start();
+    while (switch (state()) {
+      LaunchChecking() ||
+      LaunchInitializing() => waited.elapsed < const Duration(seconds: 20),
+      _ => false,
+    }) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    return await settled();
+  }
+
   /// A first launch through the welcome and choice screens, then a setting
   /// stored and files left where the wipe must find them.
   Future<DatabaseKey> onboard() async {
     container.listen(launchControllerProvider, (_, _) {});
-    expect(await settled(), isA<LaunchWelcome>());
+    expect(await launched(), isA<LaunchWelcome>());
     await controller().confirmWelcome();
     await controller().startFresh();
     expect(container.read(launchControllerProvider), isA<LaunchReady>());
@@ -204,7 +218,7 @@ void main() {
       await ports.close();
       newProcess();
       container.listen(launchControllerProvider, (_, _) {});
-      await settled();
+      await launched();
       final told = container.read(lastWipeProvider);
       return told;
     }
@@ -233,7 +247,7 @@ void main() {
     await ports.close();
     newProcess();
     container.listen(launchControllerProvider, (_, _) {});
-    expect(await settled(), isA<LaunchReady>());
+    expect(await launched(), isA<LaunchReady>());
     expect(container.read(lastWipeProvider), isNull);
   });
 
