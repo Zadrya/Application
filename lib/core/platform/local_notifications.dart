@@ -76,8 +76,9 @@ final class LocalNotification {
 /// (docs/adr/0055-notification-delivery.md).
 ///
 /// Every operation throws only a [LocalNotificationsException], and all but
-/// [ask] and [openAppNotificationSettings] a [LocalNotificationsUnanswered]
-/// when the system does not answer one of its calls. Such an operation asks
+/// [openAppNotificationSettings] a [LocalNotificationsUnanswered] when the
+/// system does not answer one of its calls. [ask] waits for the user as long as
+/// that takes. Such an operation asks
 /// nothing more of the system, except that a removal still cancels by id.
 abstract interface class LocalNotifications {
   /// How many ids there are. The Android handler cancels the alarm of each.
@@ -87,7 +88,8 @@ abstract interface class LocalNotifications {
   /// answered").
   static const answerLimit = Duration(seconds: 5);
 
-  /// Whether the user lets the app show notifications. Never asks.
+  /// Whether the user lets the app show notifications, those of its Android
+  /// channel included. Never asks.
   Future<bool> isAllowed();
 
   /// Asks the user, when the system still lets the app ask, and says whether
@@ -167,8 +169,8 @@ final class PluginLocalNotifications implements LocalNotifications {
   @override
   Future<bool> isAllowed() => _guard(
     () async => switch (defaultTargetPlatform) {
-      TargetPlatform.android => await answeredInTime(
-        _android!.areNotificationsEnabled(),
+      TargetPlatform.android => await _isChannelAllowed(
+        await answeredInTime(_android!.areNotificationsEnabled()),
       ),
       _ => (await answeredInTime(_ios!.checkPermissions()))?.isEnabled,
     },
@@ -177,11 +179,24 @@ final class PluginLocalNotifications implements LocalNotifications {
   @override
   Future<bool> ask() => _guard(
     () async => switch (defaultTargetPlatform) {
-      TargetPlatform.android =>
+      TargetPlatform.android => await _isChannelAllowed(
         await _android!.requestNotificationsPermission(),
+      ),
       _ => await _ios!.requestPermissions(alert: true, sound: true),
     },
   ).then((allowed) => allowed ?? false);
+
+  /// Whether the channel shows anything, when the app [isAllowed] to. The user
+  /// can block it alone in the system settings. A missing one is not blocked:
+  /// [_prepare] makes it before the next notification.
+  Future<bool> _isChannelAllowed(bool? isAllowed) async {
+    if (isAllowed != true) return false;
+    final channels = await answeredInTime(_android!.getNotificationChannels());
+    return !channels!.any(
+      (channel) =>
+          channel.id == _reminders && channel.importance == Importance.none,
+    );
+  }
 
   @override
   Future<bool> openAppNotificationSettings() =>
