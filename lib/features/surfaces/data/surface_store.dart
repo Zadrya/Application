@@ -363,18 +363,24 @@ final class PrivateSurfaceStore extends MethodChannelSurfaceStore {
   /// Only the exact note is a reason to say anything: a user who never wiped
   /// must not read that a journal was deleted, whatever fails here.
   @override
-  Future<SurfaceDeletion> deleteOld() => _inTurn(() async {
-    if (await _record.read() != SurfaceRecordState.outOfReach) {
-      return SurfaceDeletion.done;
-    }
-    try {
-      return await _deleteAndNote();
-    } on SurfaceStoreException catch (error) {
-      return error.failure == SurfaceStoreFailure.deleteFailed
-          ? SurfaceDeletion.outOfReach
-          : SurfaceDeletion.notDrawn;
-    }
-  }).timeout(_timeout, onTimeout: () => SurfaceDeletion.notDrawn);
+  Future<SurfaceDeletion> deleteOld() {
+    var isNoted = false;
+    return _inTurn(() async {
+      isNoted = await _record.read() == SurfaceRecordState.outOfReach;
+      if (!isNoted) return SurfaceDeletion.done;
+      try {
+        return await _deleteAndNote();
+      } on SurfaceStoreException catch (error) {
+        return error.failure == SurfaceStoreFailure.deleteFailed
+            ? SurfaceDeletion.outOfReach
+            : SurfaceDeletion.notDrawn;
+      }
+    }).timeout(
+      _timeout,
+      onTimeout: () =>
+          isNoted ? SurfaceDeletion.notDrawn : SurfaceDeletion.done,
+    );
+  }
 
   /// Android deletes the file itself when the last widget is removed, also
   /// while no Dart code runs, so it says whether there is one.

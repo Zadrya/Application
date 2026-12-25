@@ -167,7 +167,7 @@ Spec: UC-10. Design: docs/adr/0058-android-widget.md. On a phone and with a rele
 6. Restart the phone: before the first unlock the widget shows no content, and after it the time is right. Set the clock an hour ahead and back, and change the zone: the time and the hours follow.
 7. The end: with the app closed, note how long after the end the widget turns to "Open Zadrya": with the phone in use, with its screen off for an hour, in battery saver, and with the app not opened for some days. Until then it says when the effects may end, and nothing false. Stop the app by force before the end and look a day later: what is left names a date that has passed.
 8. Remove the last widget and place one again, without opening the app: it says "Open Zadrya". Open the app: the experience is there. Do the same with the app only in the background, not closed.
-9. With TalkBack: the name, the time and the notes are read, and the curve says its start and end. In the smallest size, the end is said too, or that it is not known; with names hidden it is not.
+9. With TalkBack: the name, the time and the notes are read, and the curve says its start and end. In the smallest size, the name, "Since the last ingestion" and the end, or that it is not known, are said too; with names hidden only "Since the last entry".
 
 ## iOS: the widget of the active experience
 

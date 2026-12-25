@@ -6,6 +6,9 @@ import io.github.zadrya.app.WidgetNote.END_UNKNOWN
 import io.github.zadrya.app.WidgetNote.ESTIMATE
 import io.github.zadrya.app.WidgetNote.ESTIMATE_INCOMPLETE
 import io.github.zadrya.app.WidgetNote.UNTIL
+import io.github.zadrya.app.WidgetSpoken.END
+import io.github.zadrya.app.WidgetSpoken.NAME
+import io.github.zadrya.app.WidgetSpoken.SINCE
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertFalse
 import org.testng.Assert.assertNotNull
@@ -64,7 +67,8 @@ class WidgetPlanTest {
         val wide = plan(estimate, 320, 150)
         assertTrue(wide.isWide)
         assertEquals(wide.curve?.width, 140f)
-        assertEquals(wide.curve!!.height, 134 - 66 * 1.35f, 0.01f)
+        // Two lines for the label, three for the end, two for the dates.
+        assertEquals(wide.curve!!.height, 134 - 77 * 1.35f, 0.01f)
         assertEquals(wide.notes, listOf(ESTIMATE, UNTIL))
         assertFalse(plan(estimate, 249, 150).isWide)
         // Not so high: the end goes before the curve, which says it to TalkBack.
@@ -99,10 +103,16 @@ class WidgetPlanTest {
 
     @Test
     fun `the end is in a note, in the curve, or left to TalkBack`() {
-        assertTrue(plan(full, 320, 95).showsEnd)
-        assertTrue(plan(noCurve, 180, 160).showsEnd)
-        assertTrue(plan(endUnknown, 180, 160).showsEnd)
-        for (content in all) assertFalse(plan(content, 180, 100).showsEnd)
+        assertEquals(plan(full, 320, 95).spoken(full), emptyList<WidgetSpoken>())
+        assertEquals(plan(noCurve, 180, 160).spoken(noCurve), emptyList<WidgetSpoken>())
+        assertEquals(plan(endUnknown, 180, 160).spoken(endUnknown), emptyList<WidgetSpoken>())
+        for (content in all - hidden) {
+            assertEquals(plan(content, 180, 100).spoken(content), listOf(END))
+            assertEquals(plan(content, 180, 40).spoken(content), listOf(NAME, SINCE, END))
+        }
+        // Never a name or an end, but not a bare time either.
+        assertEquals(plan(hidden, 180, 100).spoken(hidden), emptyList<WidgetSpoken>())
+        assertEquals(plan(hidden, 180, 40).spoken(hidden), listOf(SINCE))
     }
 
     /** In dp, so none of them grows with the system after the drawing. */
@@ -116,12 +126,23 @@ class WidgetPlanTest {
     fun `a curve has room for its start and its end`() {
         assertNull(plan(full, 120, 300).curve)
         assertEquals(plan(full, 120, 300).notes, listOf(UNTIL))
-        assertNotNull(plan(full, 124, 300).curve)
-        assertNull(plan(full, 124, 400, fontScale = 1.3f).curve)
+        // Two times "11:40 p. m." of 5 em in 11, and the padding.
+        assertNull(plan(full, 133, 300).curve)
+        assertNotNull(plan(full, 134, 300).curve)
+        assertNull(plan(full, 134, 400, fontScale = 1.3f).curve)
     }
 
     @Test
     fun `a note has the lines that a large text needs`() {
+        // In 96 dp with a text of 22: Los / efectos / pueden / durar / hasta: /
+        // mié, 24 / sept, / 11:40 / p. m. The rest is the padding, the gap, and
+        // the lines of the name, the label and a time of 20.
+        val lines = 9 * 22 * 1.35f + 16 + 8 + (32 + 24 + 20) * 1.35f
+        assertEquals(plan(noCurve, 120, lines.toInt() + 1, fontScale = 2f).notes, listOf(UNTIL))
+        assertEquals(
+            plan(noCurve, 120, lines.toInt(), fontScale = 2f).notes,
+            emptyList<WidgetNote>()
+        )
         assertEquals(plan(noCurve, 180, 200, fontScale = 1.5f).notes, listOf(UNTIL))
         // Three lines of 16.5, where two would fit.
         assertEquals(plan(noCurve, 180, 190, fontScale = 1.5f).notes, emptyList<WidgetNote>())
