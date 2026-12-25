@@ -29,6 +29,10 @@ final class FakeLiveDisplay implements LiveDisplayPort {
   /// What a call answers instead of doing its work.
   final results = <String, LiveDisplayResult>{};
 
+  /// The calls that do their work and then answer
+  /// [LiveDisplayResult.failed].
+  final failsAfterwards = <String>{};
+
   /// Called at the start of each call, with its name: a test makes it wait,
   /// or throw.
   Future<void>? Function(String call)? onCall;
@@ -44,7 +48,9 @@ final class FakeLiveDisplay implements LiveDisplayPort {
     await onCall?.call(call);
     if (results[call] case final result?) return result;
     work();
-    return LiveDisplayResult.done;
+    return failsAfterwards.contains(call)
+        ? LiveDisplayResult.failed
+        : LiveDisplayResult.done;
   }
 
   @override

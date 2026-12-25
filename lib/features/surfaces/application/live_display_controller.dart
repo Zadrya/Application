@@ -314,13 +314,25 @@ class LiveDisplayController extends _$LiveDisplayController {
       case EndDisplay():
         isDone = await _endDisplay() && isDone;
       case StartDisplay(:final content):
-        isDone =
-            await _start(content, now, run, isOnShow: state.isOnShow) && isDone;
+        isDone = await _start(content, now, run, state) && isDone;
       case UpdateDisplay(:final content):
         isDone = await _update(content, now, run) && isDone;
     }
     if (_isStopped(run)) return true;
     return await _storeRecord() && isDone;
+  }
+
+  /// Whether [content] may be given to the system now. When it has a name and
+  /// the one on show has none, the note of it is stored first: an app killed
+  /// before it hears that the name is on the screen, or that hears of a failure
+  /// although it is, still knows that it may be there.
+  Future<bool> _mayGive(ActiveContent content, int run) async {
+    if (content is! ActiveWithNames) return true;
+    final shown = _record?.shown;
+    if (shown != null) _record = _record!.withShown(shown.withName());
+    if (!await _storeRecord()) return false;
+    // Hidden meanwhile: the next pass is on its way.
+    return !_isStopped(run) && (_readNamesVisible() ?? false);
   }
 
   /// Whether the database says that names are hidden. The answer without names
@@ -380,18 +392,26 @@ class LiveDisplayController extends _$LiveDisplayController {
   Future<bool> _start(
     ActiveContent content,
     DateTime now,
-    int run, {
-    required bool isOnShow,
-  }) async {
+    int run,
+    LiveDisplayState state,
+  ) async {
+    if (!await _mayGive(content, run)) return false;
     switch (await _called(() => _port.start(content))) {
       case LiveDisplayResult.done:
         _shows(content, ShownDisplay.of(content, startedAt: now));
         return true;
-      case LiveDisplayResult.refused || LiveDisplayResult.notAllowed:
-        // The one on show is left, with what it said before. The next return
-        // to the app tries again, not a timer: the system said no.
-        if (!isOnShow || _isStopped(run)) return true;
-        return await _update(content, now, run);
+      case final result &&
+          (LiveDisplayResult.refused || LiveDisplayResult.notAllowed):
+        // The next return to the app tries again, not a timer: the system said
+        // no. What is on the screen is still as it was before.
+        if (_isStopped(run)) return true;
+        if (state == LiveDisplayState.onShow &&
+            result == LiveDisplayResult.refused) {
+          return await _update(content, now, run);
+        }
+        return state != LiveDisplayState.onShow &&
+                state != LiveDisplayState.endedBySystem ||
+            await _endDisplay();
       case LiveDisplayResult.gone || LiveDisplayResult.failed:
         if (!_isStopped(run)) await _endDisplay();
         return false;
@@ -399,6 +419,7 @@ class LiveDisplayController extends _$LiveDisplayController {
   }
 
   Future<bool> _update(ActiveContent content, DateTime now, int run) async {
+    if (!await _mayGive(content, run)) return false;
     switch (await _called(() => _port.update(content))) {
       case LiveDisplayResult.done:
         // One of an earlier process that nothing is remembered of may have
@@ -410,7 +431,7 @@ class LiveDisplayController extends _$LiveDisplayController {
         // Looked at again, to learn why.
         return false;
       case LiveDisplayResult.notAllowed:
-        return true;
+        return _isStopped(run) || await _endDisplay();
       case LiveDisplayResult.refused || LiveDisplayResult.failed:
         // What was there before may be left, with a name that is hidden now.
         if (!_isStopped(run)) await _endDisplay();
@@ -481,10 +502,6 @@ class LiveDisplayController extends _$LiveDisplayController {
         null || AppLifecycleState.resumed => true,
         _ => false,
       };
-}
-
-extension on LiveDisplayState {
-  bool get isOnShow => this == LiveDisplayState.onShow;
 }
 
 /// What the user answered. Only a stored answer is one.

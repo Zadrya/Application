@@ -42,7 +42,7 @@ UC-10 asks for a Live Activity on iOS and an ongoing notification on Android whi
 
 The neutral content of ADR 0053, with no name, title, route, dose or curve. There is no link, with names or without: a tap only opens the app, as with the iOS widget. The content has no identifier to make one of, and an identifier tells when the experience was created (ADR 0055).
 
-When names are hidden, the one on show is replaced at once by the unnamed content. When the app does not know what is on show (it is of an earlier process), it ends if it had a name, or if nothing is remembered of it. What the system has already ended cannot change, so it goes too.
+When names are hidden, the one on show is replaced at once by the unnamed content. When the app does not know what is on show (it is of an earlier process), it ends if it had a name, or if nothing is remembered of it. What the system has already ended cannot change but can still be seen, so it goes too: another takes its place, and when the system refuses that one, the old one is ended all the same.
 
 ### Not known
 
@@ -69,7 +69,7 @@ iOS ends a Live Activity after some hours. `maxLife` of the port says how many. 
 
 ### What is remembered
 
-`liveDisplay.record`, in the encrypted database: the last dose, end and start of the one on show and whether it had a name, and the last dose of the one ended by hand. No name. It is what tells, in a new process, a live display that was ended by hand from one that never was. It is written after the system answered: an app killed in between treats the one on show as unknown.
+`liveDisplay.record`, in the encrypted database: the last dose, end and start of the one on show and whether it had a name, and the last dose of the one ended by hand. No name. It is what tells, in a new process, a live display that was ended by hand from one that never was. It is written after the system answered, with one exception: before a content with a name replaces one without, the note already says that there may be a name. If that note cannot be stored, the name is not given to the system. So an app that is killed in between, or that hears of a failure although the change is on the screen, still takes the name off when names are hidden.
 
 ### Exports and imports
 
@@ -77,7 +77,7 @@ The answer and the record belong to the device (`SettingKey.ofDevice`). No expor
 
 ### The port
 
-`LiveDisplayPort` (`lib/features/surfaces/data/live_display_port.dart`) is the same for both systems: `look`, `askPermission`, `start`, `update`, `end` and `maxLife`. What it demands of an implementation is in its comments. The states are unsupported, not allowed, on show, nothing, ended by the user, ended by the system and unknown. The results are done, not allowed, refused, gone and failed.
+`LiveDisplayPort` (`lib/features/surfaces/data/live_display_port.dart`) is the same for both systems: `look`, `askPermission`, `start`, `update`, `end` and `maxLife`. What it demands of an implementation is in its comments; "not allowed" also means that nothing is on the screen, "ended by the user" is only said when that is certain, and `maxLife` has a margin. The states are unsupported, not allowed, on show, nothing, ended by the user, ended by the system and unknown. The results are done, not allowed, refused, gone and failed.
 
 **`NoLiveDisplay` is the only implementation for now, on every platform**, so nothing is shown and nothing can be asked.
 
@@ -85,7 +85,7 @@ The answer and the record belong to the device (`SettingKey.ofDevice`). No expor
 
 `LiveDisplayController` (`lib/features/surfaces/application/live_display_controller.dart`) has the discipline of `SurfaceWriter` (ADR 0053, Keeping the file up to date): only while the launch is ready, one call at a time, the latest state wins, a burst of 300 ms, 2 seconds for the system to say what is on show, the same waits before a call that failed is tried again, a provider that fails does not end it, no failure is logged, and a stop registered with `workInFlightProvider`. What differs:
 
-- A call the system **refused** is not tried again by a timer, but the next time the app comes back or the content changes. When a renewal is refused the one on show is changed instead.
+- A call the system **refused** is not tried again by a timer, but the next time the app comes back or the content changes. When a renewal is refused the one on show is changed instead, and one the system has already ended is taken off the screen.
 - A change that **failed** is followed by an end.
 - `askPermission` is called only right after the user turned the live display on, never at a start.
 
@@ -99,6 +99,6 @@ The wipe ends the live display first of the files step (ADR 0043), before the fi
 
 - A live display can stay on an iOS Lock Screen after its end, marked as out of date, until the app is opened or the system removes it.
 - After a restart of an Android phone it does not come back until the next dose, unless the native part can tell a restart from a removal by hand.
-- An app killed between a start and the note of it, whose live display is then ended by hand before the next start, shows it once more.
+- An app killed between a start and the note of it, whose live display is then ended by hand before the next start, shows it once more, unless the system says that the user ended it.
 - While the launch fails, a live display of an earlier process stays as it is, like the notifications (ADR 0055).
 - The native slices have to prove what no test here can: that the system ends it, or marks it, on time, that nothing of the content is in a log, and that `end` leaves nothing on the screen.

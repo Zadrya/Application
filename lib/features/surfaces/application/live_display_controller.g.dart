@@ -78,7 +78,7 @@ final class LiveDisplayControllerProvider
 }
 
 String _$liveDisplayControllerHash() =>
-    r'99c467a86e9987ba8e6422161f038f77290e747d';
+    r'c71d256d231823a2ccf6f98c729c303f44dbccfd';
 
 /// Keeps the live display up to date, and is the only one that starts,
 /// changes or ends it, apart from the wipe (docs/adr/0062-live-display.md,
