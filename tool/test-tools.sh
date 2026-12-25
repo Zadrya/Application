@@ -1619,16 +1619,16 @@ because "this clone is shallow"
 
 # --- release-apk.sh -----------------------------------------------------------
 #
-# A keystore here is a text file: its password, the name of its key, the digest
-# and the owner of the certificate. The stubbed apksigner adds the last two to
-# the end of the file it signs. Each stub fails when an argument holds the
+# A keystore here is a text file: its password, the name of its key and the owner
+# of the certificate, which is all of the certificate. The stubbed apksigner adds
+# its digest and the owner to the end of the file it signs. Each stub fails when an argument holds the
 # password, and flutter when its environment does.
 
 release_apk="$tool_dir/release-apk.sh"
 stubs="$(fresh release-stubs)"
 mkdir -p "$stubs/java/bin" "$stubs/sdk/build-tools/9.0.0" "$stubs/sdk/build-tools/36.0.0"
 debug_digest="$(printf 'd%.0s' {1..64})"
-owner_digest="$(printf 'a%.0s' {1..64})"
+owner_digest="$(echo "CN=Zadrya" | shasum -a 256 | cut -d ' ' -f 1)"
 cat >"$stubs/no-password" <<'STUB'
 if [[ "$*" == *correct-horse* ]]; then
   echo "the password is in the arguments" >&2
@@ -1641,9 +1641,14 @@ STUB
 cat >"$stubs/java/bin/keytool" <<'STUB'
 #!/usr/bin/env bash
 source "$STUBS/no-password"
-[[ "$1 $2 $4 $6 $7" == "-list -keystore -alias -storepass:env KEYSTORE_PASSWORD" ]] || exit 98
-read -r password name _ <"$3"
-[[ "$KEYSTORE_PASSWORD" == "$password" && "$5" == "$name" ]]
+if [[ "$1 $2" == "-printcert -file" ]]; then
+  echo "Owner: $(cat "$3")"
+  exit 0
+fi
+[[ "$1 $2 $4 $6 $7 $8" == "-exportcert -keystore -alias -storepass:env KEYSTORE_PASSWORD -file" ]] || exit 98
+read -r password name owner <"$3"
+[[ "$KEYSTORE_PASSWORD" == "$password" && "$5" == "$name" ]] || exit 1
+echo "$owner" >"$9"
 STUB
 cat >"$stubs/sdk/build-tools/36.0.0/apksigner" <<'STUB'
 #!/usr/bin/env bash
@@ -1658,20 +1663,20 @@ fi
 [[ "$*" == *"--ks-pass env:KEYSTORE_PASSWORD"* && -n "$KEYSTORE_PASSWORD" ]] || exit 98
 while (($# > 1)); do
   case "$1" in
-    --ks) read -r _ _ certificate <"$2" ;;
+    --ks) read -r _ _ owner <"${SIGNS_WITH:-$2}" ;;
     --out) out="$2" ;;
   esac
   shift
 done
 sed '$d' "$1" >"$out"
-echo "$certificate" >>"$out"
+echo "$(echo "$owner" | shasum -a 256 | cut -d ' ' -f 1) $owner" >>"$out"
 STUB
 cat >"$stubs/sdk/build-tools/36.0.0/zipalign" <<'STUB'
 #!/usr/bin/env bash
 STUB
 cat >"$stubs/sdk/build-tools/36.0.0/aapt2" <<'STUB'
 #!/usr/bin/env bash
-echo "package: name='io.github.zadrya.app' versionCode='${BUILT_CODE:-7}' versionName='0.3.0' platformBuildVersionCode='37'"
+echo "package: name='io.github.zadrya.app' versionCode='${BUILT_CODE:-7}' versionName='${BUILT_NAME:-0.3.0}' platformBuildVersionCode='37'"
 [[ -z "${DEBUGGABLE:-}" ]] || echo application-debuggable
 STUB
 cat >"$stubs/flutter" <<'STUB'
@@ -1682,6 +1687,7 @@ if env | grep -q correct-horse; then
   exit 99
 fi
 echo "$*" >"$STUBS/args"
+[[ -z "${CHANGES:-}" ]] || touch new
 mkdir -p build/app/outputs/flutter-apk
 python3 -I - "${MISSING:-}" "$DEBUG_DIGEST" "${ALSO:-}" <<'PYTHON'
 import sys, zipfile
@@ -1699,8 +1705,9 @@ PYTHON
 STUB
 chmod +x "$stubs/flutter" "$stubs/java/bin/"* "$stubs/sdk/build-tools/36.0.0/"*
 keys="$(fresh release-keys)"
-echo "correct-horse zadrya $owner_digest CN=Zadrya" >"$keys/owner.p12"
-echo "correct-horse zadrya $(printf 'b%.0s' {1..64}) C=US, O=Android, CN=Android Debug" >"$keys/debug.p12"
+echo "correct-horse zadrya CN=Zadrya" >"$keys/owner.p12"
+echo "correct-horse zadrya CN=Zadrya, O=second" >"$keys/second.p12"
+echo "correct-horse zadrya C=US, O=Android, CN=Android Debug" >"$keys/debug.p12"
 
 origin="$(fresh release-origin)"
 git -C "$origin" init -q --bare -b main
@@ -1711,16 +1718,19 @@ echo "build/" >"$dir/.gitignore"
 printf 'name: zadrya\nversion: 0.1.0+5\n' >"$dir/pubspec.yaml"
 mkdir -p "$dir/docs/export" "$dir/tool"
 echo '{"v": 1}' >"$dir/docs/export/zadrya-export-v1.schema.json"
-commit_all "$dir" one
-git -C "$dir" tag v0.1.0
-# release_version <version>: a commit with this version in pubspec.yaml
+# release_commit <message>: a commit that is merged
+release_commit() {
+  commit_all "$dir" "$1"
+  git -C "$dir" -c push.negotiate=false push -qf origin HEAD:refs/heads/main
+}
+# release_version <version>: such a commit with this version in pubspec.yaml
 release_version() {
   printf 'name: zadrya\nversion: %s\n' "$1" >"$dir/pubspec.yaml"
-  commit_all "$dir" "$1"
+  release_commit "$1"
 }
 # release_run: with the stubs; a case can prefix key, password and alias
 release_run() {
-  STUBS="$stubs" DEBUG_DIGEST="$debug_digest" FLUTTER="$stubs/flutter" JAVA_HOME="$stubs/java" \
+  STUBS="$stubs" DEBUG_DIGEST="${gradle_digest:-$debug_digest}" FLUTTER="$stubs/flutter" JAVA_HOME="$stubs/java" \
     ANDROID_HOME="${sdk-$stubs/sdk}" GRADLE_RETRY_DELAYS="" ZADRYA_KEYSTORE="${key-$keys/owner.p12}" \
     ZADRYA_KEYSTORE_PASSWORD="${password-correct-horse}" ZADRYA_KEY_ALIAS="${alias:-}" \
     "$release_apk" </dev/null
@@ -1733,6 +1743,17 @@ release_refused() {
     failures=$((failures + 1))
   fi
 }
+# The first version: the certificate comes before the file.
+release_commit one
+expect "release: before the first file, the certificate has to be committed" 1 "$dir" release_run
+release_refused "echo $owner_digest >tool/release-certificate.sha256"
+echo "$owner_digest" >"$dir/tool/release-certificate.sha256"
+release_commit certificate
+BUILT_CODE=5 BUILT_NAME=0.1.0 expect "release: then the first file is made" 0 "$dir" release_run
+because "git tag -a v0.1.0 $(git -C "$dir" rev-parse HEAD) -m \"Zadrya 0.1.0\" && git push origin v0.1.0"
+because "NOT READY TO SEND"
+rm -r "${dir:?}/build/release"
+git -C "$dir" tag v0.1.0
 release_version 0.3.0+7
 BUILT_CODE=6 expect "release: a build of another version is refused" 1 "$dir" release_run
 release_refused "the build is not version 0.3.0+7"
@@ -1746,12 +1767,18 @@ ALSO=x86_64 expect "release: a library alone for another ABI is refused" 1 "$dir
 release_refused "native libraries for other architectures"
 UNSIGNED=1 expect "release: a signature that is not valid is refused" 1 "$dir" release_run
 release_refused "could not read the signature"
+gradle_digest="$owner_digest" expect "release: so is the certificate that Gradle signed with" 1 "$dir" release_run
+release_refused "still signed with the debug key"
+SIGNS_WITH="$keys/second.p12" expect "release: so is a file that got another certificate" 1 "$dir" release_run
+release_refused "the file is not signed with the certificate in"
+CHANGES=1 expect "release: so is a build during which the repository changed" 1 "$dir" release_run
+release_refused "the repository changed during the build"
+rm "${dir:?}/new"
+rm -f "${stubs:?}/args"
 key="$keys/debug.p12" expect "release: a debug key in the keystore is refused" 1 "$dir" release_run
 release_refused "this keystore holds a debug key"
-echo "correct-horse zadrya $debug_digest CN=Zadrya" >"$keys/same.p12"
-key="$keys/same.p12" expect "release: so is the certificate that Gradle signed with" 1 "$dir" release_run
-release_refused "still signed with the debug key"
-rm -f "${stubs:?}/args"
+key="$keys/second.p12" expect "release: another key could not update the app, and is refused" 1 "$dir" release_run
+release_refused "this is not the key of the versions that were shared"
 sdk="$stubs/none" expect "release: a missing SDK is told" 1 "$dir" release_run
 release_refused "no apksigner in $stubs/none/build-tools"
 sdk='' HOME="$stubs/none" expect "release: also where Android Studio puts it" 1 "$dir" release_run
@@ -1773,8 +1800,26 @@ touch "$dir/new"
 expect "release: a file that is not committed is refused" 1 "$dir" release_run
 release_refused "there are uncommitted changes"
 rm "${dir:?}/new"
+git -C "$dir" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "not merged"
+expect "release: a commit that is not merged is refused" 1 "$dir" release_run
+release_refused "is not in origin/main"
+git -C "$dir" reset -q --hard HEAD~1
+git -C "$dir" rm -q tool/release-certificate.sha256
+release_commit "no certificate"
+key="$keys/second.p12" expect "release: after the first version, a missing certificate is refused" 1 "$dir" release_run
+release_refused "is missing, and v0.1.0 was shared"
+if grep -qF "$(echo "CN=Zadrya, O=second" | shasum -a 256 | cut -d ' ' -f 1)" "$work/out"; then
+  echo "FAIL:   ... but it offers the certificate of the other key"
+  failures=$((failures + 1))
+fi
+mkdir -p "$dir/tool"
+echo "not a hash" >"$dir/tool/release-certificate.sha256"
+release_commit "wrong certificate"
+expect "release: so is a file that holds no certificate" 1 "$dir" release_run
+release_refused "is not the SHA-256 of a certificate"
+git -C "$dir" reset -q --hard HEAD~2
 echo '{"v": 1, "x": 1}' >"$dir/docs/export/zadrya-export-v1.schema.json"
-commit_all "$dir" schema
+release_commit schema
 expect "release: a changed schema of a shared version is refused" 1 "$dir" release_run
 release_refused "is frozen since v0.1.0"
 git -C "$dir" reset -q --hard HEAD~1
@@ -1791,7 +1836,8 @@ if [[ -e "$stubs/args" ]]; then
 fi
 expect "release: the file is signed with the key of the owner" 0 "$dir" release_run
 because "certificate SHA-256: $owner_digest"
-because "write it to tool/release-certificate.sha256"
+because "the same as in tool/release-certificate.sha256"
+because "git tag -a v0.3.0 $(git -C "$dir" rev-parse HEAD) -m"
 if [[ "$(cat "$stubs/args")" != "build apk --release --target-platform android-arm,android-arm64" ]]; then
   echo "FAIL:   ... but flutter got '$(cat "$stubs/args")'"
   failures=$((failures + 1))
@@ -1801,15 +1847,10 @@ if ! (cd "$dir/build/release" && shasum -a 256 --check --status zadrya-0.3.0-7.a
   echo "FAIL:   ... but the file or its SHA-256 is not right"
   failures=$((failures + 1))
 fi
-echo "$owner_digest" >"$dir/tool/release-certificate.sha256"
-commit_all "$dir" certificate
-expect "release: with its certificate in the repository it is compared" 0 "$dir" release_run
-because "the same as in tool/release-certificate.sha256"
+echo "$owner_digest" | tr '[:lower:]' '[:upper:]' | sed 's/../&:/g; s/:$//' >"$dir/tool/release-certificate.sha256"
+release_commit "certificate as keytool writes it"
 password=correct-horse expect "release: a variable named password does not reach the build" 0 "$dir" release_run
 rm -r "${dir:?}/build/release"
-echo "correct-horse zadrya $(printf 'c%.0s' {1..64}) CN=Zadrya" >"$keys/second.p12"
-key="$keys/second.p12" expect "release: another key could not update the app, and is refused" 1 "$dir" release_run
-release_refused "this is not the key of the versions that were shared"
 # Shared from another clone.
 git -C "$dir" -c push.negotiate=false push -q origin HEAD:refs/tags/v0.3.0
 expect "release: a tag that only the server has counts" 1 "$dir" release_run

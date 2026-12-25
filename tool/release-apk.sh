@@ -12,9 +12,10 @@
 # that one command, never as an argument. The file only gets its name in
 # build/release/ once its signature was read back and is not that of the build.
 #
-# It refuses, before the build: uncommitted changes, a version that is not above
-# every tagged one, a schema that changed since a tag, and a key in the
-# repository.
+# It refuses, before the build: uncommitted changes, a commit that is not in
+# origin/main, a version that is not above every tagged one, a schema that
+# changed since a tag, a key in the repository, and a key that is not the one of
+# tool/release-certificate.sha256.
 #
 # Usage: tool/release-apk.sh
 # Environment: ZADRYA_KEYSTORE (the keystore, outside the repository, required),
@@ -56,14 +57,19 @@ version_of() {
 changes="$(git status --porcelain)" || die "could not ask git for uncommitted changes"
 [[ -z "$changes" ]] ||
   die "there are uncommitted changes: the file must be what a commit gives"
+commit="$(git rev-parse HEAD)" || die "could not ask git for the commit"
 read -r name code <<<"$(version_of "$(cat pubspec.yaml)")" || true
 [[ -n "${code:-}" ]] || die "pubspec.yaml has no version of the form 1.2.3+4"
 
 # A tag that only the server has would let a used version through.
 git fetch --quiet --tags origin || die "could not fetch the tags of the shared versions"
+# Its tag must stay reachable, and CI must have seen it.
+git merge-base --is-ancestor "$commit" refs/remotes/origin/main ||
+  die "the commit $commit is not in origin/main: merge it first, then git switch main && git pull"
 # Not read from a pipe: git failing would look like no tag at all.
 tags="$(git tag --list 'v[0-9]*')" || die "could not list the tags of the shared versions"
 last=0
+last_tag=
 while IFS= read -r tag; do
   [[ -n "$tag" ]] || continue
   read -r tag_name tag_code <<<"$(version_of "$(git show "refs/tags/$tag:pubspec.yaml")")" || true
@@ -78,6 +84,20 @@ done <<<"$tags"
   die "the version code $code (after the + in pubspec.yaml) is not above $last, that of $last_tag: phones would refuse the update"
 ((last > 0)) || echo "no tag of a shared version: this is the first one"
 "$tool_dir/check-frozen-schemas.sh"
+
+# A file with another certificate cannot update the app: whoever then removes it
+# to install the new one loses the journal. So the certificate is in the
+# repository before the first file is built, and is never taken again from the
+# key at hand.
+known=tool/release-certificate.sha256
+known_certificate=
+if [[ -f "$known" ]]; then
+  # As keytool and apksigner write it: with colons and in capitals, or not.
+  known_certificate="$(tr -d '[:space:]:' <"$known" | tr '[:upper:]' '[:lower:]')" || die "could not read $known"
+  [[ "$known_certificate" =~ ^[0-9a-f]{64}$ ]] || die "$known is not the SHA-256 of a certificate"
+elif [[ -n "$last_tag" ]]; then
+  die "$known is missing, and $last_tag was shared: only the same key can update it. Commit the file again, never with the value of the key at hand: take it from the tag (git show $last_tag:$known), or from an APK that you sent (apksigner verify --print-certs <apk>, \"certificate SHA-256 digest\")"
+fi
 
 # --- The tools --------------------------------------------------------------
 
@@ -114,19 +134,32 @@ if [[ -z "$password" ]]; then
   read -rsp "Password of $keystore: " password || die "no password was given"
   echo
 fi
+work="$(mktemp -d)" || die "could not make a temporary directory"
+trap 'rm -rf "${work:?}"' EXIT
 # Now, not after a build of several minutes.
-KEYSTORE_PASSWORD="$password" keytool -list -keystore "$keystore" -alias "$alias" \
-  -storepass:env KEYSTORE_PASSWORD >/dev/null 2>&1 ||
+KEYSTORE_PASSWORD="$password" keytool -exportcert -keystore "$keystore" -alias "$alias" \
+  -storepass:env KEYSTORE_PASSWORD -file "$work/certificate" >/dev/null 2>&1 ||
   die "the keystore does not open with this password, or has no key named $alias"
+owner="$(keytool -printcert -file "$work/certificate" 2>/dev/null)" || die "could not read the certificate of the key"
+[[ "$owner" != *"CN=Android Debug"* ]] ||
+  die "this keystore holds a debug key: friends must never get a file signed with it"
+key_certificate="$(shasum -a 256 "$work/certificate" | cut -d ' ' -f 1)" || die "could not hash the certificate of the key"
+[[ -n "$known_certificate" ]] ||
+  die "$known is missing. Before the first file, write the certificate of your key to it, commit it through a pull request, and run this again on main:
+  echo $key_certificate >$known"
+[[ "$key_certificate" == "$known_certificate" ]] ||
+  die "this is not the key of the versions that were shared (certificate $key_certificate, $known has another)"
 
 # --- The build --------------------------------------------------------------
 
-work="$(mktemp -d)"
-trap 'rm -rf "${work:?}"' EXIT
 built=build/app/outputs/flutter-apk/app-release.apk
 rm -f build/app/outputs/flutter-apk/app-release.apk
 "$tool_dir/gradle-retry.sh" "${flutter[@]}" build apk --release --target-platform "$platforms"
 [[ -s "$built" ]] || die "the build left no $built"
+# The tag names this commit.
+changes="$(git status --porcelain)" || die "could not ask git for uncommitted changes"
+[[ -z "$changes" && "$(git rev-parse HEAD)" == "$commit" ]] ||
+  die "the repository changed during the build: the file may not be what the commit gives"
 
 badging="$("$build_tools/aapt2" dump badging "$built")" || die "aapt2 could not read the build"
 grep -qF "package: name='$app_id' versionCode='$code' versionName='$name'" <<<"$badging" ||
@@ -160,7 +193,8 @@ certificate_of() {
   echo "$found"
 }
 
-signed="$work/signed.apk"
+file="zadrya-$name-$code.apk"
+signed="$work/$file"
 KEYSTORE_PASSWORD="$password" "$build_tools/apksigner" sign --ks "$keystore" \
   --ks-key-alias "$alias" --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false \
   --out "$signed" "$built" || die "apksigner could not sign the file"
@@ -168,33 +202,32 @@ unset password
 debug_certificate="$(certificate_of "$built")" || die "could not read the signature of the build"
 certificate="$(certificate_of "$signed")" || die "the signature of the signed file is not valid"
 [[ "$certificate" != "$debug_certificate" ]] || die "the file is still signed with the debug key"
-! "$build_tools/apksigner" verify --print-certs "$signed" 2>/dev/null | grep 'CN=Android Debug' >/dev/null ||
-  die "this keystore holds a debug key: friends must never get a file signed with it"
+[[ "$certificate" == "$known_certificate" ]] ||
+  die "the file is not signed with the certificate in $known, but with $certificate"
 "$build_tools/zipalign" -c -P 16 4 "$signed" >/dev/null || die "the signed file is not aligned"
-
-# A file with another certificate cannot update the app: whoever then removes it
-# to install the new one loses the journal.
-known=tool/release-certificate.sha256
-if [[ -f "$known" ]]; then
-  [[ "$(tr -d '[:space:]' <"$known")" == "$certificate" ]] ||
-    die "this is not the key of the versions that were shared (certificate $certificate, $known has another)"
-fi
 
 # --- The file ---------------------------------------------------------------
 
+(cd "$work" && shasum -a 256 "$file" >"$file.sha256") || die "could not hash the signed file"
+hash="$(cut -d ' ' -f 1 "$work/$file.sha256")" || die "could not read the hash of the signed file"
+megabytes="$(($(wc -c <"$signed") / 1000000))"
 out=build/release
-file="zadrya-$name-$code.apk"
 mkdir -p "$out"
-mv -f "$signed" "$out/$file"
-(cd "$out" && shasum -a 256 "$file" >"$file.sha256")
+mv -f "$signed" "$signed.sha256" "$out/"
 
-echo
-echo "file:                $out/$file ($(($(wc -c <"$out/$file") / 1000000)) MB)"
-echo "SHA-256 of the file: $(cut -d ' ' -f 1 "$out/$file.sha256")"
-echo "certificate SHA-256: $certificate"
-if [[ -f "$known" ]]; then
-  echo "                     the same as in $known"
-else
-  echo "                     write it to $known and commit it"
-fi
-echo "commit:              $(git rev-parse HEAD)"
+cat <<END
+
+file:                $out/$file ($megabytes MB)
+SHA-256 of the file: $hash
+certificate SHA-256: $certificate
+                     the same as in $known
+commit:              $commit
+
+NOT READY TO SEND. Still to do, in this order (docs/releasing-android.md):
+1. Start it on the emulator, which removes the Zadrya that is there:
+   make smoke-test-android APK=$out/$file DEVICE=emulator-5554
+2. Try it on your own phone ("Before you share it").
+3. Tag the commit it was built from:
+   git tag -a v$name $commit -m "Zadrya $name" && git push origin v$name
+4. Send the file, and its SHA-256 in another way.
+END
