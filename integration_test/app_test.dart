@@ -57,6 +57,7 @@ import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/features/surfaces/data/android_live_display.dart';
+import 'package:zadrya/features/surfaces/data/live_activity_channel.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
@@ -258,6 +259,37 @@ Future<void> logCatalogDose(
   await tester.pump();
 }
 
+/// What iOS says of the Live Activity. A limit of its own, so that a system
+/// that never answers fails the test and does not hang the job.
+Future<LiveDisplayState> lookAtLiveActivity() =>
+    const LiveActivityChannel().look().timeout(const Duration(seconds: 20));
+
+/// Waits, for [timeout] at most, until iOS says one of [states], and gives what
+/// it said last.
+Future<LiveDisplayState> liveActivityWithin(
+  WidgetTester tester,
+  Set<LiveDisplayState> states, {
+  Duration timeout = const Duration(seconds: 20),
+}) async {
+  final end = DateTime.now().add(timeout);
+  var said = await lookAtLiveActivity();
+  while (!states.contains(said) && DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 500));
+    said = await lookAtLiveActivity();
+  }
+  debugPrint('The Live Activity: ${said.name}');
+  return said;
+}
+
+/// What iOS can say once the app has asked for a Live Activity: a simulator
+/// may refuse to start one, which the Swift tests allow too. Never `unknown`,
+/// which is also what a missing channel reads as.
+const Set<LiveDisplayState> liveActivityAnswers = {
+  LiveDisplayState.onShow,
+  LiveDisplayState.nothing,
+  LiveDisplayState.notAllowed,
+};
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -369,6 +401,27 @@ void main() {
       final card = find.descendant(of: journal, matching: find.text(substance));
       await pollUntilFound(tester, card);
       expect(card, findsOneWidget);
+
+      // UC-10, on iOS alone for now: nothing is on show before the answer, and
+      // the answer brings a Live Activity where the simulator starts one.
+      if (Platform.isIOS) {
+        final withNames = find.text(l10n.liveDisplayAnswerWithNames);
+        await pollUntilFound(tester, withNames);
+        expect(
+          await lookAtLiveActivity(),
+          isIn({LiveDisplayState.nothing, LiveDisplayState.notAllowed}),
+        );
+        await tapVisible(tester, withNames);
+        await pollUntil(
+          tester,
+          () => find.text(l10n.liveDisplayQuestionTitle).evaluate().isEmpty,
+          description: 'the question to go',
+        );
+        expect(
+          await liveActivityWithin(tester, {LiveDisplayState.onShow}),
+          isIn(liveActivityAnswers),
+        );
+      }
 
       // 2. Search for it, then for something absent, then clear the search.
       final search = find.widgetWithText(TextField, l10n.journalListSearch);
@@ -1114,6 +1167,13 @@ void main() {
       await logCatalogDose(tester, l10n, substance: 'Caffeine', dose: '100');
       await pollUntilFound(tester, logged);
       await pollUntilSnackBarGone(tester, l10n.logSaved);
+      // The answer of the journal flow is still stored, so there is one again.
+      if (Platform.isIOS) {
+        expect(
+          await liveActivityWithin(tester, {LiveDisplayState.onShow}),
+          isIn(liveActivityAnswers),
+        );
+      }
       final oldKey = await keyStore.read();
       final download = File('${directories.dataset.path}/left/over.json')
         ..createSync(recursive: true)
@@ -1200,6 +1260,12 @@ void main() {
 
       await pumpUntilFound(tester, find.byType(WelcomeScreen));
       expect(find.text(l10n.wipeCompletedTitle), findsOneWidget);
+      if (Platform.isIOS) {
+        expect(
+          await lookAtLiveActivity(),
+          isIn({LiveDisplayState.nothing, LiveDisplayState.notAllowed}),
+        );
+      }
       expect(await keyStore.read(), isNull);
       expect(directories.databaseFile.existsSync(), isFalse);
       expect(directories.wipeMarker.existsSync(), isFalse);
