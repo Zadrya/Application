@@ -2,9 +2,11 @@
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 
 import '../../journal/presentation/journal_list_test_support.dart';
@@ -12,7 +14,7 @@ import '../../settings/settings_test_support.dart' show storeSetting;
 import '../application/provider_updates.dart';
 import '../data/fake_live_display.dart';
 
-/// The question about the live display
+/// The question about the live display and its switch in Settings
 /// (docs/adr/0062-live-display.md, "The answer").
 void main() {
   late AppDatabase db;
@@ -223,6 +225,81 @@ void main() {
       await tester.enterText(find.byType(TextField), 'mdma');
       await tester.pumpAndSettle();
       expect(find.text(title), findsNothing);
+    });
+  });
+
+  group('the switch in Settings', () {
+    final tile = find.widgetWithText(
+      SwitchListTile,
+      'Show the active experience',
+    );
+
+    Future<void> openSettings(WidgetTester tester) async {
+      GoRouter.of(tester.element(find.byType(NavigationBar))).go('/settings');
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(SettingsScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is not there where no live display is possible', (
+      tester,
+    ) async {
+      await pumpJournal(tester, db);
+      await openSettings(tester);
+      await scrollTo(
+        tester,
+        find.widgetWithText(SwitchListTile, 'Hide substance names'),
+      );
+      expect(tile, findsNothing);
+    });
+
+    testWidgets('is off without an answer, and changes it', (tester) async {
+      await open(tester);
+      await openSettings(tester);
+      await scrollTo(tester, tile);
+      expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(await stored(), {'liveDisplay.wanted': 'true'});
+      expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(await stored(), {'liveDisplay.wanted': 'false'});
+    });
+
+    testWidgets('is off over a value that cannot be understood', (
+      tester,
+    ) async {
+      await storeSetting(db, 'liveDisplay.wanted', '"yes"');
+      await open(tester);
+      await openSettings(tester);
+      await scrollTo(tester, tile);
+      expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+      expect(find.textContaining('could not be understood'), findsOneWidget);
+    });
+
+    testWidgets('says when the phone does not allow it', (tester) async {
+      display.state = LiveDisplayState.notAllowed;
+      await open(tester);
+      await openSettings(tester);
+      await scrollTo(tester, tile);
+      expect(
+        find.textContaining('do not allow Zadrya to show it'),
+        findsOneWidget,
+      );
     });
   });
 }

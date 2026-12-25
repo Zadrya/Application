@@ -2264,6 +2264,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get liveDisplayAnswerNo => 'No mostrarla';
 
   @override
+  String get settingsLiveDisplayTitle => 'Mostrar la experiencia activa';
+
+  @override
+  String get settingsLiveDisplaySubtitle =>
+      'En la pantalla de bloqueo y entre las notificaciones mientras una experiencia está activa, para cualquiera que vea el teléfono. La opción de ocultar los nombres de las sustancias también se aplica aquí.';
+
+  @override
+  String get settingsLiveDisplayInvalid =>
+      'No se entendió el valor guardado, así que la experiencia activa no se muestra hasta que actives esta opción.';
+
+  @override
+  String get settingsLiveDisplayReadFailed =>
+      'No se pudo leer este ajuste, así que la experiencia activa no se muestra y ahora no se puede cambiar. No se ha modificado nada.';
+
+  @override
+  String get settingsLiveDisplayNotAllowed =>
+      'Los ajustes del teléfono no permiten que Zadrya la muestre, así que no se muestra nada.';
+
+  @override
   String get settingsDataSection => 'Tus datos';
 
   @override
