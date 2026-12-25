@@ -66,7 +66,8 @@ Future<void> unmountApp(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 1));
   }
   // A plan of the reminders that still reads cannot end without the app, and
-  // its limit is a timer too.
+  // its limit is a timer too. This also hides any other timer of up to 30
+  // seconds that a test leaves behind.
   await tester.pump(ReminderScheduler.limit);
 }
 

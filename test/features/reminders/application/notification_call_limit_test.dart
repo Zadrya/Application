@@ -29,6 +29,15 @@ class _Names extends Notifier<bool> {
 
 final _names = NotifierProvider<_Names, bool>(_Names.new);
 
+class _Decided extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void forget() => state = false;
+}
+
+final _decided = NotifierProvider<_Decided, bool>(_Decided.new);
+
 /// A call of the system that is answered late or never, in fake time: the
 /// reference cases of docs/adr/0055-notification-delivery.md, "A call that is
 /// not answered".
@@ -69,7 +78,9 @@ void main() {
         languagePreferenceSettingProvider.overrideWith(
           (ref) => const Stream.empty(),
         ),
-        substanceNamesDecidedProvider.overrideWithValue(true),
+        substanceNamesDecidedProvider.overrideWith(
+          (ref) => ref.watch(_decided),
+        ),
         substanceNamesVisibleProvider.overrideWith((ref) => ref.watch(_names)),
       ],
     );
@@ -555,6 +566,124 @@ void main() {
       });
     }
 
+    testLimit('also when the schedule works while the reply of cancelAll is on '
+        'its way', (tester) async {
+      final gate = hang('schedule');
+      unawaited(gateway().replace([redose(10)]));
+      await giveUp(tester);
+      final reply = Completer<void>();
+      system.onAnswer = (name) => name == 'cancelAll' ? reply.future : null;
+      unawaited(gateway().cancelAll());
+      await tester.pump();
+      gate.complete();
+      await tester.pump();
+      expect(minutes(), [10]);
+      system.onAnswer = null;
+      refuseOnce('cancelPending');
+      reply.complete();
+      await tester.pump();
+      expect(minutes(), [10], reason: 'the clear was refused');
+      await tester.pump(const Duration(seconds: 5));
+      expect(minutes(), isEmpty);
+    });
+
+    testLimit(
+      'also when a second schedule works while the reply of that cancel '
+      'is on its way',
+      (tester) async {
+        final gates = [Completer<void>(), Completer<void>()];
+        var n = 0;
+        system.onCall = (name) =>
+            name == 'schedule' && n < 2 ? gates[n++].future : null;
+        unawaited(gateway().replace([redose(10)]));
+        await giveUp(tester);
+        unawaited(gateway().replace([redose(20)]));
+        await giveUp(tester);
+        await gateway().cancelAll();
+        final reply = Completer<void>();
+        system.onAnswer = (name) =>
+            name == 'cancelPending' ? reply.future : null;
+        gates[0].complete();
+        await tester.pump();
+        gates[1].complete();
+        await tester.pump();
+        expect(minutes(), [20]);
+        system.onAnswer = null;
+        refuseOnce('cancelPending');
+        reply.complete();
+        await tester.pump();
+        await tester.pump(const Duration(minutes: 1));
+        expect(minutes(), isEmpty);
+      },
+    );
+
+    testLimit('also when the setting of the names is read again meanwhile', (
+      tester,
+    ) async {
+      final gate = hang('schedule');
+      unawaited(gateway().replace([redose(10)]));
+      await giveUp(tester);
+      await gateway().cancelAll();
+      refuseOnce('cancelPending');
+      gate.complete();
+      await tester.pump();
+      expect(minutes(), [10]);
+      container.read(_decided.notifier).forget();
+      await tester.pump(const Duration(minutes: 1));
+      expect(minutes(), isEmpty);
+    });
+
+    group('and told after the third refusal without a plan', () {
+      /// An old alert that nothing could cancel, when nothing is on any more.
+      Future<void> oldAlert(WidgetTester tester) async {
+        final gate = hang('schedule');
+        unawaited(gateway().replace([redose(10)]));
+        await giveUp(tester);
+        await gateway().replace([]);
+        // "Turn everything off" once more: no reminder changes, so nothing
+        // plans again.
+        await gateway().cancelAll();
+        system.failing.add('cancelPending');
+        gate.complete();
+        await tester.pump();
+        expect(minutes(), [10]);
+        for (var n = 0; n < 2; n++) {
+          expect(state(), isNull, reason: 'it is tried again');
+          await tester.pump(const Duration(seconds: 5));
+        }
+        expect(state(), NotificationOutcome.failed);
+        await tester.pump(const Duration(minutes: 1));
+        expect(state(), NotificationOutcome.failed);
+        system.failing.clear();
+      }
+
+      testLimit('until everything is cancelled', (tester) async {
+        await oldAlert(tester);
+        expect(await gateway().cancelAll(), NotificationOutcome.done);
+        expect(minutes(), isEmpty);
+        expect(state(), isNull);
+      });
+
+      testLimit('until a plan is written', (tester) async {
+        await oldAlert(tester);
+        await gateway().replace([supplement(20)]);
+        expect(minutes(), [20]);
+        expect(state(), NotificationOutcome.done);
+        await gateway().cancelAll();
+        expect(state(), isNull);
+      });
+
+      testLimit('and not after a wipe', (tester) async {
+        await oldAlert(tester);
+        await work.stopAll();
+        expect(state(), isNull);
+        await system.cancelAll();
+        work.release();
+        await tester.pump(const Duration(minutes: 1));
+        expect(state(), isNull);
+      });
+    });
+
     testLimit('also while a read is never answered', (tester) async {
       final gate = await lateAlert(tester);
       final late = hang('isAllowed');
@@ -981,7 +1110,9 @@ class _Sequence {
         languagePreferenceSettingProvider.overrideWith(
           (ref) => const Stream.empty(),
         ),
-        substanceNamesDecidedProvider.overrideWithValue(true),
+        substanceNamesDecidedProvider.overrideWith(
+          (ref) => ref.watch(_decided),
+        ),
         substanceNamesVisibleProvider.overrideWith((ref) => ref.watch(_names)),
       ],
     );
