@@ -5694,7 +5694,7 @@
   "@remindersAllOff": {
     "description": "Button that turns every reminder and alert off."
   },
-  "remindersAllOffAbout": "Every reminder and alert goes off, and the notifications already on show disappear. Nothing you set is deleted.",
+  "remindersAllOffAbout": "Every reminder and alert goes off, and those already on show disappear. Nothing you set is deleted.",
   "@remindersAllOffAbout": {
     "description": "Above remindersAllOff."
   },
@@ -5705,5 +5705,91 @@
   "remindersAllOffUnconfirmed": "Every reminder and alert is off, but the system has not confirmed that it removed the notifications. One may still appear.",
   "@remindersAllOffUnconfirmed": {
     "description": "Message after remindersAllOff when the system did not confirm."
+  },
+  "remindersSupplementSection": "Supplements",
+  "@remindersSupplementSection": {
+    "description": "Heading of the supplement reminders."
+  },
+  "remindersSupplementAbout": "A reminder every day at the time you choose, on the clock of the place where you are.",
+  "@remindersSupplementAbout": {
+    "description": "Under remindersSupplementSection."
+  },
+  "remindersSupplementLimits": "The device keeps only the next 64 notifications of Zadrya, so without opening the app these reminders run out: after about two months with one a day, and after about a week with eight. Hydration reminders can take up to half of the places while an experience is active. Open the app now and then to fill them up, and once after a trip, so that they follow the new clock.",
+  "@remindersSupplementLimits": {
+    "description": "Under remindersSupplementAbout. 64 is the most iOS keeps, and one supplement takes one each day. Coming back to the app fills them up (ADR 0054)."
+  },
+  "remindersSupplementAdd": "Add a supplement",
+  "@remindersSupplementAdd": {
+    "description": "Button that opens the form of a new supplement reminder, and the title of that form."
+  },
+  "remindersSupplementEdit": "Edit supplement",
+  "@remindersSupplementEdit": {
+    "description": "Title of the form that changes a supplement reminder."
+  },
+  "remindersSupplementUnnamed": "Supplement without a name",
+  "@remindersSupplementUnnamed": {
+    "description": "Name shown for a supplement reminder whose label is empty."
+  },
+  "remindersEdit": "Edit {name}",
+  "@remindersEdit": {
+    "description": "Button next to a reminder that opens its form; name is remindersNameAndTime for a supplement, or the name of a substance.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersSupplementLabel": "What to take",
+  "@remindersSupplementLabel": {
+    "description": "Label of the field with the user's own words for the supplement."
+  },
+  "remindersSupplementLabelHelper": "The notification shows it. If you leave it empty, the notification only says to open the app.",
+  "@remindersSupplementLabelHelper": {
+    "description": "Under remindersSupplementLabel, while substance names are shown outside the app."
+  },
+  "remindersSupplementLabelHidden": "Substance names are hidden outside the app, so the notification does not show it and only says to open the app.",
+  "@remindersSupplementLabelHidden": {
+    "description": "Under remindersSupplementLabel, while substance names are hidden outside the app."
+  },
+  "remindersNameAndTime": "{name}, {time}",
+  "@remindersNameAndTime": {
+    "description": "A supplement reminder and its time of day, where two with the same name must be told apart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersTimeLabel": "Time",
+  "@remindersTimeLabel": {
+    "description": "The time of day of a supplement reminder."
+  },
+  "remindersTimeChoose": "Choose a time",
+  "@remindersTimeChoose": {
+    "description": "Shown while no time is chosen, and as the error when it is missing."
+  },
+  "remindersSaveOn": "Save and turn on",
+  "@remindersSaveOn": {
+    "description": "Button that stores a new reminder, which is on from then."
+  },
+  "remindersSave": "Save",
+  "@remindersSave": {
+    "description": "Button that stores the changes of a reminder. It stays on or off."
+  },
+  "remindersGone": "This reminder no longer exists. Nothing was changed.",
+  "@remindersGone": {
+    "description": "Message when a reminder was deleted while its form was open."
+  },
+  "remindersDeleteQuestion": "Delete the reminder for {name}?",
+  "@remindersDeleteQuestion": {
+    "description": "Title of the dialog before a supplement reminder is deleted; name is remindersNameAndTime.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

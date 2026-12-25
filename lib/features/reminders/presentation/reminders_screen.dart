@@ -15,6 +15,7 @@ import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/presentation/hydration_section.dart';
 import 'package:zadrya/features/reminders/presentation/redose_section.dart';
 import 'package:zadrya/features/reminders/presentation/reminder_widgets.dart';
+import 'package:zadrya/features/reminders/presentation/supplement_section.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -104,27 +105,16 @@ class _Reminders extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         if (trouble != null) ReminderTroubleNote(trouble),
-        _Paragraph(l10n.remindersIntro),
-        if (namesHidden) _Paragraph(l10n.remindersNamesHidden),
+        ReminderParagraph(l10n.remindersIntro),
+        if (namesHidden) ReminderParagraph(l10n.remindersNamesHidden),
         RedoseSection(read.items),
         HydrationSection(read.items),
+        SupplementSection(read.items),
         if (read.problems.isNotEmpty) _UnreadableSection(read.problems),
         const _AllOffSection(),
       ],
     );
   }
-}
-
-class _Paragraph extends StatelessWidget {
-  const new(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-    child: Text(text),
-  );
 }
 
 /// The rows that cannot be read: nothing is known of them but that they are

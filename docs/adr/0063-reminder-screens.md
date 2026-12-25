@@ -17,7 +17,18 @@ UC-09 asks for a place to "enable each type, set times and thresholds; the first
 - **One switch for the redose alert, one for hydration.** An import can leave several rows of one kind (ADR 0054). The switch then stands for the one the planner uses, the enabled one with the smallest id, or the first when none is on. Turning it off turns off every one of them at once. A new interval is written to that row only: another one keeps its own, and shows it when it is the one in use.
 - **The interval of hydration** is one of 30, 45, 60, 90, 120, 180, 240 and 360 minutes. Another valid one, from an import, is listed in its place and never rounded, as the grouping window (ADR 0029).
 - **A reminder that cannot be read** is shown as such and can be deleted, without a guess of what it was. It never fires.
-- **Turn everything off** switches every row off, also one that cannot be read, and then takes back what is pending and on show (`cancelAll`). It deletes nothing, so it asks for no confirmation. If the system does not confirm, the screen says that a notification may still appear. If the rows cannot be written nothing is cancelled, and it says that nothing changed: the next plan would bring everything back.
+- **Turn everything off** switches every row off, also one that cannot be read, and then takes back the reminders that are pending and on show (`cancelAll`). The live display is not one of them, so the text speaks of reminders and alerts only. It deletes nothing, so it asks for no confirmation. If the system does not confirm, the screen says that a notification may still appear. If the rows cannot be written nothing is cancelled, and it says that nothing changed: the next plan would bring everything back.
+
+### Supplements
+
+- There can be many, since a routine has several times. They are listed by time of day, each with its switch and a button to its form.
+- **The form** has a time, which starts empty and must be chosen, and the user's own words, which may be empty: the notification is then the neutral one (ADR 0055), as every one is while names are hidden, and the form says which of the two holds. A form that filled in a time would let a user save one nobody chose.
+- **Saving a new one turns it on**, and the button says so: whoever writes a reminder wants it. A change keeps it on or off.
+- The clock is that of the place where the device is (ADR 0054), and the screen says so.
+- **The screen says that these reminders run out**: 64 notifications is all iOS keeps, so without the app being opened one supplement stops after about two months, and eight after about a week. Hydration reminders can take up to half of the places while an experience is active. Coming back to the app fills the places up (ADR 0054, Scheduling), and nothing can while it is closed. The screen also says to open the app once after a trip, since the times follow the new clock only then.
+- **A switch and a form change different things**: the switch writes only whether the reminder is on, and a form never writes that. The question for the permission can take a while, and a form can be open meanwhile, so neither undoes the other.
+- Deleting one asks first, since its text cannot be brought back. One that is already gone counts as deleted. Two can have the same name, so the question and the button to the form say the time too.
+- The forms are pages the navigator owns, without a link of their own: nothing opens one from outside.
 
 ### The permission
 

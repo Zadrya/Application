@@ -4,11 +4,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/wrapping_button.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/reminders/application/notification_gateway.dart';
 import 'package:zadrya/features/reminders/application/reminder_providers.dart';
 import 'package:zadrya/features/reminders/application/reminder_scheduler.dart';
 import 'package:zadrya/features/reminders/application/reminder_settings.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
@@ -81,6 +83,96 @@ class _ReminderSwitchState extends ConsumerState<ReminderSwitch> {
       spacing: 4,
       children: widget.details,
     ),
+  );
+}
+
+/// A reminder the user named: its switch, and a button to its form.
+class ReminderRow extends StatelessWidget {
+  /// Creates the row.
+  const new({
+    required this.reminder,
+    required this.name,
+    required this.details,
+    required this.form,
+    this.label,
+    super.key,
+  });
+
+  /// The reminder.
+  final Reminder reminder;
+
+  /// What the user calls it.
+  final String name;
+
+  /// What tells it from others with the same [name], for the button.
+  final String? label;
+
+  /// When or why it comes, under the name.
+  final List<Widget> details;
+
+  /// The form that changes it.
+  final WidgetBuilder form;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: ReminderSwitch(
+          title: name,
+          value: reminder.enabled,
+          details: details,
+          write: (settings, {required on}) =>
+              settings.setEnabled(reminder.id, on: on),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: IconButton(
+          tooltip: AppLocalizations.of(context).remindersEdit(label ?? name),
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: () => _openForm(context, form),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Opens the form of a new reminder.
+class AddReminderButton extends StatelessWidget {
+  /// Creates the button.
+  const new(this.label, {required this.form, super.key});
+
+  /// What it adds.
+  final String label;
+
+  /// The empty form.
+  final WidgetBuilder form;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    child: WrappingButton.outlined(
+      label,
+      onPressed: () => _openForm(context, form),
+    ),
+  );
+}
+
+void _openForm(BuildContext context, WidgetBuilder form) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: form));
+
+/// A paragraph of the reminders screen.
+class ReminderParagraph extends StatelessWidget {
+  /// Creates the paragraph.
+  const new(this.text, {super.key});
+
+  /// The localized text.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    child: Text(text),
   );
 }
 
@@ -199,6 +291,8 @@ Future<bool> deleteReminder(
   try {
     await repository.delete(id);
     return true;
+  } on RecordNotFound {
+    return true; // Already gone, which is what the user asked for.
   } on Object {
     messenger.showSnackBar(SnackBar(content: Text(l10n.remindersDeleteFailed)));
     return false;

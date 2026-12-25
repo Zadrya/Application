@@ -477,6 +477,7 @@ void main() {
         'hydration',
         schedule: '{"everyMinutes": 5}',
       );
+      await supplement(tester, n: 3, enabled: false);
       await openReminders(
         tester,
         db,
@@ -496,7 +497,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
-      expect(switches, hasLength(2));
+      expect(switches, hasLength(3));
       semantics.dispose();
     });
   }

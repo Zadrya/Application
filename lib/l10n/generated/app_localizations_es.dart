@@ -4534,7 +4534,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get remindersAllOffAbout =>
-      'Se desactivan todos los recordatorios y alertas, y desaparecen las notificaciones que ya se muestran. No se elimina nada de lo que configuraste.';
+      'Se desactivan todos los recordatorios y alertas, y desaparecen los que ya se muestran. No se elimina nada de lo que configuraste.';
 
   @override
   String get remindersAllOffDone =>
@@ -4543,4 +4543,66 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get remindersAllOffUnconfirmed =>
       'Todos los recordatorios y alertas están desactivados, pero el sistema no ha confirmado que haya quitado las notificaciones. Aún puede aparecer alguna.';
+
+  @override
+  String get remindersSupplementSection => 'Suplementos';
+
+  @override
+  String get remindersSupplementAbout =>
+      'Un recordatorio cada día a la hora que elijas, según el reloj del lugar donde estés.';
+
+  @override
+  String get remindersSupplementLimits =>
+      'El dispositivo solo guarda las próximas 64 notificaciones de Zadrya, así que si no abres la app estos recordatorios se agotan: a los dos meses más o menos con uno al día, y a la semana más o menos con ocho. Los recordatorios de hidratación pueden ocupar hasta la mitad de los huecos mientras una experiencia está activa. Abre la app de vez en cuando para volver a llenarlos, y una vez después de un viaje, para que sigan el nuevo reloj.';
+
+  @override
+  String get remindersSupplementAdd => 'Añadir un suplemento';
+
+  @override
+  String get remindersSupplementEdit => 'Editar suplemento';
+
+  @override
+  String get remindersSupplementUnnamed => 'Suplemento sin nombre';
+
+  @override
+  String remindersEdit(String name) {
+    return 'Editar $name';
+  }
+
+  @override
+  String get remindersSupplementLabel => 'Qué tomar';
+
+  @override
+  String get remindersSupplementLabelHelper =>
+      'La notificación lo muestra. Si lo dejas vacío, la notificación solo dice que abras la app.';
+
+  @override
+  String get remindersSupplementLabelHidden =>
+      'Los nombres de las sustancias están ocultos fuera de la app, así que la notificación no lo muestra y solo dice que abras la app.';
+
+  @override
+  String remindersNameAndTime(String name, String time) {
+    return '$name, $time';
+  }
+
+  @override
+  String get remindersTimeLabel => 'Hora';
+
+  @override
+  String get remindersTimeChoose => 'Elige una hora';
+
+  @override
+  String get remindersSaveOn => 'Guardar y activar';
+
+  @override
+  String get remindersSave => 'Guardar';
+
+  @override
+  String get remindersGone =>
+      'Este recordatorio ya no existe. No se ha modificado nada.';
+
+  @override
+  String remindersDeleteQuestion(String name) {
+    return '¿Eliminar el recordatorio de $name?';
+  }
 }

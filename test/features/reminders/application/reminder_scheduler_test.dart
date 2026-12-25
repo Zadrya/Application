@@ -316,7 +316,7 @@ void main() {
 
       await container
           .read(reminderRepositoryProvider)
-          .update(reminder.withEnabled(enabled: false));
+          .setEnabled(reminder.id, enabled: false);
       await settle(tester);
       expect(times(), isEmpty);
     });
@@ -684,7 +684,7 @@ void main() {
       final (reminder, _) = await late(tester);
       await container
           .read(reminderRepositoryProvider)
-          .update(reminder.withEnabled(enabled: false));
+          .setEnabled(reminder.id, enabled: false);
       await settle(tester);
       expect(system.pending, isEmpty);
     });
