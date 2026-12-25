@@ -445,10 +445,10 @@ void main() {
         find.widgetWithText(SnackBarAction, l10n.logUndo).hitTestable(),
       );
       final card = find.descendant(of: journal, matching: find.text(substance));
-      await pollUntilFound(tester, card);
-      expect(card, findsOneWidget);
 
-      // UC-10: nothing is on show before the answer, and a yes brings it.
+      // UC-10: nothing is on show before the answer, and a yes brings it. The
+      // question comes above the list, and on a small screen it takes the room
+      // of the card, which is not built then: the card is looked for after it.
       final question = find.text(l10n.liveDisplayQuestionTitle);
       await pollUntilFound(tester, question);
       await expectNoLiveDisplay();
@@ -469,6 +469,8 @@ void main() {
       } else {
         await expectNoLiveDisplay();
       }
+      await pollUntilFound(tester, card);
+      expect(card, findsOneWidget);
 
       // 2. Search for it, then for something absent, then clear the search.
       final search = find.widgetWithText(TextField, l10n.journalListSearch);
@@ -1219,6 +1221,12 @@ void main() {
       if (!Platform.isAndroid || areNotificationsGranted) {
         await expectLiveDisplay(tester);
       }
+      // What Android keeps to know that a name was shown (ADR 0055).
+      final support = await getApplicationSupportDirectory();
+      final namedNote = File('${support.path}/named-channels/live_display');
+      if (Platform.isAndroid && areNotificationsGranted) {
+        expect(namedNote.existsSync(), isTrue);
+      }
       final oldKey = await keyStore.read();
       final download = File('${directories.dataset.path}/left/over.json')
         ..createSync(recursive: true)
@@ -1306,6 +1314,7 @@ void main() {
       await pumpUntilFound(tester, find.byType(WelcomeScreen));
       expect(find.text(l10n.wipeCompletedTitle), findsOneWidget);
       await expectNoLiveDisplay();
+      expect(namedNote.existsSync(), isFalse);
       expect(await keyStore.read(), isNull);
       expect(directories.databaseFile.existsSync(), isFalse);
       expect(directories.wipeMarker.existsSync(), isFalse);
@@ -1380,7 +1389,17 @@ void main() {
         tester,
         find.widgetWithText(FilledButton, l10n.importDoneAction),
       );
-      await pumpUntilFound(tester, find.text('Imported at the start'));
+      // The wipe took the answer with it, so the imported dose brings the
+      // question again, and on a small screen that hides the list.
+      final question = find.text(l10n.liveDisplayQuestionTitle);
+      await pollUntilFound(tester, question);
+      await tapVisible(tester, find.text(l10n.liveDisplayAnswerNo));
+      await pollUntil(
+        tester,
+        () => question.evaluate().isEmpty,
+        description: 'the question to go',
+      );
+      await pollUntilFound(tester, find.text('Imported at the start'));
       expect(summary, findsNothing);
       expect(find.text('Caffeine'), findsNothing, reason: 'wiped before');
     });
