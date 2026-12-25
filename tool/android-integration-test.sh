@@ -4,6 +4,9 @@
 # Runs the integration tests on an Android emulator or device (CI's
 # integration-android job, or locally with DEVICE).
 #
+# Never on a phone whose journal you want to keep: the tests wipe the app, and
+# flutter removes it when they end.
+#
 # - First the debug APK is built through tool/gradle-retry.sh, so a Maven
 #   download refused by the server is retried and nothing else is; that build
 #   resolves every dependency the test build needs. The tests then run
@@ -31,9 +34,13 @@
 #   while flutter launches it. A run ended that way on 2026-12-25, before any
 #   test, with "Service connection disposed"; whether that was why is not known.
 #   So an app that is there is removed before each run.
-#   The phone or emulator of a developer is left as it is.
-# - In CI a failed run prints what the emulator logged about the app and its
-#   process.
+#   Only an emulator is touched that way: with another device the script stops
+#   first, because removing the app would delete a journal.
+# - In CI each failed run, also one that is retried, prints what the emulator
+#   logged about the app and about every process that ended, in UTC as the times
+#   of the job are, and what adb says about the connection. flutter removes the
+#   app before it ends, so what Android itself keeps about the end of its process
+#   (dumpsys activity exit-info) is gone by then.
 #
 # Usage: tool/android-integration-test.sh
 # Environment: FLUTTER (default flutter), DEVICE (optional device id), CI, ADB
@@ -47,31 +54,41 @@ set -uo pipefail
 tool_dir="$(cd "$(dirname "$0")" && pwd)"
 read -ra flutter <<<"${FLUTTER:-flutter}"
 retry_delay="${DDS_RETRY_DELAY:-10}"
-if [[ ! "$retry_delay" =~ ^[0-9]+$ ]]; then
-  echo "error: DDS_RETRY_DELAY must be a non-negative integer, got '$retry_delay'" >&2
+grant_limit="${GRANT_LIMIT:-900}"
+grant_delay="${GRANT_DELAY:-1}"
+# require_seconds <name> <value>
+require_seconds() {
+  [[ ! "$2" =~ ^[0-9]+$ ]] || return 0
+  echo "error: $1 must be a non-negative integer, got '$2'" >&2
   exit 2
-fi
+}
+require_seconds DDS_RETRY_DELAY "$retry_delay"
+require_seconds GRANT_LIMIT "$grant_limit"
+require_seconds GRANT_DELAY "$grant_delay"
 build=("${flutter[@]}" build apk --debug)
 command=("${flutter[@]}" test integration_test)
 if [[ -n "${DEVICE:-}" ]]; then
   command+=(-d "$DEVICE")
 fi
+app_id=io.github.zadrya.app
+adb=("${ADB:-$(command -v adb || echo "${ANDROID_HOME:-}/platform-tools/adb")}")
 grants=
 if [[ "${CI:-}" == true && -z "${DEVICE:-}" ]]; then
+  serial="$("${adb[@]}" get-serialno 2>&1)"
+  if [[ "$serial" != emulator-* ]]; then
+    echo "error: with CI=true and no DEVICE the app is removed, which only an emulator may lose, got '${serial:0:300}'" >&2
+    exit 2
+  fi
   grants=1
-  command+=(--dart-define=ZADRYA_NOTIFICATIONS_GRANTED=true)
+  adb+=(-s "$serial")
+  command+=(-d "$serial" --dart-define=ZADRYA_NOTIFICATIONS_GRANTED=true)
 fi
-app_id=io.github.zadrya.app
-adb="${ADB:-$(command -v adb || echo "${ANDROID_HOME:-}/platform-tools/adb")}"
-
-grant_limit="${GRANT_LIMIT:-900}"
-grant_delay="${GRANT_DELAY:-1}"
 granter=
 
 # grant_notifications: let the app post notifications, once it is installed
 grant_notifications() {
   local output deadline=$((SECONDS + grant_limit))
-  until output="$("$adb" shell pm grant "$app_id" android.permission.POST_NOTIFICATIONS 2>&1)"; do
+  until output="$("${adb[@]}" shell pm grant "$app_id" android.permission.POST_NOTIFICATIONS 2>&1)"; do
     if ((SECONDS >= deadline)); then
       echo "error: could not grant POST_NOTIFICATIONS to $app_id in $grant_limit seconds: ${output:0:300}" >&2
       return 1
@@ -88,15 +105,23 @@ stop_granting() {
   granter=
 }
 
-# print_evidence: what the emulator knows about the app and its process
+# print_evidence: what the emulator and adb know about the app, its process and
+# the connection
 print_evidence() {
+  local events='am_(proc_|kill|crash|anr|low_memory)|boot_progress_start|lowmemorykiller'
+  events+='|(Zygote|DEBUG|libc|adbd) *\('
   echo "--- the crash log of the emulator (at most 100 lines)"
-  "$adb" logcat -d -b crash -t 100 2>&1 | cut -c 1-300
-  echo "--- the app and its process in the log of the emulator (at most 200 lines)"
-  "$adb" logcat -d -v time -b main,system,events 2>&1 |
-    grep -E "$app_id|am_(proc_|kill|crash|anr)|lowmemorykiller|[VDIWEF]/flutter" |
-    tail -n 200 | cut -c 1-300
-  echo "--- end of the log of the emulator"
+  "${adb[@]}" logcat -d -b crash -v time -v UTC -t 100 2>&1 | cut -c 1-300
+  echo "--- the app and the processes that ended, as the emulator logged them (at most 200 lines)"
+  "${adb[@]}" logcat -d -b main,system,events -v time -v UTC 2>&1 |
+    grep -E "$app_id|$events" | tail -n 200 | cut -c 1-300
+  echo "--- the lines of flutter in the log of the emulator (at most 50)"
+  "${adb[@]}" logcat -d -b main -v time -v UTC 2>&1 |
+    grep -E '[VDIWEF]/(flutter|DartVM)' | tail -n 50 | cut -c 1-300
+  echo "--- the emulator for adb, and the log of its server (at most 50 lines)"
+  "${adb[@]}" get-state 2>&1
+  tail -n 50 "${TMPDIR:-/tmp}/adb.$(id -u).log" 2>&1 | cut -c 1-300
+  echo "--- end of the evidence"
 }
 
 log="$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/android-integration.XXXXXX")"
@@ -131,7 +156,7 @@ attempt=1
 while :; do
   if [[ -n "$grants" ]]; then
     # Fails when there is none, as in a new emulator.
-    "$adb" uninstall "$app_id" >/dev/null 2>&1
+    "${adb[@]}" uninstall "$app_id" >/dev/null 2>&1
     grant_notifications &
     granter=$!
   fi

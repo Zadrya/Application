@@ -1362,7 +1362,11 @@ chmod +x "$dir/flutter"
 cat >"$dir/adb" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$ADB_CALLS"
+if [[ "$1" == -s ]]; then
+  shift 2
+fi
 case "$*" in
+  get-serialno) echo "${ADB_SERIAL:-emulator-5554}" ;;
   uninstall*)
     rm -f "$ADB_CALLS.granted"
     exit 1 ;;
@@ -1375,7 +1379,9 @@ case "$*" in
     ;;
   *"-b crash"*) echo "FATAL EXCEPTION: main" ;;
   logcat*)
-    echo "I/am_proc_died: [0,1234,io.github.zadrya.app]"
+    echo "I/am_proc_died( 600): [0,1234,io.github.zadrya.app]"
+    echo "I/Zygote  (  300): Process 1234 exited due to signal 9 (Killed)"
+    echo "I/flutter ( 1234): The Dart VM service is listening on http://127.0.0.1:1/"
     echo "I/Other: nothing of ours"
     ;;
 esac
@@ -1386,7 +1392,7 @@ chmod +x "$dir/adb"
 android_run() {
   echo "$1" >"$dir/plan"
   rm -f "$dir/state" "$dir/args" "$dir/builds" "$dir/adb-calls" "$dir/adb-calls.granted"
-  CI="${ci:-}" GRANT_DELAY=0.05 ADB="$dir/adb" ADB_CALLS="$dir/adb-calls" PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" BUILDS="$dir/builds" FLUTTER="$dir/flutter" \
+  CI="${ci:-}" GRANT_DELAY="${grant_delay:-0}" TMPDIR="$dir" ADB="$dir/adb" ADB_CALLS="$dir/adb-calls" PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" BUILDS="$dir/builds" FLUTTER="$dir/flutter" \
     DEVICE="${device:-}" DDS_RETRY_DELAY=0 GRADLE_RETRY_DELAYS="" RUNNER_TEMP="$dir" "$android_test"
 }
 android_attempts() { # <expected>
@@ -1452,10 +1458,12 @@ android_adb() {
     failures=$((failures + 1))
   fi
 }
-android_grant="uninstall io.github.zadrya.app
-shell pm grant io.github.zadrya.app android.permission.POST_NOTIFICATIONS"
-android_log="logcat -d -b crash -t 100
-logcat -d -v time -b main,system,events"
+android_grant="-s emulator-5554 uninstall io.github.zadrya.app
+-s emulator-5554 shell pm grant io.github.zadrya.app android.permission.POST_NOTIFICATIONS"
+android_log="-s emulator-5554 logcat -d -b crash -v time -v UTC -t 100
+-s emulator-5554 logcat -d -b main,system,events -v time -v UTC
+-s emulator-5554 logcat -d -b main -v time -v UTC
+-s emulator-5554 get-state"
 expect "android: outside CI the permissions are left alone" 0 "$dir" android_run pass
 android_adb ""
 expect "android: nor is the log of a phone read when a test fails" 1 "$dir" android_run test
@@ -1465,15 +1473,21 @@ android_adb ""
 # The stubbed tests end only when the permission is there.
 ci=true waits=granted ADB_REFUSALS=3 expect "android: in CI it is granted beside the tests, once the app is there" 0 "$dir" android_run pass
 because "granted POST_NOTIFICATIONS to io.github.zadrya.app"
-android_adb "$android_grant"
-if [[ "$(cat "$dir/args")" != "test integration_test --dart-define=ZADRYA_NOTIFICATIONS_GRANTED=true" ]]; then
+android_adb "get-serialno
+$android_grant"
+if [[ "$(cat "$dir/args")" != "test integration_test -d emulator-5554 --dart-define=ZADRYA_NOTIFICATIONS_GRANTED=true" ]]; then
   echo "FAIL:   ... but flutter got '$(cat "$dir/args")'"
   failures=$((failures + 1))
 fi
+echo "the transport of the emulator is gone" >"$dir/adb.$(id -u).log"
 ci=true waits=granted expect "android: a retry grants it again, and each failed run prints the log" 1 "$dir" android_run "dds test"
-because "am_proc_died: [0,1234,io.github.zadrya.app]"
+because "am_proc_died( 600): [0,1234,io.github.zadrya.app]"
+because "Process 1234 exited due to signal 9"
+because "The Dart VM service is listening"
+because "transport of the emulator is gone"
 because "FATAL EXCEPTION: main"
-android_adb "$android_grant
+android_adb "get-serialno
+$android_grant
 $android_log
 $android_grant
 $android_log"
@@ -1487,6 +1501,19 @@ if [[ "$(wc -l <"$dir/adb-calls")" != "$android_tries" ]]; then
   echo "FAIL:   ... but adb is still called"
   failures=$((failures + 1))
 fi
+for android_serial in R5CT1234567 unknown "error: more than one device/emulator"; do
+  ci=true ADB_SERIAL="$android_serial" expect "android: in CI nothing is removed from '$android_serial'" 2 "$dir" android_run pass
+  because "got '$android_serial'"
+  android_adb "get-serialno"
+  if [[ -e "$dir/state" || -e "$dir/builds" ]]; then
+    echo "FAIL:   ... but flutter ran"
+    failures=$((failures + 1))
+  fi
+done
+grant_delay=x expect "android: a non-integer delay between two grants is refused" 2 "$dir" android_run pass
+because "GRANT_DELAY must be a non-negative integer"
+GRANT_LIMIT=-1 expect "android: a negative limit for the grant is refused" 2 "$dir" android_run pass
+because "GRANT_LIMIT must be a non-negative integer"
 DDS_RETRY_DELAY=x expect "android: a non-integer retry delay is refused" 2 "$dir" "$android_test"
 because "DDS_RETRY_DELAY must be a non-negative integer"
 if compgen -G "$dir/android-integration.*" >/dev/null; then
