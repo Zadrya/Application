@@ -60,9 +60,17 @@ class NotificationHistory(base: File, private val channels: NotificationChannels
         Files.deleteIfExists(note.toPath())
     }
 
-    /** In the wipe: clears [channel] for good, whatever is known of it. */
+    /**
+     * In the wipe: clears [channel] for good, whatever is known of it. The caller
+     * has cancelled what is on show. If the system refuses to delete the channel,
+     * the history stays for a day, which must not lock the user out of the app.
+     */
     fun wiped(channel: String) {
-        channels.clear(channel, isKept = false)
+        try {
+            channels.clear(channel, isKept = false)
+        } catch (_: RuntimeException) {
+            // See above.
+        }
         Files.deleteIfExists(File(named, channel).toPath())
     }
 

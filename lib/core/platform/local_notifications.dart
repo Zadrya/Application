@@ -133,7 +133,10 @@ abstract interface class LocalNotifications {
   /// Cancels every one, pending and shown, and leaves none of their text in
   /// the app's files. The wipe runs it too (ADR 0043). The live display is
   /// none of them (ADR 0064).
-  Future<void> cancelAll();
+  ///
+  /// [forWipe], which only the wipe is (ADR 0043), also deletes the Android
+  /// channel, and with it the notification history and all that is snoozed.
+  Future<void> cancelAll({bool forWipe = false});
 
   /// Calls [onTap] with the text of the link of each notification the user
   /// taps from now on, and of the one whose tap started the app. One without
@@ -320,7 +323,7 @@ final class PluginLocalNotifications implements LocalNotifications {
   }
 
   @override
-  Future<void> cancelAll() => _inBoth(
+  Future<void> cancelAll({bool forWipe = false}) => _inBoth(
     () async {
       if (defaultTargetPlatform != TargetPlatform.android) {
         return await answeredInTime(_plugin.cancelAll());
@@ -334,7 +337,7 @@ final class PluginLocalNotifications implements LocalNotifications {
     () async {
       if (defaultTargetPlatform != TargetPlatform.android) return;
       final gone = await _guard(
-        () => answeredInTime(_channel.invokeMethod<Object?>('clear')),
+        () => answeredInTime(_channel.invokeMethod<Object?>('clear', forWipe)),
       );
       if (gone != true) throw const LocalNotificationsException();
     },

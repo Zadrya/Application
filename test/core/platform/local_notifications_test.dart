@@ -379,6 +379,13 @@ void main() {
     ];
     await system.cancelAll();
     expect(calls.map((call) => call.method), all);
+    // The channel and its history stay: this is not a wipe.
+    expect(calls.last.arguments, isFalse);
+
+    calls.clear();
+    await system.cancelAll(forWipe: true);
+    expect(calls.map((call) => call.method), all);
+    expect(calls.last.arguments, isTrue);
 
     calls.clear();
     answers['cancel'] = () => throw PlatformException(code: 'x');

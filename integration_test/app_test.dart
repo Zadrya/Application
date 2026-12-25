@@ -1505,19 +1505,32 @@ void main() {
       await notifications.schedule(reminder(7), at);
       expect((await hasChannel(), note.existsSync()), (true, false));
 
-      // The channel is there again at once, so only the note says that it was
-      // cleared.
+      // The channel is there again at once. That it was deleted shows in the
+      // neutral one on show, which nothing else takes away (from Android 12).
+      await notifications.show(reminder(8));
+      await waitFor(8, const Duration(seconds: 10));
       const first = LocalNotifications.firstTellingId;
       await notifications.schedule(reminder(first), at);
       expect(note.existsSync(), isTrue);
       await notifications.cancelFrom(first);
       expect((await hasChannel(), note.existsSync()), (true, false));
       expect(await notifications.pendingIds(), {7});
+      final waited = Stopwatch()..start();
+      while (await listed(8) != null) {
+        expect(
+          waited.elapsed,
+          lessThan(const Duration(seconds: 10)),
+          reason: 'the channel was not deleted',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
 
+      // Turning every reminder off is no wipe.
       await notifications.schedule(reminder(first), at);
       await notifications.cancelAll();
-      expect(note.existsSync(), isFalse);
-      expect(await hasChannel(), isFalse);
+      expect((await hasChannel(), note.existsSync()), (true, true));
+      await notifications.cancelAll(forWipe: true);
+      expect((await hasChannel(), note.existsSync()), (false, false));
     });
 
     testWidgets('a scheduled one comes on show, never early', (_) async {

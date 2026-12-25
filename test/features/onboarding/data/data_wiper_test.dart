@@ -684,6 +684,7 @@ void main() {
       expect(filesLeft(), ['support/database/wipe-pending']);
       expect(lostPick.stored, isFalse);
       expect(notifications.calls, ['cancelAll']);
+      expect(notifications.wiped, isTrue);
 
       surfaces.failing.clear();
       await wipe.deletePrivateFiles();

@@ -263,6 +263,7 @@ void main() {
   test('cancels everything, and nothing comes back', () async {
     await gateway().replace([redose(0), redose(10)]);
     expect(await gateway().cancelAll(), NotificationOutcome.done);
+    expect(system.wiped, isFalse);
     await hideNames();
     await settled();
     expect(system.texts, isEmpty);

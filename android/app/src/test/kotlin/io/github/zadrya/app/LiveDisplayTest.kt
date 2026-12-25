@@ -397,6 +397,22 @@ class LiveDisplayTest {
     }
 
     @Test
+    fun `a wipe goes on when the system keeps the channel, not the display`() {
+        live.start(named)
+        val marker = File(base, "database/wipe-pending")
+        marker.parentFile!!.mkdirs()
+        marker.writeText("pending")
+        screen.clearThrows = true
+        screen.drops = true
+        assertEquals(live.end(), "failed")
+        screen.drops = false
+        assertEquals(live.end(), "done")
+        assertEquals(screen.calls.last(), "clear for good")
+        assertFalse(note.exists())
+        assertFalse(file.exists())
+    }
+
+    @Test
     fun `while a wipe is pending nothing is drawn or written, and it ends`() {
         live.start(named)
         val start = screen.display!!.start
