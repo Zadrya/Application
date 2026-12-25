@@ -842,6 +842,34 @@ void main() {
       },
     );
 
+    test('give their ids back to one that is planned meanwhile', () async {
+      Future<void> speak(LanguagePreference language) async {
+        await container
+            .read(settingsRepositoryProvider)
+            .write(SettingKey.languagePreference, language);
+        await settled();
+      }
+
+      final plan = [redose(20), supplement(35)];
+      await gateway().replace(plan);
+      final old = system.pending.entries
+          .firstWhere((e) => e.value.$2 == redose(20).planned.at)
+          .key;
+      await gateway().cancelDoseAlerts();
+      await speak(LanguagePreference.es);
+      expect(system.pending.keys, [old], reason: 'the id is taken again');
+      expect(minutes(), [35]);
+      system.failing.add('cancelPending');
+      expect(await gateway().replace(plan), NotificationOutcome.failed);
+      clock.advance(const Duration(minutes: 36));
+      system
+        ..deliver(old)
+        ..failing.clear();
+      await speak(LanguagePreference.en);
+      expect(system.shown, hasLength(2), reason: 'the one of 20 minutes too');
+      expect(system.pending, isEmpty);
+    });
+
     test('go also with the id of another one that was shown', () async {
       await gateway().replace([supplement(5), redose(20)]);
       final first = system.pending.entries
