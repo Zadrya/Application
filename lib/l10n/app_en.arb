@@ -2977,6 +2977,26 @@
   "@liveDisplayAnswerNo": {
     "description": "Answer to liveDisplayQuestionTitle: nothing is shown outside the app."
   },
+  "settingsLiveDisplayTitle": "Show the active experience",
+  "@settingsLiveDisplayTitle": {
+    "description": "Switch: show the active experience on the Lock Screen and among the notifications. Only shown where the phone can."
+  },
+  "settingsLiveDisplaySubtitle": "On the Lock Screen and among the notifications while an experience is active, for anyone who can see the phone. The option to hide substance names applies here too.",
+  "@settingsLiveDisplaySubtitle": {
+    "description": "Under the switch settingsLiveDisplayTitle. The option is settingsHideNamesTitle, above it."
+  },
+  "settingsLiveDisplayInvalid": "The saved value could not be understood, so the active experience is not shown until you turn this on.",
+  "@settingsLiveDisplayInvalid": {
+    "description": "Under the switch settingsLiveDisplayTitle, shown as off, when its stored value is invalid."
+  },
+  "settingsLiveDisplayReadFailed": "This setting could not be read, so the active experience is not shown and it cannot be changed now. Nothing was changed.",
+  "@settingsLiveDisplayReadFailed": {
+    "description": "Under the switch settingsLiveDisplayTitle, shown as off and disabled, when its stored value cannot be read."
+  },
+  "settingsLiveDisplayNotAllowed": "The settings of the phone do not allow Zadrya to show it, so nothing is shown.",
+  "@settingsLiveDisplayNotAllowed": {
+    "description": "Under the switch settingsLiveDisplayTitle when Live Activities or notifications are turned off for the app in the system's settings."
+  },
   "settingsDataSection": "Your data",
   "@settingsDataSection": {
     "description": "Heading of the Settings section with export, import and wipe."

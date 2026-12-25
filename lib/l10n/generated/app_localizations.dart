@@ -3176,6 +3176,36 @@ abstract class AppLocalizations {
   /// **'Not at all'**
   String get liveDisplayAnswerNo;
 
+  /// Switch: show the active experience on the Lock Screen and among the notifications. Only shown where the phone can.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the active experience'**
+  String get settingsLiveDisplayTitle;
+
+  /// Under the switch settingsLiveDisplayTitle. The option is settingsHideNamesTitle, above it.
+  ///
+  /// In en, this message translates to:
+  /// **'On the Lock Screen and among the notifications while an experience is active, for anyone who can see the phone. The option to hide substance names applies here too.'**
+  String get settingsLiveDisplaySubtitle;
+
+  /// Under the switch settingsLiveDisplayTitle, shown as off, when its stored value is invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved value could not be understood, so the active experience is not shown until you turn this on.'**
+  String get settingsLiveDisplayInvalid;
+
+  /// Under the switch settingsLiveDisplayTitle, shown as off and disabled, when its stored value cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'This setting could not be read, so the active experience is not shown and it cannot be changed now. Nothing was changed.'**
+  String get settingsLiveDisplayReadFailed;
+
+  /// Under the switch settingsLiveDisplayTitle when Live Activities or notifications are turned off for the app in the system's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings of the phone do not allow Zadrya to show it, so nothing is shown.'**
+  String get settingsLiveDisplayNotAllowed;
+
   /// Heading of the Settings section with export, import and wipe.
   ///
   /// In en, this message translates to:
