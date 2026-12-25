@@ -162,10 +162,11 @@ attempt() {
   pid=$!
   set +m
   # Verbose lines start with a "[ +12 ms]" timing prefix: strip it, then show
-  # only the reporter and the main steps.
+  # only the reporter, the main steps and what the system said of the live
+  # display, which no test demands (docs/adr/0057-ios-widget-extension.md).
   (tail -n +1 -f "$log" 2>/dev/null \
     | sed "$sed_unbuffered" -E 's/^\[[^]]*\] //' \
-    | grep --line-buffered -E '^[0-9]+:[0-9]+ \+|Xcode build done|Installing|Launching|VM Service|xcrun shim|Error|error:') &
+    | grep --line-buffered -E '^[0-9]+:[0-9]+ \+|Xcode build done|Installing|Launching|VM Service|xcrun shim|The live display:|Error|error:') &
   follower=$!
   # Wall-clock time: counting poll intervals ran about 11 % slow on a busy
   # runner (run 48754152862 stopped "after 720 seconds" 800 seconds in).

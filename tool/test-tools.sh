@@ -944,6 +944,10 @@ case "$MODE" in
     xcrun simctl launch "$STUB_UDID" io.github.zadrya.app
     kill "$stream" 2>/dev/null
     wait "$stream" 2>/dev/null
+    echo "[ +512 ms] The live display: onShow"
+    echo "[   +1 ms] a line of the tool that says nothing"
+    # Long enough for the lines to be shown before the run ends.
+    sleep 2
     echo "00:05 +1: All tests passed!" ;;
   launch-none)
     xcrun simctl launch "$STUB_UDID" io.github.zadrya.app
@@ -978,6 +982,10 @@ expect "ios: a passing run passes" 0 "$dir" ios pass
 attempts 1
 attempt=10 expect "ios: the xcrun shim holds the launch until a late log stream starts" 0 "$dir" ios launch-late
 because "xcrun shim: launching after flutter's log stream started"
+if ! grep -qx "The live display: onShow" "$work/out" || grep -q "says nothing" "$work/out"; then
+  echo "FAIL:   ... but the job log does not show what the system said of the live display, or shows the whole verbose log"
+  failures=$((failures + 1))
+fi
 # The stream starts 2 s late, so a shim that really waited for it reports at
 # least 1 s; a shim with only a fixed delay reports 0 and fails here.
 waited_seconds="$(grep -o 'started (waited [0-9]*s)' "$work/out" | grep -o '[0-9][0-9]*' || true)"
