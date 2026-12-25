@@ -1904,6 +1904,17 @@ NO_INSTALL=1 expect "smoke test: so does a file that cannot be installed" 1 "$di
 because "INSTALL_FAILED_NO_MATCHING_ABIS"
 apk=none.apk expect "smoke test: a file that is not there is told" 2 "$dir" smoke_run
 because "there is no file none.apk"
+# Without ADB, and with none in PATH.
+sdk="$(fresh smoke-home)/Library/Android/sdk/platform-tools"
+mkdir -p "$sdk"
+printf '#!/usr/bin/env bash\necho "adb of Android Studio"\n' >"$sdk/adb"
+chmod +x "$sdk/adb"
+smoke_home() {
+  env -u ADB -u ANDROID_HOME HOME="${sdk%/Library/*}" PATH=/usr/bin:/bin "$(command -v python3)" -I "$smoke_test" app.apk
+}
+expect "smoke test: it finds the adb of Android Studio on a Mac" 2 "$dir" smoke_home
+because "got 'adb of Android Studio'"
+unset sdk
 for smoke_serial in R5CT1234567 "error: more than one device/emulator"; do
   ADB_SERIAL="$smoke_serial" expect "smoke test: nothing is removed from '$smoke_serial'" 2 "$dir" smoke_run
   because "got '$smoke_serial'"
