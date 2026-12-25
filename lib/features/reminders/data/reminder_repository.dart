@@ -82,6 +82,15 @@ final class ReminderRepository {
     )..where((t) => t.id.equals(reminder.id))).write(reminderToRow(reminder));
   });
 
+  /// Switches every reminder off, also one that cannot be read.
+  Future<void> disableAll() => journalWrite(
+    _database,
+    () =>
+        (_database.update(_database.reminders)
+              ..where((t) => t.enabled.equals(true)))
+            .write(const RemindersCompanion(enabled: Value(false))),
+  );
+
   /// Deletes the reminder [id]. Throws [RecordNotFound] when it is not
   /// stored.
   Future<void> delete(String id) => journalWrite(_database, () async {

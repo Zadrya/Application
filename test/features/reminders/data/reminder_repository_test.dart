@@ -225,4 +225,20 @@ void main() {
       redose,
     ]);
   });
+
+  test('all are switched off, also one that cannot be read', () async {
+    await insert(_first, 'hydration', schedule: '{"everyMinutes": 5}');
+    await db
+        .update(db.reminders)
+        .write(const RemindersCompanion(enabled: Value(true)));
+    final redose = await repository.create(
+      (id) => RedoseAlert(id: id, enabled: true),
+    );
+    await repository.disableAll();
+    final rows = await db.select(db.reminders).get();
+    expect(rows.map((row) => (row.id, row.enabled)), [
+      (_first, false),
+      (redose.id, false),
+    ]);
+  });
 }

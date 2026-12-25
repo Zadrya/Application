@@ -20,6 +20,12 @@ import 'package:zadrya/features/substances/domain/curve/effect_duration.dart';
 /// The most notifications iOS keeps pending for one app.
 const maxPendingNotifications = 64;
 
+/// The hour from which hydration reminders are quiet, on the device's clock.
+const quietHoursStart = 23;
+
+/// The hour at which they come again.
+const quietHoursEnd = 8;
+
 /// The difference between the device's local time and UTC at an instant,
 /// daylight saving included.
 typedef UtcOffsetAt = Duration Function(DateTime instant);
@@ -296,7 +302,7 @@ DateTime _lastTaken(Ingestion ingestion) =>
 /// From 23:00 until 08:00 on the device's clock.
 bool _isQuiet(DateTime instant, UtcOffsetAt offsetAt) {
   final hour = instant.add(offsetAt(instant)).hour;
-  return hour >= 23 || hour < 8;
+  return hour >= quietHoursStart || hour < quietHoursEnd;
 }
 
 /// Whether the last moment [ingestion] was taken is at most [_recentDose]
