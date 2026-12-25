@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/features/reminders/application/reminder_plan.dart';
 import 'package:zadrya/features/reminders/application/reminder_scheduler.dart';
 
 import '../../../core/platform/fake_local_notifications.dart';
+import '../../journal/presentation/log_test_support.dart' show MadridZone;
 import '../../settings/settings_test_support.dart';
 
 /// Opens the reminders screen over [db] and [system].
@@ -27,6 +29,9 @@ Future<void> openReminders(
     textScale: textScale,
     notifications: system,
     overrides: [
+      // The channel answers in real time, after a test stopped waiting for the
+      // plan.
+      deviceTimeZoneProvider.overrideWithValue(MadridZone()),
       // Another isolate never answers in the fake time of a test.
       planRunnerProvider.overrideWithValue(
         (input) async => planRequests(input),
