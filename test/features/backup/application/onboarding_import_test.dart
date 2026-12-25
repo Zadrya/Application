@@ -728,7 +728,9 @@ void main() {
     // Both sides of the commit were seen.
     expect(after.keys, unorderedEquals(['LaunchWelcome', 'LaunchReady']));
     expect(after['LaunchWelcome'], greaterThan(10));
-  });
+    // It launches the app twice for each statement, which takes longer than the
+    // default 30 seconds on a busy machine.
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }
 
 Future<R> _here<R>(FutureOr<R> Function() computation) async =>
