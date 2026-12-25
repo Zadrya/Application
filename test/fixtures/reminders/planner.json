@@ -3389,7 +3389,7 @@
           "experience": 1
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner, 2026-12-25): at most 24 hours after its own start, so that a wrong end date does not bring reminders for days"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (24 hours after its own start): it brings reminders no longer than that, so that a wrong end date does not bring reminders for days"
     },
     {
       "name": "and a dose taken during it starts another stretch",
@@ -3448,7 +3448,7 @@
           "experience": 2
         }
       ],
-      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (owner, 2026-12-25): the reminders of the range ended on 2 December, and those of the new dose come until its effects end, at 13:40"
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, limits on hydration (24 hours after its own start): the reminders of the range ended on 2 December, and those of the new dose come until its effects end, at 13:40"
     },
     {
       "name": "MDMA in the evening and SAM-e every day",
