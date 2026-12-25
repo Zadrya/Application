@@ -108,7 +108,7 @@ On Android and on iOS, with at least one ingestion in the journal:
 
 Spec: UC-09, "Reminders and alerts". Design: docs/adr/0055-notification-delivery.md and docs/adr/0063-reminder-screens.md. The reminders are in Settings > "Set reminders and alerts". The tests replace the system, and no test sees what it shows.
 
-On Android and on iOS, with an active experience, hydration, a supplement with a label and the redose alert turned on. A supplement cannot be added before the next slice of the reminder screens, so until then go through these steps without one, and leave step 12 out:
+On Android and on iOS, with an active experience, hydration, a supplement with a label and the redose alert turned on:
 
 1. A fresh install asks for no permission at start. The first reminder turned on asks for it once.
 2. Each notification appears, never before its time. Note how late it is with the screen off for an hour. On Android it vibrates or not as the channel "Reminders" says in the system settings: the app removes the permission `VIBRATE`, and this is the only check that it is not needed.
@@ -126,11 +126,13 @@ On Android and on iOS, with an active experience, hydration, a supplement with a
 14. On an iPhone, set several reminders for the next minutes, change them quickly several times and close the app: exactly the last ones come, none is missing and none is old. iOS removes notifications after it has answered, so a missing one is what to look for.
 15. On a fresh install turn on the redose alert and refuse the permission. The switch stays on, and the screen says that no reminder can appear. "Open system settings" opens the page of Zadrya's notifications (on iOS before 15.4 the page of the app). Allow them there and come back: the message is gone, and a dose logged now gets its alert. Turn them off in the system settings and come back: the message is there again.
 16. Android: with a reminder on, before any notification came, block only the channel "Reminders" in the system settings and come back: the message of step 15 is there, and it goes once the channel is allowed again.
-17. With one notification on show and one pending, tap "Turn everything off": nothing is on show, and nothing arrives later.
-18. With TalkBack and with VoiceOver, go through the reminders screen: each switch says its name, what it does and whether it is on, and the message of step 15 is read out when it appears.
-19. Android 12 or later, with the notification history turned on in the system settings and names visible: let a redose alert come and dismiss it, and see that the history has its name. Hide names: the name is gone from the history, also from the list of dismissed ones. Repeat it, and kill the app right after the switch: the name is gone after the next start. Repeat it with a wipe instead. On Android 11 the name stays for up to 24 hours: "Hide substance names", the wipe screen and its outcome say so and nowhere else does a phone show that text, the menus they name are there, and turning the history off removes the name.
-20. Android: block the channel "Reminders" in the system settings with a reminder on, then hide names and come back: the reminders screen still says that it is blocked, and it is still blocked in the system settings.
-21. Android: with the channel "Reminders" blocked, wipe everything, set the app up again and turn on the redose alert: the screen says at once that no reminder can appear.
+17. Add a supplement for two minutes from now with the name "Magnesium" and close the app: the notification comes, with that name. Hide substance names and repeat: the text is the neutral one. Repeat with an empty name and names shown: the neutral one too.
+18. With the device on 24-hour time, the list and the time picker of a supplement use it.
+19. With one notification on show and one pending, tap "Turn everything off": nothing is on show, and nothing arrives later.
+20. With TalkBack and with VoiceOver, go through the reminders screen and the form of a supplement: each switch says its name, what it does and whether it is on, and the message of step 15 is read out when it appears.
+21. Android 12 or later, with the notification history turned on in the system settings and names visible: let a redose alert come and dismiss it, and see that the history has its name. Hide names: the name is gone from the history, also from the list of dismissed ones. Repeat it, and kill the app right after the switch: the name is gone after the next start. Repeat it with a wipe instead. On Android 11 the name stays for up to 24 hours: "Hide substance names", the wipe screen and its outcome say so and nowhere else does a phone show that text, the menus they name are there, and turning the history off removes the name.
+22. Android: block the channel "Reminders" in the system settings with a reminder on, then hide names and come back: the reminders screen still says that it is blocked, and it is still blocked in the system settings.
+23. Android: with the channel "Reminders" blocked, wipe everything, set the app up again and turn on the redose alert: the screen says at once that no reminder can appear.
 
 ## iOS: the file the widgets read
 

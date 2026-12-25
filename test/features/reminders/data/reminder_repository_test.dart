@@ -86,12 +86,8 @@ void main() {
     expect(created.every((r) => !r.enabled), isTrue);
 
     final on = created[3].withEnabled(enabled: true);
-    await repository.update(on);
-    final often = HydrationReminder(
-      id: created[0].id,
-      everyMinutes: 90,
-      enabled: true,
-    );
+    await repository.setEnabled(on.id, enabled: true);
+    final often = HydrationReminder(id: created[0].id, everyMinutes: 90);
     await repository.update(often);
     await repository.delete(created[1].id);
     expect(await stored(), [often, created[2], on, created[4], created[5]]);
@@ -112,7 +108,36 @@ void main() {
           .having((e) => e.id, 'id', _first),
     );
     await expectLater(repository.update(RedoseAlert(id: _first)), missing);
+    await expectLater(repository.setEnabled(_first, enabled: true), missing);
     await expectLater(repository.delete(_first), missing);
+  });
+
+  test('a switch keeps an edit, and an edit keeps the switch', () async {
+    final seen = await repository.create(
+      (id) => SupplementReminder(id: id, minuteOfDay: 540, label: 'Zinc'),
+    );
+    SupplementReminder renamed({required bool enabled}) => SupplementReminder(
+      id: seen.id,
+      minuteOfDay: 600,
+      label: 'Iron',
+      enabled: enabled,
+    );
+    await repository.update(renamed(enabled: false));
+    await repository.setEnabled(seen.id, enabled: true);
+    expect(await stored(), [renamed(enabled: true)]);
+    await repository.update(renamed(enabled: false));
+    expect(await stored(), [renamed(enabled: true)]);
+  });
+
+  test('one that cannot be read can be switched off', () async {
+    await insert(
+      _first,
+      'hydration',
+      schedule: '{"everyMinutes": 5}',
+      enabled: true,
+    );
+    await repository.setEnabled(_first, enabled: false);
+    expect((await db.select(db.reminders).get()).single.enabled, isFalse);
   });
 
   group('one per slot', () {
@@ -145,13 +170,14 @@ void main() {
     test('two an import left are edited, but only one is on', () async {
       await insert(_first, 'redose');
       await insert(_second, 'redose');
-      await repository.update(RedoseAlert(id: _second, enabled: true));
+      await repository.setEnabled(_second, enabled: true);
       await expectLater(
-        repository.update(RedoseAlert(id: _first, enabled: true)),
+        repository.setEnabled(_first, enabled: true),
         _taken(_second),
       );
-      await repository.update(RedoseAlert(id: _second));
-      await repository.update(RedoseAlert(id: _first, enabled: true));
+      await repository.update(RedoseAlert(id: _first));
+      await repository.setEnabled(_second, enabled: false);
+      await repository.setEnabled(_first, enabled: true);
       expect(await stored(), [
         RedoseAlert(id: _first, enabled: true),
         RedoseAlert(id: _second),

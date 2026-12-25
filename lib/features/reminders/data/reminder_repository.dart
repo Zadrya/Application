@@ -62,25 +62,48 @@ final class ReminderRepository {
     },
   );
 
-  /// Stores the new values of [reminder]. Throws [RecordNotFound] when it, or
-  /// its custom substance, is not stored, and [ReminderSlotTaken] when it is
-  /// on while another one with its slot is, or when it moves to the slot of
-  /// another. Two rows an import left with one slot can both be edited while
-  /// they are not both on.
+  /// Stores the new values of [reminder], which stays on or off as it is
+  /// stored: only [setEnabled] changes that, so that a form never undoes a
+  /// switch. Throws [RecordNotFound] when it, or its custom substance, is not
+  /// stored, and [ReminderSlotTaken] when it is on while another one with its
+  /// slot is, or when it moves to the slot of another. Two rows an import left
+  /// with one slot can both be edited while they are not both on.
   Future<void> update(Reminder reminder) => journalWrite(_database, () async {
-    final row = await (_database.select(
-      _database.reminders,
-    )..where((t) => t.id.equals(reminder.id))).getSingleOrNull();
-    if (row == null) throw RecordNotFound(JournalTable.reminder, reminder.id);
+    final row = await _row(reminder.id);
     final moves = reminderFromRow(row).value?.slot != reminder.slot;
     await _check(
       reminder,
-      sharesWith: (other) => moves || reminder.enabled && other.enabled,
+      sharesWith: (other) => moves || row.enabled && other.enabled,
     );
-    await (_database.update(
-      _database.reminders,
-    )..where((t) => t.id.equals(reminder.id))).write(reminderToRow(reminder));
+    await _write(
+      reminder.id,
+      reminderToRow(reminder.withEnabled(enabled: row.enabled)),
+    );
   });
+
+  /// Switches the reminder [id] on or off, and changes nothing else of it: an
+  /// edit since it was read stays. Throws [RecordNotFound] when it, or its
+  /// custom substance, is not stored, and [ReminderSlotTaken] when another one
+  /// with its slot is on.
+  Future<void> setEnabled(String id, {required bool enabled}) =>
+      journalWrite(_database, () async {
+        final reminder = reminderFromRow(await _row(id)).value;
+        if (enabled && reminder != null) {
+          await _check(reminder, sharesWith: (other) => other.enabled);
+        }
+        await _write(id, RemindersCompanion(enabled: Value(enabled)));
+      });
+
+  Future<ReminderRow> _row(String id) async =>
+      await (_database.select(
+        _database.reminders,
+      )..where((t) => t.id.equals(id))).getSingleOrNull() ??
+      (throw RecordNotFound(JournalTable.reminder, id));
+
+  Future<void> _write(String id, Insertable<ReminderRow> values) =>
+      (_database.update(
+        _database.reminders,
+      )..where((t) => t.id.equals(id))).write(values);
 
   /// Switches every reminder off, also one that cannot be read.
   Future<void> disableAll() => _disable((t) => t.enabled.equals(true));

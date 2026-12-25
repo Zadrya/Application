@@ -6134,7 +6134,7 @@ abstract class AppLocalizations {
   /// Above remindersAllOff.
   ///
   /// In en, this message translates to:
-  /// **'Every reminder and alert goes off, and the notifications already on show disappear. Nothing you set is deleted.'**
+  /// **'Every reminder and alert goes off, and those already on show disappear. Nothing you set is deleted.'**
   String get remindersAllOffAbout;
 
   /// Message after remindersAllOff.
@@ -6148,6 +6148,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every reminder and alert is off, but the system has not confirmed that it removed the notifications. One may still appear.'**
   String get remindersAllOffUnconfirmed;
+
+  /// Heading of the supplement reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplements'**
+  String get remindersSupplementSection;
+
+  /// Under remindersSupplementSection.
+  ///
+  /// In en, this message translates to:
+  /// **'A reminder every day at the time you choose, on the clock of the place where you are.'**
+  String get remindersSupplementAbout;
+
+  /// Under remindersSupplementAbout. 64 is the most iOS keeps, and one supplement takes one each day. Coming back to the app fills them up (ADR 0054).
+  ///
+  /// In en, this message translates to:
+  /// **'The device keeps only the next 64 notifications of Zadrya, so without opening the app these reminders run out: after about two months with one a day, and after about a week with eight. Hydration reminders can take up to half of the places while an experience is active. Open the app now and then to fill them up, and once after a trip, so that they follow the new clock.'**
+  String get remindersSupplementLimits;
+
+  /// Button that opens the form of a new supplement reminder, and the title of that form.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a supplement'**
+  String get remindersSupplementAdd;
+
+  /// Title of the form that changes a supplement reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit supplement'**
+  String get remindersSupplementEdit;
+
+  /// Name shown for a supplement reminder whose label is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplement without a name'**
+  String get remindersSupplementUnnamed;
+
+  /// Button next to a reminder that opens its form; name is remindersNameAndTime for a supplement, or the name of a substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String remindersEdit(String name);
+
+  /// Label of the field with the user's own words for the supplement.
+  ///
+  /// In en, this message translates to:
+  /// **'What to take'**
+  String get remindersSupplementLabel;
+
+  /// Under remindersSupplementLabel, while substance names are shown outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'The notification shows it. If you leave it empty, the notification only says to open the app.'**
+  String get remindersSupplementLabelHelper;
+
+  /// Under remindersSupplementLabel, while substance names are hidden outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance names are hidden outside the app, so the notification does not show it and only says to open the app.'**
+  String get remindersSupplementLabelHidden;
+
+  /// A supplement reminder and its time of day, where two with the same name must be told apart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {time}'**
+  String remindersNameAndTime(String name, String time);
+
+  /// The time of day of a supplement reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get remindersTimeLabel;
+
+  /// Shown while no time is chosen, and as the error when it is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get remindersTimeChoose;
+
+  /// Button that stores a new reminder, which is on from then.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and turn on'**
+  String get remindersSaveOn;
+
+  /// Button that stores the changes of a reminder. It stays on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get remindersSave;
+
+  /// Message when a reminder was deleted while its form was open.
+  ///
+  /// In en, this message translates to:
+  /// **'This reminder no longer exists. Nothing was changed.'**
+  String get remindersGone;
+
+  /// Title of the dialog before a supplement reminder is deleted; name is remindersNameAndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the reminder for {name}?'**
+  String remindersDeleteQuestion(String name);
 }
 
 class _AppLocalizationsDelegate

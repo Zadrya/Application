@@ -4509,7 +4509,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindersAllOffAbout =>
-      'Every reminder and alert goes off, and the notifications already on show disappear. Nothing you set is deleted.';
+      'Every reminder and alert goes off, and those already on show disappear. Nothing you set is deleted.';
 
   @override
   String get remindersAllOffDone => 'Every reminder and alert is off.';
@@ -4517,4 +4517,66 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get remindersAllOffUnconfirmed =>
       'Every reminder and alert is off, but the system has not confirmed that it removed the notifications. One may still appear.';
+
+  @override
+  String get remindersSupplementSection => 'Supplements';
+
+  @override
+  String get remindersSupplementAbout =>
+      'A reminder every day at the time you choose, on the clock of the place where you are.';
+
+  @override
+  String get remindersSupplementLimits =>
+      'The device keeps only the next 64 notifications of Zadrya, so without opening the app these reminders run out: after about two months with one a day, and after about a week with eight. Hydration reminders can take up to half of the places while an experience is active. Open the app now and then to fill them up, and once after a trip, so that they follow the new clock.';
+
+  @override
+  String get remindersSupplementAdd => 'Add a supplement';
+
+  @override
+  String get remindersSupplementEdit => 'Edit supplement';
+
+  @override
+  String get remindersSupplementUnnamed => 'Supplement without a name';
+
+  @override
+  String remindersEdit(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get remindersSupplementLabel => 'What to take';
+
+  @override
+  String get remindersSupplementLabelHelper =>
+      'The notification shows it. If you leave it empty, the notification only says to open the app.';
+
+  @override
+  String get remindersSupplementLabelHidden =>
+      'Substance names are hidden outside the app, so the notification does not show it and only says to open the app.';
+
+  @override
+  String remindersNameAndTime(String name, String time) {
+    return '$name, $time';
+  }
+
+  @override
+  String get remindersTimeLabel => 'Time';
+
+  @override
+  String get remindersTimeChoose => 'Choose a time';
+
+  @override
+  String get remindersSaveOn => 'Save and turn on';
+
+  @override
+  String get remindersSave => 'Save';
+
+  @override
+  String get remindersGone =>
+      'This reminder no longer exists. Nothing was changed.';
+
+  @override
+  String remindersDeleteQuestion(String name) {
+    return 'Delete the reminder for $name?';
+  }
 }

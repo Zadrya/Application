@@ -93,6 +93,21 @@ final class ReminderSettings {
     return permission;
   }
 
+  /// Turns the stored reminder [id] on or off. Returns whether notifications
+  /// are allowed, or null when it does not matter.
+  Future<NotificationPermission?> setEnabled(
+    String id, {
+    required bool on,
+  }) async {
+    if (on) {
+      return await turnOn(
+        (repository) => repository.setEnabled(id, enabled: true),
+      );
+    }
+    await _ref.read(reminderRepositoryProvider).setEnabled(id, enabled: false);
+    return null;
+  }
+
   /// Turns the only reminder of [kind], the type [T], on, which [create] makes
   /// when there is none, or every one of that kind off, at once. Returns
   /// whether notifications are allowed, or null when it does not matter.
@@ -106,9 +121,7 @@ final class ReminderSettings {
         final stored = await repository.watchAll().first;
         await switch (reminderInUse<T>(stored.items)) {
           null => repository.create(create),
-          final reminder => repository.update(
-            reminder.withEnabled(enabled: true),
-          ),
+          final reminder => repository.setEnabled(reminder.id, enabled: true),
         };
       });
     }
