@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/surfaces/application/live_display_controller.dart';
 import 'package:zadrya/features/surfaces/application/live_display_question.dart';
 import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -98,6 +101,24 @@ class _LiveDisplayQuestionCardState
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
     setState(() => _isSaving = true);
+    if (isWanted) {
+      // Not awaited: the system may ask the user first. The card is gone then,
+      // and nothing else would say why nothing is shown.
+      unawaited(
+        ref
+            .read(liveDisplayControllerProvider.notifier)
+            .isNextYesForbidden()
+            .then((isForbidden) {
+              if (!isForbidden || !messenger.mounted) return;
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(l10n.liveDisplayAnswerNotAllowed),
+                  duration: const Duration(seconds: 10),
+                ),
+              );
+            }),
+      );
+    }
     try {
       await ref
           .read(settingsRepositoryProvider)

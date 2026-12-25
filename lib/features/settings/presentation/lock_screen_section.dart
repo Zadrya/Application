@@ -19,6 +19,8 @@ class LockScreenSettingsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final wanted = ref.watch(liveDisplayWantedSettingProvider);
+    final isWanted = !wanted.hasError && (wanted.value?.value ?? false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -48,8 +50,10 @@ class LockScreenSettingsSection extends ConsumerWidget {
               readFailed: l10n.settingsLiveDisplayReadFailed,
             ),
           ),
-          if (ref.watch(liveDisplayControllerProvider) ==
-              LiveDisplayState.notAllowed)
+          // Not while it is off: the system may only not have asked yet.
+          if (isWanted &&
+              ref.watch(liveDisplayControllerProvider) ==
+                  LiveDisplayState.notAllowed)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: SettingsStatusLine(

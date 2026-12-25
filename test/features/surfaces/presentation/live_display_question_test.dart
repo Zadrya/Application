@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
+import 'package:zadrya/features/surfaces/application/live_display_controller.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 
 import '../../journal/presentation/journal_list_test_support.dart';
@@ -276,6 +277,87 @@ void main() {
       expect(await stored(), isEmpty);
     });
 
+    for (final (what, allows, isTold) in [
+      ('still does not allow it', false, true),
+      ('allows it once asked', true, false),
+    ]) {
+      testWidgets('a yes on a phone that $what', (tester) async {
+        display
+          ..state = LiveDisplayState.notAllowed
+          ..allowsWhenAsked = allows;
+        final asking = Completer<void>();
+        display.onCall = (call) => call == 'ask' ? asking.future : null;
+        await addDose();
+        await open(tester);
+        await answer(tester, withNames);
+        expect(display.calls, contains('ask'));
+        // Not before the user has answered the system.
+        expect(find.byType(SnackBar), findsNothing);
+        asking.complete();
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Nothing is shown until you allow it'),
+          isTold ? findsOneWidget : findsNothing,
+        );
+        expect((await stored())['liveDisplay.wanted'], 'true');
+      });
+    }
+
+    testWidgets('says it once after a yes that had to be given twice', (
+      tester,
+    ) async {
+      display.state = LiveDisplayState.notAllowed;
+      await addDose();
+      await open(tester);
+      await hideTable(db, 'setting');
+      await answer(tester, withNames);
+      await showTable(db, 'setting');
+      await answer(tester, withNames);
+      final messenger = tester.state<ScaffoldMessengerState>(
+        find.byType(ScaffoldMessenger).first,
+      )..removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      final message = find.textContaining('Nothing is shown until you allow');
+      expect(message, findsOneWidget);
+      messenger.removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      expect(message, findsNothing);
+    });
+
+    testWidgets('says it once the system has said so, not before', (
+      tester,
+    ) async {
+      display
+        ..state = LiveDisplayState.notAllowed
+        ..onCall = (call) {
+          if (call == 'ask') display.state = LiveDisplayState.unknown;
+          return null;
+        };
+      await addDose();
+      await open(tester);
+      await answer(tester, withNames);
+      expect(display.calls, contains('ask'));
+      expect(find.byType(SnackBar), findsNothing);
+      display.state = LiveDisplayState.notAllowed;
+      await tester.pump(LiveDisplayController.retries.first);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Nothing is shown until you allow'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a no on a phone that does not allow it says nothing', (
+      tester,
+    ) async {
+      display.state = LiveDisplayState.notAllowed;
+      await addDose();
+      await open(tester);
+      await answer(tester, 'Not at all');
+      expect(find.byType(SnackBar), findsNothing);
+      expect(display.calls, isNot(contains('ask')));
+    });
+
     testWidgets('makes room for a search', (tester) async {
       await addDose();
       await open(tester);
@@ -348,15 +430,20 @@ void main() {
       expect(find.textContaining('could not be understood'), findsOneWidget);
     });
 
-    testWidgets('says when the phone does not allow it', (tester) async {
+    testWidgets('says when the phone does not allow it, while it is '
+        'on', (tester) async {
       display.state = LiveDisplayState.notAllowed;
       await open(tester);
       await openSettings(tester);
       await scrollTo(tester, tile);
-      expect(
-        find.textContaining('do not allow Zadrya to show it'),
-        findsOneWidget,
-      );
+      final note = find.textContaining('The settings of the phone do not');
+      expect(note, findsNothing);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(note, findsOneWidget);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(note, findsNothing);
     });
   });
 }
