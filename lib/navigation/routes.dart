@@ -15,6 +15,7 @@ import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
+import 'package:zadrya/features/reminders/presentation/reminders_screen.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/new_custom_unit_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
@@ -139,6 +140,7 @@ class OnboardingImportRoute extends GoRouteData with $OnboardingImportRoute {
               path: 'custom-units',
               routes: [TypedGoRoute<NewCustomUnitRoute>(path: 'new')],
             ),
+            TypedGoRoute<RemindersRoute>(path: 'reminders'),
             TypedGoRoute<ExportRoute>(path: 'export'),
             TypedGoRoute<ImportRoute>(path: 'import'),
           ],
@@ -421,6 +423,18 @@ class NewCustomUnitRoute extends GoRouteData with $NewCustomUnitRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const NewCustomUnitScreen();
+  }
+}
+
+/// The reminders and alerts (UC-09), under Settings
+/// (docs/adr/0063-reminder-screens.md).
+class RemindersRoute extends GoRouteData with $RemindersRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const RemindersScreen();
   }
 }
 

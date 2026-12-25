@@ -105,12 +105,13 @@ void main() {
 
   appTest('every heading and entry has its own semantics node', (tester) async {
     final semantics = tester.ensureSemantics();
-    setGoldenSurface(tester, height: 2620);
+    setGoldenSurface(tester, height: 2780);
     await openSettings(tester, db);
 
     for (final heading in [
       'Appearance',
       'Journal',
+      'Reminders and alerts',
       'Lock Screen visibility',
       'Your data',
       'Substance data',
@@ -131,6 +132,7 @@ void main() {
       'Language',
       'Experience grouping window',
       'Custom units',
+      'Set reminders and alerts',
       'Hide substance names',
       'Export data',
       'Import data',

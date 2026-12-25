@@ -5926,6 +5926,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{substance}: your uses have reached the number you set.'**
   String notificationFrequency(String substance);
+
+  /// Row of Settings that opens the reminders screen, under the heading remindersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set reminders and alerts'**
+  String get settingsRemindersTitle;
+
+  /// Under settingsRemindersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications this device makes by itself. All are off until you turn them on.'**
+  String get settingsRemindersSubtitle;
+
+  /// Title of the reminders screen, and heading of its section in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders and alerts'**
+  String get remindersTitle;
+
+  /// At the top of the reminders screen. The app asks for no exact alarm.
+  ///
+  /// In en, this message translates to:
+  /// **'This device makes these notifications by itself, without a server. They can come late, by minutes or more while the device sleeps, so do not rely on them for anything that must happen on time.'**
+  String get remindersIntro;
+
+  /// On the reminders screen, while the setting that hides substance names is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance names are hidden outside the app, so every notification has the same text, which does not say what it is about. This screen still shows names.'**
+  String get remindersNamesHidden;
+
+  /// Instead of the reminders when they cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminders could not be read. Nothing was changed.'**
+  String get remindersLoadFailed;
+
+  /// Message when a reminder cannot be written.
+  ///
+  /// In en, this message translates to:
+  /// **'The change could not be saved. Nothing was changed.'**
+  String get remindersSaveFailed;
+
+  /// On the reminders screen while a reminder is on and the user does not allow notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are not allowed for Zadrya, so no reminder can appear.'**
+  String get remindersNotAllowed;
+
+  /// On the reminders screen while a reminder is on and the permission cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be checked whether notifications are allowed for Zadrya. Reminders may not appear.'**
+  String get remindersPermissionUnknown;
+
+  /// On the reminders screen when the notifications could not be planned.
+  ///
+  /// In en, this message translates to:
+  /// **'The last change could not be passed on to the system. Reminders may not come as you set them.'**
+  String get remindersNotPlanned;
+
+  /// On the reminders screen when nobody knows whether the notifications are planned. It can stay after the system answered, so it never says that the app is waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not answer in time. Reminders may not come as you set them.'**
+  String get remindersUnconfirmed;
+
+  /// On the reminders screen when no reminder is on and the removal is not confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The system has not confirmed that it removed the old notifications. One may still appear.'**
+  String get remindersLeftover;
+
+  /// Button that opens the page of the app's notifications in the system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open system settings'**
+  String get remindersOpenSettings;
+
+  /// Message when remindersOpenSettings does not work.
+  ///
+  /// In en, this message translates to:
+  /// **'The system settings could not be opened. Open them yourself and look for the notifications of Zadrya.'**
+  String get remindersOpenSettingsFailed;
+
+  /// Button that plans the notifications again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get remindersTryAgain;
+
+  /// Heading of the redose alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Redose alert'**
+  String get remindersRedoseSection;
+
+  /// Switch of the redose alert. It never says or implies that another dose is safe.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me when effects wear off'**
+  String get remindersRedoseSwitch;
+
+  /// Under remindersRedoseSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'One notification for each substance, when its effects are estimated to be wearing off. It never means that another dose is safe.'**
+  String get remindersRedoseAbout;
+
+  /// Under remindersRedoseAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'It counts only the doses you took yourself, and it is an estimate from typical durations. Without duration data there is no alert.'**
+  String get remindersRedoseLimits;
+
+  /// Under the redose switch while it is on and a dose cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Some doses in your journal cannot be read, so there is no redose alert for now: it could come too early.'**
+  String get remindersRedoseUnreadable;
+
+  /// Heading of the hydration reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Hydration'**
+  String get remindersHydrationSection;
+
+  /// Switch of the hydration reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me to drink water'**
+  String get remindersHydrationSwitch;
+
+  /// Under remindersHydrationSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'A reminder to take a sip of water while the effects of a dose of yours last. Drink when you are thirsty: too much water is a risk too.'**
+  String get remindersHydrationAbout;
+
+  /// Under remindersHydrationAbout; from and to are times of day.
+  ///
+  /// In en, this message translates to:
+  /// **'It stops 24 hours after the first dose of a session. None comes between {from} and {to} unless you took a dose in the last 6 hours. Without duration data there is no reminder.'**
+  String remindersHydrationLimits(String from, String to);
+
+  /// The interval of the hydration reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Time between reminders'**
+  String get remindersHydrationInterval;
+
+  /// Heading of the reminders whose stored values cannot be understood.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders that cannot be read'**
+  String get remindersUnreadableSection;
+
+  /// One of them: nothing is known about it.
+  ///
+  /// In en, this message translates to:
+  /// **'A reminder that cannot be read'**
+  String get remindersUnreadable;
+
+  /// Under remindersUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'It never appears. You can delete it.'**
+  String get remindersUnreadableAbout;
+
+  /// Button that deletes a reminder, also in the dialog that asks first.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get remindersDelete;
+
+  /// Title of the dialog before it is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the reminder that cannot be read?'**
+  String get remindersDeleteUnreadableQuestion;
+
+  /// Message when a reminder cannot be deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The reminder could not be deleted. Nothing was changed.'**
+  String get remindersDeleteFailed;
+
+  /// Button that turns every reminder and alert off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn everything off'**
+  String get remindersAllOff;
+
+  /// Above remindersAllOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Every reminder and alert goes off, and the notifications already on show disappear. Nothing you set is deleted.'**
+  String get remindersAllOffAbout;
+
+  /// Message after remindersAllOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Every reminder and alert is off.'**
+  String get remindersAllOffDone;
+
+  /// Message after remindersAllOff when the system did not confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Every reminder and alert is off, but the system has not confirmed that it removed the notifications. One may still appear.'**
+  String get remindersAllOffUnconfirmed;
 }
 
 class _AppLocalizationsDelegate

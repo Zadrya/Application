@@ -117,9 +117,9 @@ void main() {
 
   const screens = [
     // name, location, height at 100 %, height at 200 %
-    ('settings', '/settings', 2580.0, 7040.0),
-    ('settings_dataset', '/settings', 2800.0, 7910.0),
-    ('settings_update', '/settings', 2700.0, 7300.0),
+    ('settings', '/settings', 2760.0, 7580.0),
+    ('settings_dataset', '/settings', 2980.0, 8450.0),
+    ('settings_update', '/settings', 2880.0, 7840.0),
     ('custom_units', '/settings/custom-units', 1000.0, 1900.0),
   ];
 

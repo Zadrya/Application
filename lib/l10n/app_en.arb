@@ -5549,5 +5549,153 @@
         "type": "String"
       }
     }
+  },
+  "settingsRemindersTitle": "Set reminders and alerts",
+  "@settingsRemindersTitle": {
+    "description": "Row of Settings that opens the reminders screen, under the heading remindersTitle."
+  },
+  "settingsRemindersSubtitle": "Notifications this device makes by itself. All are off until you turn them on.",
+  "@settingsRemindersSubtitle": {
+    "description": "Under settingsRemindersTitle."
+  },
+  "remindersTitle": "Reminders and alerts",
+  "@remindersTitle": {
+    "description": "Title of the reminders screen, and heading of its section in Settings."
+  },
+  "remindersIntro": "This device makes these notifications by itself, without a server. They can come late, by minutes or more while the device sleeps, so do not rely on them for anything that must happen on time.",
+  "@remindersIntro": {
+    "description": "At the top of the reminders screen. The app asks for no exact alarm."
+  },
+  "remindersNamesHidden": "Substance names are hidden outside the app, so every notification has the same text, which does not say what it is about. This screen still shows names.",
+  "@remindersNamesHidden": {
+    "description": "On the reminders screen, while the setting that hides substance names is on."
+  },
+  "remindersLoadFailed": "Your reminders could not be read. Nothing was changed.",
+  "@remindersLoadFailed": {
+    "description": "Instead of the reminders when they cannot be read."
+  },
+  "remindersSaveFailed": "The change could not be saved. Nothing was changed.",
+  "@remindersSaveFailed": {
+    "description": "Message when a reminder cannot be written."
+  },
+  "remindersNotAllowed": "Notifications are not allowed for Zadrya, so no reminder can appear.",
+  "@remindersNotAllowed": {
+    "description": "On the reminders screen while a reminder is on and the user does not allow notifications."
+  },
+  "remindersPermissionUnknown": "It could not be checked whether notifications are allowed for Zadrya. Reminders may not appear.",
+  "@remindersPermissionUnknown": {
+    "description": "On the reminders screen while a reminder is on and the permission cannot be read."
+  },
+  "remindersNotPlanned": "The last change could not be passed on to the system. Reminders may not come as you set them.",
+  "@remindersNotPlanned": {
+    "description": "On the reminders screen when the notifications could not be planned."
+  },
+  "remindersUnconfirmed": "The system did not answer in time. Reminders may not come as you set them.",
+  "@remindersUnconfirmed": {
+    "description": "On the reminders screen when nobody knows whether the notifications are planned. It can stay after the system answered, so it never says that the app is waiting."
+  },
+  "remindersLeftover": "The system has not confirmed that it removed the old notifications. One may still appear.",
+  "@remindersLeftover": {
+    "description": "On the reminders screen when no reminder is on and the removal is not confirmed."
+  },
+  "remindersOpenSettings": "Open system settings",
+  "@remindersOpenSettings": {
+    "description": "Button that opens the page of the app's notifications in the system settings."
+  },
+  "remindersOpenSettingsFailed": "The system settings could not be opened. Open them yourself and look for the notifications of Zadrya.",
+  "@remindersOpenSettingsFailed": {
+    "description": "Message when remindersOpenSettings does not work."
+  },
+  "remindersTryAgain": "Try again",
+  "@remindersTryAgain": {
+    "description": "Button that plans the notifications again."
+  },
+  "remindersRedoseSection": "Redose alert",
+  "@remindersRedoseSection": {
+    "description": "Heading of the redose alert."
+  },
+  "remindersRedoseSwitch": "Tell me when effects wear off",
+  "@remindersRedoseSwitch": {
+    "description": "Switch of the redose alert. It never says or implies that another dose is safe."
+  },
+  "remindersRedoseAbout": "One notification for each substance, when its effects are estimated to be wearing off. It never means that another dose is safe.",
+  "@remindersRedoseAbout": {
+    "description": "Under remindersRedoseSwitch."
+  },
+  "remindersRedoseLimits": "It counts only the doses you took yourself, and it is an estimate from typical durations. Without duration data there is no alert.",
+  "@remindersRedoseLimits": {
+    "description": "Under remindersRedoseAbout."
+  },
+  "remindersRedoseUnreadable": "Some doses in your journal cannot be read, so there is no redose alert for now: it could come too early.",
+  "@remindersRedoseUnreadable": {
+    "description": "Under the redose switch while it is on and a dose cannot be read."
+  },
+  "remindersHydrationSection": "Hydration",
+  "@remindersHydrationSection": {
+    "description": "Heading of the hydration reminder."
+  },
+  "remindersHydrationSwitch": "Remind me to drink water",
+  "@remindersHydrationSwitch": {
+    "description": "Switch of the hydration reminder."
+  },
+  "remindersHydrationAbout": "A reminder to take a sip of water while the effects of a dose of yours last. Drink when you are thirsty: too much water is a risk too.",
+  "@remindersHydrationAbout": {
+    "description": "Under remindersHydrationSwitch."
+  },
+  "remindersHydrationLimits": "It stops 24 hours after the first dose of a session. None comes between {from} and {to} unless you took a dose in the last 6 hours. Without duration data there is no reminder.",
+  "@remindersHydrationLimits": {
+    "description": "Under remindersHydrationAbout; from and to are times of day.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersHydrationInterval": "Time between reminders",
+  "@remindersHydrationInterval": {
+    "description": "The interval of the hydration reminder."
+  },
+  "remindersUnreadableSection": "Reminders that cannot be read",
+  "@remindersUnreadableSection": {
+    "description": "Heading of the reminders whose stored values cannot be understood."
+  },
+  "remindersUnreadable": "A reminder that cannot be read",
+  "@remindersUnreadable": {
+    "description": "One of them: nothing is known about it."
+  },
+  "remindersUnreadableAbout": "It never appears. You can delete it.",
+  "@remindersUnreadableAbout": {
+    "description": "Under remindersUnreadable."
+  },
+  "remindersDelete": "Delete",
+  "@remindersDelete": {
+    "description": "Button that deletes a reminder, also in the dialog that asks first."
+  },
+  "remindersDeleteUnreadableQuestion": "Delete the reminder that cannot be read?",
+  "@remindersDeleteUnreadableQuestion": {
+    "description": "Title of the dialog before it is deleted."
+  },
+  "remindersDeleteFailed": "The reminder could not be deleted. Nothing was changed.",
+  "@remindersDeleteFailed": {
+    "description": "Message when a reminder cannot be deleted."
+  },
+  "remindersAllOff": "Turn everything off",
+  "@remindersAllOff": {
+    "description": "Button that turns every reminder and alert off."
+  },
+  "remindersAllOffAbout": "Every reminder and alert goes off, and the notifications already on show disappear. Nothing you set is deleted.",
+  "@remindersAllOffAbout": {
+    "description": "Above remindersAllOff."
+  },
+  "remindersAllOffDone": "Every reminder and alert is off.",
+  "@remindersAllOffDone": {
+    "description": "Message after remindersAllOff."
+  },
+  "remindersAllOffUnconfirmed": "Every reminder and alert is off, but the system has not confirmed that it removed the notifications. One may still appear.",
+  "@remindersAllOffUnconfirmed": {
+    "description": "Message after remindersAllOff when the system did not confirm."
   }
 }
