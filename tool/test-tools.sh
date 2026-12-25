@@ -1561,6 +1561,10 @@ GRANT_LIMIT=-1 expect "android: a negative limit for the grant is refused" 2 "$d
 because "GRANT_LIMIT must be a non-negative integer"
 EVIDENCE_LIMIT=1s expect "android: a limit for the log with a unit is refused" 2 "$dir" android_run pass
 because "EVIDENCE_LIMIT must be a non-negative integer"
+for limit in 0 00; do
+  EVIDENCE_LIMIT="$limit" expect "android: a limit of $limit for the log, which is none, is refused" 2 "$dir" android_run pass
+  because "EVIDENCE_LIMIT must be at least 1"
+done
 DDS_RETRY_DELAY=x expect "android: a non-integer retry delay is refused" 2 "$dir" "$android_test"
 because "DDS_RETRY_DELAY must be a non-negative integer"
 if compgen -G "$dir/android-integration.*" >/dev/null; then
