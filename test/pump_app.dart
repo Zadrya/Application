@@ -11,6 +11,7 @@ import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 import 'core/platform/fake_app_icon_switcher.dart';
@@ -29,7 +30,8 @@ import 'features/surfaces/data/fake_surface_store.dart';
 ///
 /// The picker keeps [lostPick] about a lost pick, nothing by default, and the
 /// system keeps [notifications], and shows [appIcon], by default the main one.
-/// No widget is installed.
+/// No widget is installed, and [liveDisplay] is by default none at all, so
+/// that no test reaches the real one.
 ///
 /// The substance screens read [dataset], by default the small
 /// [screenDataset], so that tests never wait on the bundled asset, or what
@@ -44,6 +46,7 @@ Future<void> pumpApp(
   FakeLostPickData? lostPick,
   FakeLocalNotifications? notifications,
   FakeAppIconSwitcher? appIcon,
+  LiveDisplayPort liveDisplay = const NoLiveDisplay(),
   bool settle = true,
   SubstanceDataset? dataset,
   SubstanceDataset Function()? readDataset,
@@ -69,6 +72,7 @@ Future<void> pumpApp(
         surfaceStoreProvider.overrideWithValue(
           FakeSurfaceStore()..presence = WidgetPresence.none,
         ),
+        liveDisplayPortProvider.overrideWithValue(liveDisplay),
         appIconSwitcherProvider.overrideWithValue(
           appIcon ?? FakeAppIconSwitcher(),
         ),

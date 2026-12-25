@@ -9,6 +9,7 @@ import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 import '../../../core/platform/fake_local_notifications.dart';
@@ -41,6 +42,7 @@ void main() {
                 FakeLocalNotifications(),
               ),
               activeDatasetProvider.overrideWith((ref) async => screenDataset),
+              liveDisplayPortProvider.overrideWithValue(const NoLiveDisplay()),
               surfaceStoreProvider.overrideWithValue(
                 FakeSurfaceStore()..presence = WidgetPresence.none,
               ),

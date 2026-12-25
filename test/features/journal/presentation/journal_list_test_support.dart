@@ -9,6 +9,7 @@ import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 
 import '../../../pump_app.dart';
 import 'calendar_test_support.dart';
@@ -176,6 +177,7 @@ Future<void> pumpJournal(
   Locale locale = const Locale('en', 'US'),
   Brightness brightness = Brightness.dark,
   double textScale = 1,
+  LiveDisplayPort liveDisplay = const NoLiveDisplay(),
   List<Override> overrides = const [],
   bool settle = true,
 }) async {
@@ -189,6 +191,7 @@ Future<void> pumpJournal(
     brightness: brightness,
     textScale: textScale,
     settle: settle,
+    liveDisplay: liveDisplay,
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       clockProvider.overrideWithValue(FixedClock(calendarNow)),

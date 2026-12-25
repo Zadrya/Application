@@ -23,6 +23,9 @@ void main() {
     isEndKnown: true,
   );
 
+  // Without the guard of test/flutter_test_config.dart: this file is about the
+  // channel.
+  setUp(() => messenger.setMockMethodCallHandler(channel, null));
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   List<MethodCall> mock(Object? Function() answer) {

@@ -21,6 +21,7 @@ import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 import '../../../pump_app.dart';
@@ -209,6 +210,7 @@ void main() {
           activeDatasetProvider.overrideWith(
             (ref) async => throw const FormatException('damaged'),
           ),
+          liveDisplayPortProvider.overrideWithValue(const NoLiveDisplay()),
           surfaceStoreProvider.overrideWithValue(
             FakeSurfaceStore()..presence = WidgetPresence.none,
           ),

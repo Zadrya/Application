@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
+import 'package:zadrya/features/surfaces/data/live_activity_channel.dart';
 
 /// The Inter files declared in pubspec.yaml, loaded before every test file.
 const interFonts = [
@@ -18,7 +19,31 @@ const interFonts = [
 /// (`uses-material-design: true`), as listed in its FontManifest.
 const materialIconsFont = 'fonts/MaterialIcons-Regular.otf';
 
-/// Loads the bundled Inter and the Material icons before the tests run.
+/// The channels of the live display (docs/adr/0062-live-display.md). A test
+/// reaches one only when it sets a handler of its own.
+const List<String> liveDisplayChannels = [LiveActivityChannel.channelName];
+
+/// Fails each test that asked the system for a live display by accident: the
+/// port gives any failure as an answer, so nothing else would tell. A test
+/// that starts the app overrides `liveDisplayPortProvider`.
+void _guardLiveDisplay() {
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  final calls = <String>[];
+  setUp(() {
+    calls.clear();
+    for (final name in liveDisplayChannels) {
+      messenger.setMockMethodCallHandler(MethodChannel(name), (call) async {
+        calls.add('$name: ${call.method}');
+        return null;
+      });
+    }
+  });
+  tearDown(() => expect(calls, isEmpty, reason: 'the real live display'));
+}
+
+/// Loads the bundled Inter and the Material icons before the tests run, and
+/// guards the live display.
 ///
 /// Without them, `flutter test` draws every glyph with its square test font.
 /// The golden tests need the real typeface and icons, and only the bundled
@@ -34,5 +59,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   await (FontLoader(
     'MaterialIcons',
   )..addFont(rootBundle.load(materialIconsFont))).load();
+  _guardLiveDisplay();
   await testMain();
 }
