@@ -26,7 +26,7 @@ UC-10 asks for a Live Activity on iOS and an ongoing notification on Android whi
 - Only a stored `true` shows a live display. A value that is absent, cannot be understood or cannot be read shows none, and ends one that is on show.
 - "Without names" stores both settings in one transaction. The controller still asks the database about the names right before each step, because it can hear of the wish before it hears of the names.
 - The question and the row in Settings exist only where the port says that there can be a live display.
-- **After an update nothing changes until the user answers.** Someone with doses in the journal, also with an experience that is active at that moment, finds the question in the Journal tab. Until a yes is stored the app only asks the system what is there, at every start, and gives it nothing.
+- **After an update nothing changes until the user answers.** Someone with doses in the journal, also with an experience that is active at that moment, finds the question in the Journal tab. Until a yes is stored the app only asks the system what is there, at every start, and gives it nothing. That look is there for what a wipe may leave (The wipe, below), so it must stay also while there is no answer.
 - **The question is a card in the Journal tab, not a dialog.** It covers nothing, not even the undo of the dose just logged, the answers look the same, and it can be left alone: it stays there, and nothing is shown. It appears once the journal has a dose of the user, not a planned one or one of someone else. So it also appears after an import or an update of the app, for someone who logged long ago. It is not asked again over a stored value that cannot be understood: Settings says so.
 - The system's own question (notifications on Android) follows only a yes. When the phone still does not allow a live display after it, a message says that nothing is shown until that changes in the settings of the phone. The yes stays stored. Settings says the same under the switch, only while it is on: before a yes, the permission may be missing only because nobody asked.
 - The first tap is the answer: the card takes no other while it is stored, or after.
@@ -89,7 +89,7 @@ The answer and the record belong to the device (`SettingKey.ofDevice`). No expor
 
 ### The controller
 
-`LiveDisplayController` (`lib/features/surfaces/application/live_display_controller.dart`) has the discipline of `SurfaceWriter` (ADR 0053, Keeping the file up to date): only while the launch is ready, one call at a time, the latest state wins, a burst of 300 ms, 2 seconds for the system to say what is on show, the same waits before a call that failed is tried again, a provider that fails does not end it, no failure is logged, and a stop registered with `workInFlightProvider`. What differs:
+`LiveDisplayController` (`lib/features/surfaces/application/live_display_controller.dart`) has the discipline of `SurfaceWriter` (ADR 0053, Keeping the file up to date): only while the launch is ready (apart from what a wipe may leave, below), one call at a time, the latest state wins, a burst of 300 ms, 2 seconds for the system to say what is on show, the same waits before a call that failed is tried again, a provider that fails does not end it, no failure is logged, and a stop registered with `workInFlightProvider`. What differs:
 
 - A call the system **refused** is not tried again by a timer, but the next time the app comes back or the content changes. When a renewal is refused the one on show is changed instead, and one the system has already ended is taken off the screen.
 - A change that **failed** is followed by an end.
@@ -100,6 +100,13 @@ The two classes repeat some code. They were not joined because their steps, thei
 ### The wipe
 
 The wipe ends the live display first of the files step (ADR 0043), before the file of the widgets, since anyone can read it on a locked phone. If that fails, or takes more than 10 seconds, the other files are deleted all the same, the wipe stays unfinished and the next start repeats it.
+
+**What a wipe may leave.** The wipe believes the system when it lists none. iOS may list one only later, after the wipe was reported as complete (ADR 0057, What only a phone can confirm): it is then on the Lock Screen, perhaps with a name, and the answer and the record are gone. So the app looks again, and ends what it finds:
+
+- **While no journal is open**: on the welcome screen and at the choice after it, after a wipe in the same process and at a later start. Nothing may be on show then, so it needs no database, key or setting. It looks at once, 3 and 10 seconds after the look before, and each time the app comes back. The screen waits for none of it, and it is one call at a time with those of the journal that is opened next.
+- **At every start with a journal, also without an answer.** An absent answer is no proof that nothing was started.
+- **An end that fails** is tried at the next of these looks. The user is told nothing more: the app does not know what is there. Someone who wipes and never opens the app again keeps what iOS listed late, until the system takes it off.
+- **Not while the start has failed**: there may be a journal, and a wipe that is unfinished ends the live display itself.
 
 ## Consequences
 

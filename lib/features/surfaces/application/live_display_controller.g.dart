@@ -16,10 +16,11 @@ part of 'live_display_controller.dart';
 /// the question and the row in Settings exist only where there can be a live
 /// display.
 ///
-/// It works only while the launch is ready, and reads nothing of the journal
-/// until the user has asked for a live display and the system has one. Nothing
-/// waits for it, and no failure is logged. `ZadryaApp` keeps it for the whole
-/// run.
+/// While no journal is open yet, or none any more, it only ends what a wipe
+/// may have left. Everything else needs a ready launch, and reads nothing of
+/// the journal until the user has asked for a live display and the system has
+/// one. Nothing waits for it, and no failure is logged. `ZadryaApp` keeps it
+/// for the whole run.
 
 @ProviderFor(LiveDisplayController)
 final liveDisplayControllerProvider = LiveDisplayControllerProvider._();
@@ -32,10 +33,11 @@ final liveDisplayControllerProvider = LiveDisplayControllerProvider._();
 /// the question and the row in Settings exist only where there can be a live
 /// display.
 ///
-/// It works only while the launch is ready, and reads nothing of the journal
-/// until the user has asked for a live display and the system has one. Nothing
-/// waits for it, and no failure is logged. `ZadryaApp` keeps it for the whole
-/// run.
+/// While no journal is open yet, or none any more, it only ends what a wipe
+/// may have left. Everything else needs a ready launch, and reads nothing of
+/// the journal until the user has asked for a live display and the system has
+/// one. Nothing waits for it, and no failure is logged. `ZadryaApp` keeps it
+/// for the whole run.
 final class LiveDisplayControllerProvider
     extends $NotifierProvider<LiveDisplayController, LiveDisplayState?> {
   /// Keeps the live display up to date, and is the only one that starts,
@@ -46,10 +48,11 @@ final class LiveDisplayControllerProvider
   /// the question and the row in Settings exist only where there can be a live
   /// display.
   ///
-  /// It works only while the launch is ready, and reads nothing of the journal
-  /// until the user has asked for a live display and the system has one. Nothing
-  /// waits for it, and no failure is logged. `ZadryaApp` keeps it for the whole
-  /// run.
+  /// While no journal is open yet, or none any more, it only ends what a wipe
+  /// may have left. Everything else needs a ready launch, and reads nothing of
+  /// the journal until the user has asked for a live display and the system has
+  /// one. Nothing waits for it, and no failure is logged. `ZadryaApp` keeps it
+  /// for the whole run.
   LiveDisplayControllerProvider._()
     : super(
         from: null,
@@ -78,7 +81,7 @@ final class LiveDisplayControllerProvider
 }
 
 String _$liveDisplayControllerHash() =>
-    r'146d28e2a926f5512b7c65603b4538c51b718871';
+    r'1603e1f81b07b461bdf5f7383aba9a404eefabae';
 
 /// Keeps the live display up to date, and is the only one that starts,
 /// changes or ends it, apart from the wipe (docs/adr/0062-live-display.md,
@@ -88,10 +91,11 @@ String _$liveDisplayControllerHash() =>
 /// the question and the row in Settings exist only where there can be a live
 /// display.
 ///
-/// It works only while the launch is ready, and reads nothing of the journal
-/// until the user has asked for a live display and the system has one. Nothing
-/// waits for it, and no failure is logged. `ZadryaApp` keeps it for the whole
-/// run.
+/// While no journal is open yet, or none any more, it only ends what a wipe
+/// may have left. Everything else needs a ready launch, and reads nothing of
+/// the journal until the user has asked for a live display and the system has
+/// one. Nothing waits for it, and no failure is logged. `ZadryaApp` keeps it
+/// for the whole run.
 
 abstract class _$LiveDisplayController extends $Notifier<LiveDisplayState?> {
   LiveDisplayState? build();
