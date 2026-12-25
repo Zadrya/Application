@@ -155,6 +155,7 @@ class LiveDisplay(
         screen.cancel()
         if (wipe.mayBePending()) history.wiped(CHANNEL)
         if (!comesTrue { screen.posted() == null }) return "failed"
+        history.ended(CHANNEL)
         mark.delete()
         return "done"
     }
@@ -177,11 +178,16 @@ class LiveDisplay(
     }
 
     /**
-     * Names are hidden: removes those of earlier ones from the history. One on
-     * show is left to the [update] or the [end] that follows.
+     * Names are hidden: removes those of earlier ones from the history. While one
+     * is on show this waits for the [update] or the [end] that follows.
      */
     fun namesHidden() {
-        if (!wipe.mayBePending() && screen.posted() == null) history.namesHidden(CHANNEL)
+        if (wipe.mayBePending()) return
+        if (screen.posted() == null) {
+            history.namesHidden(CHANNEL)
+        } else {
+            history.namesHiddenOnShow(CHANNEL)
+        }
     }
 
     /** Without a name, a change alone would leave an earlier one in the history. */

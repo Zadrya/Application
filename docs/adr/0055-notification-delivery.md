@@ -137,7 +137,7 @@ So, for the channel of the reminders and that of the live display (docs/adr/0062
 
 - **While names are shown the history is left alone.** The user allows names on this phone, and its history is part of it.
 - **When names are hidden**, a channel in which a name may have been is deleted and made again at once. Without the channel nobody could tell that the user had blocked it.
-- **An empty file** in the private storage, `named-channels/<channel>`, says that a name may have been there. It is written before the system gets the name, also for one that is only pending, and a name that cannot be noted is not given. It is deleted only after the channel. So an app killed in between clears it at the next start, and later starts leave it alone.
+- **A file** without any name in the private storage, `named-channels/<channel>`, says that a name may have been there. It is written before the system gets the name, also for one that is only pending, and a name that cannot be noted is not given. It is deleted only after the channel. So an app killed in between clears it at the next start, and later starts leave it alone.
 - **The wipe always deletes the channels**, and does not make them again.
 - `NotificationHistory.kt` does this. For the reminders, `cancelFrom` is the call that hides names. Before Android 12 hiding names leaves the channels as they are, since it would delete nothing.
 
