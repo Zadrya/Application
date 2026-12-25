@@ -4605,4 +4605,84 @@ class AppLocalizationsEs extends AppLocalizations {
   String remindersDeleteQuestion(String name) {
     return '¿Eliminar el recordatorio de $name?';
   }
+
+  @override
+  String get remindersFrequencySection => 'Frecuencia de uso';
+
+  @override
+  String get remindersFrequencyAbout =>
+      'Al registrar una toma, una notificación te avisa si tus usos de esa sustancia han llegado al número que fijaste, y de nuevo con cada uso posterior mientras estén en ese número o por encima.';
+
+  @override
+  String get remindersFrequencyLimits =>
+      'Solo cuenta tus propias tomas, y cada una es un uso, también una redosis. El número lo eliges tú: estar por debajo no significa que un uso sea seguro.';
+
+  @override
+  String get remindersFrequencyUnreadable =>
+      'Algunas tomas de tu diario no se pueden leer. No se cuentan, así que puede faltar algún aviso.';
+
+  @override
+  String get remindersFrequencyAdd => 'Añadir una regla de frecuencia';
+
+  @override
+  String get remindersFrequencyEdit => 'Editar regla de frecuencia';
+
+  @override
+  String remindersFrequencyRule(int uses, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      uses,
+      locale: localeName,
+      other: '$uses usos',
+      one: '1 uso',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days días',
+      one: '1 día',
+    );
+    return '$_temp0 en $_temp1';
+  }
+
+  @override
+  String get remindersFrequencySubstance => 'Sustancia';
+
+  @override
+  String get remindersFrequencyChoose => 'Elige una sustancia';
+
+  @override
+  String get remindersFrequencyFixed =>
+      'Para usar otra sustancia, elimina esta regla y añade una nueva.';
+
+  @override
+  String get remindersFrequencyUses => 'Número de usos';
+
+  @override
+  String get remindersFrequencyUsesHelper =>
+      'Zadrya no sugiere ningún número. No se conoce ningún número de usos que sea seguro.';
+
+  @override
+  String get remindersFrequencyDays => 'Número de días';
+
+  @override
+  String get remindersFrequencyDaysHelper =>
+      'Los días en los que se cuentan los usos. Hoy es uno de ellos.';
+
+  @override
+  String remindersWholeNumber(int max) {
+    return 'Escribe un número entero del 1 al $max.';
+  }
+
+  @override
+  String get remindersSlotTaken =>
+      'Esta sustancia ya tiene una regla. Cambia esa.';
+
+  @override
+  String get remindersSubstanceGone =>
+      'Esta sustancia ya no existe. Elige otra.';
+
+  @override
+  String remindersDeleteRuleQuestion(String name) {
+    return '¿Eliminar la regla de frecuencia de $name?';
+  }
 }

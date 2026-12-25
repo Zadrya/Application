@@ -23,6 +23,7 @@ class ReminderSwitch extends ConsumerStatefulWidget {
     required this.value,
     required this.write,
     this.details = const [],
+    this.isRule = false,
     super.key,
   });
 
@@ -43,6 +44,9 @@ class ReminderSwitch extends ConsumerStatefulWidget {
   /// What it does, under the title.
   final List<Widget> details;
 
+  /// Whether it is a frequency rule, of which a substance has one.
+  final bool isRule;
+
   @override
   ConsumerState<ReminderSwitch> createState() => _ReminderSwitchState();
 }
@@ -60,8 +64,12 @@ class _ReminderSwitchState extends ConsumerState<ReminderSwitch> {
         on: on,
       );
       sayIfNotAllowed(messenger, l10n, permission);
-    } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.remindersSaveFailed)));
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(reminderFailure(l10n, error, isRule: widget.isRule)),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }
@@ -120,6 +128,7 @@ class ReminderRow extends StatelessWidget {
         child: ReminderSwitch(
           title: name,
           value: reminder.enabled,
+          isRule: reminder is FrequencyAlert,
           details: details,
           write: (settings, {required on}) =>
               settings.setEnabled(reminder.id, on: on),
@@ -175,6 +184,19 @@ class ReminderParagraph extends StatelessWidget {
     child: Text(text),
   );
 }
+
+/// Why a reminder, or a frequency rule ([isRule]), was not stored.
+String reminderFailure(
+  AppLocalizations l10n,
+  Object error, {
+  required bool isRule,
+}) => switch (error) {
+  RecordNotFound(table: JournalTable.customSubstance) =>
+    l10n.remindersSubstanceGone,
+  RecordNotFound() => l10n.remindersGone,
+  ReminderSlotTaken() when isRule => l10n.remindersSlotTaken,
+  _ => l10n.remindersSaveFailed,
+};
 
 /// Says at once that a reminder just turned on cannot appear: the note that
 /// stays is at the top of the list, which may not be in view.

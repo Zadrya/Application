@@ -30,6 +30,14 @@ UC-09 asks for a place to "enable each type, set times and thresholds; the first
 - Deleting one asks first, since its text cannot be brought back. One that is already gone counts as deleted. Two can have the same name, so the question and the button to the form say the time too.
 - The forms are pages the navigator owns, without a link of their own: nothing opens one from outside.
 
+### Frequency rules
+
+- One rule for each substance (owner), so they are listed by its name, each with its switch and a button to its form. A second rule for a substance is refused with a message that points at the first.
+- **A substance is chosen once.** The form of a stored rule changes only its numbers: another substance is another rule.
+- **What a number is**: a whole number, from 1 to 100 uses and from 1 to 365 days (ADR 0054). Anything else is refused with the limits, never rounded or cut to them.
+- **The app suggests no number**, and both fields start empty: a value filled in would read as a recommendation. The form says that no number is known to be safe, also while it shows an error. The screen says that staying below the number does not make a use safe.
+- The screen says when it alerts: as a dose is logged, and again with each further use while the count is at the number or above, a redose counted too (ADR 0054).
+
 ### The permission
 
 - It is asked for when a reminder is turned on while no other is, and never at another time. The question comes before the row is written, so the plan that follows the write already has the answer.
@@ -52,7 +60,7 @@ One message at the top, the first of these that holds, while any reminder is on.
 
 - With no reminder on, a plan that could not be made, `failed` and `unknown` mean that an old notification may still appear, and the screen says so. The gateway is `failed` without a plan once the system has refused three times to cancel an old alert (ADR 0055).
 - `ReminderScheduler` keeps whether its last plan could be made: until now nothing told the user (ADR 0054, Consequences).
-- **Doses that cannot be read** silence the redose alert (ADR 0054), and bring no hydration reminder of their own. Each of the two says so under its switch while it is on.
+- **Doses that cannot be read** silence the redose alert (ADR 0054), bring no hydration reminder of their own, and are missing from the count of a frequency rule, so its alert can be missing. Each of the three says so while it is on.
 - When the system settings cannot be opened, the screen says where to look.
 
 ### Hidden names

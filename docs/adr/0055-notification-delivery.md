@@ -52,7 +52,7 @@ On Android the plugin sets an alarm, which holds the text, and writes its list a
 
 The handler answers how many it found. Without an answer the run has failed: an alarm may be left. It runs also when the plugin fails or does not answer, for example because its list cannot be read, and the run has still failed then: the entry stays in the list. A list that cannot be read stops no removal, whether names are visible or not: the old plan is cancelled by its ids before the run fails, so an alert that a newer dose moved later never comes at its old time. What is on show stays while names are visible.
 
-The Android integration test runs the handler on real alarms: it finds one by its id alone, for a removal and for the wipe. It does not cover the removal of a notification on show: the emulator of CI has not been given the permission, and an app cannot give it to itself. docs/manual-checks.md covers it.
+The Android integration test runs the handler on real alarms: it finds one by its id alone, for a removal and for the wipe. It does not cover the removal of a notification on show: `tool/android-integration-test.sh` gives the emulator of CI the permission, so one is shown there, but no test checks that a removal takes it away. docs/manual-checks.md covers it.
 
 ### A call that is not answered
 
