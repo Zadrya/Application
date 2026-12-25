@@ -70,6 +70,10 @@ class LiveDisplayController extends _$LiveDisplayController {
   /// Null until it has been read, once for each run.
   LiveDisplayRecord? _record;
 
+  /// Whether what [_record] will say of the one on show is over: it was ended
+  /// before the record could be read.
+  bool _isShownOver = false;
+
   /// What the database holds of [_record].
   LiveDisplayRecord? _stored;
 
@@ -133,6 +137,7 @@ class LiveDisplayController extends _$LiveDisplayController {
     final container = ref.container;
     _held = const HeldUnknown();
     _record = null;
+    _isShownOver = false;
     _stored = null;
     _mayAsk = false;
     _watched = [
@@ -261,7 +266,7 @@ class LiveDisplayController extends _$LiveDisplayController {
     final isWanted =
         _wishOf(ref.container.read(liveDisplayWantedSettingProvider)) ==
         LiveDisplayWish.yes;
-    if (_mayAsk && isWanted) {
+    if (_mayAsk && isWanted && state != LiveDisplayState.unknown) {
       _mayAsk = false;
       if (state == LiveDisplayState.notAllowed) {
         await _ask();
@@ -274,7 +279,8 @@ class LiveDisplayController extends _$LiveDisplayController {
     if (_record == null) {
       final record = await _readRecord();
       if (_isStopped(run)) return true;
-      _record = _stored = record;
+      _stored = record;
+      _record = _isShownOver ? record?.withShown(null) : record;
     }
     if (!isWanted || state == LiveDisplayState.notAllowed) {
       _unfollowContent();
@@ -292,19 +298,23 @@ class LiveDisplayController extends _$LiveDisplayController {
     final container = ref.container;
     final now = container.read(clockProvider).now();
     final (:content, :hasFailed) = _readContent();
+    final record = _record;
     final plan = liveDisplayPlanFor(
       now: now,
       wish: _wishOf(container.read(liveDisplayWantedSettingProvider)),
       namesVisible: areNamesHidden ?? true ? false : _readNamesVisible(),
       content: content,
-      state: state,
+      // One that was ended by hand may be in a record that cannot be read:
+      // nothing starts, as when the system does not answer.
+      state: record == null ? LiveDisplayState.unknown : state,
       held: _held,
-      record: _record!,
+      record: record ?? LiveDisplayRecord.empty,
       maxLife: _port.maxLife,
       isInForeground: _isInForeground,
     );
-    _record = plan.record;
+    if (record != null) _record = plan.record;
     var isDone =
+        record != null &&
         state != LiveDisplayState.unknown &&
         !hasFailed &&
         areNamesHidden != null;
@@ -443,7 +453,8 @@ class LiveDisplayController extends _$LiveDisplayController {
     switch (await _called(_port.end)) {
       case LiveDisplayResult.done || LiveDisplayResult.gone:
         _held = const HeldNothing();
-        _record = _record!.withShown(null);
+        _record = _record?.withShown(null);
+        _isShownOver = true;
         return true;
       case LiveDisplayResult.notAllowed ||
           LiveDisplayResult.refused ||
@@ -474,18 +485,19 @@ class LiveDisplayController extends _$LiveDisplayController {
     }
   }
 
-  Future<LiveDisplayRecord> _readRecord() async {
+  /// Null when it cannot be read, which is tried again.
+  Future<LiveDisplayRecord?> _readRecord() async {
     try {
       final repository = ref.container.read(settingsRepositoryProvider);
       return (await repository.read(SettingKey.liveDisplayRecord)).value;
     } on Object {
-      return LiveDisplayRecord.empty;
+      return null;
     }
   }
 
   Future<bool> _storeRecord() async {
-    final record = _record!;
-    if (record == _stored) return true;
+    final record = _record;
+    if (record == null || record == _stored) return true;
     try {
       await ref.container
           .read(settingsRepositoryProvider)
