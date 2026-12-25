@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/platform/notification_history.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/features/surfaces/application/live_display_controller.dart';
@@ -37,6 +38,16 @@ class LockScreenSettingsSection extends ConsumerWidget {
             readFailed: l10n.settingsHideNamesReadFailed,
           ),
         ),
+        if (ref.watch(notificationHistoryStaysProvider).value ?? false)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              l10n.notificationHistoryNote,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         if (ref.watch(liveDisplayOfferedProvider)) ...[
           SettingSwitchTile(
             settingKey: SettingKey.liveDisplayWanted,

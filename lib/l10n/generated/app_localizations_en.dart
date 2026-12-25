@@ -2213,6 +2213,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Anything Zadrya shows on the Lock Screen or in widgets, notifications and Live Activities can name substances. While this is on, it never does, nor does it show a title, route, dose, person or color that could give them away.';
 
   @override
+  String get notificationHistoryNote =>
+      'Android 11 can keep past notifications in its notification history for up to 24 hours, with the names in them, and no app can delete them from there. Turning the history off in the phone\'s settings does: Apps & notifications > Notifications > Notification history.';
+
+  @override
   String get settingsHideNamesInvalid =>
       'The saved value could not be understood, so substance names are hidden until you turn this off.';
 

@@ -2231,6 +2231,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cualquier cosa que Zadrya muestre en la pantalla de bloqueo o en widgets, notificaciones y Actividades en directo puede nombrar sustancias. Mientras esta opción esté activada, nunca lo hace, ni muestra un título, una vía, una dosis, una persona o un color que pueda delatarlas.';
 
   @override
+  String get notificationHistoryNote =>
+      'Android 11 puede guardar las notificaciones pasadas en su historial de notificaciones hasta 24 horas, con los nombres que lleven, y ninguna aplicación puede borrarlas de ahí. Se borran al desactivar el historial en los ajustes del teléfono: Aplicaciones y notificaciones > Notificaciones > Historial de notificaciones.';
+
+  @override
   String get settingsHideNamesInvalid =>
       'No se entendió el valor guardado, así que los nombres de las sustancias se ocultan hasta que desactives esta opción.';
 

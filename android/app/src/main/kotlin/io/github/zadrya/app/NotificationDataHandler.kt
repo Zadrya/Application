@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -39,6 +40,10 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
                 history.namesHidden(REMINDERS)
                 result.success(found)
             }
+
+            // Android 11 keeps a history and has no way to delete from it.
+            "historyStays" ->
+                result.success(Build.VERSION.SDK_INT == Build.VERSION_CODES.R)
 
             "willName" -> {
                 history.willName(REMINDERS)

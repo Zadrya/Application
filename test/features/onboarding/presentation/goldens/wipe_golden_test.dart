@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/platform/notification_history.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
@@ -17,7 +18,8 @@ import '../../../../goldens.dart';
 import '../../../../pump_app.dart';
 import '../../fake_initialization_ports.dart';
 
-/// The wipe of all data (UC-14): the screen as it opens from Settings, the
+/// The wipe of all data (UC-14): the screen as it opens from Settings, also on
+/// Android 11, the
 /// typed confirmation as it opens from a lost key, the failure screens that
 /// offer it (a lost key, and a database that cannot be read, ADR 0061, before
 /// and after a wipe that the last check stopped), and the one of a wipe that
@@ -30,6 +32,7 @@ void main() {
   const screens = [
     // name, height at 100 %, height at 200 %
     ('wipe', 1140.0, 3120.0),
+    ('wipe_android11', 1300.0, 3760.0),
     ('wipe_typed', 1270.0, 3510.0),
     ('wipe_key_lost', 750.0, 1980.0),
     ('wipe_unreadable', 780.0, 2080.0),
@@ -57,6 +60,11 @@ void main() {
               locale: locale,
               brightness: brightness,
               textScale: scale,
+              overrides: [
+                notificationHistoryStaysProvider.overrideWith(
+                  (ref) async => screen == 'wipe_android11',
+                ),
+              ],
               ports: FakeInitializationPorts(
                 FakeDevice(
                   hasKey: unreadable,
@@ -72,12 +80,16 @@ void main() {
               ),
             );
             final setup = find.byType(SetupScreen);
-            final opensWipe = screen == 'wipe' || screen == 'wipe_typed';
+            final opensWipe = const {
+              'wipe',
+              'wipe_android11',
+              'wipe_typed',
+            }.contains(screen);
             if (opensWipe) {
               unawaited(
                 openWipeScreen(
                   tester.element(setup),
-                  onExport: screen == 'wipe' ? () {} : null,
+                  onExport: screen == 'wipe_typed' ? null : () {},
                 ),
               );
               await tester.pumpAndSettle();

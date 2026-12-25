@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/platform/notification_history.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/presentation/typed_confirmation.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -80,6 +81,8 @@ class _WipeScreenState extends ConsumerState<WipeScreen> {
               _Bullet(l10n.wipeKeptExports),
               _Bullet(l10n.wipeKeptTraces),
               _Bullet(l10n.wipeKeptSystemFiles),
+              if (ref.watch(notificationHistoryStaysProvider).value ?? false)
+                _Bullet(l10n.notificationHistoryNote),
               _Bullet(l10n.wipeKeptPowerLoss),
               _Heading(l10n.wipeExportTitle),
               Text(

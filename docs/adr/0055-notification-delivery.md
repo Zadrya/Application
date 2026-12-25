@@ -143,7 +143,7 @@ So, for the channel of the reminders and that of the live display (docs/adr/0062
 
 What it costs: with a channel, Android takes away everything on show in it, and every notification of the app that the user had snoozed, of the other channel too. One with a name should go anyway. A neutral one can go with it, when it came before names were shown, or in the other channel. It happens only when names are hidden after a name was given, and in the wipe.
 
-What stays: on Android 11, names for up to 24 hours. From Android 12, only the name in a notification whose alarm Android had already sent when names were hidden: it can come after the channel was cleared, and then be in the history for a day.
+What stays: on Android 11, names for up to 24 hours. There, and only there, the app says so under "Hide substance names", on the wipe screen and with the outcome of a wipe. It says that the phone can keep them, not that it does, since an app cannot know whether the history is on; and what the user can do: turning the history off deletes it (there is no button that clears it, read in the sources of Android 11), under Apps & notifications > Notifications > Notification history. Makers can call these menus something else. From Android 12, only the name in a notification whose alarm Android had already sent when names were hidden: it can come after the channel was cleared, and then be in the history for a day.
 
 ### Taps
 
