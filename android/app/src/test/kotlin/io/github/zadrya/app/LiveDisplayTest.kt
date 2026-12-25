@@ -40,6 +40,9 @@ private class FakeScreen :
 
     /** What the history of the system has. */
     val history = mutableListOf<SurfaceContent.Active>()
+
+    /** The start in each intent: Android keeps one for each number. */
+    val intents = mutableMapOf<Int, Int>()
     private var coming: (() -> Unit)? = null
     private var looks = 0
 
@@ -66,6 +69,7 @@ private class FakeScreen :
 
     override fun show(content: SurfaceContent.Active, display: PostedDisplay) {
         calls += "show"
+        intents[LiveDisplay.requestCode(display.start)] = display.start
         comes {
             history += content
             this.content = content
@@ -86,6 +90,9 @@ private class FakeScreen :
         hasChannel = isKept
         comes(::gone)
     }
+
+    /** What the intents of the one on show tell the receiver. */
+    fun startInIntent() = intents[LiveDisplay.requestCode(display!!.start)]!!
 
     /** Swiped away, at its end, or with a restart: Android removes it. */
     fun gone() {
@@ -169,7 +176,7 @@ class LiveDisplayTest {
         assertTrue(file.exists())
         screen.drops = false
         // The one that stayed is still known by its start.
-        live.removed(screen.display!!.start, byUser = true)
+        live.removed(screen.startInIntent(), byUser = true)
         screen.gone()
         assertEquals(live.look(), "endedByUser")
     }

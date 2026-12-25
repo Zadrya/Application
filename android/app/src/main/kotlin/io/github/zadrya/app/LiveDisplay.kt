@@ -208,6 +208,14 @@ class LiveDisplay(
 
         /** Two seconds at most: the system answers in milliseconds. */
         const val TRIES = 40
+
+        /**
+         * The number of the intents of the one that began with [start]. Android
+         * keeps one intent for each, so a start that fails would otherwise change
+         * those of the one that stays.
+         */
+        fun requestCode(start: Int) = start
+
         private const val PAUSE_MILLIS = 50L
     }
 }

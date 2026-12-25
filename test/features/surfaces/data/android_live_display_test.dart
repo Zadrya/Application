@@ -40,6 +40,32 @@ void main() {
       File('android/app/src/main/$name').readAsStringSync();
   String kotlin(String name) => source('kotlin/io/github/zadrya/app/$name.kt');
 
+  // Neither a unit test nor the integration test can read these back.
+  test('keeps to the choice of the phone for its Lock Screen, and to the '
+      'phone', () {
+    final code = kotlin('AndroidLiveDisplay');
+    final neutral = code.indexOf('val neutral = builder(');
+    final named = code.indexOf('.setContentTitle(named.substance)');
+    expect(neutral, inExclusiveRange(0, named));
+    final (first, second) = (
+      code.substring(neutral, named),
+      code.substring(named),
+    );
+    expect(first, contains('.setVisibility(Notification.VISIBILITY_PUBLIC)'));
+    expect(second, contains('.setVisibility(Notification.VISIBILITY_PRIVATE)'));
+    expect(second, contains('.setPublicVersion(neutral.build())'));
+    expect('VISIBILITY_'.allMatches(code), hasLength(2));
+    // In the builder of both.
+    expect(second, contains('            .setLocalOnly(true)\n'));
+    expect(
+      second,
+      contains(
+        '.setTimeoutAfter((content.showUntil - '
+        'System.currentTimeMillis()).coerceAtLeast(1))',
+      ),
+    );
+  });
+
   test('gives the content as the bytes of a surface', () async {
     expect(await display.start(content), LiveDisplayResult.done);
     expect(await display.update(content), LiveDisplayResult.done);

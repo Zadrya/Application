@@ -83,7 +83,8 @@ class AndroidLiveDisplay(private val context: Context) : LiveDisplayScreen {
             .setWhen(content.lastTakenAt)
             .setShowWhen(true)
             .setUsesChronometer(true)
-            .setTimeoutAfter(content.showUntil - System.currentTimeMillis())
+            // Zero or less would mean no end.
+            .setTimeoutAfter((content.showUntil - System.currentTimeMillis()).coerceAtLeast(1))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             // Not on a watch or another screen, which the question does not name.
@@ -125,7 +126,7 @@ class AndroidLiveDisplay(private val context: Context) : LiveDisplayScreen {
 
     private fun removal(action: String, start: Int): PendingIntent = PendingIntent.getBroadcast(
         context,
-        0,
+        LiveDisplay.requestCode(start),
         Intent(context, LiveDisplayReceiver::class.java).setAction(action)
             .putExtra(EXTRA_START, start),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
