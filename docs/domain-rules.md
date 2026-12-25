@@ -321,7 +321,7 @@ Tests: `test/core/domain/app_link_test.dart`.
 
 ## Reminders and alerts
 
-Tests: `test/features/reminders/domain/reminder_test.dart` and `reminder_planner_test.dart`.
+Tests: `test/features/reminders/domain/reminder_test.dart`, `reminder_planner_test.dart` and `reminder_choices_test.dart`.
 
 | Rule | Source | Code | Reference cases |
 | --- | --- | --- | --- |
@@ -332,6 +332,7 @@ Tests: `test/features/reminders/domain/reminder_test.dart` and `reminder_planner
 | The redose alert comes at the time the redose form suggests, marked as an estimate for an approximate curve, and never when the form gives none for lack of data, now or as of the dose that sets the time | `docs/SPEC.md`, Reminders and alerts; `docs/adr/0017-curve-model.md`; `docs/adr/0036-plan-redose.md` (Suggested time); `docs/adr/0054-reminder-model-and-planner.md` (Planner) | `lib/features/reminders/domain/reminder_planner.dart` | `test/fixtures/reminders/planner.json`, `redose`: every case |
 | The frequency alert comes with a dose just logged that leaves the count of the window at the threshold or above, counted as Stats does but without a last day, so a dose dated tomorrow by its zone counts | `docs/SPEC.md`, Reminders and alerts; `docs/adr/0022-stats.md`; `docs/adr/0054-reminder-model-and-planner.md` (Planner) | `lib/features/reminders/domain/reminder_planner.dart` | `test/fixtures/reminders/planner.json`, `frequency`: every case |
 | Only the user's own doses count and never a planned one, in every kind; one that starts after now counts for the redose alert only; only times after now, nearest first, at most 64: the alerts first, then half for supplements and half for hydration | `docs/adr/0054-reminder-model-and-planner.md` (Planner) | `lib/features/reminders/domain/reminder_planner.dart` | `test/fixtures/reminders/planner.json`, `all`: every case; the cases about a companion's or a planned dose; the 64 in `reminder_planner_test.dart`: "one supplement fills the 64 notifications iOS keeps, a day each", "a redose alert after 42 hours keeps its place" (with a limit of 10) |
+| The screen offers fixed hydration intervals and keeps an imported one as it is; of several rows of one kind it shows the enabled one with the smallest id, as the planner does | `docs/adr/0063-reminder-screens.md` (The screen) | `lib/features/reminders/domain/reminder_choices.dart` | `test/fixtures/reminders/reminder_choices.json`: every case |
 
 ## Spec rules without a reference case
 

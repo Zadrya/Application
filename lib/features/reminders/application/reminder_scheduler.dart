@@ -27,6 +27,10 @@ part 'reminder_scheduler.g.dart';
 /// can move them: a missing one is safer than an early one. It never asks for
 /// the permission.
 ///
+/// The state is whether the last plan could not be made, for the screens: the
+/// reminders may then not come as planned. What the system did with a plan is
+/// the state of the [NotificationGateway].
+///
 /// `ZadryaApp` keeps it for the whole run.
 @Riverpod(keepAlive: true)
 class ReminderScheduler extends _$ReminderScheduler {
@@ -64,7 +68,7 @@ class ReminderScheduler extends _$ReminderScheduler {
   final Set<String> _logged = {};
 
   @override
-  void build() {
+  bool build() {
     // Not `ref.listen`: Riverpod pauses it while nothing listens to this
     // notifier.
     // Before any plan: it removes names that are hidden at every start, also
@@ -88,7 +92,12 @@ class ReminderScheduler extends _$ReminderScheduler {
       lifecycle.dispose();
       _stop();
     });
+    return false;
   }
+
+  /// Plans now, for a user who is told that the last plan failed, or who
+  /// allowed notifications since.
+  void planAgain() => _planSoon();
 
   void _follow(LaunchState launch) {
     _stop();
@@ -127,6 +136,7 @@ class ReminderScheduler extends _$ReminderScheduler {
       // No database, so nothing to plan.
       return;
     }
+    state = false;
     _planSoon();
   }
 
@@ -170,6 +180,7 @@ class ReminderScheduler extends _$ReminderScheduler {
       // The result of one that took too long is never used.
       final requests = await _requests(logged).timeout(limit);
       if (run != _run) return;
+      state = false;
       _logged.removeAll(logged);
       final isCurrent = moves == _moves;
       unawaited(
@@ -183,6 +194,7 @@ class ReminderScheduler extends _$ReminderScheduler {
     } on Object {
       // Never its text, which can hold a name or a row.
       if (run != _run) return;
+      state = true;
       unawaited(ref.read(notificationGatewayProvider.notifier).cancelUnknown());
       _planLater();
     } finally {

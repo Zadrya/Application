@@ -419,6 +419,24 @@ void main() {
       await comeBack(tester, Duration.zero);
       expect(times(), hasLength(64));
     });
+
+    testScheduler('the user can have a failed plan made again at once', (
+      tester,
+    ) async {
+      runner = (input) async => throw StateError('MDMA');
+      await startApp(tester);
+      await add(redose);
+      await log();
+      await waitForRetries(tester);
+      expect(container.read(reminderSchedulerProvider), isTrue);
+      expect(times(), isEmpty);
+
+      runner = (input) async => planRequests(input);
+      container.read(reminderSchedulerProvider.notifier).planAgain();
+      await settle(tester);
+      expect(container.read(reminderSchedulerProvider), isFalse);
+      expect(times(), [const Duration(hours: 4)]);
+    });
   });
 
   group('a frequency alert', () {
@@ -552,10 +570,12 @@ void main() {
       await log();
       await settle(tester);
       expect(system.shown, isEmpty);
+      expect(container.read(reminderSchedulerProvider), isTrue);
       runner = (input) async => planRequests(input);
       await tester.pump(ReminderScheduler.retries.first);
       await settle(tester);
       expect(system.shown, hasLength(1));
+      expect(container.read(reminderSchedulerProvider), isFalse);
     });
   });
 

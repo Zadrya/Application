@@ -1,0 +1,53 @@
+{
+  "$comment": "What the reminder screens offer and show (docs/adr/0063-reminder-screens.md).",
+  "intervals": [
+    {
+      "name": "the interval offered first is a preset",
+      "source": "docs/adr/0054-reminder-model-and-planner.md (Model: 30 to 360, 60 offered first)",
+      "current": 60,
+      "expect": [30, 45, 60, 90, 120, 180, 240, 360]
+    },
+    {
+      "name": "an imported interval is listed in its place",
+      "source": "docs/adr/0063-reminder-screens.md (The interval of hydration)",
+      "current": 100,
+      "expect": [30, 45, 60, 90, 100, 120, 180, 240, 360]
+    }
+  ],
+  "inUse": [
+    {
+      "name": "no row of the kind",
+      "source": "docs/adr/0063-reminder-screens.md (One switch)",
+      "rows": [{"id": 1, "kind": "redose", "enabled": true}],
+      "expect": null
+    },
+    {
+      "name": "the enabled one, not the first",
+      "source": "docs/adr/0063-reminder-screens.md (One switch)",
+      "rows": [
+        {"id": 1, "kind": "hydration", "enabled": false},
+        {"id": 2, "kind": "hydration", "enabled": true}
+      ],
+      "expect": 2
+    },
+    {
+      "name": "two enabled: the smallest id, as the planner takes it",
+      "source": "docs/adr/0054-reminder-model-and-planner.md (Planner, One per slot)",
+      "rows": [
+        {"id": 3, "kind": "hydration", "enabled": true},
+        {"id": 2, "kind": "hydration", "enabled": true},
+        {"id": 1, "kind": "redose", "enabled": true}
+      ],
+      "expect": 2
+    },
+    {
+      "name": "none enabled: the first",
+      "source": "docs/adr/0063-reminder-screens.md (One switch)",
+      "rows": [
+        {"id": 2, "kind": "hydration", "enabled": false},
+        {"id": 1, "kind": "hydration", "enabled": false}
+      ],
+      "expect": 1
+    }
+  ]
+}
