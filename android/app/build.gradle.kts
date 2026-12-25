@@ -31,12 +31,27 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Only the architectures that Flutter builds for. A package brings its
+        // library for every one, and a device that finds just that library for
+        // its own would take it, install the app and miss the engine
+        // (docs/adr/0065-android-signed-release.md).
+        providers.gradleProperty("target-platform").orNull?.let { platforms ->
+            val abis =
+                mapOf(
+                    "android-arm" to "armeabi-v7a",
+                    "android-arm64" to "arm64-v8a",
+                    "android-x64" to "x86_64"
+                )
+            ndk.abiFilters.clear()
+            ndk.abiFilters += platforms.split(",").map(abis::getValue)
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Never the key of the owner: tool/release-apk.sh signs the file that
+            // is shared again, after this build
+            // (docs/adr/0065-android-signed-release.md).
             signingConfig = signingConfigs.getByName("debug")
         }
     }
