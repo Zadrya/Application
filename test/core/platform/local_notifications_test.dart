@@ -271,16 +271,42 @@ void main() {
 
   test('cancelling everything also deletes what the plugin keeps, even when '
       'the plugin fails', () async {
+    const all = [
+      'cancelAllPendingNotifications',
+      'getActiveNotifications',
+      'cancel',
+      'clear',
+    ];
     await system.cancelAll();
-    expect(calls.map((call) => call.method), ['cancelAll', 'clear']);
+    expect(calls.map((call) => call.method), all);
 
     calls.clear();
-    answers['cancelAll'] = () => throw PlatformException(code: 'x');
+    answers['cancel'] = () => throw PlatformException(code: 'x');
     await expectLater(
       system.cancelAll(),
       throwsA(isA<LocalNotificationsException>()),
     );
-    expect(calls.map((call) => call.method), ['cancelAll', 'clear']);
+    expect(calls.map((call) => call.method), all);
+  });
+
+  // docs/adr/0063-android-live-notification.md
+  test('no removal touches the live display, which is no reminder', () async {
+    answers['getActiveNotifications'] = () => [
+      {'id': 5},
+      {'id': 1000, 'tag': 'live_display'},
+    ];
+    expect(await system.shownIds(), {5});
+    await system.cancelFrom(0);
+    await system.cancelAll();
+    expect(calls.map((call) => call.method), isNot(contains('cancelAll')));
+    expect(
+      {
+        for (final call in calls)
+          if (call.method == 'cancel')
+            (call.arguments as Map<Object?, Object?>)['id'],
+      },
+      {3, 5},
+    );
   });
 
   test('a long text is not cut off', () async {
@@ -508,7 +534,14 @@ void main() {
             'cancelAlarms',
             (s) => s.cancelPending(),
           ),
-          'cancelAll': ('cancelAll', (s) => s.cancelAll()),
+          'cancelAll (what is pending)': (
+            'cancelAllPendingNotifications',
+            (s) => s.cancelAll(),
+          ),
+          'cancelAll (what is shown)': (
+            'getActiveNotifications',
+            (s) => s.cancelAll(),
+          ),
           'cancelAll (the handler)': ('clear', (s) => s.cancelAll()),
           'listenForTaps': (
             'getNotificationAppLaunchDetails',
@@ -553,7 +586,6 @@ void main() {
         final gates = [
           hang('pendingNotificationRequests'),
           hang('cancelAllPendingNotifications'),
-          hang('cancelAll'),
         ];
         final failed = failure(call(system));
         await tester.pump(limit);

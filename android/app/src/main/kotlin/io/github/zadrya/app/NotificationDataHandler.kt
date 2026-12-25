@@ -34,7 +34,8 @@ class NotificationDataHandler(private val context: Context) : MethodChannel.Meth
 
             "clear" -> {
                 cancelAlarms(0)
-                notifications.cancelAll()
+                // Not cancelAll(): the live display is not a reminder.
+                for (id in 0 until ID_COUNT) notifications.cancel(id)
                 // The plugin writes with apply(), which reaches the disk
                 // later. commit() runs after those writes, so none can bring
                 // the file back once it is deleted. Only whether the file is
