@@ -174,7 +174,7 @@ void main() {
       try {
         await openSettings(tester);
         await openDialog(tester);
-        expect(find.textContaining('Android may close Zadrya'), told);
+        expect(find.textContaining('Android usually closes Zadrya'), told);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }

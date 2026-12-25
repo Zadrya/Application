@@ -2855,7 +2855,7 @@
   "@settingsAppIconGold": {
     "description": "Name of the icon with a golden background."
   },
-  "settingsAppIconAndroidNote": "After a change, Android may close Zadrya, and the icon may move or disappear from your home screen. You can always open Zadrya from the list of apps.",
+  "settingsAppIconAndroidNote": "After a change, Android usually closes Zadrya a moment later, and the icon may move or disappear from your home screen. You can always open Zadrya from the list of apps.",
   "@settingsAppIconAndroidNote": {
     "description": "Shown above the icons in the dialog, on Android only."
   },

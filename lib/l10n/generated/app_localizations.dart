@@ -3029,7 +3029,7 @@ abstract class AppLocalizations {
   /// Shown above the icons in the dialog, on Android only.
   ///
   /// In en, this message translates to:
-  /// **'After a change, Android may close Zadrya, and the icon may move or disappear from your home screen. You can always open Zadrya from the list of apps.'**
+  /// **'After a change, Android usually closes Zadrya a moment later, and the icon may move or disappear from your home screen. You can always open Zadrya from the list of apps.'**
   String get settingsAppIconAndroidNote;
 
   /// Shown under the app icon entry when the icon in use cannot be read.
