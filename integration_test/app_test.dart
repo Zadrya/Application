@@ -1012,7 +1012,7 @@ void main() {
       final journal = find.byType(JournalScreen);
       final l10n = AppLocalizations.of(tester.element(journal));
       final container = ProviderScope.containerOf(tester.element(journal));
-      // Its own dose, so that it needs no other test.
+      // Its own dose: of the tests before, it needs only the onboarding.
       await logCatalogDose(tester, l10n, substance: 'Caffeine', dose: '75');
       await pollUntilFound(tester, find.text('Caffeine'));
       await pollUntilSnackBarGone(tester, l10n.logSaved);

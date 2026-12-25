@@ -393,8 +393,9 @@ void main() {
   });
 
   group('a replace and hidden substance names', () {
-    // What reading the setting gives, by HideNamesReading. An unread one is a
-    // database error, which rolls the import back ("any failure ...").
+    // The stored values by the HideNamesReading they give, null for none. One
+    // that is unread is a database error, which "stay as they are when only
+    // their setting cannot be read" covers.
     const stored = {
       'absent': <String>[],
       'off': ['false'],
