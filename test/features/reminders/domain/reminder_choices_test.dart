@@ -37,6 +37,17 @@ void main() {
     });
   });
 
+  group('parseWholeNumber reference cases', () {
+    for (final entry in casesOf('wholeNumbers')) {
+      test('${entry['name']} (${entry['source']})', () {
+        expect(
+          parseWholeNumber(entry['text']! as String, max: entry['max']! as int),
+          entry['expect'],
+        );
+      });
+    }
+  });
+
   group('reminderInUse reference cases', () {
     for (final entry in casesOf('inUse')) {
       test('${entry['name']} (${entry['source']})', () {

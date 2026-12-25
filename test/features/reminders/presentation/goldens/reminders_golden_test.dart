@@ -18,9 +18,9 @@ import '../reminders_test_support.dart';
 
 /// The reminders screen as a new user sees it, and with everything it can say:
 /// notifications refused, names hidden and a reminder that cannot be read; and
-/// the form of a supplement, new with its time missing and of a stored one. In
-/// English and Spanish, dark and light, at 100 % and 200 % text, on a surface
-/// tall enough for the whole screen.
+/// the forms of a supplement and of a frequency rule, new with what is missing
+/// told and of a stored one. In English and Spanish, dark and light, at 100 %
+/// and 200 % text, on a surface tall enough for the whole screen.
 void main() {
   late AppDatabase db;
 
@@ -28,10 +28,12 @@ void main() {
   tearDown(() => db.close());
 
   for (final (screen, height100, height200) in [
-    ('reminders', 1450.0, 4000.0),
-    ('reminders_trouble', 1950.0, 5600.0),
+    ('reminders', 1680.0, 4770.0),
+    ('reminders_trouble', 2190.0, 6020.0),
     ('supplement_new', 800.0, 1200.0),
     ('supplement_edit', 800.0, 1200.0),
+    ('frequency_new', 800.0, 1400.0),
+    ('frequency_edit', 800.0, 1700.0),
   ]) {
     for (final brightness in Brightness.values) {
       for (final locale in AppLocalizations.supportedLocales) {
@@ -53,7 +55,7 @@ void main() {
                 () => storeSetting(db, 'privacy.hideSubstanceNames', 'true'),
               );
             }
-            if (screen != 'reminders' && screen != 'supplement_new') {
+            if (screen == 'reminders_trouble' || screen == 'supplement_edit') {
               await insertReminder(
                 tester,
                 db,
@@ -62,6 +64,16 @@ void main() {
                 enabled: true,
                 schedule: '{"minuteOfDay": 540}',
                 params: '{"label": "Magnesium"}',
+              );
+            }
+            if (screen == 'reminders_trouble' || screen == 'frequency_edit') {
+              await insertReminder(
+                tester,
+                db,
+                4,
+                'frequency',
+                enabled: true,
+                params: '{"substanceRef": "MDMA", "uses": 2, "windowDays": 30}',
               );
             }
             await openReminders(
@@ -79,7 +91,10 @@ void main() {
               await tapShown(tester, find.text(l10n.remindersSupplementAdd));
               // With what is missing told.
               await tapShown(tester, find.text(l10n.remindersSaveOn));
-            } else if (screen == 'supplement_edit') {
+            } else if (screen == 'frequency_new') {
+              await tapShown(tester, find.text(l10n.remindersFrequencyAdd));
+              await tapShown(tester, find.text(l10n.remindersSaveOn));
+            } else if (screen != 'reminders' && screen != 'reminders_trouble') {
               await tapShown(tester, find.byIcon(Icons.edit_outlined));
             }
             expect(tester.takeException(), isNull);

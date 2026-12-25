@@ -49,5 +49,19 @@
       ],
       "expect": 1
     }
+  ],
+  "wholeNumbers": [
+    {"name": "the smallest", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "1", "max": 100, "expect": 1},
+    {"name": "the largest", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "100", "max": 100, "expect": 100},
+    {"name": "above the limit", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "101", "max": 100, "expect": null},
+    {"name": "zero is no use", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "0", "max": 100, "expect": null},
+    {"name": "spaces around it", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": " 7 ", "max": 100, "expect": 7},
+    {"name": "nothing yet", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "", "max": 100, "expect": null},
+    {"name": "a sign", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "-3", "max": 100, "expect": null},
+    {"name": "a decimal is not rounded", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "2.5", "max": 100, "expect": null},
+    {"name": "a decimal comma neither", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "2,5", "max": 100, "expect": null},
+    {"name": "leading zeros", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "007", "max": 365, "expect": 7},
+    {"name": "a word", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "two", "max": 100, "expect": null},
+    {"name": "more digits than a number can hold", "source": "docs/adr/0063-reminder-screens.md (Frequency rules, What a number is)", "text": "99999999999999999999", "max": 365, "expect": null}
   ]
 }

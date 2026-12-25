@@ -6250,6 +6250,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete the reminder for {name}?'**
   String remindersDeleteQuestion(String name);
+
+  /// Heading of the frequency rules.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency of use'**
+  String get remindersFrequencySection;
+
+  /// Under remindersFrequencySection.
+  ///
+  /// In en, this message translates to:
+  /// **'When you log a dose, a notification tells you if your uses of that substance have reached the number you set, and again with each further use while they are at it or above.'**
+  String get remindersFrequencyAbout;
+
+  /// Under remindersFrequencyAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'It counts only the doses you took yourself, and each one is a use, a redose too. The number is yours: staying below it does not mean that a use is safe.'**
+  String get remindersFrequencyLimits;
+
+  /// Under remindersFrequencyLimits while a frequency rule is on and a dose cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Some doses in your journal cannot be read. They are not counted, so an alert may be missing.'**
+  String get remindersFrequencyUnreadable;
+
+  /// Button that opens the form of a new frequency rule, and the title of that form.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a frequency rule'**
+  String get remindersFrequencyAdd;
+
+  /// Title of the form that changes a frequency rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit frequency rule'**
+  String get remindersFrequencyEdit;
+
+  /// What a frequency rule waits for, under the name of its substance.
+  ///
+  /// In en, this message translates to:
+  /// **'{uses, plural, =1{1 use} other{{uses} uses}} in {days, plural, =1{1 day} other{{days} days}}'**
+  String remindersFrequencyRule(int uses, int days);
+
+  /// The substance of a frequency rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Substance'**
+  String get remindersFrequencySubstance;
+
+  /// Shown while no substance is chosen, and as the error when it is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a substance'**
+  String get remindersFrequencyChoose;
+
+  /// Under the substance of a frequency rule that exists.
+  ///
+  /// In en, this message translates to:
+  /// **'To use another substance, delete this rule and add a new one.'**
+  String get remindersFrequencyFixed;
+
+  /// Label of the field with the number of uses that alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of uses'**
+  String get remindersFrequencyUses;
+
+  /// Under remindersFrequencyUses.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya suggests no number. No number of uses is known to be safe.'**
+  String get remindersFrequencyUsesHelper;
+
+  /// Label of the field with the length of the window in days.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of days'**
+  String get remindersFrequencyDays;
+
+  /// Under remindersFrequencyDays.
+  ///
+  /// In en, this message translates to:
+  /// **'The days the uses are counted in. Today is one of them.'**
+  String get remindersFrequencyDaysHelper;
+
+  /// Error of a field that takes a whole number.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number from 1 to {max}.'**
+  String remindersWholeNumber(int max);
+
+  /// Message when a second frequency rule of one substance is added or turned on.
+  ///
+  /// In en, this message translates to:
+  /// **'This substance already has a rule. Change that one instead.'**
+  String get remindersSlotTaken;
+
+  /// Message when the custom substance of a new frequency rule was deleted while the form was open.
+  ///
+  /// In en, this message translates to:
+  /// **'This substance no longer exists. Choose another one.'**
+  String get remindersSubstanceGone;
+
+  /// Title of the dialog before a frequency rule is deleted; name is its substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the frequency rule for {name}?'**
+  String remindersDeleteRuleQuestion(String name);
 }
 
 class _AppLocalizationsDelegate

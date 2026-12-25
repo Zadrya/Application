@@ -14,6 +14,15 @@ const hydrationPresets = [30, 45, 60, 90, 120, 180, 240, 360];
 List<int> hydrationIntervalOptions(int current) =>
     {...hydrationPresets, current}.toList()..sort();
 
+/// The whole number from 1 to [max] that [text] is, or null: nothing is rounded
+/// or cut to the limit.
+int? parseWholeNumber(String text, {required int max}) {
+  final digits = text.trim();
+  if (!RegExp(r'^[0-9]+$').hasMatch(digits)) return null;
+  final number = int.tryParse(digits);
+  return number == null || number < 1 || number > max ? null : number;
+}
+
 /// The reminder that stands for the kind [T] on the screen: the enabled one
 /// the planner uses, which is the one with the smallest id, or the first when
 /// none is on. Null when there is none.

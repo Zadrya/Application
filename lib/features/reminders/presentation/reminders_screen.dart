@@ -12,6 +12,7 @@ import 'package:zadrya/features/reminders/application/reminder_providers.dart';
 import 'package:zadrya/features/reminders/application/reminder_scheduler.dart';
 import 'package:zadrya/features/reminders/application/reminder_settings.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
+import 'package:zadrya/features/reminders/presentation/frequency_section.dart';
 import 'package:zadrya/features/reminders/presentation/hydration_section.dart';
 import 'package:zadrya/features/reminders/presentation/redose_section.dart';
 import 'package:zadrya/features/reminders/presentation/reminder_widgets.dart';
@@ -110,6 +111,7 @@ class _Reminders extends ConsumerWidget {
         RedoseSection(read.items),
         HydrationSection(read.items),
         SupplementSection(read.items),
+        FrequencySection(read.items),
         if (read.problems.isNotEmpty) _UnreadableSection(read.problems),
         const _AllOffSection(),
       ],

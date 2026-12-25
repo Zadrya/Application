@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/widgets/leave_own_route.dart';
 import 'package:zadrya/core/widgets/two_line_app_bar.dart';
 import 'package:zadrya/core/widgets/wrapping_button.dart';
-import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/reminders/application/reminder_providers.dart';
 import 'package:zadrya/features/reminders/application/reminder_settings.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
@@ -50,10 +49,8 @@ mixin ReminderForm<W extends ConsumerStatefulWidget>
       if (mounted) setState(() => _isBusy = false);
       messenger.showSnackBar(
         SnackBar(
-          content: Text(switch (error) {
-            RecordNotFound() => l10n.remindersGone,
-            _ => l10n.remindersSaveFailed,
-          }),
+          // Of the reminders with a form only a rule shares a slot.
+          content: Text(reminderFailure(l10n, error, isRule: true)),
         ),
       );
     }

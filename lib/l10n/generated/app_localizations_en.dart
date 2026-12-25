@@ -4579,4 +4579,84 @@ class AppLocalizationsEn extends AppLocalizations {
   String remindersDeleteQuestion(String name) {
     return 'Delete the reminder for $name?';
   }
+
+  @override
+  String get remindersFrequencySection => 'Frequency of use';
+
+  @override
+  String get remindersFrequencyAbout =>
+      'When you log a dose, a notification tells you if your uses of that substance have reached the number you set, and again with each further use while they are at it or above.';
+
+  @override
+  String get remindersFrequencyLimits =>
+      'It counts only the doses you took yourself, and each one is a use, a redose too. The number is yours: staying below it does not mean that a use is safe.';
+
+  @override
+  String get remindersFrequencyUnreadable =>
+      'Some doses in your journal cannot be read. They are not counted, so an alert may be missing.';
+
+  @override
+  String get remindersFrequencyAdd => 'Add a frequency rule';
+
+  @override
+  String get remindersFrequencyEdit => 'Edit frequency rule';
+
+  @override
+  String remindersFrequencyRule(int uses, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      uses,
+      locale: localeName,
+      other: '$uses uses',
+      one: '1 use',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0 in $_temp1';
+  }
+
+  @override
+  String get remindersFrequencySubstance => 'Substance';
+
+  @override
+  String get remindersFrequencyChoose => 'Choose a substance';
+
+  @override
+  String get remindersFrequencyFixed =>
+      'To use another substance, delete this rule and add a new one.';
+
+  @override
+  String get remindersFrequencyUses => 'Number of uses';
+
+  @override
+  String get remindersFrequencyUsesHelper =>
+      'Zadrya suggests no number. No number of uses is known to be safe.';
+
+  @override
+  String get remindersFrequencyDays => 'Number of days';
+
+  @override
+  String get remindersFrequencyDaysHelper =>
+      'The days the uses are counted in. Today is one of them.';
+
+  @override
+  String remindersWholeNumber(int max) {
+    return 'Enter a whole number from 1 to $max.';
+  }
+
+  @override
+  String get remindersSlotTaken =>
+      'This substance already has a rule. Change that one instead.';
+
+  @override
+  String get remindersSubstanceGone =>
+      'This substance no longer exists. Choose another one.';
+
+  @override
+  String remindersDeleteRuleQuestion(String name) {
+    return 'Delete the frequency rule for $name?';
+  }
 }
