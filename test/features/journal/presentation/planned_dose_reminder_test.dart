@@ -109,6 +109,47 @@ void main() {
     expect(system.pending, isEmpty);
   });
 
+  formTest(
+    'a new dose at a future time is saved as planned and reminded then',
+    (tester) async {
+      await open(tester, const LogIngestionScreen());
+      await tester.tap(find.text('Choose a substance'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'MDMA');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Dose'), '100');
+      await tester.pumpAndSettle();
+      expect(tile, findsNothing);
+
+      await tester.tap(find.widgetWithText(ListTile, 'Start'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('30'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(planned).value, isTrue);
+      await tapShown(tester, tile);
+      expect(isOn(tester), isTrue);
+      expect(system.pending, isEmpty, reason: 'the dose is not saved yet');
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await settlePlan(tester);
+      expect(find.byType(LogIngestionScreen), findsNothing);
+      final row = (await tester.runAsync(
+        () => db.select(db.ingestions).getSingle(),
+      ))!;
+      expect(row.isPlanned, isTrue);
+      final at = DateTime.fromMillisecondsSinceEpoch(row.startAt, isUtc: true);
+      expect(at, logNow.add(const Duration(days: 19)));
+      final (notification, time) = system.pending.values.single;
+      expect(time, at);
+      expect(notification.body, startsWith('You planned a dose of MDMA'));
+    },
+  );
+
   formTest('stays on without the permission, and says that nothing can appear '
       'until it is given', (tester) async {
     system.allowed = false;
