@@ -23,6 +23,7 @@ final class RealPorts {
   new({
     bool inBackground = false,
     Duration closeTimeout = const Duration(seconds: 3),
+    LiveDisplayPort liveDisplay = const NoLiveDisplay(),
   }) {
     ports = PlatformInitializationPorts(
       keys: DatabaseKeyManager(store),
@@ -31,7 +32,7 @@ final class RealPorts {
       notifications: FakeLocalNotifications(),
       surfaces: FakeSurfaceStore(),
       appIcon: FakeAppIconSwitcher(),
-      liveDisplay: const NoLiveDisplay(),
+      liveDisplay: liveDisplay,
       directories: () async => dirs,
       scratchDirectories: () async => [
         Directory('${_temp.path}/cache')..createSync(),
