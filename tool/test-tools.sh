@@ -1918,7 +1918,7 @@ STUB
 chmod +x "$dir/adb"
 smoke_run() {
   rm -f "${dir:?}/screen" "${dir:?}/calls" "${dir:?}/adult" "${dir:?}/swiped" "${dir:?}/tapped" "${dir:?}/tried"
-  ADB="$dir/adb" SMOKE_LIMIT="${limit:-20}" DEVICE="${device:-}" python3 -I "$smoke_test" "${apk:-app.apk}"
+  ADB="$dir/adb" SMOKE_LIMIT="${smoke_limit:-20}" DEVICE="${device:-}" python3 -I "$smoke_test" "${apk:-app.apk}"
 }
 # smoke_removed: the app is not left on the emulator
 smoke_removed() {
@@ -1941,10 +1941,10 @@ END=failed expect "smoke test: so does an app that says it could not start" 1 "$
 because 'the app says "Zadrya could not start"'
 AFTER=welcome expect "smoke test: so does a journal that is gone after a restart" 1 "$dir" smoke_run
 because 'the app says "Welcome to Zadrya"'
-limit=1 END=blank expect "smoke test: so does a screen that never comes, and says what is there" 1 "$dir" smoke_run
+smoke_limit=1 END=blank expect "smoke test: so does a screen that never comes, and says what is there" 1 "$dir" smoke_run
 because "the app never showed"
 because "--- what the app shows"
-limit=1 STUCK=1 expect "smoke test: so does a button that does nothing" 1 "$dir" smoke_run
+smoke_limit=1 STUCK=1 expect "smoke test: so does a button that does nothing" 1 "$dir" smoke_run
 because '"Start fresh" does nothing'
 NO_INSTALL=1 expect "smoke test: so does a file that cannot be installed" 1 "$dir" smoke_run
 because "INSTALL_FAILED_NO_MATCHING_ABIS"
