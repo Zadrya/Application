@@ -92,16 +92,20 @@ class _LiveDisplayQuestionCardState
     required bool isWanted,
     required bool hideNames,
   }) async {
+    // Two taps can come before the buttons are drawn as disabled: the first
+    // answer counts.
+    if (_isSaving) return;
     final messenger = ScaffoldMessenger.of(context);
-    final failure = AppLocalizations.of(context).settingsSaveFailed;
+    final l10n = AppLocalizations.of(context);
     setState(() => _isSaving = true);
     try {
       await ref
           .read(settingsRepositoryProvider)
           .writeLiveDisplayAnswer(isWanted: isWanted, hideNames: hideNames);
     } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(failure)));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.settingsSaveFailed)));
+      // Only now: a stored answer is not given twice.
+      if (mounted) setState(() => _isSaving = false);
     }
-    if (mounted) setState(() => _isSaving = false);
   }
 }

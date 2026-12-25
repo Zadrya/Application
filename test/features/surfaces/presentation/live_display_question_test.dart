@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -216,6 +218,61 @@ void main() {
       );
       expect(find.text(title), findsOneWidget);
       await showTable(db, 'setting');
+      expect(await stored(), isEmpty);
+    });
+
+    testWidgets('keeps the first of two answers tapped at once', (
+      tester,
+    ) async {
+      await addDose();
+      await open(tester);
+      await tester.tap(find.text('Not at all'));
+      await tester.tap(find.text(withNames));
+      await tester.pumpAndSettle();
+      expect(await stored(), {'liveDisplay.wanted': 'false'});
+      expect(find.text(title), findsNothing);
+      expect(display.calls, isNot(contains('start')));
+    });
+
+    testWidgets('takes no other answer while one is being saved', (
+      tester,
+    ) async {
+      await addDose();
+      await open(tester);
+      final gate = Completer<void>();
+      final busy = db.transaction(() => gate.future);
+      await tester.pump();
+      await tester.tap(find.text('Not at all'));
+      await tester.pump();
+      final buttons = tester.widgetList<OutlinedButton>(
+        find.byType(OutlinedButton),
+      );
+      expect(buttons, hasLength(3));
+      expect(buttons.map((b) => b.onPressed), everyElement(isNull));
+      gate.complete();
+      await tester.pumpAndSettle();
+      await busy;
+      expect(await stored(), {'liveDisplay.wanted': 'false'});
+    });
+
+    testWidgets('can be answered again after an answer that was not '
+        'saved', (tester) async {
+      await addDose();
+      await open(tester);
+      await hideTable(db, 'setting');
+      await answer(tester, withNames);
+      await showTable(db, 'setting');
+      await answer(tester, 'Not at all');
+      expect(await stored(), {'liveDisplay.wanted': 'false'});
+    });
+
+    testWidgets('goes with the only dose, and stores nothing', (tester) async {
+      await addDose();
+      await open(tester);
+      expect(find.text(title), findsOneWidget);
+      await db.delete(db.ingestions).go();
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsNothing);
       expect(await stored(), isEmpty);
     });
 
