@@ -1348,11 +1348,20 @@ esac
 [[ "$outcome" == pass ]] || exit 1
 STUB
 chmod +x "$dir/flutter"
-# android_run <plan>: run the script with the stub; a case can prefix device
+# A stubbed adb records its calls in $ADB_CALLS and fails on the word in
+# $ADB_FAILS.
+cat >"$dir/adb" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >>"$ADB_CALLS"
+[[ -z "${ADB_FAILS:-}" || " $* " != *" $ADB_FAILS "* ]]
+STUB
+chmod +x "$dir/adb"
+# android_run <plan>: run the script with the stubs; a case can prefix device
+# and ci
 android_run() {
   echo "$1" >"$dir/plan"
-  rm -f "$dir/state" "$dir/args" "$dir/builds"
-  PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" BUILDS="$dir/builds" FLUTTER="$dir/flutter" \
+  rm -f "$dir/state" "$dir/args" "$dir/builds" "$dir/adb-calls"
+  CI="${ci:-}" ADB="$dir/adb" ADB_CALLS="$dir/adb-calls" PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" BUILDS="$dir/builds" FLUTTER="$dir/flutter" \
     DEVICE="${device:-}" DDS_RETRY_DELAY=0 GRADLE_RETRY_DELAYS="" RUNNER_TEMP="$dir" "$android_test"
 }
 android_attempts() { # <expected>
@@ -1409,6 +1418,37 @@ android_attempts 1
 expect "android: a retry that fails a test fails" 1 "$dir" android_run "dds test"
 because "no retry"
 android_attempts 2
+# android_adb <expected>: the calls of adb, one a line
+android_adb() {
+  if [[ "$(cat "$dir/adb-calls" 2>/dev/null)" != "$1" ]]; then
+    echo "FAIL:   ... but adb got '$(cat "$dir/adb-calls" 2>/dev/null)'"
+    failures=$((failures + 1))
+  fi
+}
+android_grant="install -t -r build/app/outputs/flutter-apk/app-debug.apk
+shell pm grant io.github.zadrya.app android.permission.POST_NOTIFICATIONS"
+expect "android: outside CI the permissions are left alone" 0 "$dir" android_run pass
+android_adb ""
+ci=true device=emulator-5554 expect "android: with DEVICE they are left alone in CI too" 0 "$dir" android_run pass
+android_adb ""
+ci=true expect "android: in CI the app may post notifications" 0 "$dir" android_run pass
+because "granted POST_NOTIFICATIONS to io.github.zadrya.app"
+android_adb "$android_grant"
+if [[ "$(cat "$dir/args")" != "test integration_test --dart-define=ZADRYA_NOTIFICATIONS_GRANTED=true" ]]; then
+  echo "FAIL:   ... but flutter got '$(cat "$dir/args")'"
+  failures=$((failures + 1))
+fi
+ci=true expect "android: a retry grants it again, since flutter uninstalls the app" 0 "$dir" android_run "dds pass"
+android_adb "$android_grant
+$android_grant"
+for word in install grant; do
+  ci=true ADB_FAILS=$word expect "android: a failed adb $word in CI runs no test" 1 "$dir" android_run pass
+  because "could not install the app and grant it POST_NOTIFICATIONS: no test ran"
+  if [[ -e "$dir/state" ]]; then
+    echo "FAIL:   ... but the tests ran"
+    failures=$((failures + 1))
+  fi
+done
 DDS_RETRY_DELAY=x expect "android: a non-integer retry delay is refused" 2 "$dir" "$android_test"
 because "DDS_RETRY_DELAY must be a non-negative integer"
 if compgen -G "$dir/android-integration.*" >/dev/null; then

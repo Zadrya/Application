@@ -17,9 +17,18 @@
 #   the host, in the flutter tool, so the cause is outside the app. A test that
 #   failed, a file that failed to load for another reason (a compile error), or
 #   a second run with the same failure ends the script with flutter's status.
+# - In CI only (CI is true and DEVICE is empty) the app may post notifications:
+#   nobody can answer the system's question there, and without it no
+#   notification is ever really shown (docs/adr/0055-notification-delivery.md).
+#   The APK is installed and granted POST_NOTIFICATIONS before each run. flutter
+#   then installs its own with "adb install -r", which keeps the permission, and
+#   uninstalls the app only after the run. The tests are told with
+#   ZADRYA_NOTIFICATIONS_GRANTED, so they fail when the permission is not there.
+#   The phone or emulator of a developer is left as it is.
 #
 # Usage: tool/android-integration-test.sh
-# Environment: FLUTTER (default flutter), DEVICE (optional device id),
+# Environment: FLUTTER (default flutter), DEVICE (optional device id), CI, ADB
+# (default the adb in PATH or in ANDROID_HOME),
 # DDS_RETRY_DELAY (seconds before the retry, default 10), RUNNER_TEMP, and
 # GRADLE_RETRY_DELAYS (tool/gradle-retry.sh).
 set -uo pipefail
@@ -36,6 +45,20 @@ command=("${flutter[@]}" test integration_test)
 if [[ -n "${DEVICE:-}" ]]; then
   command+=(-d "$DEVICE")
 fi
+grants=
+if [[ "${CI:-}" == true && -z "${DEVICE:-}" ]]; then
+  grants=1
+  command+=(--dart-define=ZADRYA_NOTIFICATIONS_GRANTED=true)
+fi
+app_id=io.github.zadrya.app
+apk=build/app/outputs/flutter-apk/app-debug.apk
+adb="${ADB:-$(command -v adb || echo "${ANDROID_HOME:-}/platform-tools/adb")}"
+
+# grant_notifications: install the app and let it post notifications
+grant_notifications() {
+  "$adb" install -t -r "$apk" &&
+    "$adb" shell pm grant "$app_id" android.permission.POST_NOTIFICATIONS
+}
 
 log="$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/android-integration.XXXXXX")"
 trap 'rm -f "$log"' EXIT
@@ -67,6 +90,13 @@ fi
 
 attempt=1
 while :; do
+  if [[ -n "$grants" ]]; then
+    if ! grant_notifications; then
+      echo "error: could not install the app and grant it POST_NOTIFICATIONS: no test ran" >&2
+      exit 1
+    fi
+    echo "granted POST_NOTIFICATIONS to $app_id"
+  fi
   "${command[@]}" 2>&1 | tee "$log"
   status="${PIPESTATUS[0]}"
   if ((status == 0)); then
