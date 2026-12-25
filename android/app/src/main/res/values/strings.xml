@@ -28,4 +28,11 @@
     <string name="widget_curve_description">Curve of the effects, from %1$s until %2$s at the latest</string>
     <!-- The same for a curve that is an estimate. -->
     <string name="widget_curve_estimate_description">Curve of the effects, an estimate, from %1$s until %2$s at the latest</string>
+    <!-- The kind of notification in the system settings, and what a long press
+         on the live display shows, with names hidden too: neutral. -->
+    <string name="live_display_channel">Elapsed time</string>
+    <!-- Under it, in the system settings. -->
+    <string name="live_display_channel_description">The time since your last entry, while you want it on screen. Without sound.</string>
+    <!-- The button that takes the live display away until a new dose. -->
+    <string name="live_display_remove">Remove</string>
 </resources>

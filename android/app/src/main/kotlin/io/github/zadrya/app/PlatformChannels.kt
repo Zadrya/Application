@@ -33,6 +33,12 @@ object PlatformChannels {
             ) { activity.applicationContext.filesDir }
         )
         answer(AppIconHandler.CHANNEL, AppIconHandler(AppIcons.of(activity.applicationContext)))
+        answer(
+            LiveDisplayHandler.CHANNEL,
+            LiveDisplayHandler(answers = { main.post(it) }) {
+                AndroidLiveDisplay.of(activity.applicationContext)
+            }
+        )
     }
 }
 

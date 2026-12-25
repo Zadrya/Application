@@ -81,23 +81,24 @@ class AndroidHomeScreen(private val context: Context) : HomeScreen {
         }
     }
 
-    /** The views of [layout], where a tap only opens the app, as its icon does. */
-    private fun views(layout: Int): RemoteViews {
+    /** Opens the app as its icon does, and nothing in it. */
+    internal fun openApp(): PendingIntent {
         val launch = Intent(context, MainActivity::class.java)
             .setAction(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
             .addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
             )
-        return RemoteViews(context.packageName, layout).apply {
-            setOnClickPendingIntent(
-                android.R.id.background,
-                PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE)
-            )
-        }
+        return PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun active(content: SurfaceContent.Active, size: WidgetSize): RemoteViews {
+    /** The views of [layout], where a tap only opens the app. */
+    private fun views(layout: Int) = RemoteViews(context.packageName, layout).apply {
+        setOnClickPendingIntent(android.R.id.background, openApp())
+    }
+
+    /** The active views for a widget of [size], and for the live display. */
+    internal fun active(content: SurfaceContent.Active, size: WidgetSize): RemoteViews {
         val plan = WidgetPlan.of(content, size, context.resources.configuration.fontScale)
         // Without names another layout, which has no place for one: a home
         // screen may reuse the views of the drawing before.
@@ -126,7 +127,8 @@ class AndroidHomeScreen(private val context: Context) : HomeScreen {
         }
     }
 
-    private fun spoken(part: WidgetSpoken, content: SurfaceContent.Active): String {
+    /** [part] of [content] in words. */
+    internal fun spoken(part: WidgetSpoken, content: SurfaceContent.Active): String {
         val named = content.named
         return when (part) {
             WidgetSpoken.NAME -> named?.substance.orEmpty()

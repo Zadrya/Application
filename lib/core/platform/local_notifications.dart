@@ -124,7 +124,7 @@ abstract interface class LocalNotifications {
 
   /// Cancels every one, pending and shown, and leaves none of their text in
   /// the app's files. The wipe runs it too (ADR 0043). The live display is
-  /// none of them (ADR 0063).
+  /// none of them (ADR 0064).
   Future<void> cancelAll();
 
   /// Calls [onTap] with the text of the link of each notification the user

@@ -26,7 +26,8 @@ class PlatformChannelsTest {
                 "io.github.zadrya.app/notification_data",
                 "io.github.zadrya.app/secure_screen",
                 "io.github.zadrya.app/surfaces",
-                "io.github.zadrya.app/app_icon"
+                "io.github.zadrya.app/app_icon",
+                "io.github.zadrya.app/live_display"
             )
         )
     }

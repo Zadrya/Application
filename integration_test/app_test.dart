@@ -56,6 +56,7 @@ import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
+import 'package:zadrya/features/surfaces/data/android_live_display.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
@@ -1432,6 +1433,41 @@ void main() {
       expect(DateTime.now().isBefore(at), isFalse);
       expect((shown.channelId, shown.body), ('reminders', 'planted text 8'));
       expect(await notifications.pendingIds(), isEmpty);
+    });
+  }, skip: !Platform.isAndroid);
+
+  // In LiveDisplay.kt (docs/adr/0064-android-live-notification.md). Nothing is
+  // shown where the emulator has not been given the permission.
+  group('the live display through the real Android channel', () {
+    testWidgets('is shown where it is allowed, changed, and ended', (_) async {
+      final display = AndroidLiveDisplay();
+      addTearDown(display.end);
+      // Whole milliseconds, as the content demands.
+      final now = DateTime.fromMillisecondsSinceEpoch(
+        DateTime.now().millisecondsSinceEpoch,
+        isUtc: true,
+      );
+      final content = ActiveWithoutNames(
+        lastTakenAt: now.subtract(const Duration(hours: 1)),
+        showUntil: now.add(const Duration(hours: 1)),
+      );
+      expect(await display.end(), LiveDisplayResult.done);
+      switch (await display.look()) {
+        case LiveDisplayState.notAllowed:
+          expect(await display.start(content), LiveDisplayResult.notAllowed);
+          expect(await display.update(content), LiveDisplayResult.notAllowed);
+        case final state:
+          expect(state, LiveDisplayState.nothing);
+          expect(await display.update(content), LiveDisplayResult.gone);
+          expect(await display.start(content), LiveDisplayResult.done);
+          expect(await display.look(), LiveDisplayState.onShow);
+          expect(await display.update(content), LiveDisplayResult.done);
+          // The reminders leave it alone.
+          await PluginLocalNotifications().cancelAll();
+          expect(await display.look(), LiveDisplayState.onShow);
+      }
+      expect(await display.end(), LiveDisplayResult.done);
+      expect(await display.look(), isNot(LiveDisplayState.onShow));
     });
   }, skip: !Platform.isAndroid);
 

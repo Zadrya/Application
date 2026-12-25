@@ -92,7 +92,7 @@ class LiveDisplayMark(base: File) {
 
 /**
  * The live display of `LiveDisplayPort` in Dart, as an ongoing notification
- * (docs/adr/0063-android-live-notification.md). Each answer is a name of
+ * (docs/adr/0064-android-live-notification.md). Each answer is a name of
  * `LiveDisplayState` or `LiveDisplayResult`, and comes once the system has done
  * what was asked: it posts and cancels after the call returns, and drops a
  * change without a word when there are too many.

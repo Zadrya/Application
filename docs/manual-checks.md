@@ -181,6 +181,25 @@ Spec: UC-10. Design: docs/adr/0058-android-widget.md. On a phone and with a rele
 8. Remove the last widget and place one again, without opening the app: it says "Open Zadrya". Open the app: the experience is there. Do the same with the app only in the background, not closed.
 9. With TalkBack: the name, the time and the notes are read, and the curve says its start and end. In the smallest size, the name, "Since the last ingestion" and the end, or that it is not known, are said too; with names hidden only "Since the last entry".
 
+## Android: the live display
+
+Spec: UC-10. Design: docs/adr/0064-android-live-notification.md and docs/adr/0062-live-display.md. It can only be checked once the app asks whether to show it. On a phone with Android 14 or later and on one with an earlier version, in a release build, as the tests replace the system.
+
+1. Before the question is answered, log a dose: no notification, no question of the system, and the system settings list no "Elapsed time" for the app.
+2. Answer with names: the system asks for the permission once (Android 13 and later). The notification shows the substance and the time counting, makes no sound and leaves no badge on the icon. Opened, it shows the curve with its dates, nothing cut, in light and dark mode, and in Spanish with the phone in Spanish. A substance with only a total duration has a dotted curve with "Estimated curve".
+3. With the largest text, opened: text without a curve, with the end and its date.
+4. A tap opens the app where it was, and never a dose form.
+5. Turn on "Hide substance names": the name goes at once, also from the Lock Screen. What is left is "Since the last entry", the time and "Remove". A long press shows "Elapsed time".
+6. The Lock Screen with names, for each choice of the phone (all, without what is sensitive, none): the whole, the neutral one, nothing.
+7. "Remove", with the app closed: it goes. Open the app: it does not come back until another dose is logged. The same after swiping it away (Android 14 and later), also right after a change of a dose.
+8. Restart the phone and open the app: it is back. Swipe it away, restart and open the app: it is not. Update the app while it is on show, and open it: it is there.
+9. Its end, with the app closed: it goes by itself. Note how late, with the phone in use, asleep for an hour, and in battery saver. Then open the app and log a dose: it appears.
+10. With a reminder on show too, turn all reminders off: the live display stays. End the live display: the reminder stays.
+11. Wipe with it on the screen: it goes first. Repeat it, kill the app while it deletes, and open it: the same holds.
+12. Snooze it, if the phone offers that, then hide names: it comes back without a name.
+13. `adb logcat` while it starts, changes and ends has no name and no time of a dose.
+14. With TalkBack: the name, the time, the curve with its start and end, and "Remove" are read.
+
 ## iOS: the widget of the active experience
 
 Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The widget". It needs a real iPhone.
