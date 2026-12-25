@@ -1703,6 +1703,12 @@ void main() {
       }
 
       expect(await display.update(named), LiveDisplayResult.gone);
+      // An earlier journey can have left the note: it goes with the private
+      // files, as in the wipe.
+      final support = await getApplicationSupportDirectory();
+      final note = File('${support.path}/named-channels/live_display');
+      if (note.existsSync()) note.deleteSync();
+      expect(note.existsSync(), isFalse);
       expect(await display.start(named), LiveDisplayResult.done);
       expect(await display.look(), LiveDisplayState.onShow);
       final shown = (await listed()).single;
@@ -1717,8 +1723,6 @@ void main() {
 
       // The name goes at once when names are hidden, and from the history of
       // the system with its channel: the note that one was given goes last.
-      final support = await getApplicationSupportDirectory();
-      final note = File('${support.path}/named-channels/live_display');
       expect(note.existsSync(), isTrue);
       expect(await display.update(unnamed), LiveDisplayResult.done);
       expect(note.existsSync(), isFalse);
