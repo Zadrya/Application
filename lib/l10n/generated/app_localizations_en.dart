@@ -4505,7 +4505,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String remindersHydrationLimits(String from, String to) {
-    return 'It stops 24 hours after the first dose of a session. None comes between $from and $to unless you took a dose in the last 6 hours. Without duration data there is no reminder.';
+    return 'When the effects can last more than 12 hours, or nobody knows how long, it stops 24 hours after the first dose of a session. None comes between $from and $to unless you took a dose in the last 6 hours. Without duration data there is no reminder.';
   }
 
   @override

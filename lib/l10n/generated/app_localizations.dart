@@ -6122,7 +6122,7 @@ abstract class AppLocalizations {
   /// Under remindersHydrationAbout; from and to are times of day.
   ///
   /// In en, this message translates to:
-  /// **'It stops 24 hours after the first dose of a session. None comes between {from} and {to} unless you took a dose in the last 6 hours. Without duration data there is no reminder.'**
+  /// **'When the effects can last more than 12 hours, or nobody knows how long, it stops 24 hours after the first dose of a session. None comes between {from} and {to} unless you took a dose in the last 6 hours. Without duration data there is no reminder.'**
   String remindersHydrationLimits(String from, String to);
 
   /// The interval of the hydration reminder.
