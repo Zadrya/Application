@@ -252,7 +252,7 @@ The order to walk through them, so that nothing has to be set up twice:
 
 The question:
 
-- A. Install the version before this one, log an ingestion with a long experience, and install this one over it. Lock the phone: nothing is there. Open the app: the question is at the top of the Journal tab. Leave it, lock the phone, open the app again: still nothing on the Lock Screen, and the question is still there.
+- A. Install the version before this one, log an ingestion with a long experience, and install this one over it. Lock the phone: nothing is there. Open the app: the question is in the Journal tab, under the first experience. Leave it, lock the phone, open the app again: still nothing on the Lock Screen, and the question is still there.
 - B. On a new installation the question comes after the first ingestion, not before, and the undo of that ingestion can still be tapped.
 - C. Answer "Not at all": nothing is there, also after a second ingestion. Turn it on in Settings: it is there at once. Wipe, log an ingestion and answer "Without substance names": no name on the Lock Screen, and "Hide substance names" is on in Settings.
 - D. Wipe, log an ingestion, and forbid Live Activities for Zadrya in the system settings before the answer. Answer with names: the question goes, and a message says that nothing is shown until it is allowed there. Settings in the app says the same under the switch, and no longer once the switch is off. Allow them, turn the switch on and open the app again: it is there.

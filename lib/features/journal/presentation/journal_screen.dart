@@ -34,7 +34,8 @@ class JournalScreen extends ConsumerStatefulWidget {
   /// Opens the experience with this id.
   final ValueChanged<String>? onOpenExperience;
 
-  /// Shown above the experiences, except during a search.
+  /// Shown under the first experience, except during a search: above it, it
+  /// would hide the dose just logged on a small screen.
   final Widget? notice;
 
   @override
@@ -152,21 +153,27 @@ class _List extends StatelessWidget {
             ),
           ),
         ),
-      if (!searching) ?notice,
-      if (!searching && results.isEmpty)
+      if (!searching && results.isEmpty) ...[
+        ?notice,
         _Message(l10n.journalListNothingReadable),
+      ],
     ];
+    Widget card(int i) => _ExperienceCard(
+      entry: results[i],
+      source: source,
+      onOpen: onOpenExperience,
+    );
+    final top = [
+      ...header,
+      if (results.isNotEmpty) ...[card(0), if (!searching) ?notice],
+    ];
+    final rest = results.isEmpty ? 0 : results.length - 1;
     return ListView.builder(
       // Room for the "+" button under the last card.
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
-      itemCount: header.length + results.length,
-      itemBuilder: (context, i) => i < header.length
-          ? header[i]
-          : _ExperienceCard(
-              entry: results[i - header.length],
-              source: source,
-              onOpen: onOpenExperience,
-            ),
+      itemCount: top.length + rest,
+      itemBuilder: (context, i) =>
+          i < top.length ? top[i] : card(i - top.length + 1),
     );
   }
 }
