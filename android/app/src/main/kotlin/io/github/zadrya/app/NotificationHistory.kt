@@ -63,8 +63,9 @@ class NotificationHistory(base: File, private val channels: NotificationChannels
 /** The thin layer over Android, which no unit test covers. */
 class AndroidNotificationChannels(private val context: Context) : NotificationChannels {
     override fun clear(channel: String, isKept: Boolean) {
-        // Android 11 has a history too, and does not delete it with the channel.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        // Android 11 has a history too, and does not delete it with the channel,
+        // so there what is on show may stay.
+        if (isKept && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val manager = checkNotNull(context.getSystemService(NotificationManager::class.java))
         val was = manager.getNotificationChannel(channel) ?: return
         manager.deleteNotificationChannel(channel)

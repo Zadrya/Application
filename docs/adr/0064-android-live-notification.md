@@ -45,7 +45,7 @@ So with names its visibility is private, not public: public would show the name 
 
 ### Why it is gone
 
-Android does not say why a notification is not there any more. It sends the delete intent when the user swipes one away, and also when the time given to `setTimeoutAfter` is over. So the intent alone is no proof.
+Android does not say why a notification is not there any more. It sends the delete intent when the user swipes one away, and also when the time given to `setTimeoutAfter` is over: seen on the emulator of CI, Android 15 (API 35), on 2026-12-25. So the intent alone is no proof.
 
 | What happened | How it is known | `look` answers | What ADR 0062 makes of it |
 | --- | --- | --- | --- |
@@ -59,6 +59,7 @@ Android does not say why a notification is not there any more. It sends the dele
 - **`nothing` for a swipe is on purpose.** To tell a swipe from the end the app would have to keep the end of the experience outside the encrypted database. The rule of ADR 0062 already has it there, and reads `nothing` before the end as "by hand". What is lost: when it was swiped away and the app is opened only after its end, another experience that is still active may be shown.
 - **A receiver hears it**, `LiveDisplayReceiver`, not exported and without a process that is always there. It writes one of three words to a file. The intent only has a random number that says which start it is about, so late word of an earlier one does not touch the one on show.
 - **The file**, `live-display` in the private storage, has the word, that random number, the boot count and the time of the last update of the app. Nothing of the content, no time of the journal. It is there from a start to the next end, and backups exclude it like everything else (ADR 0012). If it cannot be written, the live display is shown all the same and only the reason is lost.
+- **A removal by hand wins over a later restart.** With the word of the button or of the delete intent in the file, the boot count and the update no longer matter: `look` still says `endedByUser`, or `nothing` after a swipe. Only one that was still on show, as far as the app knows, is `endedBySystem`. Android cannot tell these from a restart, and they start again when the app is opened: a phone that loses power before the receiver wrote the word, and a forced stop of the app that is followed by a restart or an update.
 - **Swiped away while a change is on its way**, Android can show it again. The receiver then takes it off, since the user meant it.
 
 ### In the notification history
@@ -73,7 +74,7 @@ From Android 11 the user can turn on a history of notifications. It keeps the ti
 
 ### An answer comes when the system has done it
 
-`notify` and `cancel` return before the system has acted, and it drops changes without an error when an app sends too many. A dropped change could leave a name on the screen that is hidden now. So each drawing has a random number of its own, and an answer waits until the list of active notifications has it, or has none after an end: for two seconds at most, and then it is `failed`, which ADR 0062 follows with an end.
+`notify` and `cancel` return before the system has acted, and it drops changes without an error when an app sends too many. A dropped change could leave a name on the screen that is hidden now. So each drawing has a random number of its own, and an answer waits until the list of active notifications has it, or has none after an end: for two seconds at most, and then it is `failed`, which ADR 0062 follows with an end. That list also has what was accepted and is not drawn yet, so `done` means accepted, not drawn: a notification that the system cannot draw is taken away a moment later, without a word. The calls run in one queue of the process, off the main thread, with what the receiver hears.
 
 ### Next to the reminders
 
@@ -96,5 +97,6 @@ The notification itself, as with the reminders. No intent has anything of the jo
 - In battery saver or with the phone asleep the end can come some minutes late. The elapsed time is then still right, and the opened one names an end that has passed.
 - After a restart it is not there until the app is opened. To bring it back alone, its content would have to be in a file.
 - A snoozed notification is still in the list of active ones, so it counts as on show, and comes back by itself with the latest change.
+- A foldable phone opened or closed while one is on show keeps the drawing made for the other width until the next change, and a curve can then be cut. The app is not told of it while it is closed. The time and the text are laid out by Android.
 - Turning notifications off and on again without opening the app in between looks like a swipe.
-- The Kotlin tests replace the system. The integration test shows a real one where the app has the permission, which `tool/android-integration-test.sh` grants in CI and nowhere else, and otherwise proves the refusals. Told of the grant, it fails without the permission. The emulator of CI is too narrow for the curve, so it shows the text. Read in the sources of Android 11, 12, 13, 14, 15 and 16, and not tried on a phone: the history, that a snoozed one is listed, that the delete intent also comes at the time-out, and that an update of the app removes notifications. Makers change Android, so docs/manual-checks.md covers them.
+- The Kotlin tests replace the system. The integration test shows a real one where the app has the permission, which `tool/android-integration-test.sh` grants in CI and nowhere else, and otherwise proves the refusals. Told of the grant, it fails without the permission. The emulator of CI is too narrow for the curve, so it shows the text. Read in the sources of Android 11, 12, 13, 14, 15 and 16, and not tried on a phone: the history, that a snoozed one is listed, that the delete intent also comes at the time-out on the other versions, and that an update of the app removes notifications. Makers change Android, so docs/manual-checks.md covers them.
