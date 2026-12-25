@@ -2244,7 +2244,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get liveDisplayQuestionBody =>
-      'Mientras una experiencia está activa, Zadrya puede mostrarla en la pantalla de bloqueo y entre las notificaciones. Cualquiera que vea el teléfono también puede verla, incluso bloqueado. No se muestra nada hasta que elijas, y puedes cambiarlo en los ajustes.';
+      'Mientras una experiencia está activa, Zadrya puede mostrarla en la pantalla de bloqueo y entre las notificaciones. Cualquiera que vea el teléfono también puede verla, incluso con el teléfono bloqueado. No se muestra nada hasta que elijas, y puedes cambiarlo en los ajustes.';
 
   @override
   String get liveDisplayQuestionNames =>
