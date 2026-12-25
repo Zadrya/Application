@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zadrya/features/surfaces/application/live_display_controller.dart';
 import 'package:zadrya/features/surfaces/data/live_activity_channel.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
@@ -124,6 +125,20 @@ void main() {
       }),
       isEmpty,
     );
+  });
+
+  test('a look of the Swift side ends well before Dart gives it up', () {
+    final source = File('ios/Runner/LiveActivity.swift').readAsStringSync();
+    int number(String name) => int.parse(
+      RegExp('static let $name = (\\d+)\n').firstMatch(source)![1]!,
+    );
+    final longest = Duration(
+      milliseconds:
+          (number('looksAtLaunch') + number('looksWithinLook')) *
+          number('pauseMilliseconds'),
+    );
+    expect(longest, greaterThan(Duration.zero));
+    expect(longest, lessThanOrEqualTo(LiveDisplayController.lookLimit * 0.5));
   });
 
   test('the app declares Live Activities, and no frequent updates, which are '

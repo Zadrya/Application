@@ -112,7 +112,9 @@ The iOS side of the live display (ADR 0062, which decides when there is one). `L
 
 **What the system gets.** The fixed part of the Live Activity (`ActiveExperienceAttributes`) is empty: it can never be changed, not even to take a hidden name off. The state is the bytes of ADR 0053, the same as in the file of the widget, so the strict reader and its vectors serve both. The largest is under 1 KB, and ActivityKit takes 4 KB; one that would not fit is refused before the system sees it. As bytes, a description of the state in a log shows only its length.
 
-**The system keeps the state** itself, to draw it, outside the app and its encryption, and after a restart we do not know for how long. No API deletes that copy; ending the Live Activity is all the app can do. With iOS 18 and watchOS 11 or later the system also shows Live Activities on a paired Apple Watch, and newer systems on a Mac. The app cannot turn that off, only the user can. So "with substance names" can put the name on those too.
+**The system keeps the state** itself, to draw it, outside the app and its encryption, and after a restart we do not know for how long. No API deletes that copy; ending the Live Activity is all the app can do. With iOS 18 and watchOS 11 or later the system also shows Live Activities on a paired Apple Watch, and newer systems on a Mac and in CarPlay, where passengers see it. StandBy fills the screen of a charging phone with what the Lock Screen shows. The app cannot turn that off, only the user can. So "with substance names" can put the name on all of those.
+
+**One that is ended gets neutral content as its last state**, without a name or a time, not only the order to go: it is then all that the system still has to keep, and to draw if it leaves one there.
 
 **What is drawn.**
 
@@ -124,8 +126,10 @@ The iOS side of the live display (ADR 0062, which decides when there is one). `L
 
 **The calls.** They run one at a time, in order.
 
-- `done` means that the system was seen to hold it: after a start or a change, one on show with exactly this state; after an end, none left. The app looks for up to two seconds, then answers `failed`, and the controller ends what is there.
+- `done` means that the system was seen to hold it: after a start or a change, one on show with exactly this state; after an end, none left. The app looks for up to two seconds, then answers `failed`, and the controller ends what is there. A look of the controller (`look`) has two seconds in all, after which it counts as no answer, so within one the app looks for one second at most.
 - A start asks for the new one first and ends the others only once it is on show. If they cannot be ended, the answer is `failed`, although a new one is there: the others may have a hidden name.
+- **The first call of a process waits up to 0.4 seconds while the system lists none.** Apple calls `Activity.activities` the current ones and says to check it when the app launches, but not that it is complete at that moment. A wipe that is finished at a start must not take an empty list for proof that all is gone.
+- **A call that the system never answers holds up every later one in that process**, also the one that would hide a name: it stays until the app is started again. The wipe is safe: it stops waiting after 10 seconds, deletes the key and the files, and stays unfinished until a later start has ended the Live Activity (ADR 0043).
 - An earlier process can leave several, when it was killed between the two. A look says that there is one, and the next change leaves only one.
 - What the system says no to is `notAllowed` when the user forbids Live Activities and `refused` otherwise: the app is not in the foreground, or there are too many. `notAllowed` also says that nothing is on the screen, so each call that finds them forbidden ends what is still there first. If that does not work, a look says what it sees, and a change or a start is `failed`.
 - **ActivityKit does not say who took one off**, the user or the system, so the app never says that the user did: it answers `nothing`, and ADR 0062 decides by the time it lived. For that the longest life is given as 7 hours and 45 minutes, a quarter of an hour less than the system's: one that the system ends must never look as if it had been taken off by hand, or it would stay away. The price: one taken off by hand in that last quarter comes back.
@@ -140,9 +144,11 @@ The iOS side of the live display (ADR 0062, which decides when there is one). `L
 - Take a name off. That needs the app to run; hiding the names is done in the app, which then changes it at once.
 - Start one, or bring it back after a restart of the phone.
 
-**What only a phone can confirm.** Apple documents the eight and four hours, the 4 KB, that a start needs the foreground, and that a stale or a dismissed one is told apart. It does not say, and no test here shows:
+**What only a phone can confirm.** Apple documents the eight and four hours, the 4 KB, that a start needs the foreground, and that a stale or a dismissed one is told apart. The Swift tests started, changed, replaced and ended one with ActivityKit itself on a simulator (job 159877613149, 2026-12-25), and there each change was seen within the two seconds. A phone may differ, and neither Apple nor a test here says:
 
 - that ending with immediate dismissal takes off one that the system had ended before. We rely on it for the wipe, and for a hidden name on one that the system left on the Lock Screen;
+- that `Activity.activities` also lists one that the system ended and that is still on the Lock Screen. If it does not, the app cannot see it: a wipe would say that everything was deleted, and hiding the names would do nothing, while a name stays there for up to four hours;
+- that the list is complete 0.4 seconds after the first call of a new process. If it takes longer, a wipe finished at that start would miss one that is still on show, and the app then sees it at its next look;
 - that a change can be read back at once. If it takes longer than two seconds, the Live Activity is ended and not left with what it said before;
 - what becomes of one that is on show when the user forbids them, and after a restart;
 - whether one that was ended still goes out of date.
