@@ -24,12 +24,15 @@
 set -euo pipefail
 
 # From here on no command that this script starts finds the password, unless it
-# is given to it.
+# is given to it. A variable that came from outside is still exported after an
+# assignment, so one of the same name goes first.
+unset password
 password="${ZADRYA_KEYSTORE_PASSWORD:-}"
 unset ZADRYA_KEYSTORE_PASSWORD
 
 tool_dir="$(cd "$(dirname "$0")" && pwd)"
-cd "$(git rev-parse --show-toplevel)"
+root="$(git rev-parse --show-toplevel)" || exit 1
+cd "$root"
 read -ra flutter <<<"${FLUTTER:-flutter}"
 app_id=io.github.zadrya.app
 platforms=android-arm,android-arm64
@@ -50,13 +53,16 @@ version_of() {
   sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*) *$/\1 \2/p' <<<"$1"
 }
 
-[[ -z "$(git status --porcelain)" ]] ||
+changes="$(git status --porcelain)" || die "could not ask git for uncommitted changes"
+[[ -z "$changes" ]] ||
   die "there are uncommitted changes: the file must be what a commit gives"
 read -r name code <<<"$(version_of "$(cat pubspec.yaml)")" || true
 [[ -n "${code:-}" ]] || die "pubspec.yaml has no version of the form 1.2.3+4"
 
 # A tag that only the server has would let a used version through.
 git fetch --quiet --tags origin || die "could not fetch the tags of the shared versions"
+# Not read from a pipe: git failing would look like no tag at all.
+tags="$(git tag --list 'v[0-9]*')" || die "could not list the tags of the shared versions"
 last=0
 while IFS= read -r tag; do
   [[ -n "$tag" ]] || continue
@@ -67,7 +73,7 @@ while IFS= read -r tag; do
     last="$tag_code"
     last_tag="$tag"
   fi
-done < <(git tag --list 'v[0-9]*')
+done <<<"$tags"
 ((code > last)) ||
   die "the version code $code (after the + in pubspec.yaml) is not above $last, that of $last_tag: phones would refuse the update"
 ((last > 0)) || echo "no tag of a shared version: this is the first one"
@@ -88,9 +94,9 @@ if [[ -n "$java_home" ]]; then
 fi
 java -version >/dev/null 2>&1 || die "no Java found: install Android Studio or set JAVA_HOME"
 sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-build_tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1)"
+build_tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1)" || true
 for tool in apksigner zipalign aapt2; do
-  [[ -x "$build_tools/$tool" ]] || die "no $tool in $sdk/build-tools: install the Android SDK Build-Tools or set ANDROID_HOME"
+  [[ -n "$build_tools" && -x "$build_tools/$tool" ]] || die "no $tool in $sdk/build-tools: install the Android SDK Build-Tools or set ANDROID_HOME"
 done
 
 # --- The key ----------------------------------------------------------------
@@ -100,11 +106,12 @@ alias="${ZADRYA_KEY_ALIAS:-zadrya}"
 [[ -n "$keystore" ]] ||
   die "ZADRYA_KEYSTORE is not set: it must be the path of your release keystore (docs/releasing-android.md)"
 [[ -f "$keystore" ]] || die "there is no keystore at $keystore"
-keystore="$(cd "$(dirname "$keystore")" && pwd -P)/$(basename "$keystore")"
+keystore_dir="$(cd "$(dirname "$keystore")" && pwd -P)" || die "could not open the directory of $keystore"
+keystore="$keystore_dir/$(basename "$keystore")"
 [[ "$keystore" != "$(pwd -P)"/* ]] || die "the keystore is in the repository: move it out, and never commit it"
 if [[ -z "$password" ]]; then
   [[ -t 0 ]] || die "ZADRYA_KEYSTORE_PASSWORD is not set, and there is no terminal to ask for it"
-  read -rsp "Password of $keystore: " password
+  read -rsp "Password of $keystore: " password || die "no password was given"
   echo
 fi
 # Now, not after a build of several minutes.
@@ -121,16 +128,17 @@ rm -f build/app/outputs/flutter-apk/app-release.apk
 "$tool_dir/gradle-retry.sh" "${flutter[@]}" build apk --release --target-platform "$platforms"
 [[ -s "$built" ]] || die "the build left no $built"
 
-badging="$("$build_tools/aapt2" dump badging "$built")"
+badging="$("$build_tools/aapt2" dump badging "$built")" || die "aapt2 could not read the build"
 grep -qF "package: name='$app_id' versionCode='$code' versionName='$name'" <<<"$badging" ||
   die "the build is not version $name+$code of $app_id"
 ! grep -q '^application-debuggable' <<<"$badging" || die "the build is debuggable"
+entries="$(unzip -Z1 "$built")" || die "unzip could not read the build"
 # libraries_of <abi>: the names of its native libraries in the build
 libraries_of() {
-  unzip -Z1 "$built" | sed -n "s|^lib/$1/||p" | sort
+  printf '%s\n' "$entries" | sed -n "s|^lib/$1/||p" | sort
 }
 # One more would be chosen by a device of that architecture, without the engine.
-[[ "$(unzip -Z1 "$built" | sed -nE 's|^lib/([^/]+)/.*|\1|p' | sort -u)" == "$(printf '%s\n' "${abis[@]}" | sort)" ]] ||
+[[ "$(printf '%s\n' "$entries" | sed -nE 's|^lib/([^/]+)/.*|\1|p' | sort -u)" == "$(printf '%s\n' "${abis[@]}" | sort)" ]] ||
   die "the build has native libraries for other architectures than ${abis[*]}"
 for abi in "${abis[@]}"; do
   for library in "${libraries[@]}"; do
