@@ -239,17 +239,19 @@ const _hydrationLimit = Duration(hours: 24);
 /// How recent a dose lets a hydration reminder come at night (owner).
 const _recentDose = Duration(hours: 6);
 
-/// Every interval from the first dose of the stretch of overlapping effects
-/// that is running, while it lasts and for [_hydrationLimit] at most after the
-/// first dose of the session. A dose taken once that has passed starts another
+/// Every interval from the first dose of the stretch of reminders that is
+/// running, while it lasts. A short dose, whose effects are known to end within
+/// the [defaultGroupingWindow], brings them until its effects end (owner). A
+/// longer one, or one that nobody knows the end of, does so for
+/// [_hydrationLimit] at most after the first dose of its session. A dose taken
+/// while they last keeps their rhythm, and one taken later starts another
 /// stretch.
 ///
-/// A dose belongs to the session when one before it is still active and one
-/// was taken in the [defaultGroupingWindow] before it. A short dose, whose
-/// effects are known to end within that window, asks this only of short ones:
-/// a longer dose, or one that nobody knows the end of, never sets its limit.
-/// The first dose of another session moves the limit for itself and what
-/// follows, and keeps the rhythm of a running stretch.
+/// A dose belongs to the session when one before it is still active, one was
+/// taken in the [defaultGroupingWindow] before it and the limit has not passed.
+/// A short dose asks this only of short ones, so that it starts a session of
+/// its own after a longer one. The first dose of another session moves the
+/// limit for itself and what follows.
 ///
 /// One in the quiet hours is dropped, not moved, unless a dose was taken in
 /// the [_recentDose] before it.
@@ -272,19 +274,18 @@ Iterable<PlannedNotification> _hydration(
   DateTime? stop;
   for (final dose in doses) {
     final at = dose.ingestion.startAt;
-    final isRunning = end != null && !at.isAfter(end) && at.isBefore(stop!);
+    final isRunning = end != null && !at.isAfter(end);
     if (!isRunning) start = at;
-    if (!isRunning || !_joins(dose, session)) {
+    if (!isRunning || !at.isBefore(stop!) || !_joins(dose, session)) {
       session = [];
-      // The doses before it keep their own limit.
-      if (end != null && stop!.isBefore(end)) end = stop;
       stop = at.add(_hydrationLimit);
     }
     session.add(dose);
-    if (end == null || dose.until.isAfter(end)) end = dose.until;
+    final isLimited = !dose.isShort && dose.until.isAfter(stop);
+    final until = isLimited ? stop : dose.until;
+    if (!isRunning || until.isAfter(end)) end = until;
   }
   if (start == null || end == null) return;
-  if (stop!.isBefore(end)) end = stop;
   final interval = Duration(minutes: reminder.everyMinutes);
   final passed =
       now.difference(start).inMicroseconds ~/ interval.inMicroseconds;
