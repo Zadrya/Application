@@ -9,10 +9,12 @@ import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/surfaces/data/surface_store.dart';
 
 import '../../../core/platform/fake_local_notifications.dart';
 import '../../../core/platform/fake_lost_pick_data.dart';
 import '../../substances/presentation/screen_dataset.dart';
+import '../../surfaces/data/fake_surface_store.dart';
 import '../real_ports.dart';
 
 /// The wipe from Settings over the real database, with the other tabs open
@@ -39,6 +41,9 @@ void main() {
                 FakeLocalNotifications(),
               ),
               activeDatasetProvider.overrideWith((ref) async => screenDataset),
+              surfaceStoreProvider.overrideWithValue(
+                FakeSurfaceStore()..presence = WidgetPresence.none,
+              ),
             ],
             child: const ZadryaApp(),
           ),
