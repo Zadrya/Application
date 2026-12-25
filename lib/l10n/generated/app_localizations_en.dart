@@ -4383,4 +4383,130 @@ class AppLocalizationsEn extends AppLocalizations {
   String notificationFrequency(String substance) {
     return '$substance: your uses have reached the number you set.';
   }
+
+  @override
+  String get settingsRemindersTitle => 'Set reminders and alerts';
+
+  @override
+  String get settingsRemindersSubtitle =>
+      'Notifications this device makes by itself. All are off until you turn them on.';
+
+  @override
+  String get remindersTitle => 'Reminders and alerts';
+
+  @override
+  String get remindersIntro =>
+      'This device makes these notifications by itself, without a server. They can come late, by minutes or more while the device sleeps, so do not rely on them for anything that must happen on time.';
+
+  @override
+  String get remindersNamesHidden =>
+      'Substance names are hidden outside the app, so every notification has the same text, which does not say what it is about. This screen still shows names.';
+
+  @override
+  String get remindersLoadFailed =>
+      'Your reminders could not be read. Nothing was changed.';
+
+  @override
+  String get remindersSaveFailed =>
+      'The change could not be saved. Nothing was changed.';
+
+  @override
+  String get remindersNotAllowed =>
+      'Notifications are not allowed for Zadrya, so no reminder can appear.';
+
+  @override
+  String get remindersPermissionUnknown =>
+      'It could not be checked whether notifications are allowed for Zadrya. Reminders may not appear.';
+
+  @override
+  String get remindersNotPlanned =>
+      'The last change could not be passed on to the system. Reminders may not come as you set them.';
+
+  @override
+  String get remindersUnconfirmed =>
+      'The system did not answer in time. Reminders may not come as you set them.';
+
+  @override
+  String get remindersLeftover =>
+      'The system has not confirmed that it removed the old notifications. One may still appear.';
+
+  @override
+  String get remindersOpenSettings => 'Open system settings';
+
+  @override
+  String get remindersOpenSettingsFailed =>
+      'The system settings could not be opened. Open them yourself and look for the notifications of Zadrya.';
+
+  @override
+  String get remindersTryAgain => 'Try again';
+
+  @override
+  String get remindersRedoseSection => 'Redose alert';
+
+  @override
+  String get remindersRedoseSwitch => 'Tell me when effects wear off';
+
+  @override
+  String get remindersRedoseAbout =>
+      'One notification for each substance, when its effects are estimated to be wearing off. It never means that another dose is safe.';
+
+  @override
+  String get remindersRedoseLimits =>
+      'It counts only the doses you took yourself, and it is an estimate from typical durations. Without duration data there is no alert.';
+
+  @override
+  String get remindersRedoseUnreadable =>
+      'Some doses in your journal cannot be read, so there is no redose alert for now: it could come too early.';
+
+  @override
+  String get remindersHydrationSection => 'Hydration';
+
+  @override
+  String get remindersHydrationSwitch => 'Remind me to drink water';
+
+  @override
+  String get remindersHydrationAbout =>
+      'A reminder to take a sip of water while the effects of a dose of yours last. Drink when you are thirsty: too much water is a risk too.';
+
+  @override
+  String remindersHydrationLimits(String from, String to) {
+    return 'It stops 24 hours after the first dose of a session. None comes between $from and $to unless you took a dose in the last 6 hours. Without duration data there is no reminder.';
+  }
+
+  @override
+  String get remindersHydrationInterval => 'Time between reminders';
+
+  @override
+  String get remindersUnreadableSection => 'Reminders that cannot be read';
+
+  @override
+  String get remindersUnreadable => 'A reminder that cannot be read';
+
+  @override
+  String get remindersUnreadableAbout => 'It never appears. You can delete it.';
+
+  @override
+  String get remindersDelete => 'Delete';
+
+  @override
+  String get remindersDeleteUnreadableQuestion =>
+      'Delete the reminder that cannot be read?';
+
+  @override
+  String get remindersDeleteFailed =>
+      'The reminder could not be deleted. Nothing was changed.';
+
+  @override
+  String get remindersAllOff => 'Turn everything off';
+
+  @override
+  String get remindersAllOffAbout =>
+      'Every reminder and alert goes off, and the notifications already on show disappear. Nothing you set is deleted.';
+
+  @override
+  String get remindersAllOffDone => 'Every reminder and alert is off.';
+
+  @override
+  String get remindersAllOffUnconfirmed =>
+      'Every reminder and alert is off, but the system has not confirmed that it removed the notifications. One may still appear.';
 }

@@ -4407,4 +4407,132 @@ class AppLocalizationsEs extends AppLocalizations {
   String notificationFrequency(String substance) {
     return '$substance: tus tomas han llegado al número que pusiste.';
   }
+
+  @override
+  String get settingsRemindersTitle => 'Configurar recordatorios y alertas';
+
+  @override
+  String get settingsRemindersSubtitle =>
+      'Notificaciones que este dispositivo hace por sí solo. Todas están desactivadas hasta que las actives.';
+
+  @override
+  String get remindersTitle => 'Recordatorios y alertas';
+
+  @override
+  String get remindersIntro =>
+      'Este dispositivo hace estas notificaciones por sí solo, sin un servidor. Pueden llegar tarde, minutos o más mientras el dispositivo está en reposo, así que no dependas de ellas para nada que deba ocurrir a su hora.';
+
+  @override
+  String get remindersNamesHidden =>
+      'Los nombres de las sustancias están ocultos fuera de la app, así que todas las notificaciones tienen el mismo texto, que no dice de qué tratan. Esta pantalla sigue mostrando los nombres.';
+
+  @override
+  String get remindersLoadFailed =>
+      'No se pudieron leer tus recordatorios. No se ha modificado nada.';
+
+  @override
+  String get remindersSaveFailed =>
+      'No se pudo guardar el cambio. No se ha modificado nada.';
+
+  @override
+  String get remindersNotAllowed =>
+      'Las notificaciones de Zadrya no están permitidas, así que no puede aparecer ningún recordatorio.';
+
+  @override
+  String get remindersPermissionUnknown =>
+      'No se pudo comprobar si las notificaciones de Zadrya están permitidas. Puede que los recordatorios no aparezcan.';
+
+  @override
+  String get remindersNotPlanned =>
+      'No se pudo pasar el último cambio al sistema. Puede que los recordatorios no lleguen como los pusiste.';
+
+  @override
+  String get remindersUnconfirmed =>
+      'El sistema no respondió a tiempo. Puede que los recordatorios no lleguen como los pusiste.';
+
+  @override
+  String get remindersLeftover =>
+      'El sistema no ha confirmado que haya quitado las notificaciones antiguas. Aún puede aparecer alguna.';
+
+  @override
+  String get remindersOpenSettings => 'Abrir los ajustes del sistema';
+
+  @override
+  String get remindersOpenSettingsFailed =>
+      'No se pudieron abrir los ajustes del sistema. Ábrelos tú y busca las notificaciones de Zadrya.';
+
+  @override
+  String get remindersTryAgain => 'Intentar de nuevo';
+
+  @override
+  String get remindersRedoseSection => 'Alerta de redosis';
+
+  @override
+  String get remindersRedoseSwitch => 'Avisarme cuando bajen los efectos';
+
+  @override
+  String get remindersRedoseAbout =>
+      'Una notificación por cada sustancia, cuando se estima que sus efectos están bajando. Nunca significa que otra dosis sea segura.';
+
+  @override
+  String get remindersRedoseLimits =>
+      'Solo cuenta tus propias tomas, y es una estimación a partir de duraciones típicas. Sin datos de duración no hay alerta.';
+
+  @override
+  String get remindersRedoseUnreadable =>
+      'Algunas tomas de tu diario no se pueden leer, así que por ahora no hay alerta de redosis: podría llegar demasiado pronto.';
+
+  @override
+  String get remindersHydrationSection => 'Hidratación';
+
+  @override
+  String get remindersHydrationSwitch => 'Recordarme beber agua';
+
+  @override
+  String get remindersHydrationAbout =>
+      'Un recordatorio para beber un poco de agua mientras duran los efectos de una toma tuya. Bebe cuando tengas sed: demasiada agua también es un riesgo.';
+
+  @override
+  String remindersHydrationLimits(String from, String to) {
+    return 'Se detiene 24 horas después de la primera toma de una sesión. No llega ninguno entre las $from y las $to salvo que hayas hecho una toma en las últimas 6 horas. Sin datos de duración no hay recordatorio.';
+  }
+
+  @override
+  String get remindersHydrationInterval => 'Tiempo entre recordatorios';
+
+  @override
+  String get remindersUnreadableSection =>
+      'Recordatorios que no se pueden leer';
+
+  @override
+  String get remindersUnreadable => 'Un recordatorio que no se puede leer';
+
+  @override
+  String get remindersUnreadableAbout => 'Nunca aparece. Puedes eliminarlo.';
+
+  @override
+  String get remindersDelete => 'Eliminar';
+
+  @override
+  String get remindersDeleteUnreadableQuestion =>
+      '¿Eliminar el recordatorio que no se puede leer?';
+
+  @override
+  String get remindersDeleteFailed =>
+      'No se pudo eliminar el recordatorio. No se ha modificado nada.';
+
+  @override
+  String get remindersAllOff => 'Desactivar todo';
+
+  @override
+  String get remindersAllOffAbout =>
+      'Se desactivan todos los recordatorios y alertas, y desaparecen las notificaciones que ya se muestran. No se elimina nada de lo que configuraste.';
+
+  @override
+  String get remindersAllOffDone =>
+      'Todos los recordatorios y alertas están desactivados.';
+
+  @override
+  String get remindersAllOffUnconfirmed =>
+      'Todos los recordatorios y alertas están desactivados, pero el sistema no ha confirmado que haya quitado las notificaciones. Aún puede aparecer alguna.';
 }

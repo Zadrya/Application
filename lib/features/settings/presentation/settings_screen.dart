@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/reminders/presentation/reminder_settings_section.dart';
 import 'package:zadrya/features/settings/presentation/about_section.dart';
 import 'package:zadrya/features/settings/presentation/appearance_section.dart';
 import 'package:zadrya/features/settings/presentation/data_section.dart';
@@ -9,9 +10,9 @@ import 'package:zadrya/features/settings/presentation/journal_section.dart';
 import 'package:zadrya/features/settings/presentation/lock_screen_section.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
-/// The root of the Settings tab, in sections: appearance, journal, Lock
-/// Screen visibility (ADR 0052), data, substance data (ADR 0046) and about
-/// (docs/SPEC.md, "MVP functional scope": Settings;
+/// The root of the Settings tab, in sections: appearance, journal, reminders
+/// (ADR 0063), Lock Screen visibility (ADR 0052), data, substance data
+/// (ADR 0046) and about (docs/SPEC.md, "MVP functional scope": Settings;
 /// docs/adr/0029-settings-screen.md).
 ///
 /// Each section is a widget in a file of its own and one child of the list,
@@ -35,6 +36,7 @@ class SettingsScreen extends StatelessWidget {
           children: const [
             AppearanceSettingsSection(),
             JournalSettingsSection(),
+            ReminderSettingsSection(),
             LockScreenSettingsSection(),
             DataSettingsSection(),
             DatasetSettingsSection(),
