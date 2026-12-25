@@ -1437,37 +1437,118 @@ void main() {
   }, skip: !Platform.isAndroid);
 
   // In LiveDisplay.kt (docs/adr/0064-android-live-notification.md). Nothing is
-  // shown where the emulator has not been given the permission.
+  // shown where the app may not notify. In CI tool/android-integration-test.sh
+  // grants that and says so here, so the refusals alone do not pass there.
   group('the live display through the real Android channel', () {
-    testWidgets('is shown where it is allowed, changed, and ended', (_) async {
-      final display = AndroidLiveDisplay();
-      addTearDown(display.end);
-      // Whole milliseconds, as the content demands.
-      final now = DateTime.fromMillisecondsSinceEpoch(
-        DateTime.now().millisecondsSinceEpoch,
-        isUtc: true,
+    const isGranted = bool.fromEnvironment('ZADRYA_NOTIFICATIONS_GRANTED');
+    final display = AndroidLiveDisplay();
+
+    DateTime wholeNow() => DateTime.fromMillisecondsSinceEpoch(
+      DateTime.now().millisecondsSinceEpoch,
+      isUtc: true,
+    );
+
+    // What the system lists, by the tag that no reminder has.
+    Future<List<ActiveNotification>> listed() async => [
+      for (final one
+          in await FlutterLocalNotificationsPlugin().getActiveNotifications())
+        if (one.tag == 'live_display') one,
+    ];
+
+    Future<bool> isAllowed() async {
+      expect(await display.end(), LiveDisplayResult.done);
+      expect(await listed(), isEmpty);
+      final state = await display.look();
+      if (state != LiveDisplayState.notAllowed) {
+        expect(state, LiveDisplayState.nothing);
+        return true;
+      }
+      expect(
+        isGranted,
+        isFalse,
+        reason:
+            'POST_NOTIFICATIONS was granted before the tests, and the app does '
+            'not have it: see tool/android-integration-test.sh',
       );
-      final content = ActiveWithoutNames(
+      return false;
+    }
+
+    testWidgets('is shown where it is allowed, changed, and ended', (_) async {
+      addTearDown(display.end);
+      final now = wholeNow();
+      final named = ActiveWithNames(
         lastTakenAt: now.subtract(const Duration(hours: 1)),
         showUntil: now.add(const Duration(hours: 1)),
+        substance: 'Caffeine',
+        isEndKnown: true,
       );
-      expect(await display.end(), LiveDisplayResult.done);
-      switch (await display.look()) {
-        case LiveDisplayState.notAllowed:
-          expect(await display.start(content), LiveDisplayResult.notAllowed);
-          expect(await display.update(content), LiveDisplayResult.notAllowed);
-        case final state:
-          expect(state, LiveDisplayState.nothing);
-          expect(await display.update(content), LiveDisplayResult.gone);
-          expect(await display.start(content), LiveDisplayResult.done);
-          expect(await display.look(), LiveDisplayState.onShow);
-          expect(await display.update(content), LiveDisplayResult.done);
-          // The reminders leave it alone.
-          await PluginLocalNotifications().cancelAll();
-          expect(await display.look(), LiveDisplayState.onShow);
+      final unnamed = named.withoutNames;
+      if (!await isAllowed()) {
+        expect(await display.start(unnamed), LiveDisplayResult.notAllowed);
+        expect(await display.update(unnamed), LiveDisplayResult.notAllowed);
+        expect(await listed(), isEmpty);
+        return;
       }
+
+      expect(await display.update(named), LiveDisplayResult.gone);
+      expect(await display.start(named), LiveDisplayResult.done);
+      expect(await display.look(), LiveDisplayState.onShow);
+      final shown = (await listed()).single;
+      expect(
+        (shown.id, shown.channelId, shown.title),
+        (1000, 'live_display', 'Caffeine'),
+      );
+      // The system takes one away that it cannot draw, a moment later.
+      await Future<void>.delayed(const Duration(seconds: 2));
+      expect(await display.look(), LiveDisplayState.onShow);
+
+      // The name goes at once when names are hidden.
+      expect(await display.update(unnamed), LiveDisplayResult.done);
+      final hidden = (await listed()).single;
+      expect('${hidden.title} ${hidden.body}', isNot(contains('Caffeine')));
+
+      // The reminders leave it alone.
+      await PluginLocalNotifications().cancelAll();
+      expect(await display.look(), LiveDisplayState.onShow);
+      expect(await listed(), hasLength(1));
+
       expect(await display.end(), LiveDisplayResult.done);
-      expect(await display.look(), isNot(LiveDisplayState.onShow));
+      expect(await listed(), isEmpty);
+      expect(await display.look(), LiveDisplayState.nothing);
+    });
+
+    testWidgets('is taken away by the system at its end', (_) async {
+      addTearDown(display.end);
+      if (!await isAllowed()) return;
+      final now = wholeNow();
+      final content = ActiveWithoutNames(
+        lastTakenAt: now.subtract(const Duration(hours: 1)),
+        showUntil: now.add(const Duration(seconds: 8)),
+      );
+      expect(await display.start(content), LiveDisplayResult.done);
+      expect(await listed(), hasLength(1));
+
+      final waited = Stopwatch()..start();
+      while ((await listed()).isNotEmpty) {
+        expect(
+          waited.elapsed,
+          lessThan(const Duration(seconds: 40)),
+          reason: 'still listed long after its end',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      expect(DateTime.now().isBefore(content.showUntil), isFalse);
+      expect(await display.look(), LiveDisplayState.nothing);
+
+      // Whether the delete intent comes at the end too is for the record only
+      // (ADR 0064): the answers do not depend on it.
+      await Future<void>.delayed(const Duration(seconds: 1));
+      final support = await getApplicationSupportDirectory();
+      final mark = File('${support.path}/live-display');
+      debugPrint(
+        'live display: gone after ${waited.elapsedMilliseconds} ms, mark '
+        '${mark.existsSync() ? mark.readAsLinesSync().first : 'missing'}',
+      );
     });
   }, skip: !Platform.isAndroid);
 
