@@ -94,7 +94,7 @@ The MVP includes every feature of PsychonautWiki Journal v11.11 plus calendar, r
 
 **Reminders and alerts** (all off by default)
 
-- Reminders: hydration during an active experience (it stops 24 hours after the first dose, and none comes between 23:00 and 08:00 unless a dose was logged in the last 6 hours), and a supplement routine at a configurable time.
+- Reminders: hydration during an active experience (it lasts as long as the effects of each dose; for a dose whose effects can last more than 12 hours, or whose end is not known, it stops 24 hours after the first dose, and none comes between 23:00 and 08:00 unless a dose was logged in the last 6 hours), and a supplement routine at a configurable time.
 - Redose alert when the effects are estimated to be wearing off (the curve enters offset). It never says that another dose is safe.
 - Frequency alert: configurable threshold of uses per substance within a window of days.
 - Planned doses: one notification at the time of each dose the user planned. It says that it was planned, never that it is time to take it or that it is safe.
