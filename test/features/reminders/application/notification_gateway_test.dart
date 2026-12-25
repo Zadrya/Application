@@ -263,7 +263,7 @@ void main() {
   test('cancels everything, and nothing comes back', () async {
     await gateway().replace([redose(0), redose(10)]);
     expect(await gateway().cancelAll(), NotificationOutcome.done);
-    expect(system.wiped, isFalse);
+    expect((system.wiped, system.channel), (false, 'Reminders'));
     await hideNames();
     await settled();
     expect(system.texts, isEmpty);
@@ -715,6 +715,31 @@ void main() {
       );
       expect(system.texts, isEmpty);
       expect(await gateway().permission(), NotificationPermission.notAllowed);
+    });
+
+    test('a block of the channel is known before the first reminder, as after '
+        'a wipe that deleted it', () async {
+      system.isChannelBlocked = true;
+      for (final (name, give) in [
+        ('a plan', () => gateway().replace([redose(10)])),
+        ('one shown', () => gateway().show(redose(0))),
+      ]) {
+        system.channel = null;
+        expect(await give(), NotificationOutcome.notAllowed, reason: name);
+        expect(system.channel, 'Reminders', reason: name);
+      }
+      system.channel = null;
+      expect(
+        await gateway().askPermission(),
+        NotificationPermission.notAllowed,
+      );
+      expect(system.texts, isEmpty);
+    });
+
+    test('without a reminder there is no channel', () async {
+      await gateway().replace([]);
+      await gateway().permission();
+      expect(system.channel, isNull);
     });
 
     test('a refusal of the system is typed, and the next plan works', () async {

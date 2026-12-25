@@ -94,11 +94,15 @@ abstract interface class LocalNotifications {
 
   /// Whether the user lets the app show notifications, those of its Android
   /// channel included. Never asks.
-  Future<bool> isAllowed();
+  ///
+  /// With [channelName], for whoever has a reminder to give, it makes that
+  /// channel first when the app may show notifications: Android tells that the
+  /// user blocked it only while it is there, and a wipe deletes it.
+  Future<bool> isAllowed({String? channelName});
 
   /// Asks the user, when the system still lets the app ask, and says whether
-  /// notifications are allowed.
-  Future<bool> ask();
+  /// notifications are allowed. [channelName] is that of [isAllowed].
+  Future<bool> ask({String? channelName});
 
   /// Opens the page of the app's notifications in the system settings, or the
   /// page of the app, and says whether it could.
@@ -176,30 +180,33 @@ final class PluginLocalNotifications implements LocalNotifications {
       >();
 
   @override
-  Future<bool> isAllowed() => _guard(
+  Future<bool> isAllowed({String? channelName}) => _guard(
     () async => switch (defaultTargetPlatform) {
       TargetPlatform.android => await _isChannelAllowed(
         await answeredInTime(_android!.areNotificationsEnabled()),
+        channelName,
       ),
       _ => (await answeredInTime(_ios!.checkPermissions()))?.isEnabled,
     },
   ).then((allowed) => allowed ?? false);
 
   @override
-  Future<bool> ask() => _guard(
+  Future<bool> ask({String? channelName}) => _guard(
     () async => switch (defaultTargetPlatform) {
       TargetPlatform.android => await _isChannelAllowed(
         await _android!.requestNotificationsPermission(),
+        channelName,
       ),
       _ => await _ios!.requestPermissions(alert: true, sound: true),
     },
   ).then((allowed) => allowed ?? false);
 
   /// Whether the channel shows anything, when the app [isAllowed] to. The user
-  /// can block it alone in the system settings. A missing one is not blocked:
-  /// [_prepare] makes it before the next notification.
-  Future<bool> _isChannelAllowed(bool? isAllowed) async {
+  /// can block it alone in the system settings, which a missing one does not
+  /// tell: one with a [name] is made first.
+  Future<bool> _isChannelAllowed(bool? isAllowed, String? name) async {
     if (isAllowed != true) return false;
+    if (name != null) await _makeChannel(name);
     final channels = await answeredInTime(_android!.getNotificationChannels());
     return !channels!.any(
       (channel) =>
@@ -364,19 +371,22 @@ final class PluginLocalNotifications implements LocalNotifications {
   }
 
   /// Makes the Android channel, or gives the one that is there its present
-  /// name. Android drops a notification without a channel and does not say so,
-  /// while an error of this call is a failure.
+  /// name. The choices of the user stay, also for one that was deleted.
+  Future<void> _makeChannel(String name) => answeredInTime(
+    _android!.createNotificationChannel(
+      AndroidNotificationChannel(_reminders, name),
+    ),
+  );
+
+  /// Makes the Android channel. Android drops a notification without one and
+  /// does not say so, while an error of this call is a failure.
   ///
   /// Then notes, for one that is not neutral, that a name may be in the channel
   /// from now on.
   Future<void> _prepare(LocalNotification notification) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
-      await answeredInTime(
-        _android!.createNotificationChannel(
-          AndroidNotificationChannel(_reminders, notification.channelName),
-        ),
-      );
+      await _makeChannel(notification.channelName);
       if (notification.id < LocalNotifications.firstTellingId) return;
       final isNoted = await answeredInTime(
         _channel.invokeMethod<Object?>('willName'),

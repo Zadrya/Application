@@ -15,6 +15,7 @@ import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/domain/reminder_planner.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/surfaces/application/name_visibility_provider.dart';
+import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 export 'package:zadrya/features/reminders/application/notification_text.dart'
     show NotificationRequest;
@@ -294,24 +295,23 @@ class NotificationGateway extends _$NotificationGateway {
       _plan == null ? await cancelRedose() : NotificationOutcome.done;
 
   /// Shows [request] now, whatever its time is.
-  Future<NotificationOutcome> show(NotificationRequest request) => _run((
-    isStopped,
-  ) async {
-    if (!await _call(_system.isAllowed)) return NotificationOutcome.notAllowed;
-    final taken = {
-      ...await _call(_system.pendingIds),
-      ...await _call(_system.shownIds),
-      ..._lateIds,
-    };
-    if (isStopped()) return NotificationOutcome.held;
-    final notification = _notification(request, taken);
-    await _call(
-      () => _system.show(notification),
-      changes: true,
-      id: notification.id,
-    );
-    return NotificationOutcome.done;
-  });
+  Future<NotificationOutcome> show(NotificationRequest request) =>
+      _run((isStopped) async {
+        if (!await _isAllowed()) return NotificationOutcome.notAllowed;
+        final taken = {
+          ...await _call(_system.pendingIds),
+          ...await _call(_system.shownIds),
+          ..._lateIds,
+        };
+        if (isStopped()) return NotificationOutcome.held;
+        final notification = _notification(request, taken);
+        await _call(
+          () => _system.show(notification),
+          changes: true,
+          id: notification.id,
+        );
+        return NotificationOutcome.done;
+      });
 
   /// Cancels everything, pending and shown, and forgets the plan.
   Future<NotificationOutcome> cancelAll() async {
@@ -335,7 +335,8 @@ class NotificationGateway extends _$NotificationGateway {
 
   /// Asks for the permission, which the first activation of a reminder does
   /// (docs/SPEC.md, UC-09).
-  Future<NotificationPermission> askPermission() => _permission(_system.ask);
+  Future<NotificationPermission> askPermission() =>
+      _permission(() => _system.ask(channelName: _strings.notificationChannel));
 
   /// Opens the page of the app's notifications in the system settings, where
   /// the user can allow them again, and says whether it could.
@@ -366,6 +367,15 @@ class NotificationGateway extends _$NotificationGateway {
     _failedClears = 0;
     _publish();
   }
+
+  AppLocalizations get _strings => notificationStrings(
+    ref.read(languagePreferenceSettingProvider).value?.value,
+    ref.read(platformLocalesProvider),
+  );
+
+  /// Whether a reminder that is there may be shown.
+  Future<bool> _isAllowed() =>
+      _call(() => _system.isAllowed(channelName: _strings.notificationChannel));
 
   static bool _isRedose(NotificationRequest request) =>
       request.planned.kind == ReminderKind.redose;
@@ -646,7 +656,7 @@ class NotificationGateway extends _$NotificationGateway {
       if (plan != null || _mayHoldOld) await _cancelPending();
     }
     if (plan == null) return NotificationOutcome.done;
-    if (plan.isNotEmpty && !await _call(_system.isAllowed)) {
+    if (plan.isNotEmpty && !await _isAllowed()) {
       await _check(const [], isStopped);
       return NotificationOutcome.notAllowed;
     }
@@ -713,10 +723,7 @@ class NotificationGateway extends _$NotificationGateway {
   /// [request] with the text it may have now and an id that is not [taken],
   /// so that it never takes the place of one on show. Adds the id to them.
   LocalNotification _notification(NotificationRequest request, Set<int> taken) {
-    final strings = notificationStrings(
-      ref.read(languagePreferenceSettingProvider).value?.value,
-      ref.read(platformLocalesProvider),
-    );
+    final strings = _strings;
     final text = notificationText(
       request,
       strings,

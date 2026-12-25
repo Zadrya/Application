@@ -24,6 +24,13 @@ final class FakeLocalNotifications implements LocalNotifications {
   /// Whether a wipe cancelled everything, which deletes the Android channel.
   bool wiped = false;
 
+  /// The name of the Android channel, or null while there is none.
+  String? channel;
+
+  /// Whether the user blocked the channel alone, which the system tells only
+  /// while there is one.
+  bool isChannelBlocked = false;
+
   /// The calls that fail and change nothing.
   final failing = <String>{};
 
@@ -70,10 +77,18 @@ final class FakeLocalNotifications implements LocalNotifications {
       answeredInTime(_called(call, effect));
 
   @override
-  Future<bool> isAllowed() => _limited('isAllowed', () => allowed);
+  Future<bool> isAllowed({String? channelName}) =>
+      _limited('isAllowed', () => _isAllowed(channelName));
 
   @override
-  Future<bool> ask() => _called('ask', () => allowed);
+  Future<bool> ask({String? channelName}) =>
+      _called('ask', () => _isAllowed(channelName));
+
+  bool _isAllowed(String? channelName) {
+    if (!allowed) return false;
+    channel = channelName ?? channel;
+    return channel == null || !isChannelBlocked;
+  }
 
   @override
   Future<bool> openAppNotificationSettings() =>
@@ -119,7 +134,10 @@ final class FakeLocalNotifications implements LocalNotifications {
 
   @override
   Future<void> cancelAll({bool forWipe = false}) => _limited('cancelAll', () {
-    wiped |= forWipe;
+    if (forWipe) {
+      wiped = true;
+      channel = null;
+    }
     pending.clear();
     unlisted.clear();
     shown.clear();
