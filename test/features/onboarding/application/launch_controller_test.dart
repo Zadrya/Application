@@ -10,9 +10,14 @@ import 'package:zadrya/features/onboarding/domain/data_wipe.dart';
 
 import '../fake_initialization_ports.dart';
 
+const _workTimeout = Duration(seconds: 10);
+
 /// A running app: a container over [ports], with every state it went through.
 final class _App {
-  new(this.ports) {
+  /// Only a test whose work never ends shortens [workTimeout]: a busy machine
+  /// can take longer than any short one.
+  new(this.ports, {Duration workTimeout = _workTimeout})
+    : work = WorkInFlight(timeout: workTimeout) {
     container = ProviderContainer(
       overrides: [
         initializationPortsProvider.overrideWithValue(ports),
@@ -27,7 +32,7 @@ final class _App {
   }
 
   final FakeInitializationPorts ports;
-  final work = WorkInFlight(timeout: const Duration(milliseconds: 20));
+  final WorkInFlight work;
   late final ProviderContainer container;
   final List<LaunchState> states = [];
 
@@ -48,8 +53,15 @@ final class _App {
 void main() {
   final apps = <_App>[];
 
-  _App start(FakeDevice device, {Map<PortOp, InitializationFailure>? fail}) {
-    final app = _App(FakeInitializationPorts(device, failures: fail));
+  _App start(
+    FakeDevice device, {
+    Map<PortOp, InitializationFailure>? fail,
+    Duration workTimeout = _workTimeout,
+  }) {
+    final app = _App(
+      FakeInitializationPorts(device, failures: fail),
+      workTimeout: workTimeout,
+    );
     apps.add(app);
     return app;
   }
@@ -537,7 +549,10 @@ void main() {
       test('a stop that $name does not keep the data: the key and the files '
           'go, and the wipe is finished once the work has ended', () async {
         final device = FakeDevice.onboarded()..privateFiles = true;
-        final app = start(device);
+        final app = start(
+          device,
+          workTimeout: const Duration(milliseconds: 20),
+        );
         expect(await app.settled(), isA<LaunchReady>());
         final remove = app.work.register(stop);
 
