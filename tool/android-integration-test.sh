@@ -47,7 +47,8 @@
 # (default the adb in PATH or in ANDROID_HOME),
 # DDS_RETRY_DELAY (seconds before the retry, default 10), GRANT_LIMIT and
 # GRANT_DELAY (seconds in all and between two tries, default 900 and 1),
-# EVIDENCE_LIMIT (seconds for each question to adb after a failure, default 20),
+# EVIDENCE_LIMIT (seconds for each question to adb after a failure, at
+# least 1, default 20),
 # RUNNER_TEMP, and
 # GRADLE_RETRY_DELAYS (tool/gradle-retry.sh).
 set -uo pipefail
@@ -68,6 +69,11 @@ require_seconds DDS_RETRY_DELAY "$retry_delay"
 require_seconds GRANT_LIMIT "$grant_limit"
 require_seconds GRANT_DELAY "$grant_delay"
 require_seconds EVIDENCE_LIMIT "$evidence_limit"
+# For timeout, 0 is no limit at all.
+if ((10#$evidence_limit == 0)); then
+  echo "error: EVIDENCE_LIMIT must be at least 1" >&2
+  exit 2
+fi
 build=("${flutter[@]}" build apk --debug)
 command=("${flutter[@]}" test integration_test)
 if [[ -n "${DEVICE:-}" ]]; then
