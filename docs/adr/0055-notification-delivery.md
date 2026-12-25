@@ -91,6 +91,7 @@ Reference cases, each with a call that hangs for longer than the limit:
 | `schedule` of a redose alert | a newer plan without it | works late and sets it | the alert is gone, the newer plan is there |
 | `schedule` of a redose alert | the redose alerts are cancelled | works late and sets it | the alert is gone, the rest is there |
 | `schedule` | nothing | works late | it is pending once |
+| `schedule` with the id of one that was shown, when a plan is filled up | nothing | works late, or is refused and sets it all the same | it is pending once, and the one that was shown does not come again |
 | `show` of one that came due while the plan was written | nothing | works late | it is shown once |
 | the same | nothing | fails late | it is shown then |
 | every call, each time | nothing | answers late | it is not asked for ever |

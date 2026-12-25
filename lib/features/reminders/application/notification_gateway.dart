@@ -705,12 +705,13 @@ class NotificationGateway extends _$NotificationGateway {
       final notification = _notification(entry.request, taken);
       final at = entry.request.planned.at;
       final isDue = !at.isAfter(ref.read(clockProvider).now());
-      void given() {
-        for (final other in plan) {
-          if (other.id == notification.id) other.id = _Entry.shownBefore;
-        }
-        entry.id = notification.id;
+      // One that had this id was shown: nothing is pending any more. Before the
+      // call, which can set the new one and still fail or answer late: the old
+      // one would then be taken for the one that is pending.
+      for (final other in plan) {
+        if (other.id == notification.id) other.id = _Entry.shownBefore;
       }
+      void given() => entry.id = notification.id;
 
       try {
         await _call(

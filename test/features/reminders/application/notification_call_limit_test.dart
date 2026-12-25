@@ -217,6 +217,52 @@ void main() {
     expect(gateway().holds([redose(30), supplement(40)]), isTrue);
   });
 
+  group('a schedule with the id of one that was shown', () {
+    List<NotificationRequest> days(int from, int to) => [
+      for (var n = from; n <= to; n++) supplement(n * 24 * 60),
+    ];
+
+    /// The one of the first day was shown, and the user took it away. The plan
+    /// is then filled up, and the first new one gets the free id.
+    Future<void> showFirst() async {
+      await gateway().replace(days(1, 3));
+      clock.advance(const Duration(days: 1, minutes: 5));
+      system
+        ..deliver(system.pending.keys.first)
+        ..shown.clear();
+    }
+
+    testLimit('that works late does not show that one again', (tester) async {
+      await showFirst();
+      final gate = hang('schedule');
+      final filled = ended(gateway().replace(days(2, 4)));
+      await giveUp(tester);
+      expect(filled(), NotificationOutcome.failed);
+      gate.complete();
+      await tester.pump();
+      expect(system.shown, isEmpty, reason: 'the user has seen that one');
+      expect(minutes(), [2880, 4320, 5760]);
+      expect(state(), NotificationOutcome.done);
+    });
+
+    testLimit('that is refused and works all the same does not either, once '
+        'the plan is written again', (tester) async {
+      await showFirst();
+      system.onAnswer = (call) {
+        if (call != 'schedule') return null;
+        system.onAnswer = null;
+        throw const LocalNotificationsException();
+      };
+      expect(await gateway().replace(days(2, 4)), NotificationOutcome.failed);
+      expect(minutes(), [2880]);
+      await hideNames(tester);
+      await tester.pump();
+      expect(system.shown, isEmpty, reason: 'the user has seen that one');
+      expect(minutes(), [2880, 4320, 5760]);
+      expect(state(), NotificationOutcome.done);
+    });
+  });
+
   testLimit('a schedule that works late brings no old alert back', (
     tester,
   ) async {
