@@ -3443,7 +3443,7 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
   /// UUIDv7.
   final String id;
 
-  /// hydration, supplement, redose or frequency.
+  /// hydration, supplement, redose, frequency or planned.
   final String kind;
 
   /// Whether it fires; off until the user turns it on.

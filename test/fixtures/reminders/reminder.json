@@ -284,6 +284,34 @@
       },
       "expect": "substanceRef",
       "source": "docs/adr/0054-reminder-model-and-planner.md, Model: every key is required"
+    },
+    {
+      "name": "the reminder of planned doses",
+      "kind": "planned",
+      "schedule": {},
+      "params": {},
+      "expect": "valid",
+      "source": "docs/SPEC.md, Reminders and alerts: planned doses"
+    },
+    {
+      "name": "the reminder of planned doses with a time of day",
+      "kind": "planned",
+      "schedule": {
+        "minuteOfDay": 540
+      },
+      "params": {},
+      "expect": "schedule",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: the time is that of the dose"
+    },
+    {
+      "name": "the reminder of planned doses for one substance",
+      "kind": "planned",
+      "schedule": {},
+      "params": {
+        "substanceRef": "LSD"
+      },
+      "expect": "params",
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Model: it covers every planned dose"
     }
   ]
 }

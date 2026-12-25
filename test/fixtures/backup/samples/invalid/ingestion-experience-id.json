@@ -152,6 +152,13 @@
         "uses": 3,
         "windowDays": 30
       }
+    },
+    {
+      "id": "019ad2a0-0000-7000-8000-0000000000d5",
+      "kind": "planned",
+      "enabled": true,
+      "schedule": {},
+      "params": {}
     }
   ],
   "settings": {

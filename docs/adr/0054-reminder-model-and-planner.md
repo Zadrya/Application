@@ -2,6 +2,7 @@
 
 - Status: accepted (the points marked "owner" decided by the owner on 2026-12-23, the rest under the owner's delegated autonomy)
 - Date: 2026-12-23
+- Amended: 2026-12-25 (the reminder of planned doses, asked for by the owner)
 
 ## Context
 
@@ -19,16 +20,18 @@ The spec has two reminders, "hydration during an active experience, and a supple
 | `supplement` | `minuteOfDay`: 0 to 1439, every day | `label`: the user's words, may be empty |
 | `redose` | none | none |
 | `frequency` | none | `substanceRef`; `uses`: 1 to 100; `windowDays`: 1 to 365 |
+| `planned` | none | none |
 
-- **The database schema does not change.** The columns fit as they are; the types check what SQLite cannot.
+- **The columns of the table do not change.** They fit as they are; the types check what SQLite cannot. Only the list of kinds in its `CHECK` grew with `planned`, in place, since nothing has shipped (ADR 0010).
 - **Hydration** has a shortest interval because drinking too much water is a risk of its own.
 - **The redose alert** has no setting: it covers every substance the user takes.
+- **The reminder of planned doses** has none either: it covers every dose the user plans. A choice for each dose would need a column, a migration and another export.
 - **A frequency alert** is about one substance, with one rule per substance (owner).
-- **Several rows of one kind** can exist, since imports merge by id. Only one enabled reminder may hold a slot: hydration, redose, or the frequency of one substance. Supplements have no slot, because a routine can have several times.
+- **Several rows of one kind** can exist, since imports merge by id. Only one enabled reminder may hold a slot: hydration, redose, planned doses, or the frequency of one substance. Supplements have no slot, because a routine can have several times.
 
 ### Export and import
 
-- The export document holds `Reminder` values. `schedule` and `params` get their shape in `formatVersion` 1, in place: ADR 0040 allows it until a release ships an export, and there is none.
+- The export document holds `Reminder` values. `schedule` and `params` get their shape in `formatVersion` 1, in place: ADR 0040 allows it until a release ships an export, and there is none. The kind `planned` came the same way on 2026-12-25.
 - A frequency alert refers to a substance as an ingestion does, so the same rules hold: a custom substance must be in the file, and a merge follows the reference to the device's substance or its copy (ADR 0041).
 - A file may hold two reminders with one slot, since a merge can leave a journal with two and that journal must still be exported. Imports arrive switched off, so they never notify twice by themselves.
 - No frequency alert outlives its custom substance: a replace by a file without reminders deletes the ones whose custom substance it takes away (ADR 0041). A row that is in that state all the same is left out of the export, like the color of a deleted substance, so it blocks neither an export nor a merge.
@@ -46,9 +49,9 @@ The spec has two reminders, "hydration during an active experience, and a supple
 
 `planNotifications` (`lib/features/reminders/domain/reminder_planner.dart`) is a pure function from the reminders, the ingestions, the curve model's results, the device's clock and the current time to the notifications to have pending. It keeps no state: the caller replaces everything pending with the new plan.
 
-- **What counts**: only the user's own doses (owner), and never a planned one. A dose that is not planned but starts after now (the clock was set back) was taken all the same, so the redose alert uses it, for its time and for its silence: without it the alert would come early. Hydration and the frequency alert count it only from its start.
-- **When**: only times after now, nearest first, at most 64, which is what iOS keeps pending. At the same moment the frequency alert goes first, then the redose alert, the supplement and hydration. A later notification can be left out until the next plan.
-- **The places**: when there are more than 64, the frequency and redose alerts have theirs first, since hydration every 30 minutes would otherwise fill the list before the redose time of a long experience. Of the places left, supplements have half (the odd one too) and hydration the other half, nearest first in each, and what one of the two does not need goes to the other. Supplements do not simply come before hydration: they repeat every day without an end, so a single one would take every place and hydration would never come.
+- **What counts**: only the user's own doses (owner), and never a planned one, except for the reminder of planned doses, which counts nothing else. A dose that is not planned but starts after now (the clock was set back) was taken all the same, so the redose alert uses it, for its time and for its silence: without it the alert would come early. Hydration and the frequency alert count it only from its start.
+- **When**: only times after now, nearest first, at most 64, which is what iOS keeps pending. At the same moment the frequency alert goes first, then the planned dose, the redose alert, the supplement and hydration. A later notification can be left out until the next plan.
+- **The places**: when there are more than 64, the frequency alerts, the redose alerts and the planned doses have theirs first, since hydration every 30 minutes would otherwise fill the list before the redose time of a long experience. Of the places left, supplements have half (the odd one too) and hydration the other half, nearest first in each, and what one of the two does not need goes to the other. Supplements do not simply come before hydration: they repeat every day without an end, so a single one would take every place and hydration would never come.
 - **One per slot**: if two enabled rows hold one slot in spite of the repository, the one with the smallest id counts.
 - **Hydration**: every interval, counted from the first dose of the stretch of overlapping effects that is running, strictly before its end. The end is that of the effects, without the afterglow. When some phases are missing and there is no total, or one that the known phases disprove, nobody knows it (ADR 0017, Amendments 2026-12-23 and 2026-12-24), and it counts as active for 24 hours after the last moment taken, or for the known phases when they are longer: stopping at the known phases would leave the user of Datura without reminders after 4 hours, as the peak begins. A redose keeps the rhythm. The notification is about the experience of the last dose taken that is active then. A dose without any duration data, or with only an afterglow, gives no active time, so it gives no reminder.
 - **Limits on hydration** (owner, 2026-12-24): "hydration reminders stop 24 hours after the first dose, and none comes between 23:00 and 08:00 unless a dose was logged in the last 6 hours". An active time that nobody knows the end of made them necessary: SAM-e every day joined into one stretch without an end, with nine reminders between 23:00 and 07:00 every night. They are read like this:
@@ -75,6 +78,11 @@ The spec has two reminders, "hydration during an active experience, and a supple
 - **Redose**: one alert per substance, over all routes and experiences, at the time the redose form suggests (`suggestRedoseTime`, ADR 0036): the latest start of the offset of all its doses, so another dose moves it later, rounded up to the next whole minute. The planner calls the form's rule instead of having its own, so the alert never has a time the form would not give. The form counts planned doses and the planner does not, since they have not happened. With an approximate curve the time is the end of the longest total (ADR 0017), and the notification is marked as an estimate. Its text never calls a redose safe: it only says that the effects are estimated to be wearing off (owner).
 - **No redose alert on missing data**: the alert is silent whenever the form gives no time for lack of data: while a dose of the substance without a curve, or without a known end, counts. That is 24 hours without durations; with known phases that do not say when the effects end, 24 hours, or those phases when longer, and then the afterglow (ADR 0019, Amendment 2026-12-23). The planner also asks the form as of the start of the dose that sets the time. A dose that still counted then keeps the alert silent when the plan is made again later, so an alert never appears out of a silence that only time ended.
 - **Frequency**: the count of Stats (ADR 0022), a redose included, by the local date of the zone each dose was logged in, from the first day of the window (today and the days before it that fill it). There is no last day: a dose that happened can be dated tomorrow, after a flight from Tokyo to Los Angeles or when its zone was read as `UTC`, and it was taken all the same. It fires at once when the count is at the threshold or above and a dose just logged (`justLogged`) is in the window, so every further use alerts again and planning again does not.
+- **Planned doses** (owner, 2026-12-25): one notification for each dose the user planned for a time after now, at that time.
+  - A dose that was taken has none, nor has a companion's. No data of the substance is needed.
+  - The time is the start of the dose, also of a time range, and it is an instant: in another time zone it comes at the same moment, not at the same clock time. The text says the time as the journal does, on the clock of the zone the dose was logged in, or the device's when nobody knows that zone.
+  - Two doses planned for one time bring two notifications: each is an entry of its own to look at or to mark.
+  - It is the most specific thing a user asks for, so it has its place before supplements and hydration, also months ahead.
 - **The output has no text**: identifiers, the kind and the estimate mark only. `substanceRef` is a dataset name in clear, so whoever writes the text asks the setting that hides names first. The label of a supplement is the user's own text and can name a substance too, so it follows the same setting: hidden, the notification does not show it.
 
 ### Scheduling

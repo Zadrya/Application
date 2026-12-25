@@ -278,13 +278,13 @@
       }
     },
     "reminder": {
-      "description": "The reminder table. Which keys schedule and params have depends on the kind (docs/adr/0054-reminder-model-and-planner.md, Model): hydration has schedule.everyMinutes, supplement has schedule.minuteOfDay and params.label, frequency has params.substanceRef, params.uses and params.windowDays, and redose has none. Every key of the kind is required and no other is allowed; the import checks that, not this schema (ADR 0040).",
+      "description": "The reminder table. Which keys schedule and params have depends on the kind (docs/adr/0054-reminder-model-and-planner.md, Model): hydration has schedule.everyMinutes, supplement has schedule.minuteOfDay and params.label, frequency has params.substanceRef, params.uses and params.windowDays, and redose and planned have none. Every key of the kind is required and no other is allowed; the import checks that, not this schema (ADR 0040).",
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "kind", "enabled", "schedule", "params"],
       "properties": {
         "id": { "$ref": "#/$defs/uuidV7" },
-        "kind": { "enum": ["hydration", "supplement", "redose", "frequency"] },
+        "kind": { "enum": ["hydration", "supplement", "redose", "frequency", "planned"] },
         "enabled": { "type": "boolean" },
         "schedule": {
           "description": "When it fires; empty when the journal decides.",

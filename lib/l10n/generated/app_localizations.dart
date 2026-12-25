@@ -5933,6 +5933,12 @@ abstract class AppLocalizations {
   /// **'{substance}: your uses have reached the number you set.'**
   String notificationFrequency(String substance);
 
+  /// Notification at the time of a dose the user planned. It can come some minutes late. It never says or implies that it is time to take it, nor that it is safe.
+  ///
+  /// In en, this message translates to:
+  /// **'You planned a dose of {substance} for {time}. Check your plan, or mark it as taken in the journal.'**
+  String notificationPlanned(String substance, String time);
+
   /// Row of Settings that opens the reminders screen, under the heading remindersTitle.
   ///
   /// In en, this message translates to:

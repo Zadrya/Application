@@ -17,6 +17,7 @@ void main() {
     ReminderKind kind, {
     String? named = name,
     bool isEstimate = false,
+    ClockTime? clock = (hour: 22, minute: 5),
   }) => NotificationRequest(
     PlannedNotification(
       at: DateTime.utc(2026, 12, 23),
@@ -26,6 +27,7 @@ void main() {
       isEstimate: isEstimate,
     ),
     name: named,
+    clock: kind == ReminderKind.planned ? clock : null,
   );
 
   for (final language in ['en', 'es']) {
@@ -123,6 +125,42 @@ void main() {
       });
     });
   }
+
+  for (final (language, use24Hours, clock, text) in [
+    ('en', false, (hour: 22, minute: 5), '10:05 PM'),
+    ('en', false, (hour: 0, minute: 0), '12:00 AM'),
+    ('en', false, (hour: 12, minute: 30), '12:30 PM'),
+    ('en', false, (hour: 9, minute: 5), '9:05 AM'),
+    ('en', true, (hour: 9, minute: 5), '09:05'),
+    ('es', false, (hour: 22, minute: 5), '22:05'),
+    ('es', true, (hour: 9, minute: 5), '9:05'),
+  ]) {
+    test('says the time of a planned dose as the journal does: $text in '
+        '$language', () {
+      final notification = notificationText(
+        request(ReminderKind.planned, clock: clock),
+        lookupAppLocalizations(Locale(language)),
+        namesVisible: true,
+        use24Hours: use24Hours,
+      );
+      expect(notification.body, contains(RegExp('[ (]$text[.)]')));
+    });
+  }
+
+  test('a planned dose was planned: it is not "time to" take it', () {
+    for (final (language, planned, forbidden) in [
+      ('en', 'You planned', RegExp(r'\btime (to|for)\b|\btake\b')),
+      ('es', 'Planeaste', RegExp(r'\b(hora|tomar|toma(te|la))\b')),
+    ]) {
+      final body = notificationText(
+        request(ReminderKind.planned),
+        lookupAppLocalizations(Locale(language)),
+        namesVisible: true,
+      ).body;
+      expect(body, startsWith(planned));
+      expect(body, isNot(matches(forbidden)));
+    }
+  });
 
   test('speaks the language of the app, not only of the device', () {
     String of(LanguagePreference? preference, List<Locale> device) =>

@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; 2C-E has the durations of the bundled dataset, whose insufflated route misses its come-up; Datura has its bundled durations, an onset and a come-up of 240 minutes together at the most; Kratom has its bundled durations, whose known phases (520) outlast its total (240) while its come-up is missing; MDMA, Zolpidem, Caffeine, Creatine and SAM-e have their bundled durations by mouth: 360, 750, 790 and 2160 minutes at the most, and for SAM-e only an onset; Twelve has only a total, of 720 at the most, and Over one of 721; MDMA, Zolpidem, Caffeine, Creatine and SAM-e have their bundled durations by mouth: 360, 750, 790 and 2160 minutes at the most, and for SAM-e only an onset; Twelve has only a total, of 720 at the most, and Over one of 721; MDMA, Zolpidem, Caffeine, Creatine and SAM-e have their bundled durations by mouth: 360, 750, 790 and 2160 minutes at the most, and for SAM-e only an onset; Twelve has only a total, of 720 at the most, and Over one of 721; Afterglow has only an afterglow; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'form', when given, is why the redose form, which counts planned doses too, has no time at 'now'. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'substance' and 'estimate'.",
+  "$comment": "Reference cases of planNotifications (lib/features/reminders/domain/reminder_planner.dart; docs/adr/0054-reminder-model-and-planner.md, Planner). Instants are UTC. 'now' is the time of the plan, 'zone' the device's zone (default Europe/Madrid), 'limit' the most notifications (default 64) and 'justLogged' the ingestions logged since the last plan. A reminder has a number as 'id', its 'schedule' and 'params' (default empty) and is on unless 'enabled' is false. An ingestion has a number as 'id', 'experience' (default 1), 'substance' (default Example), 'route' (default oral), 'at', 'end' of a time range, 'zone' it was logged in (default Europe/Madrid), 'who' (a companion; default the user) and 'planned'. 'roas' are the dataset's routes of each substance, with durations in minutes: Example by mouth starts its offset 40 + 40 + 120 = 200 minutes after the dose at the latest and ends 120 later, at 320; under the tongue it has only a total, of 120 at the most; insufflated it has no entry; rectal, transdermal and Partial have phases that make no curve; 2C-E has the durations of the bundled dataset, whose insufflated route misses its come-up; Datura has its bundled durations, an onset and a come-up of 240 minutes together at the most; Kratom has its bundled durations, whose known phases (520) outlast its total (240) while its come-up is missing; MDMA, Zolpidem, Caffeine, Creatine and SAM-e have their bundled durations by mouth: 360, 750, 790 and 2160 minutes at the most, and for SAM-e only an onset; Twelve has only a total, of 720 at the most, and Over one of 721; MDMA, Zolpidem, Caffeine, Creatine and SAM-e have their bundled durations by mouth: 360, 750, 790 and 2160 minutes at the most, and for SAM-e only an onset; Twelve has only a total, of 720 at the most, and Over one of 721; MDMA, Zolpidem, Caffeine, Creatine and SAM-e have their bundled durations by mouth: 360, 750, 790 and 2160 minutes at the most, and for SAM-e only an onset; Twelve has only a total, of 720 at the most, and Over one of 721; Afterglow has only an afterglow; Long starts its offset 42 hours after the dose and ends it 4 hours later; Total has only a total, of 240 at the most. 'form', when given, is why the redose form, which counts planned doses too, has no time at 'now'. 'expect' is the whole plan in order: 'at', 'kind', 'reminder', and when there is one 'experience', 'ingestion' (of a planned dose), 'substance' and 'estimate'.",
   "roas": {
     "Example": [
       {
@@ -5265,6 +5265,406 @@
         }
       ],
       "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: one enabled reminder per slot, the smallest id"
+    }
+  ],
+  "planned": [
+    {
+      "name": "at the time of the planned dose",
+      "now": "2026-12-25T18:00Z",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-30T09:00Z",
+          "planned": true
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-30T09:00Z",
+          "kind": "planned",
+          "reminder": 5,
+          "experience": 1,
+          "ingestion": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/SPEC.md, Reminders and alerts: planned doses"
+    },
+    {
+      "name": "off, nothing",
+      "now": "2026-12-25T18:00Z",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned",
+          "enabled": false
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-30T09:00Z",
+          "planned": true
+        }
+      ],
+      "expect": [],
+      "source": "docs/SPEC.md, Reminders and alerts: all off by default"
+    },
+    {
+      "name": "one for each planned dose, two of a substance at one time too",
+      "now": "2026-12-25T18:00Z",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-30T09:00Z",
+          "planned": true
+        },
+        {
+          "id": 2,
+          "at": "2026-12-30T09:00Z",
+          "planned": true
+        },
+        {
+          "id": 3,
+          "experience": 2,
+          "at": "2026-12-28T09:00Z",
+          "substance": "Total",
+          "planned": true
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-28T09:00Z",
+          "kind": "planned",
+          "reminder": 5,
+          "experience": 2,
+          "ingestion": 3,
+          "substance": "Total"
+        },
+        {
+          "at": "2026-12-30T09:00Z",
+          "kind": "planned",
+          "reminder": 5,
+          "experience": 1,
+          "ingestion": 1,
+          "substance": "Example"
+        },
+        {
+          "at": "2026-12-30T09:00Z",
+          "kind": "planned",
+          "reminder": 5,
+          "experience": 1,
+          "ingestion": 2,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, planned doses: one for each"
+    },
+    {
+      "name": "a dose that was taken has none",
+      "now": "2026-12-25T18:00Z",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-25T17:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-30T09:00Z"
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, planned doses: only planned ones. The second was logged before the clock was set back"
+    },
+    {
+      "name": "a companion's has none",
+      "now": "2026-12-25T18:00Z",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-30T09:00Z",
+          "who": "Ana",
+          "planned": true
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, planned doses: only the user's own (owner)"
+    },
+    {
+      "name": "its time has come: not planned again",
+      "now": "2026-12-25T18:00Z",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-25T18:00Z",
+          "planned": true
+        },
+        {
+          "id": 2,
+          "at": "2026-12-25T17:59Z",
+          "planned": true
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, planned doses: only times after now"
+    },
+    {
+      "name": "a time range: its start",
+      "now": "2026-12-25T18:00Z",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-30T09:00Z",
+          "end": "2026-12-30T11:00Z",
+          "planned": true
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-30T09:00Z",
+          "kind": "planned",
+          "reminder": 5,
+          "experience": 1,
+          "ingestion": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, planned doses: the start of a time range"
+    },
+    {
+      "name": "a range that runs: none",
+      "now": "2026-12-25T18:00Z",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-25T17:00Z",
+          "end": "2026-12-25T19:00Z",
+          "planned": true
+        }
+      ],
+      "expect": [],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, planned doses: only times after now"
+    },
+    {
+      "name": "the instant counts, in whatever zone the device is",
+      "now": "2026-12-25T18:00Z",
+      "zone": "America/Los_Angeles",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-30T09:00Z",
+          "planned": true
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-30T09:00Z",
+          "kind": "planned",
+          "reminder": 5,
+          "experience": 1,
+          "ingestion": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, planned doses: an instant, not a clock time"
+    },
+    {
+      "name": "a substance outside the dataset",
+      "now": "2026-12-25T18:00Z",
+      "reminders": [
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-30T09:00Z",
+          "substance": "Unlisted",
+          "planned": true
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-30T09:00Z",
+          "kind": "planned",
+          "reminder": 5,
+          "experience": 1,
+          "ingestion": 1,
+          "substance": "Unlisted"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner, planned doses: no data of the substance is needed"
+    },
+    {
+      "name": "a dose months ahead keeps its place",
+      "now": "2026-12-25T18:00Z",
+      "limit": 3,
+      "reminders": [
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 540
+          },
+          "params": {
+            "label": ""
+          }
+        },
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2027-03-20T09:00Z",
+          "planned": true
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-26T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-27T08:00Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2027-03-20T09:00Z",
+          "kind": "planned",
+          "reminder": 5,
+          "experience": 1,
+          "ingestion": 1,
+          "substance": "Example"
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: the places: the alerts first. 09:00 in Madrid is 08:00 UTC"
+    },
+    {
+      "name": "before a redose alert, a supplement and hydration at the same moment",
+      "now": "2026-12-25T18:00Z",
+      "limit": 4,
+      "reminders": [
+        {
+          "id": 1,
+          "kind": "hydration",
+          "schedule": {
+            "everyMinutes": 200
+          }
+        },
+        {
+          "id": 3,
+          "kind": "supplement",
+          "schedule": {
+            "minuteOfDay": 1340
+          },
+          "params": {
+            "label": ""
+          }
+        },
+        {
+          "id": 2,
+          "kind": "redose"
+        },
+        {
+          "id": 5,
+          "kind": "planned"
+        }
+      ],
+      "ingestions": [
+        {
+          "id": 1,
+          "at": "2026-12-25T18:00Z"
+        },
+        {
+          "id": 2,
+          "at": "2026-12-25T21:20Z",
+          "planned": true
+        }
+      ],
+      "expect": [
+        {
+          "at": "2026-12-25T21:20Z",
+          "kind": "planned",
+          "reminder": 5,
+          "experience": 1,
+          "ingestion": 2,
+          "substance": "Example"
+        },
+        {
+          "at": "2026-12-25T21:20Z",
+          "kind": "redose",
+          "reminder": 2,
+          "experience": 1,
+          "substance": "Example"
+        },
+        {
+          "at": "2026-12-25T21:20Z",
+          "kind": "supplement",
+          "reminder": 3
+        },
+        {
+          "at": "2026-12-25T21:20Z",
+          "kind": "hydration",
+          "reminder": 1,
+          "experience": 1
+        }
+      ],
+      "source": "docs/adr/0054-reminder-model-and-planner.md, Planner: the order at the same moment. 22:20 in Madrid is 21:20 UTC"
     }
   ],
   "all": [

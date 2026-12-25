@@ -4389,6 +4389,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notificationPlanned(String substance, String time) {
+    return 'You planned a dose of $substance for $time. Check your plan, or mark it as taken in the journal.';
+  }
+
+  @override
   String get settingsRemindersTitle => 'Set reminders and alerts';
 
   @override

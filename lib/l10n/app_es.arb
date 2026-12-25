@@ -968,6 +968,7 @@
   "notificationRedose": "Se estima que los efectos de {substance} están bajando.",
   "notificationRedoseApproximate": "Se estima que los efectos de {substance} están bajando. La hora es aproximada.",
   "notificationFrequency": "{substance}: tus tomas han llegado al número que pusiste.",
+  "notificationPlanned": "Planeaste una toma de {substance} ({time}). Revisa tu plan o márcala como tomada en el diario.",
   "settingsRemindersTitle": "Configurar recordatorios y alertas",
   "settingsRemindersSubtitle": "Notificaciones que este dispositivo hace por sí solo. Todas están desactivadas hasta que las actives.",
   "remindersTitle": "Recordatorios y alertas",

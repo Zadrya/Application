@@ -5554,6 +5554,20 @@
       }
     }
   },
+  "notificationPlanned": "You planned a dose of {substance} for {time}. Check your plan, or mark it as taken in the journal.",
+  "@notificationPlanned": {
+    "description": "Notification at the time of a dose the user planned. It can come some minutes late. It never says or implies that it is time to take it, nor that it is safe.",
+    "placeholders": {
+      "substance": {
+        "type": "String",
+        "example": "LSD"
+      },
+      "time": {
+        "type": "String",
+        "example": "10:00 AM"
+      }
+    }
+  },
   "settingsRemindersTitle": "Set reminders and alerts",
   "@settingsRemindersTitle": {
     "description": "Row of Settings that opens the reminders screen, under the heading remindersTitle."

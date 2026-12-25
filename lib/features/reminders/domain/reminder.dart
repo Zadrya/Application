@@ -19,12 +19,15 @@ enum ReminderKind {
   redose,
 
   /// Many uses of a substance within a window of days.
-  frequency;
+  frequency,
+
+  /// The time of a dose the user planned has come.
+  planned;
 
   /// Whether it is an alert about a dose, at a time that another dose or an
   /// edit moves. An old one would be wrong, so it is cancelled as soon as the
   /// journal changes, before there is a new plan.
-  bool get isDoseAlert => this == redose;
+  bool get isDoseAlert => this == redose || this == planned;
 
   /// The kind stored as [name], or null.
   static ReminderKind? parse(String name) {
@@ -74,6 +77,7 @@ sealed class Reminder {
         uses: _value(params, 'uses'),
         windowDays: _value(params, 'windowDays'),
       ),
+      ReminderKind.planned => PlannedDoseReminder(id: id, enabled: enabled),
     };
     _checkKeys(schedule, reminder.schedule, 'schedule');
     _checkKeys(params, reminder.params, 'params');
@@ -297,6 +301,23 @@ final class FrequencyAlert extends Reminder {
 
   @override
   Object get _values => (substanceRef, uses, windowDays);
+}
+
+/// Tells that the time of a dose the user planned has come, for each planned
+/// dose. It never says that it is time to take it, nor that it is safe.
+final class PlannedDoseReminder extends Reminder {
+  /// Creates the reminder.
+  new({required super.id, super.enabled = false});
+
+  @override
+  ReminderKind get kind => ReminderKind.planned;
+
+  @override
+  PlannedDoseReminder withEnabled({required bool enabled}) =>
+      PlannedDoseReminder(id: id, enabled: enabled);
+
+  @override
+  Object get _values => ();
 }
 
 void _checkRange(int value, int min, int max, String name) {

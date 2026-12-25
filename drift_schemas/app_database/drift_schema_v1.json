@@ -820,7 +820,7 @@
         "without_rowid": false,
         "constraints": [
           "CHECK (length(id) = 36 AND substr(id, 15, 1) = '7' AND substr(id, 20, 1) IN ('8', '9', 'a', 'b'))",
-          "CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency'))",
+          "CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency', 'planned'))",
           "CHECK (json_valid(schedule))",
           "CHECK (json_valid(params))"
         ],
@@ -1169,7 +1169,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"reminder\" (\"id\" TEXT NOT NULL, \"kind\" TEXT NOT NULL, \"enabled\" INTEGER NOT NULL DEFAULT 0 CHECK (\"enabled\" IN (0, 1)), \"schedule\" TEXT NOT NULL, \"params\" TEXT NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(id) = 36 AND substr(id, 15, 1) = '7' AND substr(id, 20, 1) IN ('8', '9', 'a', 'b')), CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency')), CHECK (json_valid(schedule)), CHECK (json_valid(params))) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"reminder\" (\"id\" TEXT NOT NULL, \"kind\" TEXT NOT NULL, \"enabled\" INTEGER NOT NULL DEFAULT 0 CHECK (\"enabled\" IN (0, 1)), \"schedule\" TEXT NOT NULL, \"params\" TEXT NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(id) = 36 AND substr(id, 15, 1) = '7' AND substr(id, 20, 1) IN ('8', '9', 'a', 'b')), CHECK (kind IN ('hydration', 'supplement', 'redose', 'frequency', 'planned')), CHECK (json_valid(schedule)), CHECK (json_valid(params))) STRICT;"
         }
       ]
     },
