@@ -55,7 +55,8 @@ A live display that the user ended stays away until a dose **later than the last
 
 - It is ended by hand when the system says so, or when it is gone before its end and before its longest life, and the system does not say why. The second includes a restart of the phone. It errs towards not showing.
 - One that is gone because the user forbids live displays in the system's settings was not ended by hand: it comes back when they are allowed.
-- "Not at all" forgets it, so asking for the live display again shows it at once.
+- "Not at all" forgets it, so asking for the live display again shows it at once. The app then ends the live display once more, because the system keeps saying that the user ended it until then. An answer that is missing or cannot be read forgets nothing.
+- A dose it was ended for that is later than now is ignored and forgotten: the clock was wrong then, and nothing would show until that time.
 - A dose that is edited to a later time counts as a new one, and one logged with an earlier time does not.
 
 ### A limited life

@@ -33,6 +33,22 @@ enum LiveDisplayState {
   unknown,
 }
 
+/// What the user answered to the question about the live display.
+enum LiveDisplayWish {
+  /// To show it.
+  yes,
+
+  /// Not to show it: whatever was ended by hand before is forgotten.
+  no,
+
+  /// Nothing, or something that cannot be read or understood. It shows nothing
+  /// either, and forgets nothing.
+  none,
+
+  /// It has not been read yet.
+  unread,
+}
+
 /// What the live display holds, as far as this process knows.
 @immutable
 sealed class LiveDisplayHeld {
@@ -108,12 +124,10 @@ const _renewalShare = 8;
 
 /// The step that brings the live display up to date at [now].
 ///
-/// [isWanted] is what the user answered: null until it has been read, false
-/// also when there is no answer or it cannot be read. [namesVisible] is null
-/// until the setting that hides names has been read. A [content] of null has
-/// not been read yet, which is never "nothing active": what is on show stays,
-/// except that one with a name that is hidden now loses it at once, and one
-/// past its end goes.
+/// [wish] is what the user answered. [namesVisible] is null until the setting
+/// that hides names has been read. A [content] of null has not been read yet,
+/// which is never "nothing active": what is on show stays, except that one with
+/// a name that is hidden now loses it at once, and one past its end goes.
 ///
 /// [state] is what the system says, [held] what this process gave it, and
 /// [record] what is remembered. A display that is gone before its end, and
@@ -123,7 +137,7 @@ const _renewalShare = 8;
 /// One only starts while the app [isInForeground], as iOS demands.
 LiveDisplayPlan liveDisplayPlanFor({
   required DateTime now,
-  required bool? isWanted,
+  required LiveDisplayWish wish,
   required bool? namesVisible,
   required SurfaceContent? content,
   required LiveDisplayState state,
@@ -142,16 +156,20 @@ LiveDisplayPlan liveDisplayPlanFor({
     _ => false,
   };
   final endIfAny = mayShow ? const EndDisplay() : const KeepDisplay();
-  if (isWanted == false) {
-    // Asked for again, it starts again, also after one was ended by hand.
+  if (wish == LiveDisplayWish.no) {
+    // Asked for again, it starts again, also after one was ended by hand. The
+    // system says that it was until the next end.
     return (
-      step: endIfAny,
+      step: state == LiveDisplayState.endedByUser
+          ? const EndDisplay()
+          : endIfAny,
       record: LiveDisplayRecord(shown: mayShow ? record.shown : null),
     );
   }
   final noted = _noted(now, state, record, maxLife);
   LiveDisplayPlan plan(LiveDisplayStep step) => (step: step, record: noted);
   if (state == LiveDisplayState.notAllowed) return plan(const KeepDisplay());
+  if (wish == LiveDisplayWish.none) return plan(endIfAny);
 
   final isHidden = namesVisible == false;
   final heldContent = held is HeldContent ? held.content : null;
@@ -164,7 +182,7 @@ LiveDisplayPlan liveDisplayPlanFor({
           : heldContent is ActiveWithNames);
   // A content with a name can only be older than the setting.
   final isStale = isHidden && content is ActiveWithNames;
-  final next = isWanted == null || namesVisible == null || isStale
+  final next = wish == LiveDisplayWish.unread || namesVisible == null || isStale
       ? null
       : content?.visibleAt(now);
   switch (next) {
@@ -209,36 +227,40 @@ LiveDisplayRecord _noted(
   Duration? maxLife,
 ) {
   final shown = record.shown;
+  // No dose that was taken is later than now: the clock was wrong then.
+  final before = switch (record.endedFor) {
+    final ended? when ended.isAfter(now) => null,
+    final ended => ended,
+  };
+  DateTime endedFor(ShownDisplay shown) {
+    final last = shown.lastTakenAt.isAfter(now) ? now : shown.lastTakenAt;
+    return before == null || last.isAfter(before) ? last : before;
+  }
+
   switch (state) {
     case LiveDisplayState.endedByUser:
       return LiveDisplayRecord(
         endedFor: shown == null
             // Ended before the app could note what it was about.
-            ? record.endedFor ?? now
-            : _later(record.endedFor, shown.lastTakenAt),
+            ? before ?? now
+            : endedFor(shown),
       );
     case LiveDisplayState.nothing:
-      if (shown == null) return record;
       final wasEnded =
+          shown != null &&
           !now.isBefore(shown.startedAt) &&
           now.isBefore(shown.showUntil) &&
           (maxLife == null || now.isBefore(shown.startedAt.add(maxLife)));
-      return LiveDisplayRecord(
-        endedFor: wasEnded
-            ? _later(record.endedFor, shown.lastTakenAt)
-            : record.endedFor,
-      );
+      return LiveDisplayRecord(endedFor: wasEnded ? endedFor(shown) : before);
     case LiveDisplayState.notAllowed:
-      return record.withShown(null);
+      return LiveDisplayRecord(endedFor: before);
     case LiveDisplayState.onShow ||
         LiveDisplayState.endedBySystem ||
         LiveDisplayState.unknown ||
         LiveDisplayState.unsupported:
-      return record;
+      return LiveDisplayRecord(shown: shown, endedFor: before);
   }
 }
-
-DateTime _later(DateTime? a, DateTime b) => a == null || b.isAfter(a) ? b : a;
 
 /// Whether [next] would outlive the display on show, and enough of that life
 /// is gone. One whose start is not known, or is later than [now], is renewed.
