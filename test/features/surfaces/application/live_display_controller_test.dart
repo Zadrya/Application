@@ -654,6 +654,20 @@ void main() {
     });
   });
 
+  testDisplay('"not at all" and then yes brings back one that was ended by '
+      'hand', (tester) async {
+    await dose('i1');
+    await startWanted(tester);
+    display.endByHand();
+    await comeBack(tester);
+    expect(display.shown, isNull);
+    await want(wanted: false);
+    await settle(tester);
+    await want();
+    await settle(tester);
+    expect(shownName(), 'MDMA');
+  });
+
   group('a provider that throws', () {
     testDisplay('for the content does not end the controller: a name that is '
         'hidden still goes, and the content comes back', (tester) async {

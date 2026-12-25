@@ -14,7 +14,8 @@ enum LiveDisplayResult {
   /// It is done.
   done,
 
-  /// The user does not let the app show one, in the system's settings.
+  /// The user does not let the app show one, in the system's settings. The app
+  /// still ends what may be on the screen.
   notAllowed,
 
   /// The system refused for a reason of its own: the app is not in the
@@ -48,14 +49,23 @@ abstract interface class LiveDisplayPort {
   /// shown.
   factory forPlatform() => const NoLiveDisplay();
 
-  /// How long the system lets one live, or null when it sets no limit.
+  /// How long the system lets one live, or null when it sets no limit. It has
+  /// a margin: the system never ends one earlier than this after its [start],
+  /// or the app takes it for one that was ended by hand.
   Duration? get maxLife;
 
   /// What the system says now, about one of an earlier process too.
   ///
-  /// [LiveDisplayState.endedByUser] and [LiveDisplayState.endedBySystem] stay
-  /// the answer until the next [start] or [end]. An implementation that cannot
-  /// tell why it is gone says [LiveDisplayState.nothing], and never guesses.
+  /// - [LiveDisplayState.notAllowed] also means that nothing of the app is on
+  ///   the screen. While something may be, the answer is what is there.
+  /// - [LiveDisplayState.endedByUser] only when that is certain, and only
+  ///   after the permission was checked: one that is gone because it was taken
+  ///   away is [LiveDisplayState.notAllowed].
+  ///   It stays the answer until the next [start] or [end].
+  /// - [LiveDisplayState.endedBySystem] while the ended one can still be seen.
+  ///   Once it cannot, [LiveDisplayState.nothing] is as good.
+  /// - An implementation that cannot tell why it is gone says
+  ///   [LiveDisplayState.nothing], and never guesses.
   Future<LiveDisplayState> look();
 
   /// Asks the user to allow it, where the system has such a question and still
@@ -69,6 +79,9 @@ abstract interface class LiveDisplayPort {
 
   /// Shows [content] in the one that is on show, also one of an earlier
   /// process, without a sound.
+  ///
+  /// [LiveDisplayResult.gone] can miss one that is ended at that very moment:
+  /// the answer is then [LiveDisplayResult.done], and the next [look] tells.
   Future<LiveDisplayResult> update(ActiveContent content);
 
   /// Ends every one, also of an earlier process, and takes it off the screen

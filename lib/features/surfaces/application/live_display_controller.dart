@@ -148,7 +148,13 @@ class LiveDisplayController extends _$LiveDisplayController {
         liveDisplayWantedSettingProvider,
         (before, now) {
           // Only the user turns it on while the app runs.
-          if (_wants(before) == false && (_wants(now) ?? false)) _mayAsk = true;
+          final wasNotWanted = switch (_wishOf(before)) {
+            LiveDisplayWish.no || LiveDisplayWish.none => true,
+            LiveDisplayWish.yes || LiveDisplayWish.unread => false,
+          };
+          if (wasNotWanted && _wishOf(now) == LiveDisplayWish.yes) {
+            _mayAsk = true;
+          }
           _sync();
         },
       ),
@@ -252,8 +258,10 @@ class LiveDisplayController extends _$LiveDisplayController {
       _unfollowContent();
       return true;
     }
-    final wants = _wants(ref.container.read(liveDisplayWantedSettingProvider));
-    if (_mayAsk && (wants ?? false)) {
+    final isWanted =
+        _wishOf(ref.container.read(liveDisplayWantedSettingProvider)) ==
+        LiveDisplayWish.yes;
+    if (_mayAsk && isWanted) {
       _mayAsk = false;
       if (state == LiveDisplayState.notAllowed) {
         await _ask();
@@ -268,7 +276,7 @@ class LiveDisplayController extends _$LiveDisplayController {
       if (_isStopped(run)) return true;
       _record = _stored = record;
     }
-    if (!(wants ?? false) || state == LiveDisplayState.notAllowed) {
+    if (!isWanted || state == LiveDisplayState.notAllowed) {
       _unfollowContent();
     } else {
       _followContent();
@@ -286,7 +294,7 @@ class LiveDisplayController extends _$LiveDisplayController {
     final (:content, :hasFailed) = _readContent();
     final plan = liveDisplayPlanFor(
       now: now,
-      isWanted: _wants(container.read(liveDisplayWantedSettingProvider)),
+      wish: _wishOf(container.read(liveDisplayWantedSettingProvider)),
       namesVisible: areNamesHidden ?? true ? false : _readNamesVisible(),
       content: content,
       state: state,
@@ -479,12 +487,13 @@ extension on LiveDisplayState {
   bool get isOnShow => this == LiveDisplayState.onShow;
 }
 
-/// What the user answered: null until it has been read. Without an answer, or
-/// with one that cannot be read or understood, nothing is shown.
-bool? _wants(AsyncValue<SettingRead<bool>>? read) {
-  if (read == null) return null;
-  if (read.hasError) return read.isLoading ? null : false;
-  if (read.isLoading || !read.hasValue) return null;
-  return read.requireValue.source == SettingSource.stored &&
-      read.requireValue.value;
+/// What the user answered. Only a stored answer is one.
+LiveDisplayWish _wishOf(AsyncValue<SettingRead<bool>>? read) {
+  if (read == null || read.isLoading) return LiveDisplayWish.unread;
+  if (read.hasError || !read.hasValue) {
+    return read.hasError ? LiveDisplayWish.none : LiveDisplayWish.unread;
+  }
+  final SettingRead(:value, :source) = read.requireValue;
+  if (source != SettingSource.stored) return LiveDisplayWish.none;
+  return value ? LiveDisplayWish.yes : LiveDisplayWish.no;
 }

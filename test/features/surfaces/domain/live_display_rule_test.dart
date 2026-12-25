@@ -22,7 +22,10 @@ void main() {
       {for (final c in cases) c['state']},
       {for (final s in LiveDisplayState.values) s.name},
     );
-    expect({for (final c in cases) c['wanted']}, {'yes', 'no', 'unread'});
+    expect(
+      {for (final c in cases) c['wanted']},
+      {'yes', 'no', 'none', 'unread'},
+    );
     expect(
       {for (final c in cases) c['names']},
       {'visible', 'hidden', 'undecided'},
@@ -34,7 +37,7 @@ void main() {
       test('${entry['name']} (${entry['source']})', () {
         final plan = liveDisplayPlanFor(
           now: _instant(entry['now'])!,
-          isWanted: _choice(entry['wanted'], yes: 'yes', no: 'no'),
+          wish: LiveDisplayWish.values.byName(entry['wanted']! as String),
           namesVisible: _choice(entry['names'], yes: 'visible', no: 'hidden'),
           content: switch (entry['content']) {
             null => null,
