@@ -352,14 +352,16 @@ class NotificationGateway extends _$NotificationGateway {
   /// that was given up. The wipe then cancels what is left.
   Future<void> stop() async {
     _plan = null;
-    _stops++;
+    final stops = ++_stops;
     _retry?.cancel();
     _ended(null);
     await _last;
     while (_open.isNotEmpty) {
       await Future.wait([..._open]);
     }
-    // The wipe cancels it, and the next journal has nothing old.
+    // The wipe cancels it, and the next journal has nothing old. After a wipe
+    // that did not wait, this can be in the middle of newer work.
+    if (!_isHeld || stops != _stops) return;
     _mayHoldOld = false;
     _failedClears = 0;
     _publish();
