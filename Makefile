@@ -34,7 +34,7 @@ DRIFT_TEST_HELPERS := test/core/database/migrations/app_database/generated
 DRIFT_GENERATED := $(DRIFT_STEPS) $(DRIFT_SCHEMAS) $(DRIFT_TEST_HELPERS)
 COMMITLINT := npx --yes --package @commitlint/cli@21.2.4 -- commitlint
 
-.PHONY: help setup check check-fast ci lint lint-native format-native pub-get format-check analyze dependencies domain-purity l10n generated database-schema licenses font-pins icons icons-check goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
+.PHONY: help setup check check-fast ci lint lint-native format-native pub-get format-check analyze dependencies domain-purity l10n generated database-schema frozen-schemas licenses font-pins icons icons-check goldens goldens-update license-pins test test-scripts test-flutter test-affected coverage \
 	integration-test integration-test-android integration-test-ios ios-needed test-ios-native test-android-native permissions orientation backup build-android-debug build-android-release build-ios-simulator build-ios-release \
 	authorship commitlint commitlint-message commitlint-title
 
@@ -51,7 +51,7 @@ check-fast: LINT_NATIVE_OPTIONS := --changed
 
 ci: check coverage goldens test-android-native permissions orientation backup authorship commitlint ## Everything CI runs on every pull request, except the iOS builds and the tests on a device
 
-lint: format-check analyze dependencies domain-purity l10n generated database-schema lint-native ## Lint Dart, Kotlin and Swift, the dependency allowlist, the purity of the domain layer, translations, generated code, the Drift schema output, workflows, YAML, Markdown and shell scripts
+lint: format-check analyze dependencies domain-purity l10n generated database-schema frozen-schemas lint-native ## Lint Dart, Kotlin and Swift, the dependency allowlist, the purity of the domain layer, translations, generated code, the Drift schema output, the schemas of shared versions, workflows, YAML, Markdown and shell scripts
 	actionlint
 	zizmor --no-progress .github/workflows
 	yamllint --strict .
@@ -100,6 +100,9 @@ database-schema: pub-get ## Regenerate the current Drift schema dump, the migrat
 		{ echo "error: Drift output is stale: commit it, and bump schemaVersion instead of changing a released dump" >&2; exit 1; }
 	@untracked="$$(git ls-files --others --exclude-standard -- $(DRIFT_GENERATED))"; \
 		[[ -z "$$untracked" ]] || { echo "error: Drift output not committed: $$untracked" >&2; exit 1; }
+
+frozen-schemas: ## Check that no schema of the database or of the export changed since a tagged version used it
+	tool/check-frozen-schemas.sh
 
 licenses: ## Check that every file has license information (REUSE)
 	reuse lint
