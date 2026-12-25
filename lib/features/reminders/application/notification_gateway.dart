@@ -129,6 +129,10 @@ class NotificationGateway extends _$NotificationGateway {
   /// How long a plan that lacks only later notifications stays as it is.
   static const _refillAfter = Duration(hours: 12);
 
+  /// How late one that is due can still be when a newer plan shows it. A clock
+  /// that is set far ahead makes the whole plan due at once.
+  static const _keptWhenDue = Duration(days: 1);
+
   /// The [_revision] whose plan the system has whole.
   int? _written;
 
@@ -190,7 +194,7 @@ class NotificationGateway extends _$NotificationGateway {
   /// are shown at once, also when a newer plan follows.
   ///
   /// One of the plan before that is due, and that the system has not shown yet,
-  /// is shown too when [requests] only add later ones.
+  /// is shown too when [requests] only add later ones, unless it is a day old.
   Future<NotificationOutcome> replace(
     Iterable<NotificationRequest> requests,
   ) async {
@@ -207,6 +211,7 @@ class NotificationGateway extends _$NotificationGateway {
         ? _plan!.where(
             (entry) =>
                 !entry.request.planned.at.isAfter(now) &&
+                now.difference(entry.request.planned.at) < _keptWhenDue &&
                 requests.any(
                   (other) =>
                       other.planned.reminderId ==

@@ -547,6 +547,22 @@ void main() {
       expect(minutes(), [30, 40, 50, 60]);
     });
 
+    test('that gets later ones shows only those due within the last day, also '
+        'when the clock was set far ahead', () async {
+      List<NotificationRequest> days(int from, int to) => [
+        for (var n = from; n <= to; n++) redose(n * 24 * 60),
+      ];
+      await gateway().replace(days(1, 64));
+      clock.advance(const Duration(days: 365, minutes: -1));
+      await gateway().replace(days(365, 428));
+      expect(system.shown, isEmpty);
+      expect(system.pending, hasLength(64));
+
+      clock.advance(const Duration(days: 1));
+      await gateway().replace(days(366, 429));
+      expect(system.shown, hasLength(1), reason: 'a minute less than a day');
+    });
+
     test(
       'that gets later ones drops a due one whose reminder is off',
       () async {
