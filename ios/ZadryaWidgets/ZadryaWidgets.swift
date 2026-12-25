@@ -3,10 +3,11 @@
 import SwiftUI
 import WidgetKit
 
-/// The widgets of the app (docs/adr/0057-ios-widget-extension.md).
+/// The widget and the Live Activity of the app (docs/adr/0057-ios-widget-extension.md).
 @main
 struct ZadryaWidgetBundle: WidgetBundle {
   var body: some Widget {
     ActiveExperienceWidget()
+    ActiveExperienceLiveActivity()
   }
 }

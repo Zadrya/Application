@@ -2,14 +2,15 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/theme/night_palette.dart';
 
 import 'contrast_test.dart' show contrast, graphicsMinimum, textMinimum;
 
-/// The iOS widget is drawn by Swift, which cannot use the tokens and texts of
-/// the app (docs/adr/0057-ios-widget-extension.md).
+/// The iOS widget and the Live Activity are drawn by Swift, which cannot use
+/// the tokens and texts of the app (docs/adr/0057-ios-widget-extension.md).
 void main() {
   const palette = {
     'night': NightPalette.night,
@@ -75,6 +76,41 @@ void main() {
     }
   });
 
+  test('what the Dynamic Island draws can be told from its black', () {
+    final source = File('ios/ZadryaWidgets/WidgetColors.swift')
+        .readAsStringSync();
+    expect(source, contains('static let island = dark\n'));
+    const black = Color(0xFF000000);
+    for (final text in [NightPalette.text, NightPalette.textSecondary]) {
+      expect(contrast(text, black), greaterThanOrEqualTo(textMinimum));
+    }
+    for (final line in [NightPalette.gold, NightPalette.nowDark]) {
+      expect(contrast(line, black), greaterThanOrEqualTo(graphicsMinimum));
+    }
+  });
+
+  test('the Live Activity has no link, and no name outside of what the widget '
+      'draws', () {
+    final code = File('ios/ZadryaWidgets/ActiveExperienceLiveActivity.swift')
+        .readAsStringSync()
+        .replaceAll(RegExp('//.*'), '');
+    expect(
+      RegExp(
+        r'widgetURL|Link\(|Button\(|Toggle\(|\bsubstance\b|\.stroke|\.fill',
+      ).allMatches(code).map((match) => match[0]),
+      isEmpty,
+    );
+    // Every look goes through the content that knows when it is out of date.
+    expect(
+      RegExp(r'context\.(\w+)')
+          .allMatches(code)
+          .map((match) => match[1])
+          .toSet(),
+      {'shown'},
+    );
+    expect(code, contains('state.content(isStale: isStale, at: .now)'));
+  });
+
   test('nothing is drawn weaker than its color, and the tint of the user is '
       'never the color of the curve', () {
     final views = File('ios/ZadryaWidgets/ActiveExperienceView.swift')
@@ -82,6 +118,8 @@ void main() {
     final code = [
       views,
       File('ios/ZadryaWidgets/ActiveExperienceWidget.swift').readAsStringSync(),
+      File('ios/ZadryaWidgets/ActiveExperienceLiveActivity.swift')
+          .readAsStringSync(),
       File('ios/ZadryaWidgets/WidgetColors.swift').readAsStringSync(),
     ].join().replaceAll(RegExp('//.*'), '');
 

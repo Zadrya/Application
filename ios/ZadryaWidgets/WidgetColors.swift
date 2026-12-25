@@ -2,7 +2,8 @@
 
 import SwiftUI
 
-/// The colors of the widget, for the look of the system. They are those of
+/// The colors of the widget and of the Live Activity, for the look of the
+/// system. They are those of
 /// lib/core/theme/night_palette.dart, by the same names, which
 /// test/core/theme/ios_widget_resources_test.dart checks. In the tinted look the
 /// system keeps only their opacity, so all of them are opaque.
@@ -16,6 +17,9 @@ struct WidgetColors {
   init(_ scheme: ColorScheme) {
     self = scheme == .dark ? Self.dark : Self.light
   }
+
+  /// The Dynamic Island is always black.
+  static let island = dark
 
   private static let dark = WidgetColors(
     background: Palette.night, text: Palette.text, secondaryText: Palette.textSecondary,
