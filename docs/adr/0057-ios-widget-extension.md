@@ -157,6 +157,8 @@ The iOS side of the live display (ADR 0062, which decides when there is one). `L
 - what becomes of one that is on show when the user forbids them, and after a restart;
 - whether one that was ended still goes out of date.
 
+**How long the calls take.** `areActivitiesEnabled`, `Activity.activities` and `Activity.request` are synchronous and run on the main thread, the first two also at every start of the app. We know of no report that they block, and cannot rule it out, least of all right after a restart of the phone. So a release waits for a measurement on the oldest iPhone the app supports (docs/manual-checks.md, iOS: the Live Activity, 16). Above about 50 ms for one call, which is a rule of thumb, or with a large spread, they move off the main actor.
+
 `NSSupportsLiveActivities` in the `Info.plist` of the app declares the feature. It is no privacy key and no entitlement, and `tool/permissions.allowed` does not list it. The user allows or forbids Live Activities on the Lock Screen and in the system settings; the app has no question of its own to show.
 
 ## Whether the container resolves in CI
