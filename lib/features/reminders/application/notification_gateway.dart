@@ -142,6 +142,10 @@ class NotificationGateway extends _$NotificationGateway {
 
   /// Whether [cancelDoseAlerts] took alerts out of [_plan] since [replace].
   bool _lacksDoseAlerts = false;
+
+  /// What [cancelDoseAlerts] took out since the last plan. The system may still
+  /// show one that it refused to cancel.
+  List<_Entry> _gone = [];
   int _stops = 0;
 
   /// Every call the system has not answered, given up or not.
@@ -227,9 +231,10 @@ class NotificationGateway extends _$NotificationGateway {
         : const <_Entry>[];
     // The system may still show the old one of a reminder that stays.
     final held = {
-      for (final entry in _plan ?? const <_Entry>[])
+      for (final entry in [..._gone, ...?_plan])
         entry.request: entry.id ?? entry.cancelledId,
     };
+    _gone = [];
     _plan = [
       ...late,
       for (final request in later.take(maxPendingNotifications))
@@ -301,6 +306,7 @@ class NotificationGateway extends _$NotificationGateway {
         for (final entry in plan!)
           if (!gone.contains(entry)) entry,
       ];
+      _gone = [..._gone, ...gone];
       _lacksDoseAlerts = true;
     }
     if (isWhole) {
@@ -362,6 +368,7 @@ class NotificationGateway extends _$NotificationGateway {
         for (final entry in _plan ?? const <_Entry>[]) {
           if (entry.cancelledId == notification.id) entry.cancelledId = null;
         }
+        _releaseGone(notification.id);
         await _call(
           () => _system.show(notification),
           changes: true,
@@ -373,6 +380,7 @@ class NotificationGateway extends _$NotificationGateway {
   /// Cancels everything, pending and shown, and forgets the plan.
   Future<NotificationOutcome> cancelAll() async {
     _plan = null;
+    _gone = [];
     _revision++;
     _failedClears = 0;
     _ended(null);
@@ -410,6 +418,7 @@ class NotificationGateway extends _$NotificationGateway {
   /// that was given up. The wipe then cancels what is left.
   Future<void> stop() async {
     _plan = null;
+    _gone = [];
     final stops = ++_stops;
     _retry?.cancel();
     _ended(null);
@@ -649,6 +658,13 @@ class NotificationGateway extends _$NotificationGateway {
     _publish();
   }
 
+  /// Another notification takes [id], so what is on show with it proves nothing
+  /// about one that had it.
+  void _releaseGone(int id) => _gone = [
+    for (final entry in _gone)
+      if ((entry.id ?? entry.cancelledId) != id) entry,
+  ];
+
   /// Has every entry of [plan] that was not shown yet written again: one that
   /// is [pending], and one whose time has not come, which a late call may have
   /// cancelled.
@@ -746,6 +762,7 @@ class NotificationGateway extends _$NotificationGateway {
         if (other.id == notification.id) other.id = _Entry.shownBefore;
         if (other.cancelledId == notification.id) other.cancelledId = null;
       }
+      _releaseGone(notification.id);
       void given() => entry.id = notification.id;
 
       try {
