@@ -178,6 +178,125 @@ void main() {
       });
     }
 
+    for (final (locale, title, body) in [
+      (const Locale('en', 'US'), title, 'Anyone who can see the phone'),
+      (
+        const Locale('es', 'ES'),
+        '¿Mostrar la experiencia activa en la pantalla de bloqueo?',
+        'Cualquiera que vea el teléfono',
+      ),
+    ]) {
+      /// The smallest phone, with a status bar and three buttons below.
+      Future<Rect> openSmall(WidgetTester tester, {double scale = 1}) async {
+        const bars = FakeViewPadding(top: 24, bottom: 48);
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = const Size(320, 640)
+          ..padding = bars
+          ..viewPadding = bars;
+        addTearDown(tester.view.reset);
+        for (var n = 1; n <= 2; n++) {
+          final at = '2026-12-0${3 - n}T10:00:00Z';
+          final id = await addListExperience(
+            db,
+            n,
+            sortAt: at,
+            title: 'Day $n',
+          );
+          await addListIngestion(db, id, 'MDMA', at);
+        }
+        await pumpJournal(
+          tester,
+          db,
+          locale: locale,
+          textScale: scale,
+          liveDisplay: display,
+        );
+        return tester.getRect(find.byType(ListView));
+      }
+
+      testWidgets('leaves the latest experience in view on a small phone, with '
+          'the warning (${locale.languageCode})', (tester) async {
+        final view = await openSmall(tester);
+        final card = find.ancestor(
+          of: find.text('Day 1'),
+          matching: find.byType(Card),
+        );
+        expect(
+          find.descendant(of: card, matching: find.textContaining('2026')),
+          findsOneWidget,
+        );
+        var last = view.top;
+        // In this order, and each one whole.
+        for (final part in [
+          card,
+          find.text(title),
+          find.textContaining(body),
+        ]) {
+          final rect = tester.getRect(part);
+          expect(rect.top, greaterThanOrEqualTo(last));
+          expect(rect.bottom, lessThanOrEqualTo(view.bottom));
+          last = rect.bottom;
+        }
+      });
+
+      testWidgets('is whole with large text on a small phone, and its answers '
+          'can be reached (${locale.languageCode})', (tester) async {
+        final view = await openSmall(tester, scale: 2);
+        expect(tester.takeException(), isNull);
+        final buttons = find.byType(OutlinedButton, skipOffstage: false);
+        await tester.scrollUntilVisible(
+          find.text(title),
+          100,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(buttons, findsNWidgets(3));
+        for (var n = 0; n < 3; n++) {
+          await tester.ensureVisible(buttons.at(n));
+          await tester.pumpAndSettle();
+          final rect = tester.getRect(buttons.at(n));
+          expect(rect.top, greaterThanOrEqualTo(view.top));
+          expect(rect.bottom, lessThanOrEqualTo(view.bottom));
+          expect(rect.height, greaterThanOrEqualTo(48));
+        }
+        expect(tester.takeException(), isNull);
+        await tester.tap(buttons.at(2));
+        await tester.pumpAndSettle();
+        expect(await stored(), {'liveDisplay.wanted': 'false'});
+      });
+    }
+
+    testWidgets('comes between the first experience and the next, and not '
+        'during a search', (tester) async {
+      for (var n = 1; n <= 3; n++) {
+        final at = '2026-12-0${4 - n}T10:00:00Z';
+        final id = await addListExperience(db, n, sortAt: at, title: 'Day $n');
+        await addListIngestion(db, id, 'MDMA', at);
+      }
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(400, 1600);
+      addTearDown(tester.view.reset);
+      await open(tester);
+      final tops = [
+        for (final text in ['Day 1', title, 'Day 2', 'Day 3'])
+          tester.getTopLeft(find.text(text)).dy,
+      ];
+      expect(tops, [...tops]..sort());
+
+      await tester.enterText(find.byType(TextField), 'day');
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsNothing);
+      for (var n = 1; n <= 3; n++) {
+        expect(find.text('Day $n'), findsOneWidget);
+      }
+    });
+
     testWidgets('does not offer names that Settings hides', (tester) async {
       await addDose();
       await storeSetting(db, 'privacy.hideSubstanceNames', 'true');

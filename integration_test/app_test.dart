@@ -447,8 +447,8 @@ void main() {
       final card = find.descendant(of: journal, matching: find.text(substance));
 
       // UC-10: nothing is on show before the answer, and a yes brings it. The
-      // question comes above the list, and on a small screen it takes the room
-      // of the card, which is not built then: the card is looked for after it.
+      // question comes under the first experience, and on a small screen its
+      // answers are reached by scrolling: the card is looked for after it.
       final question = find.text(l10n.liveDisplayQuestionTitle);
       await pollUntilFound(tester, question);
       await expectNoLiveDisplay();
@@ -1390,7 +1390,7 @@ void main() {
         find.widgetWithText(FilledButton, l10n.importDoneAction),
       );
       // The wipe took the answer with it, so the imported dose brings the
-      // question again, and on a small screen that hides the list.
+      // question again, and on a small screen its answers scroll the list.
       final question = find.text(l10n.liveDisplayQuestionTitle);
       await pollUntilFound(tester, question);
       await tapVisible(tester, find.text(l10n.liveDisplayAnswerNo));
