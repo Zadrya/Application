@@ -114,8 +114,8 @@ class SurfaceStore(
 
     /**
      * Whether nothing is left. The two files are tried first, also when the
-     * directory cannot be listed, and then every entry of the list. A link is
-     * not followed.
+     * directory cannot be listed, and then every entry of the list. A link
+     * inside the directory is not followed.
      */
     private fun deleteDirectory(): Boolean {
         listOf(target.file, new).forEach { runCatching { disk.delete(it.toPath()) } }

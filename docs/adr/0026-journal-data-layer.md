@@ -67,7 +67,7 @@ Phase 4 builds the journal screens on a data layer that reads and writes experie
 - Widget tests of journal screens override `appDatabaseProvider` (and `clockProvider`, `deviceTimeZoneProvider` when the time matters); `pumpApp` alone gives a launch with no database.
 - Undo (UC-03, 5 s) is the screen's: it keeps the deleted values and writes them back, or delays the delete.
 - An import (UC-12) writes rows directly and must lowercase identifiers first (ADR 0014); the data layer here never rewrites them.
-- The native time zone handlers are platform channels in `AppDelegate.swift` and `MainActivity.kt`; iOS is compiled and tested only in CI (ADR 0003).
+- The native time zone handlers are platform channels in `AppDelegate.swift` and `PlatformChannels.kt`; iOS is compiled and tested only in CI (ADR 0003).
 
 ## Amendment 2026-12-24: a read that fails is not repeated at once
 

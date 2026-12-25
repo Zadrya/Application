@@ -25,7 +25,7 @@ This record covers the core of the wipe (domain, data and application layers) an
 - **The file the Android widgets read**, unencrypted and in the private storage of the app, with its directory (ADR 0058, In the wipe).
 - **The two markers** next to the database, last (see the order below).
 
-The live display (the iOS Live Activity, the Android ongoing notification) has its step first of the file deletion step below, before any file (ADR 0062).
+The live display (the iOS Live Activity, the Android ongoing notification) has its step first of the file deletion step below, before any file. What a wipe may leave of it is in ADR 0062, The wipe ("What a wipe may leave").
 
 ### A lost pick
 
