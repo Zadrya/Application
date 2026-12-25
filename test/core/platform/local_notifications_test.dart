@@ -117,8 +117,8 @@ void main() {
     ]);
   });
 
-  test('makes the channel before each notification, since the plugin does not '
-      'and Android drops one without', () async {
+  test('makes the channel before each notification, and lets the plugin make '
+      'one that is missing when a scheduled one comes', () async {
     final at = DateTime.now().add(const Duration(days: 1));
     for (final (give, method) in [
       (() => system.show(notification), 'show'),
@@ -135,6 +135,10 @@ void main() {
           sent(method)['platformSpecifics']! as Map<Object?, Object?>;
       expect((made['id'], made['name']), ('reminders', 'Reminders'));
       expect(details['channelId'], 'reminders');
+      expect(
+        details['channelAction'],
+        AndroidNotificationChannelAction.createIfNotExists.index,
+      );
       // Later ones cannot change them: the first one must be right.
       for (final key in ['importance', 'playSound', 'enableVibration']) {
         expect(made[key], details[key], reason: key);
