@@ -58,5 +58,10 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AppIconChannel") {
       AppIconChannel.register(with: registrar.messenger())
     }
+    // The Live Activity (docs/adr/0057-ios-widget-extension.md). Without the
+    // channel, Dart does not know what is on show and ends nothing as done.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LiveActivityChannel") {
+      LiveActivityChannel.register(with: registrar.messenger())
+    }
   }
 }
