@@ -37,6 +37,7 @@ The spec asks for an effect curve that acts as a horizon with the sun behind it,
 - **Never without an entry.** From Android 13 on, one call (`setComponentEnabledSettings`) changes all the entries, so there is exactly one at any moment. Before, each entry takes a call of its own, and no order gives exactly one between two calls: the new one is enabled first and the others disabled after it, so a process killed in between leaves two icons and never none. Every start of the app, and the receiver of an update (`MY_PACKAGE_REPLACED`, which needs no permission), ends that: with none or several enabled, the main one stays, because which one was wanted is not known.
 - **The names of the aliases stay for ever.** An update that removed or renamed one would leave whoever chose it without an entry until that receiver runs. A test holds the list.
 - **What the user sees.** The changes ask Android not to kill the app (`DONT_KILL_APP`). That keeps the process, not the task: from Android 10 on, the system removes each task whose entry was disabled, so an app that was opened from its icon usually closes. It does so a moment **after** the change, about a second and up to ten shortly after the phone started, because it holds the news of the change back that long (read in the source of Android, `PACKAGE_CHANGED` and `RecentTasks.cleanupDisabledPackageTasksLocked`). A launcher may also move the icon or drop it from the home screen, though not from its list of apps. The dialog says both before the choice, on Android only. No device has shown it yet (`docs/manual-checks.md`).
+- **The repair at a start can close the app too**, before Android 13 and once: it disables an entry, which may be the one the app was just opened from.
 - **What opens the app does not depend on the entry.** `MainActivity` keeps a `MAIN` filter with the category `INFO`, which shows nowhere and which `getLaunchIntentForPackage` looks for first. A notification keeps the component it was shown with, and one shown before a change would otherwise point to a disabled entry. The widgets name `MainActivity` themselves.
 - **One monochrome layer for all**: the system gives it its colors, so with themed icons on, all look the same. The system's own settings and the notifications keep the main icon, which is that of the application.
 
@@ -50,11 +51,13 @@ The spec asks for an effect curve that acts as a horizon with the sun behind it,
   - It never holds a wipe back and is never taken for a pending one, which has a file of its own. If it cannot be written, only the telling is lost. One that cannot be read, or holds anything else, says nothing. One that cannot be removed is told again by a later start that ends on the welcome screen.
   - Not covered: a system that changes the icon and then does not say which one is in use. The user is told that the icon could not be changed back, and if the app closes then, nothing is told.
 - A wipe that is cancelled leaves the icon alone.
-- A wipe that a later start finishes on iOS may run before the app is in front, and then the system may refuse. The user is told in the same way.
+- A wipe that a later start finishes on iOS may run before the app is in front, and then the system may refuse. The user is told in the same way. It is not tried again when the app comes to the front: that would need a watcher outside of the wipe for a case that Settings puts right.
 
 ## Consequences
 
 - No Mac and no device has shown the icons yet, nor a change of icon. That the asset catalog compiles and holds the alternates is seen in the `ios` job, and the rest is in `docs/manual-checks.md`.
 - A new icon needs a source, its name in `tool/render-icons.py`, in `AppIcon` in Dart, Swift and Kotlin and in the build setting, and an alias. A test fails when they do not agree.
 - A source can use only what the script reads. A new kind of shape needs a change to the script first.
+- A development install from before the aliases loses a shortcut on the home screen, which names `MainActivity`: it has no launcher entry any more. No released version had one.
+- `flutter run` starts the entry of the main icon, so it may fail on a phone where another icon is chosen. Choose the main one, or install the app again.
 - The system draws the launch screen before the app can read which theme the user chose. So whoever chose another one than the phone's sees the color change at every start.
