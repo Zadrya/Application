@@ -1278,7 +1278,9 @@ fi
 # $BUILDS. Each test run prints the output of the next word of $PLAN (the
 # last one repeats) in the GitHub reporter's format CI gets, and fails with
 # status 1 unless it passed. Test runs are counted in $STATE, and the
-# arguments of the last one recorded in $ARGS.
+# arguments of the last one recorded in $ARGS. A run lasts $waits: seconds,
+# or until the script has said a line that begins so, once more for each run. The
+# script says that it granted only after adb did, and not once the tests ended.
 
 android_test="$tool_dir/android-integration-test.sh"
 dir="$(fresh android)"
@@ -1304,12 +1306,12 @@ file=/work/integration_test/app_test.dart
 echo "Installing build/app/outputs/flutter-apk/app-debug.apk...          616ms"
 case "${waits:-}" in
   "") ;;
-  granted) # at most 10 seconds
-    for ((i = 0; i < 200; i++)); do
-      [[ ! -e "$ADB_CALLS.granted" ]] || break
+  [0-9]*) sleep "$waits" ;;
+  *) # at most 20 seconds
+    for ((i = 0; i < 400; i++)); do
+      (($(grep -c "^$waits" "$SAID") < n)) || break
       sleep 0.05
     done ;;
-  *) sleep "$waits" ;;
 esac
 dds_load() {
   echo "::group::❌ loading $file (failed)"
@@ -1372,15 +1374,12 @@ fi
 case "$*" in
   start-server) echo "* daemon not running; starting now" >&2 ;;
   get-serialno) echo "${ADB_SERIAL:-emulator-5554}" ;;
-  uninstall*)
-    rm -f "$ADB_CALLS.granted"
-    exit 1 ;;
+  uninstall*) exit 1 ;;
   *"pm grant"*)
     if (($(grep -c "pm grant" "$ADB_CALLS") <= ${ADB_REFUSALS:-0})); then
       echo "Unknown package"
       exit 255
     fi
-    touch "$ADB_CALLS.granted"
     ;;
   *"-b crash"*) echo "FATAL EXCEPTION: main" ;;
   logcat*)
@@ -1396,8 +1395,8 @@ chmod +x "$dir/adb"
 # and ci
 android_run() {
   echo "$1" >"$dir/plan"
-  rm -f "$dir/state" "$dir/args" "$dir/builds" "$dir/adb-calls" "$dir/adb-calls.granted"
-  CI="${ci:-}" GRANT_DELAY="${grant_delay:-0}" TMPDIR="$dir" ADB="$dir/adb" ADB_CALLS="$dir/adb-calls" PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" BUILDS="$dir/builds" FLUTTER="$dir/flutter" \
+  rm -f "$dir/state" "$dir/args" "$dir/builds" "$dir/adb-calls"
+  CI="${ci:-}" GRANT_DELAY="${grant_delay:-0}" TMPDIR="$dir" SAID="$work/out" ADB="$dir/adb" ADB_CALLS="$dir/adb-calls" PLAN="$dir/plan" STATE="$dir/state" ARGS="$dir/args" BUILDS="$dir/builds" FLUTTER="$dir/flutter" \
     DEVICE="${device:-}" DDS_RETRY_DELAY=0 GRADLE_RETRY_DELAYS="" RUNNER_TEMP="$dir" "$android_test"
 }
 android_attempts() { # <expected>
@@ -1514,7 +1513,7 @@ if ((SECONDS - android_since >= 25)); then
 fi
 ci=true GRANT_LIMIT=08 waits=granted expect "android: a limit with a leading zero is a decimal number" 0 "$dir" android_run pass
 because "granted POST_NOTIFICATIONS to io.github.zadrya.app"
-ci=true GRANT_LIMIT=0 ADB_REFUSALS=99 waits=0.5 expect "android: a permission that cannot be granted is told, and the tests decide" 0 "$dir" android_run pass
+ci=true GRANT_LIMIT=0 ADB_REFUSALS=99 waits="error: could not grant" expect "android: a permission that cannot be granted is told, and the tests decide" 0 "$dir" android_run pass
 because "could not grant POST_NOTIFICATIONS to io.github.zadrya.app in 0 seconds: Unknown package"
 ci=true GRANT_LIMIT=60 ADB_REFUSALS=99999 waits=0.5 expect "android: the tries end with the tests" 0 "$dir" android_run pass
 sleep 0.3
