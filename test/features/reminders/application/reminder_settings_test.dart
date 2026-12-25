@@ -24,7 +24,9 @@ void main() {
     (true, unread, false, failed, ReminderTrouble.notPlanned),
     (true, unread, false, unknown, ReminderTrouble.unconfirmed),
     (true, unread, false, done, ReminderTrouble.permissionUnknown),
-    (false, refused, true, done, null),
+    (false, refused, false, done, null),
+    (false, allowed, false, null, null),
+    (false, allowed, true, done, ReminderTrouble.leftover),
     (false, allowed, false, failed, ReminderTrouble.leftover),
     (false, allowed, false, unknown, ReminderTrouble.leftover),
   ]) {

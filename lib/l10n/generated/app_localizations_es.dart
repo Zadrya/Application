@@ -4424,7 +4424,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get remindersNamesHidden =>
-      'Los nombres de las sustancias están ocultos fuera de la app, así que todas las notificaciones tienen el mismo texto, que no dice de qué tratan. Esta pantalla sigue mostrando los nombres.';
+      'Los nombres de las sustancias están ocultos fuera de la app, así que todas las notificaciones tienen el mismo texto, que no dice de qué tratan. Los nombres dentro de la app no se ocultan.';
 
   @override
   String get remindersLoadFailed =>
@@ -4481,6 +4481,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get remindersRedoseUnreadable =>
       'Algunas tomas de tu diario no se pueden leer, así que por ahora no hay alerta de redosis: podría llegar demasiado pronto.';
+
+  @override
+  String get remindersHydrationUnreadable =>
+      'Algunas tomas de tu diario no se pueden leer. Por esas tomas no hay recordatorios de beber agua.';
 
   @override
   String get remindersHydrationSection => 'Hidratación';

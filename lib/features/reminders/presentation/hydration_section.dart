@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/reminders/application/reminder_providers.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/domain/reminder_choices.dart';
@@ -26,6 +27,7 @@ class HydrationSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final reminder = reminderInUse<HydrationReminder>(reminders);
     final minutes = reminder?.everyMinutes ?? HydrationReminder.defaultMinutes;
+    final isOn = reminder?.enabled ?? false;
     String hour(int hour) => formatWallTime(context, hour * 60);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -33,7 +35,7 @@ class HydrationSection extends ConsumerWidget {
         SettingsSectionHeading(l10n.remindersHydrationSection),
         ReminderSwitch(
           title: l10n.remindersHydrationSwitch,
-          value: reminder?.enabled ?? false,
+          value: isOn,
           details: [
             Text(l10n.remindersHydrationAbout),
             Text(
@@ -42,8 +44,11 @@ class HydrationSection extends ConsumerWidget {
                 hour(quietHoursEnd),
               ),
             ),
+            if (isOn && ref.watch(allIngestionsProvider.select(hasSkippedRow)))
+              SettingsStatusLine(text: l10n.remindersHydrationUnreadable),
           ],
           write: (settings, {required on}) => settings.setKind(
+            ReminderKind.hydration,
             (id) => HydrationReminder(id: id, enabled: on),
             on: on,
           ),

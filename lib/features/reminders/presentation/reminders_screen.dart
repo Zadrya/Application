@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/two_line_app_bar.dart';
 import 'package:zadrya/core/widgets/wrapping_button.dart';
 import 'package:zadrya/features/journal/data/journal_read.dart';
 import 'package:zadrya/features/reminders/application/notification_gateway.dart';
@@ -66,9 +67,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     ref.listen(notificationPermissionProvider, _permissionRead);
     final reminders = ref.watch(remindersProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: Semantics(header: true, child: Text(l10n.remindersTitle)),
-      ),
+      appBar: twoLineAppBar(context, l10n.remindersTitle),
       body: SafeArea(
         child: reminders.hasError
             ? ListView(

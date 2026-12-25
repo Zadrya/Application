@@ -5566,7 +5566,7 @@
   "@remindersIntro": {
     "description": "At the top of the reminders screen. The app asks for no exact alarm."
   },
-  "remindersNamesHidden": "Substance names are hidden outside the app, so every notification has the same text, which does not say what it is about. This screen still shows names.",
+  "remindersNamesHidden": "Substance names are hidden outside the app, so every notification has the same text, which does not say what it is about. Names inside the app are not hidden.",
   "@remindersNamesHidden": {
     "description": "On the reminders screen, while the setting that hides substance names is on."
   },
@@ -5629,6 +5629,10 @@
   "remindersRedoseUnreadable": "Some doses in your journal cannot be read, so there is no redose alert for now: it could come too early.",
   "@remindersRedoseUnreadable": {
     "description": "Under the redose switch while it is on and a dose cannot be read."
+  },
+  "remindersHydrationUnreadable": "Some doses in your journal cannot be read. Those doses bring no reminders to drink water.",
+  "@remindersHydrationUnreadable": {
+    "description": "Under the hydration switch while it is on and a dose cannot be read."
   },
   "remindersHydrationSection": "Hydration",
   "@remindersHydrationSection": {
