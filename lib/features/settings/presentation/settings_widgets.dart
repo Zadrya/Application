@@ -172,10 +172,11 @@ class SettingChoiceTile<T extends Object> extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final failure = AppLocalizations.of(context).settingsSaveFailed;
     // The setting may have failed, or changed, while the dialog was open:
-    // write only over a value read successfully just now.
+    // write only over a value read successfully just now, not over the old
+    // one that a reload keeps.
     final latest = ref.read(provider);
     final current = latest.value;
-    if (latest.hasError || current == null) {
+    if (latest.isLoading || latest.hasError || current == null) {
       messenger.showSnackBar(SnackBar(content: Text(failure)));
       return;
     }
@@ -347,9 +348,10 @@ class SettingSwitchTile extends ConsumerWidget {
   Future<void> _write(BuildContext context, WidgetRef ref, bool value) async {
     final messenger = ScaffoldMessenger.of(context);
     final failure = AppLocalizations.of(context).settingsSaveFailed;
-    // Write only over a value read successfully just now.
+    // Write only over a value read successfully just now: a tap can come
+    // before the switch shows that a reload began.
     final latest = ref.read(provider);
-    if (latest.hasError || latest.value == null) {
+    if (latest.isLoading || latest.hasError || latest.value == null) {
       messenger.showSnackBar(SnackBar(content: Text(failure)));
       return;
     }
