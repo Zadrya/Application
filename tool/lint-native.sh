@@ -46,7 +46,8 @@ if [[ "$mode" == --changed ]] && git rev-parse --verify --quiet HEAD >/dev/null;
 fi
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/lint-native.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
+part=""
+trap 'rm -rf "$work" ${part:+"$part"}' EXIT
 
 # sources <pattern...>: the files git knows or would add, one per line
 sources() {
@@ -76,12 +77,16 @@ fetch() {
     if [[ -e "$download" ]]; then echo "lint-native: the kept $1 is not the pinned file" >&2; fi
     echo "lint-native: downloading $1 $version"
     mkdir -p "$store"
-    curl --fail --silent --show-error --location --retry 3 --output "$work/download" "$url"
-    if ! verified "$work/download" "$sha256"; then
+    # Next to its place, so that the rename is one step: no run, also one at the
+    # same time, sees half a file.
+    part="$(mktemp "$store/.download.XXXXXX")"
+    curl --fail --silent --show-error --location --retry 3 --output "$part" "$url"
+    if ! verified "$part" "$sha256"; then
       echo "error: SHA-256 mismatch for $url: expected $sha256" >&2
       exit 1
     fi
-    mv "$work/download" "$download"
+    mv "$part" "$download"
+    part=""
   fi
   linter="$download"
   if [[ "$url" == *.zip ]]; then
