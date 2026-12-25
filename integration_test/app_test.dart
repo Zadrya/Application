@@ -290,6 +290,26 @@ const Set<LiveDisplayState> liveActivityAnswers = {
   LiveDisplayState.notAllowed,
 };
 
+/// Whether the app may post notifications on Android. In CI
+/// tool/android-integration-test.sh grants that once the app is installed,
+/// beside the tests, and says so here: then this waits for it.
+Future<bool> waitUntilAllowed(Future<bool> Function() isAllowed) async {
+  const isGranted = bool.fromEnvironment('ZADRYA_NOTIFICATIONS_GRANTED');
+  final waited = Stopwatch()..start();
+  while (!await isAllowed()) {
+    if (!isGranted) return false;
+    expect(
+      waited.elapsed,
+      lessThan(const Duration(seconds: 60)),
+      reason:
+          'the app never got POST_NOTIFICATIONS: see '
+          'tool/android-integration-test.sh',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+  }
+  return true;
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -1417,7 +1437,6 @@ void main() {
   // only the list of the system says that a reminder is on show. In CI
   // tool/android-integration-test.sh grants the permission and says so here.
   group('the reminders through the real Android plugin', () {
-    const isGranted = bool.fromEnvironment('ZADRYA_NOTIFICATIONS_GRANTED');
     final notifications = PluginLocalNotifications();
     final plugin = FlutterLocalNotificationsPlugin();
 
@@ -1443,23 +1462,9 @@ void main() {
       await android.deleteNotificationChannel(channelId: 'reminders');
       final channels = (await android.getNotificationChannels())!;
       expect(channels.map((one) => one.id), isNot(contains('reminders')));
-      // The script grants it once the app is installed, beside the tests.
-      final waited = Stopwatch()..start();
-      while (!await notifications.isAllowed()) {
-        if (!isGranted) {
-          markTestSkipped('the app may not post notifications here');
-          return false;
-        }
-        expect(
-          waited.elapsed,
-          lessThan(const Duration(seconds: 60)),
-          reason:
-              'the app never got POST_NOTIFICATIONS: see '
-              'tool/android-integration-test.sh',
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 250));
-      }
-      return true;
+      if (await waitUntilAllowed(notifications.isAllowed)) return true;
+      markTestSkipped('the app may not post notifications here');
+      return false;
     }
 
     Future<ActiveNotification> waitFor(int id, Duration limit) async {
@@ -1552,7 +1557,6 @@ void main() {
   // shown where the app may not notify. In CI tool/android-integration-test.sh
   // grants that and says so here, so the refusals alone do not pass there.
   group('the live display through the real Android channel', () {
-    const isGranted = bool.fromEnvironment('ZADRYA_NOTIFICATIONS_GRANTED');
     final display = AndroidLiveDisplay();
 
     DateTime wholeNow() => DateTime.fromMillisecondsSinceEpoch(
@@ -1570,18 +1574,10 @@ void main() {
     Future<bool> isAllowed() async {
       expect(await display.end(), LiveDisplayResult.done);
       expect(await listed(), isEmpty);
-      // The script grants it once the app is installed, beside the tests.
-      final waited = Stopwatch()..start();
-      while (await display.look() == LiveDisplayState.notAllowed) {
-        if (!isGranted) return false;
-        expect(
-          waited.elapsed,
-          lessThan(const Duration(seconds: 60)),
-          reason:
-              'the app never got POST_NOTIFICATIONS: see '
-              'tool/android-integration-test.sh',
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (!await waitUntilAllowed(
+        () async => await display.look() != LiveDisplayState.notAllowed,
+      )) {
+        return false;
       }
       expect(await display.look(), LiveDisplayState.nothing);
       return true;
