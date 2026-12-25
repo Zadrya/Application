@@ -146,6 +146,9 @@ final class PluginLocalNotifications implements LocalNotifications {
 
   static const _channel = MethodChannel(channelName);
 
+  /// The Android channel of every notification.
+  static const _reminders = 'reminders';
+
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _ready;
   void Function(String link)? _onTap;
@@ -187,6 +190,7 @@ final class PluginLocalNotifications implements LocalNotifications {
   @override
   Future<void> show(LocalNotification notification) => _guard(() async {
     await _initialized();
+    await _prepare(notification);
     await _show(notification);
   });
 
@@ -194,6 +198,7 @@ final class PluginLocalNotifications implements LocalNotifications {
   Future<void> schedule(LocalNotification notification, DateTime at) =>
       _guard(() async {
         await _initialized();
+        await _prepare(notification);
         final time = _wholeSecond(at);
         if (!time.isAfter(DateTime.now())) return await _show(notification);
         await answeredInTime(
@@ -321,6 +326,23 @@ final class PluginLocalNotifications implements LocalNotifications {
     if (link != null && link.isNotEmpty) _onTap?.call(link);
   }
 
+  /// Makes the Android channel, or gives the one that is there its present
+  /// name. The plugin makes none for a notification that updates its channel,
+  /// and Android drops one without a channel: neither says so.
+  Future<void> _prepare(LocalNotification notification) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await answeredInTime(
+        _android!.createNotificationChannel(
+          AndroidNotificationChannel(_reminders, notification.channelName),
+        ),
+      );
+    } on LocalNotificationsUnanswered catch (error) {
+      // Its late answer does not show the notification.
+      throw LocalNotificationsUnanswered(error.answer.then((_) => false));
+    }
+  }
+
   Future<void> _show(LocalNotification notification) => answeredInTime(
     _plugin.show(
       id: notification.id,
@@ -334,7 +356,7 @@ final class PluginLocalNotifications implements LocalNotifications {
   static NotificationDetails _details(LocalNotification notification) =>
       NotificationDetails(
         android: AndroidNotificationDetails(
-          'reminders',
+          _reminders,
           notification.channelName,
           icon: iconName,
           visibility: NotificationVisibility.private,

@@ -121,7 +121,7 @@ Reference cases, each with a call that hangs for longer than the limit:
 - On Android every notification has private visibility, so a Lock Screen set to hide sensitive content shows only that the app has one. iOS has no such choice per notification: the user's "Show Previews" decides.
 - **The payload** is a link of ADR 0056 or empty. Its type is `AppLink`, so a name cannot be put there. An experience link holds the id of the experience, a UUIDv7, whose first 48 bits are the time it was created, in clear. So a neutral notification has no link, and a tap on it only opens the app. While names are visible the link is there, and that time with it.
 - On Android the text uses the big text style, so a long one can be opened in full: "The time is approximate." comes last and would be cut off.
-- One Android channel, `reminders`, with a neutral name in the language of the app. A channel per kind would list the kinds in the system settings.
+- One Android channel, `reminders`, with a neutral name in the language of the app. A channel per kind would list the kinds in the system settings. The app makes it itself before it gives any notification to the plugin, a scheduled one too, and a failure to make it is a failure of that call. The plugin makes no channel for a notification that updates one (`channelAction: update`, which keeps the name in the language of the app), Android drops a notification without a channel, and neither says so.
 - The small icon is a plain clock, drawn for the app, instead of the launcher icon. It stays a clock now that the app has its icon: at 24 dp and in one color, the sun over the hill reads as the head and shoulders of a person (ADR 0059). The resource shrinker cannot see that it is used, so `res/raw/keep.xml` names it.
 
 ### Taps
@@ -168,4 +168,4 @@ So a name that is visible in notifications is also outside the encrypted databas
 
 ### Not proven
 
-There is no device or emulator where this was written, and iOS builds only in CI. Unproven until docs/manual-checks.md is run: that notifications appear at all, that a channel vibrates without `VIBRATE`, the look of the icon, the delay of inexact alarms in Doze, the restart, the Lock Screen, and the wipe with something pending and shown on a real phone.
+There is no device or emulator where this was written, and iOS builds only in CI. On the Android emulator of CI the integration test finds a reminder that is shown, and one that was scheduled, in the list of the system. Unproven until docs/manual-checks.md is run: that notifications appear on iOS and on a real phone, that a channel vibrates without `VIBRATE`, the look of the icon, the delay of inexact alarms in Doze, the restart, the Lock Screen, and the wipe with something pending and shown on a real phone.
