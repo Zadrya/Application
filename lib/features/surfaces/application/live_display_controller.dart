@@ -152,9 +152,11 @@ class LiveDisplayController extends _$LiveDisplayController {
       container.listen<AsyncValue<SettingRead<bool>>>(
         liveDisplayWantedSettingProvider,
         (before, now) {
-          // Only the user turns it on while the app runs.
+          // Only the user turns it on while the app runs. A read that failed
+          // says nothing of what was wanted.
           final wasNotWanted = switch (_wishOf(before)) {
-            LiveDisplayWish.no || LiveDisplayWish.none => true,
+            LiveDisplayWish.no => true,
+            LiveDisplayWish.none => !before!.hasError,
             LiveDisplayWish.yes || LiveDisplayWish.unread => false,
           };
           if (wasNotWanted && _wishOf(now) == LiveDisplayWish.yes) {
@@ -341,8 +343,11 @@ class LiveDisplayController extends _$LiveDisplayController {
     final shown = _record?.shown;
     if (shown != null) _record = _record!.withShown(shown.withName());
     if (!await _storeRecord()) return false;
+    if (_isStopped(run)) return false;
     // Hidden meanwhile: the next pass is on its way.
-    return !_isStopped(run) && (_readNamesVisible() ?? false);
+    return await _areNamesHiddenInJournal() == false &&
+        !_isStopped(run) &&
+        (_readNamesVisible() ?? false);
   }
 
   /// Whether the database says that names are hidden. The answer without names

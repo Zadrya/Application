@@ -325,6 +325,51 @@ void main() {
     });
   });
 
+  testDisplay('an answer that is read again after a failed read is no new one: '
+      'the system does not ask', (tester) async {
+    const yes = SettingRead(true, SettingSource.stored);
+    var isBroken = false;
+    final answers = StreamController<SettingRead<bool>>.broadcast();
+    addTearDown(answers.close);
+    container.dispose();
+    container = newProcess(
+      overrides: [
+        liveDisplayWantedSettingProvider.overrideWith((ref) {
+          if (isBroken) {
+            scheduleMicrotask(
+              () => answers.addError(const FormatException('x')),
+            );
+          }
+          return answers.stream;
+        }),
+      ],
+    );
+    display.state = LiveDisplayState.notAllowed;
+    await dose('i1');
+    await startApp(tester);
+    answers.add(yes);
+    await settle(tester);
+    isBroken = true;
+    answers.addError(const FormatException('x'));
+    // Until Riverpod gives up: before that it counts as loading.
+    for (var n = 0; n < 12; n++) {
+      await tester.pump(const Duration(seconds: 7));
+      await spin(tester);
+    }
+    final failed = container.read(liveDisplayWantedSettingProvider);
+    expect(failed.hasError && !failed.isLoading, isTrue);
+    isBroken = false;
+    answers.add(yes);
+    await settle(tester);
+    expect(count('ask'), 0);
+
+    answers.add(const SettingRead(false, SettingSource.stored));
+    await settle(tester);
+    answers.add(yes);
+    await settle(tester);
+    expect(count('ask'), 1);
+  });
+
   testDisplay('without names never shows one, although the wish for it is told '
       'before the names are', (tester) async {
     container.dispose();
@@ -796,6 +841,38 @@ void main() {
       gate.complete();
       await settle(tester);
       await comeBack(tester);
+      expect(names, everyElement(isNull));
+      expect(display.shown, isA<ActiveWithoutNames>());
+    });
+
+    testDisplay('that is hidden while the note is stored is not given to the '
+        'system either when only the database says so', (tester) async {
+      var isVisible = false;
+      container.dispose();
+      container = newProcess(
+        overrides: [
+          substanceNamesVisibleProvider.overrideWith((ref) => isVisible),
+        ],
+      );
+      await dose('i1');
+      await startWanted(tester);
+      expect(display.shown, isA<ActiveWithoutNames>());
+      final names = <String?>[];
+      display.onCall = (call) {
+        names.add(shownName());
+        return null;
+      };
+      final gate = faults.gate = Completer<void>();
+      isVisible = true;
+      container.invalidate(substanceNamesVisibleProvider);
+      await settle(tester);
+      expect(faults.isWaiting, isTrue);
+      final hidden = hideNames();
+      gate.complete();
+      await settle(tester);
+      await hidden;
+      await comeBack(tester);
+      expect(container.read(substanceNamesVisibleProvider), isTrue);
       expect(names, everyElement(isNull));
       expect(display.shown, isA<ActiveWithoutNames>());
     });
