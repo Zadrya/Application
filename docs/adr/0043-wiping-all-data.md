@@ -25,7 +25,7 @@ This record covers the core of the wipe (domain, data and application layers) an
 - **The file the Android widgets read**, unencrypted and in the private storage of the app, with its directory (ADR 0058, In the wipe).
 - **The two markers** next to the database, last (see the order below).
 
-The live display (the iOS Live Activity, the Android ongoing notification) has its step already, first of the file deletion step below, although no platform shows one yet (ADR 0062).
+The live display (the iOS Live Activity, the Android ongoing notification) has its step first of the file deletion step below, before any file (ADR 0062). iOS shows one; Android does not yet.
 
 ### A lost pick
 
@@ -162,7 +162,6 @@ The word is localized ("DELETE" in English, "BORRAR" in Spanish) and belongs to 
 - A wipe whose key store keeps failing leaves the app on the setup failure screen with a retry until the store works; it never opens the old database or creates a key in the meantime.
 - A key store that never answers leaves no wipe inside the app when the journal cannot be opened, only the retry: its failure screen does not offer the wipe, and a wipe asked for because of a lost key does not start (`WipeNotStarted`). The way out is then outside the app: clearing its data in the system settings on Android, or uninstalling it (on iOS the key can stay in the Keychain, without the journal).
 - After `WipeUnfinished` caused by a key store that failed and could not be read, the data may still be readable until the next start finishes the wipe.
-- Phase 6 adds Live Activities to the file deletion step, and their own reference cases.
 - The wipe adds steps to the first launch: they are in the fixtures, the crash tests and the fakes, as ADR 0013 requires.
 
 ## Amendment 2026-12-24: paused reads do not hold the database open
