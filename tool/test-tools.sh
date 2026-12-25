@@ -2301,6 +2301,7 @@ skip_reason="/src/LiveActivityTests.swift:9: $skip_name : Test skipped - the sys
 skip_line="Test Case '$skip_name' skipped (0.010 seconds).\n"
 expect "ios-native: all tests passed" 0 "$dir" ios_native 99 "\t Executed 99 tests, with 0 failures (0 unexpected) in 1.0 (1.1) seconds\n"
 because "RunnerTests passed: 99 test cases"
+because "Executed 99 tests, with 0 failures"
 expect "ios-native: one lost line is no failure" 0 "$dir" ios_native 98
 expect "ios-native: fewer tests than the minimum fail" 1 "$dir" ios_native 97
 because "expected at least 98 passing"
@@ -2311,6 +2312,16 @@ because "error: skipped: $skip_name: the log gives no reason"
 expect "ios-native: a skip that only the totals tell fails" 1 "$dir" ios_native 98 \
   "\t Executed 99 tests, with 1 test skipped and 0 failures (0 unexpected) in 1.0 (1.1) seconds\n"
 because "a test the log does not name"
+# As the sed of macOS does at a line that is not valid UTF-8.
+mkdir "$dir/bad"
+printf '#!/bin/sh\necho "sed: RE error: illegal byte sequence" >&2\nexit 1\n' >"$dir/bad/sed"
+chmod +x "$dir/bad/sed"
+ios_native_without_sed() { PATH="$dir/bad:$PATH" ios_native "$@"; }
+expect "ios-native: a sed that fails is no failure of the tests" 0 "$dir" ios_native_without_sed 99
+because "RunnerTests passed: 99 test cases"
+expect "ios-native: a sed that fails hides no skipped test" 1 "$dir" ios_native_without_sed 98 \
+  "$skip_line\t Executed 99 tests, with 1 test skipped and 0 failures (0 unexpected) in 1.0 (1.1) seconds\n"
+because "a skipped test checks nothing"
 
 if ((failures > 0)); then
   echo "$failures tool test(s) failed"
