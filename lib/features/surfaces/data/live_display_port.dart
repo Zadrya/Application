@@ -62,10 +62,14 @@ abstract interface class LiveDisplayPort {
   ///   after the permission was checked: one that is gone because it was taken
   ///   away is [LiveDisplayState.notAllowed].
   ///   It stays the answer until the next [start] or [end].
-  /// - [LiveDisplayState.endedBySystem] while the ended one can still be seen.
-  ///   Once it cannot, [LiveDisplayState.nothing] is as good.
+  /// - [LiveDisplayState.endedBySystem] when that is certain, whether the ended
+  ///   one can still be seen or not: the system ended it, the phone restarted
+  ///   or the app was updated. It stays the answer until the next [start] or
+  ///   [end].
   /// - An implementation that cannot tell why it is gone says
-  ///   [LiveDisplayState.nothing], and never guesses.
+  ///   [LiveDisplayState.nothing], and never guesses. Before the end of the
+  ///   content, and before [maxLife], that is read as ended by hand: no other
+  ///   one starts until the next dose.
   Future<LiveDisplayState> look();
 
   /// Asks the user to allow it, where the system has such a question and still

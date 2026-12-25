@@ -25,8 +25,9 @@ enum LiveDisplayState {
   /// None is on show: the user ended the last one by hand.
   endedByUser,
 
-  /// The system ended it, because it lived too long. It may still be seen,
-  /// but it does not change any more.
+  /// The system ended it, and not the user: it lived too long, the phone
+  /// restarted or the app was updated. It may still be seen, but it does not
+  /// change any more.
   endedBySystem,
 
   /// The system did not answer. It is never read as any of the others.
