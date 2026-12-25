@@ -188,9 +188,10 @@ void main() {
     expect(plan[8].at, DateTime.utc(2026, 12, 1, 22, 30));
   });
 
-  // Every bundled route with an active time, alone and with coffee the next
-  // day: whatever a new dataset says, the night of MDMA keeps its reminders.
-  test('no single dose the evening before takes a reminder from a session of '
+  // Every bundled route with an active time, once and again in the morning and
+  // the afternoon, alone and with coffee: whatever a new dataset says, the
+  // night of MDMA keeps its reminders.
+  test('no doses since the evening before take a reminder from a session of '
       'MDMA', () {
     final dataset = SubstanceDataset.fromJson(
       jsonDecode(File('assets/dataset/substances.json').readAsStringSync())
@@ -234,29 +235,37 @@ void main() {
       for (final roa in substance.roas) {
         if (EffectDuration.of(roa.duration) == null) continue;
         routes++;
-        final evening = dose(
-          2,
-          substance.name,
-          roa.route,
-          DateTime.utc(2026, 12, 1, 22),
-        );
-        for (final coffees in const [
-          <double>[],
-          [9.5],
-          [8, 12, 16, 20],
+        for (final hours in const [
+          [-2.0],
+          [-2.0, 9.5],
+          [-2.0, 7.5, 14.0],
         ]) {
-          final count = reminders([
-            evening,
-            for (final (i, hour) in coffees.indexed)
-              dose(
-                3 + i,
-                'Caffeine',
-                AdministrationRoute.oral,
-                DateTime.utc(2026, 12, 2, 0, (hour * 60).round()),
-              ),
-          ]);
-          if (count < alone) {
-            silenced.add('${substance.name} ${roa.route.name}, $coffees');
+          for (final coffees in const [
+            <double>[],
+            [9.5],
+            [8, 12, 16, 20],
+          ]) {
+            final count = reminders([
+              for (final (i, hour) in hours.indexed)
+                dose(
+                  2 + i,
+                  substance.name,
+                  roa.route,
+                  DateTime.utc(2026, 12, 2, 0, (hour * 60).round()),
+                ),
+              for (final (i, hour) in coffees.indexed)
+                dose(
+                  5 + i,
+                  'Caffeine',
+                  AdministrationRoute.oral,
+                  DateTime.utc(2026, 12, 2, 0, (hour * 60).round()),
+                ),
+            ]);
+            if (count < alone) {
+              silenced.add(
+                '${substance.name} ${roa.route.name}, $hours, $coffees',
+              );
+            }
           }
         }
       }
