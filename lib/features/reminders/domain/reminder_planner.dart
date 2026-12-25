@@ -233,7 +233,8 @@ int _nearestFirst(PlannedNotification a, PlannedNotification b) {
 
 typedef _Active = ({Ingestion ingestion, DateTime until, bool isShort});
 
-/// How long after the first dose of a session hydration reminders stop (owner).
+/// How long after the first dose of a session (owner), or after a short dose
+/// itself, hydration reminders stop.
 const _hydrationLimit = Duration(hours: 24);
 
 /// How recent a dose lets a hydration reminder come at night (owner).
@@ -241,10 +242,11 @@ const _recentDose = Duration(hours: 6);
 
 /// Every interval from the first dose of the stretch of reminders that is
 /// running, while it lasts. A short dose, whose effects are known to end within
-/// the [defaultGroupingWindow], brings them until its effects end (owner). A
-/// longer one, or one that nobody knows the end of, does so for
-/// [_hydrationLimit] at most after the first dose of its session. A dose taken
-/// while they last keeps their rhythm, and one taken later starts another
+/// the [defaultGroupingWindow], brings them until its effects end (owner), and
+/// for [_hydrationLimit] at most after its own start, which only a long time
+/// range reaches. A longer one, or one that nobody knows the end of, does so
+/// for [_hydrationLimit] at most after the first dose of its session. A dose
+/// taken while they last keeps their rhythm, and one taken later starts another
 /// stretch.
 ///
 /// A dose belongs to the session when one before it is still active, one was
@@ -281,8 +283,8 @@ Iterable<PlannedNotification> _hydration(
       stop = at.add(_hydrationLimit);
     }
     session.add(dose);
-    final isLimited = !dose.isShort && dose.until.isAfter(stop);
-    final until = isLimited ? stop : dose.until;
+    final limit = dose.isShort ? at.add(_hydrationLimit) : stop;
+    final until = dose.until.isAfter(limit) ? limit : dose.until;
     if (!isRunning || until.isAfter(end)) end = until;
   }
   if (start == null || end == null) return;
