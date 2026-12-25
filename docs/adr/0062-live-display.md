@@ -93,7 +93,7 @@ The answer and the record belong to the device (`SettingKey.ofDevice`). No expor
 
 - A call the system **refused** is not tried again by a timer, but the next time the app comes back or the content changes. When a renewal is refused the one on show is changed instead, and one the system has already ended is taken off the screen.
 - A change that **failed** is followed by an end.
-- `askPermission` is called only right after the user turned the live display on, never at a start.
+- `askPermission` is called only right after the user turned the live display on, never at a start. After it the reminders are planned again (`ReminderScheduler.planAgain`): on Android it is their permission too, and someone who had refused it with a reminder on would otherwise get none until the next reason to plan. On iOS Live Activities have a permission of their own, so there the new plan changes nothing.
 
 The two classes repeat some code. They were not joined because their steps, their failures and what they remember differ; a third surface should make us think again.
 

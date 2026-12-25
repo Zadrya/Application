@@ -2,8 +2,10 @@
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/database/app_database.dart';
@@ -14,10 +16,15 @@ import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
+import 'package:zadrya/features/reminders/application/reminder_providers.dart';
+import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
+import 'package:zadrya/features/settings/presentation/settings_screen.dart';
+import 'package:zadrya/features/surfaces/data/android_live_display.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/data/surface_store.dart';
 import 'package:zadrya/features/surfaces/domain/surface_content.dart';
+import 'package:zadrya/features/surfaces/domain/surface_content_codec.dart';
 
 import '../../../core/platform/fake_app_icon_switcher.dart';
 import '../../../core/platform/fake_local_notifications.dart';
@@ -88,7 +95,11 @@ void main() {
   }
 
   /// A new process of the app, whose system answers through [port].
-  Future<void> start(WidgetTester tester, {LiveDisplayPort? port}) async {
+  Future<void> start(
+    WidgetTester tester, {
+    LiveDisplayPort? port,
+    FakeLocalNotifications? notifications,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         key: UniqueKey(),
@@ -96,7 +107,7 @@ void main() {
           initializationPortsProvider.overrideWithValue(real.ports),
           lostPickDataProvider.overrideWithValue(FakeLostPickData()),
           localNotificationsProvider.overrideWithValue(
-            FakeLocalNotifications(),
+            notifications ?? FakeLocalNotifications(),
           ),
           appIconSwitcherProvider.overrideWithValue(FakeAppIconSwitcher()),
           activeDatasetProvider.overrideWith((ref) async => screenDataset),
@@ -290,4 +301,100 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'over the channel of Android: the question, the switch, and the '
+    'reminders that wait for the same permission',
+    timeout: limit,
+    (tester) async {
+      const channel = MethodChannel(AndroidLiveDisplay.channelName);
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final notifications = FakeLocalNotifications()..allowed = false;
+      // As LiveDisplay.kt answers.
+      Uint8List? shown;
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method != 'look') calls.add(call.method);
+        if (call.method == 'end') {
+          shown = null;
+          return 'done';
+        }
+        if (!notifications.allowed) return 'notAllowed';
+        if (call.method == 'look') return shown == null ? 'nothing' : 'onShow';
+        shown = call.arguments as Uint8List;
+        return 'done';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      // The dialog of the system, which stays until the user allows it.
+      final dialog = Completer<void>();
+      final port = AndroidLiveDisplay(
+        ask: () async {
+          calls.add('ask');
+          await dialog.future;
+          notifications.allowed = true;
+        },
+      );
+      await tester.runAsync(real.dispose);
+      real = RealPorts(liveDisplay: port);
+      await start(tester, port: port, notifications: notifications);
+      await onboard(tester);
+      await work(
+        tester,
+        () => app
+            .read(reminderRepositoryProvider)
+            .create((id) => HydrationReminder(id: id, enabled: true)),
+      );
+      await dose(tester, 1, ago: const Duration(minutes: 5));
+      expect(card, findsOneWidget);
+      expect(calls, isEmpty);
+      expect(notifications.pending, isEmpty);
+
+      await answer(tester, withoutNames);
+      // Long enough for a plan of any other reason, which finds no permission.
+      await spin(tester, 40);
+      expect(calls, ['ask']);
+      expect(notifications.pending, isEmpty);
+      dialog.complete();
+      await until(tester, () => shown != null, 'it starts');
+      expect(calls, ['ask', 'start']);
+      expect(decodeSurfaceContent(shown!), isA<ActiveWithoutNames>());
+      // The dialog paused the app and no more, so only the question tells.
+      await until(
+        tester,
+        () => notifications.pending.isNotEmpty,
+        'the reminders are planned again',
+      );
+
+      GoRouter.of(tester.element(find.byType(NavigationBar))).go('/settings');
+      await spin(tester);
+      final tile = find.widgetWithText(
+        SwitchListTile,
+        'Show the active experience',
+      );
+      await tester.scrollUntilVisible(
+        tile,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(SettingsScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(tile);
+      await spin(tester, 3);
+      await tester.tap(tile);
+      await until(tester, () => shown == null, 'the switch ends it');
+      await tester.tap(tile);
+      await until(tester, () => shown != null, 'the switch brings it back');
+      expect(decodeSurfaceContent(shown!), isA<ActiveWithoutNames>());
+      expect(calls.where((call) => call == 'ask'), hasLength(1));
+
+      await wipe(tester);
+      expect(shown, isNull);
+      expect(calls.last, 'end');
+      await end(tester);
+    },
+  );
 }

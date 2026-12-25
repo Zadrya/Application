@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/work/work_in_flight.dart';
@@ -25,6 +26,7 @@ import 'package:zadrya/features/surfaces/data/live_activity_channel.dart';
 import 'package:zadrya/features/surfaces/data/live_display_port.dart';
 import 'package:zadrya/features/surfaces/domain/live_display_record.dart';
 
+import '../../../core/platform/fake_local_notifications.dart';
 import '../../journal/data/journal_test_support.dart';
 import '../../journal/domain/fixture_ingestions.dart';
 import '../../onboarding/fake_initialization_ports.dart';
@@ -59,6 +61,7 @@ void main() {
             ? db
             : throw StateError('not open'),
       ),
+      localNotificationsProvider.overrideWithValue(FakeLocalNotifications()),
       liveDisplayPortProvider.overrideWithValue(over ?? display),
       clockProvider.overrideWithValue(clock),
       activeDatasetProvider.overrideWith((ref) async => screenDataset),
