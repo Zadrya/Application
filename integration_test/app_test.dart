@@ -271,7 +271,8 @@ Future<LiveDisplayState> lookAtLiveDisplay() =>
     LiveDisplayPort.forPlatform().look().timeout(const Duration(seconds: 20));
 
 /// Waits, for [timeout] at most, until the system says one of [states], and
-/// gives what it said last.
+/// gives what it said last. The log of the CI job shows it, on iOS because
+/// `tool/ios-integration-test.sh` lets that line through.
 Future<LiveDisplayState> liveDisplayWithin(
   WidgetTester tester,
   Set<LiveDisplayState> states, {
