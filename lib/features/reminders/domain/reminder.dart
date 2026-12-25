@@ -21,6 +21,11 @@ enum ReminderKind {
   /// Many uses of a substance within a window of days.
   frequency;
 
+  /// Whether it is an alert about a dose, at a time that another dose or an
+  /// edit moves. An old one would be wrong, so it is cancelled as soon as the
+  /// journal changes, before there is a new plan.
+  bool get isDoseAlert => this == redose;
+
   /// The kind stored as [name], or null.
   static ReminderKind? parse(String name) {
     for (final kind in values) {

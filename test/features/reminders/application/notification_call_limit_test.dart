@@ -296,7 +296,7 @@ void main() {
     final gate = hang('schedule');
     unawaited(gateway().replace([redose(10), supplement(20)]));
     await giveUp(tester);
-    final cancelled = await gateway().cancelRedose();
+    final cancelled = await gateway().cancelDoseAlerts();
     expect(cancelled, NotificationOutcome.unknown);
     await tester.pump();
     expect(minutes(), [20]);
@@ -403,7 +403,7 @@ void main() {
       'rest comes back', (tester) async {
     await gateway().replace([redose(10), supplement(20)]);
     final gate = hang('cancel');
-    final cancelled = ended(gateway().cancelRedose());
+    final cancelled = ended(gateway().cancelDoseAlerts());
     await giveUp(tester);
     expect(cancelled(), NotificationOutcome.failed);
     expect(minutes(), [20]);
@@ -876,7 +876,7 @@ void main() {
     for (var n = 0; n < 3; n++) {
       final gate = hang('pendingIds');
       unawaited(gateway().permission());
-      unawaited(gateway().cancelRedose());
+      unawaited(gateway().cancelDoseAlerts());
       await tester.pump(limit);
       gate.complete();
       await tester.pump(limit);
@@ -939,7 +939,7 @@ void main() {
     testLimit('of a redose alert has everything written again', (tester) async {
       await gateway().replace([redose(10), supplement(20)]);
       system.ignoring.add('cancel');
-      expect(await gateway().cancelRedose(), NotificationOutcome.failed);
+      expect(await gateway().cancelDoseAlerts(), NotificationOutcome.failed);
       await tester.pump();
       await tester.pump();
       expect(minutes(), [20]);
@@ -1288,8 +1288,8 @@ class _Sequence {
       case 6:
         _asked++;
         expected = {};
-        log.add('cancelRedose');
-        unawaited(_gateway.cancelRedose());
+        log.add('cancelDoseAlerts');
+        unawaited(_gateway.cancelDoseAlerts());
       case 7:
         _asked++;
         expected = {};
