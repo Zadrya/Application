@@ -123,7 +123,8 @@ abstract interface class LocalNotifications {
   Future<void> cancelPending();
 
   /// Cancels every one, pending and shown, and leaves none of their text in
-  /// the app's files. The wipe runs it too (ADR 0043).
+  /// the app's files. The wipe runs it too (ADR 0043). The live display is
+  /// none of them (ADR 0063).
   Future<void> cancelAll();
 
   /// Calls [onTap] with the text of the link of each notification the user
@@ -231,7 +232,8 @@ final class PluginLocalNotifications implements LocalNotifications {
       for (final shown in await answeredInTime(
         _plugin.getActiveNotifications(),
       ))
-        ?shown.id,
+        // Another is the live display.
+        if (shown.id case final id? when id < LocalNotifications.idCount) id,
     },
   );
 
@@ -297,14 +299,25 @@ final class PluginLocalNotifications implements LocalNotifications {
   }
 
   @override
-  Future<void> cancelAll() =>
-      _inBoth(() => answeredInTime(_plugin.cancelAll()), () async {
-        if (defaultTargetPlatform != TargetPlatform.android) return;
-        final gone = await _guard(
-          () => answeredInTime(_channel.invokeMethod<Object?>('clear')),
-        );
-        if (gone != true) throw const LocalNotificationsException();
-      });
+  Future<void> cancelAll() => _inBoth(
+    () async {
+      if (defaultTargetPlatform != TargetPlatform.android) {
+        return await answeredInTime(_plugin.cancelAll());
+      }
+      // The plugin's own cancelAll would take the live display with it.
+      await answeredInTime(_plugin.cancelAllPendingNotifications());
+      for (final id in await shownIds()) {
+        await answeredInTime(_plugin.cancel(id: id));
+      }
+    },
+    () async {
+      if (defaultTargetPlatform != TargetPlatform.android) return;
+      final gone = await _guard(
+        () => answeredInTime(_channel.invokeMethod<Object?>('clear')),
+      );
+      if (gone != true) throw const LocalNotificationsException();
+    },
+  );
 
   @override
   Future<void> listenForTaps(void Function(String link) onTap) =>
