@@ -154,7 +154,11 @@ class LaunchController extends _$LaunchController {
     if (state is! LaunchWelcome) return;
     ref.read(lastWipeProvider.notifier).dismiss();
     _welcomeConfirmed = true;
-    await _guard(_initialize);
+    await _guard(() async {
+      // The user has seen the outcome on the screen before this.
+      await _ports.forgetCompletedWipe();
+      await _initialize();
+    });
   }
 
   /// "Start fresh": record the onboarding and open the tabs.
@@ -332,14 +336,18 @@ class LaunchController extends _$LaunchController {
     }
   }
 
-  /// Ends the start on the welcome screen. An earlier process may have been
-  /// killed before the user saw that a wipe left something of the widgets, so
-  /// this is told again at every start, as long as it is so, until the
-  /// onboarding is done (ADR 0057).
+  /// Ends the start on the welcome screen, and tells the outcome of a wipe
+  /// that an earlier process may not have shown. Android closes the app a
+  /// moment after a wipe changed its icon back: that is told until the user
+  /// goes on (ADR 0059). That something of the widgets may be left is
+  /// told at every start, as long as it is so, until the onboarding is done
+  /// (ADR 0057).
   Future<void> _welcome() async {
     if (ref.mounted && ref.read(lastWipeProvider) == null) {
       final left = await _ports.oldWidgetRemains();
-      if (left != WidgetRemains.none) _tell(WipeCompleted(left: left));
+      if (left != WidgetRemains.none || await _ports.wasWipeCompleted()) {
+        _tell(WipeCompleted(left: left));
+      }
     }
     _set(const LaunchWelcome());
   }

@@ -151,12 +151,12 @@ Design: docs/adr/0059-app-icons.md. No test draws the icon the way a system does
 On iOS 18 or later, on Android 13 or later, and on an Android before 13.
 
 1. Settings, App icon: choose each icon. The home screen shows it, and Settings marks it, also after the app was closed and opened. On iOS the system's alert appears once for each change, and not when the icon in use is chosen again.
-2. Android: write down what happens: whether the app closes, whether Recents keeps it, and whether the icon on the home screen changes, moves or disappears. The list of apps shows exactly one Zadrya.
+2. Android: open the app from its icon, choose another one and wait ten seconds. Write down what happens: whether the app closes and how long after the change, whether Recents keeps it, and whether the icon on the home screen changes, moves or disappears. The list of apps shows exactly one Zadrya.
 3. Android: show a notification of the app, change the icon, then tap the notification: the app opens. The same for a widget placed before the change. Then open the app from its icon: it is the same app, not a second one in Recents.
 4. Android: choose another icon, install a newer build over it: the icon is still the chosen one, and there is one.
 5. Android before 13: choose an icon and force the app to stop at once. The list of apps shows one or two icons, never none, and one after the next start.
 6. iOS 18 or later: each icon in the dark and tinted looks. In the dark one it is the same picture, in the tinted one they all look alike. Android with themed icons: they all look alike.
-7. With another icon in use, wipe everything. The main icon is back, and the welcome screen says that everything was deleted, also if Android closed the app on the way.
+7. Choose another icon, close the app and open it from that icon, then wipe everything. The main icon is back, and the welcome screen says that everything was deleted. On Android 10 or later wait ten seconds: the app usually closes by itself. Open it again: the welcome screen still says that everything was deleted. Go on with Continue, close the app and open it: it is not said any more. The app never closes a second time by itself.
 
 ## Android: the file the widget reads
 

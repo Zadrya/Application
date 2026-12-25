@@ -56,7 +56,9 @@ final class DataWiper {
     this._lostPickTimeout = const Duration(seconds: 10),
     Future<List<Directory>> Function()? scratchDirectories,
     void Function(FileSystemEntity entity)? deleteEntity,
-  }) : _scratchDirectories = scratchDirectories ?? appScratchDirectories,
+    bool? closesAfterIconChange,
+  }) : _closesAfterIconChange = closesAfterIconChange ?? Platform.isAndroid,
+       _scratchDirectories = scratchDirectories ?? appScratchDirectories,
        _deleteEntity = deleteEntity ?? _deleteFromDisk;
 
   final DatabaseKeyManager _keys;
@@ -76,6 +78,13 @@ final class DataWiper {
   /// Deletes one entry; tests replace it to fail, stop or watch a deletion.
   final void Function(FileSystemEntity entity) _deleteEntity;
 
+  /// Whether the system closes the app a moment after its icon changed, as
+  /// Android does (ADR 0059).
+  final bool _closesAfterIconChange;
+
+  /// All the note of a completed wipe holds ([AppDirectories.wipeNote]).
+  static const _wipeNote = 'completed';
+
   static void _deleteFromDisk(FileSystemEntity entity) =>
       entity.deleteSync(recursive: entity is Directory);
 
@@ -91,9 +100,11 @@ final class DataWiper {
   }
 
   /// Writes the `wipe-pending` marker next to the database, creating its
-  /// directory if needed. Its content says nothing private.
+  /// directory if needed. Its content says nothing private. The note of an
+  /// earlier wipe goes first: this one is told instead.
   Future<void> markWipePending() async {
     final dirs = await _directories();
+    await forgetCompletedWipe();
     try {
       dirs.database.createSync(recursive: true);
       // As for the onboarding marker (ADR 0015), `flush` does not sync the
@@ -116,9 +127,11 @@ final class DataWiper {
     }
   }
 
-  /// Deletes every private file but the two markers and the record of the
-  /// file of the widgets ([AppDirectories.surfaceRecord]), which only the
-  /// [SurfaceStore] removes, once that file is certainly gone: everything in
+  /// Deletes every private file but the two markers, the note of this wipe
+  /// ([AppDirectories.wipeNote]), which an earlier process may have left when
+  /// it was closed, and the record of the file of the widgets
+  /// ([AppDirectories.surfaceRecord]), which only the [SurfaceStore] removes,
+  /// once that file is certainly gone: everything in
   /// `database/` (SQLite's side files before `zadrya.db`), everything else in
   /// Application Support, then the contents of the scratch directories. Before
   /// them, the file of the widgets ([SurfaceStore]), which no key protects,
@@ -154,6 +167,7 @@ final class DataWiper {
       dirs.wipeMarker.path,
       dirs.onboardingMarker.path,
       dirs.surfaceRecord.path,
+      dirs.wipeNote.path,
     };
     // Everything is tried before the first failure is thrown, so that one
     // file that cannot be deleted does not protect the others.
@@ -232,6 +246,9 @@ final class DataWiper {
   /// Changes the icon back to the main one, and answers whether it is the one
   /// in use, or the system has no other. The system is not asked to change what
   /// is already so: iOS shows an alert for every change.
+  ///
+  /// After a change it leaves the note of a completed wipe
+  /// ([AppDirectories.wipeNote]) where the system closes the app for it.
   Future<bool> resetAppIcon() async {
     if (await _hasMainIcon()) return true;
     try {
@@ -241,7 +258,9 @@ final class DataWiper {
     } on TimeoutException {
       // As above: iOS may answer only once the user closed its alert.
     }
-    return await _hasMainIcon();
+    if (!await _hasMainIcon()) return false;
+    if (_closesAfterIconChange) await _noteCompletedWipe();
+    return true;
   }
 
   Future<bool> _hasMainIcon() async {
@@ -252,6 +271,43 @@ final class DataWiper {
       return false;
     } on TimeoutException {
       return false;
+    }
+  }
+
+  /// Written while the wipe is still pending: whichever of the two the next
+  /// start finds, it tells the outcome. Without the note, only the telling is
+  /// lost.
+  Future<void> _noteCompletedWipe() async {
+    try {
+      (await _directories()).wipeNote.writeAsStringSync(_wipeNote, flush: true);
+    } on FileSystemException {
+      // See above.
+    }
+  }
+
+  /// Whether there is a note of a completed wipe. Anything but the exact
+  /// content, such as a write cut short, and a note that cannot be read, say
+  /// nothing.
+  Future<bool> wasWipeCompleted() async {
+    try {
+      final note = (await _directories()).wipeNote;
+      return String.fromCharCodes(note.readAsBytesSync()) == _wipeNote;
+    } on FileSystemException {
+      return false;
+    } on InitializationFailure {
+      return false;
+    }
+  }
+
+  /// Removes the note of a completed wipe. One that stays is at most told once
+  /// more, by a start that ends on the welcome screen.
+  Future<void> forgetCompletedWipe() async {
+    try {
+      _deleteEntity((await _directories()).wipeNote);
+    } on FileSystemException {
+      // There is none, or it stays: see above.
+    } on InitializationFailure {
+      // As above.
     }
   }
 

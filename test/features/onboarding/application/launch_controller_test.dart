@@ -106,6 +106,7 @@ void main() {
       PortOp.discardRetiredMarker,
       PortOp.databaseExists,
       PortOp.oldWidgetRemains,
+      PortOp.wasWipeCompleted,
     ]);
     expect(app.container.read(lastWipeProvider), isNull);
     expect(device.keyWrites, 0);

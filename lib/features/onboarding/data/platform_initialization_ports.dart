@@ -59,8 +59,13 @@ final class AppDirectories {
   /// the database; only the [SurfaceStore] writes and removes it.
   File get surfaceRecord => File('${database.path}/${SurfaceRecord.fileName}');
 
+  /// The note that a wipe was completed and that the user may not have been
+  /// told, since Android closes the app after a change of its icon (ADR 0059);
+  /// next to the database.
+  File get wipeNote => File('${database.path}/$wipeNoteName');
+
   /// Application Support, which holds [database] and [dataset]; the wipe
-  /// deletes everything in it but the markers and [surfaceRecord].
+  /// deletes everything in it but the markers, [surfaceRecord] and [wipeNote].
   Directory get support => database.parent;
 
   /// The name of the database file.
@@ -71,6 +76,9 @@ final class AppDirectories {
 
   /// The name of the wipe marker.
   static const wipeMarkerName = 'wipe-pending';
+
+  /// The name of the note of a completed wipe.
+  static const wipeNoteName = 'wipe-completed';
 }
 
 /// Opens the encrypted database, as [openAppDatabase] does.
@@ -135,6 +143,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     this._checkDatabaseFile = _checkDatabase,
     this._closeTimeout = const Duration(seconds: 10),
     this._lostPickTimeout = const Duration(seconds: 10),
+    this._closesAfterIconChange,
   }) : _directories = directories ?? appDirectories,
        _datasetRepository = datasetRepository ?? _productionRepository;
 
@@ -160,6 +169,9 @@ final class PlatformInitializationPorts implements InitializationPorts {
   final Future<List<Directory>> Function()? _scratchDirectories;
   final void Function(FileSystemEntity entity)? _deleteEntity;
 
+  /// See [DataWiper]; null for what the platform does.
+  final bool? _closesAfterIconChange;
+
   late final DataWiper _wiper = DataWiper(
     keys: _keys,
     directories: _dirs,
@@ -170,6 +182,7 @@ final class PlatformInitializationPorts implements InitializationPorts {
     lostPickTimeout: _lostPickTimeout,
     scratchDirectories: _scratchDirectories,
     deleteEntity: _deleteEntity,
+    closesAfterIconChange: _closesAfterIconChange,
   );
 
   AppDirectories? _resolved;
@@ -588,6 +601,12 @@ final class PlatformInitializationPorts implements InitializationPorts {
 
   @override
   Future<bool> resetAppIcon() => _wiper.resetAppIcon();
+
+  @override
+  Future<bool> wasWipeCompleted() => _wiper.wasWipeCompleted();
+
+  @override
+  Future<void> forgetCompletedWipe() => _wiper.forgetCompletedWipe();
 
   @override
   Future<void> clearWipeMarkers() => _wiper.clearWipeMarkers();

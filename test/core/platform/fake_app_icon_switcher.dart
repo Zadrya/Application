@@ -28,6 +28,10 @@ final class FakeAppIconSwitcher implements AppIconSwitcher {
   /// Whether [choose] never answers, although it changed the icon.
   bool neverAnswers = false;
 
+  /// Called once [choose] changed the icon: a test throws here to end the
+  /// process.
+  void Function()? onChanged;
+
   /// What was asked for, in order.
   final List<AppIcon> chosen = [];
 
@@ -43,6 +47,7 @@ final class FakeAppIconSwitcher implements AppIconSwitcher {
     await choosing?.future;
     if (refuses || icon == null) throw const AppIconException();
     if (!ignores) icon = wanted;
+    onChanged?.call();
     if (neverAnswers) await Completer<void>().future;
     return icon!;
   }
