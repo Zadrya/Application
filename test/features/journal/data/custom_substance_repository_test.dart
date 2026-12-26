@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
@@ -100,6 +102,81 @@ void main() {
         ),
       );
       expect(await countRows(db, 'custom_substance'), 2);
+    });
+
+    for (final (what, use) in [
+      (
+        'an ingestion',
+        (CustomSubstance s) => useInIngestion(substanceRef: s.id),
+      ),
+      (
+        'a custom unit',
+        (CustomSubstance s) =>
+            repository.createUnit(substanceRef: s.id, name: 'cup', unit: 'cup'),
+      ),
+    ]) {
+      test('the unit of one used by $what cannot change, its name and '
+          'description can', () async {
+        final tea = await repository.createSubstance(name: 'Tea', units: 'g');
+        await use(tea);
+        await expectLater(
+          repository.updateSubstance(
+            CustomSubstance(id: tea.id, name: 'Kava', units: 'mg'),
+          ),
+          throwsA(
+            isA<CustomSubstanceInUse>().having((e) => e.id, 'id', tea.id),
+          ),
+        );
+        expect((await repository.watchSubstances().first).items, [tea]);
+
+        final renamed = CustomSubstance(
+          id: tea.id,
+          name: 'Green tea',
+          units: 'g',
+          description: 'Leaves',
+        );
+        await repository.updateSubstance(renamed);
+        expect((await repository.watchSubstances().first).items, [renamed]);
+      });
+    }
+
+    test('the unit of one that nothing uses can be corrected', () async {
+      final tea = await repository.createSubstance(name: 'Tea', units: 'g');
+      final other = await repository.createSubstance(name: 'Kava', units: 'g');
+      await useInIngestion(substanceRef: other.id);
+      final corrected = CustomSubstance(id: tea.id, name: 'Tea', units: 'ml');
+      await repository.updateSubstance(corrected);
+      expect((await repository.watchSubstances().first).items, [
+        other,
+        corrected,
+      ]);
+    });
+
+    test('its use counts its ingestions and units as they change', () async {
+      final tea = await repository.createSubstance(name: 'Tea', units: 'g');
+      final use = StreamIterator(repository.watchUse(tea.id));
+      addTearDown(use.cancel);
+      expect(await use.moveNext(), isTrue);
+      expect(use.current, (ingestions: 0, units: 0));
+
+      await useInIngestion(substanceRef: tea.id);
+      expect(await use.moveNext(), isTrue);
+      expect(use.current, (ingestions: 1, units: 0));
+
+      await repository.createUnit(
+        substanceRef: tea.id,
+        name: 'cup',
+        unit: 'cup',
+      );
+      expect(await use.moveNext(), isTrue);
+      expect(use.current, (ingestions: 1, units: 1));
+
+      // Another substance changes nothing here.
+      await useInIngestion();
+      expect(await repository.watchUse(tea.id).first, (
+        ingestions: 1,
+        units: 1,
+      ));
     });
 
     test('deleting one deletes its color, and only its color', () async {
