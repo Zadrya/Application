@@ -380,5 +380,40 @@
       "first": [["Ayahuasca", "Yajé"]],
       "source": "docs/SPEC.md, Substances: accent-tolerant search"
     }
-  ]
+  ],
+  "ownNames": {
+    "names": ["Valériane", "House blend", "Kava", "kava kava", "Blend", "+++"],
+    "cases": [
+      {
+        "name": "own names, with an empty query, are in the order of their folded names",
+        "query": "",
+        "expect": ["+++", "Blend", "House blend", "Kava", "kava kava", "Valériane"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: custom names are searched with the same folding, tiers and typos"
+      },
+      {
+        "name": "an own name is found without its accent",
+        "query": "valeri",
+        "expect": ["Valériane"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: custom names are searched with the same folding, tiers and typos"
+      },
+      {
+        "name": "an own name is found with a typo",
+        "query": "valreiane",
+        "expect": ["Valériane"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: custom names are searched with the same folding, tiers and typos"
+      },
+      {
+        "name": "an exact own name comes before a prefix, and a prefix before a later word",
+        "query": "blend",
+        "expect": ["Blend", "House blend"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: custom names are searched with the same folding, tiers and typos"
+      },
+      {
+        "name": "no own name matches",
+        "query": "zzzz",
+        "expect": [],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: custom names are searched with the same folding, tiers and typos"
+      }
+    ]
+  }
 }

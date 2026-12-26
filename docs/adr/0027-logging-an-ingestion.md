@@ -67,7 +67,7 @@ The 5 seconds follow UC-03. A screen reader announces the snackbar, but reading 
 
 ### Substance picker
 
-A text filter over the catalog names and aliases, ignoring case, with the custom substances and up to five recent substances (from the stored ingestions) on top. The accent- and typo-tolerant catalog search of the Substances slice replaces the filter once it is merged.
+The accent- and typo-tolerant catalog search (docs/adr/0025-catalog-search-and-substance-screens.md) over the catalog names and aliases, with the custom substances and up to five recent substances (from the stored ingestions) on top. The custom names are searched with the same folding, tiers and typos (`searchByName`), here and where a custom unit picks its substance, and a substance found by an alias says which one. The recent ones stay in the order they were logged.
 
 ## Consequences
 

@@ -28,13 +28,15 @@ final class CatalogMatch {
 final class CatalogSearch {
   /// Prepares [substances] for searching.
   new(List<Substance> substances)
-    : _entries = List.unmodifiable([for (final s in substances) _Entry(s)]),
+    : _entries = List.unmodifiable([
+        for (final s in substances) _Entry(s, s.name, s.aliases),
+      ]),
       classes = List.unmodifiable(
         {for (final s in substances) ...s.classes.psychoactive}.toList()
           ..sort(),
       );
 
-  final List<_Entry> _entries;
+  final List<_Entry<Substance>> _entries;
 
   /// The psychoactive classes the catalog uses, sorted, for the filter.
   final List<String> classes;
@@ -45,37 +47,52 @@ final class CatalogSearch {
   /// A query that folds to nothing gives every substance (of the class),
   /// ordered by folded name: the whole catalog is always reachable.
   List<CatalogMatch> search(String query, {String? psychoactiveClass}) {
-    final q = foldForSearch(query);
     final candidates = psychoactiveClass == null
         ? _entries
         : _entries.where(
-            (e) => e.substance.classes.psychoactive.contains(psychoactiveClass),
+            (e) => e.item.classes.psychoactive.contains(psychoactiveClass),
           );
-    if (q.isEmpty) {
-      final all = candidates.toList()..sort(_Entry.byName);
-      return List.unmodifiable([
-        for (final e in all) CatalogMatch(substance: e.substance),
-      ]);
-    }
-    final ranked = <(_Rank, _Entry)>[];
-    for (final entry in candidates) {
-      final rank = entry.rank(q);
-      if (rank != null) ranked.add((rank, entry));
-    }
-    ranked.sort((a, b) {
-      final byRank = a.$1.compareTo(b.$1);
-      return byRank != 0 ? byRank : _Entry.byName(a.$2, b.$2);
-    });
     return List.unmodifiable([
-      for (final (rank, entry) in ranked)
+      for (final (rank, entry) in _ranked(query, candidates))
         CatalogMatch(
-          substance: entry.substance,
+          substance: entry.item,
           matchedAlias: rank.textIndex == 0
               ? null
-              : entry.substance.aliases[rank.textIndex - 1],
+              : entry.item.aliases[rank.textIndex - 1],
         ),
     ]);
   }
+}
+
+/// The [items] whose name, given by [nameOf], matches [query], in the order
+/// and with the tolerance of [CatalogSearch.search]: what the user named
+/// themselves is found like the catalog.
+List<T> searchByName<T>(
+  String query,
+  Iterable<T> items, {
+  required String Function(T item) nameOf,
+}) => List.unmodifiable([
+  for (final (_, entry) in _ranked(query, [
+    for (final item in items) _Entry(item, nameOf(item)),
+  ]))
+    entry.item,
+]);
+
+/// The [candidates] that match [query], best first, then by folded name; all
+/// of them, by folded name, when the query folds to nothing.
+List<(_Rank, _Entry<T>)> _ranked<T>(
+  String query,
+  Iterable<_Entry<T>> candidates,
+) {
+  final q = foldForSearch(query);
+  return [
+    for (final entry in candidates)
+      if (q.isEmpty ? const _Rank(0, 0, 0) : entry.rank(q) case final rank?)
+        (rank, entry),
+  ]..sort((a, b) {
+    final byRank = a.$1.compareTo(b.$1);
+    return byRank != 0 ? byRank : a.$2.compareByName(b.$2);
+  });
 }
 
 /// The most edits a query of [length] folded characters may be from a
@@ -170,22 +187,20 @@ final class _Rank implements Comparable<_Rank> {
   }
 }
 
-/// A substance with its folded name and aliases.
-final class _Entry {
-  new(this.substance)
-    : sortKey = foldForSearch(substance.name),
-      _texts = [
-        _Text(substance.name),
-        for (final alias in substance.aliases) _Text(alias),
-      ];
+/// Something with a name, its folded name and aliases.
+final class _Entry<T> {
+  new(this.item, this.name, [List<String> aliases = const []])
+    : sortKey = foldForSearch(name),
+      _texts = [_Text(name), for (final alias in aliases) _Text(alias)];
 
-  final Substance substance;
+  final T item;
+  final String name;
   final String sortKey;
   final List<_Text> _texts;
 
-  static int byName(_Entry a, _Entry b) {
-    final byKey = a.sortKey.compareTo(b.sortKey);
-    return byKey != 0 ? byKey : a.substance.name.compareTo(b.substance.name);
+  int compareByName(_Entry<T> other) {
+    final byKey = sortKey.compareTo(other.sortKey);
+    return byKey != 0 ? byKey : name.compareTo(other.name);
   }
 
   /// The best rank of the name and aliases for the folded query [q]; the

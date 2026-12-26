@@ -67,6 +67,21 @@ void main() {
     expect(catalog.classes.clear, throwsUnsupportedError);
   });
 
+  group('searchByName', () {
+    final own = _fixture['ownNames']! as Map<String, Object?>;
+    for (final raw in own['cases']! as List<Object?>) {
+      final entry = raw! as Map<String, Object?>;
+      test('${entry['name']} (${entry['source']})', () {
+        final found = searchByName(
+          entry['query']! as String,
+          _strings(own['names']),
+          nameOf: (name) => name,
+        );
+        expect(found, entry['expect']);
+      });
+    }
+  });
+
   test('results are unmodifiable', () {
     expect(catalog.search('').clear, throwsUnsupportedError);
     expect(catalog.search('m').clear, throwsUnsupportedError);
