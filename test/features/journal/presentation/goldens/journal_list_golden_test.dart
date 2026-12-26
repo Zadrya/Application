@@ -19,7 +19,8 @@ import '../journal_list_test_support.dart';
 /// The journal list (seedJournal) in each state: the list, a search with
 /// results, a search with none, an empty journal, a read that failed, rows
 /// that could not be read, custom substance names that could not be read
-/// (with the notice and its retry), and loading; in English and Spanish,
+/// (with the notice and its retry), loading, and a card swiped far enough to
+/// be deleted; in English and Spanish,
 /// dark and light, at 100 % and 200 % text.
 ///
 /// Each surface is tall enough for the whole list: the test checks that
@@ -36,6 +37,7 @@ void main() {
     'journal_problems',
     'journal_names_unavailable',
     'journal_loading',
+    'journal_swipe',
   ];
 
   for (final state in states) {
@@ -89,6 +91,13 @@ void main() {
             }
             if (state == 'journal_no_results') {
               await tester.enterText(find.byType(TextField), 'zebra');
+              await tester.pump();
+            }
+            if (state == 'journal_swipe') {
+              final card = find.text('Night out');
+              final gesture = await tester.startGesture(tester.getCenter(card));
+              await gesture.moveBy(const Offset(-40, 0));
+              await gesture.moveBy(const Offset(-240, 0));
               await tester.pump();
             }
             // The cursor blinks; the image must not depend on when.
