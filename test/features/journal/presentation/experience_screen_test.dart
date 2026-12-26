@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,6 +96,7 @@ Future<void> open(
   DeviceTimeZone? zone,
   SubstanceDataset Function()? readDataset,
   List<Override> overrides = const [],
+  bool settle = true,
 }) async {
   setGoldenSurface(tester, height: 4000);
   await openExperience(
@@ -103,6 +106,7 @@ Future<void> open(
     zone: zone,
     readDataset: readDataset,
     overrides: overrides,
+    settle: settle,
   );
 }
 
@@ -585,6 +589,28 @@ void main() {
     ))!;
     expect(row.customUnitId, unitId);
     expect(row.dose, 2);
+    await closeApp(tester);
+  });
+
+  testWidgets('waits for the custom units before it shows a dose', (
+    tester,
+  ) async {
+    final seeded = await seedExperience(tester, db);
+    final units = StreamController<JournalRead<CustomUnit>>();
+    // Not awaited: without a listener it never ends.
+    addTearDown(() => unawaited(units.close()));
+    await open(
+      tester,
+      db,
+      seeded.experienceId,
+      settle: false,
+      overrides: [customUnitsProvider.overrideWith((ref) => units.stream)],
+    );
+    expect(find.textContaining('120 mg'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    units.add(JournalRead<CustomUnit>(const []));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('120 mg'), findsWidgets);
     await closeApp(tester);
   });
 
