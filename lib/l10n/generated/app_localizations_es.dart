@@ -666,7 +666,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get experienceCustomReadProblems =>
-      'No se pudieron leer todas tus sustancias o unidades personalizadas: algunos nombres pueden mostrarse como un identificador, y algunas dosis en su unidad base.';
+      'No se pudieron leer todas tus sustancias o unidades personalizadas: algunos nombres pueden mostrarse como un identificador, y algunas unidades personalizadas pueden mostrarse sin nombre.';
 
   @override
   String get experienceFavoriteAdd => 'Marcar como favorita';

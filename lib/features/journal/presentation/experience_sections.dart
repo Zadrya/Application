@@ -29,8 +29,29 @@ class ExperienceSection extends StatelessWidget {
   );
 }
 
-/// The dose of [ingestion]: unknown, a count of a custom unit, or an amount,
-/// with the estimate and its deviation.
+/// [value] in [units], or, with [customUnitId], that many of the custom unit
+/// named [customUnitName]. A unit without a name was not found: it is said
+/// so, never the count with [units], which would read as another dose
+/// (docs/adr/0027-logging-an-ingestion.md).
+String amountText(
+  AppLocalizations l10n,
+  double value, {
+  required String units,
+  required String? customUnitId,
+  required String? customUnitName,
+}) {
+  final amount = formatDose(l10n, value);
+  return customUnitId == null
+      ? l10n.experienceDose(amount, units)
+      : l10n.experienceCustomUnitDose(
+          amount,
+          customUnitName ?? l10n.statsCustomUnitMissing,
+        );
+}
+
+/// The dose of [ingestion] as every screen of the journal shows it: unknown,
+/// a count of a custom unit, or an amount, with the estimate and its
+/// deviation.
 String doseText(
   AppLocalizations l10n,
   Ingestion ingestion,
@@ -38,13 +59,13 @@ String doseText(
 ) {
   final dose = ingestion.dose;
   if (dose == null) return l10n.experienceUnknownDose;
-  final amount = formatDose(l10n, dose);
-  final text = ingestion.customUnitId == null
-      ? l10n.experienceDose(amount, ingestion.units)
-      : l10n.experienceCustomUnitDose(
-          amount,
-          customUnitName ?? ingestion.units,
-        );
+  final text = amountText(
+    l10n,
+    dose,
+    units: ingestion.units,
+    customUnitId: ingestion.customUnitId,
+    customUnitName: customUnitName,
+  );
   if (!ingestion.isEstimate) return text;
   final deviation = ingestion.estimateDeviation;
   return deviation == null
@@ -354,11 +375,12 @@ class DoseTotalsView extends StatelessWidget {
       final amount = total.total;
       final value = amount == null
           ? l10n.experienceTotalNoKnownDose
-          : total.customUnitId == null
-          ? l10n.experienceDose(formatDose(l10n, amount), total.units)
-          : l10n.experienceCustomUnitDose(
-              formatDose(l10n, amount),
-              unitNames[total.customUnitId] ?? total.units,
+          : amountText(
+              l10n,
+              amount,
+              units: total.units,
+              customUnitId: total.customUnitId,
+              customUnitName: unitNames[total.customUnitId],
             );
       children.add(
         Text(
