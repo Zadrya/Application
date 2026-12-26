@@ -13,6 +13,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/backup/data/journal_snapshot.dart';
 import 'package:zadrya/features/backup/data/zadrya_container.dart';
@@ -161,15 +162,25 @@ final class _StoredRows {
         .nonNulls,
   );
 
+  /// Whether nothing but the colors that Zadrya chose is different: they come
+  /// by themselves a moment after a substance is logged, and a plan can be
+  /// written over them (docs/adr/0066-substance-colors.md).
   bool isSameAs(_StoredRows other) => ImportRecordKind.values.every((kind) {
-    final here = _rows[kind]!;
-    final there = other._rows[kind]!;
+    final here = _ofUser(_rows[kind]!);
+    final there = _ofUser(other._rows[kind]!);
     if (here.length != there.length) return false;
     for (var i = 0; i < here.length; i++) {
       if (here[i] != there[i]) return false;
     }
     return true;
   });
+
+  static List<Object?> _ofUser(List<Object?> rows) => [
+    for (final row in rows)
+      if (row is! SubstanceColorRow ||
+          !SubstanceColor.isAssigned(row.colorArgb))
+        row,
+  ];
 }
 
 /// Previews imports and writes them.
