@@ -37,6 +37,17 @@ The screen is the typed route `/journal/experience/:id` (`ExperienceRoute`), a c
 - An ingestion that was not read exactly as stored (`ZoneReadAsUtc`, `DeviationDropped`) cannot be edited, only deleted (with the exact undo): saving the form would write the changed value (UTC, or no deviation) as if it had been stored. The ingestion says so.
 - An edit whose custom unit cannot be offered (the unit or its base unit is no longer available) cannot be saved: saving without it would change what the dose means. The form then chooses no unit and shows no dose class, since the count read in the base unit would look like another, usually weaker, dose; it names the unit as the other screens do (ADR 0027). While the custom units are still being read, it shows neither and cannot be saved, and the experience screen waits for them before it shows a dose (amended 2026-12-26).
 
+### Deleting an experience
+
+Amended 2026-12-26, with the owner's approval: until then an experience could only be deleted by deleting its ingestions one by one.
+
+- The app bar has a menu with "Delete experience". It deletes the experience with its ingestions, ratings and timed notes at once and leaves the screen. The journal list does the same with a swipe or a screen reader action (ADR 0035, Swipe to delete); both go through `deleteExperience` (`lib/features/journal/presentation/delete_experience.dart`).
+- Nothing is asked. The snackbar offers the undo for 10 s instead of 5 s (`experienceUndoDuration`), as it is the only way back. Deleting the last ingestion from its own menu still asks and has 5 s: there, the loss of the experience is a side effect the user may not expect.
+- The undo is that of the other deletes, exact and refused rather than partial, with two additions. An ingestion whose custom substance or unit was already missing when it was deleted (an old import) comes back as it was, and is not a reason to refuse. And no undo of a delete, of an item or of an experience, adds to another journal: an import that replaces the journal changes `AppDatabase.journalGeneration`, and `restore` compares it in its transaction. A replace that fails after its deletes began also ends the undo, which is the safe side. After a merge the undo still works. After a wipe, the undo holds the closed database and fails.
+- Of two deletes in a row, only the second can be undone: its snackbar takes the place of the first, and each undo is bound to the rows of its own delete.
+- An experience that is gone in the meantime says so, without an undo; a delete that fails says that nothing was deleted.
+- The live display, the widgets, the reminders and the planned doses read the journal's streams, so they follow the delete and the undo without a step of their own.
+
 ## Consequences
 
 - The screen never presents UTC, a guessed zone or a dropped row as fact, and no write ends in silence.
