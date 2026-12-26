@@ -101,7 +101,8 @@ fetch() {
 find_java() {
   local candidate
   for candidate in "${JAVA_HOME:+$JAVA_HOME/bin/java}" java \
-    "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java"; do
+    "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java" \
+    "$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java"; do
     if [[ -n "$candidate" ]] && "$candidate" -version >/dev/null 2>&1; then
       java="$candidate"
       return 0

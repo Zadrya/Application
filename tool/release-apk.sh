@@ -103,7 +103,8 @@ fi
 
 # On a Mac /usr/bin/java is there without any Java, so each one is tried.
 java_home=
-for candidate in "${JAVA_HOME:-}" "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
+for candidate in "${JAVA_HOME:-}" "/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+  "$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
   if [[ -n "$candidate" && -x "$candidate/bin/keytool" ]]; then
     java_home="$candidate"
     break

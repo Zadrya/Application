@@ -24,6 +24,8 @@ Three rules protect the journals of your friends:
      -keyalg RSA -keysize 4096 -validity 18250 -dname "CN=Zadrya"
    ```
 
+   If the terminal says "no such file or directory", Android Studio is in your own Applications folder: write `"$HOME/Applications/Android Studio.app/…"` in this command and in the next one.
+
    Everybody who has the app can read the `-dname`, so it has no name of a person.
 
 3. **Back it up now**: the file as an attachment in the password manager, next to its password, and a second copy of both in another place, such as an encrypted USB stick. Open one of the copies to see that it works:
