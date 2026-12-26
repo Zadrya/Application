@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
+import 'package:zadrya/features/journal/application/substance_color_assigner.dart';
 import 'package:zadrya/features/reminders/application/reminder_scheduler.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/surfaces/application/live_display_controller.dart';
@@ -44,6 +45,7 @@ class ZadryaApp extends ConsumerWidget {
       ..listen(appLinkInboxProvider, (_, _) {})
       ..listen(notificationTapsProvider, (_, _) {})
       ..listen(reminderSchedulerProvider, (_, _) {})
+      ..listen(substanceColorAssignerProvider, (_, _) {})
       ..listen(surfaceWriterProvider, (_, _) {})
       ..listen(liveDisplayControllerProvider, (_, _) {});
     final theme =

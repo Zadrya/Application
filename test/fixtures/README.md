@@ -36,6 +36,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `dose_table.json`: the dose table of a substance page, consistent with the dose classes (ADR 0016, ADR 0025);
   - `effect_duration.json`: how long effects last, and whether that is their end or only a lower bound (ADR 0017);
   - `intensity_curve.json`: the curve model, its readings, the redose time and the end of effects (ADR 0017);
+  - `substance_colors.json`: the color family of a substance, the shade it gets, and what a stored color says (ADR 0066);
   - `tolerance/tolerance_cases.json`: tolerance and cross-tolerance (ADR 0020);
   - `interactions/`: `pairs.json` (one pair), `logging_check.json` (the check on logging and its window) and `matrix.json` (the manual checker), ADR 0019, and `substance_interactions.json` (the interactions of a substance page, ADR 0025).
 - `guides/`: `guide_catalog.json`, the guide catalog format and the comparison of two languages (ADR 0028).

@@ -3943,6 +3943,57 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get substanceColorTitle => 'Color';
+
+  @override
+  String substanceColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'red': 'Rojo',
+      'lightRed': 'Rojo claro',
+      'darkRed': 'Rojo oscuro',
+      'pink': 'Rosa',
+      'lightPink': 'Rosa claro',
+      'darkPink': 'Rosa oscuro',
+      'teal': 'Turquesa',
+      'lightTeal': 'Turquesa claro',
+      'darkTeal': 'Turquesa oscuro',
+      'green': 'Verde',
+      'lightGreen': 'Verde claro',
+      'darkGreen': 'Verde oscuro',
+      'violet': 'Violeta',
+      'lightViolet': 'Violeta claro',
+      'darkViolet': 'Violeta oscuro',
+      'gold': 'Dorado',
+      'lightGold': 'Dorado claro',
+      'darkGold': 'Dorado oscuro',
+      'blue': 'Azul',
+      'lightBlue': 'Azul claro',
+      'darkBlue': 'Azul oscuro',
+      'grey': 'Gris',
+      'lightGrey': 'Gris claro',
+      'darkGrey': 'Gris oscuro',
+      'other': '$color',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get substanceColorFromFile => 'Un color de un archivo importado';
+
+  @override
+  String get substanceColorNone => 'Zadrya elige uno cuando la registras';
+
+  @override
+  String get substanceColorPick => 'Elige un color';
+
+  @override
+  String get substanceColorPickAbout =>
+      'Los grupos son las clases de los datos de sustancias. Puedes elegir cualquier color.';
+
+  @override
+  String get substanceColorOtherClasses => 'Otra clase o ninguna';
+
+  @override
   String get substanceNotFound =>
       'Esta sustancia no está en el catálogo actual.';
 

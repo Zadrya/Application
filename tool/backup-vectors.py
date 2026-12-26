@@ -465,6 +465,8 @@ def boundaries():
     ingestion.update({"dose": 0, "estimateDeviation": 0, "startAt": -8640000000000000,
                       "endAt": 8640000000000000})
     doc["experiences"][0]["timedNotes"][0]["colorArgb"] = 4294967295
+    # An alpha of 0xFE: a color that Zadrya chose (ADR 0066).
+    doc["substanceColors"][0]["colorArgb"] = 0xFEEE7BB5
     doc["settings"] = {"journal.groupingWindowMinutes": 0}
     doc["exportedAt"] = 8640000000000000
     return doc

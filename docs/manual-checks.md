@@ -104,6 +104,14 @@ On Android and on iOS, with at least one ingestion in the journal:
 6. iOS: export again, encrypted. In the share sheet choose "Save to Files" (or Mail) and cancel it there; if the share sheet is still open, choose another target. The second target must get the whole file. If it gets nothing or an empty file, iOS reported the end of the share while the sheet was still open, and the app had already deleted the staging file: record it as a failure.
 7. Export encrypted and, while "Encrypting the file" is shown, go to the home screen; wait ten seconds and come back. The app must not crash, and must end in one of two ways: the share sheet is open, or opens now, with the whole file; or the app says that the export was not made and a new export works. It must not stay on a progress text with no share sheet, nor say that the file went to an app when none was chosen. Do it on Android and on iOS, because each decides on its own whether an app in the background may keep computing and may open a sheet, and record what happens. After it, step 5 must still hold.
 
+## The colors of the substances
+
+On both platforms, once for each release that changes them (docs/adr/0066-substance-colors.md):
+
+1. Install over a version without colors, with doses in the journal: the dots of the calendar have the color of their class the first time it is opened, and the same ones after a restart.
+2. Look at a month with substances of several classes, outdoors and in the dark, in both themes: the classes can be told apart at the size of the dots, and the ring is visible around the lightest ones.
+3. Change the color on the page of a substance and in the logging form, with VoiceOver or TalkBack: each color is read by its name, with its group, and the one in use as selected.
+
 ## Notifications
 
 Spec: UC-09, "Reminders and alerts". Design: docs/adr/0055-notification-delivery.md and docs/adr/0063-reminder-screens.md. The reminders are in Settings > "Set reminders and alerts". The tests replace the system, and no test sees what it shows.

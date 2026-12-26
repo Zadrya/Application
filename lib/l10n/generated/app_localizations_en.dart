@@ -3920,6 +3920,57 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get substanceColorTitle => 'Color';
+
+  @override
+  String substanceColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'red': 'Red',
+      'lightRed': 'Light red',
+      'darkRed': 'Dark red',
+      'pink': 'Pink',
+      'lightPink': 'Light pink',
+      'darkPink': 'Dark pink',
+      'teal': 'Teal',
+      'lightTeal': 'Light teal',
+      'darkTeal': 'Dark teal',
+      'green': 'Green',
+      'lightGreen': 'Light green',
+      'darkGreen': 'Dark green',
+      'violet': 'Violet',
+      'lightViolet': 'Light violet',
+      'darkViolet': 'Dark violet',
+      'gold': 'Gold',
+      'lightGold': 'Light gold',
+      'darkGold': 'Dark gold',
+      'blue': 'Blue',
+      'lightBlue': 'Light blue',
+      'darkBlue': 'Dark blue',
+      'grey': 'Grey',
+      'lightGrey': 'Light grey',
+      'darkGrey': 'Dark grey',
+      'other': '$color',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get substanceColorFromFile => 'A color from an imported file';
+
+  @override
+  String get substanceColorNone => 'Zadrya chooses one when you log it';
+
+  @override
+  String get substanceColorPick => 'Choose a color';
+
+  @override
+  String get substanceColorPickAbout =>
+      'The groups are the classes of the substance data. You can choose any color.';
+
+  @override
+  String get substanceColorOtherClasses => 'Other class or none';
+
+  @override
   String get substanceNotFound =>
       'This substance is not in the current catalog.';
 

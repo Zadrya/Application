@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/database/uuid_v7.dart';
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/journal/data/journal_exception.dart';
 import 'package:zadrya/features/journal/data/journal_read.dart';
@@ -263,6 +264,45 @@ final class IngestionRepository {
   /// not stored: a color never outlives its substance (ADR 0040).
   Future<void> setSubstanceColor(String substanceRef, int colorArgb) =>
       journalWrite(_database, () => _setColor(substanceRef, colorArgb));
+
+  /// The substances of the journal that have no color, the first one taken
+  /// first (then by reference).
+  Stream<List<String>> watchSubstancesWithoutColor() =>
+      journalStream(_database, _withoutColor().watch());
+
+  Selectable<String> _withoutColor() => _database
+      .customSelect(
+        'SELECT i.substance_ref AS ref FROM ingestion i '
+        'WHERE NOT EXISTS (SELECT 1 FROM substance_color c '
+        'WHERE c.substance_ref = i.substance_ref) '
+        'GROUP BY i.substance_ref ORDER BY MIN(i.start_at), i.substance_ref',
+        readsFrom: {_table, _database.substanceColors},
+      )
+      .map((row) => row.read<String>('ref'));
+
+  /// Gives each of the [watchSubstancesWithoutColor] the least used color of
+  /// its family (docs/adr/0066-substance-colors.md), marked as chosen by
+  /// Zadrya. A stored color is never written over. A reference the table must
+  /// not hold is left out: a custom substance that is not stored, or a blank
+  /// one.
+  Future<void> assignMissingColors(
+    SubstanceFamily Function(String substanceRef) familyOf,
+  ) => journalWrite(_database, () async {
+    final stored = [
+      for (final row in await _database.select(_database.substanceColors).get())
+        row.colorArgb,
+    ];
+    for (final substance in await _withoutColor().get()) {
+      if (substance.trim().isEmpty) continue;
+      final color = SubstanceColor.leastUsed(familyOf(substance), stored);
+      try {
+        await _setColor(substance, color.assignedArgb);
+      } on RecordNotFound {
+        continue;
+      }
+      stored.add(color.assignedArgb);
+    }
+  });
 
   /// Logs [draft] (UC-02): assigns it to an experience with
   /// `assignExperience` (the [override] wins), creates the experience when
