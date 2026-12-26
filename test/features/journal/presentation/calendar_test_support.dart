@@ -54,6 +54,7 @@ Future<void> addIngestion(
   String zone = 'Europe/Madrid',
   String? consumer,
   bool isEstimate = false,
+  String? customUnitId,
 }) => db
     .into(db.ingestions)
     .insert(
@@ -68,6 +69,7 @@ Future<void> addIngestion(
         startAt: DateTime.parse(startAt).millisecondsSinceEpoch,
         tz: zone,
         consumerName: Value(consumer),
+        customUnitId: Value(customUnitId),
       ),
     );
 

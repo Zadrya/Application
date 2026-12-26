@@ -1216,21 +1216,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Empezó un día anterior. El filtro puede ocultar algunas de sus sustancias.';
 
   @override
-  String calendarDose(String dose, String units) {
-    return '$dose $units';
-  }
-
-  @override
-  String calendarEstimatedDose(String dose) {
-    return 'unos $dose';
-  }
-
-  @override
-  String calendarUnknownDose(String units) {
-    return 'Dosis desconocida ($units)';
-  }
-
-  @override
   String calendarTakenBy(String name) {
     return 'Tomada por $name';
   }

@@ -1881,24 +1881,6 @@ abstract class AppLocalizations {
   /// **'Started on an earlier day. The filter may hide some of its substances.'**
   String get calendarContinuesFiltered;
 
-  /// A dose and its unit.
-  ///
-  /// In en, this message translates to:
-  /// **'{dose} {units}'**
-  String calendarDose(String dose, String units);
-
-  /// An estimated dose.
-  ///
-  /// In en, this message translates to:
-  /// **'about {dose}'**
-  String calendarEstimatedDose(String dose);
-
-  /// A dose that was not entered, with its unit.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown dose ({units})'**
-  String calendarUnknownDose(String units);
-
   /// Day sheet: the companion who took the ingestion.
   ///
   /// In en, this message translates to:

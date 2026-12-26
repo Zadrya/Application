@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/consumer_names.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
+import 'package:zadrya/features/journal/presentation/experience_sections.dart'
+    show doseText;
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The detail of one day, in a bottom sheet: each experience active that
@@ -38,6 +40,11 @@ class CalendarDaySheet extends ConsumerWidget {
     final customNames =
         ref.watch(calendarCustomNamesProvider).value?.byId ?? const {};
     final colors = ref.watch(substanceColorsProvider).value ?? {};
+    final unitsState = ref.watch(customUnitsProvider);
+    final unitNames = {
+      for (final u in unitsState.value?.items ?? const <CustomUnit>[])
+        u.id: u.name,
+    };
     final isFiltered = filter != CalendarFilter();
     final note = theme.textTheme.bodyMedium!.copyWith(
       color: scheme.onSurfaceVariant,
@@ -78,43 +85,47 @@ class CalendarDaySheet extends ConsumerWidget {
               ),
             ),
           ],
-          AsyncValue(value: final source?) => [
-            if (titlesIncomplete) ...[
-              Text(l10n.calendarTitlesUnavailable, style: note),
-              const SizedBox(height: 8),
-            ],
-            if (day.experiences.isEmpty)
-              Text(
-                isFiltered
-                    ? l10n.calendarSheetNothingFiltered
-                    : l10n.calendarSheetNothing,
-                style: theme.textTheme.bodyLarge!.copyWith(
-                  color: scheme.onSurface,
+          // Until the units are read, no dose in one can be named.
+          AsyncValue(value: final source?)
+              when unitsState.hasValue || unitsState.hasError =>
+            [
+              if (titlesIncomplete) ...[
+                Text(l10n.calendarTitlesUnavailable, style: note),
+                const SizedBox(height: 8),
+              ],
+              if (day.experiences.isEmpty)
+                Text(
+                  isFiltered
+                      ? l10n.calendarSheetNothingFiltered
+                      : l10n.calendarSheetNothing,
+                  style: theme.textTheme.bodyLarge!.copyWith(
+                    color: scheme.onSurface,
+                  ),
                 ),
-              ),
-            for (final entry in day.experiences)
-              _ExperienceCard(
-                day: day.date,
-                title: switch (experiences[entry.experienceId]) {
-                  final e? when e.title.trim().isNotEmpty => e.title.trim(),
-                  _? => l10n.calendarUntitledExperience,
-                  null => l10n.calendarTitleUnavailable,
-                },
-                isContinuation: entry.isContinuation,
-                isFiltered: isFiltered,
-                ingestions: [
-                  for (final i in source.ingestions)
-                    if (i.experienceId == entry.experienceId &&
-                        !i.isPlanned &&
-                        filter.shows(i))
-                      i,
-                ],
-                zoneUnreadable: source.zoneUnreadable,
-                companions: source.companions,
-                name: (ref) => substanceName(l10n, customNames, ref),
-                colors: colors,
-              ),
-          ],
+              for (final entry in day.experiences)
+                _ExperienceCard(
+                  day: day.date,
+                  title: switch (experiences[entry.experienceId]) {
+                    final e? when e.title.trim().isNotEmpty => e.title.trim(),
+                    _? => l10n.calendarUntitledExperience,
+                    null => l10n.calendarTitleUnavailable,
+                  },
+                  isContinuation: entry.isContinuation,
+                  isFiltered: isFiltered,
+                  ingestions: [
+                    for (final i in source.ingestions)
+                      if (i.experienceId == entry.experienceId &&
+                          !i.isPlanned &&
+                          filter.shows(i))
+                        i,
+                  ],
+                  zoneUnreadable: source.zoneUnreadable,
+                  companions: source.companions,
+                  name: (ref) => substanceName(l10n, customNames, ref),
+                  unitNames: unitNames,
+                  colors: colors,
+                ),
+            ],
           _ => [
             Padding(
               padding: const EdgeInsets.all(16),
@@ -141,6 +152,7 @@ class _ExperienceCard extends StatelessWidget {
     required this.zoneUnreadable,
     required this.companions,
     required this.name,
+    required this.unitNames,
     required this.colors,
   });
 
@@ -155,6 +167,9 @@ class _ExperienceCard extends StatelessWidget {
   final List<Ingestion> ingestions;
   final Set<String> zoneUnreadable;
   final String Function(String) name;
+
+  /// The names of the custom units, by id.
+  final Map<String, String> unitNames;
   final Map<String, int> colors;
 
   @override
@@ -162,7 +177,6 @@ class _ExperienceCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final locale = Localizations.localeOf(context).toLanguageTag();
     final secondary = theme.textTheme.bodyMedium!.copyWith(
       color: scheme.onSurfaceVariant,
     );
@@ -237,7 +251,11 @@ class _ExperienceCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            _dose(l10n, locale, ingestion),
+                            doseText(
+                              l10n,
+                              ingestion,
+                              unitNames[ingestion.customUnitId],
+                            ),
                             style: FigureStyles.tabular(secondary),
                           ),
                           Text(
@@ -272,16 +290,6 @@ class _ExperienceCard extends StatelessWidget {
       ),
     );
   }
-}
-
-String _dose(AppLocalizations l10n, String locale, Ingestion ingestion) {
-  final dose = ingestion.dose;
-  if (dose == null) return l10n.calendarUnknownDose(ingestion.units);
-  final text = l10n.calendarDose(
-    NumberFormat.decimalPattern(locale).format(dose),
-    ingestion.units,
-  );
-  return ingestion.isEstimate ? l10n.calendarEstimatedDose(text) : text;
 }
 
 /// The substance and consumer filters, in a bottom sheet. Each change is
