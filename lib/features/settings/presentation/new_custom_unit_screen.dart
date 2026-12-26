@@ -10,6 +10,7 @@ import 'package:zadrya/features/settings/domain/custom_unit_input.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
+import 'package:zadrya/features/substances/domain/catalog/catalog_search.dart';
 import 'package:zadrya/features/substances/domain/dose/dose_text.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
@@ -276,17 +277,18 @@ class _PickerState extends ConsumerState<SubstancePickerScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final catalog = ref.watch(substanceCatalogProvider);
-    final folded = _query.trim().toLowerCase();
     final custom = [
-      for (final s
-          in ref.watch(customSubstancesProvider).value?.items ??
-              const <CustomSubstance>[])
-        if (s.name.toLowerCase().contains(folded))
-          SubstanceChoice(
-            ref: s.id,
-            name: s.name,
-            baseUnit: SingleBaseUnit(s.units),
-          ),
+      for (final s in searchByName(
+        _query,
+        ref.watch(customSubstancesProvider).value?.items ??
+            const <CustomSubstance>[],
+        nameOf: (s) => s.name,
+      ))
+        SubstanceChoice(
+          ref: s.id,
+          name: s.name,
+          baseUnit: SingleBaseUnit(s.units),
+        ),
     ];
     final dataset = switch (catalog.value) {
       final catalog? => [

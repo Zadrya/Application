@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/substances/domain/catalog/catalog_search.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// A substance the logging form can log: one of the catalog, or one the
@@ -46,7 +47,7 @@ final class LogSubstance {
 }
 
 /// Picks the substance to log: recent ones, the user's own, then the
-/// catalog, filtered by name or alias ignoring case
+/// catalog, found by name or alias with the catalog's search
 /// (docs/adr/0027-logging-an-ingestion.md, Substance picker).
 class SubstancePickerScreen extends StatefulWidget {
   /// Creates the picker.
@@ -73,28 +74,28 @@ class SubstancePickerScreen extends StatefulWidget {
 class _SubstancePickerScreenState extends State<SubstancePickerScreen> {
   String _query = '';
 
-  bool _matches(String name, [List<String> aliases = const []]) {
-    final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return true;
-    return name.toLowerCase().contains(query) ||
-        aliases.any((alias) => alias.toLowerCase().contains(query));
-  }
+  late final _search = CatalogSearch(widget.catalog);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final recent = [
-      for (final s in widget.recent)
-        if (_matches(s.name, s.catalog?.aliases ?? const [])) s,
-    ];
-    final custom = [
-      for (final s in widget.custom)
-        if (_matches(s.name)) LogSubstance.custom(s),
+    final custom = <(LogSubstance, String?)>[
+      for (final s in searchByName(
+        _query,
+        widget.custom,
+        nameOf: (s) => s.name,
+      ))
+        (LogSubstance.custom(s), null),
     ];
     final catalog = [
-      for (final s in widget.catalog)
-        if (_matches(s.name, s.aliases)) LogSubstance.catalog(s),
+      for (final match in _search.search(_query))
+        (LogSubstance.catalog(match.substance), match.matchedAlias),
     ];
+    // The recent ones that match, the most recent first.
+    final found = {
+      for (final item in custom.followedBy(catalog)) item.$1: item,
+    };
+    final recent = [for (final s in widget.recent) ?found[s]];
     final sections = [
       (l10n.logSubstanceRecent, recent),
       (l10n.logSubstanceCustom, custom),
@@ -144,10 +145,13 @@ class _SubstancePickerScreenState extends State<SubstancePickerScreen> {
                 SliverList.builder(
                   itemCount: items.length,
                   itemBuilder: (context, index) {
-                    final item = items[index];
+                    final (item, alias) = items[index];
                     return ListTile(
                       minTileHeight: 48,
                       title: Text(item.name),
+                      subtitle: alias == null
+                          ? null
+                          : Text(l10n.substancesAliasMatch(alias)),
                       onTap: () => Navigator.of(context).pop(item),
                     );
                   },
