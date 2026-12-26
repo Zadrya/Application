@@ -105,8 +105,9 @@ final class ImportCounts {
   final int keptLocal;
 
   /// Records of the file the device has and that change it, without a
-  /// conflict: planned doses the user confirmed as taken, and experiences
-  /// whose text goes into another one.
+  /// conflict: planned doses the user confirmed as taken, experiences whose
+  /// text goes into another one, and colors in the place of one that Zadrya
+  /// chose.
   final int updated;
 
   /// Records on the device that a replace deletes.
@@ -403,7 +404,7 @@ final class ImportPlan {
   /// The timed notes to insert.
   final List<TimedNote> timedNotes;
 
-  /// The substance colors to insert.
+  /// The substance colors to insert, or to write over one that Zadrya chose.
   final List<ExportedSubstanceColor> substanceColors;
 
   /// The reminders to insert, every one disabled.

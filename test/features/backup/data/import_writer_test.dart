@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/backup/data/import_writer.dart';
 import 'package:zadrya/features/backup/data/journal_snapshot.dart';
@@ -661,6 +662,32 @@ void main() {
         expect((written as ImportWritten).plan, same(changed.preview.plan));
       });
     }
+
+    test('a color that Zadrya chose is no change of the journal', () async {
+      final assigned = SubstanceColor.pink.assignedArgb;
+      await _seed(db, mergeDocument(_rich));
+      final preview = await writer.preview(_richFile(), ImportMode.merge);
+      Future<void> color(int argb) => db
+          .into(db.substanceColors)
+          .insertOnConflictUpdate(
+            SubstanceColorsCompanion.insert(
+              substanceRef: 'Logged since',
+              colorArgb: argb,
+            ),
+          );
+      await color(assigned);
+      expect(
+        await writer.write(preview, wording: _wording),
+        isA<ImportWritten>(),
+      );
+      final next = await writer.preview(_richFile(), ImportMode.merge);
+      // The same color, now the user's.
+      await color(SubstanceColor.pink.argb);
+      expect(
+        await writer.write(next, wording: _wording),
+        isA<ImportJournalChanged>(),
+      );
+    });
 
     test('a preview is written once', () async {
       final preview = await writer.preview(_richFile(), ImportMode.merge);

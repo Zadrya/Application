@@ -406,7 +406,14 @@ ExportDocument appliedTo(
     ],
     customSubstances: [...local.customSubstances, ...plan.customSubstances],
     customUnits: [...local.customUnits, ...plan.customUnits],
-    substanceColors: [...local.substanceColors, ...plan.substanceColors],
+    substanceColors: [
+      for (final held in local.substanceColors)
+        if (!plan.substanceColors.any(
+          (c) => c.substanceRef == held.substanceRef,
+        ))
+          held,
+      ...plan.substanceColors,
+    ],
     reminders: [...local.reminders, ...plan.reminders],
   );
 }

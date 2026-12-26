@@ -7986,6 +7986,138 @@
       "source": "docs/adr/0041-import-merge-and-replace.md, Colors, reminders and settings"
     },
     {
+      "name": "colors: one that somebody chose takes the place of one Zadrya chose",
+      "device": {
+        "experiences": [],
+        "colors": [
+          [
+            "MDMA",
+            4277042101
+          ]
+        ]
+      },
+      "file": {
+        "experiences": [],
+        "colors": [
+          [
+            "MDMA",
+            4279383126
+          ]
+        ]
+      },
+      "expect": {
+        "colors": [
+          "MDMA 4279383126"
+        ],
+        "counts": {
+          "substanceColor": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "source": "docs/adr/0066-substance-colors.md, Import"
+    },
+    {
+      "name": "colors: the same one, chosen in the file, is chosen from then on",
+      "device": {
+        "experiences": [],
+        "colors": [
+          [
+            "MDMA",
+            4277042101
+          ]
+        ]
+      },
+      "file": {
+        "experiences": [],
+        "colors": [
+          [
+            "MDMA",
+            4293819317
+          ]
+        ]
+      },
+      "expect": {
+        "colors": [
+          "MDMA 4293819317"
+        ],
+        "counts": {
+          "substanceColor": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "source": "docs/adr/0066-substance-colors.md, Import"
+    },
+    {
+      "name": "colors: one that Zadrya chose in the file does not take the place of a chosen one",
+      "device": {
+        "experiences": [],
+        "colors": [
+          [
+            "MDMA",
+            4279383126
+          ]
+        ]
+      },
+      "file": {
+        "experiences": [],
+        "colors": [
+          [
+            "MDMA",
+            4277042101
+          ]
+        ]
+      },
+      "expect": {
+        "counts": {
+          "substanceColor": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0066-substance-colors.md, Import"
+    },
+    {
+      "name": "colors: two that Zadrya chose are no conflict, the device's stays",
+      "device": {
+        "experiences": [],
+        "colors": [
+          [
+            "MDMA",
+            4277042101
+          ]
+        ]
+      },
+      "file": {
+        "experiences": [],
+        "colors": [
+          [
+            "MDMA",
+            4276857375
+          ]
+        ]
+      },
+      "expect": {
+        "counts": {
+          "substanceColor": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "source": "docs/adr/0066-substance-colors.md, Import"
+    },
+    {
       "name": "reminders: added off, matched by id whatever their switch; settings stay the device's",
       "device": {
         "experiences": [],
@@ -8426,6 +8558,46 @@
     }
   ],
   "replace": [
+    {
+      "name": "a color that Zadrya chose stays one",
+      "device": {
+        "experiences": []
+      },
+      "file": {
+        "experiences": [],
+        "colors": [
+          [
+            "MDMA",
+            4277042101
+          ]
+        ]
+      },
+      "expect": {
+        "colors": [
+          "MDMA 4277042101"
+        ],
+        "counts": {
+          "substanceColor": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "deletes": [
+          "experience",
+          "ingestion",
+          "shulginRating",
+          "timedNote",
+          "customSubstance",
+          "customUnit",
+          "substanceColor",
+          "reminder"
+        ],
+        "settings": {}
+      },
+      "source": "docs/adr/0066-substance-colors.md, Import"
+    },
     {
       "name": "everything of the file, as it is, instead of everything on the device; reminders off",
       "device": {

@@ -5,6 +5,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/features/backup/domain/export_document.dart';
 import 'package:zadrya/features/backup/domain/import_format.dart';
 import 'package:zadrya/features/backup/domain/import_plan.dart';
@@ -527,18 +528,26 @@ final class _Merge {
     final added = <ExportedSubstanceColor>[];
     for (final color in _file.substanceColors) {
       final ref = _ref(color.substanceRef);
-      if (colors[ref] case final held?) {
-        _countSame(
-          ImportRecordKind.substanceColor,
-          same: held == color.colorArgb,
-        );
-        continue;
+      final held = colors[ref];
+      if (held != null) {
+        // Nobody chose a color that Zadrya did, on either side: it is no
+        // conflict, and one that somebody chose takes its place (ADR 0066).
+        final isSame =
+            SubstanceColor.isAssigned(color.colorArgb) ||
+            held == color.colorArgb;
+        if (isSame || !SubstanceColor.isAssigned(held)) {
+          _countSame(ImportRecordKind.substanceColor, same: isSame);
+          continue;
+        }
       }
       colors[ref] = color.colorArgb;
       added.add(
         ExportedSubstanceColor(substanceRef: ref, colorArgb: color.colorArgb),
       );
-      _count(ImportRecordKind.substanceColor, _Outcome.inserted);
+      _count(
+        ImportRecordKind.substanceColor,
+        held == null ? _Outcome.inserted : _Outcome.updated,
+      );
     }
     return added;
   }
