@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/substances/domain/catalog/catalog_search.dart';
@@ -25,6 +26,18 @@ final class SubstanceCatalog {
 
   /// The substance whose canonical name is [name], or null.
   Substance? substance(String name) => _byName[name];
+
+  /// The color family of [substanceRef]; a substance that is not in the
+  /// dataset has none.
+  SubstanceFamily familyOf(String substanceRef) =>
+      switch (substance(substanceRef)) {
+        null => SubstanceFamily.other,
+        final substance => SubstanceFamily.of(
+          psychoactive: substance.classes.psychoactive,
+          chemical: substance.classes.chemical,
+          categories: substance.categories,
+        ),
+      };
 }
 
 /// The catalog of the active dataset.

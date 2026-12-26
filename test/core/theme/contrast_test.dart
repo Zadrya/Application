@@ -2,8 +2,10 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
 import 'package:zadrya/core/theme/night_palette.dart';
+import 'package:zadrya/core/widgets/substance_dot.dart';
 
 /// WCAG 2.2 contrast ratio between two opaque colors.
 double contrast(Color a, Color b) {
@@ -379,6 +381,29 @@ void main() {
       },
     );
   }
+
+  test('the ring of a substance color reaches 3:1', () {
+    // Not the fills: the ring keeps every color visible, one from a file too
+    // (docs/adr/0066-substance-colors.md). Those of the dark theme do anyway.
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      final scheme = theme.colorScheme;
+      for (final surface in surfaces(scheme).entries) {
+        expect(
+          contrast(scheme.outline, surface.value),
+          greaterThanOrEqualTo(graphicsMinimum),
+          reason: '${scheme.brightness.name} ${surface.key}',
+        );
+        if (scheme.brightness == Brightness.light) continue;
+        for (final color in SubstanceColor.values) {
+          expect(
+            contrast(substanceColorOn(scheme, color.argb), surface.value),
+            greaterThanOrEqualTo(graphicsMinimum),
+            reason: '${color.name} on ${surface.key}',
+          );
+        }
+      }
+    }
+  });
 
   test('the gold accent reaches 3:1 on every dark surface', () {
     expectPairs([

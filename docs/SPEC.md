@@ -41,7 +41,7 @@ The app and the GitHub organization are called **Zadrya**, inspired by Zarya (Zo
 - **Typography**: Inter (OFL) with tabular figures for doses and times.
 - **Icon**: an effect curve (rise, plateau, fall) acting as a horizon, with a gold dot peeking above it like the sun at dawn, on a night background. It must read as a silhouette in the iOS 26 dark, clear and tinted variants and in the Android monochrome layer.
 - **Alternate icons**: two or three variants of the same motif (different color or stroke), selectable in Settings. Never imitate other apps.
-- **Substance colors**: a palette of 12 to 16 luminous, colorblind-safe hues, with solid or dashed stroke as a second cue.
+- **Substance colors**: one luminous hue per psychoactive class of the dataset (seven classes, and grey for the others and for custom substances) in three shades, 24 colors in all, given to each substance when it is first logged and changeable by the user. They are not made for color blindness (owner's decision, 2026-12-26): the name or the number of the substance is always next to its color, and solid or dashed stroke is a second cue. See `docs/adr/0066-substance-colors.md`.
 
 ## MVP functional scope
 
