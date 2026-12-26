@@ -38,6 +38,16 @@ The Journal tab is a "list view (experiences, newest first, favorites pinned on 
 - Every mark is a word or a shape as well as a color; each card reads as one sentence to a screen reader. Text at 200 % wraps inside the card.
 - **Opening an experience.** The list takes an `onOpenExperience` callback. While the experience screen (UC-03) is not on `main`, the route passes none and cards are not tappable; the experience slice connects it.
 
+### Swipe to delete
+
+Added 2026-12-26, with the owner's approval (ADR 0034, Deleting an experience).
+
+- Swiping a card towards the start of the line (to the left in English and Spanish) uncovers a bin on the error colors. Letting go past half of the card's width deletes the experience, without a question and with a 10 s undo. The bin turns from an outline to a larger filled one at that point, so the color is not the only cue.
+- Only the distance counts. Flutter's `Dismissible` also deletes after a short, fast fling, whatever its threshold, and nothing is asked here, so the list has its own widget (`SwipeToDelete`). A shorter swipe, a fling, a swipe flung back and one the system interrupts (a call, the Back gesture) spring back and delete nothing.
+- The card leaves, its place closes, and only then is the experience deleted. The list hides it from that moment and not from the next read of the journal, so it never flashes back. A delete that fails shows it again. With reduced motion there is no animation.
+- Each card has the screen reader action "Delete experience", and the experience screen has it in its menu, for whoever cannot swipe.
+- An experience with ingestions that cannot be read can be deleted like any other: the undo puts back the rows as stored. An experience that cannot be read itself is not in the list, so it cannot be swiped; it is only counted in the notice.
+
 ### List and calendar
 
 - The calendar stays a screen pushed above the list from the app bar button, and Back returns to the list: one tap each way, which is what "switchable" asks. A toggle in place would need both views to share one scaffold, its search field and its app bar actions, for no gain in reach. The list is always the tab's root, so the `journal.view` setting of ADR 0026 is not read: restoring the calendar at start would put a pushed screen above a root the user never saw, and Back would then lead somewhere unexpected. The setting stays in the schema for a later toggle if the owner wants one.

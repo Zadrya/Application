@@ -30,6 +30,15 @@ Design: docs/adr/0061-unreadable-database.md. The tests damage real files on a c
 7. iOS and Android: restart the device and open the app as soon as it is unlocked for the first time. The journal opens, or the app asks to try again and that works.
 8. With TalkBack, and with VoiceOver on a build whose database was replaced with the container tools of Xcode, read the failure screen at the largest text size: the message, "Try again", the heading of the offer, its four texts and the button, in this order.
 
+## Journal list: swipe to delete
+
+Spec: UC-03. Design: docs/adr/0035-journal-list.md, "Swipe to delete". The tests move a simulated finger; these are the things they cannot see. On a phone with some experiences in the journal:
+
+1. Swipe a card slowly to the left and let go before half: it springs back. Do it again with a short, quick flick: it springs back too. Scroll the list quickly up and down, also a little askew: no card is deleted.
+2. Swipe past half: the bin becomes larger and filled. Let go: the card leaves, the others close the gap without a jump, and "Experience deleted" stays for 10 seconds. "Undo" brings the card back to its place.
+3. Android with gesture navigation: start the swipe at the very right edge of the screen. The system takes it as Back, and no card is deleted.
+4. With TalkBack, and with VoiceOver, focus a card and open its actions: "Delete experience" is there and deletes it, and "Undo" can be reached in time. Repeat from the menu of the experience screen.
+
 ## Export and import password screens: screenshots and the app switcher
 
 Spec: Non-functional requirements, Security ("Screenshots and app switcher not hidden (no lock), except on the export and import password screens"). Design: docs/adr/0039-export-kdf-and-cipher.md, "Protecting the password screens".

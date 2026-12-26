@@ -155,7 +155,7 @@ Edge cases: failure writing to the Keychain or Keystore (clear message and retry
 
 Edge cases: unknown dose; unit different from the dataset's (no implicit conversion, only between mass units); future time (allowed only as planned); substance without data for the chosen route; retroactive ingestion in another time zone.
 
-**UC-03 View and edit an experience**: timeline, ingestions, ratings, timed notes; edit or delete any item with a 5 s undo. Edge case: deleting the last ingestion deletes the experience after confirmation.
+**UC-03 View and edit an experience**: timeline, ingestions, ratings, timed notes; edit or delete any item with a 5 s undo. A whole experience is deleted in one movement, by swiping it in the journal list or from the menu of its screen, without a question and with a 10 s undo. Edge case: deleting the last ingestion deletes the experience after confirmation.
 
 **UC-04 Plan a redose**: from the experience, "Plan" adds an ingestion with a dashed stroke and shows the resulting curve; one tap turns it into a real one.
 
