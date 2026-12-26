@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -1003,6 +1005,7 @@ void main() {
       Ingestion editing, {
       DeviceTimeZone? zone,
       List<Override> overrides = const [],
+      bool markingTaken = false,
     }) async {
       await pumpApp(
         tester,
@@ -1018,11 +1021,17 @@ void main() {
           .state<NavigatorState>(find.byType(Navigator).first)
           .push(
             MaterialPageRoute<void>(
-              builder: (_) => LogIngestionScreen(editing: editing),
+              builder: (_) => LogIngestionScreen(
+                editing: editing,
+                markingTaken: markingTaken,
+              ),
             ),
           );
       await tester.pumpAndSettle();
-      expect(find.text('Edit ingestion'), findsOneWidget);
+      expect(
+        find.text(markingTaken ? 'Mark as taken' : 'Edit ingestion'),
+        findsOneWidget,
+      );
     }
 
     /// Taps Save, scrolled fully into view.
@@ -1174,35 +1183,163 @@ void main() {
       expect(row.substanceRef, 'Mescaline');
     });
 
-    logTest('a custom unit that cannot be read allows no save', (tester) async {
-      final unit = (await tester.runAsync(
-        () =>
-            CustomSubstanceRepository(db, clock: FixedClock(logNow)).createUnit(
-              substanceRef: 'MDMA',
-              name: 'blue pill',
-              unit: 'pill',
-              dosePerUnit: 100,
-            ),
-      ))!;
-      final edited = await seedEdited(tester, dose: 2, customUnitId: unit.id);
-      await openEdit(
-        tester,
-        edited,
-        overrides: [
-          customUnitsProvider.overrideWith(
-            (ref) => Stream.value(JournalRead<CustomUnit>(const [])),
-          ),
-        ],
-      );
+    group('2 of a custom unit that cannot be resolved', () {
+      /// Opens the form on a stored dose of 2 units of 100 mg.
+      Future<void> openCounted(
+        WidgetTester tester, {
+        String substance = 'MDMA',
+        AdministrationRoute route = AdministrationRoute.oral,
+        List<Override> overrides = const [],
+        bool markingTaken = false,
+      }) async {
+        final unit = (await tester.runAsync(
+          () => CustomSubstanceRepository(db, clock: FixedClock(logNow))
+              .createUnit(
+                substanceRef: substance,
+                name: 'blue pill',
+                unit: 'pill',
+                dosePerUnit: 100,
+              ),
+        ))!;
+        final edited = await seedEdited(
+          tester,
+          substance: substance,
+          route: route,
+          dose: 2,
+          customUnitId: unit.id,
+          isPlanned: markingTaken,
+        );
+        await openEdit(
+          tester,
+          edited,
+          overrides: overrides,
+          markingTaken: markingTaken,
+        );
+      }
+
+      /// No class and no base unit: 2 mg would read weaker than the dose.
+      void expectNeverMilligrams(WidgetTester tester) {
+        expect(find.textContaining('Dose class'), findsNothing);
+        final unit = tester.state<FormFieldState<Object>>(
+          find.byType(DropdownButtonFormField<Object>),
+        );
+        expect(unit.value, isNull);
+      }
+
+      Future<void> expectNoSave(WidgetTester tester) async {
+        await scrollTo(tester, find.widgetWithText(FilledButton, 'Save'));
+        expect(saveButton(tester).onPressed, isNull);
+      }
 
       final notice = find.text(
         'The custom unit of this dose is not available, so saving would '
         'change what the dose means. Nothing can be saved.',
       );
-      await scrollTo(tester, notice);
-      expect(notice, findsOneWidget);
-      await scrollTo(tester, find.widgetWithText(FilledButton, 'Save'));
-      expect(saveButton(tester).onPressed, isNull);
+
+      for (final (name, units) in [
+        ('not found', Stream.value(JournalRead<CustomUnit>(const []))),
+        ('not read', Stream<JournalRead<CustomUnit>>.error(StateError('x'))),
+      ]) {
+        logTest('$name: says so, with no class, no base unit and no save', (
+          tester,
+        ) async {
+          await openCounted(
+            tester,
+            overrides: [customUnitsProvider.overrideWith((ref) => units)],
+          );
+          expectNeverMilligrams(tester);
+          expect(
+            find.text('2 × a custom unit that could not be found'),
+            findsOneWidget,
+          );
+          expect(notice, findsOneWidget);
+          await expectNoSave(tester);
+        });
+      }
+
+      logTest('not offered for the substance: named, with no class, no base '
+          'unit and no save', (tester) async {
+        // The routes of Cannabis count in different units, so its custom
+        // units have no base unit.
+        await openCounted(
+          tester,
+          substance: 'Cannabis',
+          route: AdministrationRoute.smoked,
+        );
+        expectNeverMilligrams(tester);
+        expect(find.text('2 × blue pill'), findsOneWidget);
+        expect(notice, findsOneWidget);
+        await expectNoSave(tester);
+      });
+
+      logTest('marked as taken: the same', (tester) async {
+        await openCounted(
+          tester,
+          markingTaken: true,
+          overrides: [
+            customUnitsProvider.overrideWith(
+              (ref) => Stream.value(JournalRead<CustomUnit>(const [])),
+            ),
+          ],
+        );
+        expectNeverMilligrams(tester);
+        expect(notice, findsOneWidget);
+        await expectNoSave(tester);
+      });
+
+      logTest('another unit chosen on purpose is classified again', (
+        tester,
+      ) async {
+        await openCounted(
+          tester,
+          overrides: [
+            customUnitsProvider.overrideWith(
+              (ref) => Stream.value(JournalRead<CustomUnit>(const [])),
+            ),
+          ],
+        );
+        await tester.tap(find.byType(DropdownButtonFormField<Object>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('mg').last);
+        await tester.pumpAndSettle();
+        expect(notice, findsNothing);
+        expect(find.textContaining('Dose class'), findsOneWidget);
+      });
+
+      logTest('still loading: waits for the unit, then names it', (
+        tester,
+      ) async {
+        final units = StreamController<JournalRead<CustomUnit>>();
+        // Not awaited: without a listener it never ends.
+        addTearDown(() => unawaited(units.close()));
+        await openCounted(
+          tester,
+          overrides: [customUnitsProvider.overrideWith((ref) => units.stream)],
+        );
+        expectNeverMilligrams(tester);
+        // Not known yet, so nothing says that it was not found.
+        expect(notice, findsNothing);
+        expect(find.textContaining('could not be found'), findsNothing);
+        await expectNoSave(tester);
+
+        units.add(
+          (await tester.runAsync(
+            () => CustomSubstanceRepository(
+              db,
+              clock: FixedClock(logNow),
+            ).watchUnits().first,
+          ))!,
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('blue pill'),
+          -200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.textContaining('Dose class'), findsOneWidget);
+        await scrollTo(tester, find.widgetWithText(FilledButton, 'Save'));
+        expect(saveButton(tester).onPressed, isNotNull);
+      });
     });
 
     logTest('the zone and stomach are kept, and the device zone is named', (

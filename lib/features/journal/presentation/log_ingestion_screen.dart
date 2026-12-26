@@ -17,6 +17,8 @@ import 'package:zadrya/features/journal/domain/models/experience.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/redose_plan.dart';
+import 'package:zadrya/features/journal/presentation/experience_sections.dart'
+    show amountText;
 import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_dose_section.dart';
 import 'package:zadrya/features/journal/presentation/log_labels.dart';
@@ -377,11 +379,16 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
         : null;
     // Saving the edited dose without its custom unit would change what the
     // dose means: the form refuses rather than guess.
+    final countsCustomUnit =
+        _editedCustomUnitId != null && customUnit == null && !_unknownDose;
+    // Until the units are read, nothing says which one the dose counts.
+    final customUnitLoading =
+        countsCustomUnit && !unitsRead.hasError && unitsRead.value == null;
     final customUnitMissing =
-        editing != null &&
-        _editedCustomUnitId != null &&
-        customUnit == null &&
-        !_unknownDose;
+        countsCustomUnit && !customUnitLoading && editing != null;
+    // A count of a unit that is not known is not an amount in the base unit:
+    // it has no dose class, and no unit is chosen for it.
+    final unitUnknown = customUnitLoading || customUnitMissing;
     final dose = _DoseState.of(
       l10n: l10n,
       doseText: _dose.text,
@@ -395,7 +402,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
           : null,
     );
     final doseUnits = customUnit == null ? unit : baseUnit!;
-    final classification = dose.showsClass
+    final classification = dose.showsClass && !unitUnknown
         ? classifyDose(
             ranges: ranges,
             amount: dose.amount,
@@ -455,7 +462,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
         route != null &&
         dose.isComplete &&
         !endBeforeStart &&
-        !customUnitMissing &&
+        !unitUnknown &&
         !futureTaken &&
         _timeChosen &&
         !_saving;
@@ -549,7 +556,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                       child: DropdownButtonFormField<Object>(
                         // A new substance or route resets the unit.
                         key: ValueKey(('unit', substance.ref, route.name)),
-                        initialValue: customUnit ?? unit,
+                        initialValue: unitUnknown ? null : customUnit ?? unit,
                         isExpanded: true,
                         decoration: InputDecoration(
                           labelText: l10n.logUnitLabel,
@@ -566,24 +573,43 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                               child: Text(option.name),
                             ),
                         ],
-                        onChanged: (value) => setState(() {
-                          _editedCustomUnitId = null;
-                          if (value is CustomUnit) {
-                            _customUnit = value;
-                          } else {
-                            _customUnit = null;
-                            _unit = value as String?;
-                          }
-                        }),
+                        onChanged: customUnitLoading
+                            ? null
+                            : (value) => setState(() {
+                                _editedCustomUnitId = null;
+                                if (value is CustomUnit) {
+                                  _customUnit = value;
+                                } else {
+                                  _customUnit = null;
+                                  _unit = value as String?;
+                                }
+                              }),
                       ),
                     ),
                   ],
                 ),
-                if (customUnitMissing)
+                if (customUnitMissing) ...[
+                  if (dose.typed case final count?) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      amountText(
+                        l10n,
+                        count,
+                        units: unit,
+                        customUnitId: _editedCustomUnitId,
+                        customUnitName: units
+                            .where((u) => u.id == _editedCustomUnitId)
+                            .firstOrNull
+                            ?.name,
+                      ),
+                      style: FigureStyles.of(context).time,
+                    ),
+                  ],
                   _Notice(
                     text: l10n.experienceEditCustomUnitMissing,
                     isError: true,
                   ),
+                ],
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.logEstimate),
