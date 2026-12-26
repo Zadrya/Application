@@ -147,6 +147,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String logCustomUnitNotOffered(String name) {
+    return 'The unit used until now ($name) is not offered. Choose a unit before you save.';
+  }
+
+  @override
   String get logCustomUnitInUse =>
       'This unit is used by logged doses and cannot change. Archive it and create a new one.';
 

@@ -148,6 +148,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String logCustomUnitNotOffered(String name) {
+    return 'La unidad usada hasta ahora ($name) no se ofrece. Elige una unidad antes de guardar.';
+  }
+
+  @override
   String get logCustomUnitInUse =>
       'Esta unidad se usa en dosis registradas y no puede cambiar. Archívala y crea una nueva.';
 
