@@ -24,7 +24,7 @@ import '../log_test_support.dart';
 void main() {
   const screens = [
     // name, height at 100 %, height at 200 %
-    ('log_form', 1400.0, 2200.0),
+    ('log_form', 1450.0, 2300.0),
     ('log_warning', 900.0, 1700.0),
   ];
 
