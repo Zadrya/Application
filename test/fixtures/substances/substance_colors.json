@@ -1,0 +1,61 @@
+{
+  "$comment": "Reference cases of lib/core/domain/substance_colors.dart (docs/adr/0066-substance-colors.md). `families`: the classes and categories of a substance in the dataset, and its family. `bundled`: the family of a substance of the bundled dataset (assets/dataset/substances.json) by name, and of names that are not in it. `leastUsed`: the family, the stored colors as ARGB hex, and the color given to the next substance. `stored`: a stored color as ARGB hex, the color of the palette it is (null for none) and whether Zadrya chose it.",
+  "families": [
+    {"name": "one class", "psychoactive": ["Stimulants"], "chemical": [], "categories": [], "expect": "stimulant", "source": "docs/adr/0066-substance-colors.md, Families"},
+    {"name": "an entactogen before a stimulant and a psychedelic", "psychoactive": ["Psychedelic", "Stimulants", "Entactogen"], "chemical": [], "categories": [], "expect": "entactogen", "source": "docs/adr/0066-substance-colors.md, Families: precedence"},
+    {"name": "an opioid before a stimulant", "psychoactive": ["Stimulants", "Opioids"], "chemical": [], "categories": [], "expect": "opioid", "source": "docs/adr/0066-substance-colors.md, Families: precedence"},
+    {"name": "a dissociative before a depressant", "psychoactive": ["Depressant", "Dissociatives"], "chemical": [], "categories": [], "expect": "dissociative", "source": "docs/adr/0066-substance-colors.md, Families: precedence"},
+    {"name": "a psychedelic before a stimulant", "psychoactive": ["Stimulants", "Psychedelic"], "chemical": [], "categories": [], "expect": "psychedelic", "source": "docs/adr/0066-substance-colors.md, Families: precedence"},
+    {"name": "a stimulant before a depressant", "psychoactive": ["Depressant", "Stimulants"], "chemical": [], "categories": [], "expect": "stimulant", "source": "docs/adr/0066-substance-colors.md, Families: precedence"},
+    {"name": "a class without a color", "psychoactive": ["Nootropic"], "chemical": [], "categories": [], "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families"},
+    {"name": "a class without a color next to one that has it", "psychoactive": ["Nootropic", "Opioids"], "chemical": [], "categories": [], "expect": "opioid", "source": "docs/adr/0066-substance-colors.md, Families"},
+    {"name": "a class without a color does not go by the category", "psychoactive": ["Nootropic"], "chemical": [], "categories": ["depressant"], "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families: no psychoactive class"},
+    {"name": "no psychoactive class, a chemical cannabinoid", "psychoactive": [], "chemical": ["Cannabinoid"], "categories": [], "expect": "cannabinoid", "source": "docs/adr/0066-substance-colors.md, Families: no psychoactive class"},
+    {"name": "another chemical class says nothing", "psychoactive": [], "chemical": ["Phenethylamine"], "categories": [], "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families: no psychoactive class"},
+    {"name": "no class, a barbiturate by category", "psychoactive": [], "chemical": [], "categories": ["habit-forming", "barbiturate"], "expect": "depressant", "source": "docs/adr/0066-substance-colors.md, Families: no psychoactive class"},
+    {"name": "no class, a benzodiazepine by category", "psychoactive": [], "chemical": [], "categories": ["benzodiazepine"], "expect": "depressant", "source": "docs/adr/0066-substance-colors.md, Families: no psychoactive class"},
+    {"name": "no class, a stimulant by category", "psychoactive": [], "chemical": [], "categories": ["stimulant"], "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families: no psychoactive class"},
+    {"name": "nothing at all", "psychoactive": [], "chemical": [], "categories": [], "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families"}
+  ],
+  "bundled": [
+    {"name": "Caffeine", "expect": "stimulant", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Amphetamine", "expect": "stimulant", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "MDMA", "expect": "entactogen", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "LSD", "expect": "psychedelic", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Ketamine", "expect": "dissociative", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Alcohol", "expect": "depressant", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Alprazolam", "expect": "depressant", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Heroin", "expect": "opioid", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Cannabis", "expect": "cannabinoid", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Modafinil", "expect": "stimulant", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Kratom", "expect": "opioid", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Nicotine", "expect": "stimulant", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Bromazolam", "expect": "depressant", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Bromazepam", "expect": "depressant", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Etomidate", "expect": "depressant", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Buspirone", "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Apomorphine", "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Tilidin", "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Salvinorin A", "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "Not in the dataset", "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"},
+    {"name": "019ad2a0-0000-7000-8000-0000000000c5", "expect": "other", "source": "docs/adr/0066-substance-colors.md, Families; assets/dataset/substances.json"}
+  ],
+  "leastUsed": [
+    {"name": "the first one", "family": "stimulant", "stored": [], "expect": "gold", "source": "docs/adr/0066-substance-colors.md, Which shade"},
+    {"name": "the second", "family": "stimulant", "stored": ["FEEBAA1F"], "expect": "lightGold", "source": "docs/adr/0066-substance-colors.md, Which shade"},
+    {"name": "the third", "family": "stimulant", "stored": ["FEEBAA1F", "FEF7CB81"], "expect": "darkGold", "source": "docs/adr/0066-substance-colors.md, Which shade"},
+    {"name": "a fourth shares the first", "family": "stimulant", "stored": ["FEEBAA1F", "FEF7CB81", "FEC18A04"], "expect": "gold", "source": "docs/adr/0066-substance-colors.md, Which shade"},
+    {"name": "the least used, not the next", "family": "stimulant", "stored": ["FEEBAA1F", "FEEBAA1F", "FEF7CB81", "FEF7CB81", "FEC18A04"], "expect": "darkGold", "source": "docs/adr/0066-substance-colors.md, Which shade"},
+    {"name": "one that the user chose counts too", "family": "stimulant", "stored": ["FFEBAA1F"], "expect": "lightGold", "source": "docs/adr/0066-substance-colors.md, Which shade"},
+    {"name": "other families and colors outside the palette do not count", "family": "stimulant", "stored": ["FEEE7BB5", "FF123456"], "expect": "gold", "source": "docs/adr/0066-substance-colors.md, Which shade"},
+    {"name": "a custom substance", "family": "other", "stored": [], "expect": "grey", "source": "docs/adr/0066-substance-colors.md, Which shade"}
+  ],
+  "stored": [
+    {"name": "chosen by the user", "argb": "FFEBAA1F", "color": "gold", "isAssigned": false, "source": "docs/adr/0066-substance-colors.md, Who chose it"},
+    {"name": "chosen by Zadrya", "argb": "FEEBAA1F", "color": "gold", "isAssigned": true, "source": "docs/adr/0066-substance-colors.md, Who chose it"},
+    {"name": "almost opaque, but not of the palette", "argb": "FE123456", "color": null, "isAssigned": false, "source": "docs/adr/0066-substance-colors.md, Who chose it"},
+    {"name": "from a file of PsychonautWiki Journal", "argb": "FFFF9F0A", "color": null, "isAssigned": false, "source": "docs/adr/0042-pwj-import-mapping.md: colors as opaque ARGB"},
+    {"name": "another alpha", "argb": "00EBAA1F", "color": "gold", "isAssigned": false, "source": "docs/adr/0066-substance-colors.md, Who chose it"},
+    {"name": "the value of the light theme is not stored", "argb": "FFD89B07", "color": null, "isAssigned": false, "source": "docs/adr/0066-substance-colors.md, Two themes"}
+  ]
+}
