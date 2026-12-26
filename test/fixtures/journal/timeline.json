@@ -41,7 +41,7 @@
       "name": "no ingestions: no series",
       "ingestions": [],
       "expect": [],
-      "source": "docs/adr/0031-timeline-painter.md (Series): one series per substance and route of the ingestions given"
+      "source": "docs/adr/0031-timeline-painter.md (Series): one series per person, substance and route of the ingestions given"
     },
     {
       "name": "two routes of one substance are two series",
@@ -89,6 +89,41 @@
       "ingestions": [{ "at": 0, "dose": 100 }],
       "expect": [{ "substance": "A", "route": "oral", "actual": "missing:noRouteData", "actualIngestions": [0], "withPlanned": null, "withPlannedIngestions": null }],
       "source": "docs/SPEC.md, Timeline: if duration data is missing, only an ingestion marker is drawn and the user is told why"
+    },
+    {
+      "name": "two people, one substance and route: never added, the user's first",
+      "ingestions": [{ "at": 0, "dose": 100, "consumer": "Alex" }, { "at": 30, "dose": 100 }],
+      "expect": [
+        { "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [1], "withPlanned": null, "withPlannedIngestions": null },
+        { "consumer": "Alex", "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [0], "withPlanned": null, "withPlannedIngestions": null }
+      ],
+      "source": "docs/adr/0031-timeline-painter.md (Series): one series per person, substance and route; the user's own come first, also when taken later"
+    },
+    {
+      "name": "companions after the user, by name, each by start",
+      "ingestions": [{ "at": 0, "dose": 100, "consumer": "Sam" }, { "at": 10, "dose": 100, "consumer": "Alex", "substance": "B" }, { "at": 20, "dose": 100, "consumer": "Alex" }, { "at": 30, "dose": 100 }],
+      "expect": [
+        { "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [3], "withPlanned": null, "withPlannedIngestions": null },
+        { "consumer": "Alex", "substance": "B", "route": "oral", "actual": "curve", "actualIngestions": [1], "withPlanned": null, "withPlannedIngestions": null },
+        { "consumer": "Alex", "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [2], "withPlanned": null, "withPlannedIngestions": null },
+        { "consumer": "Sam", "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [0], "withPlanned": null, "withPlannedIngestions": null }
+      ],
+      "source": "docs/adr/0031-timeline-painter.md (Series): companions by name, as in the totals (docs/adr/0018-experience-grouping.md)"
+    },
+    {
+      "name": "one person under two spellings is one series",
+      "ingestions": [{ "at": 0, "dose": 100, "consumer": "alex" }, { "at": 30, "dose": 100, "consumer": "Alex" }, { "at": 60, "dose": 100, "consumer": " Alex " }],
+      "expect": [{ "consumer": "Alex", "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [0, 1, 2], "withPlanned": null, "withPlannedIngestions": null }],
+      "source": "docs/adr/0038-consumer-names.md: names compare without case and extra spaces, and the most used spelling is shown"
+    },
+    {
+      "name": "a planned redose follows the doses of its own person only",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 30, "dose": 100, "consumer": "Alex" }, { "at": 150, "dose": 50, "planned": true }],
+      "expect": [
+        { "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [0], "withPlanned": "curve", "withPlannedIngestions": [0, 2] },
+        { "consumer": "Alex", "substance": "A", "route": "oral", "actual": "curve", "actualIngestions": [1], "withPlanned": null, "withPlannedIngestions": null }
+      ],
+      "source": "docs/adr/0036-plan-redose.md: another person's dose is not this redose"
     }
   ],
   "window": [
@@ -210,6 +245,18 @@
       "ingestions": [{ "at": 0, "dose": 100 }],
       "expect": 1,
       "source": "docs/adr/0031-timeline-painter.md (Scale): at least one common dose"
+    },
+    {
+      "name": "two people with one common dose each: one common dose high",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 0, "dose": 100, "consumer": "Alex" }],
+      "expect": 1,
+      "source": "docs/adr/0031-timeline-painter.md (Series): two people never add up; both curves keep the same scale, so their heights compare"
+    },
+    {
+      "name": "a companion's higher curve sets the scale for everyone",
+      "ingestions": [{ "at": 0, "dose": 100 }, { "at": 0, "dose": 200, "consumer": "Alex" }],
+      "expect": 2,
+      "source": "docs/adr/0031-timeline-painter.md (Scale): the highest curve of the plot, whoever took it"
     }
   ],
   "peak": [

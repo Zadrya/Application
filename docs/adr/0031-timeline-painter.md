@@ -15,7 +15,9 @@ The layout rules are pure Dart in `lib/features/journal/domain/timeline/`, pinne
 
 ### Series
 
-- One series per substance and route (ADR 0017: different routes are not added), in the order of their earliest ingestion, then by substance and route name; the ingestions of a series by start, then id.
+- One series per person, substance and route (amended 2026-12-26). Different routes are not added (ADR 0017), and neither are two people: until then a companion's dose was added to the user's curve, which showed the user a strength and an end that were not theirs. People are told apart by `consumerKey` (ADR 0038), so two spellings of a name are one person and no name is the user.
+- The user's series come first, also when a companion took theirs earlier, then those of each companion by name, as in the totals. The series of a person are in the order of their earliest ingestion, then by substance and route name; the ingestions of a series by start, then id.
+- A companion's series is named with their name, in the journal's spelling, wherever it is named: the legend, the readout, the summary and the spoken reading. The user's own series has no name on it. Every series has the same scale (see Scale), so the heights of two people compare as doses. The curve says of a companion only what the dose and the dataset say, as for the user: it knows nothing of the person.
 - Each series holds the timeline of its real ingestions (`actual`, drawn solid, with the shading) and, when any ingestion is planned, the timeline of all of them (`withPlanned`, drawn dashed underneath), as ADR 0017 asks. A series whose ingestions are all planned has no `actual` curve: nothing has happened yet.
 
 ### Custom units
