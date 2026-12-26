@@ -78,91 +78,92 @@ enum SubstanceFamily {
 
 /// The palette: three shades of a hue for each family, each with a value for
 /// either theme. Those of the light theme need the ring of `SubstanceDot`: not
-/// all reach 3:1 by themselves.
+/// all reach 3:1 by themselves. A line there has a third, darker value.
 ///
 /// A color is stored as the value of the dark theme. Its alpha says who chose
 /// it: opaque for the user or a file of another app, [_assigned] for Zadrya.
 /// Only [argb], [assignedArgb] and [isAssigned] know that.
 enum SubstanceColor {
   /// For opioids.
-  red(.opioid, 0xFA7E6B, 0xF05846),
+  red(.opioid, 0xFA7E6B, 0xF05846, 0xBA2013),
 
   /// For opioids.
-  lightRed(.opioid, 0xFFB3A6, 0xFF9180),
+  lightRed(.opioid, 0xFFB3A6, 0xFF9180, 0xE0402E),
 
   /// For opioids.
-  darkRed(.opioid, 0xE14B39, 0xC52012),
+  darkRed(.opioid, 0xE14B39, 0xC52012, 0x830F05),
 
   /// For entactogens.
-  pink(.entactogen, 0xEE7BB5, 0xE356A2),
+  pink(.entactogen, 0xEE7BB5, 0xE356A2, 0xAE2175),
 
   /// For entactogens.
-  lightPink(.entactogen, 0xFDADD3, 0xFA8AC2),
+  lightPink(.entactogen, 0xFDADD3, 0xFA8AC2, 0xD33F92),
 
   /// For entactogens.
-  darkPink(.entactogen, 0xD44996, 0xB8217C),
+  darkPink(.entactogen, 0xD44996, 0xB8217C, 0x7A1050),
 
   /// For dissociatives.
-  teal(.dissociative, 0x0EBFC0, 0x05A7A7),
+  teal(.dissociative, 0x0EBFC0, 0x05A7A7, 0x057575),
 
   /// For dissociatives.
-  lightTeal(.dissociative, 0x6BDEDE, 0x0ECDCE),
+  lightTeal(.dissociative, 0x6BDEDE, 0x0ECDCE, 0x089495),
 
   /// For dissociatives.
-  darkTeal(.dissociative, 0x0C9999, 0x027C7C),
+  darkTeal(.dissociative, 0x0C9999, 0x027C7C, 0x025050),
 
   /// For cannabinoids.
-  green(.cannabinoid, 0x61C167, 0x2AAF3D),
+  green(.cannabinoid, 0x61C167, 0x2AAF3D, 0x017C1F),
 
   /// For cannabinoids.
-  lightGreen(.cannabinoid, 0x9DDB9F, 0x71CD76),
+  lightGreen(.cannabinoid, 0x9DDB9F, 0x71CD76, 0x019D2A),
 
   /// For cannabinoids.
-  darkGreen(.cannabinoid, 0x11A22F, 0x028321),
+  darkGreen(.cannabinoid, 0x11A22F, 0x028321, 0x015512),
 
   /// For psychedelics.
-  violet(.psychedelic, 0xBF8CF5, 0xAE6DEE),
+  violet(.psychedelic, 0xBF8CF5, 0xAE6DEE, 0x803DBB),
 
   /// For psychedelics.
-  lightViolet(.psychedelic, 0xD8B9FE, 0xCA9BFE),
+  lightViolet(.psychedelic, 0xD8B9FE, 0xCA9BFE, 0x9E59DF),
 
   /// For psychedelics.
-  darkViolet(.psychedelic, 0xA161E0, 0x8840C6),
+  darkViolet(.psychedelic, 0xA161E0, 0x8840C6, 0x582683),
 
   /// For stimulants.
-  gold(.stimulant, 0xEBAA1F, 0xD89B07),
+  gold(.stimulant, 0xEBAA1F, 0xD89B07, 0x855E05),
 
   /// For stimulants.
-  lightGold(.stimulant, 0xF7CB81, 0xF7B83D),
+  lightGold(.stimulant, 0xF7CB81, 0xF7B83D, 0xA87805),
 
   /// For stimulants.
-  darkGold(.stimulant, 0xC18A04, 0xAE7C02),
+  darkGold(.stimulant, 0xC18A04, 0xAE7C02, 0x5B3F01),
 
   /// For depressants.
-  blue(.depressant, 0x77A6FF, 0x528DFF),
+  blue(.depressant, 0x77A6FF, 0x528DFF, 0x215CD0),
 
   /// For depressants.
-  lightBlue(.depressant, 0xACCAFE, 0x8BB4FE),
+  lightBlue(.depressant, 0xACCAFE, 0x8BB4FE, 0x3979F7),
 
   /// For depressants.
-  darkBlue(.depressant, 0x427FF7, 0x2261DD),
+  darkBlue(.depressant, 0x427FF7, 0x2261DD, 0x123D93),
 
   /// For the others.
-  grey(.other, 0xA8A7AC, 0x939196),
+  grey(.other, 0xA8A7AC, 0x939196, 0x67656A),
 
   /// For the others.
-  lightGrey(.other, 0xC9C8CD, 0xB5B3B9),
+  lightGrey(.other, 0xC9C8CD, 0xB5B3B9, 0x828186),
 
   /// For the others.
-  darkGrey(.other, 0x87858A, 0x6C6B70);
+  darkGrey(.other, 0x87858A, 0x6C6B70, 0x464449);
 
-  new(this.family, this._onDark, this._onLight);
+  new(this.family, this._onDark, this._onLight, this._strokeOnLight);
 
   /// The family whose substances get it.
   final SubstanceFamily family;
 
   final int _onDark;
   final int _onLight;
+  final int _strokeOnLight;
 
   static const _chosen = 0xFF000000;
   static const _assigned = 0xFE000000;
@@ -181,6 +182,10 @@ enum SubstanceColor {
   /// The value of the light theme, opaque.
   int get onLightArgb => 0xFF000000 | _onLight;
 
+  /// The darker value of a line on the light theme, opaque: a line has no
+  /// ring, so it reaches 3:1 by itself.
+  int get strokeOnLightArgb => 0xFF000000 | _strokeOnLight;
+
   /// The color of the palette stored as [argb], whoever chose it, or null for
   /// another one, which came with a file.
   static SubstanceColor? of(int argb) =>
@@ -198,5 +203,29 @@ enum SubstanceColor {
     int uses(SubstanceColor color) =>
         stored.where((argb) => isSame(color.argb, argb)).length;
     return family.colors.reduce((a, b) => uses(b) < uses(a) ? b : a);
+  }
+
+  /// The colors of the curves of one timeline, given the substance of each in
+  /// their order and the [stored] colors; null for a substance without one.
+  ///
+  /// The first curve of a substance has its stored color. Another one (another
+  /// route, or a companion's) gets the shade of the same family that the
+  /// fewest curves have, so they share one only when the shades run out.
+  static List<int?> ofCurves(List<String> substances, Map<String, int> stored) {
+    final seen = <String>{};
+    final colors = [
+      for (final substance in substances)
+        if (seen.add(substance)) stored[substance] else null,
+    ];
+    for (final (index, substance) in substances.indexed) {
+      if (substances.indexOf(substance) == index) continue;
+      final own = stored[substance];
+      if (own == null) continue;
+      final family = of(own)?.family;
+      colors[index] = family == null
+          ? own
+          : leastUsed(family, colors.nonNulls).argb;
+    }
+    return colors;
   }
 }

@@ -109,6 +109,7 @@ Tests: `test/features/substances/domain/catalog/catalog_search_test.dart`.
 | --- | --- | --- | --- |
 | The color family of a substance: its psychoactive classes, the more specific first; without one, the chemical class of cannabis or a depressant category; else grey | `docs/adr/0066-substance-colors.md` (Families; owner's decision, 2026-12-26) | `lib/core/domain/substance_colors.dart` | `test/fixtures/substances/substance_colors.json` (`families`, `bundled`): "an entactogen before a stimulant and a psychedelic"; "Bromazolam"; "Buspirone"; "Cannabis" |
 | The least used shade of the family, the first when several are | `docs/adr/0066-substance-colors.md` (Which shade) | `lib/core/domain/substance_colors.dart` | `test/fixtures/substances/substance_colors.json` (`leastUsed`): "the least used, not the next"; "a fourth shares the first" |
+| The curves of a timeline: the first one of a substance has its color, another one the least used shade of its family | `docs/adr/0066-substance-colors.md` (Lines) | `lib/core/domain/substance_colors.dart` | `test/fixtures/substances/substance_colors.json` (`curves`): "one that no other curve of the timeline has"; "the shades run out: the least used one again" |
 | A stored color says who chose it: alpha 0xFE and a color of the palette for Zadrya, anything else for the user or a file | `docs/adr/0066-substance-colors.md` (Who chose it) | `lib/core/domain/substance_colors.dart` | `test/fixtures/substances/substance_colors.json` (`stored`) |
 
 ## Experiences

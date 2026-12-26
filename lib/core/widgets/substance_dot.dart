@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/domain/substance_colors.dart';
 
@@ -12,6 +14,40 @@ Color substanceColorOn(ColorScheme scheme, int argb) {
   return Color(
     scheme.brightness == Brightness.light ? color.onLightArgb : color.argb,
   );
+}
+
+/// How the stored color [argb] looks as a line on the surface of [scheme],
+/// where no ring helps: at least 3:1 (docs/adr/0066-substance-colors.md,
+/// Lines). One that is not in the palette moves towards the text color until
+/// it is.
+Color substanceStrokeOn(ColorScheme scheme, int argb) {
+  final color = SubstanceColor.of(argb);
+  if (color != null) {
+    return Color(
+      scheme.brightness == Brightness.light
+          ? color.strokeOnLightArgb
+          : color.argb,
+    );
+  }
+  final own = Color(argb).withAlpha(0xFF);
+  for (var step = 0; step < 20; step++) {
+    final mixed = Color.lerp(own, scheme.onSurface, step / 20)!;
+    if (_contrast(mixed, scheme.surface) >= 3) return mixed;
+  }
+  return scheme.onSurface;
+}
+
+/// Black or white, whichever is easier to read on [background]: at least
+/// 4.5:1 on any color.
+Color textOnSubstanceColor(Color background) =>
+    _contrast(Colors.white, background) >= _contrast(Colors.black, background)
+    ? Colors.white
+    : Colors.black;
+
+/// The contrast ratio of WCAG 2.2 between two opaque colors.
+double _contrast(Color a, Color b) {
+  final (la, lb) = (a.computeLuminance(), b.computeLuminance());
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
 /// The dot of a substance: its stored color inside a ring of the theme's
