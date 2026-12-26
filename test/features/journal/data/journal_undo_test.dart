@@ -171,6 +171,87 @@ void main() {
     }
   });
 
+  group('a whole experience', () {
+    /// One with two doses, a rating, a note, and rows of an old import: one the
+    /// value types cannot read, and one of a custom substance that is gone.
+    Future<String> seed() async {
+      final logged = await ingestions.log(draft(now));
+      final id = logged.ingestion.experienceId;
+      await ingestions.log(draft(now.subtract(const Duration(hours: 1))));
+      await experiences.updateDetails(id, title: 'Night', isFavorite: true);
+      await experiences.addRating(id, at: now, option: ShulginOption.plus);
+      await experiences.addTimedNote(
+        id,
+        at: now,
+        text: 'water',
+        colorArgb: 0xFF4C7DFF,
+      );
+      for (final (n, substance) in [
+        (8, ' '),
+        (9, '019ad2a0-0000-7000-8000-0000000000c1'),
+      ]) {
+        await insertRawIngestion(
+          db,
+          id: '019ad2a0-0000-7000-8000-00000000000$n',
+          experienceId: id,
+          substanceRef: substance,
+          startAt: now.millisecondsSinceEpoch,
+        );
+      }
+      return id;
+    }
+
+    test('goes with all it holds and comes back as it was', () async {
+      final other = await ingestions.log(
+        draft(now.subtract(const Duration(days: 9))),
+      );
+      final id = await seed();
+      final before = await snapshot(db);
+
+      final deleted = await undo.deleteExperience(id);
+      expect(await snapshot(db), hasLength(2));
+      expect(
+        (await db.select(db.experiences).getSingle()).id,
+        other.ingestion.experienceId,
+      );
+
+      await undo.restore(deleted);
+      expect(await snapshot(db), before);
+    });
+
+    test('that is not stored is refused', () async {
+      final id = await seed();
+      await undo.deleteExperience(id);
+      await expectLater(
+        undo.deleteExperience(id),
+        throwsA(
+          isA<RecordNotFound>().having(
+            (e) => e.table,
+            'table',
+            JournalTable.experience,
+          ),
+        ),
+      );
+    });
+
+    test('is never put into another journal', () async {
+      final deleted = await undo.deleteExperience(await seed());
+      db.markJournalReplaced();
+      await expectLater(undo.restore(deleted), throwsStateError);
+      expect(await snapshot(db), isEmpty);
+
+      final later = await undo.deleteExperience(await seed());
+      await undo.restore(later);
+      expect(await snapshot(db), hasLength(7));
+    });
+
+    test('is not put back once the wipe has closed the database', () async {
+      final deleted = await undo.deleteExperience(await seed());
+      await db.close();
+      await expectLater(undo.restore(deleted), throwsA(anything));
+    });
+  });
+
   test('a restore that cannot land restores nothing', () async {
     final first = await ingestions.log(
       draft(now.subtract(const Duration(hours: 2))),

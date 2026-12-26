@@ -387,6 +387,8 @@ final class ImportWriter {
 
   Future<void> _apply(ImportPlan plan, ImportWording wording) async {
     final db = _database;
+    // No undo of an earlier delete may land in the journal of the file.
+    if (plan.deletes.isNotEmpty) db.markJournalReplaced();
     for (final kind in _deletionOrder) {
       if (!plan.deletes.contains(kind)) continue;
       _checkNotStopped();

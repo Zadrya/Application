@@ -83,6 +83,17 @@ final class AppDatabase extends _$AppDatabase {
   /// Repositories wrap every write in it.
   Future<T> write<T>(Future<T> Function() action) => transaction(action);
 
+  /// Which journal this database holds: another number once an import replaced
+  /// it. What was taken from one journal is never put into another
+  /// (`JournalUndo`).
+  int get journalGeneration => _journalGeneration;
+  int _journalGeneration = 0;
+
+  /// Says that the journal is replaced, inside the transaction that does it.
+  /// It is not taken back when that one fails: an undo is then lost, which is
+  /// safer than one in the wrong journal.
+  void markJournalReplaced() => _journalGeneration++;
+
   final _openReads = <void Function()>{};
   bool _isClosing = false;
 
