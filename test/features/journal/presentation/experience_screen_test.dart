@@ -180,7 +180,8 @@ void main() {
     expect(find.textContaining('120 mg'), findsWidgets);
     expect(
       find.textContaining('No duration data for this substance and route.'),
-      findsOneWidget,
+      // The user's MDMA and Alex's, each on its own.
+      findsNWidgets(2),
     );
     expect(find.textContaining('does not mean'), findsWidgets);
     expect(await count(tester, db, 'ingestion'), 4);
@@ -764,6 +765,8 @@ void main() {
     // The ingestion and the totals header.
     expect(find.text('Taken by Alex'), findsNWidgets(2));
     expect(find.text('Taken by ALEX'), findsNothing);
+    // The timeline's legend (docs/adr/0031-timeline-painter.md, Series).
+    expect(find.text('1. MDMA, Oral, taken by Alex'), findsOneWidget);
     await closeApp(tester);
   });
 }

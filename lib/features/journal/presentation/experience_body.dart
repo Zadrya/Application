@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/logging_inputs.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
@@ -274,6 +275,8 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
                 zone: widget.zone,
                 notes: widget.notes,
                 nameOf: nameOf,
+                consumerNameOf: (name) =>
+                    journalSpelling(companions, name) ?? name,
               ),
             ExperienceSection(title: l10n.experienceIngestionsTitle),
             for (final ingestion in widget.ingestions)

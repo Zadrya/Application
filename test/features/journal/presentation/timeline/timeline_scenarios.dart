@@ -86,6 +86,7 @@ Ingestion ingestion(
   num? end,
   double? dose = 100,
   bool planned = false,
+  String? consumer,
 }) => Ingestion(
   id: '019ad2a0-0000-7000-8000-${(++_ids).toString().padLeft(12, '0')}',
   experienceId: '019ad2a0-0000-7000-8000-0000000000e1',
@@ -97,6 +98,7 @@ Ingestion ingestion(
   endAt: end == null ? null : at(end),
   zoneId: 'Europe/Madrid',
   isPlanned: planned,
+  consumerName: consumer,
 );
 
 /// A timed note at [minutes].
@@ -164,6 +166,7 @@ Future<void> pumpTimeline(
   double textScale = 1,
   Key? key,
   String zone = 'Europe/Madrid',
+  String Function(String name)? consumerNameOf,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -192,6 +195,7 @@ Future<void> pumpTimeline(
                 now: scenario.now,
                 zone: tz.getLocation(zone),
                 notes: scenario.notes,
+                consumerNameOf: consumerNameOf,
               ),
             ),
           ),
