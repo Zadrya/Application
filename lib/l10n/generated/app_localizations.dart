@@ -1068,7 +1068,7 @@ abstract class AppLocalizations {
   /// Notice when the custom substances or units could not be read completely.
   ///
   /// In en, this message translates to:
-  /// **'Your custom substances or units could not all be read: some names may show as an identifier, and some doses in their base unit.'**
+  /// **'Your custom substances or units could not all be read: some names may show as an identifier, and some custom units may not be named.'**
   String get experienceCustomReadProblems;
 
   /// Tooltip of the favorite toggle when the experience is not a favorite.

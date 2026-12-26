@@ -589,7 +589,11 @@ void main() {
   });
 
   group('a dose in a custom unit on the timeline', () {
-    Future<void> openWithUnit(WidgetTester tester, double? dosePerUnit) async {
+    Future<void> openWithUnit(
+      WidgetTester tester,
+      double? dosePerUnit, {
+      List<Override> overrides = const [],
+    }) async {
       await tester.runAsync(() async {
         final units = CustomSubstanceRepository(db, clock: FixedClock(logNow));
         final unit = await units.createUnit(
@@ -613,8 +617,27 @@ void main() {
       final experienceId = (await tester.runAsync(
         () => db.select(db.experiences).map((row) => row.id).getSingle(),
       ))!;
-      await open(tester, db, experienceId);
+      await open(tester, db, experienceId, overrides: overrides);
     }
+
+    testWidgets('whose unit is not found is never a count of mg, in the dose '
+        'nor in the total', (tester) async {
+      await openWithUnit(
+        tester,
+        50,
+        overrides: [
+          customUnitsProvider.overrideWith(
+            (ref) => Stream.value(JournalRead<CustomUnit>(const [])),
+          ),
+        ],
+      );
+      const dose = '2 × a custom unit that could not be found';
+      expect(find.text('$dose · Oral'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('MDMA: $dose'), 200);
+      expect(find.text('MDMA: $dose'), findsOneWidget);
+      expect(find.textContaining('× mg'), findsNothing);
+      await closeApp(tester);
+    });
 
     /// The timeline's readout one step after now.
     Future<String> readout(WidgetTester tester) async {

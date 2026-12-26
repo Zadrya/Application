@@ -662,7 +662,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get experienceCustomReadProblems =>
-      'Your custom substances or units could not all be read: some names may show as an identifier, and some doses in their base unit.';
+      'Your custom substances or units could not all be read: some names may show as an identifier, and some custom units may not be named.';
 
   @override
   String get experienceFavoriteAdd => 'Mark as favorite';

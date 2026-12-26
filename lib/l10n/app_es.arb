@@ -160,7 +160,7 @@
   "experienceNotFound": "Esta experiencia no está en el diario. Puede que se haya borrado.",
   "experienceReadFailed": "No se pudo leer la experiencia. No se muestra nada en lugar de mostrar solo una parte.",
   "experienceReadProblems": "{count, plural, =1{1 entrada de esta experiencia no se pudo leer tal como está guardada: lo que contenía puede faltar o aparecer cambiado aquí.} other{{count} entradas de esta experiencia no se pudieron leer tal como están guardadas: lo que contenían puede faltar o aparecer cambiado aquí.}}",
-  "experienceCustomReadProblems": "No se pudieron leer todas tus sustancias o unidades personalizadas: algunos nombres pueden mostrarse como un identificador, y algunas dosis en su unidad base.",
+  "experienceCustomReadProblems": "No se pudieron leer todas tus sustancias o unidades personalizadas: algunos nombres pueden mostrarse como un identificador, y algunas unidades personalizadas pueden mostrarse sin nombre.",
   "experienceFavoriteAdd": "Marcar como favorita",
   "experienceFavoriteRemove": "Quitar de favoritas",
   "experienceFavorite": "Favorita",
