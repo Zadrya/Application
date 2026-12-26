@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/time/time_zones.dart';
@@ -18,6 +19,7 @@ import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/journal/presentation/substance_color_tile.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
@@ -74,6 +76,8 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) => tester
 Future<void> tapSave(WidgetTester tester) async {
   final save = find.widgetWithText(FilledButton, 'Save');
   await scrollTo(tester, save);
+  await tester.ensureVisible(save);
+  await tester.pumpAndSettle();
   await tester.tap(save);
   await tester.pumpAndSettle();
 }
@@ -108,6 +112,45 @@ void main() {
 
   setUp(() => db = openTestDatabase());
   tearDown(() => db.close());
+
+  logTest('the color picked is stored with the dose, as chosen', (
+    tester,
+  ) async {
+    await openForm(tester, db);
+    expect(find.byType(SubstanceColorTile, skipOffstage: false), findsNothing);
+
+    Future<void> pickColor(String name) async {
+      final tile = find.byType(SubstanceColorTile);
+      await scrollTo(tester, tile);
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      final chip = find.widgetWithText(ChoiceChip, name);
+      await tester.scrollUntilVisible(
+        chip,
+        100,
+        scrollable: find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+    }
+
+    await pickSubstance(tester, 'Ketamine');
+    await tester.enterText(field('Dose'), '30');
+    await pickColor('Dark green');
+    expect(find.text('Dark green'), findsOne);
+    expect(await countRows(db, 'substance_color'), 0);
+    await tapSave(tester);
+    final color = await db.select(db.substanceColors).getSingle();
+    expect(color.substanceRef, 'Ketamine');
+    expect(color.colorArgb, SubstanceColor.darkGreen.argb);
+  });
 
   logTest('the Journal tab opens the form', (tester) async {
     await openForm(tester, db);

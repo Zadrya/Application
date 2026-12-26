@@ -12,10 +12,10 @@ import 'package:zadrya/navigation/app_shell.dart';
 import '../../../../goldens.dart';
 import '../../../../pump_app.dart';
 
-/// The three substance screens, each in English and Spanish, dark and
-/// light, at 100 % and 200 % text (docs/SPEC.md, Quality: substance pages
-/// in both languages, both themes and both text sizes), on the small
-/// dataset of `screen_dataset.dart`.
+/// The three substance screens and the palette of a substance's color, each in
+/// English and Spanish, dark and light, at 100 % and 200 % text (docs/SPEC.md,
+/// Quality: substance pages in both languages, both themes and both text
+/// sizes), on the small dataset of `screen_dataset.dart`.
 ///
 /// Each surface is tall enough for the whole screen: the test checks that
 /// nothing is left to scroll, so the image shows every section.
@@ -23,7 +23,8 @@ void main() {
   const screens = [
     // name, location, height at 100 %, height at 200 %
     ('catalog', '/substances', 800.0, 1050.0),
-    ('substance_mdma', '/substances/substance/MDMA', 2350.0, 4900.0),
+    ('substance_mdma', '/substances/substance/MDMA', 2450.0, 5050.0),
+    ('color_palette', '/substances/substance/MDMA', 1150.0, 2250.0),
     ('checker', '/substances/checker?substance=MDMA', 1500.0, 3300.0),
   ];
 
@@ -63,11 +64,22 @@ void main() {
               router.go(location);
               await tester.pumpAndSettle();
             }
+            if (screen == 'color_palette') {
+              await tester.tap(find.byIcon(Icons.palette_outlined));
+              await tester.pumpAndSettle();
+            }
 
             expect(tester.takeException(), isNull);
             for (final position
                 in tester
-                    .stateList<ScrollableState>(find.byType(Scrollable))
+                    .stateList<ScrollableState>(
+                      screen == 'color_palette'
+                          ? find.descendant(
+                              of: find.byType(BottomSheet),
+                              matching: find.byType(Scrollable),
+                            )
+                          : find.byType(Scrollable),
+                    )
                     .map((s) => s.position)
                     .where((p) => p.axis == Axis.vertical)) {
               expect(
@@ -78,7 +90,9 @@ void main() {
             }
             // The shell, not the app: the debug banner sits above it.
             await expectLater(
-              find.byType(AppShell),
+              screen == 'color_palette'
+                  ? find.byType(BottomSheet)
+                  : find.byType(AppShell),
               matchesGoldenFile('$name.png'),
             );
           });

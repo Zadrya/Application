@@ -5390,6 +5390,42 @@ abstract class AppLocalizations {
   /// **'{name, select, Psychedelic{Psychedelic} Stimulants{Stimulant} Depressant{Depressant} Entactogen{Entactogen} Opioids{Opioid} Dissociatives{Dissociative} Nootropic{Nootropic} Cannabinoid{Cannabinoid} Deliriant{Deliriant} Hallucinogens{Hallucinogen} Eugeroics{Eugeroic} Antipsychotic{Antipsychotic} Oneirogen{Oneirogen} Antidepressants{Antidepressant} Hypnotic{Hypnotic} other{{name}}}'**
   String psychoactiveClassName(String name);
 
+  /// The color of a substance in the calendar: title of the row that changes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get substanceColorTitle;
+
+  /// A color of the palette, by its name in the code: three shades of each hue.
+  ///
+  /// In en, this message translates to:
+  /// **'{color, select, red{Red} lightRed{Light red} darkRed{Dark red} pink{Pink} lightPink{Light pink} darkPink{Dark pink} teal{Teal} lightTeal{Light teal} darkTeal{Dark teal} green{Green} lightGreen{Light green} darkGreen{Dark green} violet{Violet} lightViolet{Light violet} darkViolet{Dark violet} gold{Gold} lightGold{Light gold} darkGold{Dark gold} blue{Blue} lightBlue{Light blue} darkBlue{Dark blue} grey{Grey} lightGrey{Light grey} darkGrey{Dark grey} other{{color}}}'**
+  String substanceColorName(String color);
+
+  /// Instead of the name of a color that is not in the palette.
+  ///
+  /// In en, this message translates to:
+  /// **'A color from an imported file'**
+  String get substanceColorFromFile;
+
+  /// Instead of the name, for a substance that was never logged.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya chooses one when you log it'**
+  String get substanceColorNone;
+
+  /// Title of the sheet with the palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a color'**
+  String get substanceColorPick;
+
+  /// Under substanceColorPick.
+  ///
+  /// In en, this message translates to:
+  /// **'The groups are the classes of the substance data. You can choose any color.'**
+  String get substanceColorPickAbout;
+
   /// The group of colors for substances whose class in the dataset has no color of its own, or that have none; in the palette and in the legend of the calendar.
   ///
   /// In en, this message translates to:

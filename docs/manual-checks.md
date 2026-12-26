@@ -110,6 +110,7 @@ On both platforms, once for each release that changes them (docs/adr/0066-substa
 
 1. Install over a version without colors, with doses in the journal: the dots of the calendar have the color of their class the first time it is opened, and the same ones after a restart.
 2. Look at a month with substances of several classes, outdoors and in the dark, in both themes: the classes can be told apart at the size of the dots, and the ring is visible around the lightest ones.
+3. Change the color on the page of a substance and in the logging form, with VoiceOver or TalkBack: each color is read by its name, with its group, and the one in use as selected.
 
 ## Notifications
 

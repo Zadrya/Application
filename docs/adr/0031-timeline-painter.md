@@ -51,7 +51,7 @@ The top of the plot is the highest upper shading edge of every curve, planned on
 
 ### Drawing
 
-- Colors come only from the color scheme: series cycle through `primary`, `secondary` and `onSurface`, and every series also carries its number, drawn in a badge at its peak (or on its first marker) and in the legend, so color is never the only cue. The spec's palette of 12 to 16 substance colors and the `substance_color` table are not wired yet; when they are, they need their own contrast checks before the timeline uses them. For the same reason, timed notes are drawn in `onSurfaceVariant`, not in their stored color.
+- Colors come only from the color scheme: series cycle through `primary`, `secondary` and `onSurface`, and every series also carries its number, drawn in a badge at its peak (or on its first marker) and in the legend, so color is never the only cue. The palette of docs/adr/0066-substance-colors.md is not used here yet; when it is, its colors need their own contrast checks before the timeline uses them. For the same reason, timed notes are drawn in `onSurfaceVariant`, not in their stored color.
 - Real curves are solid; the planned curve is dashed; an approximate curve (ADR 0017, Total only) is dotted and the legend says so. Shading is the series color at low opacity. Each ingestion has a marker on the baseline (filled when real, hollow when planned), a time range a bar from start to end, and a series without a curve a hollow diamond with a vertical dotted line.
 - The now line has a token of its own, `NightPalette.nowDark` and `nowLight` (a teal that no series uses, with text contrast on every surface, since its "Now" label is drawn in it), and is labelled with text, not only a line.
 - Each ingestion's undrawn effects (see Reading) are drawn as a dotted segment just above the baseline, in the series color, from the end of its drawn shape to a bracket at its effects end. The legend explains the mark and the summary names the end, so the plot never looks finished while effects can still last. A planned ingestion's span is dashed like the planned curve, with an open bracket, and its legend line and summary say it holds only if the planned dose is taken, so a planned end is never presented like a real one.
@@ -73,4 +73,4 @@ The top of the plot is the highest upper shading edge of every curve, planned on
 
 - The experience screen (slice 5) passes `buildTimelineSeries` of its ingestions, the clock's now, the experience's zone and the timed notes, and keeps the series across rebuilds. It can show the timeline as soon as it lands.
 - An approximate curve's window often extends well past the drawn triangle, by design.
-- Substance colors chosen by the user are not shown yet.
+- Substance colors (docs/adr/0066-substance-colors.md) are not shown yet.

@@ -26,6 +26,7 @@ class SubstanceScreen extends ConsumerStatefulWidget {
     required this.name,
     this.onOpenSubstance,
     this.onOpenChecker,
+    this.color,
     super.key,
   });
 
@@ -37,6 +38,9 @@ class SubstanceScreen extends ConsumerStatefulWidget {
 
   /// Opens the checker with this substance picked.
   final void Function(String name)? onOpenChecker;
+
+  /// The setting of its color, which is the journal's.
+  final Widget? color;
 
   @override
   ConsumerState<SubstanceScreen> createState() => _SubstanceScreenState();
@@ -90,6 +94,7 @@ class _SubstanceScreenState extends ConsumerState<SubstanceScreen> {
           const SizedBox(height: 4),
           NoteText(l10n.substanceClasses(classes.join(', '))),
         ],
+        ?widget.color,
         SectionHeading(l10n.substanceSummaryHeading),
         if (substance.summary case final summary?)
           Text(summary)

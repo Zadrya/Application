@@ -4943,6 +4943,35 @@
       }
     }
   },
+  "substanceColorTitle": "Color",
+  "@substanceColorTitle": {
+    "description": "The color of a substance in the calendar: title of the row that changes it."
+  },
+  "substanceColorName": "{color, select, red{Red} lightRed{Light red} darkRed{Dark red} pink{Pink} lightPink{Light pink} darkPink{Dark pink} teal{Teal} lightTeal{Light teal} darkTeal{Dark teal} green{Green} lightGreen{Light green} darkGreen{Dark green} violet{Violet} lightViolet{Light violet} darkViolet{Dark violet} gold{Gold} lightGold{Light gold} darkGold{Dark gold} blue{Blue} lightBlue{Light blue} darkBlue{Dark blue} grey{Grey} lightGrey{Light grey} darkGrey{Dark grey} other{{color}}}",
+  "@substanceColorName": {
+    "description": "A color of the palette, by its name in the code: three shades of each hue.",
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "substanceColorFromFile": "A color from an imported file",
+  "@substanceColorFromFile": {
+    "description": "Instead of the name of a color that is not in the palette."
+  },
+  "substanceColorNone": "Zadrya chooses one when you log it",
+  "@substanceColorNone": {
+    "description": "Instead of the name, for a substance that was never logged."
+  },
+  "substanceColorPick": "Choose a color",
+  "@substanceColorPick": {
+    "description": "Title of the sheet with the palette."
+  },
+  "substanceColorPickAbout": "The groups are the classes of the substance data. You can choose any color.",
+  "@substanceColorPickAbout": {
+    "description": "Under substanceColorPick."
+  },
   "substanceColorOtherClasses": "Other class or none",
   "@substanceColorOtherClasses": {
     "description": "The group of colors for substances whose class in the dataset has no color of its own, or that have none; in the palette and in the legend of the calendar."

@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/widgets/leave_own_route.dart';
@@ -20,6 +21,7 @@ import 'package:zadrya/features/journal/domain/redose_plan.dart';
 import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_dose_section.dart';
 import 'package:zadrya/features/journal/presentation/log_labels.dart';
+import 'package:zadrya/features/journal/presentation/substance_color_tile.dart';
 import 'package:zadrya/features/journal/presentation/substance_picker.dart';
 import 'package:zadrya/features/reminders/presentation/planned_dose_switch.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
@@ -84,6 +86,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
   late DateTime _start;
   DateTime? _end;
   bool _planned = false;
+
+  /// The color picked for the substance, stored with the dose.
+  SubstanceColor? _color;
   String _experienceChoice = _automatic;
   bool _saving = false;
   String? _error;
@@ -219,6 +224,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
     if (picked == null || !mounted) return;
     setState(() {
       _substance = picked;
+      _color = null;
       _route = _routesOf(picked).first;
       _unit = null;
       _customUnit = null;
@@ -815,6 +821,12 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
               maxLines: 6,
               decoration: InputDecoration(labelText: l10n.logNotesLabel),
             ),
+            if (substance != null)
+              SubstanceColorTile(
+                substanceRef: substance.ref,
+                picked: _color,
+                onPicked: (color) => setState(() => _color = color),
+              ),
             if (journalFailed)
               _Notice(text: l10n.logJournalUnavailable, isError: true),
             if (customRead.hasError)
@@ -912,6 +924,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
             isPlanned: planned,
             customUnitId: customUnit?.id,
           ),
+          colorArgb: _color?.argb,
         );
         leaveOwnRoute(change);
         return;
@@ -933,6 +946,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
           customUnitId: customUnit?.id,
         ),
         override: override,
+        colorArgb: _color?.argb,
       );
       messenger.showSnackBar(
         SnackBar(

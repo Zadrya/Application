@@ -12,6 +12,7 @@ import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/experience_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/journal/presentation/substance_color_tile.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
@@ -285,6 +286,7 @@ class SubstanceRoute extends GoRouteData with $SubstanceRoute {
       onOpenChecker: (substance) => unawaited(
         InteractionCheckerRoute(substance: substance).push<void>(context),
       ),
+      color: SubstanceColorTile(substanceRef: name),
     );
   }
 }
