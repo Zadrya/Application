@@ -41,6 +41,9 @@ class _ExperienceScreenState extends ConsumerState<ExperienceScreen>
     final notes = ref.watch(experienceTimedNotesProvider(experienceId));
     final device = ref.watch(currentDeviceZoneProvider);
     final dataset = ref.watch(activeDatasetProvider);
+    // Waited for, so that a dose never says that its custom unit was not
+    // found before the units are read; the body says when they cannot be.
+    final customUnits = ref.watch(customUnitsProvider);
     final reads = [experience, ingestions, ratings, notes];
 
     Widget message(String text, {bool isError = false}) => Scaffold(
@@ -67,6 +70,7 @@ class _ExperienceScreenState extends ConsumerState<ExperienceScreen>
         ingestionsRead == null ||
         ratingsRead == null ||
         notesRead == null ||
+        (customUnits.value == null && !customUnits.hasError) ||
         (device.value == null && !device.hasError)) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.experienceTitle)),

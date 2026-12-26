@@ -121,6 +121,7 @@ Future<void> openExperience(
   DeviceTimeZone? zone,
   SubstanceDataset Function()? readDataset,
   List<Override> overrides = const [],
+  bool settle = true,
 }) async {
   await pumpApp(
     tester,
@@ -137,5 +138,11 @@ Future<void> openExperience(
     ],
   );
   ExperienceRoute(id: id).go(tester.element(find.byType(AppShell)));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // A progress indicator never settles.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
 }
