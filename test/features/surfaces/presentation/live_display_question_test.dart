@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/features/journal/presentation/swipe_to_delete.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/surfaces/application/live_display_controller.dart';
@@ -295,6 +296,43 @@ void main() {
       for (var n = 1; n <= 3; n++) {
         expect(find.text('Day $n'), findsOneWidget);
       }
+    });
+
+    testWidgets('keeps its place while a card is deleted and comes back', (
+      tester,
+    ) async {
+      for (var n = 1; n <= 3; n++) {
+        final at = '2026-12-0${4 - n}T10:00:00Z';
+        final id = await addListExperience(db, n, sortAt: at, title: 'Day $n');
+        await addListIngestion(db, id, 'MDMA', at);
+      }
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(400, 1600);
+      addTearDown(tester.view.reset);
+      await open(tester);
+      void expectOrder(List<String> texts) {
+        final tops = [
+          for (final text in texts) tester.getTopLeft(find.text(text)).dy,
+        ];
+        expect(tops, [...tops]..sort());
+      }
+
+      await tester.timedDrag(
+        find.text('Day 2'),
+        const Offset(-300, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pump();
+      await tester.pump(SwipeToDelete.step);
+      await tester.pump(SwipeToDelete.step);
+      await tester.pumpAndSettle();
+      expect(find.text('Day 2'), findsNothing);
+      expectOrder(['Day 1', title, 'Day 3']);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expectOrder(['Day 1', title, 'Day 2', 'Day 3']);
     });
 
     testWidgets('comes under a pinned favorite, above the newest '

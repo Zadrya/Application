@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
@@ -149,6 +150,27 @@ void main() {
       expect(notification.body, startsWith('You planned a dose of MDMA'));
     },
   );
+
+  formTest('goes with an experience that is deleted, and comes back with its '
+      'undo', (tester) async {
+    final dose = await store(tester);
+    await open(tester, LogIngestionScreen(editing: dose));
+    await tapShown(tester, tile);
+    final pending = {...system.pending};
+    expect(pending, hasLength(1));
+
+    final undo = ProviderScope.containerOf(tester.element(tile))
+        .read(journalUndoProvider);
+    final deleted = await tester.runAsync(
+      () => undo.deleteExperience(dose.experienceId),
+    );
+    await settlePlan(tester);
+    expect(system.pending, isEmpty);
+
+    await tester.runAsync(() => undo.restore(deleted!));
+    await settlePlan(tester);
+    expect(system.pending.values.single.$2, pending.values.single.$2);
+  });
 
   formTest('stays on without the permission, and says that nothing can appear '
       'until it is given', (tester) async {

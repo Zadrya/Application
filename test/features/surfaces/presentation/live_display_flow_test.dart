@@ -14,6 +14,7 @@ import 'package:zadrya/core/platform/local_notifications.dart';
 import 'package:zadrya/core/platform/lost_pick_data.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
@@ -294,6 +295,31 @@ void main() {
     expect(display.shown, isNull);
     await end(tester);
   });
+
+  testWidgets(
+    'ends with an experience that is deleted, and starts again '
+    'with its undo',
+    timeout: limit,
+    (tester) async {
+      await start(tester);
+      await onboard(tester);
+      await dose(tester, 1, ago: const Duration(minutes: 30));
+      await answer(tester, withNames);
+      await until(tester, () => display.shown != null, 'it starts');
+      final shown = display.shown!;
+
+      final undo = app.read(journalUndoProvider);
+      final deleted = await work(
+        tester,
+        () => undo.deleteExperience(uuid('e1')),
+      );
+      await until(tester, () => display.shown == null, 'it ends');
+      await work(tester, () => undo.restore(deleted));
+      await until(tester, () => display.shown != null, 'it starts again');
+      expect(display.shown!.lastTakenAt, shown.lastTakenAt);
+      await end(tester);
+    },
+  );
 
   for (final areNamesHidden in [false, true]) {
     testWidgets(
