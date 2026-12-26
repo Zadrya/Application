@@ -496,6 +496,16 @@ void main() {
     });
   });
 
+  test('only a replace bars the undo of an earlier delete', () async {
+    await _seed(db, mergeDocument(_rich));
+    final before = db.journalGeneration;
+    final file = _pwj(pwjCasesOf('files').first);
+    await import(file, ImportMode.merge);
+    expect(db.journalGeneration, before);
+    await import(file, ImportMode.replace);
+    expect(db.journalGeneration, isNot(before));
+  });
+
   test('a replace keeps the device state and drops invalid settings', () async {
     await _seed(db, mergeDocument(_rich));
     // Of this device alone (ADR 0062).
