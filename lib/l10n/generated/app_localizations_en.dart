@@ -3935,6 +3935,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get substanceColorOtherClasses => 'Other class or none';
+
+  @override
   String get substanceNotFound =>
       'This substance is not in the current catalog.';
 

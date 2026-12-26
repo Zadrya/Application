@@ -879,6 +879,7 @@
   "substancesAliasMatch": "También conocida como {alias}",
   "substancesOpenChecker": "Comprobar interacciones",
   "psychoactiveClassName": "{name, select, Psychedelic{Psicodélico} Stimulants{Estimulante} Depressant{Depresor} Entactogen{Entactógeno} Opioids{Opioide} Dissociatives{Disociativo} Nootropic{Nootrópico} Cannabinoid{Cannabinoide} Deliriant{Delirante} Hallucinogens{Alucinógeno} Eugeroics{Eugeroico} Antipsychotic{Antipsicótico} Oneirogen{Onirógeno} Antidepressants{Antidepresivo} Hypnotic{Hipnótico} other{{name}}}",
+  "substanceColorOtherClasses": "Otra clase o ninguna",
   "substanceNotFound": "Esta sustancia no está en el catálogo actual.",
   "substanceAliases": "También conocida como: {aliases}",
   "substanceClasses": "Clases: {classes}",

@@ -29,7 +29,7 @@ The calendar is a "monthly grid with dots per substance (up to 3 plus "+N"), int
 
 ### Drawing
 
-- **Dots.** `calendarDots` keeps the first three substances of the day, in the order of ADR 0021, and counts the rest as "+N"; a fourth substance is "+1", never a fourth dot. A dot is filled with the substance's stored color (`substance_color`) when there is one, otherwise with the theme's `secondary`, and always ringed in the theme's `outline`, which reaches 3:1 on every surface (`test/core/theme/contrast_test.dart`), so a dot stays visible whatever color the user chose. Colors are not the only cue: each day's semantic label names its date, its substances and how many ingestions started, and the day sheet names every substance.
+- **Dots.** `calendarDots` keeps the first three substances of the day, in the order of ADR 0021, and counts the rest as "+N"; a fourth substance is "+1", never a fourth dot. A dot is filled with the substance's stored color (`substance_color`, as docs/adr/0066-substance-colors.md draws it in each theme) when there is one, otherwise empty, and always ringed in the theme's `outline`, which reaches 3:1 on every surface (`test/core/theme/contrast_test.dart`), so a dot stays visible whatever color the user chose. Colors are not the only cue: each day's semantic label names its date, its substances and how many ingestions started, and the day sheet names every substance.
 - **Intensity** writes the number of ingestions that started that day (ADR 0021) in the cell, on a fill from three theme pairs that the contrast test already checks: one ingestion `secondaryContainer`, two `primaryContainer`, three or more `primary`, with their `on` colors. The number is the measure; the fill only helps scanning. The legend says what the number means.
 - **Continuations** carry an arrow mark in the cell, "continues an experience from an earlier day" in its label, and "Started on an earlier day" in the sheet; with a filter on, the sheet adds that the filter may hide some of its substances (ADR 0021, Filters).
 - **Today** has a ring, a bold number and "today" in its label. The ring is `primary` on the page surface, and on an intensity fill it takes the fill's text color (`onSecondaryContainer`, `onPrimaryContainer`, `onPrimary`), which the contrast test checks against that fill.
@@ -51,7 +51,7 @@ The calendar is a "monthly grid with dots per substance (up to 3 plus "+N"), int
 
 ## Consequences
 
-- The substance palette, when the logging slice adds it, needs no change here: stored colors are used as they are, and the outline ring keeps any of them visible.
+- The substance palette came later (docs/adr/0066-substance-colors.md), with a legend of the classes under the grid. The outline ring keeps every color visible, also one from a file.
 - The calendar re-reads today only when the screen is built; a screen left open across midnight keeps the old "today" ring until the next rebuild.
 - The experience screen (UC-03) should add a link from each experience in the day sheet.
 

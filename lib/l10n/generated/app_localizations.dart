@@ -5390,6 +5390,12 @@ abstract class AppLocalizations {
   /// **'{name, select, Psychedelic{Psychedelic} Stimulants{Stimulant} Depressant{Depressant} Entactogen{Entactogen} Opioids{Opioid} Dissociatives{Dissociative} Nootropic{Nootropic} Cannabinoid{Cannabinoid} Deliriant{Deliriant} Hallucinogens{Hallucinogen} Eugeroics{Eugeroic} Antipsychotic{Antipsychotic} Oneirogen{Oneirogen} Antidepressants{Antidepressant} Hypnotic{Hypnotic} other{{name}}}'**
   String psychoactiveClassName(String name);
 
+  /// The group of colors for substances whose class in the dataset has no color of its own, or that have none; in the palette and in the legend of the calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Other class or none'**
+  String get substanceColorOtherClasses;
+
   /// Shown when a substance page is opened for a name the dataset does not have.
   ///
   /// In en, this message translates to:

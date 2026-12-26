@@ -4943,6 +4943,10 @@
       }
     }
   },
+  "substanceColorOtherClasses": "Other class or none",
+  "@substanceColorOtherClasses": {
+    "description": "The group of colors for substances whose class in the dataset has no color of its own, or that have none; in the palette and in the legend of the calendar."
+  },
   "substanceNotFound": "This substance is not in the current catalog.",
   "@substanceNotFound": {
     "description": "Shown when a substance page is opened for a name the dataset does not have."
