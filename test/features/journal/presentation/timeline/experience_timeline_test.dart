@@ -283,6 +283,46 @@ void main() {
     );
   });
 
+  testWidgets("a companion's curve is apart and named everywhere, and the "
+      "user's own is theirs alone", (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpTimeline(tester, (
+      series: seriesOf([
+        ingestion('Alpha', 0, consumer: 'alex'),
+        ingestion('Alpha', 0),
+        ingestion('Alpha', 150, dose: 50, planned: true),
+      ]),
+      now: at(100),
+      notes: const [],
+    ), consumerNameOf: (name) => name == 'alex' ? 'Alex' : name);
+    const own = '1. Alpha, Oral';
+    const companion = '2. Alpha, Oral, taken by Alex';
+    expect(find.text(own), findsOneWidget);
+    expect(find.text(companion), findsOneWidget);
+    final label = plotNode(tester).label;
+    expect(label, contains('$own: peak'));
+    expect(label, contains('$companion: peak'));
+    // Only the user planned a dose.
+    expect(label, contains('$own: planned'));
+    expect(label, isNot(contains('$companion: planned')));
+
+    tester.semantics.increase(plot);
+    await tester.pump();
+    // Each at the peak of their own 100 mg, never of 200 mg.
+    final value = plotNode(tester).value;
+    expect(
+      value,
+      contains(
+        '$own\n100 % of peak (shading 75 % to 100 %)\n'
+        'Equivalent dose: 100 mg\n$companion\n',
+      ),
+    );
+    expect('Equivalent dose: 100 mg'.allMatches(value), hasLength(2));
+    expect(find.text(own), findsNWidgets(2));
+    expect(find.text(companion), findsNWidgets(2));
+    handle.dispose();
+  });
+
   testWidgets('another zone changes the clock times', (tester) async {
     final handle = tester.ensureSemantics();
     final key = GlobalKey();

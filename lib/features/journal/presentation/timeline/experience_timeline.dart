@@ -16,10 +16,10 @@ import 'package:zadrya/features/journal/presentation/timeline/timeline_scene.dar
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
-/// The timeline of an experience: a curve per substance and route, the now
-/// line, clock or relative time, uncertainty shading, infusions, a dashed
-/// planned redose, markers with the reason when a curve is missing, timed
-/// notes, and a drag readout (docs/SPEC.md, Timeline;
+/// The timeline of an experience: a curve per person, substance and route,
+/// the now line, clock or relative time, uncertainty shading, infusions, a
+/// dashed planned redose, markers with the reason when a curve is missing,
+/// timed notes, and a drag readout (docs/SPEC.md, Timeline;
 /// docs/adr/0031-timeline-painter.md).
 ///
 /// It is fed plain inputs: build [series] once with [buildTimelineSeries]
@@ -33,6 +33,7 @@ class ExperienceTimeline extends StatefulWidget {
     required this.zone,
     this.notes = const [],
     this.nameOf,
+    this.consumerNameOf,
     this.initialMode = TimelineTimeMode.clock,
     this.plotHeight = 180,
     super.key,
@@ -54,6 +55,10 @@ class ExperienceTimeline extends StatefulWidget {
   /// The name shown for a substance reference (a custom substance's id, for
   /// example); the reference itself by default.
   final String Function(String substanceRef)? nameOf;
+
+  /// The spelling a companion is shown with (docs/adr/0038-consumer-names.md);
+  /// the one of the series by default.
+  final String Function(String consumerName)? consumerNameOf;
 
   /// The time mode shown first.
   final TimelineTimeMode initialMode;
@@ -131,11 +136,18 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
   String _name(int index) {
     final l10n = AppLocalizations.of(context);
     final series = widget.series[index];
-    return l10n.timelineSeriesName(
-      index + 1,
-      widget.nameOf?.call(series.substanceRef) ?? series.substanceRef,
-      l10n.routeName(series.route.name),
-    );
+    final substance =
+        widget.nameOf?.call(series.substanceRef) ?? series.substanceRef;
+    final route = l10n.routeName(series.route.name);
+    final consumer = series.consumerName;
+    return consumer == null
+        ? l10n.timelineSeriesName(index + 1, substance, route)
+        : l10n.timelineSeriesNameOfCompanion(
+            index + 1,
+            substance,
+            route,
+            widget.consumerNameOf?.call(consumer) ?? consumer,
+          );
   }
 
   /// [at] to the whole minute, inside the window.
