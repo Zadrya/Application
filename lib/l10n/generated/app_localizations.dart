@@ -801,6 +801,17 @@ abstract class AppLocalizations {
   /// **'{number}. {substance}, {route}'**
   String timelineSeriesName(int number, String substance, String route);
 
+  /// The name of the curve of another person's doses: its number on the timeline, the substance, the route and the companion's name.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}. {substance}, {route}, taken by {name}'**
+  String timelineSeriesNameOfCompanion(
+    int number,
+    String substance,
+    String route,
+    String name,
+  );
+
   /// The curve at the dragged moment, as a percentage of its peak, with the edges of the uncertainty shading.
   ///
   /// In en, this message translates to:

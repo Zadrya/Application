@@ -452,6 +452,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String timelineSeriesNameOfCompanion(
+    int number,
+    String substance,
+    String route,
+    String name,
+  ) {
+    return '$number. $substance, $route, tomada por $name';
+  }
+
+  @override
   String timelineReadingValue(String percent, String low, String high) {
     return '$percent del pico (sombreado de $low a $high)';
   }

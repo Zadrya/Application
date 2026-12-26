@@ -2,16 +2,17 @@
 
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/consumer_names.dart';
 import 'package:zadrya/features/journal/domain/logging_inputs.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 
-/// The curves of one substance by one route on the timeline: the real
-/// ingestions, drawn solid, and with the planned ones, drawn dashed
-/// (docs/adr/0031-timeline-painter.md, Series; docs/adr/0017-curve-model.md,
-/// Planned ingestions).
+/// The curves of one person's doses of one substance by one route on the
+/// timeline: the real ingestions, drawn solid, and with the planned ones,
+/// drawn dashed (docs/adr/0031-timeline-painter.md, Series;
+/// docs/adr/0017-curve-model.md, Planned ingestions).
 @immutable
 final class TimelineSeries {
   /// Creates the series; at least one of [actual] and [withPlanned] is
@@ -21,11 +22,16 @@ final class TimelineSeries {
     required this.route,
     required this.actual,
     required this.withPlanned,
+    this.consumerName,
   }) {
     if (actual == null && withPlanned == null) {
       throw ArgumentError.value(actual, 'actual', 'no timeline');
     }
   }
+
+  /// The companion who took the doses, null for the user: the spelling most
+  /// of them carry (docs/adr/0038-consumer-names.md).
+  final String? consumerName;
 
   /// The substance, as in [Ingestion.substanceRef].
   final String substanceRef;
@@ -118,10 +124,12 @@ Ingestion timelineDose(
   );
 }
 
-/// The series of [ingestions], one per substance and route, in the order of
-/// their earliest start, then by substance and route; the ingestions of each
-/// by start, then by id. [roaOf] gives the dataset entry of a substance and
-/// route, or null when the dataset has none.
+/// The series of [ingestions], one per person ([consumerKey]), substance and
+/// route: the doses of two people never add up. The user's own come first,
+/// then those of each companion by name; the series of a person in the order
+/// of their earliest start, then by substance and route; the ingestions of
+/// each by start, then by id. [roaOf] gives the dataset entry of a substance
+/// and route, or null when the dataset has none.
 ///
 /// A dose counted in a custom unit is read with [timelineDose], from the
 /// unit of [customUnits] (by identifier) and the base unit [baseUnitOf]
@@ -136,7 +144,7 @@ List<TimelineSeries> buildTimelineSeries(
   Map<String, CustomUnit> customUnits = const {},
   String? Function(String substanceRef)? baseUnitOf,
 }) {
-  final groups = <(String, IngestionRoute), List<Ingestion>>{};
+  final groups = <(String?, String, IngestionRoute), List<Ingestion>>{};
   for (final stored in ingestions) {
     final ingestion = stored.customUnitId == null
         ? stored
@@ -146,11 +154,20 @@ List<TimelineSeries> buildTimelineSeries(
             baseUnit: baseUnitOf?.call(stored.substanceRef),
           );
     groups
-        .putIfAbsent((ingestion.substanceRef, ingestion.route), () => [])
+        .putIfAbsent((
+          consumerKey(ingestion.consumerName),
+          ingestion.substanceRef,
+          ingestion.route,
+        ), () => [])
         .add(ingestion);
   }
+  // One spelling per person, whatever the substance.
+  final spellings = canonicalSpellings([
+    for (final group in groups.values)
+      for (final ingestion in group) ingestion.consumerName,
+  ]);
   final series = <TimelineSeries>[];
-  for (final MapEntry(key: (substance, route), value: group)
+  for (final MapEntry(key: (consumer, substance, route), value: group)
       in groups.entries) {
     group.sort((a, b) {
       final byStart = a.startAt.compareTo(b.startAt);
@@ -164,6 +181,7 @@ List<TimelineSeries> buildTimelineSeries(
     final hasPlanned = real.length != group.length;
     series.add(
       TimelineSeries(
+        consumerName: consumer == null ? null : spellings[consumer],
         substanceRef: substance,
         route: route,
         actual: real.isEmpty
@@ -176,6 +194,10 @@ List<TimelineSeries> buildTimelineSeries(
     );
   }
   series.sort((a, b) {
+    final byPerson = (consumerKey(a.consumerName) ?? '').compareTo(
+      consumerKey(b.consumerName) ?? '',
+    );
+    if (byPerson != 0) return byPerson;
     final byStart = a.firstStart.compareTo(b.firstStart);
     if (byStart != 0) return byStart;
     final bySubstance = a.substanceRef.compareTo(b.substanceRef);

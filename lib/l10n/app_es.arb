@@ -116,6 +116,7 @@
   "timelineAdjustHint": "Usa las acciones de ajuste para mover la lectura de 15 en 15 minutos.",
   "timelineReadoutAt": "Lectura en {time}",
   "timelineSeriesName": "{number}. {substance}, {route}",
+  "timelineSeriesNameOfCompanion": "{number}. {substance}, {route}, tomada por {name}",
   "timelineReadingValue": "{percent} del pico (sombreado de {low} a {high})",
   "timelinePercent": "{value} %",
   "timelineDoseAmount": "{amount} {units}",

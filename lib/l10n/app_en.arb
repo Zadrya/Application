@@ -604,6 +604,24 @@
       }
     }
   },
+  "timelineSeriesNameOfCompanion": "{number}. {substance}, {route}, taken by {name}",
+  "@timelineSeriesNameOfCompanion": {
+    "description": "The name of the curve of another person's doses: its number on the timeline, the substance, the route and the companion's name.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "substance": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "timelineReadingValue": "{percent} of peak (shading {low} to {high})",
   "@timelineReadingValue": {
     "description": "The curve at the dragged moment, as a percentage of its peak, with the edges of the uncertainty shading.",

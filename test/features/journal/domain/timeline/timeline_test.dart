@@ -48,6 +48,7 @@ Ingestion ingestionOf(int index, Map<String, Object?> json) => Ingestion(
   startAt: at(json['at']! as num),
   endAt: json['end'] == null ? null : at(json['end']! as num),
   zoneId: 'Europe/Madrid',
+  consumerName: json['consumer'] as String?,
   isPlanned: json['planned'] as bool? ?? false,
   customUnitId: switch (json['customUnit']) {
     final String name => unitId(name),
@@ -124,6 +125,7 @@ void main() {
         expect([
           for (final s in series)
             {
+              'consumer': ?s.consumerName,
               'substance': s.substanceRef,
               'route': s.route.name,
               'actual': describe(s.actual),
