@@ -872,6 +872,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get experienceDeletedWhole => 'Experiencia borrada';
 
   @override
+  String get experienceDeleteWhole => 'Borrar experiencia';
+
+  @override
   String get experienceUndo => 'Deshacer';
 
   @override

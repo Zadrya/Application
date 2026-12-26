@@ -868,6 +868,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get experienceDeletedWhole => 'Experience deleted';
 
   @override
+  String get experienceDeleteWhole => 'Delete experience';
+
+  @override
   String get experienceUndo => 'Undo';
 
   @override
