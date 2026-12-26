@@ -340,6 +340,7 @@ void main() {
       Future<void> openDay(
         WidgetTester tester, {
         List<Override> overrides = const [],
+        bool archived = false,
       }) async {
         final db = calendarDatabase();
         final unitId = testId('c', 1);
@@ -352,6 +353,7 @@ void main() {
                 name: 'blue pill',
                 unit: 'pill',
                 dosePerUnit: const Value(100),
+                archived: Value(archived),
                 createdAt: 0,
               ),
             );
@@ -375,6 +377,12 @@ void main() {
 
       testWidgets('names the unit, and never reads as 2 mg', (tester) async {
         await openDay(tester);
+        expect(find.text('2 × blue pill'), findsOneWidget);
+        expect(find.textContaining('mg'), findsNothing);
+      });
+
+      testWidgets('names an archived unit too', (tester) async {
+        await openDay(tester, archived: true);
         expect(find.text('2 × blue pill'), findsOneWidget);
         expect(find.textContaining('mg'), findsNothing);
       });
