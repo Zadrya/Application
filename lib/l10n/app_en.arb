@@ -186,6 +186,15 @@
       }
     }
   },
+  "logCustomUnitNotOffered": "The unit used until now ({name}) is not offered. Choose a unit before you save.",
+  "@logCustomUnitNotOffered": {
+    "description": "Under the dose when the custom unit it was counted in is archived, gone or cannot be read, so that no unit is chosen: a redose, or a unit picked before. The name can be statsCustomUnitMissing.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "logCustomUnitInUse": "This unit is used by logged doses and cannot change. Archive it and create a new one.",
   "@logCustomUnitInUse": {
     "description": "Error when a custom unit in use would be changed."

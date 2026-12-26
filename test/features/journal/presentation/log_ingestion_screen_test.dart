@@ -814,37 +814,126 @@ void main() {
     expect(row.customUnitId, unit.id);
   });
 
-  logTest('an unknown dose clears the custom unit', (tester) async {
-    await tester.runAsync(
-      () => CustomSubstanceRepository(db, clock: FixedClock(logNow)).createUnit(
-        substanceRef: 'MDMA',
-        name: 'blue pill',
-        unit: 'pill',
-        dosePerUnit: 100,
+  group('a custom unit picked in a new log', () {
+    /// The form with 2 of a picked "blue pill" of 100 mg.
+    Future<void> openCounted(
+      WidgetTester tester, {
+      List<Override> overrides = const [],
+    }) async {
+      await tester.runAsync(
+        () =>
+            CustomSubstanceRepository(db, clock: FixedClock(logNow)).createUnit(
+              substanceRef: 'MDMA',
+              name: 'blue pill',
+              unit: 'pill',
+              dosePerUnit: 100,
+            ),
+      );
+      await openForm(tester, db, overrides: overrides);
+      await pickSubstance(tester, 'MDMA');
+      await tester.tap(find.text('mg').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('blue pill').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(field('Dose'), '2');
+      await tester.pumpAndSettle();
+      expect(find.text('Equals 200 mg'), findsOneWidget);
+    }
+
+    FormFieldState<Object> unitField(WidgetTester tester) =>
+        tester.state(find.byType(DropdownButtonFormField<Object>));
+
+    Future<void> expectNoSave(WidgetTester tester) async {
+      final save = find.widgetWithText(FilledButton, 'Save');
+      await scrollTo(tester, save);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    }
+
+    logTest('is not stored with an unknown dose, and is back with the '
+        'count', (tester) async {
+      await openCounted(tester);
+      await tester.tap(find.text('Unknown dose'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unknown dose'));
+      await tester.pumpAndSettle();
+      // Never 2 mg.
+      expect(find.text('Equals 200 mg'), findsOneWidget);
+
+      await tester.tap(find.text('Unknown dose'));
+      await tester.pumpAndSettle();
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect(row.dose, isNull);
+      expect(row.units, 'mg');
+      expect(row.customUnitId, isNull);
+    });
+
+    for (final (name, change, shown) in [
+      (
+        'is gone',
+        (StreamController<JournalRead<CustomUnit>> units) =>
+            units.add(JournalRead<CustomUnit>(const [])),
+        'a custom unit that could not be found',
       ),
-    );
-    await openForm(tester, db);
-    await pickSubstance(tester, 'MDMA');
-    await tester.tap(find.text('mg').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('blue pill').last);
-    await tester.pumpAndSettle();
-    expect(find.text('blue pill'), findsOneWidget);
+      (
+        'can no longer be read',
+        (StreamController<JournalRead<CustomUnit>> units) =>
+            units.addError(StateError('x')),
+        'a custom unit that could not be found',
+      ),
+    ]) {
+      logTest('never turns into mg when it $name while the form is open', (
+        tester,
+      ) async {
+        final units = StreamController<JournalRead<CustomUnit>>();
+        // Not awaited: without a listener it never ends.
+        addTearDown(() => unawaited(units.close()));
+        units.add(
+          JournalRead<CustomUnit>([
+            CustomUnit(
+              id: '019ad2a0-0000-7000-8000-0000000000c1',
+              substanceRef: 'MDMA',
+              name: 'blue pill',
+              unit: 'pill',
+              dosePerUnit: 100,
+              createdAt: logNow,
+            ),
+          ]),
+        );
+        await openCounted(
+          tester,
+          overrides: [customUnitsProvider.overrideWith((ref) => units.stream)],
+        );
+        change(units);
+        await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Unknown dose'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Unknown dose'));
-    await tester.pumpAndSettle();
-    // Back in the substance's unit, not the custom one.
-    expect(find.text('blue pill'), findsNothing);
+        expect(unitField(tester).value, isNull);
+        expect(find.textContaining('Dose class'), findsNothing);
+        expect(
+          find.text(
+            'The unit used until now ($shown) is not offered. Choose a unit '
+            'before you save.',
+          ),
+          findsOneWidget,
+        );
+        await expectNoSave(tester);
+      });
+    }
 
-    await tester.tap(find.text('Unknown dose'));
-    await tester.pumpAndSettle();
-    await tapSave(tester);
-    final row = (await stored(tester, db)).single;
-    expect(row.dose, isNull);
-    expect(row.units, 'mg');
-    expect(row.customUnitId, isNull);
+    logTest('never turns into mg of another substance', (tester) async {
+      await openCounted(tester);
+      await tester.tap(find.widgetWithText(ListTile, 'MDMA'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Phenelzine');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pumpAndSettle();
+
+      expect(unitField(tester).value, isNull);
+      expect(find.textContaining('Dose class'), findsNothing);
+      expect(find.textContaining('(blue pill) is not offered'), findsOneWidget);
+      await expectNoSave(tester);
+    });
   });
 
   logTest('no custom unit is offered when the routes use different units', (

@@ -84,7 +84,11 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
   bool _unknownDose = false;
   bool _estimate = false;
   String? _unit;
-  CustomUnit? _customUnit;
+
+  /// The custom unit the dose counts, by id: the one of the ingestion edited
+  /// or planned again, or the one picked. It stays set when the unit is not
+  /// offered, so that a count never turns into an amount in the base unit.
+  String? _customUnitId;
   late DateTime _start;
   DateTime? _end;
   bool _planned = false;
@@ -94,9 +98,6 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
   String _experienceChoice = _automatic;
   bool _saving = false;
   String? _error;
-
-  /// The custom unit of the ingestion edited, until the user picks a unit.
-  String? _editedCustomUnitId;
   bool _filledDoses = false;
 
   /// The dose and deviation of the ingestion edited as first written in the
@@ -127,7 +128,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
       _unit = editing.units;
       _unknownDose = editing.dose == null;
       _estimate = editing.isEstimate;
-      _editedCustomUnitId = editing.customUnitId;
+      _customUnitId = editing.customUnitId;
       _consumer.text = editing.consumerName ?? '';
       _notes.text = editing.notes;
     }
@@ -136,7 +137,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
       _timeChosen = false;
       _route = template.route;
       _unit = template.units;
-      _editedCustomUnitId = template.customUnitId;
+      _customUnitId = template.customUnitId;
       _consumer.text = template.consumerName ?? '';
     }
     for (final controller in [_dose, _deviation]) {
@@ -229,7 +230,8 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
       _color = null;
       _route = _routesOf(picked).first;
       _unit = null;
-      _customUnit = null;
+      // A count already typed keeps its unit, which is then not offered.
+      if (_dose.text.trim().isEmpty) _customUnitId = null;
     });
   }
 
@@ -374,27 +376,26 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
       if (substance != null && baseUnit != null)
         for (final u in units)
           if (u.substanceRef == substance.ref &&
-              (!u.archived || (editing != null && u.id == _editedCustomUnitId)))
+              (!u.archived || u.id == editing?.customUnitId))
             u,
     ];
-    final chosenUnit =
-        _customUnit ??
-        offeredUnits.where((u) => u.id == _editedCustomUnitId).firstOrNull;
-    final customUnit = !_unknownDose && offeredUnits.contains(chosenUnit)
-        ? chosenUnit
-        : null;
-    // Saving the edited dose without its custom unit would change what the
-    // dose means: the form refuses rather than guess.
+    final customUnit = _unknownDose
+        ? null
+        : offeredUnits.where((u) => u.id == _customUnitId).firstOrNull;
+    // Saving a count without its custom unit would change what the dose
+    // means: the form refuses rather than guess.
     final countsCustomUnit =
-        _editedCustomUnitId != null && customUnit == null && !_unknownDose;
+        _customUnitId != null && customUnit == null && !_unknownDose;
     // Until the units are read, nothing says which one the dose counts.
     final customUnitLoading =
         countsCustomUnit && !unitsRead.hasError && unitsRead.value == null;
-    final customUnitMissing =
-        countsCustomUnit && !customUnitLoading && editing != null;
+    final customUnitMissing = countsCustomUnit && !customUnitLoading;
     // A count of a unit that is not known is not an amount in the base unit:
     // it has no dose class, and no unit is chosen for it.
     final unitUnknown = customUnitLoading || customUnitMissing;
+    final missingUnitName = customUnitMissing
+        ? units.where((u) => u.id == _customUnitId).firstOrNull?.name
+        : null;
     final dose = _DoseState.of(
       l10n: l10n,
       doseText: _dose.text,
@@ -530,14 +531,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.logUnknownDose),
                 value: _unknownDose,
-                // An unknown dose is counted in no unit: the custom unit is
-                // cleared, so it is never stored with a null dose.
+                // An unknown dose is counted in no unit, so none is stored
+                // with it; the unit is kept for when the count is back.
                 onChanged: (value) => setState(() {
                   _unknownDose = value;
-                  if (value) {
-                    _customUnit = null;
-                    _editedCustomUnitId = null;
-                  }
                 }),
               ),
               if (!_unknownDose) ...[
@@ -582,11 +579,10 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                         onChanged: customUnitLoading
                             ? null
                             : (value) => setState(() {
-                                _editedCustomUnitId = null;
                                 if (value is CustomUnit) {
-                                  _customUnit = value;
+                                  _customUnitId = value.id;
                                 } else {
-                                  _customUnit = null;
+                                  _customUnitId = null;
                                   _unit = value as String?;
                                 }
                               }),
@@ -594,7 +590,8 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                     ),
                   ],
                 ),
-                if (customUnitMissing) ...[
+                if (customUnitMissing &&
+                    _customUnitId == editing?.customUnitId) ...[
                   if (dose.typed case final count?) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -602,11 +599,8 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                         l10n,
                         count,
                         units: unit,
-                        customUnitId: _editedCustomUnitId,
-                        customUnitName: units
-                            .where((u) => u.id == _editedCustomUnitId)
-                            .firstOrNull
-                            ?.name,
+                        customUnitId: _customUnitId,
+                        customUnitName: missingUnitName,
                       ),
                       style: FigureStyles.of(context).time,
                     ),
@@ -615,7 +609,13 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                     text: l10n.experienceEditCustomUnitMissing,
                     isError: true,
                   ),
-                ],
+                ] else if (customUnitMissing)
+                  _Notice(
+                    text: l10n.logCustomUnitNotOffered(
+                      missingUnitName ?? l10n.statsCustomUnitMissing,
+                    ),
+                    isError: true,
+                  ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.logEstimate),

@@ -316,6 +316,12 @@ abstract class AppLocalizations {
   /// **'The dose of one {name} is unknown, so the dose is unknown.'**
   String logCustomUnitUnknown(String name);
 
+  /// Under the dose when the custom unit it was counted in is archived, gone or cannot be read, so that no unit is chosen: a redose, or a unit picked before. The name can be statsCustomUnitMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The unit used until now ({name}) is not offered. Choose a unit before you save.'**
+  String logCustomUnitNotOffered(String name);
+
   /// Error when a custom unit in use would be changed.
   ///
   /// In en, this message translates to:

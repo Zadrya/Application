@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
@@ -10,12 +13,14 @@ import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/experience_grouping.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/journal/presentation/redose_sheet.dart';
 
 import '../../../goldens.dart';
+import '../../../pump_app.dart';
 import '../data/journal_test_support.dart';
 import 'experience_test_support.dart';
 import 'log_test_support.dart';
@@ -36,9 +41,14 @@ Future<void> pumpUntil(WidgetTester tester, bool Function() done) async {
   fail('the screen never reached the expected state');
 }
 
-Future<void> open(WidgetTester tester, AppDatabase db, String id) async {
+Future<void> open(
+  WidgetTester tester,
+  AppDatabase db,
+  String id, {
+  List<Override> overrides = const [],
+}) async {
   setGoldenSurface(tester, height: 4000);
-  await openExperience(tester, db, id);
+  await openExperience(tester, db, id, overrides: overrides);
 }
 
 /// Taps "Plan a redose" and, when the sheet asks, the choice that
@@ -419,6 +429,181 @@ void main() {
       planned.startAt,
       logNow.add(const Duration(hours: 3)).millisecondsSinceEpoch,
     );
+    await closeApp(tester);
+  });
+
+  group('a redose of 1 custom unit that is not offered', () {
+    /// Logs 1 "blue pill" of 100 mg and plans its redose.
+    Future<void> planCounted(
+      WidgetTester tester, {
+      bool archived = false,
+      List<Override> overrides = const [],
+    }) async {
+      final units = CustomSubstanceRepository(db, clock: FixedClock(logNow));
+      final unit = (await tester.runAsync(
+        () => units.createUnit(
+          substanceRef: 'MDMA',
+          name: 'blue pill',
+          unit: 'pill',
+          dosePerUnit: 100,
+        ),
+      ))!;
+      final experienceId = await logOne(
+        tester,
+        db,
+        IngestionDraft(
+          substanceRef: 'MDMA',
+          route: const DatasetRoute(AdministrationRoute.oral),
+          units: 'mg',
+          dose: 1,
+          customUnitId: unit.id,
+          startAt: logNow.subtract(const Duration(hours: 1)),
+          zoneId: 'Europe/Madrid',
+        ),
+      );
+      if (archived) {
+        await tester.runAsync(
+          () => units.updateUnit(
+            CustomUnit(
+              id: unit.id,
+              substanceRef: unit.substanceRef,
+              name: unit.name,
+              unit: unit.unit,
+              dosePerUnit: unit.dosePerUnit,
+              createdAt: unit.createdAt,
+              archived: true,
+            ),
+          ),
+        );
+      }
+      await open(tester, db, experienceId, overrides: overrides);
+      await plan(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Dose'), '1');
+      await tester.pumpAndSettle();
+    }
+
+    FormFieldState<Object> unitField(WidgetTester tester) =>
+        tester.state(find.byType(DropdownButtonFormField<Object>));
+
+    VoidCallback? saveOf(WidgetTester tester) => tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+        .onPressed;
+
+    void expectNoUnit(WidgetTester tester, String name) {
+      expect(unitField(tester).value, isNull);
+      expect(find.textContaining('Dose class'), findsNothing);
+      expect(
+        find.text(
+          'The unit used until now ($name) is not offered. Choose a unit '
+          'before you save.',
+        ),
+        findsOneWidget,
+      );
+      expect(saveOf(tester), isNull);
+    }
+
+    testWidgets('archived: names it, and waits for the unit the user picks', (
+      tester,
+    ) async {
+      await planCounted(tester, archived: true);
+      expectNoUnit(tester, 'blue pill');
+
+      await tester.tap(find.byType(DropdownButtonFormField<Object>));
+      await tester.pumpAndSettle();
+      expect(find.text('blue pill'), findsNothing);
+      await tester.tap(find.text('mg').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('is not offered'), findsNothing);
+      expect(find.textContaining('Dose class'), findsOneWidget);
+      await save(tester);
+      final planned = (await rows(tester, db)).last;
+      expect(planned.isPlanned, isTrue);
+      expect(planned.dose, 1);
+      expect(planned.units, 'mg');
+      expect(planned.customUnitId, isNull);
+      await closeApp(tester);
+    });
+
+    for (final (name, units) in [
+      ('not found', Stream.value(JournalRead<CustomUnit>(const []))),
+      ('not read', Stream<JournalRead<CustomUnit>>.error(StateError('x'))),
+    ]) {
+      testWidgets('$name: chooses no unit', (tester) async {
+        await planCounted(
+          tester,
+          overrides: [customUnitsProvider.overrideWith((ref) => units)],
+        );
+        expectNoUnit(tester, 'a custom unit that could not be found');
+        await closeApp(tester);
+      });
+    }
+  });
+
+  testWidgets('a redose waits for the custom units, then starts in its unit', (
+    tester,
+  ) async {
+    final unit = (await tester.runAsync(
+      () => CustomSubstanceRepository(db, clock: FixedClock(logNow)).createUnit(
+        substanceRef: 'MDMA',
+        name: 'blue pill',
+        unit: 'pill',
+        dosePerUnit: 100,
+      ),
+    ))!;
+    await logOne(
+      tester,
+      db,
+      IngestionDraft(
+        substanceRef: 'MDMA',
+        route: const DatasetRoute(AdministrationRoute.oral),
+        units: 'mg',
+        dose: 1,
+        customUnitId: unit.id,
+        startAt: logNow.subtract(const Duration(hours: 1)),
+        zoneId: 'Europe/Madrid',
+      ),
+    );
+    final template = (await tester.runAsync(
+      () => IngestionRepository(
+        database: db,
+        clock: FixedClock(logNow),
+      ).watchAll().first,
+    ))!.items.single;
+    final units = StreamController<JournalRead<CustomUnit>>();
+    // Not awaited: without a listener it never ends.
+    addTearDown(() => unawaited(units.close()));
+    setGoldenSurface(tester, height: 4000);
+    await pumpApp(
+      tester,
+      dataset: logDataset,
+      overrides: [
+        ...logOverrides(db),
+        customUnitsProvider.overrideWith((ref) => units.stream),
+      ],
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => LogIngestionScreen(redoseOf: template),
+          ),
+        );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Dose'), '1');
+    await tester.pumpAndSettle();
+    final unitField = find.byType(DropdownButtonFormField<Object>);
+    final saveButton = find.widgetWithText(FilledButton, 'Save');
+    expect(tester.state<FormFieldState<Object>>(unitField).value, isNull);
+    expect(find.textContaining('Dose class'), findsNothing);
+    // Not known yet, so nothing says that it is not offered.
+    expect(find.textContaining('is not offered'), findsNothing);
+    expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
+
+    units.add(JournalRead<CustomUnit>([unit]));
+    await tester.pumpAndSettle();
+    expect(find.text('blue pill'), findsOneWidget);
+    expect(find.text('Equals 100 mg'), findsOneWidget);
+    expect(tester.widget<FilledButton>(saveButton).onPressed, isNotNull);
     await closeApp(tester);
   });
 
