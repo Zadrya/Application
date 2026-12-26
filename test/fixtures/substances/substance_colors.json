@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of lib/core/domain/substance_colors.dart (docs/adr/0066-substance-colors.md). `families`: the classes and categories of a substance in the dataset, and its family. `bundled`: the family of a substance of the bundled dataset (assets/dataset/substances.json) by name, and of names that are not in it. `leastUsed`: the family, the stored colors as ARGB hex, and the color given to the next substance. `stored`: a stored color as ARGB hex, the color of the palette it is (null for none) and whether Zadrya chose it.",
+  "$comment": "Reference cases of lib/core/domain/substance_colors.dart (docs/adr/0066-substance-colors.md). `families`: the classes and categories of a substance in the dataset, and its family. `bundled`: the family of a substance of the bundled dataset (assets/dataset/substances.json) by name, and of names that are not in it. `leastUsed`: the family, the stored colors as ARGB hex, and the color given to the next substance. `stored`: a stored color as ARGB hex, the color of the palette it is (null for none) and whether Zadrya chose it. `curves`: the substances of the curves of a timeline in their order (the user's own first), the stored colors, and the color of each curve as ARGB hex, null for none.",
   "families": [
     {"name": "one class", "psychoactive": ["Stimulants"], "chemical": [], "categories": [], "expect": "stimulant", "source": "docs/adr/0066-substance-colors.md, Families"},
     {"name": "an entactogen before a stimulant and a psychedelic", "psychoactive": ["Psychedelic", "Stimulants", "Entactogen"], "chemical": [], "categories": [], "expect": "entactogen", "source": "docs/adr/0066-substance-colors.md, Families: precedence"},
@@ -57,5 +57,15 @@
     {"name": "from a file of PsychonautWiki Journal", "argb": "FFFF9F0A", "color": null, "isAssigned": false, "source": "docs/adr/0042-pwj-import-mapping.md: colors as opaque ARGB"},
     {"name": "another alpha", "argb": "00EBAA1F", "color": "gold", "isAssigned": false, "source": "docs/adr/0066-substance-colors.md, Who chose it"},
     {"name": "the value of the light theme is not stored", "argb": "FFD89B07", "color": null, "isAssigned": false, "source": "docs/adr/0066-substance-colors.md, Two themes"}
+  ],
+  "curves": [
+    {"name": "each substance in its own color", "substances": ["Caffeine", "MDMA"], "stored": {"Caffeine": "FEEBAA1F", "MDMA": "FEEE7BB5"}, "expect": ["FEEBAA1F", "FEEE7BB5"], "source": "docs/adr/0066-substance-colors.md, Lines"},
+    {"name": "a second curve of a substance gets another shade of its family", "substances": ["Caffeine", "Caffeine"], "stored": {"Caffeine": "FEEBAA1F"}, "expect": ["FEEBAA1F", "FFF7CB81"], "source": "docs/adr/0066-substance-colors.md, Lines"},
+    {"name": "one that no other curve of the timeline has", "substances": ["Caffeine", "Caffeine", "Nicotine"], "stored": {"Caffeine": "FEEBAA1F", "Nicotine": "FEF7CB81"}, "expect": ["FEEBAA1F", "FFC18A04", "FEF7CB81"], "source": "docs/adr/0066-substance-colors.md, Lines"},
+    {"name": "the other substance keeps its color whatever comes first", "substances": ["Caffeine", "Nicotine", "Caffeine"], "stored": {"Caffeine": "FEC18A04", "Nicotine": "FEEBAA1F"}, "expect": ["FEC18A04", "FEEBAA1F", "FFF7CB81"], "source": "docs/adr/0066-substance-colors.md, Lines"},
+    {"name": "the shades run out: the least used one again", "substances": ["Caffeine", "Caffeine", "Caffeine", "Caffeine"], "stored": {"Caffeine": "FEEBAA1F"}, "expect": ["FEEBAA1F", "FFF7CB81", "FFC18A04", "FFEBAA1F"], "source": "docs/adr/0066-substance-colors.md, Lines"},
+    {"name": "two substances that share a shade keep it", "substances": ["Caffeine", "Nicotine"], "stored": {"Caffeine": "FEEBAA1F", "Nicotine": "FEEBAA1F"}, "expect": ["FEEBAA1F", "FEEBAA1F"], "source": "docs/adr/0066-substance-colors.md, Lines"},
+    {"name": "a color outside the palette has no other shade", "substances": ["MDMA", "MDMA"], "stored": {"MDMA": "FF123456"}, "expect": ["FF123456", "FF123456"], "source": "docs/adr/0066-substance-colors.md, Lines"},
+    {"name": "no color yet", "substances": ["MDMA", "Caffeine", "MDMA"], "stored": {"Caffeine": "FEEBAA1F"}, "expect": [null, "FEEBAA1F", null], "source": "docs/adr/0066-substance-colors.md, Lines"}
   ]
 }

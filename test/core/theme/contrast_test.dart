@@ -405,6 +405,37 @@ void main() {
     }
   });
 
+  test('a substance color reaches 3:1 as a line, and its number 4.5:1', () {
+    // The plot of the timeline is on `surface`. The others are colors of
+    // PsychonautWiki Journal files, and the extremes.
+    final stored = [
+      for (final color in SubstanceColor.values) color.argb,
+      ...[0xFFFFD60A, 0xFF0040DD, 0xFFAC8E68, 0xFF000000, 0x00FFFFFF],
+      ...[NightPalette.night.toARGB32(), NightPalette.dawn.toARGB32()],
+    ];
+    for (final scheme in [AppTheme.lightScheme, AppTheme.darkScheme]) {
+      for (final argb in stored) {
+        final line = substanceStrokeOn(scheme, argb);
+        final reason = '${argb.toRadixString(16)} on ${scheme.brightness.name}';
+        expect(line.a, 1, reason: reason);
+        expect(
+          contrast(line, scheme.surface),
+          greaterThanOrEqualTo(graphicsMinimum),
+          reason: reason,
+        );
+        expect(
+          contrast(textOnSubstanceColor(line), line),
+          greaterThanOrEqualTo(textMinimum),
+          reason: reason,
+        );
+      }
+      expect({
+        for (final color in SubstanceColor.values)
+          substanceStrokeOn(scheme, color.argb),
+      }, hasLength(24));
+    }
+  });
+
   test('the gold accent reaches 3:1 on every dark surface', () {
     expectPairs([
       for (final MapEntry(key: name, value: background) in surfaces(
