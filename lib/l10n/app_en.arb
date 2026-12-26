@@ -1300,7 +1300,11 @@
   },
   "experienceDeletedWhole": "Experience deleted",
   "@experienceDeletedWhole": {
-    "description": "Snackbar after the last ingestion and its experience were deleted."
+    "description": "Snackbar after an experience was deleted with all it held."
+  },
+  "experienceDeleteWhole": "Delete experience",
+  "@experienceDeleteWhole": {
+    "description": "Menu entry of the experience screen, and screen reader action of a card of the journal list, that deletes the experience with all it holds. No question follows, only an undo."
   },
   "experienceUndo": "Undo",
   "@experienceUndo": {

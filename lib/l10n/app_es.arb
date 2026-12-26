@@ -216,6 +216,7 @@
   "experienceSaved": "Guardado",
   "experienceDeleted": "Borrado",
   "experienceDeletedWhole": "Experiencia borrada",
+  "experienceDeleteWhole": "Borrar experiencia",
   "experienceUndo": "Deshacer",
   "experienceUndone": "Deshecho",
   "experienceUndoFailed": "No se pudo deshacer. El diario muestra lo que está guardado.",

@@ -1395,11 +1395,17 @@ abstract class AppLocalizations {
   /// **'Deleted'**
   String get experienceDeleted;
 
-  /// Snackbar after the last ingestion and its experience were deleted.
+  /// Snackbar after an experience was deleted with all it held.
   ///
   /// In en, this message translates to:
   /// **'Experience deleted'**
   String get experienceDeletedWhole;
+
+  /// Menu entry of the experience screen, and screen reader action of a card of the journal list, that deletes the experience with all it holds. No question follows, only an undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete experience'**
+  String get experienceDeleteWhole;
 
   /// Snackbar action that undoes the last change.
   ///
