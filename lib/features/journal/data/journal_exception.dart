@@ -76,7 +76,8 @@ final class CustomUnitOfAnotherSubstance extends JournalException {
 }
 
 /// The custom substance [id] is used by ingestions or custom units, so it
-/// cannot be deleted.
+/// cannot be deleted, nor can its unit change: the doses counted in it would
+/// change meaning (docs/adr/0026-journal-data-layer.md).
 final class CustomSubstanceInUse extends JournalException {
   /// Creates the exception.
   const new(this.id);
