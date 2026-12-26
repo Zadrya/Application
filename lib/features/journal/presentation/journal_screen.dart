@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/features/journal/application/journal_list_providers.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
+import 'package:zadrya/features/journal/presentation/delete_experience.dart';
+import 'package:zadrya/features/journal/presentation/swipe_to_delete.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The root screen of the Journal tab: the experiences, favorites pinned on
@@ -46,6 +50,35 @@ class JournalScreen extends ConsumerStatefulWidget {
 class _JournalScreenState extends ConsumerState<JournalScreen> {
   final TextEditingController _query = TextEditingController();
 
+  /// The experiences being deleted: hidden at once, as the list still has them
+  /// until the journal is read again.
+  final Set<String> _deleting = {};
+
+  /// How often each experience came back: its card starts again in its place,
+  /// also when no frame was drawn without it.
+  final Map<String, int> _returns = {};
+
+  Future<void> _delete(String id) async {
+    if (!mounted || !_deleting.add(id)) return;
+    setState(() {});
+    final deleted = await deleteExperience(
+      ScaffoldMessenger.of(context),
+      AppLocalizations.of(context),
+      ref.read(journalUndoProvider),
+      id,
+      onUndone: () => _show(id),
+    );
+    if (!deleted) _show(id);
+  }
+
+  void _show(String id) {
+    if (!mounted) return;
+    setState(() {
+      _deleting.remove(id);
+      _returns.update(id, (n) => n + 1, ifAbsent: () => 1);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +95,14 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final source = ref.watch(journalListSourceProvider);
+    ref.listen(journalListSourceProvider, (_, next) {
+      // Gone from the list: it is shown when it comes back, by an undo or an
+      // import.
+      if (next case AsyncData(:final value)) {
+        final listed = {for (final e in value.index.entries) e.experience.id};
+        _deleting.removeWhere((id) => !listed.contains(id));
+      }
+    });
     return Scaffold(
       appBar: AppBar(
         title: Semantics(header: true, child: Text(l10n.journalTab)),
@@ -88,7 +129,10 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
           AsyncValue(value: final source?) => _List(
             source: source,
             query: _query,
+            deleting: _deleting,
+            returns: _returns,
             onOpenExperience: widget.onOpenExperience,
+            onDeleteExperience: _delete,
             notice: widget.notice,
             onRetryNames: () => retryCustomSubstanceNames(ref),
           ),
@@ -107,14 +151,22 @@ class _List extends StatelessWidget {
   const new({
     required this.source,
     required this.query,
+    required this.deleting,
+    required this.returns,
     required this.onOpenExperience,
+    required this.onDeleteExperience,
     required this.onRetryNames,
     required this.notice,
   });
 
   final JournalListSource source;
   final TextEditingController query;
+
+  /// The experiences to leave out.
+  final Set<String> deleting;
+  final Map<String, int> returns;
   final ValueChanged<String>? onOpenExperience;
+  final ValueChanged<String> onDeleteExperience;
 
   /// Reads the custom substances again.
   final VoidCallback onRetryNames;
@@ -124,10 +176,12 @@ class _List extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final index = source.index;
-    if (index.entries.isEmpty && source.unreadable == 0) {
+    bool isListed(JournalEntry entry) =>
+        !deleting.contains(entry.experience.id);
+    if (!index.entries.any(isListed) && source.unreadable == 0) {
       return _Message(l10n.journalListEmpty);
     }
-    final results = index.search(query.text);
+    final results = index.search(query.text).where(isListed).toList();
     final searching = journalSearchTerms(query.text).isNotEmpty;
     final header = <Widget>[
       _SearchField(query: query),
@@ -159,17 +213,40 @@ class _List extends StatelessWidget {
         _Message(l10n.journalListNothingReadable),
       ],
     ];
-    Widget card(int i) => _ExperienceCard(
-      entry: results[i],
-      source: source,
-      onOpen: onOpenExperience,
-    );
+    Key keyOf(int i) {
+      final id = results[i].experience.id;
+      return ValueKey((id, returns[id]));
+    }
+
+    Widget card(int i) {
+      final id = results[i].experience.id;
+      void delete() => onDeleteExperience(id);
+      return SwipeToDelete(
+        key: keyOf(i),
+        onDelete: delete,
+        child: _ExperienceCard(
+          entry: results[i],
+          source: source,
+          onOpen: onOpenExperience,
+          onDelete: delete,
+        ),
+      );
+    }
+
     final top = [
       ...header,
       if (results.isNotEmpty) ...[card(0), if (!searching) ?notice],
     ];
+    final places = {for (var i = 0; i < results.length; i++) keyOf(i): i};
     final rest = results.isEmpty ? 0 : results.length - 1;
     return ListView.builder(
+      // A card that moves up keeps its state: another one can be in the middle
+      // of a swipe when a deleted one leaves.
+      findChildIndexCallback: (key) {
+        final i = places[key];
+        if (i == null) return null;
+        return i == 0 ? header.length : top.length + i - 1;
+      },
       // Room for the "+" button under the last card.
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
       itemCount: top.length + rest,
@@ -207,11 +284,19 @@ class _SearchField extends StatelessWidget {
 }
 
 class _ExperienceCard extends StatelessWidget {
-  const new({required this.entry, required this.source, required this.onOpen});
+  const new({
+    required this.entry,
+    required this.source,
+    required this.onOpen,
+    required this.onDelete,
+  });
 
   final JournalEntry entry;
   final JournalListSource source;
   final ValueChanged<String>? onOpen;
+
+  /// Deletes the experience, for whoever cannot swipe the card.
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -235,76 +320,81 @@ class _ExperienceCard extends StatelessWidget {
     );
     final open = onOpen;
     return Card(
-      margin: const EdgeInsets.only(top: 8),
+      margin: SwipeToDelete.margin,
       color: scheme.surfaceContainer,
       clipBehavior: Clip.antiAlias,
       child: MergeSemantics(
-        child: InkWell(
-          onTap: open == null ? null : () => open(experience.id),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: theme.textTheme.titleMedium!.copyWith(
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      if (experience.isFavorite) ...[
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.star,
-                          color: scheme.primary,
-                          semanticLabel: l10n.journalListFavorite,
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _when(context, entry, source.zoneUnreadable),
-                    style: FigureStyles.tabular(secondary),
-                  ),
-                  if (names.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      names.join(', '),
-                      style: theme.textTheme.bodyMedium!.copyWith(
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                  ],
-                  if (entry.plannedCount > 0) ...[
-                    const SizedBox(height: 4),
+        child: Semantics(
+          customSemanticsActions: {
+            CustomSemanticsAction(label: l10n.experienceDeleteWhole): onDelete,
+          },
+          child: InkWell(
+            onTap: open == null ? null : () => open(experience.id),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ExcludeSemantics(
-                          child: Icon(
-                            Icons.schedule,
-                            size: 18,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            l10n.journalListPlannedDoses(entry.plannedCount),
-                            style: secondary,
+                            title,
+                            style: theme.textTheme.titleMedium!.copyWith(
+                              color: scheme.onSurface,
+                            ),
                           ),
                         ),
+                        if (experience.isFavorite) ...[
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.star,
+                            color: scheme.primary,
+                            semanticLabel: l10n.journalListFavorite,
+                          ),
+                        ],
                       ],
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _when(context, entry, source.zoneUnreadable),
+                      style: FigureStyles.tabular(secondary),
+                    ),
+                    if (names.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        names.join(', '),
+                        style: theme.textTheme.bodyMedium!.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ],
+                    if (entry.plannedCount > 0) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          ExcludeSemantics(
+                            child: Icon(
+                              Icons.schedule,
+                              size: 18,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              l10n.journalListPlannedDoses(entry.plannedCount),
+                              style: secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
