@@ -25,9 +25,9 @@ void main() {
 
   const screens = [
     // name, height at 100 %, height at 200 %
-    ('calendar_month', 760.0, 1160.0),
+    ('calendar_month', 830.0, 1340.0),
     ('calendar_intensity', 760.0, 1160.0),
-    ('calendar_day', 760.0, 1160.0),
+    ('calendar_day', 830.0, 1340.0),
   ];
 
   for (final (screen, height100, height200) in screens) {

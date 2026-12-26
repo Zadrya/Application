@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/platform/platform_locales.dart';
 import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
@@ -131,3 +132,11 @@ String dayLabel(
     if (day.hasUnresolvedZone) l10n.calendarDayZoneUnknown,
   ].join('. ');
 }
+
+/// The name of [family]: its class as the dataset has it, or that it has none
+/// of those.
+String substanceFamilyName(AppLocalizations l10n, SubstanceFamily family) =>
+    switch (family.className) {
+      final name? => l10n.psychoactiveClassName(name),
+      null => l10n.substanceColorOtherClasses,
+    };

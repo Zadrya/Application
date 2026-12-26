@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
+import 'package:zadrya/core/widgets/substance_dot.dart';
 import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/consumer_names.dart';
@@ -228,17 +229,7 @@ class _ExperienceCard extends StatelessWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(top: 5, right: 8),
-                      child: Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: colors[ingestion.substanceRef] == null
-                              ? scheme.secondary
-                              : Color(colors[ingestion.substanceRef]!),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: scheme.outline),
-                        ),
-                      ),
+                      child: SubstanceDot(colors[ingestion.substanceRef]),
                     ),
                     Expanded(
                       child: Column(

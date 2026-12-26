@@ -3,11 +3,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/core/domain/substance_colors.dart';
+import 'package:zadrya/core/widgets/substance_dot.dart';
 import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
 import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
 import 'package:zadrya/features/journal/presentation/calendar_sheets.dart';
+import 'package:zadrya/features/substances/application/substance_catalog.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The calendar (docs/SPEC.md, Calendar; UC-07): a month grid with a dot
@@ -312,6 +315,14 @@ class _MonthPage extends ConsumerWidget {
         _Legend(
           intensity ? l10n.calendarLegendIntensity : l10n.calendarLegendDots,
         ),
+        if (!intensity)
+          _FamilyLegend(
+            substances: {
+              for (final day in monthData.days)
+                if (day.isInMonth) ...day.substances,
+            },
+            colors: colors,
+          ),
         _Legend(
           l10n.calendarLegendContinuation,
           icon: Icons.subdirectory_arrow_right,
@@ -398,6 +409,61 @@ class _Notice extends StatelessWidget {
               Align(alignment: AlignmentDirectional.centerEnd, child: action),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The color families of the [substances] of a month, by name. One whose color
+/// is not of its own family (the user's choice, or a file's) is not in it: the
+/// legend would say another class than the dataset.
+class _FamilyLegend extends ConsumerWidget {
+  const new({required this.substances, required this.colors});
+
+  final Set<String> substances;
+  final Map<String, int> colors;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(substanceCatalogProvider).value;
+    if (catalog == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final shown = {
+      for (final substance in substances)
+        if (colors[substance] case final argb?)
+          if (SubstanceColor.of(argb) case final color?
+              when color.family == catalog.familyOf(substance))
+            color,
+    };
+    if (shown.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 4,
+        children: [
+          for (final family in SubstanceFamily.values)
+            if (family.colors.where(shown.contains).toList() case final colors
+                when colors.isNotEmpty)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final color in colors) ...[
+                    SubstanceDot(color.argb),
+                    const SizedBox(width: 4),
+                  ],
+                  Flexible(
+                    child: Text(
+                      substanceFamilyName(l10n, family),
+                      style: theme.textTheme.bodyMedium!.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+        ],
       ),
     );
   }

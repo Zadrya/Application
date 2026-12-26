@@ -2,6 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
+import 'package:zadrya/core/widgets/substance_dot.dart';
 import 'package:zadrya/features/journal/application/calendar_providers.dart';
 import 'package:zadrya/features/journal/domain/calendar_screen_rules.dart';
 import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
@@ -227,13 +228,7 @@ class CalendarDayCell extends StatelessWidget {
                           spacing: 2,
                           runSpacing: 2,
                           children: [
-                            for (final s in dots.shown)
-                              _Dot(
-                                color: colors[s] == null
-                                    ? scheme.secondary
-                                    : Color(colors[s]!),
-                                ring: scheme.outline,
-                              ),
+                            for (final s in dots.shown) SubstanceDot(colors[s]),
                             if (dots.more > 0)
                               Text(
                                 l10n.calendarMoreDots(dots.more),
@@ -271,24 +266,4 @@ class CalendarDayCell extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A substance dot: its color inside a ring of the theme's outline color,
-/// which reaches 3:1 on every surface whatever the substance color is.
-class _Dot extends StatelessWidget {
-  const new({required this.color, required this.ring});
-
-  final Color color;
-  final Color ring;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 10,
-    height: 10,
-    decoration: BoxDecoration(
-      color: color,
-      shape: BoxShape.circle,
-      border: Border.all(color: ring),
-    ),
-  );
 }

@@ -151,14 +151,6 @@ Future<void> seedDecember(AppDatabase db) async {
       dose: null,
     );
   }
-  await db
-      .into(db.substanceColors)
-      .insert(
-        SubstanceColorsCompanion.insert(
-          substanceRef: 'MDMA',
-          colorArgb: 0xFFE57373,
-        ),
-      );
 }
 
 /// Pumps the app over [db] at [calendarNow] and opens the calendar, on a
