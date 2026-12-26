@@ -95,6 +95,11 @@ Stream<JournalRead<TimedNote>> experienceTimedNotes(
 Stream<JournalRead<CustomSubstance>> customSubstances(Ref ref) =>
     ref.watch(customSubstanceRepositoryProvider).watchSubstances();
 
+/// How many ingestions and custom units refer to the custom substance [id].
+@riverpod
+Stream<CustomSubstanceUse> customSubstanceUse(Ref ref, String id) =>
+    ref.watch(customSubstanceRepositoryProvider).watchUse(id);
+
 /// Every custom unit, archived ones included.
 @riverpod
 Stream<JournalRead<CustomUnit>> customUnits(Ref ref) =>

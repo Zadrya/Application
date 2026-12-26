@@ -700,6 +700,93 @@ final class CustomSubstancesProvider
 
 String _$customSubstancesHash() => r'8743c8571d102b2bbd790a507a28d068edf15c50';
 
+/// How many ingestions and custom units refer to the custom substance [id].
+
+@ProviderFor(customSubstanceUse)
+final customSubstanceUseProvider = CustomSubstanceUseFamily._();
+
+/// How many ingestions and custom units refer to the custom substance [id].
+
+final class CustomSubstanceUseProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<CustomSubstanceUse>,
+          CustomSubstanceUse,
+          Stream<CustomSubstanceUse>
+        >
+    with
+        $FutureModifier<CustomSubstanceUse>,
+        $StreamProvider<CustomSubstanceUse> {
+  /// How many ingestions and custom units refer to the custom substance [id].
+  CustomSubstanceUseProvider._({
+    required CustomSubstanceUseFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'customSubstanceUseProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$customSubstanceUseHash();
+
+  @override
+  String toString() {
+    return r'customSubstanceUseProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<CustomSubstanceUse> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<CustomSubstanceUse> create(Ref ref) {
+    final argument = this.argument as String;
+    return customSubstanceUse(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CustomSubstanceUseProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$customSubstanceUseHash() =>
+    r'52131f610a3583db345910b1aa24d46229be1a62';
+
+/// How many ingestions and custom units refer to the custom substance [id].
+
+final class CustomSubstanceUseFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<CustomSubstanceUse>, String> {
+  CustomSubstanceUseFamily._()
+    : super(
+        retry: null,
+        name: r'customSubstanceUseProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// How many ingestions and custom units refer to the custom substance [id].
+
+  CustomSubstanceUseProvider call(String id) =>
+      CustomSubstanceUseProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'customSubstanceUseProvider';
+}
+
 /// Every custom unit, archived ones included.
 
 @ProviderFor(customUnits)

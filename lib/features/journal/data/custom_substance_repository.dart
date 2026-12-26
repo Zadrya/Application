@@ -13,6 +13,9 @@ import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 
+/// How many ingestions and custom units refer to a custom substance.
+typedef CustomSubstanceUse = ({int ingestions, int units});
+
 /// Reads and writes custom substances and custom units (docs/SPEC.md,
 /// "Substances"; docs/adr/0026-journal-data-layer.md).
 final class CustomSubstanceRepository {
@@ -37,6 +40,38 @@ final class CustomSubstanceRepository {
     );
   }
 
+  /// What refers to the custom substance [id], counting rows that cannot be
+  /// read as well: while there is any, its unit cannot change
+  /// ([updateSubstance]) and it cannot be deleted ([deleteSubstance]).
+  Stream<CustomSubstanceUse> watchUse(String id) {
+    Expression<int> count(
+      TableInfo<Table, Object?> table,
+      GeneratedColumn<String> substanceRef,
+    ) => subqueryExpression<int>(
+      _database.selectOnly(table)
+        ..addColumns([countAll()])
+        ..where(substanceRef.equals(id)),
+    );
+    final ingestions = count(
+      _database.ingestions,
+      _database.ingestions.substanceRef,
+    );
+    final units = count(
+      _database.customUnits,
+      _database.customUnits.substanceRef,
+    );
+    return journalStream(
+      _database,
+      _database
+          .selectExpressions([ingestions, units])
+          .watchSingle()
+          .map(
+            (row) =>
+                (ingestions: row.read(ingestions)!, units: row.read(units)!),
+          ),
+    );
+  }
+
   /// Creates a custom substance. Throws an [ArgumentError] when [name] or
   /// [units] is blank.
   Future<CustomSubstance> createSubstance({
@@ -57,31 +92,32 @@ final class CustomSubstanceRepository {
   });
 
   /// Stores the new values of [substance]. Throws [RecordNotFound] when it
-  /// is not stored.
+  /// is not stored, and [CustomSubstanceInUse] when its unit would change
+  /// while an ingestion or a custom unit refers to it: the dose per unit of a
+  /// custom unit is counted in it, so every such dose would become another
+  /// amount. Its name and description may change.
   Future<void> updateSubstance(CustomSubstance substance) =>
       journalWrite(_database, () async {
-        final changed =
-            await (_database.update(_database.customSubstances)
-                  ..where((t) => t.id.equals(substance.id)))
-                .write(customSubstanceToRow(substance));
-        if (changed == 0) {
-          throw RecordNotFound(JournalTable.customSubstance, substance.id);
+        final id = substance.id;
+        final stored = await (_database.select(
+          _database.customSubstances,
+        )..where((t) => t.id.equals(id))).getSingleOrNull();
+        if (stored == null) {
+          throw RecordNotFound(JournalTable.customSubstance, id);
         }
+        if (stored.units != substance.units && await _isUsed(id)) {
+          throw CustomSubstanceInUse(id);
+        }
+        await (_database.update(_database.customSubstances)
+              ..where((t) => t.id.equals(id)))
+            .write(customSubstanceToRow(substance));
       });
 
   /// Deletes the custom substance [id] and its color. Throws
   /// [CustomSubstanceInUse] when an ingestion or a custom unit refers to it,
   /// and [RecordNotFound] when it is not stored.
   Future<void> deleteSubstance(String id) => journalWrite(_database, () async {
-    final usedByIngestion = await _exists(
-      _database.ingestions,
-      _database.ingestions.substanceRef.equals(id),
-    );
-    final usedByUnit = await _exists(
-      _database.customUnits,
-      _database.customUnits.substanceRef.equals(id),
-    );
-    if (usedByIngestion || usedByUnit) throw CustomSubstanceInUse(id);
+    if (await _isUsed(id)) throw CustomSubstanceInUse(id);
     final deleted = await (_database.delete(
       _database.customSubstances,
     )..where((t) => t.id.equals(id))).go();
@@ -198,6 +234,18 @@ final class CustomSubstanceRepository {
     )..where((t) => t.id.equals(id))).go();
     if (deleted == 0) throw RecordNotFound(JournalTable.customUnit, id);
   });
+
+  /// Whether an ingestion or a custom unit refers to the custom substance
+  /// [id].
+  Future<bool> _isUsed(String id) async =>
+      await _exists(
+        _database.ingestions,
+        _database.ingestions.substanceRef.equals(id),
+      ) ||
+      await _exists(
+        _database.customUnits,
+        _database.customUnits.substanceRef.equals(id),
+      );
 
   Future<bool> _exists(
     TableInfo<Table, Object?> table,
