@@ -12,6 +12,7 @@ import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/journal/domain/redose_plan.dart';
 import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
+import 'package:zadrya/features/journal/presentation/delete_experience.dart';
 import 'package:zadrya/features/journal/presentation/experience_dialogs.dart';
 import 'package:zadrya/features/journal/presentation/interaction_warning_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
@@ -70,20 +71,21 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     return true;
   }
 
-  /// Shows [message] with a 5 s undo that runs [undo], and then says
-  /// whether the undo worked.
+  /// Shows [message] for [duration] with an undo that runs [undo], and then
+  /// says whether the undo worked.
   static void showUndo(
     ScaffoldMessengerState messenger,
     AppLocalizations l10n,
     String message,
-    Future<void> Function() undo,
-  ) {
+    Future<void> Function() undo, {
+    Duration duration = undoDuration,
+  }) {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          duration: undoDuration,
+          duration: duration,
           persist: false,
           action: SnackBarAction(
             label: l10n.experienceUndo,
@@ -102,6 +104,20 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
           ),
         ),
       );
+  }
+
+  /// Deletes the whole experience, without a question, and leaves the screen
+  /// (`deleteExperience`).
+  Future<void> deleteWholeExperience() async {
+    // This part of the screen can be gone before the write returns.
+    final leave = onLeave;
+    final deleted = await deleteExperience(
+      ScaffoldMessenger.of(context),
+      AppLocalizations.of(context),
+      ref.read(journalUndoProvider),
+      experience.id,
+    );
+    if (deleted) leave();
   }
 
   /// Turns the favorite on or off.
