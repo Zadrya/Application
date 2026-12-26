@@ -1704,40 +1704,6 @@
   "@calendarContinuesFiltered": {
     "description": "Day sheet: the experience started before this day, and a filter is on."
   },
-  "calendarDose": "{dose} {units}",
-  "@calendarDose": {
-    "description": "A dose and its unit.",
-    "placeholders": {
-      "dose": {
-        "type": "String",
-        "example": "100"
-      },
-      "units": {
-        "type": "String",
-        "example": "mg"
-      }
-    }
-  },
-  "calendarEstimatedDose": "about {dose}",
-  "@calendarEstimatedDose": {
-    "description": "An estimated dose.",
-    "placeholders": {
-      "dose": {
-        "type": "String",
-        "example": "100 mg"
-      }
-    }
-  },
-  "calendarUnknownDose": "Unknown dose ({units})",
-  "@calendarUnknownDose": {
-    "description": "A dose that was not entered, with its unit.",
-    "placeholders": {
-      "units": {
-        "type": "String",
-        "example": "mg"
-      }
-    }
-  },
   "calendarTakenBy": "Taken by {name}",
   "@calendarTakenBy": {
     "description": "Day sheet: the companion who took the ingestion.",

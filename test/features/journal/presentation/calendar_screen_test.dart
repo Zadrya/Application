@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/calendar_sheets.dart';
@@ -326,8 +332,121 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Untitled experience'), findsOneWidget);
-      expect(find.text('about 30 mg'), findsOneWidget);
+      expect(find.text('30 mg, estimate'), findsOneWidget);
       expect(find.text('9:00 AM (Europe/Madrid)'), findsOneWidget);
+    });
+
+    group('a dose of 2 pills of 100 mg', () {
+      Future<void> openDay(
+        WidgetTester tester, {
+        List<Override> overrides = const [],
+      }) async {
+        final db = calendarDatabase();
+        final unitId = testId('c', 1);
+        await db
+            .into(db.customUnits)
+            .insert(
+              CustomUnitsCompanion.insert(
+                id: unitId,
+                substanceRef: 'MDMA',
+                name: 'blue pill',
+                unit: 'pill',
+                dosePerUnit: const Value(100),
+                createdAt: 0,
+              ),
+            );
+        await addIngestion(
+          db,
+          await addExperience(db, 1),
+          'MDMA',
+          '2026-12-03T12:00:00Z',
+          dose: 2,
+          customUnitId: unitId,
+        );
+        await pumpCalendar(tester, db, overrides: overrides);
+        await tester.tap(
+          find.byWidgetPredicate(
+            (w) =>
+                w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 3,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('names the unit, and never reads as 2 mg', (tester) async {
+        await openDay(tester);
+        expect(find.text('2 × blue pill'), findsOneWidget);
+        expect(find.textContaining('mg'), findsNothing);
+      });
+
+      for (final (name, units) in [
+        ('not found', Stream.value(JournalRead<CustomUnit>(const []))),
+        ('not read', Stream<JournalRead<CustomUnit>>.error(StateError('x'))),
+      ]) {
+        testWidgets('says that the unit was $name, and never reads as 2 mg', (
+          tester,
+        ) async {
+          await openDay(
+            tester,
+            overrides: [customUnitsProvider.overrideWith((ref) => units)],
+          );
+          expect(
+            find.text('2 × a custom unit that could not be found'),
+            findsOneWidget,
+          );
+          expect(find.textContaining('mg'), findsNothing);
+        });
+      }
+
+      testWidgets('waits for the units', (tester) async {
+        final db = calendarDatabase();
+        await addIngestion(
+          db,
+          await addExperience(db, 1),
+          'MDMA',
+          '2026-12-03T12:00:00Z',
+          dose: 2,
+        );
+        final units = StreamController<JournalRead<CustomUnit>>();
+        // Not awaited: without a listener it never ends.
+        addTearDown(() => unawaited(units.close()));
+        await pumpCalendar(
+          tester,
+          db,
+          overrides: [customUnitsProvider.overrideWith((ref) => units.stream)],
+        );
+        await tester.tap(
+          find.byWidgetPredicate(
+            (w) =>
+                w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 3,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('MDMA'), findsNothing);
+        units.add(JournalRead<CustomUnit>(const []));
+        await tester.pumpAndSettle();
+        expect(find.text('2 mg'), findsOneWidget);
+      });
+    });
+
+    testWidgets('a very small dose is never rounded to zero', (tester) async {
+      final db = calendarDatabase();
+      await addIngestion(
+        db,
+        await addExperience(db, 1),
+        'LSD',
+        '2026-12-03T12:00:00Z',
+        dose: 0.0001,
+      );
+      await pumpCalendar(tester, db);
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 3,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('0.0001 mg'), findsOneWidget);
     });
 
     testWidgets('a zone the journal could not read is never shown as UTC '
@@ -440,7 +559,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Unknown dose (mg)'), findsOneWidget);
+      expect(find.text('Unknown dose'), findsOneWidget);
       expect(find.text('12:00 PM UTC (time zone unknown)'), findsOneWidget);
     });
   });
