@@ -202,6 +202,15 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
             selectedIcon: const Icon(Icons.star),
             onPressed: toggleFavorite,
           ),
+          PopupMenuButton<VoidCallback>(
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: deleteWholeExperience,
+                child: Text(l10n.experienceDeleteWhole),
+              ),
+            ],
+          ),
         ],
       ),
       body: SafeArea(

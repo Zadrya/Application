@@ -472,6 +472,52 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('the menu deletes the whole experience without a question, '
+      'leaves the screen, and the undo restores everything', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    await open(tester, db, seeded.experienceId);
+    final doses = await count(tester, db, 'ingestion');
+
+    await tester.tap(find.byTooltip('Show menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete experience'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(await count(tester, db, 'experience'), 0);
+    expect(await count(tester, db, 'ingestion'), 0);
+    expect(find.byType(ExperienceScreen), findsNothing);
+    expect(find.text('Experience deleted'), findsOneWidget);
+
+    await tapUndo(tester);
+    expect(find.text('Undone'), findsOneWidget);
+    expect(await count(tester, db, 'experience'), 1);
+    expect(await count(tester, db, 'ingestion'), doses);
+    expect(await count(tester, db, 'shulgin_rating'), 1);
+    expect(await count(tester, db, 'timed_note'), 1);
+    await closeApp(tester);
+  });
+
+  testWidgets('a whole delete that fails says so and keeps the screen', (
+    tester,
+  ) async {
+    final seeded = await seedExperience(tester, db);
+    await tester.runAsync(
+      () => db.customStatement(
+        'CREATE TRIGGER refuse BEFORE DELETE ON experience '
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      ),
+    );
+    await open(tester, db, seeded.experienceId);
+    await tester.tap(find.byTooltip('Show menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete experience'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not delete. Nothing was deleted.'), findsOneWidget);
+    expect(find.byType(ExperienceScreen), findsOneWidget);
+    expect(await count(tester, db, 'experience'), 1);
+    await closeApp(tester);
+  });
+
   testWidgets('a write that fails says so and changes nothing', (tester) async {
     final seeded = await seedExperience(tester, db);
     await tester.runAsync(
