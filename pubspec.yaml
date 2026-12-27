@@ -47,6 +47,8 @@ flutter:
   generate: true
   assets:
     - assets/fonts/inter/LICENSE.txt
+    # The licenses of what Flutter does not list by itself (ADR 0067).
+    - assets/licenses/
     # The bundled dataset and the schemas the app validates every dataset
     # against (assets/dataset/README.md).
     - assets/dataset/substances.json

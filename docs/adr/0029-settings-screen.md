@@ -53,7 +53,7 @@ ADR 0026 stores preferences in the encrypted `setting` table through `SettingsRe
 ### Export, import, wipe and licenses
 
 - Export, import and "Wipe everything" are listed, disabled, with "Available in a later version" (Phase 5). (Amended 2026-12-16: Export is built and opens its screen, ADR 0045. Amended 2026-12-22: "Wipe everything" opens the wipe, ADR 0043, "The screen".)
-- "Licenses" opens Flutter's `showLicensePage`. The spec does not forbid it: it is offline, localized, and lists every package license plus Inter's OFL notice (`registerFontLicenses`). Its legal text names the app's license and the dataset attribution. The Phase 7 licenses screen replaces it with the full attributions of `DATA_LICENSES.md`.
+- "Licenses" opens Flutter's `showLicensePage`. The spec does not forbid it: it is offline, localized, and lists every package license plus Inter's OFL notice (`registerFontLicenses`). Its legal text names the app's license and the dataset attribution. The Phase 7 licenses screen replaces it with the full attributions of `DATA_LICENSES.md`. (Amended 2026-12-26: it now opens the app's own screen, ADR 0067.)
 
 ### About and legal notice
 
@@ -63,4 +63,4 @@ ADR 0026 stores preferences in the encrypted `setting` table through `SettingsRe
 ## Consequences
 
 - Two keys join the four of ADR 0026; export (UC-11) and wipe (UC-14) must include and delete them like the others.
-- The licenses page is Flutter's until Phase 7.
+- The licenses page is Flutter's until Phase 7. (Amended 2026-12-26: ADR 0067.)
