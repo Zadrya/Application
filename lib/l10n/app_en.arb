@@ -569,6 +569,10 @@
   "@timelineModeClock": {
     "description": "Segment of the timeline's time mode switch: labels show the wall-clock time."
   },
+  "timelineModeNotKept": "This choice could not be saved. It holds until you leave this page.",
+  "@timelineModeNotKept": {
+    "description": "Shown when the clock or relative time choice of the timeline could not be stored."
+  },
   "timelineModeRelative": "Relative",
   "@timelineModeRelative": {
     "description": "Segment of the timeline's time mode switch: labels show the time since the first ingestion."
@@ -1725,6 +1729,19 @@
   "calendarOpenDayHint": "show the day",
   "@calendarOpenDayHint": {
     "description": "Screen reader hint of a day cell."
+  },
+  "calendarOpenExperience": "Open the experience",
+  "@calendarOpenExperience": {
+    "description": "Button of an experience in the day sheet of the calendar."
+  },
+  "calendarOpenExperienceHint": "Open the experience: {title}",
+  "@calendarOpenExperienceHint": {
+    "description": "Screen reader label of that button, with the experience's title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   },
   "calendarSheetNothing": "Nothing logged this day.",
   "@calendarSheetNothing": {

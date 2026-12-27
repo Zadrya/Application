@@ -21,10 +21,13 @@ class CalendarScreen extends ConsumerStatefulWidget {
   /// Creates the screen; [onLog] opens the logging form, from the same "+"
   /// button as the journal list (docs/SPEC.md, Journal: "+" from any
   /// Journal view).
-  const new({required this.onLog, super.key});
+  const new({required this.onLog, required this.onOpenExperience, super.key});
 
   /// Opens the form that logs an ingestion.
   final VoidCallback onLog;
+
+  /// Opens the experience with this identifier.
+  final ValueChanged<String> onOpenExperience;
 
   @override
   ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
@@ -84,7 +87,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => CalendarDaySheet(day: day, filter: _filter),
+    builder: (_) => CalendarDaySheet(
+      day: day,
+      filter: _filter,
+      onOpenExperience: widget.onOpenExperience,
+    ),
   );
 
   @override

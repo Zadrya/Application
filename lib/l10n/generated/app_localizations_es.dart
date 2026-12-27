@@ -429,6 +429,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timelineModeClock => 'Reloj';
 
   @override
+  String get timelineModeNotKept =>
+      'No se ha podido guardar esta elección. Vale hasta que salgas de esta página.';
+
+  @override
   String get timelineModeRelative => 'Relativo';
 
   @override
@@ -1216,6 +1220,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calendarOpenDayHint => 'mostrar el día';
+
+  @override
+  String get calendarOpenExperience => 'Abrir la experiencia';
+
+  @override
+  String calendarOpenExperienceHint(String title) {
+    return 'Abrir la experiencia: $title';
+  }
 
   @override
   String get calendarSheetNothing => 'No hay nada registrado este día.';

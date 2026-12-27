@@ -15,7 +15,7 @@ The spec ("Architecture and stack") names go_router with typed routes and Riverp
 
 - **`lib/navigation/`** holds the typed routes (`routes.dart`), the router provider (`router.dart`) and the tab scaffold (`app_shell.dart`). It sits above `lib/features/`: `lib/app.dart` uses it, it uses the features' `presentation/` layers, and nothing below imports it. The five tabs are one `StatefulShellRoute.indexedStack` with a branch, and so a navigator, per tab, so each tab keeps its stack and widget state while another is shown.
 - **Generated code is committed**: `lib/l10n/generated/` and every `*.g.dart`. `make generated` (part of `make lint`, so of the `lint` CI job) reruns gen-l10n and `build_runner build` and fails when the output differs from the committed files or is untracked. Generated files are excluded from analysis and from the hard-coded string check.
-- **Selecting the current tab** does nothing for now. go_router's `initialLocation` only resets routes it owns, and no tab has sub-routes yet; Phase 4 decides it together with the first detail screens.
+- **Selecting the current tab** does nothing for now. go_router's `initialLocation` only resets routes it owns, and no tab has sub-routes yet; Phase 4 decides it together with the first detail screens. (Amended 2026-12-27: it goes back to the tab's first page, closing what is open above it. A form (a dose, a custom unit, a reminder), an import or an export stays open, `HoldsTab`: the bar is close to its buttons, and a slip would lose what was typed. Back still leaves those.)
 
 ## Consequences
 

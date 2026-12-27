@@ -765,6 +765,12 @@ abstract class AppLocalizations {
   /// **'Clock'**
   String get timelineModeClock;
 
+  /// Shown when the clock or relative time choice of the timeline could not be stored.
+  ///
+  /// In en, this message translates to:
+  /// **'This choice could not be saved. It holds until you leave this page.'**
+  String get timelineModeNotKept;
+
   /// Segment of the timeline's time mode switch: labels show the time since the first ingestion.
   ///
   /// In en, this message translates to:
@@ -1873,6 +1879,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'show the day'**
   String get calendarOpenDayHint;
+
+  /// Button of an experience in the day sheet of the calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the experience'**
+  String get calendarOpenExperience;
+
+  /// Screen reader label of that button, with the experience's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the experience: {title}'**
+  String calendarOpenExperienceHint(String title);
 
   /// Day sheet of a day without ingestions.
   ///

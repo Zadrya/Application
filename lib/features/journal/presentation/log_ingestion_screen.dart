@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/core/time/time_providers.dart';
+import 'package:zadrya/core/widgets/holds_tab.dart';
 import 'package:zadrya/core/widgets/leave_own_route.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
@@ -72,7 +73,7 @@ const _automatic = '';
 const _forceNew = 'new';
 
 class _LogIngestionState extends ConsumerState<LogIngestionScreen>
-    with LeaveOwnRoute<LogIngestionScreen> {
+    with LeaveOwnRoute<LogIngestionScreen>, HoldsTab<LogIngestionScreen> {
   LogSubstance? _substance;
   IngestionRoute? _route;
   final _dose = TextEditingController();
