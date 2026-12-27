@@ -4782,4 +4782,91 @@ class AppLocalizationsEs extends AppLocalizations {
   String remindersDeleteRuleQuestion(String name) {
     return '¿Eliminar la regla de frecuencia de $name?';
   }
+
+  @override
+  String get ownSubstanceAdd => 'Añadir una sustancia propia';
+
+  @override
+  String ownSubstanceAddNamed(String name) {
+    return 'Añadir «$name» como sustancia propia';
+  }
+
+  @override
+  String get ownSubstanceNewTitle => 'Sustancia propia';
+
+  @override
+  String get ownSubstanceEditTitle => 'Editar tu sustancia';
+
+  @override
+  String get ownSubstanceNameLabel => 'Nombre';
+
+  @override
+  String get ownSubstanceNameRequired => 'Escribe un nombre.';
+
+  @override
+  String get ownSubstanceUnitLabel => 'Unidad';
+
+  @override
+  String get ownSubstanceUnitHelper =>
+      'En qué se cuentan sus dosis, como mg, ml o gotas';
+
+  @override
+  String get ownSubstanceUnitRequired => 'Escribe una unidad.';
+
+  @override
+  String get ownSubstanceUnitLocked =>
+      'La unidad no se puede cambiar mientras haya dosis o unidades personalizadas de esta sustancia: lo ya registrado pasaría a significar otra cantidad.';
+
+  @override
+  String get ownSubstanceDescriptionLabel => 'Descripción (opcional)';
+
+  @override
+  String ownSubstanceTooLong(int max) {
+    return 'Como mucho $max caracteres.';
+  }
+
+  @override
+  String ownSubstanceNameTaken(String name) {
+    return 'Ya tienes una sustancia llamada $name. Dos con el mismo nombre no se podrían distinguir.';
+  }
+
+  @override
+  String ownSubstanceUse(String name) {
+    return 'Usar $name';
+  }
+
+  @override
+  String ownSubstanceInCatalog(String name) {
+    return 'El catálogo tiene este nombre: $name. Incluye lo que se sabe de sus dosis e interacciones. Una propia no tiene datos de dosis, y sus interacciones pueden pasar inadvertidas.';
+  }
+
+  @override
+  String ownSubstanceUseCatalog(String name) {
+    return 'Usar $name del catálogo';
+  }
+
+  @override
+  String get ownSubstanceNoData =>
+      'Zadrya no tiene datos de las sustancias que añades: ni dosis, ni duraciones, ni tolerancia, y normalmente tampoco interacciones. Que no haya datos no significa que sea seguro.';
+
+  @override
+  String get ownSubstanceSave => 'Guardar';
+
+  @override
+  String get ownSubstanceSaveAnyway => 'Guardar la mía de todos modos';
+
+  @override
+  String get ownSubstanceSaveFailed =>
+      'No se pudo guardar la sustancia. No se ha modificado nada.';
+
+  @override
+  String get ownSubstanceGone =>
+      'Esta sustancia ya no existe. No se ha modificado nada.';
+
+  @override
+  String get ownSubstancesUnreadable =>
+      'No se pudieron leer tus sustancias propias.';
+
+  @override
+  String get ownSubstanceSubtitle => 'Propia, sin datos';
 }

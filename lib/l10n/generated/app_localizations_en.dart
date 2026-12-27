@@ -4756,4 +4756,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String remindersDeleteRuleQuestion(String name) {
     return 'Delete the frequency rule for $name?';
   }
+
+  @override
+  String get ownSubstanceAdd => 'Add your own substance';
+
+  @override
+  String ownSubstanceAddNamed(String name) {
+    return 'Add \"$name\" as your own substance';
+  }
+
+  @override
+  String get ownSubstanceNewTitle => 'Your own substance';
+
+  @override
+  String get ownSubstanceEditTitle => 'Edit your substance';
+
+  @override
+  String get ownSubstanceNameLabel => 'Name';
+
+  @override
+  String get ownSubstanceNameRequired => 'Enter a name.';
+
+  @override
+  String get ownSubstanceUnitLabel => 'Unit';
+
+  @override
+  String get ownSubstanceUnitHelper =>
+      'What its doses are counted in, such as mg, ml or drops';
+
+  @override
+  String get ownSubstanceUnitRequired => 'Enter a unit.';
+
+  @override
+  String get ownSubstanceUnitLocked =>
+      'The unit cannot change while doses or custom units use this substance: what is already logged would come to mean another amount.';
+
+  @override
+  String get ownSubstanceDescriptionLabel => 'Description (optional)';
+
+  @override
+  String ownSubstanceTooLong(int max) {
+    return 'At most $max characters.';
+  }
+
+  @override
+  String ownSubstanceNameTaken(String name) {
+    return 'You already have a substance called $name. Two with the same name could not be told apart.';
+  }
+
+  @override
+  String ownSubstanceUse(String name) {
+    return 'Use $name';
+  }
+
+  @override
+  String ownSubstanceInCatalog(String name) {
+    return 'The catalog has this name: $name. It comes with what is known about its doses and interactions. One of your own has no dose data, and its interactions can be missed.';
+  }
+
+  @override
+  String ownSubstanceUseCatalog(String name) {
+    return 'Use $name from the catalog';
+  }
+
+  @override
+  String get ownSubstanceNoData =>
+      'Zadrya has no data about the substances you add: no doses, durations or tolerance, and usually no interactions. No data does not mean safe.';
+
+  @override
+  String get ownSubstanceSave => 'Save';
+
+  @override
+  String get ownSubstanceSaveAnyway => 'Save my own anyway';
+
+  @override
+  String get ownSubstanceSaveFailed =>
+      'The substance could not be saved. Nothing was changed.';
+
+  @override
+  String get ownSubstanceGone =>
+      'This substance no longer exists. Nothing was changed.';
+
+  @override
+  String get ownSubstancesUnreadable =>
+      'Your own substances could not be read.';
+
+  @override
+  String get ownSubstanceSubtitle => 'Your own, no data';
 }
