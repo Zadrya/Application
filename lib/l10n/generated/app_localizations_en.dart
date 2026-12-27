@@ -151,7 +151,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String logUnitNotOffered(String name) {
-    return 'The unit used until now ($name) is not offered. Choose a unit before you save.';
+    return 'The unit used until now ($name) is not offered. Check the number and choose a unit before you save.';
   }
 
   @override
@@ -319,6 +319,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logNotesLabel => 'Notes';
+
+  @override
+  String get logStomachLabel => 'Stomach fullness';
+
+  @override
+  String get logStomachHelper =>
+      'Optional. Zadrya only keeps it: the timeline does not change with it.';
+
+  @override
+  String get logStomachNotGiven => 'Not given';
 
   @override
   String get logSave => 'Save';
@@ -812,6 +822,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get experienceConsumerMe => 'Me';
+
+  @override
+  String experienceStomach(String fullness) {
+    return 'Stomach: $fullness';
+  }
+
+  @override
+  String experienceIngestionNotes(String notes) {
+    return 'Notes: $notes';
+  }
 
   @override
   String experienceConsumer(String name) {
@@ -3205,19 +3225,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importFieldStomach => 'Stomach';
 
   @override
-  String get importStomachEmpty => 'Empty';
+  String get stomachEmpty => 'Empty';
 
   @override
-  String get importStomachQuarterFull => 'Quarter full';
+  String get stomachQuarterFull => 'Quarter full';
 
   @override
-  String get importStomachHalfFull => 'Half full';
+  String get stomachHalfFull => 'Half full';
 
   @override
-  String get importStomachFull => 'Full';
+  String get stomachFull => 'Full';
 
   @override
-  String get importStomachVeryFull => 'Very full';
+  String get stomachVeryFull => 'Very full';
 
   @override
   String get importNotGiven => 'not given';
