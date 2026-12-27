@@ -473,6 +473,46 @@ void main() {
       expect(find.text('Edit'), findsOneWidget);
     });
 
+    ownTest('a second tap on the tab keeps the open form and its text', (
+      tester,
+    ) async {
+      Future<void> tapTab() async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text('Substances'),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await add(tester, 'Kanna');
+      await open(tester);
+      await tapText(tester, 'Add your own substance');
+      await tester.enterText(field('Name'), 'Channa');
+      await tapTab();
+      expect(find.byType(OwnSubstanceForm), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Channa'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // Editing one, over its page.
+      await tapText(tester, 'Kanna');
+      await tapText(tester, 'Edit');
+      await tester.enterText(field('Name'), 'Channa');
+      await tapTab();
+      expect(find.byType(OwnSubstanceForm), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Channa'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // Nothing is typed on the page itself, so the tab leaves it.
+      expect(find.byType(OwnSubstanceScreen), findsOneWidget);
+      await tapTab();
+      expect(find.byType(OwnSubstanceScreen), findsNothing);
+      expect(find.byType(SubstancesScreen), findsOneWidget);
+    });
+
     ownTest('Back closes the form without saving, and then the page', (
       tester,
     ) async {
