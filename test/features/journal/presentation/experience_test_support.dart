@@ -27,7 +27,8 @@ typedef Seeded = ({String experienceId, String firstId, String plannedId});
 /// Stores an experience for the screen's tests: MDMA 120 mg two hours ago
 /// and a planned 40 mg redose in an hour, both mine, plus a companion's
 /// estimated 60 mg ± 10 and an unknown dose; with a title, location, notes,
-/// and, when [withExtras], a rating and a timed note.
+/// and, when [withExtras], a rating, a timed note, and the stomach fullness
+/// and notes of the first dose.
 Future<Seeded> seedExperience(
   WidgetTester tester,
   AppDatabase db, {
@@ -52,6 +53,8 @@ Future<Seeded> seedExperience(
       String? consumer,
       bool estimate = false,
       double? deviation,
+      String? stomach,
+      String notes = '',
     }) => IngestionDraft(
       substanceRef: 'MDMA',
       route: const DatasetRoute(AdministrationRoute.oral),
@@ -63,9 +66,16 @@ Future<Seeded> seedExperience(
       consumerName: consumer,
       isEstimate: estimate,
       estimateDeviation: deviation,
+      stomach: stomach,
+      notes: notes,
     );
     final first = await ingestions.log(
-      mdma(const Duration(hours: -2), dose: 120),
+      mdma(
+        const Duration(hours: -2),
+        dose: 120,
+        stomach: withExtras ? 'half_full' : null,
+        notes: withExtras ? '\nTested first.\n\n' : '',
+      ),
     );
     final experienceId = first.ingestion.experienceId;
     final planned = await ingestions.log(

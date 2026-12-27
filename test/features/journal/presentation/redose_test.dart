@@ -525,8 +525,8 @@ void main() {
       expect(find.textContaining('Dose class'), findsNothing);
       expect(
         find.text(
-          'The unit used until now ($name) is not offered. Choose a unit '
-          'before you save.',
+          'The unit used until now ($name) is not offered. Check the '
+          'number and choose a unit before you save.',
         ),
         findsOneWidget,
       );
@@ -673,6 +673,64 @@ void main() {
     // The undo writes back the row exactly as it was stored.
     expect(row, original);
     expect(find.text('MDMA: 120 mg'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('"Mark as taken" keeps the notes and the stomach fullness of '
+      'the plan', (tester) async {
+    final experienceId = await logOne(
+      tester,
+      db,
+      IngestionDraft(
+        substanceRef: 'MDMA',
+        route: const DatasetRoute(AdministrationRoute.oral),
+        units: 'mg',
+        dose: 40,
+        startAt: logNow.add(const Duration(hours: 1)),
+        zoneId: 'Europe/Madrid',
+        isPlanned: true,
+        stomach: 'full',
+        notes: 'After dinner',
+      ),
+    );
+    await open(tester, db, experienceId);
+    await tester.tap(find.text('Mark as taken'));
+    await pumpUntil(
+      tester,
+      () => find.textContaining('Marked as taken at').evaluate().isNotEmpty,
+    );
+    final row = (await rows(tester, db)).single;
+    expect(row.isPlanned, isFalse);
+    expect(row.stomach, 'full');
+    expect(row.notes, 'After dinner');
+    await closeApp(tester);
+  });
+
+  testWidgets('a redose starts without the stomach fullness and the notes of '
+      'the dose', (tester) async {
+    final experienceId = await logOne(
+      tester,
+      db,
+      IngestionDraft(
+        substanceRef: 'MDMA',
+        route: const DatasetRoute(AdministrationRoute.oral),
+        units: 'mg',
+        dose: 100,
+        startAt: logNow.subtract(const Duration(hours: 2)),
+        zoneId: 'Europe/Madrid',
+        stomach: 'full',
+        notes: 'After dinner',
+      ),
+    );
+    await open(tester, db, experienceId);
+    await plan(tester);
+    expect(find.text('Not given'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Dose'), '40');
+    await tester.pumpAndSettle();
+    await save(tester);
+    final row = (await rows(tester, db)).singleWhere((r) => r.isPlanned);
+    expect(row.stomach, isNull);
+    expect(row.notes, isEmpty);
     await closeApp(tester);
   });
 

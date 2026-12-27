@@ -204,6 +204,10 @@ class IngestionTile extends StatelessWidget {
                       ? l10n.experienceConsumerMe
                       : l10n.experienceConsumer(consumer),
                 ),
+                if (stomachLabel(l10n, ingestion.stomach) case final fullness?)
+                  Text(l10n.experienceStomach(fullness)),
+                if (ingestion.notes.trim().isNotEmpty)
+                  Text(l10n.experienceIngestionNotes(ingestion.notes.trim())),
                 if (ingestion.isPlanned)
                   Row(
                     children: [

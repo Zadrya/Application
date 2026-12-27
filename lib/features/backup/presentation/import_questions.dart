@@ -21,7 +21,7 @@ import 'package:zadrya/features/journal/presentation/experience_dialogs.dart'
 import 'package:zadrya/features/journal/presentation/experience_sections.dart'
     show doseText;
 import 'package:zadrya/features/journal/presentation/log_labels.dart'
-    show formatDose, routeLabel;
+    show formatDose, routeLabel, stomachLabel;
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// One question about a dose planned on the device and taken in the file
@@ -203,8 +203,8 @@ class ImportQuestionCard extends ConsumerWidget {
       if (here.stomach != inFile.stomach)
         (
           l10n.importFieldStomach,
-          given(_stomach(l10n, here.stomach)),
-          kept(_stomach(l10n, inFile.stomach), stays: here.stomach != null),
+          given(stomachLabel(l10n, here.stomach)),
+          kept(stomachLabel(l10n, inFile.stomach), stays: here.stomach != null),
         ),
       if (!sameConsumer(here.consumerName, inFile.consumerName))
         (l10n.logConsumerLabel, person(here), person(inFile)),
@@ -262,17 +262,6 @@ class ImportQuestionCard extends ConsumerWidget {
         : formatInZone(context, at, zone);
     return l10n.experienceTimeInZone(text, zone.name);
   }
-
-  static String? _stomach(AppLocalizations l10n, String? stored) =>
-      switch (stored) {
-        'empty' => l10n.importStomachEmpty,
-        'quarter_full' => l10n.importStomachQuarterFull,
-        'half_full' => l10n.importStomachHalfFull,
-        'full' => l10n.importStomachFull,
-        'very_full' => l10n.importStomachVeryFull,
-        // Nothing, or a word of another version of the app: as it is.
-        _ => stored,
-      };
 }
 
 /// One field in both versions, read together.
