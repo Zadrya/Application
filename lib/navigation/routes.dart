@@ -456,7 +456,7 @@ class ExportRoute extends GoRouteData with $ExportRoute {
 }
 
 /// The licenses and attributions, under Settings
-/// (docs/adr/0067-licenses-and-attributions.md).
+/// (docs/adr/0068-licenses-and-attributions.md).
 class LicensesRoute extends GoRouteData with $LicensesRoute {
   /// Creates the route.
   const new();

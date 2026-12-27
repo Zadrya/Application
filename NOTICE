@@ -29,4 +29,4 @@ This product also adapts text from the same work (same commit and license).
 The app contains SQLite3 Multiple Ciphers, Copyright (c) 2019-2026 Ulrich Telle
 (MIT), as a prebuilt library. Its notices, and those of the other components
 that are not Dart packages, are in assets/licenses/ and in the app under
-Settings, Licenses (docs/adr/0067-licenses-and-attributions.md).
+Settings, Licenses (docs/adr/0068-licenses-and-attributions.md).
