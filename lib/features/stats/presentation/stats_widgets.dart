@@ -36,7 +36,7 @@ class _StatsLoaderState extends ConsumerState<StatsLoader> {
     super.initState();
     _lifecycle = AppLifecycleListener(
       onResume: () => ref
-        ..invalidate(statsClockProvider)
+        ..invalidate(currentTimeProvider)
         ..invalidate(currentDeviceZoneProvider),
     );
   }

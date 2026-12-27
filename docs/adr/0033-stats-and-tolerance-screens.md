@@ -12,7 +12,7 @@ UC-08 asks to "choose a period and a substance; frequency, total dose and estima
 ### Reading
 
 - The screens read through `statsSourcesProvider` (`lib/features/stats/application/`): the journal reads (every ingestion, the custom substances and units, the companions, the active dataset) in `statsJournalProvider`, apart from the clock and the device zone, all from the existing providers. If any of them fails, also after the stats were shown, the screens show a read error and nothing else: never stats or tolerance built from part of the journal.
-- "Now" is not frozen while the tab stays alive: `statsClockProvider` reads the clock at once and again every minute, without reading the journal again, and the screens read the clock and the device zone again when the app resumes.
+- "Now" is not frozen while the tab stays alive: `currentTimeProvider` (`lib/core/time/time_providers.dart`) reads the clock at once and again every minute, without reading the journal again, and the screens read the clock and the device zone again when the app resumes.
 - The overview and each tolerance estimate are computed once per input (`statsOverviewViewProvider`, `statsToleranceViewProvider`), not at every rebuild.
 - The `ReadProblem`s of the three journal reads are counted and shown above the stats and on the substance and class screens ("N journal entries could not be read as stored"), never dropped.
 - An ingestion is placed on the date of its start in the zone it was logged in, the calendar's rule. A zone the `timezone` database does not know places it on its UTC date, and the overview says how many counted doses were placed that way.

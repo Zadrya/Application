@@ -11,9 +11,6 @@ export 'package:zadrya/features/stats/application/stats_view.dart';
 
 part 'stats_providers.g.dart';
 
-/// How often the stats screens read the clock again while they stay open.
-const statsClockTick = Duration(minutes: 1);
-
 /// The journal and the dataset the stats screens read, through the
 /// journal's data layer (docs/adr/0026-journal-data-layer.md). Any read
 /// that fails, also after data was shown, makes the whole result an error,
@@ -35,21 +32,11 @@ Future<StatsJournal> statsJournal(Ref ref) async {
   );
 }
 
-/// The current instant, read now and again every [statsClockTick] while a
-/// stats screen is open; the screens also invalidate it when the app
-/// resumes.
-@riverpod
-Stream<DateTime> statsClock(Ref ref) async* {
-  final clock = ref.watch(clockProvider);
-  yield clock.now();
-  yield* Stream.periodic(statsClockTick, (_) => clock.now());
-}
-
 /// The journal at the current instant in the device's zone.
 @riverpod
 Future<StatsSources> statsSources(Ref ref) async {
   final journal = await ref.watch(statsJournalProvider.future);
-  final now = await ref.watch(statsClockProvider.future);
+  final now = await ref.watch(currentTimeProvider.future);
   final zone = await ref.watch(currentDeviceZoneProvider.future);
   return StatsSources(
     journal: journal,

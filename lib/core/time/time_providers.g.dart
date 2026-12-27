@@ -53,6 +53,51 @@ final class ClockProvider extends $FunctionalProvider<Clock, Clock, Clock>
 
 String _$clockHash() => r'55214d6539f7396a3ae1aa23b06eea79fdac0ebe';
 
+/// The current instant, read now and again every [currentTimeTick] while a
+/// screen that shows "now" is open; those screens also invalidate it when the
+/// app resumes.
+
+@ProviderFor(currentTime)
+final currentTimeProvider = CurrentTimeProvider._();
+
+/// The current instant, read now and again every [currentTimeTick] while a
+/// screen that shows "now" is open; those screens also invalidate it when the
+/// app resumes.
+
+final class CurrentTimeProvider
+    extends
+        $FunctionalProvider<AsyncValue<DateTime>, DateTime, Stream<DateTime>>
+    with $FutureModifier<DateTime>, $StreamProvider<DateTime> {
+  /// The current instant, read now and again every [currentTimeTick] while a
+  /// screen that shows "now" is open; those screens also invalidate it when the
+  /// app resumes.
+  CurrentTimeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'currentTimeProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$currentTimeHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<DateTime> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<DateTime> create(Ref ref) {
+    return currentTime(ref);
+  }
+}
+
+String _$currentTimeHash() => r'5f046db4e973772c927c6f19d6253b7e4fd42df2';
+
 /// Reads the device's IANA zone; tests override it.
 
 @ProviderFor(deviceTimeZone)

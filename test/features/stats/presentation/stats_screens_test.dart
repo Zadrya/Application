@@ -9,10 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion.dart';
-import 'package:zadrya/features/stats/application/stats_providers.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_widgets.dart';
 
@@ -319,7 +319,7 @@ void main() {
         findsOneWidget,
       );
       clock.advance(const Duration(days: 45));
-      await tester.pump(statsClockTick);
+      await tester.pump(currentTimeTick);
       await tester.pumpAndSettle();
       expect(
         find.text('Now, from its own doses: 24% not yet recovered (estimate)'),
