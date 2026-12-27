@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/app_version.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
@@ -10,6 +11,9 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 class AboutSettingsSection extends StatelessWidget {
   /// Creates the section.
   const new({super.key});
+
+  /// Where the licenses and attributions are.
+  static const licensesLocation = '/settings/licenses';
 
   @override
   Widget build(BuildContext context) {
@@ -44,15 +48,7 @@ class AboutSettingsSection extends StatelessWidget {
             title: Text(l10n.settingsLicensesTitle),
             subtitle: Text(l10n.settingsLicensesSubtitle),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: l10n.appTitle,
-              applicationVersion: appVersion,
-              applicationLegalese: [
-                l10n.settingsAppLicense,
-                l10n.settingsDatasetAttribution,
-              ].join('\n\n'),
-            ),
+            onTap: () => context.go(licensesLocation),
           ),
         ),
       ],
