@@ -9,16 +9,20 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/core/time/time_zones.dart';
+import 'package:zadrya/core/widgets/substance_dot.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/journal/presentation/experience_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/journal/presentation/substance_color_tile.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 import '../../../goldens.dart';
@@ -301,20 +305,27 @@ void main() {
     await tester.enterText(text, '   ');
     await tester.pump();
     expect(save().onPressed, isNull);
-    // No color is offered: notes are marked as the timeline marks them.
-    expect(find.text('Marker color'), findsNothing);
+    // No color until the user picks one.
+    expect(
+      find.descendant(of: dialog, matching: find.text('No color')),
+      findsOneWidget,
+    );
     await tester.enterText(text, 'Music');
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(await count(tester, db, 'timed_note'), 1);
+    final note = await tester.runAsync(
+      () => db.select(db.timedNotes).getSingle(),
+    );
+    expect(note!.colorArgb, TimedNote.noColorArgb);
     await tapUndo(tester);
     expect(await count(tester, db, 'timed_note'), 0);
     await closeApp(tester);
   });
 
   testWidgets('a timed note is edited under its own title and keeps its '
-      'stored color, which is not drawn', (tester) async {
+      'stored color until another one is picked', (tester) async {
     final seeded = await seedExperience(tester, db);
     await open(tester, db, seeded.experienceId);
     Future<TimedNoteRow> stored() async =>
@@ -343,13 +354,43 @@ void main() {
     final after = await stored();
     expect(after.noteText, 'Drank a glass of water');
     expect(after.colorArgb, before.colorArgb);
-    // The marker is drawn in onSurfaceVariant, never in the stored color.
-    final marker = tester.widget<Icon>(
-      find.byIcon(Icons.sticky_note_2_outlined),
-    );
-    final context = tester.element(find.byIcon(Icons.sticky_note_2_outlined));
-    expect(marker.color, Theme.of(context).colorScheme.onSurfaceVariant);
-    expect(marker.color, isNot(Color(before.colorArgb)));
+    Color? marker() =>
+        tester.widget<Icon>(find.byIcon(Icons.sticky_note_2_outlined)).color;
+    final scheme = Theme.of(
+      tester.element(find.byIcon(Icons.sticky_note_2_outlined)),
+    ).colorScheme;
+    expect(marker(), substanceStrokeOn(scheme, before.colorArgb));
+
+    Future<void> pick(String color) async {
+      await menu(tester, 'Drank a glass of water', 'Edit');
+      await tester.tap(find.byType(NoteColorTile));
+      await tester.pumpAndSettle();
+      final chip = find.widgetWithText(ChoiceChip, color);
+      await tester.scrollUntilVisible(
+        chip,
+        100,
+        scrollable: find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      // The hues of a note stand for no class.
+      expect(find.text('Entactogen'), findsNothing);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(NoteColorTile, color), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+    }
+
+    await pick('Teal');
+    expect((await stored()).colorArgb, SubstanceColor.teal.argb);
+    expect(marker(), substanceStrokeOn(scheme, SubstanceColor.teal.argb));
+    await pick('No color');
+    expect((await stored()).colorArgb, TimedNote.noColorArgb);
+    expect(marker(), scheme.onSurfaceVariant);
     await closeApp(tester);
   });
 

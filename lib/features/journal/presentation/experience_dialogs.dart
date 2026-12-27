@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/theme/figure_styles.dart';
-import 'package:zadrya/core/theme/night_palette.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
+import 'package:zadrya/features/journal/presentation/substance_color_tile.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The localized label of a Shulgin rating: its symbol and what it means,
@@ -183,17 +183,16 @@ class _RatingDialogState extends State<_RatingDialog> {
   }
 }
 
-/// The color stored with a new timed note. The journal format keeps a color
-/// per note, but the app never draws it (ADR 0031, 0034): notes are marked in
-/// `onSurfaceVariant`. A color stored earlier is kept unchanged on edits.
-int get newNoteColorArgb => NightPalette.gold.toARGB32();
-
 /// A timed note as the dialog returns it.
-typedef NoteInput = ({DateTime at, String text, bool showInTimeline});
+typedef NoteInput = ({
+  DateTime at,
+  String text,
+  int colorArgb,
+  bool showInTimeline,
+});
 
-/// Asks for a timed note, its time (in [zone]) and visibility; null when
-/// cancelled. A note's stored color is neither offered nor drawn (ADR 0031,
-/// 0034). [editing] says whether the note exists already.
+/// Asks for a timed note, its time (in [zone]), color and visibility; null when
+/// cancelled. [editing] says whether the note exists already.
 Future<NoteInput?> showNoteDialog(
   BuildContext context, {
   required NoteInput initial,
@@ -218,6 +217,7 @@ class _NoteDialog extends StatefulWidget {
 class _NoteDialogState extends State<_NoteDialog> {
   late DateTime _at = widget.initial.at;
   late bool _show = widget.initial.showInTimeline;
+  late int _color = widget.initial.colorArgb;
   late final _text = TextEditingController(text: widget.initial.text);
 
   @override
@@ -255,6 +255,10 @@ class _NoteDialogState extends State<_NoteDialog> {
             ),
             onChanged: (_) => setState(() {}),
           ),
+          NoteColorTile(
+            argb: _color,
+            onPicked: (argb) => setState(() => _color = argb),
+          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.experienceNoteShowInTimeline),
@@ -272,8 +276,12 @@ class _NoteDialogState extends State<_NoteDialog> {
           // A note says something: an empty one is refused.
           onPressed: empty
               ? null
-              : () => Navigator.of(context)
-                    .pop((at: _at, text: _text.text, showInTimeline: _show)),
+              : () => Navigator.of(context).pop((
+                  at: _at,
+                  text: _text.text,
+                  colorArgb: _color,
+                  showInTimeline: _show,
+                )),
           child: Text(l10n.experienceSave),
         ),
       ],

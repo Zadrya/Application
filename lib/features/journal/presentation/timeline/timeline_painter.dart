@@ -72,10 +72,10 @@ class TimelinePainter extends CustomPainter {
           ..strokeWidth = 1.5,
       );
 
-    final noteStroke = Paint()
-      ..color = style.note
-      ..strokeWidth = 1.5;
-    for (final x in scene.noteXs) {
+    for (final (x, color) in scene.notes) {
+      final noteStroke = Paint()
+        ..color = color
+        ..strokeWidth = 1.5;
       _dottedVertical(canvas, x, plot.top, plot.bottom, noteStroke);
       canvas.drawPath(
         Path()
@@ -83,7 +83,7 @@ class TimelinePainter extends CustomPainter {
           ..lineTo(x + 8, plot.top + 4)
           ..lineTo(x, plot.top + 8)
           ..close(),
-        Paint()..color = style.note,
+        Paint()..color = color,
       );
     }
 

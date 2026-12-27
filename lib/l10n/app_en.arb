@@ -4955,6 +4955,10 @@
       }
     }
   },
+  "noteColorNone": "No color",
+  "@noteColorNone": {
+    "description": "The color of a timed note that has none: in its dialog and in the palette."
+  },
   "substanceColorTitle": "Color",
   "@substanceColorTitle": {
     "description": "The color of a substance in the calendar: title of the row that changes it."

@@ -345,7 +345,7 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
                 title: note.text,
                 time: note.at,
                 zone: widget.zone,
-                isNote: true,
+                noteColor: noteColorOn(theme.colorScheme, note),
                 detail: note.showInTimeline ? null : l10n.experienceNoteHidden,
                 onEdit: () => editNote(note),
                 onDelete: () => deleteNote(note),

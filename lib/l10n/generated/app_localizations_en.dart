@@ -3943,6 +3943,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get noteColorNone => 'No color';
+
+  @override
   String get substanceColorTitle => 'Color';
 
   @override

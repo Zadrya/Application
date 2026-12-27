@@ -211,7 +211,12 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   Future<void> addNote() async {
     final input = await showNoteDialog(
       context,
-      initial: (at: _now, text: '', showInTimeline: true),
+      initial: (
+        at: _now,
+        text: '',
+        colorArgb: TimedNote.noColorArgb,
+        showInTimeline: true,
+      ),
       zone: zone,
       editing: false,
     );
@@ -221,8 +226,7 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
         experience.id,
         at: input.at,
         text: input.text,
-        // Stored only because the format keeps a color; never drawn.
-        colorArgb: newNoteColorArgb,
+        colorArgb: input.colorArgb,
         showInTimeline: input.showInTimeline,
       ),
       done: (l) => l.experienceSaved,
@@ -237,6 +241,7 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       initial: (
         at: note.at,
         text: note.text,
+        colorArgb: note.colorArgb,
         showInTimeline: note.showInTimeline,
       ),
       zone: zone,
@@ -248,8 +253,7 @@ mixin ExperienceActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       experienceId: note.experienceId,
       at: input.at,
       text: input.text,
-      // The stored color is kept as is.
-      colorArgb: note.colorArgb,
+      colorArgb: input.colorArgb,
       showInTimeline: input.showInTimeline,
     );
     if (edited == note) return;

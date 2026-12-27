@@ -7,6 +7,8 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/theme/app_theme.dart';
+import 'package:zadrya/core/widgets/substance_dot.dart';
+import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/journal/presentation/timeline/experience_timeline.dart';
 import 'package:zadrya/features/journal/presentation/timeline/timeline_painter.dart';
 import 'package:zadrya/features/journal/presentation/timeline/timeline_scene.dart';
@@ -445,6 +447,37 @@ void main() {
       line(SubstanceColor.lightBlue),
       line(SubstanceColor.darkBlue),
     ]);
+  });
+
+  testWidgets('a note is marked in its color, and without one in grey', (
+    tester,
+  ) async {
+    final scenario = (
+      series: seriesOf([ingestion('Alpha', 0)]),
+      now: at(100),
+      notes: [
+        note(30, 'Music', color: SubstanceColor.teal.argb),
+        note(60, 'Water', color: TimedNote.noColorArgb),
+      ],
+    );
+    for (final (brightness, scheme) in [
+      (Brightness.light, AppTheme.lightScheme),
+      (Brightness.dark, AppTheme.darkScheme),
+    ]) {
+      await pumpTimeline(tester, scenario, brightness: brightness);
+      final colors = [
+        substanceStrokeOn(scheme, SubstanceColor.teal.argb),
+        scheme.onSurfaceVariant,
+      ];
+      expect([
+        for (final (_, color) in painterOf(tester).scene.notes) color,
+      ], colors);
+      // The same flag stands next to the text of each.
+      expect(
+        tester.widgetList<Icon>(find.byIcon(Icons.flag)).map((i) => i.color),
+        colors,
+      );
+    }
   });
 
   testWidgets('now outside the timeline is said, not drawn', (tester) async {

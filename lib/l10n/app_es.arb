@@ -880,6 +880,7 @@
   "substancesAliasMatch": "También conocida como {alias}",
   "substancesOpenChecker": "Comprobar interacciones",
   "psychoactiveClassName": "{name, select, Psychedelic{Psicodélico} Stimulants{Estimulante} Depressant{Depresor} Entactogen{Entactógeno} Opioids{Opioide} Dissociatives{Disociativo} Nootropic{Nootrópico} Cannabinoid{Cannabinoide} Deliriant{Delirante} Hallucinogens{Alucinógeno} Eugeroics{Eugeroico} Antipsychotic{Antipsicótico} Oneirogen{Onirógeno} Antidepressants{Antidepresivo} Hypnotic{Hipnótico} other{{name}}}",
+  "noteColorNone": "Sin color",
   "substanceColorTitle": "Color",
   "substanceColorName": "{color, select, red{Rojo} lightRed{Rojo claro} darkRed{Rojo oscuro} pink{Rosa} lightPink{Rosa claro} darkPink{Rosa oscuro} teal{Turquesa} lightTeal{Turquesa claro} darkTeal{Turquesa oscuro} green{Verde} lightGreen{Verde claro} darkGreen{Verde oscuro} violet{Violeta} lightViolet{Violeta claro} darkViolet{Violeta oscuro} gold{Dorado} lightGold{Dorado claro} darkGold{Dorado oscuro} blue{Azul} lightBlue{Azul claro} darkBlue{Azul oscuro} grey{Gris} lightGrey{Gris claro} darkGrey{Gris oscuro} other{{color}}}",
   "substanceColorFromFile": "Un color de un archivo importado",
