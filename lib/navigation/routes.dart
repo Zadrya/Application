@@ -20,6 +20,7 @@ import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/welcome_screen.dart';
 import 'package:zadrya/features/reminders/presentation/reminders_screen.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
+import 'package:zadrya/features/settings/presentation/licenses_screen.dart';
 import 'package:zadrya/features/settings/presentation/new_custom_unit_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
@@ -147,6 +148,7 @@ class OnboardingImportRoute extends GoRouteData with $OnboardingImportRoute {
             TypedGoRoute<RemindersRoute>(path: 'reminders'),
             TypedGoRoute<ExportRoute>(path: 'export'),
             TypedGoRoute<ImportRoute>(path: 'import'),
+            TypedGoRoute<LicensesRoute>(path: 'licenses'),
           ],
         ),
       ],
@@ -489,6 +491,18 @@ class ExportRoute extends GoRouteData with $ExportRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const ExportScreen();
+  }
+}
+
+/// The licenses and attributions, under Settings
+/// (docs/adr/0067-licenses-and-attributions.md).
+class LicensesRoute extends GoRouteData with $LicensesRoute {
+  /// Creates the route.
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const LicensesScreen();
   }
 }
 

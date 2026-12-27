@@ -12,6 +12,7 @@ import 'package:zadrya/features/backup/presentation/export_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/wipe_screen.dart';
 import 'package:zadrya/features/settings/application/settings_providers.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
+import 'package:zadrya/features/settings/presentation/licenses_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 
@@ -394,7 +395,8 @@ void main() {
     await scrollTo(tester, tile('Licenses'));
     await tester.tap(tile('Licenses'));
     await tester.pumpAndSettle();
-    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.byType(LicensesScreen), findsOneWidget);
+    expect(find.text('Substance data'), findsOneWidget);
   });
 
   appTest('opens the custom units', (tester) async {

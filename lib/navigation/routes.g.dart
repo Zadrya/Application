@@ -245,6 +245,11 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               hasOverriddenOnExit: false,
               factory: $ImportRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'licenses',
+              hasOverriddenOnExit: false,
+              factory: $LicensesRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -670,6 +675,26 @@ mixin $ImportRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/settings/import');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $LicensesRoute on GoRouteData {
+  static LicensesRoute _fromState(GoRouterState state) => const LicensesRoute();
+
+  @override
+  String get location => GoRouteData.$location('/settings/licenses');
 
   @override
   void go(BuildContext context) => context.go(location);

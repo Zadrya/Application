@@ -4,6 +4,8 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +16,7 @@ import 'package:zadrya/core/platform/notification_history.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/dataset/application/dataset_settings.dart';
 import 'package:zadrya/features/dataset/application/dataset_update.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/dataset/presentation/dataset_update_prompt.dart';
 import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
@@ -109,11 +112,15 @@ Future<void> showPictures(WidgetTester tester) async {
 /// understood, the substance data section's fallback notice and a failed
 /// check, with a running check while a download waits, and with the note about
 /// the notification history of Android 11 and the switch of the live
-/// display), the "Use now" dialog and the
-/// custom units screen, in English and Spanish, dark and light, at 100 % and
-/// 200 % text. Each surface is tall enough for the whole screen: the test
+/// display), the "Use now" dialog, the custom units screen and the licenses,
+/// in English and Spanish, dark and light, at 100 % and 200 % text. Each
+/// surface is tall enough for the whole screen: the test
 /// checks that nothing is left to scroll.
 void main() {
+  final bundled = SubstanceDataset.fromJson(
+    jsonDecode(File('assets/dataset/substances.json').readAsStringSync())
+        as Map<String, Object?>,
+  );
   late AppDatabase db;
 
   setUp(() => db = openTestDatabase());
@@ -126,6 +133,7 @@ void main() {
     ('settings_update', '/settings', 2880.0, 7840.0),
     ('settings_android11', '/settings', 3060.0, 8700.0),
     ('custom_units', '/settings/custom-units', 1000.0, 1900.0),
+    ('licenses', '/settings/licenses', 1950.0, 5100.0),
   ];
 
   for (final (screen, location, height100, height200) in screens) {
@@ -154,6 +162,7 @@ void main() {
               locale: locale,
               brightness: brightness,
               textScale: scale,
+              dataset: screen == 'licenses' ? bundled : null,
               datasetSettings: FakeDatasetState(switch (screen) {
                 'settings_dataset' => fallbackDetails,
                 'settings_update' => waitingDetails,
