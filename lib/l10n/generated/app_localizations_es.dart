@@ -148,7 +148,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String logCustomUnitNotOffered(String name) {
+  String logUnitNotOffered(String name) {
     return 'La unidad usada hasta ahora ($name) no se ofrece. Elige una unidad antes de guardar.';
   }
 
@@ -936,10 +936,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get experienceEditUnreadable =>
       'Esta toma no se pudo leer exactamente tal como está guardada, así que editarla podría cambiarla sin avisar. Solo se puede borrar.';
-
-  @override
-  String get experienceEditCustomUnitMissing =>
-      'La unidad personalizada de esta dosis no está disponible, así que guardar cambiaría lo que significa la dosis. No se puede guardar nada.';
 
   @override
   String get experienceEditFutureTaken =>

@@ -75,6 +75,57 @@ Finder field(String label) => find.widgetWithText(TextField, label);
 Future<void> scrollTo(WidgetTester tester, Finder finder) => tester
     .scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
 
+/// Changes the substance of the open form to [query].
+Future<void> changeSubstance(
+  WidgetTester tester,
+  String from,
+  String query,
+) async {
+  final tile = find.widgetWithText(ListTile, from);
+  await tester.tap(tile.first);
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), query);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(ListTile).last);
+  await tester.pumpAndSettle();
+}
+
+/// Changes the route of the open form to [route].
+Future<void> changeRoute(WidgetTester tester, String route) async {
+  await tester.tap(find.byType(DropdownButtonFormField<IngestionRoute>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(route).last);
+  await tester.pumpAndSettle();
+}
+
+/// Picks [unit] in the open form.
+Future<void> changeUnit(WidgetTester tester, String unit) async {
+  await tester.tap(find.byType(DropdownButtonFormField<Object>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(unit).last);
+  await tester.pumpAndSettle();
+}
+
+Object? unitOf(WidgetTester tester) => tester
+    .state<FormFieldState<Object>>(find.byType(DropdownButtonFormField<Object>))
+    .value;
+
+Finder notOffered(String unit) => find.text(
+  'The unit used until now ($unit) is not offered. Choose a unit before you '
+  'save.',
+);
+
+Future<void> expectNoUnitNorSave(WidgetTester tester, String unit) async {
+  expect(unitOf(tester), isNull);
+  expect(find.textContaining('Dose class'), findsNothing);
+  expect(notOffered(unit), findsOneWidget);
+  final save = find.widgetWithText(FilledButton, 'Save');
+  await scrollTo(tester, save);
+  expect(tester.widget<FilledButton>(save).onPressed, isNull);
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+  await tester.pumpAndSettle();
+}
+
 Future<void> tapSave(WidgetTester tester) async {
   final save = find.widgetWithText(FilledButton, 'Save');
   await scrollTo(tester, save);
@@ -814,6 +865,132 @@ void main() {
     expect(row.customUnitId, unit.id);
   });
 
+  group('a typed number keeps its unit (ADR 0027, Units)', () {
+    logTest('when the route changes: 2 g is never saved as 2 mg', (
+      tester,
+    ) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '2');
+      await tester.pumpAndSettle();
+      await changeUnit(tester, 'g');
+      await changeRoute(tester, 'Insufflated');
+      expect(unitOf(tester), 'g');
+
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect(row.route, 'insufflated');
+      expect(row.dose, 2);
+      expect(row.units, 'g');
+    });
+
+    logTest('when the route changes to one with another unit', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Cannabis');
+      // The default unit of the oral route, never picked.
+      await tester.enterText(field('Dose'), '10');
+      await tester.pumpAndSettle();
+      await changeRoute(tester, 'Smoked');
+
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect(row.route, 'smoked');
+      expect(row.dose, 10);
+      expect(row.units, 'mg THC');
+    });
+
+    logTest('when the default unit of the next substance is another one', (
+      tester,
+    ) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.enterText(field('Dose'), '2');
+      await tester.pumpAndSettle();
+      // Caffeine has no doses here, so its first unit is µg.
+      await changeSubstance(tester, 'MDMA', 'Caffeine');
+      expect(unitOf(tester), 'mg');
+
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect(row.substanceRef, 'Caffeine');
+      expect(row.dose, 2);
+      expect(row.units, 'mg');
+    });
+
+    logTest('or has none when the next substance cannot read it', (
+      tester,
+    ) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Cannabis');
+      await tester.enterText(field('Dose'), '10');
+      await tester.pumpAndSettle();
+      await changeSubstance(tester, 'Cannabis', 'MDMA');
+      await expectNoUnitNorSave(tester, 'mg THC');
+      // A route is no answer to the question.
+      await changeRoute(tester, 'Insufflated');
+      await expectNoUnitNorSave(tester, 'mg THC');
+
+      await changeUnit(tester, 'mg');
+      expect(notOffered('mg THC'), findsNothing);
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect(row.substanceRef, 'MDMA');
+      expect(row.dose, 10);
+      expect(row.units, 'mg');
+    });
+
+    logTest('and has it again with the first substance', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Cannabis');
+      await tester.enterText(field('Dose'), '10');
+      await tester.pumpAndSettle();
+      await changeSubstance(tester, 'Cannabis', 'MDMA');
+      await changeSubstance(tester, 'MDMA', 'Cannabis');
+      expect(unitOf(tester), 'mg THC');
+      expect(notOffered('mg THC'), findsNothing);
+    });
+
+    logTest('also while "Unknown dose" hides it', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Cannabis');
+      await tester.enterText(field('Dose'), '10');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unknown dose'));
+      await tester.pumpAndSettle();
+      await changeSubstance(tester, 'Cannabis', 'MDMA');
+      expect(notOffered('mg THC'), findsNothing);
+      await tester.tap(find.text('Unknown dose'));
+      await tester.pumpAndSettle();
+      await expectNoUnitNorSave(tester, 'mg THC');
+    });
+
+    logTest('also when only the deviation is typed', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Cannabis');
+      await tester.tap(find.text('Estimate'));
+      await tester.pumpAndSettle();
+      await scrollTo(tester, find.byType(TextField).at(1));
+      await tester.enterText(find.byType(TextField).at(1), '5');
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      await changeSubstance(tester, 'Cannabis', 'MDMA');
+      expect(unitOf(tester), isNull);
+      expect(notOffered('mg THC'), findsOneWidget);
+    });
+
+    logTest('without a number, a substance starts in its own unit', (
+      tester,
+    ) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await changeUnit(tester, 'g');
+      await changeSubstance(tester, 'MDMA', 'Cannabis');
+      expect(unitOf(tester), 'mg THC');
+      expect(notOffered('g'), findsNothing);
+    });
+  });
+
   group('a custom unit picked in a new log', () {
     /// The form with 2 of a picked "blue pill" of 100 mg.
     Future<void> openCounted(
@@ -1315,6 +1492,79 @@ void main() {
       expect(row.substanceRef, 'Mescaline');
     });
 
+    for (final markingTaken in [false, true]) {
+      logTest('0.1 g with ${markingTaken ? '"Mark as taken" and ' : ''}another '
+          'route stays 0.1 g', (tester) async {
+        final edited = await seedEdited(
+          tester,
+          units: 'g',
+          dose: 0.1,
+          isPlanned: markingTaken,
+        );
+        await openEdit(tester, edited, markingTaken: markingTaken);
+        await changeRoute(tester, 'Insufflated');
+        await saveEdit(tester);
+
+        final row = await storedRow(
+          tester,
+          edited.id,
+          (r) => r.route == 'insufflated',
+        );
+        expect(row.dose, 0.1);
+        expect(row.units, 'g');
+      });
+    }
+
+    logTest('0.1 g of another substance stays 0.1 g', (tester) async {
+      final edited = await seedEdited(tester, units: 'g', dose: 0.1);
+      await openEdit(tester, edited);
+      await changeSubstance(tester, 'MDMA', 'Phenelzine');
+      await saveEdit(tester);
+
+      final row = await storedRow(
+        tester,
+        edited.id,
+        (r) => r.substanceRef == 'Phenelzine',
+      );
+      expect(row.dose, 0.1);
+      expect(row.units, 'g');
+    });
+
+    logTest('a unit the new substance cannot read is asked for', (
+      tester,
+    ) async {
+      final edited = await seedEdited(
+        tester,
+        substance: 'Cannabis',
+        units: 'mg THC',
+      );
+      await openEdit(tester, edited);
+      await changeSubstance(tester, 'Cannabis', 'MDMA');
+      await expectNoUnitNorSave(tester, 'mg THC');
+    });
+
+    logTest('a custom unit whose base unit is no longer the stored one is '
+        'not offered: 100 mg would become 100 g', (tester) async {
+      final unit = (await tester.runAsync(
+        () =>
+            CustomSubstanceRepository(db, clock: FixedClock(logNow)).createUnit(
+              substanceRef: 'MDMA',
+              name: 'blue pill',
+              unit: 'pill',
+              dosePerUnit: 100,
+            ),
+      ))!;
+      final edited = await seedEdited(
+        tester,
+        units: 'g',
+        dose: 2,
+        customUnitId: unit.id,
+      );
+      await openEdit(tester, edited);
+      expect(find.textContaining('Equals'), findsNothing);
+      await expectNoUnitNorSave(tester, 'blue pill');
+    });
+
     group('2 of a custom unit that cannot be resolved', () {
       /// Opens the form on a stored dose of 2 units of 100 mg.
       Future<void> openCounted(
@@ -1363,10 +1613,7 @@ void main() {
         expect(saveButton(tester).onPressed, isNull);
       }
 
-      final notice = find.text(
-        'The custom unit of this dose is not available, so saving would '
-        'change what the dose means. Nothing can be saved.',
-      );
+      const missing = 'a custom unit that could not be found';
 
       for (final (name, units) in [
         ('not found', Stream.value(JournalRead<CustomUnit>(const []))),
@@ -1380,11 +1627,7 @@ void main() {
             overrides: [customUnitsProvider.overrideWith((ref) => units)],
           );
           expectNeverMilligrams(tester);
-          expect(
-            find.text('2 × a custom unit that could not be found'),
-            findsOneWidget,
-          );
-          expect(notice, findsOneWidget);
+          expect(notOffered(missing), findsOneWidget);
           await expectNoSave(tester);
         });
       }
@@ -1399,8 +1642,7 @@ void main() {
           route: AdministrationRoute.smoked,
         );
         expectNeverMilligrams(tester);
-        expect(find.text('2 × blue pill'), findsOneWidget);
-        expect(notice, findsOneWidget);
+        expect(notOffered('blue pill'), findsOneWidget);
         await expectNoSave(tester);
       });
 
@@ -1415,7 +1657,7 @@ void main() {
           ],
         );
         expectNeverMilligrams(tester);
-        expect(notice, findsOneWidget);
+        expect(notOffered(missing), findsOneWidget);
         await expectNoSave(tester);
       });
 
@@ -1434,7 +1676,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('mg').last);
         await tester.pumpAndSettle();
-        expect(notice, findsNothing);
+        expect(notOffered(missing), findsNothing);
         expect(find.textContaining('Dose class'), findsOneWidget);
       });
 
@@ -1450,7 +1692,7 @@ void main() {
         );
         expectNeverMilligrams(tester);
         // Not known yet, so nothing says that it was not found.
-        expect(notice, findsNothing);
+        expect(find.textContaining('is not offered'), findsNothing);
         expect(find.textContaining('could not be found'), findsNothing);
         await expectNoSave(tester);
 
