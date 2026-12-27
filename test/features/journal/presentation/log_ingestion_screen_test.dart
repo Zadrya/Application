@@ -72,6 +72,21 @@ void logTest(String name, Future<void> Function(WidgetTester) body) =>
 
 Finder field(String label) => find.widgetWithText(TextField, label);
 
+final Finder stomachField = find.byType(DropdownButtonFormField<String?>);
+
+Finder inStomach(String text) =>
+    find.descendant(of: stomachField, matching: find.text(text));
+
+Future<void> pickStomach(WidgetTester tester, String label) async {
+  await scrollTo(tester, stomachField);
+  await tester.ensureVisible(stomachField);
+  await tester.pumpAndSettle();
+  await tester.tap(stomachField);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
 Future<void> scrollTo(WidgetTester tester, Finder finder) => tester
     .scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
 
@@ -111,8 +126,8 @@ Object? unitOf(WidgetTester tester) => tester
     .value;
 
 Finder notOffered(String unit) => find.text(
-  'The unit used until now ($unit) is not offered. Choose a unit before you '
-  'save.',
+  'The unit used until now ($unit) is not offered. Check the number and '
+  'choose a unit before you save.',
 );
 
 Future<void> expectNoUnitNorSave(WidgetTester tester, String unit) async {
@@ -203,6 +218,27 @@ void main() {
     final color = await db.select(db.substanceColors).getSingle();
     expect(color.substanceRef, 'Ketamine');
     expect(color.colorArgb, SubstanceColor.darkGreen.argb);
+  });
+
+  logTest('the stomach fullness is optional and stored as picked', (
+    tester,
+  ) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.enterText(field('Dose'), '100');
+    await scrollTo(tester, stomachField);
+    expect(inStomach('Not given'), findsOneWidget);
+    await pickStomach(tester, 'Very full');
+    await tapSave(tester);
+    expect((await stored(tester, db)).single.stomach, 'very_full');
+  });
+
+  logTest('a stomach fullness nobody gave stays empty', (tester) async {
+    await openForm(tester, db);
+    await pickSubstance(tester, 'MDMA');
+    await tester.enterText(field('Dose'), '100');
+    await tapSave(tester);
+    expect((await stored(tester, db)).single.stomach, isNull);
   });
 
   logTest('the Journal tab opens the form', (tester) async {
@@ -1088,8 +1124,8 @@ void main() {
         expect(find.textContaining('Dose class'), findsNothing);
         expect(
           find.text(
-            'The unit used until now ($shown) is not offered. Choose a unit '
-            'before you save.',
+            'The unit used until now ($shown) is not offered. Check the '
+            'number and choose a unit before you save.',
           ),
           findsOneWidget,
         );
@@ -1413,6 +1449,39 @@ void main() {
       );
       expect(row.dose, 15);
       expect(await stored(tester, db), hasLength(1));
+    });
+
+    logTest('the stomach fullness is changed and taken away', (tester) async {
+      final edited = await seedEdited(tester, stomach: 'full');
+      await openEdit(tester, edited);
+      await scrollTo(tester, stomachField);
+      expect(inStomach('Full'), findsOneWidget);
+      await pickStomach(tester, 'Empty');
+      await pickStomach(tester, 'Not given');
+      await saveEdit(tester);
+
+      final row = await storedRow(tester, edited.id, (r) => r.stomach == null);
+      expect(row.dose, 10);
+    });
+
+    logTest('a stomach fullness of another version is shown and kept', (
+      tester,
+    ) async {
+      final edited = await seedEdited(tester, stomach: 'a little');
+      await openEdit(tester, edited);
+      await scrollTo(tester, stomachField);
+      expect(inStomach('a little'), findsOneWidget);
+      await scrollTo(tester, field('Notes'));
+      await tester.enterText(field('Notes'), 'edited');
+      await tester.pumpAndSettle();
+      await saveEdit(tester);
+
+      final row = await storedRow(
+        tester,
+        edited.id,
+        (r) => r.notes == 'edited',
+      );
+      expect(row.stomach, 'a little');
     });
 
     logTest('the check still covers the other ingestions', (tester) async {

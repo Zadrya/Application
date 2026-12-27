@@ -2,10 +2,17 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/backup/domain/pwj/pwj_export.dart';
 import 'package:zadrya/features/journal/presentation/log_labels.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 void main() {
+  test('the form offers the stomach fullness words that an import stores', () {
+    expect(stomachLevels, [
+      for (final level in PwjStomachFullness.values) level.storedName,
+    ]);
+  });
+
   final en = lookupAppLocalizations(const Locale('en'));
   final es = lookupAppLocalizations(const Locale('es'));
 

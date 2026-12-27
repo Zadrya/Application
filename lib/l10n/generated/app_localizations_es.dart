@@ -152,7 +152,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String logUnitNotOffered(String name) {
-    return 'La unidad usada hasta ahora ($name) no se ofrece. Elige una unidad antes de guardar.';
+    return 'La unidad usada hasta ahora ($name) no se ofrece. Revisa el número y elige una unidad antes de guardar.';
   }
 
   @override
@@ -320,6 +320,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logNotesLabel => 'Notas';
+
+  @override
+  String get logStomachLabel => 'Estómago';
+
+  @override
+  String get logStomachHelper =>
+      'Opcional. Zadrya solo lo guarda: la línea de tiempo no cambia con él.';
+
+  @override
+  String get logStomachNotGiven => 'Sin indicar';
 
   @override
   String get logSave => 'Guardar';
@@ -816,6 +826,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get experienceConsumerMe => 'Yo';
+
+  @override
+  String experienceStomach(String fullness) {
+    return 'Estómago: $fullness';
+  }
+
+  @override
+  String experienceIngestionNotes(String notes) {
+    return 'Notas: $notes';
+  }
 
   @override
   String experienceConsumer(String name) {
@@ -3226,19 +3246,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get importFieldStomach => 'Estómago';
 
   @override
-  String get importStomachEmpty => 'Vacío';
+  String get stomachEmpty => 'Vacío';
 
   @override
-  String get importStomachQuarterFull => 'Un cuarto lleno';
+  String get stomachQuarterFull => 'Un cuarto lleno';
 
   @override
-  String get importStomachHalfFull => 'Medio lleno';
+  String get stomachHalfFull => 'Medio lleno';
 
   @override
-  String get importStomachFull => 'Lleno';
+  String get stomachFull => 'Lleno';
 
   @override
-  String get importStomachVeryFull => 'Muy lleno';
+  String get stomachVeryFull => 'Muy lleno';
 
   @override
   String get importNotGiven => 'sin indicar';

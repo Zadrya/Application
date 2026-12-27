@@ -144,6 +144,11 @@ void main() {
     expect(find.text('60 mg, estimate ± 10 · Oral'), findsOneWidget);
     expect(find.text('Taken by Alex'), findsWidgets);
     expect(find.text('Planned, not taken yet'), findsOneWidget);
+    // Only the first dose has them.
+    expect(find.textContaining('Stomach'), findsOneWidget);
+    expect(find.text('Stomach: Half full'), findsOneWidget);
+    expect(find.textContaining('Notes: '), findsOneWidget);
+    expect(find.text('Notes: Tested first.'), findsOneWidget);
     // Totals: the planned 40 mg is left out, the unknown dose counted, the
     // companion apart and flagged as an estimate.
     await scrollTo(tester, find.text('Total doses'));

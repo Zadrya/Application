@@ -39,6 +39,27 @@ String doseClassLabel(AppLocalizations l10n, DoseClass doseClass) =>
       DoseClass.heavy => l10n.logClassHeavy,
     };
 
+/// How full the stomach was, as `ingestion.stomach` stores it
+/// (docs/adr/0042-pwj-import-mapping.md), from empty to very full.
+const stomachLevels = [
+  'empty',
+  'quarter_full',
+  'half_full',
+  'full',
+  'very_full',
+];
+
+/// The localized name of a [stored] stomach fullness, null when not given. A
+/// word of another version of the app is shown as it is.
+String? stomachLabel(AppLocalizations l10n, String? stored) => switch (stored) {
+  'empty' => l10n.stomachEmpty,
+  'quarter_full' => l10n.stomachQuarterFull,
+  'half_full' => l10n.stomachHalfFull,
+  'full' => l10n.stomachFull,
+  'very_full' => l10n.stomachVeryFull,
+  _ => stored,
+};
+
 /// The localized name of an interaction level. No level reads as "safe".
 String interactionLevelLabel(AppLocalizations l10n, InteractionLevel level) =>
     switch (level) {
