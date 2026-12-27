@@ -161,6 +161,14 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
     }
   }
 
+  /// [picked] as it is stored now: one of the user's own can have been changed
+  /// from its page while this form was open. One just added may not be in
+  /// [custom] yet.
+  LogSubstance? _current(LogSubstance? picked, List<CustomSubstance> custom) {
+    final stored = custom.where((s) => s.id == picked?.custom?.id).firstOrNull;
+    return stored == null ? picked : LogSubstance.custom(stored);
+  }
+
   /// The substance of the ingestion edited, once the catalog is read.
   LogSubstance? _editedSubstance(
     SubstanceDataset? dataset,
@@ -346,7 +354,8 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
         ? suggestion.at
         : null;
 
-    final substance = _substance ?? _editedSubstance(dataset, custom);
+    final substance =
+        _current(_substance, custom) ?? _editedSubstance(dataset, custom);
     final route = _route;
     // An edited ingestion keeps its route and unit even when the catalog
     // no longer offers them: nothing changes unless the user changes it.
@@ -900,7 +909,12 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
   }) async {
     final l10n = AppLocalizations.of(context);
     final editing = widget.editing;
-    final names = {for (final s in custom) s.id: s.name};
+    final names = {
+      // One just added may not be in the list yet, and without its name the
+      // check would miss what the catalog lists for it.
+      if (substance.custom case final own?) own.id: own.name,
+      for (final s in custom) s.id: s.name,
+    };
     String nameOf(String ref) => names[ref] ?? ref;
     final startAt = _whole(_start.toUtc());
     final check = LoggingCheck.run(
