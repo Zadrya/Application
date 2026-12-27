@@ -79,6 +79,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
   final _deviation = TextEditingController();
   final _consumer = TextEditingController();
   final _notes = TextEditingController();
+
+  /// How full the stomach was, null when not given.
+  String? _stomach;
   bool _unknownDose = false;
   bool _estimate = false;
 
@@ -137,6 +140,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
       _customUnitId = editing.customUnitId;
       _consumer.text = editing.consumerName ?? '';
       _notes.text = editing.notes;
+      _stomach = editing.stomach;
     }
     if (widget.redoseOf case final template?) {
       _planned = true;
@@ -861,6 +865,31 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
               ),
             ),
             const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              initialValue: _stomach,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l10n.logStomachLabel,
+                helperText: l10n.logStomachHelper,
+                helperMaxLines: 3,
+              ),
+              items: [
+                for (final level in {
+                  null,
+                  ...stomachLevels,
+                  // A word of another version of the app is offered too.
+                  editing?.stomach,
+                })
+                  DropdownMenuItem(
+                    value: level,
+                    child: Text(
+                      stomachLabel(l10n, level) ?? l10n.logStomachNotGiven,
+                    ),
+                  ),
+              ],
+              onChanged: (level) => setState(() => _stomach = level),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: _notes,
               minLines: 2,
@@ -964,7 +993,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
             dose: dose.typed,
             isEstimate: dose.typed != null && _estimate,
             estimateDeviation: dose.typed == null ? null : dose.typedDeviation,
-            stomach: editing.stomach,
+            stomach: _stomach,
             consumerName: consumer.isEmpty ? null : _consumer.text,
             notes: _notes.text,
             isPlanned: planned,
@@ -986,6 +1015,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
           dose: dose.typed,
           isEstimate: dose.typed != null && _estimate,
           estimateDeviation: dose.typed == null ? null : dose.typedDeviation,
+          stomach: _stomach,
           consumerName: _consumer.text,
           notes: _notes.text,
           isPlanned: planned,

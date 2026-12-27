@@ -592,6 +592,24 @@ abstract class AppLocalizations {
   /// **'Notes'**
   String get logNotesLabel;
 
+  /// Label of the optional stomach fullness field of the logging form. The dose may also be planned or another person's.
+  ///
+  /// In en, this message translates to:
+  /// **'Stomach fullness'**
+  String get logStomachLabel;
+
+  /// Help under the stomach fullness field.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Zadrya only keeps it: the timeline does not change with it.'**
+  String get logStomachHelper;
+
+  /// First choice of the stomach fullness field: nothing is stored.
+  ///
+  /// In en, this message translates to:
+  /// **'Not given'**
+  String get logStomachNotGiven;
+
   /// Button that saves the ingestion.
   ///
   /// In en, this message translates to:
@@ -1274,6 +1292,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Me'**
   String get experienceConsumerMe;
+
+  /// Stomach fullness of an ingestion, for example 'Stomach: Half full'.
+  ///
+  /// In en, this message translates to:
+  /// **'Stomach: {fullness}'**
+  String experienceStomach(String fullness);
+
+  /// The notes the user wrote for an ingestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes: {notes}'**
+  String experienceIngestionNotes(String notes);
 
   /// Consumer of an ingestion taken by a companion.
   ///
@@ -4266,31 +4296,31 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Empty'**
-  String get importStomachEmpty;
+  String get stomachEmpty;
 
   /// Stomach fullness.
   ///
   /// In en, this message translates to:
   /// **'Quarter full'**
-  String get importStomachQuarterFull;
+  String get stomachQuarterFull;
 
   /// Stomach fullness.
   ///
   /// In en, this message translates to:
   /// **'Half full'**
-  String get importStomachHalfFull;
+  String get stomachHalfFull;
 
   /// Stomach fullness.
   ///
   /// In en, this message translates to:
   /// **'Full'**
-  String get importStomachFull;
+  String get stomachFull;
 
   /// Stomach fullness.
   ///
   /// In en, this message translates to:
   /// **'Very full'**
-  String get importStomachVeryFull;
+  String get stomachVeryFull;
 
   /// A field of a dose without a value.
   ///

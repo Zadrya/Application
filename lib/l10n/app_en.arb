@@ -422,6 +422,18 @@
   "@logNotesLabel": {
     "description": "Label of the notes field."
   },
+  "logStomachLabel": "Stomach fullness",
+  "@logStomachLabel": {
+    "description": "Label of the optional stomach fullness field of the logging form. The dose may also be planned or another person's."
+  },
+  "logStomachHelper": "Optional. Zadrya only keeps it: the timeline does not change with it.",
+  "@logStomachHelper": {
+    "description": "Help under the stomach fullness field."
+  },
+  "logStomachNotGiven": "Not given",
+  "@logStomachNotGiven": {
+    "description": "First choice of the stomach fullness field: nothing is stored."
+  },
   "logSave": "Save",
   "@logSave": {
     "description": "Button that saves the ingestion."
@@ -1199,6 +1211,24 @@
   "experienceConsumerMe": "Me",
   "@experienceConsumerMe": {
     "description": "Consumer of an ingestion taken by the user."
+  },
+  "experienceStomach": "Stomach: {fullness}",
+  "@experienceStomach": {
+    "description": "Stomach fullness of an ingestion, for example 'Stomach: Half full'.",
+    "placeholders": {
+      "fullness": {
+        "type": "String"
+      }
+    }
+  },
+  "experienceIngestionNotes": "Notes: {notes}",
+  "@experienceIngestionNotes": {
+    "description": "The notes the user wrote for an ingestion.",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
   },
   "experienceConsumer": "Taken by {name}",
   "@experienceConsumer": {
@@ -3997,24 +4027,24 @@
   "@importFieldStomach": {
     "description": "A field of a dose."
   },
-  "importStomachEmpty": "Empty",
-  "@importStomachEmpty": {
+  "stomachEmpty": "Empty",
+  "@stomachEmpty": {
     "description": "Stomach fullness."
   },
-  "importStomachQuarterFull": "Quarter full",
-  "@importStomachQuarterFull": {
+  "stomachQuarterFull": "Quarter full",
+  "@stomachQuarterFull": {
     "description": "Stomach fullness."
   },
-  "importStomachHalfFull": "Half full",
-  "@importStomachHalfFull": {
+  "stomachHalfFull": "Half full",
+  "@stomachHalfFull": {
     "description": "Stomach fullness."
   },
-  "importStomachFull": "Full",
-  "@importStomachFull": {
+  "stomachFull": "Full",
+  "@stomachFull": {
     "description": "Stomach fullness."
   },
-  "importStomachVeryFull": "Very full",
-  "@importStomachVeryFull": {
+  "stomachVeryFull": "Very full",
+  "@stomachVeryFull": {
     "description": "Stomach fullness."
   },
   "importNotGiven": "not given",

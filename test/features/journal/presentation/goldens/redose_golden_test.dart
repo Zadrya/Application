@@ -27,7 +27,7 @@ void main() {
   const states = [
     // name, height at 100 %, height at 200 %
     ('redose_sheet', 900.0, 1400.0),
-    ('redose_form', 1700.0, 3200.0),
+    ('redose_form', 1750.0, 3200.0),
   ];
 
   for (final (state, height100, height200) in states) {
