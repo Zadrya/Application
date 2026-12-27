@@ -13,6 +13,7 @@ import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/calendar_sheets.dart';
+import 'package:zadrya/features/journal/presentation/experience_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 
 import 'calendar_test_support.dart';
@@ -334,6 +335,32 @@ void main() {
       expect(find.text('Untitled experience'), findsOneWidget);
       expect(find.text('30 mg, estimate'), findsOneWidget);
       expect(find.text('9:00 AM (Europe/Madrid)'), findsOneWidget);
+    });
+
+    testWidgets('an experience of the day sheet opens, and leaving it returns '
+        'to the calendar', (tester) async {
+      final handle = tester.ensureSemantics();
+      final db = calendarDatabase();
+      await seedDecember(db);
+      await pumpCalendar(tester, db);
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is CalendarDayCell && w.day.isInMonth && w.day.date.day == 5,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Open the experience: Night out'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarDaySheet), findsNothing);
+      expect(find.byType(ExperienceScreen), findsOneWidget);
+      expect(find.text('Night out'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(ExperienceScreen), findsNothing);
+      expect(find.byType(CalendarScreen), findsOneWidget);
+      expect(find.byType(CalendarDaySheet), findsNothing);
+      handle.dispose();
     });
 
     group('a dose of 2 pills of 100 mg', () {

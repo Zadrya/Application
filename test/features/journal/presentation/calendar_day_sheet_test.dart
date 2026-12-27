@@ -30,7 +30,11 @@ Future<void> pumpSheet(WidgetTester tester, List<Override> overrides) =>
           localizationsDelegates: ZadryaApp.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: CalendarDaySheet(day: emptyDay, filter: CalendarFilter()),
+            body: CalendarDaySheet(
+              day: emptyDay,
+              filter: CalendarFilter(),
+              onOpenExperience: (_) {},
+            ),
           ),
         ),
       ),

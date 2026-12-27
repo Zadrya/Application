@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
+import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
@@ -17,8 +18,10 @@ import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
 import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
+import 'package:zadrya/features/journal/domain/timeline/timeline_ticks.dart';
 import 'package:zadrya/features/journal/presentation/experience_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/journal/presentation/timeline/experience_timeline.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 import '../../../goldens.dart';
@@ -96,6 +99,7 @@ Future<void> open(
   DeviceTimeZone? zone,
   SubstanceDataset Function()? readDataset,
   List<Override> overrides = const [],
+  Clock? clock,
   bool settle = true,
 }) async {
   setGoldenSurface(tester, height: 4000);
@@ -106,6 +110,7 @@ Future<void> open(
     zone: zone,
     readDataset: readDataset,
     overrides: overrides,
+    clock: clock,
     settle: settle,
   );
 }
@@ -147,6 +152,79 @@ void main() {
     expect(find.text('includes estimated doses'), findsOneWidget);
     await scrollTo(tester, find.text('Drank water'));
     expect(find.text('++ (a clear effect)'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('now moves while the screen stays open and when the app '
+      'resumes', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    final clock = FixedClock(logNow);
+    await open(tester, db, seeded.experienceId, clock: clock);
+    DateTime now() =>
+        tester.widget<ExperienceTimeline>(find.byType(ExperienceTimeline)).now;
+    expect(now(), logNow);
+
+    clock.advance(const Duration(minutes: 1));
+    await tester.pump(currentTimeTick);
+    await tester.pumpAndSettle();
+    expect(now(), logNow.add(const Duration(minutes: 1)));
+
+    clock.advance(const Duration(hours: 1));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(now(), logNow.add(const Duration(minutes: 61)));
+
+    // A change of the journal does not wait for the next minute.
+    clock.advance(const Duration(seconds: 20));
+    await tester.tap(find.byTooltip(RegExp('favorite')));
+    await tester.pumpAndSettle();
+    expect(now(), logNow.add(const Duration(minutes: 61, seconds: 20)));
+    await closeApp(tester);
+  });
+
+  testWidgets('the clock or relative time choice is kept', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    Set<TimelineTimeMode> chosen() => tester
+        .widget<SegmentedButton<TimelineTimeMode>>(
+          find.byType(SegmentedButton<TimelineTimeMode>),
+        )
+        .selected;
+    await open(tester, db, seeded.experienceId);
+    expect(chosen(), {TimelineTimeMode.clock});
+    await tester.tap(find.text('Relative'));
+    await tester.pumpAndSettle();
+    expect(chosen(), {TimelineTimeMode.relative});
+    await closeApp(tester);
+
+    await open(tester, db, seeded.experienceId);
+    expect(chosen(), {TimelineTimeMode.relative});
+    await closeApp(tester);
+  });
+
+  testWidgets('a time mode that cannot be kept says so and is still shown', (
+    tester,
+  ) async {
+    final seeded = await seedExperience(tester, db);
+    await open(tester, db, seeded.experienceId);
+    await tester.runAsync(
+      () => db.customStatement(
+        'CREATE TRIGGER refuse BEFORE INSERT ON setting '
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      ),
+    );
+    await tester.tap(find.text('Relative'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('could not be saved. It holds'), findsOneWidget);
+    expect(
+      tester
+          .widget<SegmentedButton<TimelineTimeMode>>(
+            find.byType(SegmentedButton<TimelineTimeMode>),
+          )
+          .selected,
+      {TimelineTimeMode.relative},
+    );
     await closeApp(tester);
   });
 
