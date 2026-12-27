@@ -4228,9 +4228,85 @@
   "@settingsLicensesTitle": {
     "description": "Settings entry that opens the licenses of the app's components."
   },
-  "settingsLicensesSubtitle": "Licenses of the fonts and open source packages Zadrya uses.",
+  "settingsLicensesSubtitle": "The sources of the data, the source code of Zadrya and every license.",
   "@settingsLicensesSubtitle": {
     "description": "Explanation under the Licenses entry."
+  },
+  "licensesApp": "Copyright (C) 2026 Zadrya contributors. Zadrya is free software: you can share it and change it under the terms of the GNU General Public License, version 3 or any later version. It comes with no warranty, as far as the law allows.",
+  "@licensesApp": {
+    "description": "The app's copyright, license and lack of warranty. The license asks for these words."
+  },
+  "licensesSourceCode": "Source code of Zadrya",
+  "@licensesSourceCode": {
+    "description": "Label of the address of the app's source code."
+  },
+  "licensesSourceCodeVersion": "The source code of this version has the tag v{version}.",
+  "@licensesSourceCodeVersion": {
+    "description": "Under the address of the source code: how to find the code of the installed version.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.1.0"
+      }
+    }
+  },
+  "licensesDataset": "Dataset version {version}, under CC BY-SA 4.0 as a whole. Zadrya contributors made it from the sources below and changed them: the data was extracted, normalized and reviewed.",
+  "@licensesDataset": {
+    "description": "The license of the substance dataset, and that it was changed, as its license asks.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.0.0"
+      }
+    }
+  },
+  "licensesDatasetLicense": "License of the dataset: CC BY-SA 4.0",
+  "@licensesDatasetLicense": {
+    "description": "Label of the address of the dataset's license text."
+  },
+  "licensesSourceLicense": "License: {license} ({address})",
+  "@licensesSourceLicense": {
+    "description": "The license of a source and the address of its text. The license is an identifier and is not translated.",
+    "placeholders": {
+      "license": {
+        "type": "String",
+        "example": "CC-BY-SA-4.0"
+      },
+      "address": {
+        "type": "String",
+        "example": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "licensesSourceLicenseOnly": "License: {license}",
+  "@licensesSourceLicenseOnly": {
+    "description": "The license of a source, when the address of its text is not known.",
+    "placeholders": {
+      "license": {
+        "type": "String",
+        "example": "CC-BY-SA-4.0"
+      }
+    }
+  },
+  "licensesTextsHeading": "Guides and curves",
+  "@licensesTextsHeading": {
+    "description": "Heading of the attribution of the guides and of the intensity curves."
+  },
+  "licensesTexts": "The guides adapt texts of PsychonautWiki Journal v11.11, by Isaak Hanimann, and of PsychonautWiki articles (CC BY-SA 4.0): shortened, reorganized and translated. Each guide lists its sources. The intensity curves are based on the timeline of PsychonautWiki Journal.",
+  "@licensesTexts": {
+    "description": "Attribution of the guides and of the intensity curves, and what was changed."
+  },
+  "licensesComponentsHeading": "Fonts, packages and libraries",
+  "@licensesComponentsHeading": {
+    "description": "Heading of the licenses of the app's components."
+  },
+  "licensesComponents": "The Inter font, by The Inter Project Authors, is under the SIL Open Font License 1.1. The database is encrypted with SQLite3 Multiple Ciphers, by Ulrich Telle, under the MIT license. The list has the full text for these and for every package and library in the app.",
+  "@licensesComponents": {
+    "description": "What the list of license texts has."
+  },
+  "licensesAll": "All license texts",
+  "@licensesAll": {
+    "description": "Opens the list of every license text."
   },
   "settingsReadFailed": "This setting could not be read, so the default is in use and it cannot be changed now. Nothing was changed.",
   "@settingsReadFailed": {
@@ -4976,7 +5052,7 @@
   "@substanceNoSummary": {
     "description": "Shown when a substance has no summary."
   },
-  "substanceSafetyNotice": "No substance, dose or combination is known to be safe. The summary is PsychonautWiki's text, shown as written there.",
+  "substanceSafetyNotice": "Not medical advice. No substance, dose or combination is known to be safe. The summary is PsychonautWiki's text, shown as written there.",
   "@substanceSafetyNotice": {
     "description": "Fixed notice next to the summary of every substance page (ADR 0037): the PsychonautWiki text is shown as written, and may call a substance safe."
   },

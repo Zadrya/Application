@@ -383,8 +383,9 @@ void main() {
     testWidgets('says next to every summary that nothing is known to be '
         'safe (ADR 0037)', (tester) async {
       const notice =
-          'No substance, dose or combination is known to be safe. The '
-          "summary is PsychonautWiki's text, shown as written there.";
+          'Not medical advice. No substance, dose or combination is known to '
+          "be safe. The summary is PsychonautWiki's text, shown as written "
+          'there.';
       await pumpTall(tester);
       await goTo(tester, '/substances/substance/MDMA');
       expect(find.text(notice), findsOneWidget);
