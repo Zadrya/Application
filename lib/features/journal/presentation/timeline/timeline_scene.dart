@@ -4,14 +4,14 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
-import 'package:zadrya/core/theme/night_palette.dart';
+import 'package:zadrya/core/widgets/substance_dot.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_layout.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_series.dart';
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
 import 'package:zadrya/features/substances/domain/curve/piecewise_linear.dart';
 
-/// The colors and text styles of the timeline, all from the color scheme
-/// (docs/adr/0031-timeline-painter.md, Drawing).
+/// The colors and text styles of the timeline: those of the substances, and
+/// the rest from the color scheme (docs/adr/0031-timeline-painter.md, Drawing).
 @immutable
 class TimelineStyle {
   /// Creates the style.
@@ -27,18 +27,24 @@ class TimelineStyle {
     required this.badge,
   });
 
-  /// The style of [context]'s theme.
-  factory of(BuildContext context) {
+  /// The style of [context]'s theme, for series with the stored colors
+  /// [seriesArgbs] (null for a substance that has none yet).
+  factory of(BuildContext context, {List<int?> seriesArgbs = const []}) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final colors = [
+      for (final argb in seriesArgbs)
+        if (argb == null)
+          scheme.onSurfaceVariant
+        else
+          substanceStrokeOn(scheme, argb),
+    ];
     return TimelineStyle(
-      seriesColors: [scheme.primary, scheme.secondary, scheme.onSurface],
-      onSeriesColors: [scheme.onPrimary, scheme.onSecondary, scheme.surface],
+      seriesColors: colors,
+      onSeriesColors: [for (final color in colors) textOnSubstanceColor(color)],
       baseline: scheme.outline,
       grid: scheme.outlineVariant,
-      now: scheme.brightness == Brightness.dark
-          ? NightPalette.nowDark
-          : NightPalette.nowLight,
+      now: scheme.onSurface,
       note: scheme.onSurfaceVariant,
       cursor: scheme.outline,
       label: FigureStyles.tabular(text.labelSmall)
@@ -48,7 +54,7 @@ class TimelineStyle {
     );
   }
 
-  /// The stroke of each series, in turn.
+  /// The stroke of each series.
   final List<Color> seriesColors;
 
   /// The number on each series' badge, on [seriesColors].
@@ -60,7 +66,7 @@ class TimelineStyle {
   /// The tick lines.
   final Color grid;
 
-  /// The now line and its label: a token of its own, never a series color.
+  /// The now line and its label: the text color, never a series color.
   final Color now;
 
   /// The timed note markers.
@@ -76,10 +82,10 @@ class TimelineStyle {
   final TextStyle badge;
 
   /// The color of series [index].
-  Color colorOf(int index) => seriesColors[index % seriesColors.length];
+  Color colorOf(int index) => seriesColors[index];
 
   /// The color on the badge of series [index].
-  Color onColorOf(int index) => onSeriesColors[index % onSeriesColors.length];
+  Color onColorOf(int index) => onSeriesColors[index];
 
   @override
   bool operator ==(Object other) =>

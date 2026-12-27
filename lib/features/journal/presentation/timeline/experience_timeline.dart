@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/semantics.dart' show SemanticsBinding, SemanticsService;
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_layout.dart';
@@ -32,6 +33,7 @@ class ExperienceTimeline extends StatefulWidget {
     required this.now,
     required this.zone,
     this.notes = const [],
+    this.colors = const {},
     this.nameOf,
     this.consumerNameOf,
     this.initialMode = TimelineTimeMode.clock,
@@ -51,6 +53,10 @@ class ExperienceTimeline extends StatefulWidget {
   /// The experience's timed notes; those not shown on the timeline are left
   /// out.
   final List<TimedNote> notes;
+
+  /// The stored colors of the substances, by reference
+  /// (docs/adr/0066-substance-colors.md, Lines).
+  final Map<String, int> colors;
 
   /// The name shown for a substance reference (a custom substance's id, for
   /// example); the reference itself by default.
@@ -430,7 +436,12 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
       origin: _origin,
       window: window,
     );
-    final style = TimelineStyle.of(context);
+    final style = TimelineStyle.of(
+      context,
+      seriesArgbs: SubstanceColor.ofCurves([
+        for (final series in widget.series) series.substanceRef,
+      ], widget.colors),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,

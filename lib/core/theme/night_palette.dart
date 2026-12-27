@@ -143,13 +143,15 @@ abstract final class NightPalette {
   /// Text on [errorContainerLight].
   static const onErrorContainerLight = Color(0xFF410002);
 
-  // Derived values: the timeline's now line (docs/adr/0031-timeline-painter.md).
+  // Derived values: the now line of the iOS widget, whose curve is gold
+  // (ios/ZadryaWidgets/WidgetColors.swift). In the app it is the text color:
+  // a teal would look like a substance (docs/adr/0066-substance-colors.md).
 
-  /// The now line and its label on the dark palette: a teal no series color
-  /// uses, 7.58:1 or more on every dark surface.
+  /// The now line of the widget on the dark palette, 7.58:1 or more on every
+  /// dark surface.
   static const nowDark = Color(0xFF6FD8B8);
 
-  /// The now line and its label on the light palette: the same teal,
+  /// The now line of the widget on the light palette: the same teal,
   /// darkened to 5.50:1 or more on every light surface.
   static const nowLight = Color(0xFF17594A);
 
