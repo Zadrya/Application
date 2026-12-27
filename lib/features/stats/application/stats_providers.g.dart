@@ -64,51 +64,6 @@ final class StatsJournalProvider
 
 String _$statsJournalHash() => r'1f5f036a8470890f3fb6f203be51a9668f7b2861';
 
-/// The current instant, read now and again every [statsClockTick] while a
-/// stats screen is open; the screens also invalidate it when the app
-/// resumes.
-
-@ProviderFor(statsClock)
-final statsClockProvider = StatsClockProvider._();
-
-/// The current instant, read now and again every [statsClockTick] while a
-/// stats screen is open; the screens also invalidate it when the app
-/// resumes.
-
-final class StatsClockProvider
-    extends
-        $FunctionalProvider<AsyncValue<DateTime>, DateTime, Stream<DateTime>>
-    with $FutureModifier<DateTime>, $StreamProvider<DateTime> {
-  /// The current instant, read now and again every [statsClockTick] while a
-  /// stats screen is open; the screens also invalidate it when the app
-  /// resumes.
-  StatsClockProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'statsClockProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$statsClockHash();
-
-  @$internal
-  @override
-  $StreamProviderElement<DateTime> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
-
-  @override
-  Stream<DateTime> create(Ref ref) {
-    return statsClock(ref);
-  }
-}
-
-String _$statsClockHash() => r'8fb7cc4b04f026b5d11ca57dfca50fa2ba29aa7e';
-
 /// The journal at the current instant in the device's zone.
 
 @ProviderFor(statsSources)
@@ -151,7 +106,7 @@ final class StatsSourcesProvider
   }
 }
 
-String _$statsSourcesHash() => r'3427ce1b0913f243711c34285251ccfec02b9027';
+String _$statsSourcesHash() => r'511fb70b0c05e02727b19792e9c9f554b8b36a61';
 
 /// The overview for one choice of period, year, consumer and week start,
 /// computed once per sources; null until the sources are read.
