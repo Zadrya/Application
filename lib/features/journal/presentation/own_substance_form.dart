@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/holds_tab.dart';
 import 'package:zadrya/core/widgets/leave_own_route.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/domain/custom_substance_input.dart';
@@ -77,7 +78,7 @@ class OwnSubstanceForm extends ConsumerStatefulWidget {
 }
 
 class _OwnSubstanceFormState extends ConsumerState<OwnSubstanceForm>
-    with LeaveOwnRoute<OwnSubstanceForm> {
+    with LeaveOwnRoute<OwnSubstanceForm>, HoldsTab<OwnSubstanceForm> {
   late final _name = TextEditingController(
     text: widget.editing?.name ?? widget.initialName,
   );
