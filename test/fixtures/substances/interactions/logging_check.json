@@ -176,10 +176,10 @@
       "source": "docs/adr/0019-interaction-engine.md: without duration data only the 24 h rule applies"
     },
     {
-      "name": "a custom route has no durations, so only the 24 h rule applies",
-      "ingestions": [{"substance": "Long", "at": -1470, "route": "patch"}],
+      "name": "a custom route of a substance without durations: only the 24 h rule applies",
+      "ingestions": [{"substance": "NoDurations", "at": -1470, "route": "patch"}],
       "expect": {"entries": [], "requiresConfirmation": false},
-      "source": "docs/adr/0017-curve-model.md, Missing data: noRouteData for a custom route; docs/adr/0019-interaction-engine.md: only the 24 h rule applies"
+      "source": "docs/adr/0017-curve-model.md, Missing data: noRouteData for a custom route; docs/adr/0019-interaction-engine.md, Amendment 2026-12-27: no route has durations"
     },
     {
       "name": "a time range counts from its end",
@@ -313,6 +313,30 @@
       "ingestions": [{"substance": "Long", "at": -10}],
       "expect": {"entries": [{"substance": "Long", "level": "noData", "ingestions": [0], "stillActive": true}], "requiresConfirmation": false},
       "source": "docs/adr/0019-interaction-engine.md: a substance the dataset does not know is reported as no data, never as no known interaction"
+    },
+    {
+      "name": "a route the dataset does not list lasts as long as the longest route",
+      "ingestions": [{"substance": "TwoRoutes", "route": "rectal", "at": -2099}],
+      "expect": {"entries": [{"substance": "TwoRoutes", "level": "dangerous", "ingestions": [0], "stillActive": true}], "requiresConfirmation": true},
+      "source": "docs/adr/0019-interaction-engine.md, Amendment 2026-12-27: TwoRoutes can last 2100 minutes, by its sublingual route"
+    },
+    {
+      "name": "a route the dataset does not list is over after the longest route",
+      "ingestions": [{"substance": "TwoRoutes", "route": "rectal", "at": -2100}],
+      "expect": {"entries": [], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md, Amendment 2026-12-27: the end is exclusive, as for a listed route"
+    },
+    {
+      "name": "a custom route lasts as long as the longest route, from the end of a range",
+      "ingestions": [{"substance": "TwoRoutes", "route": "eye drops", "at": -2200, "end": -2099}],
+      "expect": {"entries": [{"substance": "TwoRoutes", "level": "dangerous", "ingestions": [0], "stillActive": true}], "requiresConfirmation": true},
+      "source": "docs/adr/0019-interaction-engine.md, Amendment 2026-12-27: a custom route has no durations either"
+    },
+    {
+      "name": "a listed route keeps its own durations",
+      "ingestions": [{"substance": "TwoRoutes", "route": "oral", "at": -1500}],
+      "expect": {"entries": [], "requiresConfirmation": false},
+      "source": "docs/adr/0019-interaction-engine.md, Amendment 2026-12-27: the oral route lasts 60 minutes and the longest route is not used for it"
     }
   ]
 }

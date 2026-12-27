@@ -30,7 +30,7 @@ final class WindowEntry {
 
   /// Whether at least one of [ingestions] has effects or after effects that
   /// are still running at the logging time, or may be when nobody knows when
-  /// they end ([activeEndOf]).
+  /// they end ([interactionEndOf]).
   final bool stillActive;
 
   /// Whether every one of [ingestions] starts after the window following the
@@ -54,12 +54,12 @@ final class LoggingCheck {
   /// - it was taken (from its start to its end, for a time range) within
   ///   [window] before or after [at], bounds included;
   /// - [at] falls after its start and before the end of its effects and
-  ///   after effects ([activeEndOf]); or
+  ///   after effects ([interactionEndOf]); or
   /// - it starts after [at] and before the longest the logged substance's
   ///   effects and after effects can last, by any of its routes (a backdated
   ///   entry).
   ///
-  /// Without duration data, only the first rule applies.
+  /// Without duration data on any route, only the first rule applies.
   factory run({
     required InteractionIndex index,
     required String substanceRef,
@@ -70,13 +70,7 @@ final class LoggingCheck {
     Duration window = defaultInteractionWindow,
   }) {
     final logged = index.substance(substanceRef);
-    double? loggedMinutes;
-    for (final roa in logged?.roas ?? const <Never>[]) {
-      final minutes = longestActiveMinutes(roa.duration);
-      if (minutes != null && minutes > (loggedMinutes ?? -1)) {
-        loggedMinutes = minutes;
-      }
-    }
+    final loggedMinutes = longestActiveMinutesOfAny(logged?.roas ?? const []);
     final loggedEnd = loggedMinutes == null
         ? null
         : at.add(Duration(milliseconds: (loggedMinutes * 60000).ceil()));
@@ -96,7 +90,7 @@ final class LoggingCheck {
       final last = ingestion.endAt ?? start;
       final recent =
           !start.isAfter(at.add(window)) && !last.isBefore(at.subtract(window));
-      final activeEnd = activeEndOf(ingestion, other?.roas ?? const []);
+      final activeEnd = interactionEndOf(ingestion, other?.roas ?? const []);
       final isActive =
           !start.isAfter(at) && activeEnd != null && at.isBefore(activeEnd);
       final follows =

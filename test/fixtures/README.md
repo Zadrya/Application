@@ -24,7 +24,7 @@ Inputs the tests read from files, one directory per area. `docs/domain-rules.md`
   - `calendar_screen.json`: the end of activity the calendar screen passes to the aggregation, and the dots of a day (ADR 0021, ADR 0032);
   - `logging_rules.json`: a future time only as planned (ADR 0026);
   - `consumer_names.json`: the one consumer name rule: who a name means, its one spelling and the companions list (ADR 0038);
-  - `logging_inputs.json`: the logging form's dose field, units offered and custom unit conversion (ADR 0027);
+  - `logging_inputs.json`: the logging form's dose field, routes and units offered and started with, and custom unit conversion (ADR 0027);
   - `custom_substance_input.json`: the texts of the user's own substances, and the names already taken (ADR 0067);
   - `redose_plan.json`: the redose choices of an experience, the suggested time of a planned redose, and marking a planned dose as taken (ADR 0036);
   - `row_mapping.json`: reading schema v1 rows into the value types, and the problems reported (ADR 0014, ADR 0026).

@@ -62,6 +62,23 @@
   "@logDatasetUnavailable": {
     "description": "Shown in the logging form when the substance dataset cannot be loaded."
   },
+  "logRouteChoose": "Choose the route",
+  "@logRouteChoose": {
+    "description": "In the empty route field, when no route is chosen yet."
+  },
+  "logRouteChooseHelper": "Choose the route before you save. It decides the dose class and the curve, so none is chosen for you.",
+  "@logRouteChooseHelper": {
+    "description": "Under the empty route field: why nothing is chosen."
+  },
+  "logRouteNoDoseData": "{route} (no dose data)",
+  "@logRouteNoDoseData": {
+    "description": "A route in the route field for which the substance has no dose data.",
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
   "logRouteLabel": "Route",
   "@logRouteLabel": {
     "description": "Label of the route of administration field."
@@ -189,6 +206,10 @@
         "type": "String"
       }
     }
+  },
+  "logUnitChoose": "No unit is set for this dose. Choose a unit before you save.",
+  "@logUnitChoose": {
+    "description": "Under the dose when nothing says which unit it is in, so that no unit is chosen."
   },
   "logUnitNotOffered": "The unit used until now ({name}) is not offered. Check the number and choose a unit before you save.",
   "@logUnitNotOffered": {
@@ -2113,6 +2134,10 @@
         "type": "String"
       }
     }
+  },
+  "statsUnitMissing": "an unknown unit",
+  "@statsUnitMissing": {
+    "description": "Name of the unit of unknown doses stored without one, in the title and summary of a chart."
   },
   "statsCustomUnitMissing": "a custom unit that could not be found",
   "@statsCustomUnitMissing": {

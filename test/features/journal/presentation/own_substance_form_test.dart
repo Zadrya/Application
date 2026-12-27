@@ -129,6 +129,7 @@ void main() {
       await searchFor(tester, db, 'Kanna');
       await tester.tap(find.widgetWithText(ListTile, 'Kanna'));
       await tester.pumpAndSettle();
+      await chooseRoute(tester, 'Oral');
       await type(tester, 'Dose', '5');
     }
 
@@ -193,6 +194,7 @@ void main() {
     expect(find.byType(SubstancePickerScreen), findsNothing);
     expect(find.byType(LogIngestionScreen), findsOneWidget);
     expect(find.text('Kanna extract'), findsOneWidget);
+    await chooseRoute(tester, 'Oral');
     await type(tester, 'Dose', '5');
     expect(find.textContaining('does not mean it is safe'), findsOneWidget);
     await logDose(tester, '5');
@@ -238,6 +240,7 @@ void main() {
     await tapText(tester, 'Add "Lithium" as your own substance');
     await type(tester, 'Unit', 'mg');
     await tapText(tester, 'Save');
+    await chooseRoute(tester, 'Oral');
     await logDose(tester, '300');
 
     expect(find.byType(InteractionWarningScreen), findsOneWidget);
@@ -263,6 +266,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.text('Channa'), findsOneWidget);
+    await chooseRoute(tester, 'Oral');
     await logDose(tester, '5');
 
     final logged = (await tester.runAsync(
@@ -287,6 +291,7 @@ void main() {
     expect(find.byType(OwnSubstanceForm), findsNothing);
     expect(find.byType(SubstancePickerScreen), findsNothing);
     expect(find.text('MDMA'), findsOneWidget);
+    await chooseRoute(tester, 'Oral');
     expect(find.text('from 75 mg'), findsOneWidget);
     expect(await own(tester), isEmpty);
   });

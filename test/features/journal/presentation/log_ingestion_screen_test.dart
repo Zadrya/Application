@@ -53,14 +53,29 @@ Future<void> openForm(
   await tester.pumpAndSettle();
 }
 
-Future<void> pickSubstance(WidgetTester tester, String query) async {
+/// Picks [query] and, when the form chooses no route, [route].
+Future<void> pickSubstance(
+  WidgetTester tester,
+  String query, {
+  String? route = 'Oral',
+}) async {
   await tester.tap(find.text('Choose a substance'));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField), query);
   await tester.pumpAndSettle();
   await tester.tap(find.byType(ListTile).last);
   await tester.pumpAndSettle();
+  if (route != null && routeOf(tester) == null) {
+    await chooseRoute(tester, route);
+  }
 }
+
+/// The route chosen in the open form.
+IngestionRoute? routeOf(WidgetTester tester) => tester
+    .state<FormFieldState<IngestionRoute>>(
+      find.byType(DropdownButtonFormField<IngestionRoute>),
+    )
+    .value;
 
 /// A widget test that closes the app at the end, so that the database's
 /// stream queries close inside the test (drift closes them on a timer).
@@ -90,12 +105,14 @@ Future<void> pickStomach(WidgetTester tester, String label) async {
 Future<void> scrollTo(WidgetTester tester, Finder finder) => tester
     .scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
 
-/// Changes the substance of the open form to [query].
+/// Changes the substance of the open form to [query] and, when the form then
+/// chooses no route, picks [route].
 Future<void> changeSubstance(
   WidgetTester tester,
   String from,
-  String query,
-) async {
+  String query, {
+  String? route = 'Oral',
+}) async {
   final tile = find.widgetWithText(ListTile, from);
   await tester.tap(tile.first);
   await tester.pumpAndSettle();
@@ -103,14 +120,9 @@ Future<void> changeSubstance(
   await tester.pumpAndSettle();
   await tester.tap(find.byType(ListTile).last);
   await tester.pumpAndSettle();
-}
-
-/// Changes the route of the open form to [route].
-Future<void> changeRoute(WidgetTester tester, String route) async {
-  await tester.tap(find.byType(DropdownButtonFormField<IngestionRoute>));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(route).last);
-  await tester.pumpAndSettle();
+  if (route != null && routeOf(tester) == null) {
+    await chooseRoute(tester, route);
+  }
 }
 
 /// Picks [unit] in the open form.
@@ -211,6 +223,7 @@ void main() {
 
     await pickSubstance(tester, 'Ketamine');
     await tester.enterText(field('Dose'), '30');
+    await changeUnit(tester, 'mg');
     await pickColor('Dark green');
     expect(find.text('Dark green'), findsOne);
     expect(await countRows(db, 'substance_color'), 0);
@@ -365,7 +378,7 @@ void main() {
     await pickSubstance(tester, 'Ketamine');
 
     await tester.enterText(field('Dose'), '30');
-    await tester.pumpAndSettle();
+    await changeUnit(tester, 'mg');
     expect(
       find.text(
         'No dose data for this route, so the dose has no class. This does '
@@ -625,7 +638,7 @@ void main() {
     await openForm(tester, db);
     await pickSubstance(tester, 'Ketamine');
     await tester.enterText(field('Dose'), '30');
-    await tester.pumpAndSettle();
+    await changeUnit(tester, 'mg');
 
     final joins = find.textContaining('Joins Experience of');
     await scrollTo(tester, joins);
@@ -901,6 +914,174 @@ void main() {
     expect(row.customUnitId, unit.id);
   });
 
+  group('any route (ADR 0027, Route)', () {
+    FilledButton save(WidgetTester tester) =>
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'));
+
+    Future<void> expectSave(WidgetTester tester, {required bool on}) async {
+      final button = find.widgetWithText(FilledButton, 'Save');
+      await scrollTo(tester, button);
+      expect(save(tester).onPressed, on ? isNotNull : isNull);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> seedRoute(
+      WidgetTester tester,
+      String substance,
+      AdministrationRoute route, {
+      String? consumer,
+    }) => tester.runAsync(
+      () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
+        IngestionDraft(
+          substanceRef: substance,
+          route: DatasetRoute(route),
+          units: 'mg',
+          dose: 10,
+          startAt: logNow.subtract(const Duration(hours: 1)),
+          zoneId: 'Europe/Madrid',
+          consumerName: consumer,
+        ),
+      ),
+    );
+
+    logTest('one without data is offered after the others, marked, and '
+        'stored with the one unit of the substance', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA');
+      await tester.tap(find.byType(DropdownButtonFormField<IngestionRoute>));
+      await tester.pumpAndSettle();
+      final offered = tester
+          .widget<DropdownButton<IngestionRoute>>(
+            find.byType(DropdownButton<IngestionRoute>),
+          )
+          .items!;
+      expect(offered.map((i) => (i.child as Text).data), [
+        'Oral',
+        'Insufflated',
+        for (final other in [
+          'Sublingual',
+          'Buccal',
+          'Rectal',
+          'Transdermal',
+          'Subcutaneous',
+          'Intramuscular',
+          'Intravenous',
+          'Smoked',
+          'Inhaled',
+        ])
+          '$other (no dose data)',
+      ]);
+      await tester.tap(find.text('Rectal (no dose data)').last);
+      await tester.pumpAndSettle();
+      expect(unitOf(tester), 'mg');
+      await tester.enterText(field('Dose'), '100');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Dose class'), findsNothing);
+      expect(
+        find.textContaining('This does not mean it is safe.'),
+        findsOneWidget,
+      );
+      await tapSave(tester);
+
+      final row = (await stored(tester, db)).single;
+      expect((row.route, row.dose, row.units), ('rectal', 100, 'mg'));
+    });
+
+    logTest('none is chosen when nothing says which, and nothing is saved '
+        'until one is', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'MDMA', route: null);
+      expect(routeOf(tester), isNull);
+      expect(find.text('Choose the route'), findsOneWidget);
+      expect(find.textContaining('none is chosen for you'), findsOneWidget);
+      expect(field('Dose'), findsNothing);
+      await expectSave(tester, on: false);
+
+      await chooseRoute(tester, 'Insufflated');
+      expect(find.textContaining('none is chosen for you'), findsNothing);
+      await tester.enterText(field('Dose'), '50');
+      await tapSave(tester);
+      expect((await stored(tester, db)).single.route, 'insufflated');
+    });
+
+    logTest('the one the user logged last is chosen, not the only one of the '
+        'data', (tester) async {
+      await seedRoute(tester, 'Phenelzine', AdministrationRoute.rectal);
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Phenelzine', route: null);
+      expect(routeOf(tester), const DatasetRoute(AdministrationRoute.rectal));
+    });
+
+    logTest("a companion's is not the user's", (tester) async {
+      await seedRoute(
+        tester,
+        'Phenelzine',
+        AdministrationRoute.rectal,
+        consumer: 'Alex',
+      );
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Phenelzine', route: null);
+      expect(routeOf(tester), const DatasetRoute(AdministrationRoute.oral));
+    });
+
+    logTest('the one chosen stays when the same substance is picked again', (
+      tester,
+    ) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Phenelzine');
+      await chooseRoute(tester, 'Rectal');
+      await changeSubstance(tester, 'Phenelzine', 'Phenelzine', route: null);
+      expect(routeOf(tester), const DatasetRoute(AdministrationRoute.rectal));
+    });
+
+    logTest('no unit is guessed: it is asked for, and another route does not '
+        'answer', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Cannabis', route: 'Rectal');
+      const ask =
+          'No unit is set for this dose. Choose a unit before you '
+          'save.';
+      expect(unitOf(tester), isNull);
+      expect(find.text(ask), findsOneWidget);
+      await tester.enterText(field('Dose'), '50');
+      await tester.pumpAndSettle();
+      await expectSave(tester, on: false);
+
+      // 50 of nothing is not 50 mg because smoking is counted in mg.
+      await chooseRoute(tester, 'Smoked');
+      expect(unitOf(tester), isNull);
+      expect(find.text(ask), findsOneWidget);
+      expect(find.textContaining('Dose class'), findsNothing);
+      await expectSave(tester, on: false);
+
+      await changeUnit(tester, 'g');
+      expect(find.text(ask), findsNothing);
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect((row.route, row.dose, row.units), ('smoked', 50, 'g'));
+    });
+
+    logTest('without a number the route brings its unit', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Cannabis', route: 'Rectal');
+      expect(unitOf(tester), isNull);
+      await chooseRoute(tester, 'Smoked');
+      expect(unitOf(tester), 'mg');
+    });
+
+    logTest('an unknown dose needs no unit and stores none', (tester) async {
+      await openForm(tester, db);
+      await pickSubstance(tester, 'Ketamine');
+      await tester.tap(find.text('Unknown dose'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Choose a unit'), findsNothing);
+      await tapSave(tester);
+      final row = (await stored(tester, db)).single;
+      expect((row.dose, row.units), (null, ''));
+    });
+  });
+
   group('a typed number keeps its unit (ADR 0027, Units)', () {
     logTest('when the route changes: 2 g is never saved as 2 mg', (
       tester,
@@ -910,7 +1091,7 @@ void main() {
       await tester.enterText(field('Dose'), '2');
       await tester.pumpAndSettle();
       await changeUnit(tester, 'g');
-      await changeRoute(tester, 'Insufflated');
+      await chooseRoute(tester, 'Insufflated');
       expect(unitOf(tester), 'g');
 
       await tapSave(tester);
@@ -926,7 +1107,7 @@ void main() {
       // The default unit of the oral route, never picked.
       await tester.enterText(field('Dose'), '10');
       await tester.pumpAndSettle();
-      await changeRoute(tester, 'Smoked');
+      await chooseRoute(tester, 'Smoked');
 
       await tapSave(tester);
       final row = (await stored(tester, db)).single;
@@ -942,7 +1123,7 @@ void main() {
       await pickSubstance(tester, 'MDMA');
       await tester.enterText(field('Dose'), '2');
       await tester.pumpAndSettle();
-      // Caffeine has no doses here, so its first unit is µg.
+      // Caffeine has no doses here, so it brings no unit.
       await changeSubstance(tester, 'MDMA', 'Caffeine');
       expect(unitOf(tester), 'mg');
 
@@ -963,7 +1144,7 @@ void main() {
       await changeSubstance(tester, 'Cannabis', 'MDMA');
       await expectNoUnitNorSave(tester, 'mg THC');
       // A route is no answer to the question.
-      await changeRoute(tester, 'Insufflated');
+      await chooseRoute(tester, 'Insufflated');
       await expectNoUnitNorSave(tester, 'mg THC');
 
       await changeUnit(tester, 'mg');
@@ -1571,7 +1752,7 @@ void main() {
           isPlanned: markingTaken,
         );
         await openEdit(tester, edited, markingTaken: markingTaken);
-        await changeRoute(tester, 'Insufflated');
+        await chooseRoute(tester, 'Insufflated');
         await saveEdit(tester);
 
         final row = await storedRow(

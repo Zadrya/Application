@@ -9,6 +9,7 @@ import 'package:zadrya/core/time/time_providers.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
 
 /// The current time of the logging tests.
@@ -130,6 +131,22 @@ Substance _substance(
   interactions: interactions,
   toxicities: const [],
 );
+
+/// Chooses [route] in the open form, by its name with or without its "no dose
+/// data" mark. The form chooses none for a substance never logged with several
+/// routes in the data, or none.
+Future<void> chooseRoute(WidgetTester tester, String route) async {
+  final field = find.byType(DropdownButtonFormField<IngestionRoute>);
+  await tester.tap(field);
+  await tester.pumpAndSettle();
+  // The menu opens at the route chosen: the first ones can be above it.
+  if (find.textContaining(route).evaluate().isEmpty) {
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.textContaining(route).last);
+  await tester.pumpAndSettle();
+}
 
 /// A device in Madrid.
 final class MadridZone implements DeviceTimeZone {

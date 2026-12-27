@@ -238,6 +238,30 @@ void main() {
   });
 
   // UC-13: the new dataset may have renamed or removed a substance.
+  testWidgets('a dose by a route the dataset does not list keeps its dose and '
+      'says why it has no curve', (tester) async {
+    final logged = await tester.runAsync(
+      () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
+        IngestionDraft(
+          substanceRef: 'MDMA',
+          route: const DatasetRoute(AdministrationRoute.rectal),
+          units: 'mg',
+          dose: 120,
+          startAt: logNow.subtract(const Duration(hours: 2)),
+          zoneId: 'Europe/Madrid',
+        ),
+      ),
+    );
+    await open(tester, db, logged!.ingestion.experienceId);
+
+    expect(find.textContaining('120 mg · Rectal'), findsOneWidget);
+    expect(
+      find.textContaining('No duration data for this substance and route.'),
+      findsOneWidget,
+    );
+    await closeApp(tester);
+  });
+
   testWidgets('an ingestion whose substance a dataset update removed keeps its '
       'name and dose, with no data', (tester) async {
     final seeded = await seedExperience(tester, db);
