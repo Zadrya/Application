@@ -1799,6 +1799,7 @@ release_refused "the keystore is in the repository"
 touch "$dir/new"
 expect "release: a file that is not committed is refused" 1 "$dir" release_run
 release_refused "there are uncommitted changes"
+because "?? new"
 rm "${dir:?}/new"
 git -C "$dir" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "not merged"
 expect "release: a commit that is not merged is refused" 1 "$dir" release_run

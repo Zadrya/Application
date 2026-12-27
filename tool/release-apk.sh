@@ -56,7 +56,8 @@ version_of() {
 
 changes="$(git status --porcelain)" || die "could not ask git for uncommitted changes"
 [[ -z "$changes" ]] ||
-  die "there are uncommitted changes: the file must be what a commit gives"
+  die "there are uncommitted changes: the file must be what a commit gives
+$changes"
 commit="$(git rev-parse HEAD)" || die "could not ask git for the commit"
 read -r name code <<<"$(version_of "$(cat pubspec.yaml)")" || true
 [[ -n "${code:-}" ]] || die "pubspec.yaml has no version of the form 1.2.3+4"

@@ -5,6 +5,7 @@
 node_modules/
 lefthook-local.yml
 .claude/settings.local.json
+.claude/worktrees/
 
 # Flutter and Dart
 .dart_tool/
