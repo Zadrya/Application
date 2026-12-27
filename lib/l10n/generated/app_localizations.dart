@@ -807,6 +807,12 @@ abstract class AppLocalizations {
   /// **'{number}. {substance}, {route}'**
   String timelineSeriesName(int number, String substance, String route);
 
+  /// The name of the curve of the user's own doses, only when another person has a curve next to it.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}. {substance}, {route}, taken by me'**
+  String timelineSeriesNameMine(int number, String substance, String route);
+
   /// The name of the curve of another person's doses: its number on the timeline, the substance, the route and the companion's name.
   ///
   /// In en, this message translates to:

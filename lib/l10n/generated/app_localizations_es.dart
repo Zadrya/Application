@@ -457,6 +457,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String timelineSeriesNameMine(int number, String substance, String route) {
+    return '$number. $substance, $route, tomada por mí';
+  }
+
+  @override
   String timelineSeriesNameOfCompanion(
     int number,
     String substance,

@@ -140,14 +140,18 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
         widget.nameOf?.call(series.substanceRef) ?? series.substanceRef;
     final route = l10n.routeName(series.route.name);
     final consumer = series.consumerName;
-    return consumer == null
-        ? l10n.timelineSeriesName(index + 1, substance, route)
-        : l10n.timelineSeriesNameOfCompanion(
-            index + 1,
-            substance,
-            route,
-            widget.consumerNameOf?.call(consumer) ?? consumer,
-          );
+    if (consumer == null) {
+      // With a companion's curve next to it, the user's own says so too.
+      return widget.series.any((s) => s.consumerName != null)
+          ? l10n.timelineSeriesNameMine(index + 1, substance, route)
+          : l10n.timelineSeriesName(index + 1, substance, route);
+    }
+    return l10n.timelineSeriesNameOfCompanion(
+      index + 1,
+      substance,
+      route,
+      widget.consumerNameOf?.call(consumer) ?? consumer,
+    );
   }
 
   /// [at] to the whole minute, inside the window.

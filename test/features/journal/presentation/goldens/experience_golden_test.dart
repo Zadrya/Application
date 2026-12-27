@@ -26,7 +26,7 @@ void main() {
     ('experience_normal', 2000.0, 3800.0),
     ('experience_empty', 1800.0, 3400.0),
     ('experience_not_found', 500.0, 700.0),
-    ('experience_problems', 2000.0, 3800.0),
+    ('experience_problems', 2000.0, 3900.0),
   ];
 
   for (final (state, height100, height200) in states) {
