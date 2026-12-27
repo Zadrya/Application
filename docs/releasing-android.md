@@ -100,6 +100,8 @@ After step 9 the app is open with the invented doses. Choose "Import data" in Se
 8. **Export and import.** "Export data" in Settings, encrypted, and save the file outside the app. Then choose "Import data", that file and its password: the preview has the numbers of your journal. Cancel there.
 9. **Wipe.** "Wipe everything" in Settings. The welcome screen says that everything was deleted, and the notification of the live display and the content of the widget are gone. Choose "Import a journal" and take the file of step 8: your entries are back.
 
+The steps passed on a Samsung Galaxy A15 on 2026-12-27, with the first build of 0.1.0 (commit ddb18a23), which was not shared.
+
 If one of these fails, do not share the file. Write down the phone, its Android version and the step. If you keep your own journal on this phone, bring back your file then too, as described above: the invented doses are already in it.
 
 ## What to tell your friends
@@ -109,6 +111,8 @@ If one of these fails, do not share the file. Write down the phone, its Android 
 > **Updating.** Open the new file and choose "Update". Your journal stays. **Never remove the app to update it.** If Android does not want to install the update, change nothing and write to me.
 >
 > **Your journal is only on your phone.** Nobody else has it, me included, and it is in no backup of the phone. If you remove the app or lose the phone, it is gone. So export it now and then in the settings, and always before you remove the app or change phones. Keep the file and its password: without the password nobody can open it.
+>
+> **Reminders.** Some phones put apps to sleep that you have not opened for some days, and then their reminders do not come. On a Samsung, open Settings, Battery, "Background usage limits" and add Zadrya to "Never auto sleeping apps".
 
 Who wants to compare the SHA-256 can do it on a computer: `shasum -a 256 <file>` on a Mac or Linux, `Get-FileHash <file>` in PowerShell on Windows.
 
