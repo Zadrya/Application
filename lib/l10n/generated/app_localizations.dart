@@ -5413,6 +5413,12 @@ abstract class AppLocalizations {
   /// **'{name, select, Psychedelic{Psychedelic} Stimulants{Stimulant} Depressant{Depressant} Entactogen{Entactogen} Opioids{Opioid} Dissociatives{Dissociative} Nootropic{Nootropic} Cannabinoid{Cannabinoid} Deliriant{Deliriant} Hallucinogens{Hallucinogen} Eugeroics{Eugeroic} Antipsychotic{Antipsychotic} Oneirogen{Oneirogen} Antidepressants{Antidepressant} Hypnotic{Hypnotic} other{{name}}}'**
   String psychoactiveClassName(String name);
 
+  /// The color of a timed note that has none: in its dialog and in the palette.
+  ///
+  /// In en, this message translates to:
+  /// **'No color'**
+  String get noteColorNone;
+
   /// The color of a substance in the calendar: title of the row that changes it.
   ///
   /// In en, this message translates to:

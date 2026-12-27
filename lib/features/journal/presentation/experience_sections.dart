@@ -254,7 +254,7 @@ class ItemTile extends StatelessWidget {
     required this.zone,
     required this.onEdit,
     required this.onDelete,
-    this.isNote = false,
+    this.noteColor,
     this.detail,
     super.key,
   });
@@ -268,9 +268,9 @@ class ItemTile extends StatelessWidget {
   /// The zone of its time.
   final tz.Location zone;
 
-  /// Whether it is a timed note, marked like the timeline marks notes: in
-  /// `onSurfaceVariant`, never in a stored color (ADR 0031, 0034).
-  final bool isNote;
+  /// The color of a timed note, as the timeline marks it (ADR 0031, 0034);
+  /// null for a rating.
+  final Color? noteColor;
 
   /// A line below, such as "not shown on the timeline".
   final String? detail;
@@ -289,14 +289,10 @@ class ItemTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (isNote)
+          if (noteColor case final color?)
             Padding(
               padding: const EdgeInsetsDirectional.only(top: 2, end: 8),
-              child: Icon(
-                Icons.sticky_note_2_outlined,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              child: Icon(Icons.sticky_note_2_outlined, size: 20, color: color),
             ),
           Expanded(
             child: Column(

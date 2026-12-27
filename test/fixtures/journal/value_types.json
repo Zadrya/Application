@@ -108,6 +108,12 @@
       { "name": "a time finer than a millisecond", "change": { "at": "2026-11-30T23:00:00.000001Z" }, "expect": "invalid", "field": "at", "source": "docs/SPEC.md, Local data model: instants in UTC (milliseconds)" }
     ]
   },
+  "timedNoteColors": {
+    "cases": [
+      { "name": "a color of the palette is one", "colorArgb": 4283203071, "hasColor": true, "source": "docs/adr/0034-experience-screen.md: a note is marked in its color" },
+      { "name": "the gold that version 0.1.0 stored for every note is none", "colorArgb": 4292126794, "hasColor": false, "source": "docs/adr/0034-experience-screen.md: nobody chose it, so it means no color" }
+    ]
+  },
   "customSubstance": {
     "base": {
       "id": "019ad2a0-0000-7000-8000-0000000000d1",

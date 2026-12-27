@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
+import 'package:zadrya/core/widgets/substance_dot.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_layout.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_series.dart';
@@ -209,6 +210,7 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
     );
     if (_scene != null && _sceneKey == key) return _scene!;
     final window = _window!;
+    final scheme = Theme.of(context).colorScheme;
     final ticks = _ticks(size, window, format, style, scaler, direction);
     _sceneKey = key;
     return _scene = TimelineScene.build(
@@ -219,7 +221,7 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
       ticks: ticks,
       now: widget.now,
       nowLabel: format.l10n.timelineNow,
-      notes: [for (final note in _notes) note.at],
+      notes: [for (final note in _notes) (note.at, noteColorOn(scheme, note))],
       style: style,
       textScaler: scaler,
       textDirection: direction,
@@ -576,15 +578,35 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
         for (final note in _notes)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              l10n.timelineNote(format.instant(note.at), note.text),
-              style: theme.textTheme.bodySmall,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.flag,
+                  size: 16,
+                  color: noteColorOn(theme.colorScheme, note),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    l10n.timelineNote(format.instant(note.at), note.text),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
             ),
           ),
       ],
     );
   }
 }
+
+/// The color of the marker of [note], at least 3:1 on the surface of [scheme];
+/// the one of secondary text when nobody chose a color
+/// (docs/adr/0031-timeline-painter.md, Drawing).
+Color noteColorOn(ColorScheme scheme, TimedNote note) => note.hasColor
+    ? substanceStrokeOn(scheme, note.colorArgb)
+    : scheme.onSurfaceVariant;
 
 /// The readout below the plot: a heading, then each series with its lines,
 /// in tabular figures.

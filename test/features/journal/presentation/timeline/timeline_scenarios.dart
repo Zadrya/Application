@@ -102,12 +102,17 @@ Ingestion ingestion(
 );
 
 /// A timed note at [minutes].
-TimedNote note(num minutes, String text, {bool shown = true}) => TimedNote(
+TimedNote note(
+  num minutes,
+  String text, {
+  bool shown = true,
+  int color = 0xFF4C7DFF,
+}) => TimedNote(
   id: '019ad2a0-0000-7000-8000-${(++_ids).toString().padLeft(12, '0')}',
   experienceId: '019ad2a0-0000-7000-8000-0000000000e1',
   at: at(minutes),
   text: text,
-  colorArgb: 0xFF4C7DFF,
+  colorArgb: color,
   showInTimeline: shown,
 );
 

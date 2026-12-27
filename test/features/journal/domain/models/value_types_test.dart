@@ -324,6 +324,20 @@ void main() {
     group(type, () => valueEquality(type, changes, build));
   }
 
+  group('timedNoteColors reference cases', () {
+    final cases = (fixture['timedNoteColors']! as Map)['cases']! as List;
+    for (final json in cases.cast<Map<String, Object?>>()) {
+      test(json['name']! as String, () {
+        final base = (fixture['timedNote']! as Map)['base']! as Map;
+        final note = noteFrom({
+          ...base.cast<String, Object?>(),
+          'colorArgb': json['colorArgb'],
+        });
+        expect(note.hasColor, json['hasColor']);
+      });
+    }
+  });
+
   group('ShulginOption', () {
     test('stores every option under its schema v1 name, in scale order', () {
       expect(ShulginOption.values.map((o) => o.storedName), [

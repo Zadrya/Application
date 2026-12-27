@@ -69,7 +69,7 @@ class TimelineStyle {
   /// The now line and its label: the text color, never a series color.
   final Color now;
 
-  /// The timed note markers.
+  /// The marker of a timed note without a color.
   final Color note;
 
   /// The drag cursor.
@@ -248,8 +248,8 @@ class TimelineScene {
   /// Builds the scene of [series] in [window] at [size].
   ///
   /// [ticks] are the x positions (as instants) and labels of the axis;
-  /// [now] is drawn when inside the window; [notes] are the instants of the
-  /// timed notes shown.
+  /// [now] is drawn when inside the window; [notes] are the instants and
+  /// colors of the timed notes shown.
   factory build({
     required Size size,
     required List<TimelineSeries> series,
@@ -258,7 +258,7 @@ class TimelineScene {
     required List<(DateTime, String)> ticks,
     required DateTime? now,
     required String nowLabel,
-    required List<DateTime> notes,
+    required List<(DateTime, Color)> notes,
     required TimelineStyle style,
     required TextScaler textScaler,
     required TextDirection textDirection,
@@ -428,9 +428,9 @@ class TimelineScene {
       tickLabels: tickLabels,
       nowX: nowX,
       nowLabel: nowText,
-      noteXs: [
-        for (final note in notes)
-          if (window.contains(note)) x(note),
+      notes: [
+        for (final (at, color) in notes)
+          if (window.contains(at)) (x(at), color),
       ],
     );
   }
@@ -450,7 +450,7 @@ class TimelineScene {
     required this.tickLabels,
     required this.nowX,
     required this.nowLabel,
-    required this.noteXs,
+    required this.notes,
   });
 
   /// How many scenes were built, for the performance test.
@@ -536,8 +536,8 @@ class TimelineScene {
   /// The now label.
   final PlacedLabel? nowLabel;
 
-  /// Where the timed notes are.
-  final List<double> noteXs;
+  /// Where the timed notes are, and their colors.
+  final List<(double, Color)> notes;
 
   /// The x of [at].
   double xOf(DateTime at) => plot.left + window.fractionOf(at) * plot.width;
