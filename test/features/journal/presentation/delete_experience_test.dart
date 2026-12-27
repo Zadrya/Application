@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -156,6 +157,73 @@ void main() {
       expect(find.byIcon(Icons.delete), findsOneWidget);
       await gesture.cancel();
       await expectNothing(tester, db);
+    });
+  });
+
+  group('a slanted swipe, 60 % of the width, by', () {
+    for (final (degrees, deletes) in [
+      (20, true),
+      (30, true),
+      (46, false),
+      (60, false),
+    ]) {
+      for (final up in [false, true]) {
+        testWidgets('$degrees degrees ${up ? 'up' : 'down'}', (tester) async {
+          final db = await open(tester);
+          final width = tester.getSize(card(night)).width;
+          final dx = width * 0.6 + 20;
+          final dy = dx * math.tan(degrees * math.pi / 180);
+          final gesture = await tester.startGesture(
+            tester.getCenter(find.text(night)),
+          );
+          // Sideways first: the list would take it as a scroll otherwise.
+          await gesture.moveBy(const Offset(-20, 0));
+          await gesture.moveBy(Offset(20 - dx, 0));
+          await tester.pump();
+          for (var n = 0; n < 10; n++) {
+            await gesture.moveBy(Offset(0, (up ? -dy : dy) / 10));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          expect(
+            find.byIcon(deletes ? Icons.delete : Icons.delete_outline),
+            findsOneWidget,
+          );
+          await gesture.up();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(
+            find.byIcon(Icons.delete),
+            deletes ? findsOneWidget : findsNothing,
+          );
+          await settle(tester);
+          expect(await countExperiences(db), deletes ? 3 : 4);
+          expect(find.text(night), deletes ? findsNothing : findsOneWidget);
+        });
+      }
+    }
+
+    testWidgets('45 degrees in a straight line', (tester) async {
+      final db = await open(tester);
+      final way = tester.getSize(card(night)).width * 0.6;
+      await tester.timedDrag(
+        find.text(night),
+        Offset(-way, way),
+        const Duration(seconds: 1),
+      );
+      await settle(tester);
+      expect(await countExperiences(db), 4);
+    });
+
+    testWidgets('25 degrees in a straight line', (tester) async {
+      final db = await open(tester);
+      final way = tester.getSize(card(night)).width * 0.7;
+      await tester.timedDrag(
+        find.text(night),
+        Offset(-way, way * math.tan(25 * math.pi / 180)),
+        const Duration(seconds: 1),
+      );
+      await settle(tester);
+      expect(await countExperiences(db), 3);
     });
   });
 

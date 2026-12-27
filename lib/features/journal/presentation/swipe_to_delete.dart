@@ -11,8 +11,8 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Only how far it was moved counts. `Dismissible` also takes a short fast
 /// swipe, and nothing is asked here, so a slip of the finger would delete.
-/// Anything else springs back: a shorter swipe, one flung back, and one that
-/// the system interrupts.
+/// Anything else springs back: a shorter swipe, one as steep as it is wide, one
+/// flung back, and one that the system interrupts.
 class SwipeToDelete extends StatefulWidget {
   /// Creates the card around [child].
   const new({required this.onDelete, required this.child, super.key});
@@ -48,19 +48,51 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
     duration: SwipeToDelete.step,
     value: 1,
   );
+
+  /// The first finger, and where it touched the card.
+  int? _finger;
+  Offset _start = Offset.zero;
+
+  /// Whether that finger moved at least as far up or down as sideways: it may
+  /// have meant to scroll.
+  final ValueNotifier<bool> _isSteep = ValueNotifier(false);
   bool _interrupted = false;
+  bool _springingBack = false;
   bool _leaving = false;
 
   @override
   void dispose() {
     _moved.dispose();
     _height.dispose();
+    _isSteep.dispose();
     super.dispose();
   }
 
   /// [dx], positive towards the start.
   double _towardsStart(double dx) =>
       Directionality.of(context) == TextDirection.ltr ? -dx : dx;
+
+  /// Whether letting go now deletes, unless the finger flings the card back.
+  bool get _isPast =>
+      _leaving ||
+      (_moved.value > 0.5 &&
+          !_isSteep.value &&
+          !_interrupted &&
+          !_springingBack);
+
+  void _down(PointerDownEvent event) {
+    if (_finger != null) return;
+    _finger = event.pointer;
+    _start = event.position;
+    _isSteep.value = false;
+    _interrupted = false;
+  }
+
+  void _follow(PointerMoveEvent event) {
+    if (event.pointer != _finger) return;
+    final way = event.position - _start;
+    _isSteep.value = way.dy.abs() >= way.dx.abs();
+  }
 
   void _update(DragUpdateDetails details) {
     if (_leaving) return;
@@ -72,7 +104,8 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
     final flungBack =
         _towardsStart(details.primaryVelocity!) < -kMinFlingVelocity;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    if (_moved.value <= 0.5 || flungBack || _interrupted) {
+    if (!_isPast || flungBack) {
+      _springingBack = true;
       if (reduced) {
         _moved.value = 0;
       } else {
@@ -106,11 +139,21 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
         child: Align(heightFactor: _height.value, child: child),
       ),
       child: Listener(
-        onPointerDown: (_) => _interrupted = false,
+        onPointerDown: _down,
+        onPointerMove: _follow,
+        onPointerUp: (event) {
+          if (event.pointer == _finger) _finger = null;
+        },
         // The drag ends as if the finger had been lifted.
-        onPointerCancel: (_) => _interrupted = true,
+        onPointerCancel: (event) {
+          if (event.pointer == _finger) _finger = null;
+          _interrupted = true;
+        },
         child: GestureDetector(
-          onHorizontalDragStart: (_) => _moved.stop(),
+          onHorizontalDragStart: (_) {
+            _moved.stop();
+            _springingBack = false;
+          },
           onHorizontalDragUpdate: _update,
           onHorizontalDragEnd: _end,
           // The card says it in an action of its own.
@@ -119,10 +162,10 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
             children: [
               Positioned.fill(
                 child: AnimatedBuilder(
-                  animation: _moved,
+                  animation: Listenable.merge([_moved, _isSteep]),
                   builder: (_, _) => _moved.value == 0
                       ? const SizedBox.shrink()
-                      : _Background(isPast: _moved.value > 0.5),
+                      : _Background(isPast: _isPast),
                 ),
               ),
               SlideTransition(
