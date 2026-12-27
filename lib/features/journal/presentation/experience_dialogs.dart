@@ -35,6 +35,8 @@ Future<ExperienceDetails?> showDetailsDialog(
   ExperienceDetails initial,
 ) => showDialog<ExperienceDetails>(
   context: context,
+  // A slip next to it would lose what was entered: Cancel or Back.
+  barrierDismissible: false,
   builder: (_) => _DetailsDialog(initial),
 );
 
@@ -118,6 +120,8 @@ Future<RatingInput?> showRatingDialog(
   ShulginOption? option,
 }) => showDialog<RatingInput>(
   context: context,
+  // A slip next to it would lose what was entered: Cancel or Back.
+  barrierDismissible: false,
   builder: (_) => _RatingDialog(at: at, zone: zone, option: option),
 );
 
@@ -200,6 +204,8 @@ Future<NoteInput?> showNoteDialog(
   required bool editing,
 }) => showDialog<NoteInput>(
   context: context,
+  // A slip next to it would lose what was entered: Cancel or Back.
+  barrierDismissible: false,
   builder: (_) => _NoteDialog(initial: initial, zone: zone, editing: editing),
 );
 

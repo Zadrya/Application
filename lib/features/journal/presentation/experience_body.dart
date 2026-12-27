@@ -108,22 +108,6 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
     with ExperienceActions {
   List<TimelineSeries>? _series;
   Object? _seriesOf;
-  late final AppLifecycleListener _lifecycle;
-
-  @override
-  void initState() {
-    super.initState();
-    // No clock ticks while the app is in the background.
-    _lifecycle = AppLifecycleListener(
-      onResume: () => ref.invalidate(currentTimeProvider),
-    );
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
 
   /// Keeps the time mode of every timeline.
   Future<void> _keepTimeMode(TimelineTimeMode mode) async {
