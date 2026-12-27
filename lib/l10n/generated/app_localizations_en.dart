@@ -3360,7 +3360,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLicensesSubtitle =>
-      'Licenses of the fonts and open source packages Zadrya uses.';
+      'The sources of the data, the source code of Zadrya and every license.';
+
+  @override
+  String get licensesApp =>
+      'Copyright (C) 2026 Zadrya contributors. Zadrya is free software: you can share it and change it under the terms of the GNU General Public License, version 3 or any later version. It comes with no warranty, as far as the law allows.';
+
+  @override
+  String get licensesSourceCode => 'Source code of Zadrya';
+
+  @override
+  String licensesSourceCodeVersion(String version) {
+    return 'The source code of this version has the tag v$version.';
+  }
+
+  @override
+  String licensesDataset(String version) {
+    return 'Dataset version $version, under CC BY-SA 4.0 as a whole. Zadrya contributors made it from the sources below and changed them: the data was extracted, normalized and reviewed.';
+  }
+
+  @override
+  String get licensesDatasetLicense => 'License of the dataset: CC BY-SA 4.0';
+
+  @override
+  String licensesSourceLicense(String license, String address) {
+    return 'License: $license ($address)';
+  }
+
+  @override
+  String licensesSourceLicenseOnly(String license) {
+    return 'License: $license';
+  }
+
+  @override
+  String get licensesTextsHeading => 'Guides and curves';
+
+  @override
+  String get licensesTexts =>
+      'The guides adapt texts of PsychonautWiki Journal v11.11, by Isaak Hanimann, and of PsychonautWiki articles (CC BY-SA 4.0): shortened, reorganized and translated. Each guide lists its sources. The intensity curves are based on the timeline of PsychonautWiki Journal.';
+
+  @override
+  String get licensesComponentsHeading => 'Fonts, packages and libraries';
+
+  @override
+  String get licensesComponents =>
+      'The Inter font, by The Inter Project Authors, is under the SIL Open Font License 1.1. The database is encrypted with SQLite3 Multiple Ciphers, by Ulrich Telle, under the MIT license. The list has the full text for these and for every package and library in the app.';
+
+  @override
+  String get licensesAll => 'All license texts';
 
   @override
   String get settingsReadFailed =>
@@ -4012,7 +4059,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get substanceSafetyNotice =>
-      'No substance, dose or combination is known to be safe. The summary is PsychonautWiki\'s text, shown as written there.';
+      'Not medical advice. No substance, dose or combination is known to be safe. The summary is PsychonautWiki\'s text, shown as written there.';
 
   @override
   String get substanceRouteHeading => 'Route of administration';

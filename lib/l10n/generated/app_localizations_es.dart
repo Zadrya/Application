@@ -3381,7 +3381,55 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsLicensesSubtitle =>
-      'Licencias de las fuentes y los paquetes de código abierto que usa Zadrya.';
+      'Las fuentes de los datos, el código fuente de Zadrya y todas las licencias.';
+
+  @override
+  String get licensesApp =>
+      'Copyright (C) 2026 colaboradores de Zadrya. Zadrya es software libre: puedes compartirlo y modificarlo según los términos de la Licencia Pública General de GNU, versión 3 o cualquier versión posterior. No tiene ninguna garantía, en la medida en que lo permita la ley.';
+
+  @override
+  String get licensesSourceCode => 'Código fuente de Zadrya';
+
+  @override
+  String licensesSourceCodeVersion(String version) {
+    return 'El código fuente de esta versión tiene la etiqueta v$version.';
+  }
+
+  @override
+  String licensesDataset(String version) {
+    return 'Conjunto de datos versión $version, con licencia CC BY-SA 4.0 en su totalidad. Los colaboradores de Zadrya lo crearon a partir de las fuentes siguientes y las modificaron: los datos se extrajeron, normalizaron y revisaron.';
+  }
+
+  @override
+  String get licensesDatasetLicense =>
+      'Licencia del conjunto de datos: CC BY-SA 4.0';
+
+  @override
+  String licensesSourceLicense(String license, String address) {
+    return 'Licencia: $license ($address)';
+  }
+
+  @override
+  String licensesSourceLicenseOnly(String license) {
+    return 'Licencia: $license';
+  }
+
+  @override
+  String get licensesTextsHeading => 'Guías y curvas';
+
+  @override
+  String get licensesTexts =>
+      'Las guías adaptan textos de PsychonautWiki Journal v11.11, de Isaak Hanimann, y de artículos de PsychonautWiki (CC BY-SA 4.0): acortados, reorganizados y traducidos. Cada guía indica sus fuentes. Las curvas de intensidad se basan en la línea de tiempo de PsychonautWiki Journal.';
+
+  @override
+  String get licensesComponentsHeading => 'Tipografías, paquetes y bibliotecas';
+
+  @override
+  String get licensesComponents =>
+      'La tipografía Inter, de The Inter Project Authors, tiene la licencia SIL Open Font License 1.1. La base de datos se cifra con SQLite3 Multiple Ciphers, de Ulrich Telle, con licencia MIT. La lista contiene el texto completo de estas licencias y el de cada paquete y biblioteca de la aplicación.';
+
+  @override
+  String get licensesAll => 'Todos los textos de licencia';
 
   @override
   String get settingsReadFailed =>
@@ -4035,7 +4083,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get substanceSafetyNotice =>
-      'No se sabe de ninguna sustancia, dosis ni combinación que sea segura. El resumen es el texto de PsychonautWiki, tal como está escrito allí.';
+      'No es consejo médico. No se sabe de ninguna sustancia, dosis ni combinación que sea segura. El resumen es el texto de PsychonautWiki, tal como está escrito allí.';
 
   @override
   String get substanceRouteHeading => 'Vía de administración';
