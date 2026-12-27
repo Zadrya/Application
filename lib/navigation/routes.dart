@@ -12,6 +12,8 @@ import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/experience_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
 import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
+import 'package:zadrya/features/journal/presentation/own_substance_form.dart';
+import 'package:zadrya/features/journal/presentation/own_substance_screen.dart';
 import 'package:zadrya/features/journal/presentation/substance_color_tile.dart';
 import 'package:zadrya/features/onboarding/presentation/choice_screen.dart';
 import 'package:zadrya/features/onboarding/presentation/setup_screen.dart';
@@ -108,6 +110,7 @@ class OnboardingImportRoute extends GoRouteData with $OnboardingImportRoute {
           path: '/substances',
           routes: [
             TypedGoRoute<SubstanceRoute>(path: 'substance/:name'),
+            TypedGoRoute<OwnSubstanceRoute>(path: 'own/:id'),
             TypedGoRoute<InteractionCheckerRoute>(path: 'checker'),
           ],
         ),
@@ -265,8 +268,42 @@ class SubstancesRoute extends GoRouteData with $SubstancesRoute {
     return SubstancesScreen(
       onOpenSubstance: (name) =>
           unawaited(SubstanceRoute(name: name).push<void>(context)),
+      onOpenOwn: (id) =>
+          unawaited(OwnSubstanceRoute(id: id).push<void>(context)),
+      onAddOwn: (name) => unawaited(_addOwn(context, name)),
       onOpenChecker: () =>
           unawaited(const InteractionCheckerRoute().push<void>(context)),
+    );
+  }
+}
+
+/// Opens the form for a substance of the user's own called [name], and then
+/// the page of the one it gives, which can be the catalog's.
+Future<void> _addOwn(BuildContext context, String name) async {
+  final added = await addOwnSubstance(context, name);
+  if (added == null || !context.mounted) return;
+  if (added.custom == null) {
+    await SubstanceRoute(name: added.name).push<void>(context);
+  } else {
+    await OwnSubstanceRoute(id: added.ref).push<void>(context);
+  }
+}
+
+/// The page of a substance of the user's own, by its id
+/// (docs/adr/0067-own-substances.md).
+class OwnSubstanceRoute extends GoRouteData with $OwnSubstanceRoute {
+  /// Creates the route.
+  const new({required this.id});
+
+  /// The id of the custom substance.
+  final String id;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return OwnSubstanceScreen(
+      id: id,
+      onOpenCatalog: (name) =>
+          unawaited(SubstanceRoute(name: name).push<void>(context)),
     );
   }
 }

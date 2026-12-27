@@ -174,6 +174,23 @@ final class InteractionIndex {
     );
   }
 
+  /// The pairs of [ref] with every catalog substance the data connects it to,
+  /// in either list, the highest level first and then in the dataset's order:
+  /// what a check of [ref] can find. A pair without a reason is left out; it
+  /// is "no data" or "no known interaction", never a clear result.
+  List<PairInteraction> listedWith(String ref) {
+    final self = substance(ref);
+    final pairs = [
+      for (final other in _substances.values)
+        if (!identical(other, self) && other.name != ref) pair(ref, other.name),
+    ];
+    return List.unmodifiable([
+      for (final level in InteractionLevel.values.reversed)
+        for (final pair in pairs)
+          if (pair.level == level && pair.reasons.isNotEmpty) pair,
+    ]);
+  }
+
   Iterable<InteractionReason> _reasons(
     Substance? listedBy,
     Substance? other,
