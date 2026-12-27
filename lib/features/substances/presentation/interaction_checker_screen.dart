@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/holds_tab.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
 import 'package:zadrya/features/substances/domain/catalog/catalog_search.dart';
@@ -41,7 +42,8 @@ final class _Pick {
 /// How many catalog results the add field suggests.
 const _suggestions = 5;
 
-class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
+class _InteractionCheckerScreenState extends State<InteractionCheckerScreen>
+    with HoldsTab<InteractionCheckerScreen> {
   final _query = TextEditingController();
   final List<_Pick> _picks = [];
   var _customCount = 0;
@@ -49,6 +51,14 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
   /// Whether [InteractionCheckerScreen.initialSubstances] were picked; they
   /// wait for the catalog to know which are catalog substances.
   var _initialPicked = false;
+
+  /// Whether the user picked something: what the screen opened with is one tap
+  /// away.
+  var _hasOwnPicks = false;
+
+  @override
+  bool get holdsTab =>
+      _query.text.trim().isNotEmpty || _hasOwnPicks && _picks.isNotEmpty;
 
   void _pickInitial(SubstanceCatalog catalog) {
     if (_initialPicked) return;
@@ -85,6 +95,7 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
 
   void _add(_Pick pick) => setState(() {
     _picks.add(pick);
+    _hasOwnPicks = true;
     _query.clear();
   });
 

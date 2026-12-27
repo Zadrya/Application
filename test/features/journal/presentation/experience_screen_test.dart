@@ -188,6 +188,48 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('now is read again when its tab is shown again', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    final clock = FixedClock(logNow);
+    await open(tester, db, seeded.experienceId, clock: clock);
+    Future<void> show(String tab) async {
+      await tester.tap(find.widgetWithText(NavigationDestination, tab));
+      await tester.pumpAndSettle();
+    }
+
+    await show('Guides');
+    clock.advance(const Duration(hours: 2));
+    await tester.pump(const Duration(seconds: 30));
+    await show('Journal');
+    expect(
+      tester.widget<ExperienceTimeline>(find.byType(ExperienceTimeline)).now,
+      logNow.add(const Duration(hours: 2)),
+    );
+    await closeApp(tester);
+  });
+
+  testWidgets('a tap next to a dialog closes none of them', (tester) async {
+    final seeded = await seedExperience(tester, db);
+    await open(tester, db, seeded.experienceId);
+    for (final button in [
+      'Edit title, location and notes',
+      'Add rating',
+      'Add timed note',
+    ]) {
+      await scrollTo(tester, find.text(button));
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget, reason: button);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget, reason: button);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    }
+    await closeApp(tester);
+  });
+
   testWidgets('the clock or relative time choice is kept', (tester) async {
     final seeded = await seedExperience(tester, db);
     Set<TimelineTimeMode> chosen() => tester

@@ -327,6 +327,29 @@ void main() {
       );
     });
 
+    testWidgets('now is read again when the tab is shown again', (
+      tester,
+    ) async {
+      final clock = FixedClock(statsNow);
+      await openStats(
+        tester,
+        location: '/stats/substance/MDMA',
+        overrides: statsOverrides(clock: clock),
+      );
+      Future<void> show(String tab) async {
+        await tester.tap(find.widgetWithText(NavigationDestination, tab));
+        await tester.pumpAndSettle();
+      }
+
+      await show('Guides');
+      clock.advance(const Duration(days: 45));
+      await show('Stats');
+      expect(
+        find.text('Now, from its own doses: 24% not yet recovered (estimate)'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('reads the clock and the zone again when the app resumes', (
       tester,
     ) async {

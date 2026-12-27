@@ -53,24 +53,30 @@ final class ClockProvider extends $FunctionalProvider<Clock, Clock, Clock>
 
 String _$clockHash() => r'55214d6539f7396a3ae1aa23b06eea79fdac0ebe';
 
-/// The current instant, read now and again every [currentTimeTick] while a
-/// screen that shows "now" is open; those screens also invalidate it when the
-/// app resumes.
+/// The current instant, for a screen that shows "now": read at once, every
+/// [currentTimeTick], and again when the app or the screen comes back.
+///
+/// Nothing ticks while the app is in the background, nor while every screen
+/// that watches it is hidden, on another tab for example.
 
 @ProviderFor(currentTime)
 final currentTimeProvider = CurrentTimeProvider._();
 
-/// The current instant, read now and again every [currentTimeTick] while a
-/// screen that shows "now" is open; those screens also invalidate it when the
-/// app resumes.
+/// The current instant, for a screen that shows "now": read at once, every
+/// [currentTimeTick], and again when the app or the screen comes back.
+///
+/// Nothing ticks while the app is in the background, nor while every screen
+/// that watches it is hidden, on another tab for example.
 
 final class CurrentTimeProvider
     extends
         $FunctionalProvider<AsyncValue<DateTime>, DateTime, Stream<DateTime>>
     with $FutureModifier<DateTime>, $StreamProvider<DateTime> {
-  /// The current instant, read now and again every [currentTimeTick] while a
-  /// screen that shows "now" is open; those screens also invalidate it when the
-  /// app resumes.
+  /// The current instant, for a screen that shows "now": read at once, every
+  /// [currentTimeTick], and again when the app or the screen comes back.
+  ///
+  /// Nothing ticks while the app is in the background, nor while every screen
+  /// that watches it is hidden, on another tab for example.
   CurrentTimeProvider._()
     : super(
         from: null,
@@ -96,7 +102,7 @@ final class CurrentTimeProvider
   }
 }
 
-String _$currentTimeHash() => r'5f046db4e973772c927c6f19d6253b7e4fd42df2';
+String _$currentTimeHash() => r'26a17b5bad5c5343de67a53447e023839e98902a';
 
 /// Reads the device's IANA zone; tests override it.
 
