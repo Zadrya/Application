@@ -22,7 +22,8 @@ void main() {
       'Material Icons': 'Apache License',
       'AndroidX': 'Apache License',
       'JSR 305 annotations': 'Brian Goetz',
-      'desugar_jdk_libs': '"CLASSPATH" EXCEPTION TO THE GPL',
+      'Java library parts (desugar_jdk_libs)':
+          '"CLASSPATH" EXCEPTION TO THE GPL',
       'Protocol Buffers (in Tink)': 'Copyright 2008 Google Inc.',
     }.entries) {
       expect(all[name], contains(start), reason: name);

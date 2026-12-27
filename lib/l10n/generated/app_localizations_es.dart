@@ -3407,17 +3407,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String licensesSourceCodeVersion(String version) {
-    return 'El código fuente de esta versión tiene la etiqueta v$version.';
+    return 'Cada versión compartida tiene una etiqueta; la de esta es v$version.';
   }
 
   @override
   String licensesDataset(String version) {
-    return 'Conjunto de datos versión $version, con licencia CC BY-SA 4.0 en su totalidad. Los colaboradores de Zadrya lo crearon a partir de las fuentes siguientes y las modificaron: los datos se extrajeron, normalizaron y revisaron.';
+    return 'Conjunto de datos versión $version, con licencia CC BY-SA 4.0 y, para la selección y la organización tomadas de PsychonautWiki Journal, también GPL-3.0-or-later. Quien comparta el conjunto de datos debe cumplir ambas. Los colaboradores de Zadrya lo crearon a partir de las fuentes siguientes y las modificaron: los datos se extrajeron, normalizaron y revisaron.';
   }
 
   @override
-  String get licensesDatasetLicense =>
-      'Licencia del conjunto de datos: CC BY-SA 4.0';
+  String licensesDatasetLicense(String license) {
+    return 'Licencia del conjunto de datos: $license';
+  }
 
   @override
   String licensesSourceLicense(String license, String address) {

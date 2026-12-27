@@ -33,17 +33,19 @@ const Map<String, List<String>> androidComponents = {
     'ReLinker',
     'Tink',
   ],
-  '$_directory/LICENSE.desugar_jdk_libs.txt': ['desugar_jdk_libs'],
+  '$_directory/LICENSE.desugar_jdk_libs.txt': [_desugaring],
   '$_directory/LICENSE.protobuf.txt': ['Protocol Buffers (in Tink)'],
 };
+
+const _desugaring = 'Java library parts (desugar_jdk_libs)';
 
 /// What a license asks to be said next to its text.
 const Map<String, String> _notes = {
   'JSR 305 annotations':
       'Contains annotations by Brian Goetz, copyright 2005, under the '
-      ' Creative Commons Attribution License 2.5: '
+      'Creative Commons Attribution License 2.5: '
       'https://creativecommons.org/licenses/by/2.5/',
-  'desugar_jdk_libs':
+  _desugaring:
       'Parts of the Java library, from OpenJDK and changed by Google. The '
       'source code is at https://github.com/google/desugar_jdk_libs',
 };

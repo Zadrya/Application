@@ -4299,7 +4299,7 @@
   "@licensesSourceCode": {
     "description": "Label of the address of the app's source code."
   },
-  "licensesSourceCodeVersion": "The source code of this version has the tag v{version}.",
+  "licensesSourceCodeVersion": "Each shared version has a tag; for this one it is v{version}.",
   "@licensesSourceCodeVersion": {
     "description": "Under the address of the source code: how to find the code of the installed version.",
     "placeholders": {
@@ -4309,9 +4309,9 @@
       }
     }
   },
-  "licensesDataset": "Dataset version {version}, under CC BY-SA 4.0 as a whole. Zadrya contributors made it from the sources below and changed them: the data was extracted, normalized and reviewed.",
+  "licensesDataset": "Dataset version {version}, under CC BY-SA 4.0 and, for the selection and arrangement taken from PsychonautWiki Journal, also GPL-3.0-or-later. Whoever shares the dataset must meet both. Zadrya contributors made it from the sources below and changed them: the data was extracted, normalized and reviewed.",
   "@licensesDataset": {
-    "description": "The license of the substance dataset, and that it was changed, as its license asks.",
+    "description": "The licenses of the substance dataset, and that it was changed, as they ask.",
     "placeholders": {
       "version": {
         "type": "String",
@@ -4319,9 +4319,15 @@
       }
     }
   },
-  "licensesDatasetLicense": "License of the dataset: CC BY-SA 4.0",
+  "licensesDatasetLicense": "License of the dataset: {license}",
   "@licensesDatasetLicense": {
-    "description": "Label of the address of the dataset's license text."
+    "description": "Label of the address of the text of one of the dataset's two licenses.",
+    "placeholders": {
+      "license": {
+        "type": "String",
+        "example": "CC BY-SA 4.0"
+      }
+    }
   },
   "licensesSourceLicense": "License: {license} ({address})",
   "@licensesSourceLicense": {

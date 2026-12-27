@@ -48,7 +48,7 @@ Elsewhere the validator follows Python where the two could differ: the `date` fo
 
 ### The bundled dataset
 
-`assets/dataset/substances.json` is `dataset/substances.json` 1.0.0 of Zadrya/Data at `acd75df`, pinned by SHA-256 in a test and copied only by `tool/update-bundled-dataset.sh <data-commit> <sha256>`, which takes the file from a commit on `origin/main` of a local Data clone and checks its hash. It is CC BY-SA 4.0 as a whole (Zadrya/Data ADR 9), annotated in `REUSE.toml`, with the attribution in `DATA_LICENSES.md` and `assets/dataset/README.md`.
+`assets/dataset/substances.json` is `dataset/substances.json` 1.0.0 of Zadrya/Data at `acd75df`, pinned by SHA-256 in a test and copied only by `tool/update-bundled-dataset.sh <data-commit> <sha256>`, which takes the file from a commit on `origin/main` of a local Data clone and checks its hash. It is CC BY-SA 4.0 and, for the selection and arrangement of the base file, also GPL-3.0-or-later (Zadrya/Data ADR 9; amended 2026-12-27), annotated in `REUSE.toml`, with the attribution in `DATA_LICENSES.md` and `assets/dataset/README.md`.
 
 It has no signature: there is no signed release yet, and it ships inside the app binary, whose integrity the store and the platform's code signing protect, as `PROMPT.md` (Phase 1) allows. It is still read strictly, checked for schema compatibility and validated against the vendored schema at every start. A bundled dataset that fails is a build defect: the error propagates, it never makes the app trust a download.
 

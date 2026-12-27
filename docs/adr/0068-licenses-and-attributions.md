@@ -13,8 +13,8 @@ The spec asks for `DATA_LICENSES.md` and "a licenses screen" (docs/SPEC.md, "Att
 
 "Licenses" in Settings opens a screen of the app (`LicensesScreen`), with four parts:
 
-- **Zadrya**: the copyright, GPL-3.0-or-later, that there is no warranty, and where the source code is, with the tag of the installed version. The license asks for these when the app is given as a file.
-- **Substance data**: the version of the dataset in use, its license (CC BY-SA 4.0), that it was changed, and each source of its `attribution` list with its license and address. A downloaded dataset is credited with its own list. When the dataset cannot be read, the sentence that Settings has stays.
+- **Zadrya**: the copyright, GPL-3.0-or-later, that there is no warranty, and where the source code is, with the name of the tag that the installed version has once it is shared. The license asks for these when the app is given as a file.
+- **Substance data**: the version of the dataset in use, its two licenses, each with its address (CC BY-SA 4.0 and, for the selection and arrangement of the base file, also GPL-3.0-or-later; Zadrya/Data ADR 9), that it was changed, and each source of its `attribution` list with its license and address. A downloaded dataset is credited with its own list. When the dataset cannot be read, the sentence that Settings has stays.
 - **Guides and curves**: what they adapt and what was changed (ADR 0028, ADR 0017).
 - **Fonts, packages and libraries**: opens Flutter's page with every license text.
 
@@ -44,5 +44,6 @@ The notice of every substance page (ADR 0037) now begins with "Not medical advic
 
 - A test ties the SQLite notices to the version of the `sqlite3` package: an update fails it until someone reads the notices again.
 - Nothing notices a library that Gradle adds later. After a change of the plugins, compare `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` with the list.
-- The two open questions about the license of the dataset (assets/dataset/README.md, "Licenses") are not answered here.
+- The terms of the base file's selection were decided in Zadrya/Data ADR 9 on 2026-11-28: the dataset is `CC-BY-SA-4.0 AND GPL-3.0-or-later`, and whoever shares it must meet both.
+- That some text may descend from a CC BY-NC-SA source stays a known risk, which the owner accepted on 2026-11-20 (the same ADR). Such text is removed in a new dataset version on a takedown request or when that origin is confirmed.
 - This amends ADR 0029 ("Export, import, wipe and licenses") and completes ADR 0010.

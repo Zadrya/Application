@@ -18,7 +18,7 @@ The bundled dataset has no signature: no signed release exists yet, and it ships
 
 ## Licenses
 
-- `substances.json` is licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) as a whole (`LICENSES/CC-BY-SA-4.0.txt`), as decided for the dataset in Zadrya/Data ADR 9 (`docs/adr/0009-dataset-license.md` there). Copyright: PsychonautWiki contributors, Isaak Hanimann, Zadrya contributors. Its `attribution` list names the sources, each with the license of that source (not of the dataset):
+- `substances.json` is licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (`LICENSES/CC-BY-SA-4.0.txt`) and, for the selection and arrangement of the base file, also GPL-3.0-or-later (`LICENSES/GPL-3.0-or-later.txt`), as decided for the dataset in Zadrya/Data ADR 9 (`docs/adr/0009-dataset-license.md` there). Copyright: PsychonautWiki contributors, Isaak Hanimann, Zadrya contributors. Its `attribution` list names the sources, each with the license of that source (not of the dataset):
 
   | Source | License of the source | Address |
   | --- | --- | --- |
@@ -26,5 +26,5 @@ The bundled dataset has no signature: no signed release exists yet, and it ships
   | PsychonautWiki contributors (semantic data) | `CC-BY-4.0` | <https://psychonautwiki.org/wiki/Copyrights> |
   | PsychonautWiki Journal v11.11, Isaak Hanimann | `GPL-3.0-or-later` | <https://github.com/isaakhanimann/psychonautwiki-journal-android> |
 
-  Reusers must keep this attribution and share adaptations under CC BY-SA 4.0. Zadrya/Data records two open questions about this license (text that may descend from a CC BY-NC-SA source, and the GPL terms of the base file's selection); they are tracked there, in `DATA_LICENSES.md`, and apply to this copy unchanged.
+  Reusers must keep this attribution and meet both licenses; an adaptation shared under GPL-3.0-or-later with the attribution meets both. Zadrya/Data records one known risk (text that may descend from a CC BY-NC-SA source, removed in a new dataset version when that is confirmed or on a takedown request); it is tracked there, in `DATA_LICENSES.md`, and applies to this copy unchanged.
 - The schemas are GPL-3.0-or-later, like the rest of `Zadrya/Data` and this repository.

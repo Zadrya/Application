@@ -4570,20 +4570,20 @@ abstract class AppLocalizations {
   /// Under the address of the source code: how to find the code of the installed version.
   ///
   /// In en, this message translates to:
-  /// **'The source code of this version has the tag v{version}.'**
+  /// **'Each shared version has a tag; for this one it is v{version}.'**
   String licensesSourceCodeVersion(String version);
 
-  /// The license of the substance dataset, and that it was changed, as its license asks.
+  /// The licenses of the substance dataset, and that it was changed, as they ask.
   ///
   /// In en, this message translates to:
-  /// **'Dataset version {version}, under CC BY-SA 4.0 as a whole. Zadrya contributors made it from the sources below and changed them: the data was extracted, normalized and reviewed.'**
+  /// **'Dataset version {version}, under CC BY-SA 4.0 and, for the selection and arrangement taken from PsychonautWiki Journal, also GPL-3.0-or-later. Whoever shares the dataset must meet both. Zadrya contributors made it from the sources below and changed them: the data was extracted, normalized and reviewed.'**
   String licensesDataset(String version);
 
-  /// Label of the address of the dataset's license text.
+  /// Label of the address of the text of one of the dataset's two licenses.
   ///
   /// In en, this message translates to:
-  /// **'License of the dataset: CC BY-SA 4.0'**
-  String get licensesDatasetLicense;
+  /// **'License of the dataset: {license}'**
+  String licensesDatasetLicense(String license);
 
   /// The license of a source and the address of its text. The license is an identifier and is not translated.
   ///
