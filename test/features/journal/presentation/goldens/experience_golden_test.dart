@@ -5,6 +5,8 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/database/app_database.dart';
+import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/core/time/time_zones.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/app_shell.dart';
@@ -47,6 +49,17 @@ void main() {
                 withExtras: state != 'experience_empty',
               );
               id = seeded.experienceId;
+              // The test dataset gives MDMA no class, so it would be grey.
+              await tester.runAsync(
+                () => db
+                    .into(db.substanceColors)
+                    .insert(
+                      SubstanceColorsCompanion.insert(
+                        substanceRef: 'MDMA',
+                        colorArgb: SubstanceColor.pink.assignedArgb,
+                      ),
+                    ),
+              );
             }
             if (state == 'experience_problems') {
               await tester.runAsync(

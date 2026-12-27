@@ -395,7 +395,8 @@ void main() {
     }
   });
 
-  test('a substance color reaches 3:1 as a line, and its number 4.5:1', () {
+  test('a substance color reaches 3:1 as a line, also on its own band, and its '
+      'number 4.5:1', () {
     // The plot of the timeline is on `surface`. The others are colors of
     // PsychonautWiki Journal files, and the extremes.
     final stored = [
@@ -412,6 +413,18 @@ void main() {
           contrast(line, scheme.surface),
           greaterThanOrEqualTo(graphicsMinimum),
           reason: reason,
+        );
+        // The uncertainty band of its curve, which it runs in.
+        expect(
+          contrast(
+            line,
+            Color.alphaBlend(
+              line.withValues(alpha: substanceBandOpacity),
+              scheme.surface,
+            ),
+          ),
+          greaterThanOrEqualTo(graphicsMinimum),
+          reason: '$reason, on its own band',
         );
         expect(
           contrast(textOnSubstanceColor(line), line),

@@ -88,7 +88,7 @@ enum SubstanceColor {
   red(.opioid, 0xFA7E6B, 0xF05846, 0xBA2013),
 
   /// For opioids.
-  lightRed(.opioid, 0xFFB3A6, 0xFF9180, 0xE0402E),
+  lightRed(.opioid, 0xFFB3A6, 0xFF9180, 0xDB3B2A),
 
   /// For opioids.
   darkRed(.opioid, 0xE14B39, 0xC52012, 0x830F05),
@@ -97,25 +97,25 @@ enum SubstanceColor {
   pink(.entactogen, 0xEE7BB5, 0xE356A2, 0xAE2175),
 
   /// For entactogens.
-  lightPink(.entactogen, 0xFDADD3, 0xFA8AC2, 0xD33F92),
+  lightPink(.entactogen, 0xFDADD3, 0xFA8AC2, 0xCF3B8F),
 
   /// For entactogens.
   darkPink(.entactogen, 0xD44996, 0xB8217C, 0x7A1050),
 
   /// For dissociatives.
-  teal(.dissociative, 0x0EBFC0, 0x05A7A7, 0x057575),
+  teal(.dissociative, 0x0EBFC0, 0x05A7A7, 0x026A6A),
 
   /// For dissociatives.
-  lightTeal(.dissociative, 0x6BDEDE, 0x0ECDCE, 0x089495),
+  lightTeal(.dissociative, 0x6BDEDE, 0x0ECDCE, 0x058586),
 
   /// For dissociatives.
   darkTeal(.dissociative, 0x0C9999, 0x027C7C, 0x025050),
 
   /// For cannabinoids.
-  green(.cannabinoid, 0x61C167, 0x2AAF3D, 0x017C1F),
+  green(.cannabinoid, 0x61C167, 0x2AAF3D, 0x036F1C),
 
   /// For cannabinoids.
-  lightGreen(.cannabinoid, 0x9DDB9F, 0x71CD76, 0x019D2A),
+  lightGreen(.cannabinoid, 0x9DDB9F, 0x71CD76, 0x058B25),
 
   /// For cannabinoids.
   darkGreen(.cannabinoid, 0x11A22F, 0x028321, 0x015512),
@@ -124,7 +124,7 @@ enum SubstanceColor {
   violet(.psychedelic, 0xBF8CF5, 0xAE6DEE, 0x803DBB),
 
   /// For psychedelics.
-  lightViolet(.psychedelic, 0xD8B9FE, 0xCA9BFE, 0x9E59DF),
+  lightViolet(.psychedelic, 0xD8B9FE, 0xCA9BFE, 0x9C56DC),
 
   /// For psychedelics.
   darkViolet(.psychedelic, 0xA161E0, 0x8840C6, 0x582683),
@@ -133,7 +133,7 @@ enum SubstanceColor {
   gold(.stimulant, 0xEBAA1F, 0xD89B07, 0x855E05),
 
   /// For stimulants.
-  lightGold(.stimulant, 0xF7CB81, 0xF7B83D, 0xA87805),
+  lightGold(.stimulant, 0xF7CB81, 0xF7B83D, 0x9F7100),
 
   /// For stimulants.
   darkGold(.stimulant, 0xC18A04, 0xAE7C02, 0x5B3F01),
@@ -142,7 +142,7 @@ enum SubstanceColor {
   blue(.depressant, 0x77A6FF, 0x528DFF, 0x215CD0),
 
   /// For depressants.
-  lightBlue(.depressant, 0xACCAFE, 0x8BB4FE, 0x3979F7),
+  lightBlue(.depressant, 0xACCAFE, 0x8BB4FE, 0x3272EF),
 
   /// For depressants.
   darkBlue(.depressant, 0x427FF7, 0x2261DD, 0x123D93),
@@ -151,7 +151,7 @@ enum SubstanceColor {
   grey(.other, 0xA8A7AC, 0x939196, 0x67656A),
 
   /// For the others.
-  lightGrey(.other, 0xC9C8CD, 0xB5B3B9, 0x828186),
+  lightGrey(.other, 0xC9C8CD, 0xB5B3B9, 0x7A797E),
 
   /// For the others.
   darkGrey(.other, 0x87858A, 0x6C6B70, 0x464449);
@@ -183,7 +183,7 @@ enum SubstanceColor {
   int get onLightArgb => 0xFF000000 | _onLight;
 
   /// The darker value of a line on the light theme, opaque: a line has no
-  /// ring, so it reaches 3:1 by itself.
+  /// ring, so it reaches 3:1 by itself, also inside the band of its own curve.
   int get strokeOnLightArgb => 0xFF000000 | _strokeOnLight;
 
   /// The color of the palette stored as [argb], whoever chose it, or null for

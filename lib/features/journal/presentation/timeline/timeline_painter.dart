@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/substance_dot.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_layout.dart';
 import 'package:zadrya/features/journal/presentation/timeline/timeline_scene.dart';
 import 'package:zadrya/features/substances/domain/curve/intensity_curve.dart';
@@ -48,7 +49,7 @@ class TimelinePainter extends CustomPainter {
       if (paths.band case final band?) {
         canvas.drawPath(
           band,
-          Paint()..color = paths.color.withValues(alpha: 0.18),
+          Paint()..color = paths.color.withValues(alpha: substanceBandOpacity),
         );
       }
     }
