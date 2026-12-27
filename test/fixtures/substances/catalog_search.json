@@ -415,5 +415,86 @@
         "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: custom names are searched with the same folding, tiers and typos"
       }
     ]
+  },
+  "together": {
+    "cases": [
+      {
+        "name": "a full name comes first, and near own names are left out",
+        "query": "MDMA",
+        "catalog": ["MDA", "MDAI", "MDEA", ["MDMA", "Molly"]],
+        "own": ["MDEA mix", "MDNA"],
+        "exactCatalog": ["MDMA"],
+        "exactOwn": [],
+        "expectOwn": [],
+        "expectCatalog": ["MDA", "MDAI", "MDEA"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: only a typo away never stands above the catalog once something matches better"
+      },
+      {
+        "name": "an alias counts as the name",
+        "query": "molly",
+        "catalog": ["MDA", "MDAI", "MDEA", ["MDMA", "Molly"]],
+        "own": ["Molly blend", "Moly"],
+        "exactCatalog": [["MDMA", "Molly"]],
+        "exactOwn": [],
+        "expectOwn": ["Molly blend"],
+        "expectCatalog": [],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: what the search names comes first, the catalog before the user's own"
+      },
+      {
+        "name": "the catalog comes before an own one with the same name",
+        "query": "mdma",
+        "catalog": ["MDA", "MDAI", "MDEA", ["MDMA", "Molly"]],
+        "own": ["MDMA"],
+        "exactCatalog": ["MDMA"],
+        "exactOwn": ["MDMA"],
+        "expectOwn": [],
+        "expectCatalog": ["MDA", "MDAI", "MDEA"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: what the search names comes first, the catalog before the user's own"
+      },
+      {
+        "name": "an own name comes before parts of names in the catalog",
+        "query": "blend",
+        "catalog": ["Blend tea"],
+        "own": ["Blend", "House blend"],
+        "exactCatalog": [],
+        "exactOwn": ["Blend"],
+        "expectOwn": ["House blend"],
+        "expectCatalog": ["Blend tea"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: what the search names comes first, the catalog before the user's own"
+      },
+      {
+        "name": "a part of a name in the catalog leaves near own names out too",
+        "query": "ketam",
+        "catalog": ["Ketamine"],
+        "own": ["Kitam"],
+        "exactCatalog": [],
+        "exactOwn": [],
+        "expectOwn": [],
+        "expectCatalog": ["Ketamine"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: only a typo away never stands above the catalog once something matches better"
+      },
+      {
+        "name": "with nothing better, near own names stay",
+        "query": "ketamien",
+        "catalog": ["Ketamine"],
+        "own": ["Ketamina"],
+        "exactCatalog": [],
+        "exactOwn": [],
+        "expectOwn": ["Ketamina"],
+        "expectCatalog": ["Ketamine"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: only a typo away never stands above the catalog once something matches better"
+      },
+      {
+        "name": "an empty search names nothing",
+        "query": "",
+        "catalog": ["Kava"],
+        "own": ["Blend"],
+        "exactCatalog": [],
+        "exactOwn": [],
+        "expectOwn": ["Blend"],
+        "expectCatalog": ["Kava"],
+        "source": "docs/adr/0027-logging-an-ingestion.md, Substance picker: what the search names comes first, the catalog before the user's own"
+      }
+    ]
   }
 }

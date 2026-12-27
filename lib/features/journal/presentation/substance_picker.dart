@@ -48,10 +48,10 @@ final class LogSubstance {
   int get hashCode => ref.hashCode;
 }
 
-/// Picks the substance to log: recent ones, the user's own, then the
-/// catalog, found by name or alias with the catalog's search
-/// (docs/adr/0027-logging-an-ingestion.md, Substance picker). One that is not
-/// there can be added, and is then the one picked
+/// Picks the substance to log: the ones the search names, recent ones, the
+/// user's own, then the catalog, found by name or alias with the catalog's
+/// search (docs/adr/0027-logging-an-ingestion.md, Substance picker). One that
+/// is not there can be added, and is then the one picked
 /// (docs/adr/0067-own-substances.md).
 class SubstancePickerScreen extends StatefulWidget {
   /// Creates the picker.
@@ -89,32 +89,36 @@ class _SubstancePickerScreenState extends State<SubstancePickerScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final custom = <(LogSubstance, String?)>[
-      for (final s in searchByName(
-        _query,
-        widget.custom,
-        nameOf: (s) => s.name,
-      ))
-        (LogSubstance.custom(s), l10n.ownSubstanceSubtitle),
-    ];
-    final catalog = [
-      for (final match in _search.search(_query))
-        (
-          LogSubstance.catalog(match.substance),
-          match.matchedAlias == null
-              ? null
-              : l10n.substancesAliasMatch(match.matchedAlias!),
-        ),
-    ];
+    final matches = searchSubstances(
+      _query,
+      catalog: _search,
+      own: widget.custom,
+      nameOf: (s) => s.name,
+    );
+    (LogSubstance, String?) own(CustomSubstance s) =>
+        (LogSubstance.custom(s), l10n.ownSubstanceSubtitle);
+    (LogSubstance, String?) listed(CatalogMatch match) => (
+      LogSubstance.catalog(match.substance),
+      match.matchedAlias == null
+          ? null
+          : l10n.substancesAliasMatch(match.matchedAlias!),
+    );
+    final custom = matches.own.map(own).toList();
     // The recent ones that match, the most recent first.
     final found = {
-      for (final item in custom.followedBy(catalog)) item.$1: item,
+      for (final item in custom) item.$1: item,
+      for (final match in matches.catalog)
+        if (match.kind != MatchKind.typo || !matches.hidesTypos)
+          LogSubstance.catalog(match.substance): listed(match),
     };
-    final recent = [for (final s in widget.recent) ?found[s]];
     final sections = [
-      (l10n.logSubstanceRecent, recent),
+      (
+        l10n.logSubstanceExact,
+        [...matches.exactCatalog.map(listed), ...matches.exactOwn.map(own)],
+      ),
+      (l10n.logSubstanceRecent, [for (final s in widget.recent) ?found[s]]),
       (l10n.logSubstanceCustom, custom),
-      (l10n.logSubstanceCatalog, catalog),
+      (l10n.logSubstanceCatalog, matches.catalog.map(listed).toList()),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -131,6 +135,7 @@ class _SubstancePickerScreenState extends State<SubstancePickerScreen>
                     sliver: SliverToBoxAdapter(
                       child: TextField(
                         autofocus: true,
+                        autocorrect: false,
                         decoration: InputDecoration(
                           labelText: l10n.logSubstanceSearch,
                           prefixIcon: const Icon(Icons.search),
@@ -139,7 +144,7 @@ class _SubstancePickerScreenState extends State<SubstancePickerScreen>
                       ),
                     ),
                   ),
-                  if (recent.isEmpty && custom.isEmpty && catalog.isEmpty)
+                  if (matches.isEmpty)
                     SliverPadding(
                       padding: const EdgeInsets.all(16),
                       sliver: SliverToBoxAdapter(

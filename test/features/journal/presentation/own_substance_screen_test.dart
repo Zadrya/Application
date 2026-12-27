@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,11 +86,12 @@ void main() {
     WidgetTester tester, {
     String? id,
     SubstanceDataset? dataset,
+    List<Override> overrides = const [],
   }) async {
     await pumpApp(
       tester,
       dataset: dataset ?? logDataset,
-      overrides: logOverrides(db),
+      overrides: [...logOverrides(db), ...overrides],
     );
     GoRouter.of(tester.element(find.byType(NavigationBar)))
         .go(id == null ? '/substances' : '/substances/own/$id');
@@ -123,6 +125,21 @@ void main() {
 
       await tapText(tester, 'Valériane');
       expect(find.byType(OwnSubstanceScreen), findsOneWidget);
+    });
+
+    ownTest('a full name of the catalog is above them, and near ones go', (
+      tester,
+    ) async {
+      await add(tester, 'MDNA');
+      await add(tester, 'MDMA blend');
+      await open(tester);
+      await tester.enterText(find.byType(TextField), 'mdma');
+      await tester.pumpAndSettle();
+
+      expect(listed(tester), ['MDMA', 'MDMA blend']);
+      expect(find.text('2 substances'), findsOneWidget);
+      await tapText(tester, 'MDMA');
+      expect(find.byType(SubstanceScreen), findsOneWidget);
     });
 
     ownTest('a class leaves them out', (tester) async {
@@ -303,6 +320,7 @@ void main() {
       await tester.runAsync(() async {
         final pill = await repository.createUnit(
           substanceRef: kanna.id,
+          baseUnit: 'mg',
           name: 'blue pill',
           unit: 'pill',
           dosePerUnit: 100,
@@ -354,6 +372,26 @@ void main() {
       expect((await stored(tester)).single.units, 'ml');
     });
 
+    ownTest('a number is no unit', (tester) async {
+      await open(tester);
+      await tapText(tester, 'Add your own substance');
+      await tester.enterText(field('Name'), 'Kanna');
+      await tester.enterText(field('Unit'), '100 mg');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Enter only the unit'), findsOneWidget);
+      await tapText(tester, 'Save');
+      expect(await stored(tester), isEmpty);
+
+      for (final label in ['Name', 'Unit']) {
+        expect(tester.widget<TextField>(field(label)).autocorrect, isFalse);
+      }
+      await tester.enterText(field('Unit'), 'mg');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Enter only the unit'), findsNothing);
+      await tapText(tester, 'Save');
+      expect((await stored(tester)).single.units, 'mg');
+    });
+
     ownTest('editing cannot take the name of another one', (tester) async {
       await add(tester, 'Kava');
       final kanna = await add(tester, 'Kanna');
@@ -392,6 +430,69 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Delete'));
       await tester.pumpAndSettle();
       expect(await colors(), isEmpty);
+    });
+
+    ownTest('a dose logged while Delete asks keeps it, and says why', (
+      tester,
+    ) async {
+      final kanna = await add(tester, 'Kanna');
+      await open(tester, id: kanna.id);
+      await tapText(tester, 'Delete');
+      await log(tester, kanna);
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.textContaining('It cannot be deleted while'),
+        ),
+        findsOneWidget,
+      );
+      expect(await stored(tester), hasLength(1));
+      expect(find.byType(OwnSubstanceScreen), findsOneWidget);
+    });
+
+    ownTest('when nobody can tell whether it is used, it says so and does not '
+        'offer to delete it', (tester) async {
+      final kanna = await add(tester, 'Kanna');
+      await open(
+        tester,
+        id: kanna.id,
+        overrides: [
+          customSubstanceUseProvider(kanna.id).overrideWith(
+            (ref) => Stream.error(const JournalStorageException('Test')),
+          ),
+        ],
+      );
+      expect(
+        find.textContaining('It could not be read whether anything uses'),
+        findsOneWidget,
+      );
+      expect(find.text('Delete'), findsNothing);
+      expect(find.text('Edit'), findsOneWidget);
+    });
+
+    ownTest('Back closes the form without saving, and then the page', (
+      tester,
+    ) async {
+      final kanna = await add(tester, 'Kanna');
+      await open(tester);
+      await tapText(tester, 'Kanna');
+      await tapText(tester, 'Edit');
+      await tester.enterText(field('Name'), 'Channa');
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(OwnSubstanceForm), findsNothing);
+      expect(find.byType(OwnSubstanceScreen), findsOneWidget);
+      expect((await stored(tester)).single.name, kanna.name);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(OwnSubstanceScreen), findsNothing);
+      expect(find.byType(SubstancesScreen), findsOneWidget);
     });
 
     ownTest('of a deleted one says so', (tester) async {

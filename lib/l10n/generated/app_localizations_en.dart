@@ -53,6 +53,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logSubstanceRecent => 'Recent';
 
   @override
+  String get logSubstanceExact => 'Exact match';
+
+  @override
   String get logSubstanceCustom => 'Your substances';
 
   @override
@@ -3551,6 +3554,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'That substance no longer exists. Choose another one.';
 
   @override
+  String get settingsUnitSubstanceChanged =>
+      'The unit of that substance has just changed. Nothing was saved. Check the dose of one unit and save again.';
+
+  @override
+  String settingsUnitDoseOtherUnit(String typed, String units) {
+    return 'You entered this in $typed, and this substance is now counted in $units. Enter the dose again in $units.';
+  }
+
+  @override
   String settingsUnitDoseAmbiguous(String decimal, String whole) {
     return 'This could be a thousands separator, so it is not guessed. Write it so it can only mean one thing, such as $decimal or $whole.';
   }
@@ -4786,6 +4798,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownSubstanceUnitRequired => 'Enter a unit.';
+
+  @override
+  String get ownSubstanceUnitNumber =>
+      'Enter only the unit, such as mg or drops. The number goes with each dose.';
 
   @override
   String get ownSubstanceUnitLocked =>

@@ -92,6 +92,7 @@ void main() {
       final withUnit = await repository.createSubstance(name: 'B', units: 'g');
       await repository.createUnit(
         substanceRef: withUnit.id,
+        baseUnit: 'g',
         name: 'cup',
         unit: 'cup',
       );
@@ -111,14 +112,19 @@ void main() {
       ),
       (
         'a custom unit',
-        (CustomSubstance s) =>
-            repository.createUnit(substanceRef: s.id, name: 'cup', unit: 'cup'),
+        (CustomSubstance s) => repository.createUnit(
+          substanceRef: s.id,
+          baseUnit: 'g',
+          name: 'cup',
+          unit: 'cup',
+        ),
       ),
       (
         'an archived custom unit',
         (CustomSubstance s) async {
           final cup = await repository.createUnit(
             substanceRef: s.id,
+            baseUnit: 'g',
             name: 'cup',
             unit: 'cup',
             dosePerUnit: 100,
@@ -188,6 +194,7 @@ void main() {
 
       await repository.createUnit(
         substanceRef: tea.id,
+        baseUnit: 'g',
         name: 'cup',
         unit: 'cup',
       );
@@ -244,6 +251,35 @@ void main() {
   });
 
   group('custom units', () {
+    test('of a custom substance counted in another unit than the form showed '
+        'is refused, also when none was given', () async {
+      final kanna = await repository.createSubstance(name: 'Kanna', units: 'g');
+      await repository.updateSubstance(
+        CustomSubstance(id: kanna.id, name: 'Kanna', units: 'mg'),
+      );
+      Future<CustomUnit> create(String? baseUnit) => repository.createUnit(
+        substanceRef: kanna.id,
+        baseUnit: baseUnit,
+        name: 'capsule',
+        unit: 'capsule',
+        dosePerUnit: 2,
+      );
+      for (final baseUnit in ['g', null]) {
+        await expectLater(
+          create(baseUnit),
+          throwsA(
+            isA<CustomSubstanceUnitChanged>().having(
+              (e) => e.id,
+              'id',
+              kanna.id,
+            ),
+          ),
+        );
+      }
+      expect(await countRows(db, 'custom_unit'), 0);
+      expect((await create('mg')).dosePerUnit, 2);
+    });
+
     test('are created now, listed, archived and changed', () async {
       final pill = await repository.createUnit(
         substanceRef: 'MDMA',

@@ -85,6 +85,10 @@ void main() {
     );
     expect(const CustomUnitInUse('u').toString(), 'CustomUnitInUse(u)');
     expect(
+      const CustomSubstanceUnitChanged('s').toString(),
+      'CustomSubstanceUnitChanged(s)',
+    );
+    expect(
       const CustomSubstanceInUse('s').toString(),
       'CustomSubstanceInUse(s)',
     );

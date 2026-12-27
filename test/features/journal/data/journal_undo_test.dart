@@ -299,6 +299,7 @@ void main() {
       final unit = withUnit
           ? await custom.createUnit(
               substanceRef: substance.id,
+              baseUnit: 'g',
               name: 'cup',
               unit: 'g',
               dosePerUnit: 2,

@@ -42,6 +42,10 @@
   "@logSubstanceRecent": {
     "description": "Heading of the recently logged substances in the picker."
   },
+  "logSubstanceExact": "Exact match",
+  "@logSubstanceExact": {
+    "description": "Heading, first in the picker, of the substances whose name or alias is exactly the search."
+  },
   "logSubstanceCustom": "Your substances",
   "@logSubstanceCustom": {
     "description": "Heading of the substances the user created, in the picker."
@@ -4521,7 +4525,25 @@
   },
   "settingsUnitSubstanceGone": "That substance no longer exists. Choose another one.",
   "@settingsUnitSubstanceGone": {
-    "description": "Message when the chosen custom substance was deleted before saving."
+    "description": "Message when the chosen custom substance was deleted before saving a custom unit or an ingestion."
+  },
+  "settingsUnitSubstanceChanged": "The unit of that substance has just changed. Nothing was saved. Check the dose of one unit and save again.",
+  "@settingsUnitSubstanceChanged": {
+    "description": "Message when the unit of the chosen custom substance changed while a custom unit was being saved."
+  },
+  "settingsUnitDoseOtherUnit": "You entered this in {typed}, and this substance is now counted in {units}. Enter the dose again in {units}.",
+  "@settingsUnitDoseOtherUnit": {
+    "description": "Error under the dose of a new custom unit when the unit of the substance changed, or another substance was chosen, after it was typed.",
+    "placeholders": {
+      "typed": {
+        "type": "String",
+        "example": "g"
+      },
+      "units": {
+        "type": "String",
+        "example": "mg"
+      }
+    }
   },
   "settingsUnitDoseAmbiguous": "This could be a thousands separator, so it is not guessed. Write it so it can only mean one thing, such as {decimal} or {whole}.",
   "@settingsUnitDoseAmbiguous": {
@@ -6022,6 +6044,10 @@
   "ownSubstanceUnitRequired": "Enter a unit.",
   "@ownSubstanceUnitRequired": {
     "description": "Error when the unit shows nothing."
+  },
+  "ownSubstanceUnitNumber": "Enter only the unit, such as mg or drops. The number goes with each dose.",
+  "@ownSubstanceUnitNumber": {
+    "description": "Error when the unit starts with a number or has no letter, such as 5 or 100 mg."
   },
   "ownSubstanceUnitLocked": "The unit cannot change while doses or custom units use this substance: the amounts already saved would come to mean something else.",
   "@ownSubstanceUnitLocked": {

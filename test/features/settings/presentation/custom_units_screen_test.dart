@@ -43,6 +43,9 @@ Future<void> openForm(WidgetTester tester) async {
 }
 
 Future<void> pickSubstance(WidgetTester tester, String query) async {
+  // Saving scrolled to the end of the form.
+  await tester.drag(find.byType(ListView).last, const Offset(0, 1000));
+  await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(ListTile, 'Substance'));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField), query);
@@ -198,6 +201,137 @@ void main() {
 
     expect(find.text('Mystery'), findsOneWidget);
     expect(find.text('1 dropper = 20 drops'), findsOneWidget);
+  });
+
+  Future<void> openWithDose(WidgetTester tester, String dose) async {
+    final kanna = await tester.runAsync(
+      () => repository(db).createSubstance(name: 'Kanna', units: 'g'),
+    );
+    await openUnits(tester, db);
+    await openForm(tester);
+    await pickSubstance(tester, 'Kanna');
+    await tester.enterText(field('Name'), 'capsule');
+    await tester.enterText(field('Unit'), 'capsule');
+    await tester.enterText(field('Dose of one unit'), dose);
+    await tester.pumpAndSettle();
+    expect(kanna!.units, 'g');
+  }
+
+  appTest('a dose typed before the unit of its substance changed on its page '
+      'is asked for again', (tester) async {
+    await openWithDose(tester, '2');
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Substances'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Kanna'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Edit'));
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Unit'), 'mg');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Settings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Base unit: mg.'), findsOneWidget);
+    expect(
+      find.textContaining('You entered this in g, and this substance is now'),
+      findsOneWidget,
+    );
+    await save(tester);
+    expect(await storedUnits(tester, db), isEmpty);
+
+    await tester.enterText(field('Dose of one unit'), '2000');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('You entered this in'), findsNothing);
+    await save(tester);
+    expect((await storedUnits(tester, db)).single.dosePerUnit, 2000);
+    expect(find.text('1 capsule = 2000 mg'), findsOneWidget);
+  });
+
+  appTest('a typed dose never moves to the unit of another substance', (
+    tester,
+  ) async {
+    await openWithDose(tester, '2');
+    await pickSubstance(tester, 'MDMA');
+    expect(find.textContaining('You entered this in g'), findsOneWidget);
+    await save(tester);
+    expect(await storedUnits(tester, db), isEmpty);
+
+    await pickSubstance(tester, 'Kanna');
+    expect(find.textContaining('You entered this in'), findsNothing);
+    await save(tester);
+    expect((await storedUnits(tester, db)).single.dosePerUnit, 2);
+  });
+
+  appTest('a dose typed before any substance counts the first one chosen', (
+    tester,
+  ) async {
+    await openUnits(tester, db);
+    await openForm(tester);
+    await tester.enterText(field('Dose of one unit'), '80');
+    await tester.enterText(field('Name'), 'pill');
+    await tester.enterText(field('Unit'), 'pill');
+    await pickSubstance(tester, 'MDMA');
+    expect(find.textContaining('You entered this in'), findsNothing);
+    await save(tester);
+    expect((await storedUnits(tester, db)).single.dosePerUnit, 80);
+  });
+
+  appTest('a unit changed while saving stores nothing and says so', (
+    tester,
+  ) async {
+    await openWithDose(tester, '2');
+    // In the database alone: no stream tells the form.
+    await tester.runAsync(
+      () => db.customStatement("UPDATE custom_substance SET units = 'mg'"),
+    );
+    await save(tester);
+    expect(await storedUnits(tester, db), isEmpty);
+    expect(
+      find.textContaining('The unit of that substance has just changed.'),
+      findsOneWidget,
+    );
+    expect(find.byType(NewCustomUnitScreen), findsOneWidget);
+  });
+
+  appTest('its picker lists a full name first, and leaves near own ones out', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => repository(db).createSubstance(name: 'MDNA', units: 'mg'),
+    );
+    await openUnits(tester, db);
+    await openForm(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Substance'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'MDMA');
+    await tester.pumpAndSettle();
+
+    final names = [
+      for (final tile in tester.widgetList<ListTile>(
+        find.descendant(
+          of: find.byType(SubstancePickerScreen),
+          matching: find.byType(ListTile),
+        ),
+      ))
+        (tile.title! as Text).data,
+    ];
+    expect(names.first, 'MDMA');
+    expect(names, isNot(contains('MDNA')));
   });
 
   appTest('archives a unit in use and restores it', (tester) async {

@@ -25,6 +25,9 @@ enum OwnTextError {
 
   /// Longer than the limit.
   tooLong,
+
+  /// A unit that starts with a number, or has no letter.
+  notAUnit,
 }
 
 /// Characters that show nothing, but reorder the text around them, or make
@@ -64,6 +67,24 @@ OwnTextError? ownLineError(String typed, {required int max, String? stored}) {
   final cleaned = cleanOwnLine(typed);
   if (!_visible.hasMatch(cleaned)) return OwnTextError.blank;
   return cleaned.runes.length > max ? OwnTextError.tooLong : null;
+}
+
+/// The first letter, percent sign or number of a unit.
+final RegExp _unitStart = RegExp(r'[\p{L}%‰\p{N}]', unicode: true);
+
+final RegExp _number = RegExp(r'\p{N}', unicode: true);
+
+/// Why the unit [typed] cannot be saved, or null: it follows [ownLineError],
+/// and starts with a letter or a percent sign, not a number. It stands after
+/// every dose, so 1 of a "100 mg" would read "1 100 mg".
+OwnTextError? ownUnitError(String typed, {String? stored}) {
+  if (stored != null && typed == stored) return null;
+  final error = ownLineError(typed, max: maxOwnUnitLength);
+  if (error != null) return error;
+  final start = _unitStart.stringMatch(cleanOwnLine(typed));
+  return start == null || _number.hasMatch(start)
+      ? OwnTextError.notAUnit
+      : null;
 }
 
 /// Why the description [typed] cannot be saved, or null: it may be empty, and

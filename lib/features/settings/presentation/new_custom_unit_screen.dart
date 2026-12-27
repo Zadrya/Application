@@ -20,6 +20,12 @@ final class SubstanceChoice {
   /// Creates the choice.
   const new({required this.ref, required this.name, required this.baseUnit});
 
+  /// Creates the choice of a substance of the user's own.
+  new custom(CustomSubstance substance)
+    : ref = substance.id,
+      name = substance.name,
+      baseUnit = SingleBaseUnit(substance.units);
+
   /// The `substance_ref`: a canonical dataset name or a custom substance id.
   final String ref;
 
@@ -52,7 +58,11 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
   final _name = TextEditingController();
   final _unit = TextEditingController();
   final _dose = TextEditingController();
-  SubstanceChoice? _substance;
+  SubstanceChoice? _picked;
+
+  /// The unit the typed dose is counted in: the one shown when it was typed,
+  /// or the first one known after. Null while the field is empty.
+  String? _doseUnit;
   bool _estimate = false;
   bool _submitted = false;
   bool _saving = false;
@@ -74,8 +84,30 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
       ? AppLocalizations.of(context).settingsUnitRequired
       : null;
 
-  String? get _doseError {
+  /// The substance picked, as it is stored now: one of the user's own can be
+  /// changed from its page while this form is open.
+  SubstanceChoice? get _substance {
+    final stored = ref
+        .watch(customSubstancesProvider)
+        .value
+        ?.items
+        .where((s) => s.id == _picked?.ref)
+        .firstOrNull;
+    return stored == null ? _picked : SubstanceChoice.custom(stored);
+  }
+
+  /// Whether the typed dose counts another unit than the one of [substance]:
+  /// 2 g are never saved as 2 mg.
+  bool _isOfAnotherUnit(SubstanceChoice? substance) =>
+      _doseUnit != null &&
+      substance?.units != null &&
+      _doseUnit != substance!.units;
+
+  String? _doseError(SubstanceChoice? substance) {
     final l10n = AppLocalizations.of(context);
+    if (_isOfAnotherUnit(substance)) {
+      return l10n.settingsUnitDoseOtherUnit(_doseUnit!, substance!.units!);
+    }
     return switch (_doseInput) {
       DoseTextInvalid(error: DoseTextError.notANumber) =>
         l10n.settingsUnitDoseNotANumber('2${_separator}5'),
@@ -100,12 +132,11 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
         builder: (_) => const SubstancePickerScreen(),
       ),
     );
-    if (chosen != null && mounted) setState(() => _substance = chosen);
+    if (chosen != null && mounted) setState(() => _picked = chosen);
   }
 
-  Future<void> _save() async {
+  Future<void> _save(SubstanceChoice? substance) async {
     setState(() => _submitted = true);
-    final substance = _substance;
     final name = cleanUnitLabel(_name.text);
     final unit = cleanUnitLabel(_unit.text);
     final dose = _doseInput;
@@ -113,7 +144,8 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
         substance.units == null ||
         name == null ||
         unit == null ||
-        dose is DoseTextInvalid) {
+        dose is DoseTextInvalid ||
+        _isOfAnotherUnit(substance)) {
       return;
     }
     final l10n = AppLocalizations.of(context);
@@ -126,6 +158,7 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
             substanceRef: substance.ref,
             name: name,
             unit: unit,
+            baseUnit: substance.units,
             dosePerUnit: dose is DoseTextValue ? dose.value : null,
             isEstimate: _estimate,
           );
@@ -136,6 +169,11 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
       _saveFailed();
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.settingsUnitSubstanceGone)),
+      );
+    } on CustomSubstanceUnitChanged {
+      _saveFailed();
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.settingsUnitSubstanceChanged)),
       );
     } on Object {
       _saveFailed();
@@ -153,6 +191,9 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final substance = _substance;
+    _doseUnit = _dose.text.trim().isEmpty
+        ? null
+        : _doseUnit ?? substance?.units;
     return Scaffold(
       appBar: AppBar(
         title: Semantics(header: true, child: Text(l10n.settingsNewUnitTitle)),
@@ -224,10 +265,11 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
                     null => l10n.settingsUnitDoseHelperNoUnits,
                   },
                   helperMaxLines: 3,
-                  errorText: _doseError,
+                  errorText: _doseError(substance),
                   errorMaxLines: 3,
                 ),
-                onChanged: (_) => setState(() {}),
+                // Typed again, so it counts the unit shown now.
+                onChanged: (_) => setState(() => _doseUnit = substance?.units),
               ),
             ),
             SwitchListTile(
@@ -238,7 +280,7 @@ class _NewCustomUnitState extends ConsumerState<NewCustomUnitScreen>
             Padding(
               padding: const EdgeInsets.all(16),
               child: FilledButton(
-                onPressed: _saving ? null : _save,
+                onPressed: _saving ? null : () => _save(substance),
                 child: Text(l10n.settingsUnitSave),
               ),
             ),
@@ -259,9 +301,9 @@ class _Field extends StatelessWidget {
       Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: child);
 }
 
-/// Chooses the substance of a new unit: the user's custom substances that
-/// match the search, then the dataset's (ADR 0025's search). Returns a
-/// [SubstanceChoice] when one is tapped.
+/// Chooses the substance of a new unit: the ones the search names, then the
+/// user's custom substances and the dataset's that match it (ADR 0027).
+/// Returns a [SubstanceChoice] when one is tapped.
 class SubstancePickerScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
   const new({super.key});
@@ -271,37 +313,33 @@ class SubstancePickerScreen extends ConsumerStatefulWidget {
 }
 
 class _PickerState extends ConsumerState<SubstancePickerScreen> {
+  static final _noCatalog = CatalogSearch(const []);
+
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final catalog = ref.watch(substanceCatalogProvider);
-    final custom = [
-      for (final s in searchByName(
-        _query,
-        ref.watch(customSubstancesProvider).value?.items ??
-            const <CustomSubstance>[],
-        nameOf: (s) => s.name,
-      ))
-        SubstanceChoice(
-          ref: s.id,
-          name: s.name,
-          baseUnit: SingleBaseUnit(s.units),
-        ),
+    final matches = searchSubstances(
+      _query,
+      catalog: catalog.value?.search ?? _noCatalog,
+      own:
+          ref.watch(customSubstancesProvider).value?.items ??
+          const <CustomSubstance>[],
+      nameOf: (s) => s.name,
+    );
+    SubstanceChoice listed(CatalogMatch match) => SubstanceChoice(
+      ref: match.substance.name,
+      name: match.substance.name,
+      baseUnit: baseUnitOf(match.substance),
+    );
+    final choices = [
+      for (final match in matches.exactCatalog) (listed(match), false),
+      for (final s in matches.exactOwn.followedBy(matches.own))
+        (SubstanceChoice.custom(s), true),
+      for (final match in matches.catalog) (listed(match), false),
     ];
-    final dataset = switch (catalog.value) {
-      final catalog? => [
-        for (final match in catalog.search.search(_query))
-          SubstanceChoice(
-            ref: match.substance.name,
-            name: match.substance.name,
-            baseUnit: baseUnitOf(match.substance),
-          ),
-      ],
-      null => const <SubstanceChoice>[],
-    };
-    final choices = [...custom, ...dataset];
     return Scaffold(
       appBar: AppBar(
         title: Semantics(
@@ -315,6 +353,7 @@ class _PickerState extends ConsumerState<SubstancePickerScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: TextField(
+                autocorrect: false,
                 decoration: InputDecoration(
                   labelText: l10n.settingsUnitSearchLabel,
                   prefixIcon: const Icon(Icons.search),
@@ -338,10 +377,10 @@ class _PickerState extends ConsumerState<SubstancePickerScreen> {
                   : ListView.builder(
                       itemCount: choices.length,
                       itemBuilder: (context, index) {
-                        final choice = choices[index];
+                        final (choice, isOwn) = choices[index];
                         return ListTile(
                           title: Text(choice.name),
-                          subtitle: index < custom.length
+                          subtitle: isOwn
                               ? Text(l10n.settingsUnitCustomSubstance)
                               : null,
                           onTap: () => Navigator.of(context).pop(choice),

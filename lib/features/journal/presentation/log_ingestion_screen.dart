@@ -1030,6 +1030,8 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
         _error = switch (error) {
           FutureIngestionNotPlanned() => l10n.logFutureOnlyPlanned,
           CustomUnitInUse() => l10n.logCustomUnitInUse,
+          RecordNotFound(table: JournalTable.customSubstance) =>
+            l10n.settingsUnitSubstanceGone,
           _ => l10n.logSaveFailed,
         };
       });
