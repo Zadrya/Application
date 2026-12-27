@@ -12,6 +12,7 @@ The substance page shows the summary of the active dataset as PsychonautWiki wri
 - The summary stays as PsychonautWiki writes it.
 - Every substance page shows a fixed notice right after the summary (or after the note that there is none): "No substance, dose or combination is known to be safe. The summary is PsychonautWiki's text, shown as written there." (Spanish: "No se sabe de ninguna sustancia, dosis ni combinación que sea segura. El resumen es el texto de PsychonautWiki, tal como está escrito allí.") It is short and states a fact, with no warning color or alarm wording.
 - The notice is an outlined box with an information icon, in the text colors of the page (no new color pair). The icon is decorative and left out of the semantics, and the box is read as one sentence. It wraps at any text size.
+- Amended 2026-12-26: the notice begins with "Not medical advice." ("No es consejo médico."), which the spec asks for on substance pages (docs/SPEC.md, "Legal notice"; ADR 0067).
 
 ## Consequences
 
