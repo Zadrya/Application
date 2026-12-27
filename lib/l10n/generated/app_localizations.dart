@@ -4552,8 +4552,80 @@ abstract class AppLocalizations {
   /// Explanation under the Licenses entry.
   ///
   /// In en, this message translates to:
-  /// **'Licenses of the fonts and open source packages Zadrya uses.'**
+  /// **'The sources of the data, the source code of Zadrya and every license.'**
   String get settingsLicensesSubtitle;
+
+  /// The app's copyright, license and lack of warranty. The license asks for these words.
+  ///
+  /// In en, this message translates to:
+  /// **'Copyright (C) 2026 Zadrya contributors. Zadrya is free software: you can share it and change it under the terms of the GNU General Public License, version 3 or any later version. It comes with no warranty, as far as the law allows.'**
+  String get licensesApp;
+
+  /// Label of the address of the app's source code.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code of Zadrya'**
+  String get licensesSourceCode;
+
+  /// Under the address of the source code: how to find the code of the installed version.
+  ///
+  /// In en, this message translates to:
+  /// **'The source code of this version has the tag v{version}.'**
+  String licensesSourceCodeVersion(String version);
+
+  /// The license of the substance dataset, and that it was changed, as its license asks.
+  ///
+  /// In en, this message translates to:
+  /// **'Dataset version {version}, under CC BY-SA 4.0 as a whole. Zadrya contributors made it from the sources below and changed them: the data was extracted, normalized and reviewed.'**
+  String licensesDataset(String version);
+
+  /// Label of the address of the dataset's license text.
+  ///
+  /// In en, this message translates to:
+  /// **'License of the dataset: CC BY-SA 4.0'**
+  String get licensesDatasetLicense;
+
+  /// The license of a source and the address of its text. The license is an identifier and is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'License: {license} ({address})'**
+  String licensesSourceLicense(String license, String address);
+
+  /// The license of a source, when the address of its text is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'License: {license}'**
+  String licensesSourceLicenseOnly(String license);
+
+  /// Heading of the attribution of the guides and of the intensity curves.
+  ///
+  /// In en, this message translates to:
+  /// **'Guides and curves'**
+  String get licensesTextsHeading;
+
+  /// Attribution of the guides and of the intensity curves, and what was changed.
+  ///
+  /// In en, this message translates to:
+  /// **'The guides adapt texts of PsychonautWiki Journal v11.11, by Isaak Hanimann, and of PsychonautWiki articles (CC BY-SA 4.0): shortened, reorganized and translated. Each guide lists its sources. The intensity curves are based on the timeline of PsychonautWiki Journal.'**
+  String get licensesTexts;
+
+  /// Heading of the licenses of the app's components.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts, packages and libraries'**
+  String get licensesComponentsHeading;
+
+  /// What the list of license texts has.
+  ///
+  /// In en, this message translates to:
+  /// **'The Inter font, by The Inter Project Authors, is under the SIL Open Font License 1.1. The database is encrypted with SQLite3 Multiple Ciphers, by Ulrich Telle, under the MIT license. The list has the full text for these and for every package and library in the app.'**
+  String get licensesComponents;
+
+  /// Opens the list of every license text.
+  ///
+  /// In en, this message translates to:
+  /// **'All license texts'**
+  String get licensesAll;
 
   /// Shown under a setting whose stored value could not be read from the database.
   ///
@@ -5512,7 +5584,7 @@ abstract class AppLocalizations {
   /// Fixed notice next to the summary of every substance page (ADR 0037): the PsychonautWiki text is shown as written, and may call a substance safe.
   ///
   /// In en, this message translates to:
-  /// **'No substance, dose or combination is known to be safe. The summary is PsychonautWiki\'s text, shown as written there.'**
+  /// **'Not medical advice. No substance, dose or combination is known to be safe. The summary is PsychonautWiki\'s text, shown as written there.'**
   String get substanceSafetyNotice;
 
   /// Heading above the route choice on a substance page.
