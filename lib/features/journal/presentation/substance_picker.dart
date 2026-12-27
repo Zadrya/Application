@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/leave_own_route.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/presentation/own_substance_form.dart';
 import 'package:zadrya/features/substances/domain/catalog/catalog_search.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
@@ -48,7 +50,9 @@ final class LogSubstance {
 
 /// Picks the substance to log: recent ones, the user's own, then the
 /// catalog, found by name or alias with the catalog's search
-/// (docs/adr/0027-logging-an-ingestion.md, Substance picker).
+/// (docs/adr/0027-logging-an-ingestion.md, Substance picker). One that is not
+/// there can be added, and is then the one picked
+/// (docs/adr/0067-own-substances.md).
 class SubstancePickerScreen extends StatefulWidget {
   /// Creates the picker.
   const new({
@@ -71,10 +75,16 @@ class SubstancePickerScreen extends StatefulWidget {
   State<SubstancePickerScreen> createState() => _SubstancePickerScreenState();
 }
 
-class _SubstancePickerScreenState extends State<SubstancePickerScreen> {
+class _SubstancePickerScreenState extends State<SubstancePickerScreen>
+    with LeaveOwnRoute<SubstancePickerScreen> {
   String _query = '';
 
   late final _search = CatalogSearch(widget.catalog);
+
+  Future<void> _add(String name) async {
+    final added = await addOwnSubstance(context, name);
+    if (added != null) leaveOwnRoute(added);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,11 +95,16 @@ class _SubstancePickerScreenState extends State<SubstancePickerScreen> {
         widget.custom,
         nameOf: (s) => s.name,
       ))
-        (LogSubstance.custom(s), null),
+        (LogSubstance.custom(s), l10n.ownSubstanceSubtitle),
     ];
     final catalog = [
       for (final match in _search.search(_query))
-        (LogSubstance.catalog(match.substance), match.matchedAlias),
+        (
+          LogSubstance.catalog(match.substance),
+          match.matchedAlias == null
+              ? null
+              : l10n.substancesAliasMatch(match.matchedAlias!),
+        ),
     ];
     // The recent ones that match, the most recent first.
     final found = {
@@ -106,57 +121,64 @@ class _SubstancePickerScreenState extends State<SubstancePickerScreen> {
         title: Semantics(header: true, child: Text(l10n.logSubstanceChoose)),
       ),
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              sliver: SliverToBoxAdapter(
-                child: TextField(
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.logSubstanceSearch,
-                    prefixIcon: const Icon(Icons.search),
-                  ),
-                  onChanged: (value) => setState(() => _query = value),
-                ),
-              ),
-            ),
-            if (recent.isEmpty && custom.isEmpty && catalog.isEmpty)
-              SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: SliverToBoxAdapter(
-                  child: Text(l10n.logSubstanceNoMatch),
-                ),
-              ),
-            for (final (title, items) in sections)
-              if (items.isNotEmpty) ...[
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  sliver: SliverToBoxAdapter(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleSmall,
+        child: Column(
+          children: [
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    sliver: SliverToBoxAdapter(
+                      child: TextField(
+                        autofocus: true,
+                        decoration: InputDecoration(
+                          labelText: l10n.logSubstanceSearch,
+                          prefixIcon: const Icon(Icons.search),
+                        ),
+                        onChanged: (value) => setState(() => _query = value),
                       ),
                     ),
                   ),
-                ),
-                SliverList.builder(
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    final (item, alias) = items[index];
-                    return ListTile(
-                      minTileHeight: 48,
-                      title: Text(item.name),
-                      subtitle: alias == null
-                          ? null
-                          : Text(l10n.substancesAliasMatch(alias)),
-                      onTap: () => Navigator.of(context).pop(item),
-                    );
-                  },
-                ),
-              ],
+                  if (recent.isEmpty && custom.isEmpty && catalog.isEmpty)
+                    SliverPadding(
+                      padding: const EdgeInsets.all(16),
+                      sliver: SliverToBoxAdapter(
+                        child: Text(l10n.logSubstanceNoMatch),
+                      ),
+                    ),
+                  for (final (title, items) in sections)
+                    if (items.isNotEmpty) ...[
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                        sliver: SliverToBoxAdapter(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SliverList.builder(
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final (item, subtitle) = items[index];
+                          return ListTile(
+                            minTileHeight: 48,
+                            title: Text(item.name),
+                            subtitle: subtitle == null ? null : Text(subtitle),
+                            onTap: () => Navigator.of(context).pop(item),
+                          );
+                        },
+                      ),
+                    ],
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            // Under the matches, whatever they are: the catalog comes first.
+            AddOwnSubstanceButton(query: _query, onPressed: _add),
           ],
         ),
       ),

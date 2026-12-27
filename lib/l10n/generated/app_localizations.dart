@@ -6471,6 +6471,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete the frequency rule for {name}?'**
   String remindersDeleteRuleQuestion(String name);
+
+  /// Button under the substance list and the logging picker, without a search: opens the form for a substance the catalog does not have.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own substance'**
+  String get ownSubstanceAdd;
+
+  /// The same button while searching; name is what was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add \"{name}\" as your own substance'**
+  String ownSubstanceAddNamed(String name);
+
+  /// Title of the form for a new substance of the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own substance'**
+  String get ownSubstanceNewTitle;
+
+  /// Title of the form that changes a substance of the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your substance'**
+  String get ownSubstanceEditTitle;
+
+  /// Label of the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get ownSubstanceNameLabel;
+
+  /// Error when the name shows nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get ownSubstanceNameRequired;
+
+  /// Label of the unit field.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get ownSubstanceUnitLabel;
+
+  /// Help under the unit field.
+  ///
+  /// In en, this message translates to:
+  /// **'What its doses are counted in, such as mg, ml or drops'**
+  String get ownSubstanceUnitHelper;
+
+  /// Error when the unit shows nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a unit.'**
+  String get ownSubstanceUnitRequired;
+
+  /// Why the unit field cannot be edited, and the error when a dose was logged while the form was open.
+  ///
+  /// In en, this message translates to:
+  /// **'The unit cannot change while doses or custom units use this substance: what is already logged would come to mean another amount.'**
+  String get ownSubstanceUnitLocked;
+
+  /// Label of the description field.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get ownSubstanceDescriptionLabel;
+
+  /// Error under a field whose text is too long.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} characters.'**
+  String ownSubstanceTooLong(int max);
+
+  /// Error when the name is the one of another substance of the user's own, also when only case, accents or punctuation differ.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a substance called {name}. Two with the same name could not be told apart.'**
+  String ownSubstanceNameTaken(String name);
+
+  /// Button that takes the user's existing substance instead of creating one.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {name}'**
+  String ownSubstanceUse(String name);
+
+  /// Warning when the name is a name or alias of a catalog substance; name is the catalog's name for it.
+  ///
+  /// In en, this message translates to:
+  /// **'The catalog has this name: {name}. It comes with what is known about its doses and interactions. One of your own has no dose data, and its interactions can be missed.'**
+  String ownSubstanceInCatalog(String name);
+
+  /// Button that takes the catalog substance instead of creating one.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {name} from the catalog'**
+  String ownSubstanceUseCatalog(String name);
+
+  /// Note in the form and on the page of a substance of the user's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Zadrya has no data about the substances you add: no doses, durations or tolerance, and usually no interactions. No data does not mean safe.'**
+  String get ownSubstanceNoData;
+
+  /// Button that saves the substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get ownSubstanceSave;
+
+  /// Button that saves the substance although the catalog has its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Save my own anyway'**
+  String get ownSubstanceSaveAnyway;
+
+  /// Error when saving failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The substance could not be saved. Nothing was changed.'**
+  String get ownSubstanceSaveFailed;
+
+  /// Error when the substance was deleted while its form was open.
+  ///
+  /// In en, this message translates to:
+  /// **'This substance no longer exists. Nothing was changed.'**
+  String get ownSubstanceGone;
+
+  /// Error when the list of the user's own substances cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own substances could not be read.'**
+  String get ownSubstancesUnreadable;
+
+  /// Under the name of a substance of the user's own in a list with the catalog's.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own, no data'**
+  String get ownSubstanceSubtitle;
 }
 
 class _AppLocalizationsDelegate

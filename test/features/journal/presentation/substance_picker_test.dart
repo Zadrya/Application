@@ -21,6 +21,10 @@ Future<List<LogSubstance?>> pumpPicker(
   WidgetTester tester, {
   List<LogSubstance> recent = const [],
 }) async {
+  tester.view
+    ..physicalSize = const Size(400, 1200)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   final picked = <LogSubstance?>[];
   await tester.pumpWidget(
     MaterialApp(

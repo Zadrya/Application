@@ -5981,5 +5981,127 @@
         "type": "String"
       }
     }
+  },
+  "ownSubstanceAdd": "Add your own substance",
+  "@ownSubstanceAdd": {
+    "description": "Button under the substance list and the logging picker, without a search: opens the form for a substance the catalog does not have."
+  },
+  "ownSubstanceAddNamed": "Add \"{name}\" as your own substance",
+  "@ownSubstanceAddNamed": {
+    "description": "The same button while searching; name is what was typed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceNewTitle": "Your own substance",
+  "@ownSubstanceNewTitle": {
+    "description": "Title of the form for a new substance of the user's own."
+  },
+  "ownSubstanceEditTitle": "Edit your substance",
+  "@ownSubstanceEditTitle": {
+    "description": "Title of the form that changes a substance of the user's own."
+  },
+  "ownSubstanceNameLabel": "Name",
+  "@ownSubstanceNameLabel": {
+    "description": "Label of the name field."
+  },
+  "ownSubstanceNameRequired": "Enter a name.",
+  "@ownSubstanceNameRequired": {
+    "description": "Error when the name shows nothing."
+  },
+  "ownSubstanceUnitLabel": "Unit",
+  "@ownSubstanceUnitLabel": {
+    "description": "Label of the unit field."
+  },
+  "ownSubstanceUnitHelper": "What its doses are counted in, such as mg, ml or drops",
+  "@ownSubstanceUnitHelper": {
+    "description": "Help under the unit field."
+  },
+  "ownSubstanceUnitRequired": "Enter a unit.",
+  "@ownSubstanceUnitRequired": {
+    "description": "Error when the unit shows nothing."
+  },
+  "ownSubstanceUnitLocked": "The unit cannot change while doses or custom units use this substance: what is already logged would come to mean another amount.",
+  "@ownSubstanceUnitLocked": {
+    "description": "Why the unit field cannot be edited, and the error when a dose was logged while the form was open."
+  },
+  "ownSubstanceDescriptionLabel": "Description (optional)",
+  "@ownSubstanceDescriptionLabel": {
+    "description": "Label of the description field."
+  },
+  "ownSubstanceTooLong": "At most {max} characters.",
+  "@ownSubstanceTooLong": {
+    "description": "Error under a field whose text is too long.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ownSubstanceNameTaken": "You already have a substance called {name}. Two with the same name could not be told apart.",
+  "@ownSubstanceNameTaken": {
+    "description": "Error when the name is the one of another substance of the user's own, also when only case, accents or punctuation differ.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceUse": "Use {name}",
+  "@ownSubstanceUse": {
+    "description": "Button that takes the user's existing substance instead of creating one.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceInCatalog": "The catalog has this name: {name}. It comes with what is known about its doses and interactions. One of your own has no dose data, and its interactions can be missed.",
+  "@ownSubstanceInCatalog": {
+    "description": "Warning when the name is a name or alias of a catalog substance; name is the catalog's name for it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceUseCatalog": "Use {name} from the catalog",
+  "@ownSubstanceUseCatalog": {
+    "description": "Button that takes the catalog substance instead of creating one.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceNoData": "Zadrya has no data about the substances you add: no doses, durations or tolerance, and usually no interactions. No data does not mean safe.",
+  "@ownSubstanceNoData": {
+    "description": "Note in the form and on the page of a substance of the user's own."
+  },
+  "ownSubstanceSave": "Save",
+  "@ownSubstanceSave": {
+    "description": "Button that saves the substance."
+  },
+  "ownSubstanceSaveAnyway": "Save my own anyway",
+  "@ownSubstanceSaveAnyway": {
+    "description": "Button that saves the substance although the catalog has its name."
+  },
+  "ownSubstanceSaveFailed": "The substance could not be saved. Nothing was changed.",
+  "@ownSubstanceSaveFailed": {
+    "description": "Error when saving failed."
+  },
+  "ownSubstanceGone": "This substance no longer exists. Nothing was changed.",
+  "@ownSubstanceGone": {
+    "description": "Error when the substance was deleted while its form was open."
+  },
+  "ownSubstancesUnreadable": "Your own substances could not be read.",
+  "@ownSubstancesUnreadable": {
+    "description": "Error when the list of the user's own substances cannot be read."
+  },
+  "ownSubstanceSubtitle": "Your own, no data",
+  "@ownSubstanceSubtitle": {
+    "description": "Under the name of a substance of the user's own in a list with the catalog's."
   }
 }
