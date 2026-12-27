@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/holds_tab.dart';
 import 'package:zadrya/core/widgets/leave_own_route.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/presentation/reminder_form.dart';
@@ -30,6 +31,7 @@ class SupplementFormScreen extends ConsumerStatefulWidget {
 class _SupplementFormState extends ConsumerState<SupplementFormScreen>
     with
         LeaveOwnRoute<SupplementFormScreen>,
+        HoldsTab<SupplementFormScreen>,
         ReminderForm<SupplementFormScreen> {
   late final _label = TextEditingController(text: widget.reminder?.label);
   late int? _minuteOfDay = widget.reminder?.minuteOfDay;

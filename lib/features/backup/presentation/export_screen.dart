@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/holds_tab.dart';
 import 'package:zadrya/core/widgets/route_leave.dart';
 import 'package:zadrya/core/widgets/wrapping_button.dart';
 import 'package:zadrya/features/backup/application/export_service.dart';
@@ -22,7 +23,10 @@ class ExportScreen extends ConsumerStatefulWidget {
 }
 
 class _ExportScreenState extends ConsumerState<ExportScreen>
-    with RouteLeave<ExportScreen>, ExportRun<ExportScreen> {
+    with
+        RouteLeave<ExportScreen>,
+        ExportRun<ExportScreen>,
+        HoldsTab<ExportScreen> {
   /// Opens the password screen over the tabs, so that the screenshot
   /// protection never stays on behind another tab (ADR 0045).
   Future<void> _encrypted() => Navigator.of(

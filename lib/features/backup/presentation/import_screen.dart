@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/holds_tab.dart';
 import 'package:zadrya/core/widgets/route_leave.dart';
 import 'package:zadrya/core/widgets/wrapping_button.dart';
 import 'package:zadrya/features/backup/application/import_flow.dart';
@@ -45,7 +46,7 @@ class ImportScreen extends ConsumerStatefulWidget {
 }
 
 class _ImportScreenState extends ConsumerState<ImportScreen>
-    with RouteLeave<ImportScreen> {
+    with RouteLeave<ImportScreen>, HoldsTab<ImportScreen> {
   late final ImportFlow _flow;
   late final ProviderContainer _container;
   late final ProviderSubscription<ImportFlowState> _subscription;

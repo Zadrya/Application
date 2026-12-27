@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,12 +9,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/features/guides/presentation/guides_screen.dart';
 import 'package:zadrya/features/journal/presentation/journal_screen.dart';
+import 'package:zadrya/features/journal/presentation/log_ingestion_screen.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
 import 'package:zadrya/features/settings/presentation/settings_screen.dart';
 import 'package:zadrya/features/stats/presentation/stats_screen.dart';
+import 'package:zadrya/features/substances/presentation/substance_screen.dart';
 import 'package:zadrya/features/substances/presentation/substances_screen.dart';
 import 'package:zadrya/navigation/app_shell.dart';
 import 'package:zadrya/navigation/router.dart';
+import 'package:zadrya/navigation/routes.dart';
 
 import '../features/onboarding/fake_initialization_ports.dart';
 import '../pump_app.dart';
@@ -133,6 +138,77 @@ void main() {
 
     expect(find.text('stats detail'), findsOneWidget);
     expect(find.text('journal detail'), findsNothing);
+  });
+
+  group('a tap on the tab that is shown', () {
+    testWidgets('returns to its first page, from any depth', (tester) async {
+      await pumpApp(tester);
+      await selectTab(tester, 'Substances');
+      final context = tester.element(find.byType(SubstancesScreen));
+      unawaited(const SubstanceRoute(name: 'MDMA').push<void>(context));
+      await tester.pumpAndSettle();
+      unawaited(const SubstanceRoute(name: 'LSD').push<void>(context));
+      await tester.pumpAndSettle();
+      await pushDetail(tester, SubstanceScreen, 'a page of its own');
+
+      await selectTab(tester, 'Substances');
+
+      expect(location(tester), '/substances');
+      expect(find.byType(SubstancesScreen), findsOneWidget);
+      expect(find.byType(SubstanceScreen, skipOffstage: false), findsNothing);
+      expect(find.text('a page of its own'), findsNothing);
+    });
+
+    testWidgets('returns from a page opened by its route', (tester) async {
+      await pumpApp(tester);
+      const CalendarRoute().go(tester.element(find.byType(AppShell)));
+      await tester.pumpAndSettle();
+      await selectTab(tester, 'Journal');
+      expect(location(tester), '/journal');
+    });
+
+    testWidgets('leaves the pages of the other tabs', (tester) async {
+      await pumpApp(tester);
+      await pushDetail(tester, JournalScreen, 'journal detail');
+      await selectTab(tester, 'Stats');
+      await selectTab(tester, 'Stats');
+      await selectTab(tester, 'Journal');
+      expect(find.text('journal detail'), findsOneWidget);
+    });
+
+    testWidgets('keeps a form, also below its substance picker', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      const LogIngestionRoute().go(tester.element(find.byType(AppShell)));
+      await tester.pumpAndSettle();
+      await selectTab(tester, 'Journal');
+      expect(find.byType(LogIngestionScreen), findsOneWidget);
+
+      await tester.tap(find.text('Choose a substance'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LogIngestionScreen), findsNothing);
+      await selectTab(tester, 'Journal');
+      expect(
+        find.byType(LogIngestionScreen, skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(find.byType(JournalScreen), findsNothing);
+    });
+
+    testWidgets('does not hold because of a form in another tab', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      const LogIngestionRoute().go(tester.element(find.byType(AppShell)));
+      await tester.pumpAndSettle();
+      await selectTab(tester, 'Guides');
+      await pushDetail(tester, GuidesScreen, 'guide detail');
+      await selectTab(tester, 'Guides');
+      expect(find.text('guide detail'), findsNothing);
+      await selectTab(tester, 'Journal');
+      expect(find.byType(LogIngestionScreen), findsOneWidget);
+    });
   });
 
   testWidgets('labels the tabs in Spanish', (tester) async {

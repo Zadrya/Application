@@ -15,12 +15,18 @@ import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/domain/models/shulgin_rating.dart';
 import 'package:zadrya/features/journal/domain/models/timed_note.dart';
 import 'package:zadrya/features/journal/domain/timeline/timeline_series.dart';
+import 'package:zadrya/features/journal/domain/timeline/timeline_ticks.dart';
 import 'package:zadrya/features/journal/presentation/calendar_labels.dart';
 import 'package:zadrya/features/journal/presentation/experience_actions.dart';
 import 'package:zadrya/features/journal/presentation/experience_dialogs.dart';
 import 'package:zadrya/features/journal/presentation/experience_screen.dart';
 import 'package:zadrya/features/journal/presentation/experience_sections.dart';
 import 'package:zadrya/features/journal/presentation/timeline/experience_timeline.dart';
+import 'package:zadrya/features/settings/application/settings_providers.dart'
+    hide TimelineTimeMode;
+import 'package:zadrya/features/settings/application/settings_providers.dart'
+    as settings
+    show TimelineTimeMode;
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// Where the zone of the clock times comes from.
@@ -101,6 +107,38 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
     with ExperienceActions {
   List<TimelineSeries>? _series;
   Object? _seriesOf;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // No clock ticks while the app is in the background.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(currentTimeProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Keeps the time mode of every timeline.
+  Future<void> _keepTimeMode(TimelineTimeMode mode) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = AppLocalizations.of(context).timelineModeNotKept;
+    try {
+      await ref
+          .read(settingsRepositoryProvider)
+          .write(
+            SettingKey.timelineTimeMode,
+            settings.TimelineTimeMode.values.byName(mode.name),
+          );
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(failure)));
+    }
+  }
 
   @override
   Experience get experience => widget.experience;
@@ -184,7 +222,12 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
     // identifier.
     String nameOf(String ref) => substanceName(l10n, names, ref);
     final unitNames = {for (final u in units) u.id: u.name};
+    // The tick only builds again. The clock is read at every build, so that a
+    // dose just taken is never after now.
+    ref.watch(currentTimeProvider);
     final now = ref.watch(clockProvider).now();
+    // A choice that cannot be read shows clock times.
+    final timeModeRead = ref.watch(timelineTimeModeSettingProvider);
     final dataset = widget.dataset;
     final e = widget.experience;
     final title = e.title.trim().isEmpty ? l10n.experienceUntitled : e.title;
@@ -274,7 +317,8 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
             },
             if (widget.datasetFailed)
               ExperienceNotice(text: l10n.logDatasetUnavailable, isError: true)
-            else if (dataset == null)
+            else if (dataset == null ||
+                !timeModeRead.hasValue && !timeModeRead.hasError)
               const Center(child: CircularProgressIndicator())
             else if (widget.ingestions.isNotEmpty)
               ExperienceTimeline(
@@ -283,6 +327,11 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
                 zone: widget.zone,
                 notes: widget.notes,
                 nameOf: nameOf,
+                initialMode: TimelineTimeMode.values.byName(
+                  (timeModeRead.value?.value ?? settings.TimelineTimeMode.clock)
+                      .name,
+                ),
+                onModeChanged: _keepTimeMode,
               ),
             ExperienceSection(title: l10n.experienceIngestionsTitle),
             for (final ingestion in widget.ingestions)

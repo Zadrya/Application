@@ -121,6 +121,7 @@ Future<void> openExperience(
   DeviceTimeZone? zone,
   SubstanceDataset Function()? readDataset,
   List<Override> overrides = const [],
+  Clock? clock,
   bool settle = true,
 }) async {
   await pumpApp(
@@ -133,7 +134,7 @@ Future<void> openExperience(
     overrides: [
       ...overrides,
       appDatabaseProvider.overrideWithValue(db),
-      clockProvider.overrideWithValue(FixedClock(logNow)),
+      clockProvider.overrideWithValue(clock ?? FixedClock(logNow)),
       deviceTimeZoneProvider.overrideWithValue(zone ?? MadridZone()),
     ],
   );

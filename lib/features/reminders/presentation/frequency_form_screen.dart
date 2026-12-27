@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/core/widgets/holds_tab.dart';
 import 'package:zadrya/core/widgets/leave_own_route.dart';
 import 'package:zadrya/features/reminders/domain/reminder.dart';
 import 'package:zadrya/features/reminders/domain/reminder_choices.dart';
@@ -30,7 +31,10 @@ class FrequencyFormScreen extends ConsumerStatefulWidget {
 }
 
 class _FrequencyFormState extends ConsumerState<FrequencyFormScreen>
-    with LeaveOwnRoute<FrequencyFormScreen>, ReminderForm<FrequencyFormScreen> {
+    with
+        LeaveOwnRoute<FrequencyFormScreen>,
+        ReminderForm<FrequencyFormScreen>,
+        HoldsTab<FrequencyFormScreen> {
   late final _uses = TextEditingController(text: _initial(widget.rule?.uses));
   late final _days = TextEditingController(
     text: _initial(widget.rule?.windowDays),

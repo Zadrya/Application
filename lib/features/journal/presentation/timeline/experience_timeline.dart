@@ -34,6 +34,7 @@ class ExperienceTimeline extends StatefulWidget {
     this.notes = const [],
     this.nameOf,
     this.initialMode = TimelineTimeMode.clock,
+    this.onModeChanged,
     this.plotHeight = 180,
     super.key,
   });
@@ -55,8 +56,11 @@ class ExperienceTimeline extends StatefulWidget {
   /// example); the reference itself by default.
   final String Function(String substanceRef)? nameOf;
 
-  /// The time mode shown first.
+  /// The time mode shown until the user picks the other one.
   final TimelineTimeMode initialMode;
+
+  /// Told the time mode the user picks.
+  final ValueChanged<TimelineTimeMode>? onModeChanged;
 
   /// The height of the plot, without its labels.
   final double plotHeight;
@@ -89,6 +93,7 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
   @override
   void didUpdateWidget(ExperienceTimeline oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialMode != widget.initialMode) _mode = widget.initialMode;
     if (!identical(oldWidget.series, widget.series) ||
         oldWidget.now != widget.now ||
         oldWidget.zone != widget.zone ||
@@ -432,8 +437,10 @@ class _ExperienceTimelineState extends State<ExperienceTimeline> {
           ],
           selected: {_mode},
           showSelectedIcon: false,
-          onSelectionChanged: (selection) =>
-              setState(() => _mode = selection.single),
+          onSelectionChanged: (selection) {
+            setState(() => _mode = selection.single);
+            widget.onModeChanged?.call(_mode);
+          },
         ),
         const SizedBox(height: 8),
         LayoutBuilder(

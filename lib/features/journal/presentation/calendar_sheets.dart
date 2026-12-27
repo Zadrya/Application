@@ -19,13 +19,21 @@ import 'package:zadrya/l10n/generated/app_localizations.dart';
 /// in the zone they were logged in (UC-07).
 class CalendarDaySheet extends ConsumerWidget {
   /// Creates the sheet.
-  const new({required this.day, required this.filter, super.key});
+  const new({
+    required this.day,
+    required this.filter,
+    required this.onOpenExperience,
+    super.key,
+  });
 
   /// The day.
   final CalendarDay day;
 
   /// The filter of the calendar.
   final CalendarFilter filter;
+
+  /// Opens the experience with this identifier, once the sheet is closed.
+  final ValueChanged<String> onOpenExperience;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -111,6 +119,13 @@ class CalendarDaySheet extends ConsumerWidget {
                     _? => l10n.calendarUntitledExperience,
                     null => l10n.calendarTitleUnavailable,
                   },
+                  // Nothing to open when its row cannot be read.
+                  onOpen: experiences.containsKey(entry.experienceId)
+                      ? () {
+                          Navigator.of(context).pop();
+                          onOpenExperience(entry.experienceId);
+                        }
+                      : null,
                   isContinuation: entry.isContinuation,
                   isFiltered: isFiltered,
                   ingestions: [
@@ -147,6 +162,7 @@ class _ExperienceCard extends StatelessWidget {
   const new({
     required this.day,
     required this.title,
+    required this.onOpen,
     required this.isContinuation,
     required this.isFiltered,
     required this.ingestions,
@@ -163,6 +179,7 @@ class _ExperienceCard extends StatelessWidget {
 
   final DateTime day;
   final String title;
+  final VoidCallback? onOpen;
   final bool isContinuation;
   final bool isFiltered;
   final List<Ingestion> ingestions;
@@ -274,6 +291,17 @@ class _ExperienceCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            if (onOpen != null)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: onOpen,
+                  child: Text(
+                    l10n.calendarOpenExperience,
+                    semanticsLabel: l10n.calendarOpenExperienceHint(title),
+                  ),
                 ),
               ),
           ],
