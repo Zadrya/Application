@@ -6,11 +6,13 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 import 'package:zadrya/navigation/app_shell.dart';
 
 import '../../../../goldens.dart';
 import '../../../../pump_app.dart';
+import '../screen_dataset.dart';
 
 /// The three substance screens and the palette of a substance's color, each in
 /// English and Spanish, dark and light, at 100 % and 200 % text (docs/SPEC.md,
@@ -22,7 +24,7 @@ import '../../../../pump_app.dart';
 void main() {
   const screens = [
     // name, location, height at 100 %, height at 200 %
-    ('catalog', '/substances', 800.0, 1050.0),
+    ('catalog', '/substances', 1000.0, 1500.0),
     ('substance_mdma', '/substances/substance/MDMA', 2450.0, 5050.0),
     ('color_palette', '/substances/substance/MDMA', 1150.0, 2250.0),
     ('checker', '/substances/checker?substance=MDMA', 1500.0, 3300.0),
@@ -45,6 +47,15 @@ void main() {
               locale: locale,
               brightness: brightness,
               textScale: scale,
+              overrides: [
+                ownSubstances([
+                  CustomSubstance(
+                    id: '019ad2a0-0000-7000-8000-0000000000c1',
+                    name: 'House blend',
+                    units: 'ml',
+                  ),
+                ]),
+              ],
             );
             final router = GoRouter.of(
               tester.element(find.byType(NavigationBar)),

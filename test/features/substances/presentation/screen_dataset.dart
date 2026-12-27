@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 
 /// A small dataset for the substance screens' widget and golden tests, so
 /// that they do not change when the bundled dataset is updated. It covers
@@ -146,3 +150,7 @@ Substance _substance(
   toxicities: const [],
   saferUse: saferUse,
 );
+
+/// The user's own substances, for screen tests without a database.
+Override ownSubstances(List<CustomSubstance> items) =>
+    customSubstancesProvider.overrideWithValue(AsyncData(JournalRead(items)));

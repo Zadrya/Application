@@ -161,6 +161,11 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               factory: $SubstanceRoute._fromState,
             ),
             GoRouteData.$route(
+              path: 'own/:id',
+              hasOverriddenOnExit: false,
+              factory: $OwnSubstanceRoute._fromState,
+            ),
+            GoRouteData.$route(
               path: 'checker',
               hasOverriddenOnExit: false,
               factory: $InteractionCheckerRoute._fromState,
@@ -368,6 +373,30 @@ mixin $SubstanceRoute on GoRouteData {
   String get location => GoRouteData.$location(
     '/substances/substance/${Uri.encodeComponent(_self.name)}',
   );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $OwnSubstanceRoute on GoRouteData {
+  static OwnSubstanceRoute _fromState(GoRouterState state) =>
+      OwnSubstanceRoute(id: state.pathParameters['id']!);
+
+  OwnSubstanceRoute get _self => this as OwnSubstanceRoute;
+
+  @override
+  String get location =>
+      GoRouteData.$location('/substances/own/${Uri.encodeComponent(_self.id)}');
 
   @override
   void go(BuildContext context) => context.go(location);

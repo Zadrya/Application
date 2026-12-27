@@ -88,7 +88,20 @@ Future<void> _swipeBack(WidgetTester tester) async {
 
 Future<void> _openSubstance(WidgetTester tester) async {
   await selectTab(tester, 'Substances');
-  await tester.tap(find.widgetWithText(ListTile, 'MDMA'));
+  final mdma = find.widgetWithText(ListTile, 'MDMA');
+  await tester.scrollUntilVisible(
+    mdma,
+    100,
+    scrollable: find
+        .descendant(
+          of: find.byType(SubstancesScreen),
+          matching: find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          ),
+        )
+        .first,
+  );
+  await tester.tap(mdma);
   await tester.pumpAndSettle();
   expect(find.byType(SubstanceScreen), findsOneWidget);
 }

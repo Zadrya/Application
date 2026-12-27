@@ -114,6 +114,29 @@ void main() {
         (CustomSubstance s) =>
             repository.createUnit(substanceRef: s.id, name: 'cup', unit: 'cup'),
       ),
+      (
+        'an archived custom unit',
+        (CustomSubstance s) async {
+          final cup = await repository.createUnit(
+            substanceRef: s.id,
+            name: 'cup',
+            unit: 'cup',
+            dosePerUnit: 100,
+          );
+          await repository.updateUnit(
+            CustomUnit(
+              id: cup.id,
+              substanceRef: cup.substanceRef,
+              name: cup.name,
+              unit: cup.unit,
+              dosePerUnit: cup.dosePerUnit,
+              isEstimate: cup.isEstimate,
+              archived: true,
+              createdAt: cup.createdAt,
+            ),
+          );
+        },
+      ),
     ]) {
       test('the unit of one used by $what cannot change, its name and '
           'description can', () async {
