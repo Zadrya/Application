@@ -58,6 +58,23 @@ void main() {
     }
   });
 
+  group('InteractionIndex.listedWith', () {
+    for (final raw in fixture['listedWith']! as List<Object?>) {
+      final entry = raw! as Map<String, Object?>;
+      test('${entry['name']} (${entry['source']})', () {
+        final ref = entry['ref']! as String;
+        final pairs = indexes[entry['dataset']]!.listedWith(ref);
+        expect(
+          pairs.map((p) => p.first).toSet(),
+          pairs.isEmpty ? <String>{} : {ref},
+        );
+        expect([
+          for (final p in pairs) [p.second, p.level.name],
+        ], entry['expect']);
+      });
+    }
+  });
+
   test('only dangerous requires explicit confirmation', () {
     expect(
       [

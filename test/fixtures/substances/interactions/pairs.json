@@ -223,5 +223,62 @@
       "expect": {"error": "second"},
       "source": "Zadrya/Data docs/adr/0005-relations.md, The contract for the app: a substance is never an interaction with itself"
     }
+  ],
+  "listedWith": [
+    {
+      "name": "an own substance named in an other target is listed with who names it",
+      "dataset": "synthetic",
+      "ref": "019ad2a0-0000-7000-8000-0000000000c1",
+      "expect": [
+        [
+          "E",
+          "dangerous"
+        ]
+      ],
+      "source": "docs/adr/0067-own-substances.md, What the page says about interactions"
+    },
+    {
+      "name": "an own substance nobody lists has no pairs, which is no data and not a clear result",
+      "dataset": "synthetic",
+      "ref": "019ad2a0-0000-7000-8000-0000000000c2",
+      "expect": [],
+      "source": "docs/adr/0067-own-substances.md, What the page says about interactions"
+    },
+    {
+      "name": "an own substance named like a dataset substance gets the pairs of that one, not one with it, the highest level first",
+      "dataset": "synthetic",
+      "ref": "019ad2a0-0000-7000-8000-0000000000c4",
+      "expect": [
+        [
+          "A",
+          "dangerous"
+        ],
+        [
+          "C",
+          "unsafe"
+        ],
+        [
+          "F",
+          "unsafe"
+        ],
+        [
+          "H",
+          "unsafe"
+        ]
+      ],
+      "source": "docs/adr/0067-own-substances.md, What the page says about interactions"
+    },
+    {
+      "name": "an own substance named like an alias gets the pairs of that substance",
+      "dataset": "synthetic",
+      "ref": "019ad2a0-0000-7000-8000-0000000000c5",
+      "expect": [
+        [
+          "B",
+          "unsafe"
+        ]
+      ],
+      "source": "docs/adr/0067-own-substances.md, What the page says about interactions"
+    }
   ]
 }

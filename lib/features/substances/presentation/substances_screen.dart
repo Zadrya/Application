@@ -1,30 +1,49 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
+import 'package:zadrya/features/journal/presentation/own_substance_form.dart';
+import 'package:zadrya/features/settings/presentation/settings_widgets.dart';
 import 'package:zadrya/features/substances/application/substance_catalog.dart';
+import 'package:zadrya/features/substances/domain/catalog/catalog_search.dart';
 import 'package:zadrya/features/substances/presentation/substance_widgets.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The root screen of the Substances tab: the whole catalog, with an
 /// accent- and typo-tolerant search and a class filter (docs/SPEC.md,
-/// Substances; UC-05).
+/// Substances; UC-05), under the substances the user added
+/// (docs/adr/0067-own-substances.md).
 ///
 /// Navigation is passed in: the routes sit above the features (ADR 0008).
-class SubstancesScreen extends StatefulWidget {
+class SubstancesScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
-  const new({this.onOpenSubstance, this.onOpenChecker, super.key});
+  const new({
+    this.onOpenSubstance,
+    this.onOpenOwn,
+    this.onAddOwn,
+    this.onOpenChecker,
+    super.key,
+  });
 
   /// Opens the page of the substance with this canonical name.
   final void Function(String name)? onOpenSubstance;
+
+  /// Opens the page of the user's own substance with this id.
+  final void Function(String id)? onOpenOwn;
+
+  /// Opens the form for a new substance of the user's own with this name.
+  final void Function(String name)? onAddOwn;
 
   /// Opens the interaction checker.
   final VoidCallback? onOpenChecker;
 
   @override
-  State<SubstancesScreen> createState() => _SubstancesScreenState();
+  ConsumerState<SubstancesScreen> createState() => _SubstancesScreenState();
 }
 
-class _SubstancesScreenState extends State<SubstancesScreen> {
+class _SubstancesScreenState extends ConsumerState<SubstancesScreen> {
   final _query = TextEditingController();
   String? _class;
 
@@ -54,7 +73,17 @@ class _SubstancesScreenState extends State<SubstancesScreen> {
           ),
         ],
       ),
-      body: SafeArea(child: CatalogLoader(builder: _list)),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(child: CatalogLoader(builder: _list)),
+            if (widget.onAddOwn case final onAddOwn?) ...[
+              const Divider(height: 1),
+              AddOwnSubstanceButton(query: _query.text, onPressed: onAddOwn),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -67,6 +96,16 @@ class _SubstancesScreenState extends State<SubstancesScreen> {
       _query.text,
       psychoactiveClass: selected,
     );
+    final ownRead = ref.watch(customSubstancesProvider);
+    // Nobody knows the class of the user's own.
+    final own = ownRead.hasError || selected != null
+        ? const <CustomSubstance>[]
+        : searchByName(
+            _query.text,
+            ownRead.value?.items ?? const <CustomSubstance>[],
+            nameOf: (s) => s.name,
+          );
+    final skipped = ownRead.value?.problems.length ?? 0;
     final header = <Widget>[
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -123,17 +162,35 @@ class _SubstancesScreenState extends State<SubstancesScreen> {
         child: Semantics(
           liveRegion: true,
           child: Text(
-            l10n.substancesResultCount(results.length),
+            l10n.substancesResultCount(own.length + results.length),
             style: theme.textTheme.labelLarge!.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ),
       ),
-      if (results.isEmpty)
+      if (ownRead.hasError || skipped > 0)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: SettingsStatusLine(
+            text: ownRead.hasError
+                ? l10n.ownSubstancesUnreadable
+                : l10n.ownSubstancesSkipped(skipped),
+          ),
+        ),
+      if (own.isEmpty && results.isEmpty)
         Padding(
           padding: const EdgeInsets.all(16),
           child: NoteText(l10n.substancesNoResults),
+        ),
+      for (final substance in own)
+        ListTile(
+          title: Text(substance.name),
+          subtitle: Text(l10n.ownSubstanceSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: widget.onOpenOwn == null
+              ? null
+              : () => widget.onOpenOwn!(substance.id),
         ),
     ];
     return ListView.builder(

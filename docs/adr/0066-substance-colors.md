@@ -48,7 +48,7 @@ The fills of the dark theme reach 3:1 on every surface. Those of the light theme
 
 `SubstanceColorAssigner` follows the journal while the app is open and gives a color to every substance that has none, the first one taken first, in one transaction that reads again which are missing. So one place covers a first dose, an edit, the journals of version 0.1.0, and every import. It never writes over a color. A failure is silent: the dot is an empty ring, which says no class, until the next change or start. Without the dataset it writes nothing, because grey would stay.
 
-The user changes it on the page of the substance or in the logging form, where it is stored with the dose. A substance that was never logged shows the color it would get now, and says that Zadrya chooses it. A custom substance has no page, so the form is its only place. The palette is shown by family, and any color can be chosen for any substance.
+The user changes it on the page of the substance or in the logging form, where it is stored with the dose. A substance that was never logged shows the color it would get now, and says that Zadrya chooses it. A custom substance has the same row on its own page (docs/adr/0067-own-substances.md). The palette is shown by family, and any color can be chosen for any substance.
 
 ### Who chose it
 

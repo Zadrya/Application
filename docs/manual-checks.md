@@ -167,6 +167,19 @@ Spec: UC-10. Design: docs/adr/0057-ios-widget-extension.md, "The file the widget
 5. Wipe with a widget on the Home Screen: `surfaces` is gone and the widget shows nothing of the journal. Note how long it takes. Repeat it, kill the app while it deletes, and open it: the same holds.
 6. On a phone that can be erased: with the file there, install over it a build of the same version without the App Group entitlement, and wipe. The app says that the wipe did not finish and asks to be closed. Close it completely and open it: the welcome screen says that one file may be left, never that everything was deleted. Install the entitled build again and go through the welcome screen: `surfaces` is gone.
 
+## The user's own substances
+
+Spec: Substances (custom substances). Design: docs/adr/0067-own-substances.md. The widget tests use neither a real keyboard nor a screen reader.
+
+On Android and on iOS, on a small phone, once with the largest text:
+
+1. Journal > "+" > the substance: with the keyboard open the button "Add your own substance" stands right above it, and the list still scrolls. Type a name the catalog does not have, add it with the unit "drops" and log a dose: the form goes on with it without another search.
+2. Type "Molly" and add it: the note about MDMA appears without hiding the field, and its button logs MDMA. In Spanish as well.
+3. With TalkBack and with VoiceOver: the note is read when the name becomes one of the catalog, and again when it is one of your own. The disabled unit of a substance in use is read as disabled, and the reason under it is reached next.
+4. Add "Lithium" and log it next to a substance that lists it (Cannabis, MDMA): the warning is the same as the one its page shows.
+5. With a dose of your own substance active: the widget, the notification and the live display show its name, and none of them does after "Hide substance names" is on.
+6. Export, wipe, and import the file: the substance is back with its unit and description, and its doses show its name.
+
 ## The app icon
 
 Design: docs/adr/0059-app-icons.md. No test draws the icon the way a system does.

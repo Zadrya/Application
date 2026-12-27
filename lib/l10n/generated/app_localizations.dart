@@ -6494,7 +6494,7 @@ abstract class AppLocalizations {
   /// Why the unit field cannot be edited, and the error when a dose was logged while the form was open.
   ///
   /// In en, this message translates to:
-  /// **'The unit cannot change while doses or custom units use this substance: what is already logged would come to mean another amount.'**
+  /// **'The unit cannot change while doses or custom units use this substance: the amounts already saved would come to mean something else.'**
   String get ownSubstanceUnitLocked;
 
   /// Label of the description field.
@@ -6574,6 +6574,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your own, no data'**
   String get ownSubstanceSubtitle;
+
+  /// Message on the page of a substance of the user's own that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'This substance was deleted.'**
+  String get ownSubstanceNotFound;
+
+  /// First line of the page of a substance of the user's own; unit is the user's text, such as mg or drops.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own substance. Doses are counted in {unit}.'**
+  String ownSubstanceCountedIn(String unit);
+
+  /// Shown in place of an empty description.
+  ///
+  /// In en, this message translates to:
+  /// **'No description.'**
+  String get ownSubstanceNoDescription;
+
+  /// On the page of the user's own substance when the interaction check takes it for a catalog substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Its name is one of the catalog\'s names for {name}, so when you log it, its interactions are checked as those of {name}.'**
+  String ownSubstanceCheckedAs(String name);
+
+  /// Button to the page of the catalog substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}'**
+  String ownSubstanceOpenCatalog(String name);
+
+  /// On the page of the user's own substance when the catalog's interactions do not name it.
+  ///
+  /// In en, this message translates to:
+  /// **'No substance of the catalog lists it, so nothing is known about combining it. This does not mean that any combination is safe.'**
+  String get ownSubstanceNotListed;
+
+  /// Under an interaction level: the catalog substances that list the user's own substance at that level, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'With {names}'**
+  String ownSubstanceListedBy(String names);
+
+  /// Button to the form that changes the substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get ownSubstanceEdit;
+
+  /// Button that deletes the substance, on its page and in the dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get ownSubstanceDelete;
+
+  /// How many ingestions and custom units refer to the user's own substance.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by {ingestions, plural, =0{no ingestions} =1{1 ingestion} other{{ingestions} ingestions}} and {units, plural, =0{no custom units} =1{1 custom unit} other{{units} custom units}}.'**
+  String ownSubstanceUsedBy(int ingestions, int units);
+
+  /// Why there is no button to delete the substance, and the message when a dose was logged meanwhile.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be deleted while ingestions or custom units use it: they would lose its name.'**
+  String get ownSubstanceInUse;
+
+  /// Shown in place of the delete button when its use cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be read whether anything uses this substance, so it cannot be deleted now.'**
+  String get ownSubstanceUseUnreadable;
+
+  /// Title of the dialog before the substance is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String ownSubstanceDeleteQuestion(String name);
+
+  /// Text of the dialog before the substance is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Its color and its frequency rule, if it has them, are deleted with it. This cannot be undone.'**
+  String get ownSubstanceDeleteBody;
+
+  /// Message when deleting failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The substance could not be deleted. Nothing was changed.'**
+  String get ownSubstanceDeleteFailed;
+
+  /// In the Substances tab when stored substances of the user's own cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 of your own substances could not be read and is not listed.} other{{count} of your own substances could not be read and are not listed.}}'**
+  String ownSubstancesSkipped(int count);
 }
 
 class _AppLocalizationsDelegate

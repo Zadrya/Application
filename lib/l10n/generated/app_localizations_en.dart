@@ -4763,7 +4763,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownSubstanceUnitLocked =>
-      'The unit cannot change while doses or custom units use this substance: what is already logged would come to mean another amount.';
+      'The unit cannot change while doses or custom units use this substance: the amounts already saved would come to mean something else.';
 
   @override
   String get ownSubstanceDescriptionLabel => 'Description (optional)';
@@ -4817,4 +4817,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownSubstanceSubtitle => 'Your own, no data';
+
+  @override
+  String get ownSubstanceNotFound => 'This substance was deleted.';
+
+  @override
+  String ownSubstanceCountedIn(String unit) {
+    return 'Your own substance. Doses are counted in $unit.';
+  }
+
+  @override
+  String get ownSubstanceNoDescription => 'No description.';
+
+  @override
+  String ownSubstanceCheckedAs(String name) {
+    return 'Its name is one of the catalog\'s names for $name, so when you log it, its interactions are checked as those of $name.';
+  }
+
+  @override
+  String ownSubstanceOpenCatalog(String name) {
+    return 'Open $name';
+  }
+
+  @override
+  String get ownSubstanceNotListed =>
+      'No substance of the catalog lists it, so nothing is known about combining it. This does not mean that any combination is safe.';
+
+  @override
+  String ownSubstanceListedBy(String names) {
+    return 'With $names';
+  }
+
+  @override
+  String get ownSubstanceEdit => 'Edit';
+
+  @override
+  String get ownSubstanceDelete => 'Delete';
+
+  @override
+  String ownSubstanceUsedBy(int ingestions, int units) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ingestions,
+      locale: localeName,
+      other: '$ingestions ingestions',
+      one: '1 ingestion',
+      zero: 'no ingestions',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      units,
+      locale: localeName,
+      other: '$units custom units',
+      one: '1 custom unit',
+      zero: 'no custom units',
+    );
+    return 'Used by $_temp0 and $_temp1.';
+  }
+
+  @override
+  String get ownSubstanceInUse =>
+      'It cannot be deleted while ingestions or custom units use it: they would lose its name.';
+
+  @override
+  String get ownSubstanceUseUnreadable =>
+      'It could not be read whether anything uses this substance, so it cannot be deleted now.';
+
+  @override
+  String ownSubstanceDeleteQuestion(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get ownSubstanceDeleteBody =>
+      'Its color and its frequency rule, if it has them, are deleted with it. This cannot be undone.';
+
+  @override
+  String get ownSubstanceDeleteFailed =>
+      'The substance could not be deleted. Nothing was changed.';
+
+  @override
+  String ownSubstancesSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count of your own substances could not be read and are not listed.',
+      one: '1 of your own substances could not be read and is not listed.',
+    );
+    return '$_temp0';
+  }
 }

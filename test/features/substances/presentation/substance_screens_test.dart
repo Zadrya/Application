@@ -48,6 +48,19 @@ Future<void> pumpTall(
   await pumpApp(tester, overrides: overrides);
 }
 
+/// Pumps the app with no substance of the user's own, on a surface that shows
+/// the whole small catalog.
+Future<void> pumpCatalog(
+  WidgetTester tester, {
+  Locale locale = const Locale('en', 'US'),
+}) async {
+  tester.view
+    ..physicalSize = const Size(800, 900)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await pumpApp(tester, locale: locale, overrides: [ownSubstances(const [])]);
+}
+
 Future<void> scrollTo(WidgetTester tester, Finder finder) =>
     tester.scrollUntilVisible(
       finder,
@@ -62,7 +75,7 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) =>
 void main() {
   group('catalog', () {
     testWidgets('lists the whole catalog by name', (tester) async {
-      await pumpApp(tester);
+      await pumpCatalog(tester);
       await openTab(tester);
 
       expect(listedNames(tester), [
@@ -78,7 +91,7 @@ void main() {
     testWidgets('searches by alias, without accents, and says which alias', (
       tester,
     ) async {
-      await pumpApp(tester);
+      await pumpCatalog(tester);
       await openTab(tester);
 
       await tester.enterText(find.byType(TextField), 'yage');
@@ -90,7 +103,7 @@ void main() {
     });
 
     testWidgets('finds a name with a typo', (tester) async {
-      await pumpApp(tester);
+      await pumpCatalog(tester);
       await openTab(tester);
 
       await tester.enterText(find.byType(TextField), 'ketamien');
@@ -102,7 +115,7 @@ void main() {
     testWidgets('says when nothing matches, and clears the search', (
       tester,
     ) async {
-      await pumpApp(tester);
+      await pumpCatalog(tester);
       await openTab(tester);
 
       await tester.enterText(find.byType(TextField), 'zzzz');
@@ -118,7 +131,7 @@ void main() {
     });
 
     testWidgets('filters by class, and back to all classes', (tester) async {
-      await pumpApp(tester);
+      await pumpCatalog(tester);
       await openTab(tester);
 
       await tester.tap(find.widgetWithText(ChoiceChip, 'Stimulant'));
@@ -145,7 +158,7 @@ void main() {
     });
 
     testWidgets('names the classes in Spanish', (tester) async {
-      await pumpApp(tester, locale: const Locale('es', 'ES'));
+      await pumpCatalog(tester, locale: const Locale('es', 'ES'));
       await openTab(tester, label: 'Sustancias');
 
       expect(find.widgetWithText(ChoiceChip, 'Todas las clases'), findsOne);
@@ -154,7 +167,7 @@ void main() {
     });
 
     testWidgets('opens a substance page and comes back', (tester) async {
-      await pumpApp(tester);
+      await pumpCatalog(tester);
       await openTab(tester);
 
       await tester.tap(find.widgetWithText(ListTile, 'MDMA'));
@@ -169,7 +182,7 @@ void main() {
     });
 
     testWidgets('opens the checker', (tester) async {
-      await pumpApp(tester);
+      await pumpCatalog(tester);
       await openTab(tester);
 
       await tester.tap(find.byTooltip('Check interactions'));

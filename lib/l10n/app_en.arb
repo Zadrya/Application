@@ -5973,7 +5973,7 @@
   "@ownSubstanceUnitRequired": {
     "description": "Error when the unit shows nothing."
   },
-  "ownSubstanceUnitLocked": "The unit cannot change while doses or custom units use this substance: what is already logged would come to mean another amount.",
+  "ownSubstanceUnitLocked": "The unit cannot change while doses or custom units use this substance: the amounts already saved would come to mean something else.",
   "@ownSubstanceUnitLocked": {
     "description": "Why the unit field cannot be edited, and the error when a dose was logged while the form was open."
   },
@@ -6053,5 +6053,107 @@
   "ownSubstanceSubtitle": "Your own, no data",
   "@ownSubstanceSubtitle": {
     "description": "Under the name of a substance of the user's own in a list with the catalog's."
+  },
+  "ownSubstanceNotFound": "This substance was deleted.",
+  "@ownSubstanceNotFound": {
+    "description": "Message on the page of a substance of the user's own that no longer exists."
+  },
+  "ownSubstanceCountedIn": "Your own substance. Doses are counted in {unit}.",
+  "@ownSubstanceCountedIn": {
+    "description": "First line of the page of a substance of the user's own; unit is the user's text, such as mg or drops.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceNoDescription": "No description.",
+  "@ownSubstanceNoDescription": {
+    "description": "Shown in place of an empty description."
+  },
+  "ownSubstanceCheckedAs": "Its name is one of the catalog's names for {name}, so when you log it, its interactions are checked as those of {name}.",
+  "@ownSubstanceCheckedAs": {
+    "description": "On the page of the user's own substance when the interaction check takes it for a catalog substance.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceOpenCatalog": "Open {name}",
+  "@ownSubstanceOpenCatalog": {
+    "description": "Button to the page of the catalog substance.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceNotListed": "No substance of the catalog lists it, so nothing is known about combining it. This does not mean that any combination is safe.",
+  "@ownSubstanceNotListed": {
+    "description": "On the page of the user's own substance when the catalog's interactions do not name it."
+  },
+  "ownSubstanceListedBy": "With {names}",
+  "@ownSubstanceListedBy": {
+    "description": "Under an interaction level: the catalog substances that list the user's own substance at that level, separated by commas.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceEdit": "Edit",
+  "@ownSubstanceEdit": {
+    "description": "Button to the form that changes the substance."
+  },
+  "ownSubstanceDelete": "Delete",
+  "@ownSubstanceDelete": {
+    "description": "Button that deletes the substance, on its page and in the dialog."
+  },
+  "ownSubstanceUsedBy": "Used by {ingestions, plural, =0{no ingestions} =1{1 ingestion} other{{ingestions} ingestions}} and {units, plural, =0{no custom units} =1{1 custom unit} other{{units} custom units}}.",
+  "@ownSubstanceUsedBy": {
+    "description": "How many ingestions and custom units refer to the user's own substance.",
+    "placeholders": {
+      "ingestions": {
+        "type": "int"
+      },
+      "units": {
+        "type": "int"
+      }
+    }
+  },
+  "ownSubstanceInUse": "It cannot be deleted while ingestions or custom units use it: they would lose its name.",
+  "@ownSubstanceInUse": {
+    "description": "Why there is no button to delete the substance, and the message when a dose was logged meanwhile."
+  },
+  "ownSubstanceUseUnreadable": "It could not be read whether anything uses this substance, so it cannot be deleted now.",
+  "@ownSubstanceUseUnreadable": {
+    "description": "Shown in place of the delete button when its use cannot be read."
+  },
+  "ownSubstanceDeleteQuestion": "Delete {name}?",
+  "@ownSubstanceDeleteQuestion": {
+    "description": "Title of the dialog before the substance is deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSubstanceDeleteBody": "Its color and its frequency rule, if it has them, are deleted with it. This cannot be undone.",
+  "@ownSubstanceDeleteBody": {
+    "description": "Text of the dialog before the substance is deleted."
+  },
+  "ownSubstanceDeleteFailed": "The substance could not be deleted. Nothing was changed.",
+  "@ownSubstanceDeleteFailed": {
+    "description": "Message when deleting failed."
+  },
+  "ownSubstancesSkipped": "{count, plural, =1{1 of your own substances could not be read and is not listed.} other{{count} of your own substances could not be read and are not listed.}}",
+  "@ownSubstancesSkipped": {
+    "description": "In the Substances tab when stored substances of the user's own cannot be read.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

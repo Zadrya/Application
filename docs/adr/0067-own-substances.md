@@ -13,7 +13,7 @@ The spec asks for custom substances with a name, a unit and a description (docs/
 
 - **In the logging picker**, a button under the list adds one, with the search as its name. It is there with other matches too, but below them and never as one of them: the catalog entry has the data, so it comes first. After saving, logging goes on with the new substance.
 - **In the Substances tab**, the same button, and the user's own substances above the catalog's, found by the same search. A class filter leaves them out, since nobody knows their class.
-- **Each has its own page** (`/substances/own/:id`), with its unit and description, and the way to edit and delete it. The forms are pages the navigator owns, without a link of their own.
+- **Each has its own page** (`/substances/own/:id`), with its unit, description and color (ADR 0066), and the way to edit and delete it. The forms are pages the navigator owns, without a link of their own.
 - Every place that offers one says that it has no data, and its page says that no data does not mean safe.
 
 ### Names
@@ -29,7 +29,7 @@ The check on logging does find something for some of them (ADR 0019): a name tha
 
 ### Change and delete
 
-- **The unit cannot change while an ingestion or a custom unit refers to the substance** (`CustomSubstanceInUse`, ADR 0026), and the form says why. A custom unit's dose is counted in it, and the import already treats another unit as another substance (ADR 0041). The name and the description can change: an ingestion refers to the substance by its id, so its name is never lost, and past doses show the new one.
+- **The unit cannot change while an ingestion or a custom unit, an archived one too, refers to the substance** (`CustomSubstanceInUse`, ADR 0026), and the form says why. A custom unit's dose is counted in it, and the import already treats another unit as another substance (ADR 0041). The name and the description can change: an ingestion refers to the substance by its id, so its name is never lost, and past doses show the new one.
 - **One in use cannot be deleted.** The page says how many ingestions and custom units use it instead of offering the button. Deleting the doses with it was not made: that would remove history from a page that does not show it.
 - Deleting asks first, and takes its color and its frequency alert with it.
 
