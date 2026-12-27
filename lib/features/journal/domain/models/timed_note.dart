@@ -24,6 +24,11 @@ final class TimedNote {
     checkColor(colorArgb, 'colorArgb');
   }
 
+  /// What a note without a chosen color stores, since the format needs one.
+  /// It is the fixed gold of version 0.1.0, which never showed it, and it is
+  /// not in the palette (docs/adr/0034-experience-screen.md).
+  static const noColorArgb = 0xFFD4A84A;
+
   /// UUIDv7.
   final String id;
 
@@ -36,11 +41,14 @@ final class TimedNote {
   /// The note.
   final String text;
 
-  /// The marker color as 0xAARRGGBB.
+  /// The marker color as 0xAARRGGBB, [noColorArgb] for none.
   final int colorArgb;
 
   /// Whether the note is drawn on the timeline.
   final bool showInTimeline;
+
+  /// Whether somebody chose a color.
+  bool get hasColor => colorArgb != noColorArgb;
 
   @override
   bool operator ==(Object other) =>
