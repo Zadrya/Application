@@ -16,10 +16,13 @@ Color substanceColorOn(ColorScheme scheme, int argb) {
   );
 }
 
+/// The opacity of the uncertainty band that a line runs in, in its own color.
+const substanceBandOpacity = 0.18;
+
 /// How the stored color [argb] looks as a line on the surface of [scheme],
-/// where no ring helps: at least 3:1 (docs/adr/0066-substance-colors.md,
-/// Lines). One that is not in the palette moves towards the text color until
-/// it is.
+/// where no ring helps: at least 3:1, also inside its own band
+/// (docs/adr/0066-substance-colors.md, Lines). One that is not in the palette
+/// moves towards the text color until it is.
 Color substanceStrokeOn(ColorScheme scheme, int argb) {
   final color = SubstanceColor.of(argb);
   if (color != null) {
@@ -32,7 +35,11 @@ Color substanceStrokeOn(ColorScheme scheme, int argb) {
   final own = Color(argb).withAlpha(0xFF);
   for (var step = 0; step < 20; step++) {
     final mixed = Color.lerp(own, scheme.onSurface, step / 20)!;
-    if (_contrast(mixed, scheme.surface) >= 3) return mixed;
+    final band = Color.alphaBlend(
+      mixed.withValues(alpha: substanceBandOpacity),
+      scheme.surface,
+    );
+    if (_contrast(mixed, band) >= 3) return mixed;
   }
   return scheme.onSurface;
 }

@@ -40,7 +40,7 @@ A stored color stays: a later dataset that moves a substance to another class ch
 
 ### Two themes
 
-A color has a value for each theme, and the one of the dark theme is stored. `substanceColorOn` is the only place that turns a stored color into the one drawn. A color that is not in the palette (from a PsychonautWiki Journal file) is drawn as it is, opaque.
+A color has a value for each theme, and the one of the dark theme is stored. Only `substanceColorOn` (a dot or another fill, with a ring) and `substanceStrokeOn` (a line and its number, Lines below) turn a stored color into the one drawn. A color that is not in the palette (from a PsychonautWiki Journal file) is drawn as it is, opaque.
 
 The fills of the dark theme reach 3:1 on every surface. Those of the light theme do not: with 3:1, gold is brown and the dark shades are almost black. The ring of `SubstanceDot`, in `outline`, reaches it on every surface of both themes, for every fill (`test/core/theme/contrast_test.dart`). A color drawn without that ring has a darker value on the light theme (Lines, below).
 
@@ -83,7 +83,7 @@ The dots and the day sheet use the color. Under the grid, a legend names the fam
 
 Added 2026-12-26 with the colors of the timeline.
 
-- **A third value.** A line has no ring, so it has to reach 3:1 on the surface of the plot by itself. The values of the dark theme do. For the light theme each color has a darker one for lines, less bright than its dot. A color outside the palette moves towards the text color until it reaches 3:1.
+- **A third value.** A line has no ring, so it has to reach 3:1 by itself, on the surface of the plot and inside the uncertainty band of its own curve, which is the same color at an opacity of 18 %. The values of the dark theme do. For the light theme each color has a darker one for lines, less bright than its dot. A color outside the palette moves towards the text color until it reaches 3:1.
 - **Several curves of one substance** (another route, or a companion's doses). The first one, the user's own when there is one, has the stored color. Every other one gets the shade of the same family that the fewest curves of the timeline have. When the three shades run out they repeat, and a color outside the palette has no other shade. Two substances that share a shade keep it too: a substance looks the same everywhere.
 - So the color never tells curves apart by itself: the number on the badge and the name in the legend do, and planned curves stay dashed. The number is black or white, whichever is easier to read, at 4.5:1 or more.
 - **The now line** is in the text color, with its label. Its former teal would look like a dissociative. The iOS widget keeps the teal, next to its one gold curve.
