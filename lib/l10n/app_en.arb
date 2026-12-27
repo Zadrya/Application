@@ -186,9 +186,9 @@
       }
     }
   },
-  "logCustomUnitNotOffered": "The unit used until now ({name}) is not offered. Choose a unit before you save.",
-  "@logCustomUnitNotOffered": {
-    "description": "Under the dose when the custom unit it was counted in is archived, gone or cannot be read, so that no unit is chosen: a redose, or a unit picked before. The name can be statsCustomUnitMissing.",
+  "logUnitNotOffered": "The unit used until now ({name}) is not offered. Choose a unit before you save.",
+  "@logUnitNotOffered": {
+    "description": "Under the dose when the unit it was typed or stored in is not offered (a custom unit that is archived, gone or unreadable, or a unit the chosen substance does not have), so that no unit is chosen. The name can be statsCustomUnitMissing.",
     "placeholders": {
       "name": {
         "type": "String"
@@ -1375,10 +1375,6 @@
   "experienceEditUnreadable": "This ingestion could not be read exactly as stored, so editing it could change it without notice. It can only be deleted.",
   "@experienceEditUnreadable": {
     "description": "Shown for an ingestion with a read problem, which cannot be edited."
-  },
-  "experienceEditCustomUnitMissing": "The custom unit of this dose is not available, so saving would change what the dose means. Nothing can be saved.",
-  "@experienceEditCustomUnitMissing": {
-    "description": "Shown in the edit form when the ingestion custom unit cannot be offered."
   },
   "experienceEditFutureTaken": "A dose that was taken cannot move to the future. Pick a time up to now.",
   "@experienceEditFutureTaken": {

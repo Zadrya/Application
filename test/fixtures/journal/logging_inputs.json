@@ -1,5 +1,5 @@
 {
-  "$comment": "Reference cases of the logging form's inputs (lib/features/journal/domain/logging_inputs.dart; docs/adr/0027-logging-an-ingestion.md). 'unitChoices': the 'baseUnit' of the substance and route (null when unknown); 'expect' is the list of units offered, in order. 'baseUnit': 'customSubstanceUnits' (the units of a custom substance, null for a catalog substance) and 'catalogDoseUnits' (the dose units of each route of a catalog substance that has doses); 'expect' is the base unit, null when custom units cannot be offered. 'customUnitDose': 'count' custom units (null when unknown), with 'countIsEstimate' and 'countDeviation', of a unit whose 'dosePerUnit' (null when unknown) and 'unitIsEstimate' are given; 'expect' has the 'amount' and 'deviation' in the base unit (null when unknown) and 'isEstimate', or is 'invalid' with 'field'. Amounts are exact: the code rounds to 15 significant digits, so 3 x 0.1 is 0.3.",
+  "$comment": "Reference cases of the logging form's inputs (lib/features/journal/domain/logging_inputs.dart; docs/adr/0027-logging-an-ingestion.md). 'unitChoices': the 'baseUnit' of the substance and route (null when unknown); 'expect' is the list of units offered, in order. 'unitKept': a number typed in 'unit' when the substance changes to one whose unit is 'baseUnit'; 'expect' is the unit it keeps, null when the user is asked. 'baseUnit': 'customSubstanceUnits' (the units of a custom substance, null for a catalog substance) and 'catalogDoseUnits' (the dose units of each route of a catalog substance that has doses); 'expect' is the base unit, null when custom units cannot be offered. 'customUnitDose': 'count' custom units (null when unknown), with 'countIsEstimate' and 'countDeviation', of a unit whose 'dosePerUnit' (null when unknown) and 'unitIsEstimate' are given; 'expect' has the 'amount' and 'deviation' in the base unit (null when unknown) and 'isEstimate', or is 'invalid' with 'field'. Amounts are exact: the code rounds to 15 significant digits, so 3 x 0.1 is 0.3.",
   "unitChoices": {
     "cases": [
       { "name": "a mass base unit comes first, then the other masses", "baseUnit": "mg", "expect": ["mg", "µg", "g"], "source": "docs/SPEC.md, UC-02 edge cases: unit different from the dataset's (no implicit conversion, only between mass units)" },
@@ -7,6 +7,16 @@
       { "name": "micrograms with the Greek mu are not offered twice", "baseUnit": "μg", "expect": ["μg", "mg", "g"], "source": "docs/adr/0016-dose-classification-and-units.md: the Greek mu is an alias of the micro sign" },
       { "name": "a unit that is not a mass, then the masses", "baseUnit": "mg THC", "expect": ["mg THC", "µg", "mg", "g"], "source": "docs/SPEC.md, UC-02 edge cases: unit different from the dataset's (no implicit conversion)" },
       { "name": "no base unit: the masses", "baseUnit": null, "expect": ["µg", "mg", "g"], "source": "docs/SPEC.md, UC-02 edge cases: substance without data for the chosen route" }
+    ]
+  },
+  "unitKept": {
+    "cases": [
+      { "name": "grams stay grams next to mg", "unit": "g", "baseUnit": "mg", "expect": "g", "source": "docs/adr/0027-logging-an-ingestion.md (Units): a typed number never changes its unit" },
+      { "name": "mg stay mg when the next default is micrograms", "unit": "mg", "baseUnit": "µg", "expect": "mg", "source": "docs/adr/0027-logging-an-ingestion.md (Units): a typed number never changes its unit" },
+      { "name": "a mass without a base unit stays", "unit": "mg", "baseUnit": null, "expect": "mg", "source": "docs/adr/0027-logging-an-ingestion.md (Units): a mass means the same for every substance" },
+      { "name": "the same unit that is not a mass stays", "unit": "mg THC", "baseUnit": "mg THC", "expect": "mg THC", "source": "docs/adr/0027-logging-an-ingestion.md (Units)" },
+      { "name": "a unit that is not a mass is asked for", "unit": "mg THC", "baseUnit": "mg", "expect": null, "source": "docs/adr/0016-dose-classification-and-units.md: mg THC is not mg" },
+      { "name": "a unit that is not a mass, without a base unit", "unit": "ml", "baseUnit": null, "expect": null, "source": "docs/adr/0027-logging-an-ingestion.md (Units)" }
     ]
   },
   "baseUnit": {

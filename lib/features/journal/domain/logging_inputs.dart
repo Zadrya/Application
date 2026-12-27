@@ -27,6 +27,14 @@ List<String> unitChoices(String? baseUnit) {
   ];
 }
 
+/// The unit a number typed in [unit] keeps when the form changes to a
+/// substance and route whose unit is [baseUnit]: [unit] itself when it is
+/// [baseUnit] or a mass, which means the same for every substance, or null
+/// when the user has to say again what the number counts ("mg THC" of one
+/// substance is nothing of another). Never another unit: 2 g is never 2 mg.
+String? unitKept(String unit, {required String? baseUnit}) =>
+    unit == baseUnit || MassUnit.parse(unit) != null ? unit : null;
+
 /// The unit a custom unit's dose per unit is counted in: the units of a
 /// custom substance ([customSubstanceUnits]), or else the one dose unit the
 /// routes of a catalog substance use ([catalogDoseUnits], one entry per

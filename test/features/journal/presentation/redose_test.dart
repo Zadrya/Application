@@ -432,6 +432,37 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('a redose by another route keeps the unit of the last dose', (
+    tester,
+  ) async {
+    final experienceId = await logOne(
+      tester,
+      db,
+      IngestionDraft(
+        substanceRef: 'MDMA',
+        route: const DatasetRoute(AdministrationRoute.oral),
+        units: 'g',
+        dose: 0.1,
+        startAt: logNow.subtract(const Duration(hours: 1)),
+        zoneId: 'Europe/Madrid',
+      ),
+    );
+    await open(tester, db, experienceId);
+    await plan(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Dose'), '0.1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<IngestionRoute>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insufflated').last);
+    await tester.pumpAndSettle();
+    await save(tester);
+    final planned = (await rows(tester, db)).last;
+    expect(planned.route, 'insufflated');
+    expect(planned.dose, 0.1);
+    expect(planned.units, 'g');
+    await closeApp(tester);
+  });
+
   group('a redose of 1 custom unit that is not offered', () {
     /// Logs 1 "blue pill" of 100 mg and plans its redose.
     Future<void> planCounted(

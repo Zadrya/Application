@@ -147,7 +147,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String logCustomUnitNotOffered(String name) {
+  String logUnitNotOffered(String name) {
     return 'The unit used until now ($name) is not offered. Choose a unit before you save.';
   }
 
@@ -917,10 +917,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get experienceEditUnreadable =>
       'This ingestion could not be read exactly as stored, so editing it could change it without notice. It can only be deleted.';
-
-  @override
-  String get experienceEditCustomUnitMissing =>
-      'The custom unit of this dose is not available, so saving would change what the dose means. Nothing can be saved.';
 
   @override
   String get experienceEditFutureTaken =>

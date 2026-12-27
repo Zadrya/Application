@@ -29,6 +29,20 @@ void main() {
     }
   });
 
+  group('unitKept reference cases', () {
+    for (final entry in casesOf('unitKept')) {
+      test('${entry['name']} (${entry['source']})', () {
+        expect(
+          unitKept(
+            entry['unit']! as String,
+            baseUnit: entry['baseUnit'] as String?,
+          ),
+          entry['expect'],
+        );
+      });
+    }
+  });
+
   group('customUnitBaseUnit reference cases', () {
     for (final entry in casesOf('baseUnit')) {
       test('${entry['name']} (${entry['source']})', () {

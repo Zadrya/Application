@@ -316,11 +316,11 @@ abstract class AppLocalizations {
   /// **'The dose of one {name} is unknown, so the dose is unknown.'**
   String logCustomUnitUnknown(String name);
 
-  /// Under the dose when the custom unit it was counted in is archived, gone or cannot be read, so that no unit is chosen: a redose, or a unit picked before. The name can be statsCustomUnitMissing.
+  /// Under the dose when the unit it was typed or stored in is not offered (a custom unit that is archived, gone or unreadable, or a unit the chosen substance does not have), so that no unit is chosen. The name can be statsCustomUnitMissing.
   ///
   /// In en, this message translates to:
   /// **'The unit used until now ({name}) is not offered. Choose a unit before you save.'**
-  String logCustomUnitNotOffered(String name);
+  String logUnitNotOffered(String name);
 
   /// Error when a custom unit in use would be changed.
   ///
@@ -1484,12 +1484,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This ingestion could not be read exactly as stored, so editing it could change it without notice. It can only be deleted.'**
   String get experienceEditUnreadable;
-
-  /// Shown in the edit form when the ingestion custom unit cannot be offered.
-  ///
-  /// In en, this message translates to:
-  /// **'The custom unit of this dose is not available, so saving would change what the dose means. Nothing can be saved.'**
-  String get experienceEditCustomUnitMissing;
 
   /// Error in the edit form when a taken ingestion is moved to a future time.
   ///
