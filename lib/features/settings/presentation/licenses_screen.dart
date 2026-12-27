@@ -47,9 +47,14 @@ class LicensesScreen extends ConsumerWidget {
                   ? l10n.settingsDatasetAttribution
                   : l10n.licensesDataset('${dataset.datasetVersion}'),
             ),
+            // Whoever shares the dataset must meet both.
             _Address(
-              label: l10n.licensesDatasetLicense,
+              label: l10n.licensesDatasetLicense('CC BY-SA 4.0'),
               url: _licenseAddresses['CC-BY-SA-4.0']!,
+            ),
+            _Address(
+              label: l10n.licensesDatasetLicense('GPL-3.0-or-later'),
+              url: _licenseAddresses['GPL-3.0-or-later']!,
             ),
             if (dataset != null)
               for (final source in dataset.attribution)

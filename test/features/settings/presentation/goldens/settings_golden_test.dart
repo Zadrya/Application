@@ -132,7 +132,7 @@ void main() {
     ('settings_update', '/settings', 2880.0, 7840.0),
     ('settings_android11', '/settings', 3060.0, 8700.0),
     ('custom_units', '/settings/custom-units', 1000.0, 1900.0),
-    ('licenses', '/settings/licenses', 1950.0, 5100.0),
+    ('licenses', '/settings/licenses', 2150.0, 5450.0),
   ];
 
   for (final (screen, location, height100, height200) in screens) {
