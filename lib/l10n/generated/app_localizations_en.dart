@@ -3476,6 +3476,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsUnknownSubstance => 'Unknown custom substance';
 
   @override
+  String settingsUnitDelete(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String settingsUnitDeleteQuestion(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get settingsUnitDeleteBody =>
+      'No dose uses it. This cannot be undone.';
+
+  @override
+  String get settingsUnitDeleteConfirm => 'Delete';
+
+  @override
+  String settingsUnitDeletedDone(String name) {
+    return '$name deleted.';
+  }
+
+  @override
+  String get settingsUnitDeleteFailed =>
+      'The unit could not be deleted. Nothing was changed.';
+
+  @override
+  String get settingsUnitInUse =>
+      'It cannot be deleted: some doses use it and would lose their amount.';
+
+  @override
+  String get settingsUnitsUseUnreadable =>
+      'It could not be read which units your doses use, so none can be deleted now.';
+
+  @override
   String get settingsUnitAdd => 'Add unit';
 
   @override

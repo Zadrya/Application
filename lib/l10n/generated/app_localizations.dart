@@ -4681,6 +4681,54 @@ abstract class AppLocalizations {
   /// **'Unknown custom substance'**
   String get settingsUnknownSubstance;
 
+  /// Tooltip of the button that deletes a custom unit no ingestion counts in.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String settingsUnitDelete(String name);
+
+  /// Title of the confirmation before a custom unit is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String settingsUnitDeleteQuestion(String name);
+
+  /// Text of the confirmation before a custom unit is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'No dose uses it. This cannot be undone.'**
+  String get settingsUnitDeleteBody;
+
+  /// Button that deletes a custom unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get settingsUnitDeleteConfirm;
+
+  /// Shown after a custom unit was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} deleted.'**
+  String settingsUnitDeletedDone(String name);
+
+  /// Shown when a custom unit could not be deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The unit could not be deleted. Nothing was changed.'**
+  String get settingsUnitDeleteFailed;
+
+  /// Under a custom unit that ingestions count in, planned ones included; it can only be archived.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be deleted: some doses use it and would lose their amount.'**
+  String get settingsUnitInUse;
+
+  /// Notice on the custom units screen when the use of the units could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be read which units your doses use, so none can be deleted now.'**
+  String get settingsUnitsUseUnreadable;
+
   /// Button that opens the form for a new custom unit.
   ///
   /// In en, this message translates to:

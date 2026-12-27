@@ -165,6 +165,20 @@ final class CustomSubstanceRepository {
     );
   }
 
+  /// The ids of the custom units that an ingestion counts in, planned ones and
+  /// rows that cannot be read included: none of these can be deleted
+  /// ([deleteUnit]).
+  Stream<Set<String>> watchUsedUnits() {
+    final unit = _database.ingestions.customUnitId;
+    final query = _database.selectOnly(_database.ingestions, distinct: true)
+      ..addColumns([unit])
+      ..where(unit.isNotNull());
+    return journalStream(
+      _database,
+      query.watch().map((rows) => {for (final row in rows) row.read(unit)!}),
+    );
+  }
+
   /// Creates a custom unit of [substanceRef]. Throws [RecordNotFound] when
   /// [substanceRef] is a custom substance id that is not stored, and an
   /// [ArgumentError] for a value [CustomUnit] refuses.
