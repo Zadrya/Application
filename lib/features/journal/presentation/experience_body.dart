@@ -185,6 +185,7 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
     // identifier.
     String nameOf(String ref) => substanceName(l10n, names, ref);
     final unitNames = {for (final u in units) u.id: u.name};
+    final colors = ref.watch(substanceColorsProvider).value ?? const {};
     final now = ref.watch(clockProvider).now();
     final dataset = widget.dataset;
     final e = widget.experience;
@@ -283,6 +284,7 @@ class _ExperienceBodyState extends ConsumerState<ExperienceBody>
                 now: now,
                 zone: widget.zone,
                 notes: widget.notes,
+                colors: colors,
                 nameOf: nameOf,
                 consumerNameOf: (name) =>
                     journalSpelling(companions, name) ?? name,
