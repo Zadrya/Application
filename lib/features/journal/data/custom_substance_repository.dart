@@ -168,10 +168,15 @@ final class CustomSubstanceRepository {
   /// Creates a custom unit of [substanceRef]. Throws [RecordNotFound] when
   /// [substanceRef] is a custom substance id that is not stored, and an
   /// [ArgumentError] for a value [CustomUnit] refuses.
+  ///
+  /// [baseUnit] is the unit [dosePerUnit] is counted in, as the form showed
+  /// it. For a custom substance it must be the stored one, or this throws
+  /// [CustomSubstanceUnitChanged]: its unit can change while the form is open.
   Future<CustomUnit> createUnit({
     required String substanceRef,
     required String name,
     required String unit,
+    String? baseUnit,
     double? dosePerUnit,
     bool isEstimate = false,
   }) => journalWrite(_database, () async {
@@ -185,6 +190,12 @@ final class CustomSubstanceRepository {
       createdAt: _clock.now(),
     );
     await requireSubstance(_database, substanceRef);
+    final own = await (_database.select(
+      _database.customSubstances,
+    )..where((t) => t.id.equals(substanceRef))).getSingleOrNull();
+    if (own != null && own.units != baseUnit) {
+      throw CustomSubstanceUnitChanged(substanceRef);
+    }
     await _database
         .into(_database.customUnits)
         .insert(customUnitToRow(created));

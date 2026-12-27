@@ -111,11 +111,8 @@ class _OwnSubstanceFormState extends ConsumerState<OwnSubstanceForm>
     stored: widget.editing?.name,
   );
 
-  OwnTextError? get _unitError => ownLineError(
-    _unit.text,
-    max: maxOwnUnitLength,
-    stored: widget.editing?.units,
-  );
+  OwnTextError? get _unitError =>
+      ownUnitError(_unit.text, stored: widget.editing?.units);
 
   OwnTextError? get _descriptionError => ownDescriptionError(
     _description.text,
@@ -128,6 +125,9 @@ class _OwnSubstanceFormState extends ConsumerState<OwnSubstanceForm>
         OwnTextError.tooLong => AppLocalizations.of(
           context,
         ).ownSubstanceTooLong(max),
+        OwnTextError.notAUnit => AppLocalizations.of(
+          context,
+        ).ownSubstanceUnitNumber,
         OwnTextError.blank when _submitted => blank,
         _ => null,
       };
@@ -239,6 +239,7 @@ class _OwnSubstanceFormState extends ConsumerState<OwnSubstanceForm>
       children: [
         TextField(
           controller: _name,
+          autocorrect: false,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
@@ -276,6 +277,7 @@ class _OwnSubstanceFormState extends ConsumerState<OwnSubstanceForm>
         const SizedBox(height: 16),
         TextField(
           controller: _unit,
+          autocorrect: false,
           enabled: !unitLocked,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(

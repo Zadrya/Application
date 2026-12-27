@@ -46,6 +46,7 @@ Future<void> seedUnits(AppDatabase db) async {
   await units.createUnit(substanceRef: 'MDMA', name: 'Capsule', unit: 'cap');
   await units.createUnit(
     substanceRef: mystery.id,
+    baseUnit: 'drops',
     name: 'Dropper',
     unit: 'dropper',
     dosePerUnit: 20,

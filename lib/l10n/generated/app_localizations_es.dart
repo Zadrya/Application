@@ -53,6 +53,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get logSubstanceRecent => 'Recientes';
 
   @override
+  String get logSubstanceExact => 'Coincidencia exacta';
+
+  @override
   String get logSubstanceCustom => 'Tus sustancias';
 
   @override
@@ -3572,6 +3575,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esa sustancia ya no existe. Elige otra.';
 
   @override
+  String get settingsUnitSubstanceChanged =>
+      'La unidad de esa sustancia acaba de cambiar. No se ha guardado nada. Revisa la dosis de una unidad y guarda de nuevo.';
+
+  @override
+  String settingsUnitDoseOtherUnit(String typed, String units) {
+    return 'Lo escribiste en $typed, y esta sustancia se cuenta ahora en $units. Escribe la dosis de nuevo en $units.';
+  }
+
+  @override
   String settingsUnitDoseAmbiguous(String decimal, String whole) {
     return 'Esto podría ser un separador de miles, así que no se adivina. Escríbelo de forma que solo pueda significar una cosa, como $decimal o $whole.';
   }
@@ -4812,6 +4824,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ownSubstanceUnitRequired => 'Escribe una unidad.';
+
+  @override
+  String get ownSubstanceUnitNumber =>
+      'Escribe solo la unidad, como mg o gotas. El número va con cada dosis.';
 
   @override
   String get ownSubstanceUnitLocked =>

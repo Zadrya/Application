@@ -92,19 +92,19 @@ class _SubstancesScreenState extends ConsumerState<SubstancesScreen> {
     final theme = Theme.of(context);
     final classes = catalog.search.classes;
     final selected = classes.contains(_class) ? _class : null;
-    final results = catalog.search.search(
-      _query.text,
-      psychoactiveClass: selected,
-    );
     final ownRead = ref.watch(customSubstancesProvider);
     // Nobody knows the class of the user's own.
-    final own = ownRead.hasError || selected != null
+    final readable = ownRead.hasError || selected != null
         ? const <CustomSubstance>[]
-        : searchByName(
-            _query.text,
-            ownRead.value?.items ?? const <CustomSubstance>[],
-            nameOf: (s) => s.name,
-          );
+        : ownRead.value?.items ?? const <CustomSubstance>[];
+    final matches = searchSubstances(
+      _query.text,
+      catalog: catalog.search,
+      own: readable,
+      nameOf: (s) => s.name,
+      psychoactiveClass: selected,
+    );
+    final own = [...matches.exactOwn, ...matches.own];
     final skipped = ownRead.value?.problems.length ?? 0;
     final header = <Widget>[
       Padding(
@@ -162,7 +162,9 @@ class _SubstancesScreenState extends ConsumerState<SubstancesScreen> {
         child: Semantics(
           liveRegion: true,
           child: Text(
-            l10n.substancesResultCount(own.length + results.length),
+            l10n.substancesResultCount(
+              matches.exactCatalog.length + own.length + matches.catalog.length,
+            ),
             style: theme.textTheme.labelLarge!.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -178,11 +180,12 @@ class _SubstancesScreenState extends ConsumerState<SubstancesScreen> {
                 : l10n.ownSubstancesSkipped(skipped),
           ),
         ),
-      if (own.isEmpty && results.isEmpty)
+      if (matches.isEmpty)
         Padding(
           padding: const EdgeInsets.all(16),
           child: NoteText(l10n.substancesNoResults),
         ),
+      for (final match in matches.exactCatalog) _catalogTile(l10n, match),
       for (final substance in own)
         ListTile(
           title: Text(substance.name),
@@ -194,27 +197,29 @@ class _SubstancesScreenState extends ConsumerState<SubstancesScreen> {
         ),
     ];
     return ListView.builder(
-      itemCount: header.length + results.length,
-      itemBuilder: (context, index) {
-        if (index < header.length) return header[index];
-        final match = results[index - header.length];
-        final substance = match.substance;
-        final alias = match.matchedAlias;
-        final classNames = substance.classes.psychoactive
-            .map(l10n.psychoactiveClassName)
-            .join(', ');
-        final subtitle = alias != null
-            ? l10n.substancesAliasMatch(alias)
-            : classNames;
-        return ListTile(
-          title: Text(substance.name),
-          subtitle: subtitle.isEmpty ? null : Text(subtitle),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: widget.onOpenSubstance == null
-              ? null
-              : () => widget.onOpenSubstance!(substance.name),
-        );
-      },
+      itemCount: header.length + matches.catalog.length,
+      itemBuilder: (context, index) => index < header.length
+          ? header[index]
+          : _catalogTile(l10n, matches.catalog[index - header.length]),
+    );
+  }
+
+  Widget _catalogTile(AppLocalizations l10n, CatalogMatch match) {
+    final substance = match.substance;
+    final alias = match.matchedAlias;
+    final classNames = substance.classes.psychoactive
+        .map(l10n.psychoactiveClassName)
+        .join(', ');
+    final subtitle = alias != null
+        ? l10n.substancesAliasMatch(alias)
+        : classNames;
+    return ListTile(
+      title: Text(substance.name),
+      subtitle: subtitle.isEmpty ? null : Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: widget.onOpenSubstance == null
+          ? null
+          : () => widget.onOpenSubstance!(substance.name),
     );
   }
 }

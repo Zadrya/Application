@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/app.dart';
 import 'package:zadrya/core/database/uuid_v7.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/models/custom_substance.dart';
 import 'package:zadrya/features/journal/presentation/substance_picker.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -20,6 +21,8 @@ final CustomSubstance valerian = CustomSubstance(
 Future<List<LogSubstance?>> pumpPicker(
   WidgetTester tester, {
   List<LogSubstance> recent = const [],
+  List<Substance>? catalog,
+  List<CustomSubstance>? custom,
 }) async {
   tester.view
     ..physicalSize = const Size(400, 1200)
@@ -36,8 +39,8 @@ Future<List<LogSubstance?>> pumpPicker(
             await Navigator.of(context).push<LogSubstance>(
               MaterialPageRoute(
                 builder: (_) => SubstancePickerScreen(
-                  catalog: logDataset.substances,
-                  custom: [valerian],
+                  catalog: catalog ?? logDataset.substances,
+                  custom: custom ?? [valerian],
                   recent: recent,
                 ),
               ),
@@ -122,6 +125,60 @@ void main() {
       'Ketamine',
       'Phenelzine',
     ]);
+  });
+
+  testWidgets('a full name is first, above near ones logged lately and near '
+      'own ones', (tester) async {
+    Substance named(String name) => Substance(
+      name: name,
+      aliases: const [],
+      url: 'https://psychonautwiki.org/wiki/$name',
+      categories: const [],
+      classes: const SubstanceClasses(psychoactive: [], chemical: []),
+      roas: const [],
+      crossTolerances: const [],
+      interactions: const Interactions(
+        dangerous: [],
+        unsafe: [],
+        uncertain: [],
+      ),
+      toxicities: const [],
+    );
+    final near = [
+      for (final name in ['MDA', 'MDEA', 'MDAI']) named(name),
+    ];
+    final own = CustomSubstance(id: UuidV7().next(), name: 'MDNA', units: 'mg');
+    final picked = await pumpPicker(
+      tester,
+      catalog: [...near, named('MDMA')],
+      custom: [own],
+      recent: [
+        for (final substance in near) LogSubstance.catalog(substance),
+        LogSubstance.custom(own),
+      ],
+    );
+    await search(tester, 'MDMA');
+
+    expect(listed(tester), ['MDMA', 'MDA', 'MDAI', 'MDEA']);
+    expect(find.text('Exact match'), findsOneWidget);
+    expect(find.text('Recent'), findsNothing);
+    expect(find.text('Your substances'), findsNothing);
+
+    // With nothing better, they are where they always are.
+    await search(tester, 'MDXA');
+    expect(listed(tester).take(5), ['MDA', 'MDEA', 'MDAI', 'MDNA', 'MDNA']);
+    await search(tester, 'MDMA');
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+    expect(picked.single!.ref, 'MDMA');
+  });
+
+  testWidgets('never corrects what is typed', (tester) async {
+    await pumpPicker(tester);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).autocorrect,
+      isFalse,
+    );
   });
 
   testWidgets('says when nothing matches', (tester) async {

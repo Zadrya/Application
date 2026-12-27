@@ -70,7 +70,14 @@ The 5 seconds follow UC-03. A screen reader announces the snackbar, but reading 
 
 ### Substance picker
 
-The accent- and typo-tolerant catalog search (docs/adr/0025-catalog-search-and-substance-screens.md) over the catalog names and aliases, with the custom substances and up to five recent substances (from the stored ingestions) on top. The custom names are searched with the same folding, tiers and typos (`searchByName`), here and where a custom unit picks its substance, and a substance found by an alias says which one. The recent ones stay in the order they were logged.
+The accent- and typo-tolerant catalog search (docs/adr/0025-catalog-search-and-substance-screens.md) over the catalog names and aliases, with the custom substances and up to five recent substances (from the stored ingestions) on top. The custom names are searched with the same folding, tiers and typos (`searchSubstances`), and a substance found by an alias says which one. The recent ones stay in the order they were logged.
+
+The first row is the one that is tapped, so a substance that is only near the search never stands above the one it names:
+
+- **What the search names comes first**, under "Exact match": every substance whose whole name or alias it is, the catalog's before the user's own, because the catalog has the data.
+- **A substance only a typo away is neither recent nor in the user's own section** as soon as anything matches better, in the catalog or not. Otherwise a full "MDMA" listed MDA, MDEA and MDAI first when they were logged lately. In the catalog section they stay, last.
+
+The Substances tab and the picker of a custom unit follow the same two rules, without the headings.
 
 ## Consequences
 

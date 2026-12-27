@@ -154,6 +154,12 @@ abstract class AppLocalizations {
   /// **'Recent'**
   String get logSubstanceRecent;
 
+  /// Heading, first in the picker, of the substances whose name or alias is exactly the search.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact match'**
+  String get logSubstanceExact;
+
   /// Heading of the substances the user created, in the picker.
   ///
   /// In en, this message translates to:
@@ -4807,11 +4813,23 @@ abstract class AppLocalizations {
   /// **'The substance list could not be read. Your custom substances are still shown.'**
   String get settingsUnitCatalogFailed;
 
-  /// Message when the chosen custom substance was deleted before saving.
+  /// Message when the chosen custom substance was deleted before saving a custom unit or an ingestion.
   ///
   /// In en, this message translates to:
   /// **'That substance no longer exists. Choose another one.'**
   String get settingsUnitSubstanceGone;
+
+  /// Message when the unit of the chosen custom substance changed while a custom unit was being saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The unit of that substance has just changed. Nothing was saved. Check the dose of one unit and save again.'**
+  String get settingsUnitSubstanceChanged;
+
+  /// Error under the dose of a new custom unit when the unit of the substance changed, or another substance was chosen, after it was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'You entered this in {typed}, and this substance is now counted in {units}. Enter the dose again in {units}.'**
+  String settingsUnitDoseOtherUnit(String typed, String units);
 
   /// Error when the dose of a unit has a separator followed by exactly three digits after a whole part other than 0, which could group thousands in any language.
   ///
@@ -6525,6 +6543,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a unit.'**
   String get ownSubstanceUnitRequired;
+
+  /// Error when the unit starts with a number or has no letter, such as 5 or 100 mg.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter only the unit, such as mg or drops. The number goes with each dose.'**
+  String get ownSubstanceUnitNumber;
 
   /// Why the unit field cannot be edited, and the error when a dose was logged while the form was open.
   ///

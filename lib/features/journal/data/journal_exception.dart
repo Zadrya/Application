@@ -89,6 +89,19 @@ final class CustomSubstanceInUse extends JournalException {
   String toString() => 'CustomSubstanceInUse($id)';
 }
 
+/// The custom substance [id] is not counted in the unit any more that the
+/// form showed for the dose of one custom unit: 2 g would be stored as 2 mg.
+final class CustomSubstanceUnitChanged extends JournalException {
+  /// Creates the exception.
+  const new(this.id);
+
+  /// The substance.
+  final String id;
+
+  @override
+  String toString() => 'CustomSubstanceUnitChanged($id)';
+}
+
 /// The reminder [id] already is the one hydration reminder, redose alert,
 /// reminder of planned doses or frequency alert of its substance
 /// (docs/adr/0054-reminder-model-and-planner.md, Model).

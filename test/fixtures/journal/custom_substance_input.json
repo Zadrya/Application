@@ -122,6 +122,108 @@
       }
     ]
   },
+  "unit": {
+    "max": 20,
+    "cases": [
+      {
+        "name": "letters",
+        "typed": "mg",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a letter that is a symbol for micro",
+        "typed": "µg",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "another alphabet",
+        "typed": "мг",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a percent sign",
+        "typed": "%",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a number after the letters",
+        "typed": "mg/100 ml",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "words",
+        "typed": "half pill",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a number",
+        "typed": "5",
+        "error": "notAUnit",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "zero",
+        "typed": "0",
+        "error": "notAUnit",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "an amount",
+        "typed": "100 mg",
+        "error": "notAUnit",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "an amount after a sign",
+        "typed": "(100 mg)",
+        "error": "notAUnit",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a fraction",
+        "typed": "½ pill",
+        "error": "notAUnit",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "digits of another script",
+        "typed": "٥ mg",
+        "error": "notAUnit",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "only a symbol",
+        "typed": "+",
+        "error": "notAUnit",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "nothing",
+        "typed": " ",
+        "error": "blank",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "one longer than the limit",
+        "typed": "aaaaaaaaaaaaaaaaaaaaa",
+        "error": "tooLong",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a stored one that did not change is kept",
+        "typed": "100 mg",
+        "error": null,
+        "storedIsTyped": true,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      }
+    ]
+  },
   "description": {
     "max": 1000,
     "cases": [

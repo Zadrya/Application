@@ -48,6 +48,12 @@ void main() {
           ownLineError(typed, max: maxOwnNameLength, stored: stored),
     ),
     (
+      'unit',
+      maxOwnUnitLength,
+      cleanOwnLine,
+      (String typed, String? stored) => ownUnitError(typed, stored: stored),
+    ),
+    (
       'description',
       maxOwnDescriptionLength,
       cleanOwnDescription,

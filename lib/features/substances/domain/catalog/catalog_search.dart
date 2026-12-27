@@ -5,14 +5,29 @@ import 'dart:math' as math;
 import 'package:meta/meta.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 
+/// How a query matches.
+enum MatchKind {
+  /// It is the whole name or alias.
+  exact,
+
+  /// It is a part of it, or empty.
+  part,
+
+  /// It is only a typo away.
+  typo,
+}
+
 /// One substance found by [CatalogSearch.search].
 @immutable
 final class CatalogMatch {
   /// Creates the match.
-  const new({required this.substance, this.matchedAlias});
+  const new({required this.substance, required this.kind, this.matchedAlias});
 
   /// The substance.
   final Substance substance;
+
+  /// How well the query matches it.
+  final MatchKind kind;
 
   /// The alias the query matched best, so the list can say why the
   /// substance is there; null when the name matched or the query is empty.
@@ -56,6 +71,7 @@ final class CatalogSearch {
       for (final (rank, entry) in _ranked(query, candidates))
         CatalogMatch(
           substance: entry.item,
+          kind: rank.kind,
           matchedAlias: rank.textIndex == 0
               ? null
               : entry.item.aliases[rank.textIndex - 1],
@@ -64,19 +80,82 @@ final class CatalogSearch {
   }
 }
 
-/// The [items] whose name, given by [nameOf], matches [query], in the order
-/// and with the tolerance of [CatalogSearch.search]: what the user named
-/// themselves is found like the catalog.
-List<T> searchByName<T>(
-  String query,
-  Iterable<T> items, {
+/// What a search finds in the catalog and among the substances the user
+/// named, in the order it is shown: [exactCatalog], [exactOwn], [own],
+/// [catalog] (docs/adr/0027-logging-an-ingestion.md, Substance picker).
+/// Nothing is in two of them.
+@immutable
+final class SubstanceMatches<T> {
+  const new _({
+    required this.exactCatalog,
+    required this.exactOwn,
+    required this.own,
+    required this.catalog,
+    required this.hidesTypos,
+  });
+
+  /// The catalog substances whose name or alias is the query. They come
+  /// before [exactOwn]: they have the data.
+  final List<CatalogMatch> exactCatalog;
+
+  /// The user's own whose name is the query.
+  final List<T> exactOwn;
+
+  /// The user's other ones, without those only a typo away while
+  /// [hidesTypos].
+  final List<T> own;
+
+  /// The other catalog substances; the ones only a typo away are last.
+  final List<CatalogMatch> catalog;
+
+  /// Whether something matches better than with a typo. A substance only a
+  /// typo away then never stands above the catalog, as a recent one either:
+  /// a full "MDMA" must not list MDA first.
+  final bool hidesTypos;
+
+  /// Whether nothing was found.
+  bool get isEmpty =>
+      exactCatalog.isEmpty &&
+      exactOwn.isEmpty &&
+      own.isEmpty &&
+      catalog.isEmpty;
+}
+
+/// Searches [catalog] and [own], whose names are given by [nameOf], with the
+/// same tolerance and order: what the user named themselves is found like the
+/// catalog.
+SubstanceMatches<T> searchSubstances<T>(
+  String query, {
+  required CatalogSearch catalog,
+  required Iterable<T> own,
   required String Function(T item) nameOf,
-}) => List.unmodifiable([
-  for (final (_, entry) in _ranked(query, [
-    for (final item in items) _Entry(item, nameOf(item)),
-  ]))
-    entry.item,
-]);
+  String? psychoactiveClass,
+}) {
+  final found = catalog.search(query, psychoactiveClass: psychoactiveClass);
+  final named = _ranked(query, [
+    for (final item in own) _Entry(item, nameOf(item)),
+  ]);
+  final hidesTypos =
+      found.any((m) => m.kind != MatchKind.typo) ||
+      named.any((m) => m.$1.kind != MatchKind.typo);
+  return SubstanceMatches._(
+    exactCatalog: List.unmodifiable(
+      found.where((m) => m.kind == MatchKind.exact),
+    ),
+    exactOwn: List.unmodifiable([
+      for (final (rank, entry) in named)
+        if (rank.kind == MatchKind.exact) entry.item,
+    ]),
+    own: List.unmodifiable([
+      for (final (rank, entry) in named)
+        if (rank.kind == MatchKind.part ||
+            rank.kind == MatchKind.typo && !hidesTypos)
+          entry.item,
+    ]),
+    catalog: List.unmodifiable(found.where((m) => m.kind != MatchKind.exact)),
+    hidesTypos: hidesTypos,
+  );
+}
 
 /// The [candidates] that match [query], best first, then by folded name; all
 /// of them, by folded name, when the query folds to nothing.
@@ -87,7 +166,7 @@ List<(_Rank, _Entry<T>)> _ranked<T>(
   final q = foldForSearch(query);
   return [
     for (final entry in candidates)
-      if (q.isEmpty ? const _Rank(0, 0, 0) : entry.rank(q) case final rank?)
+      if (q.isEmpty ? const _Rank(1, 0, 0) : entry.rank(q) case final rank?)
         (rank, entry),
   ]..sort((a, b) {
     final byRank = a.$1.compareTo(b.$1);
@@ -178,6 +257,12 @@ final class _Rank implements Comparable<_Rank> {
 
   /// 0 for the name, 1 + the alias's index for an alias.
   final int textIndex;
+
+  MatchKind get kind => switch (tier) {
+    0 => MatchKind.exact,
+    4 => MatchKind.typo,
+    _ => MatchKind.part,
+  };
 
   @override
   int compareTo(_Rank other) {

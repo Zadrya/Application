@@ -123,6 +123,56 @@ void main() {
         await closeApp(tester);
       });
 
+  group('while the logging form is open', () {
+    Future<void> openWithDose(WidgetTester tester) async {
+      await addOwn(tester, 'Kanna');
+      await searchFor(tester, db, 'Kanna');
+      await tester.tap(find.widgetWithText(ListTile, 'Kanna'));
+      await tester.pumpAndSettle();
+      await type(tester, 'Dose', '5');
+    }
+
+    CustomSubstanceRepository repository() =>
+        CustomSubstanceRepository(db, clock: FixedClock(logNow));
+
+    ownTest('a changed unit leaves a typed dose in its own', (tester) async {
+      await openWithDose(tester);
+      await tester.runAsync(() async {
+        final id = (await db.select(db.customSubstances).get()).single.id;
+        await repository().updateSubstance(
+          CustomSubstance(id: id, name: 'Kanna', units: 'drops'),
+        );
+      });
+      await tester.pumpAndSettle();
+      await logDose(tester, '5');
+
+      final row = (await tester.runAsync(() => db.select(db.ingestions).get()))!
+          .single;
+      expect((row.dose, row.units), (5, 'ml'));
+    });
+
+    ownTest('one deleted meanwhile is told, and nothing is logged', (
+      tester,
+    ) async {
+      await openWithDose(tester);
+      await tester.runAsync(() async {
+        final id = (await db.select(db.customSubstances).get()).single.id;
+        await repository().deleteSubstance(id);
+      });
+      await tester.pumpAndSettle();
+      await logDose(tester, '5');
+
+      expect(
+        find.text('That substance no longer exists. Choose another one.'),
+        findsOneWidget,
+      );
+      expect(
+        await tester.runAsync(() => db.select(db.ingestions).get()),
+        isEmpty,
+      );
+    });
+  });
+
   ownTest('a search adds its text also next to matches, and logging goes on '
       'with it', (tester) async {
     await searchFor(tester, db, ' ca ');

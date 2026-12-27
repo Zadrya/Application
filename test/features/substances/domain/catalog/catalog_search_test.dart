@@ -67,17 +67,51 @@ void main() {
     expect(catalog.classes.clear, throwsUnsupportedError);
   });
 
-  group('searchByName', () {
+  group('searchSubstances over own names', () {
     final own = _fixture['ownNames']! as Map<String, Object?>;
     for (final raw in own['cases']! as List<Object?>) {
       final entry = raw! as Map<String, Object?>;
       test('${entry['name']} (${entry['source']})', () {
-        final found = searchByName(
+        final found = searchSubstances(
           entry['query']! as String,
-          _strings(own['names']),
+          catalog: CatalogSearch(const []),
+          own: _strings(own['names']),
           nameOf: (name) => name,
         );
-        expect(found, entry['expect']);
+        expect([...found.exactOwn, ...found.own], entry['expect']);
+        expect(found.isEmpty, (entry['expect']! as List<Object?>).isEmpty);
+      });
+    }
+  });
+
+  group('searchSubstances over the catalog and own names', () {
+    final together = _fixture['together']! as Map<String, Object?>;
+    for (final raw in together['cases']! as List<Object?>) {
+      final entry = raw! as Map<String, Object?>;
+      test('${entry['name']} (${entry['source']})', () {
+        final found = searchSubstances(
+          entry['query']! as String,
+          catalog: CatalogSearch([
+            // A name, or [name, alias].
+            for (final item in entry['catalog']! as List<Object?>)
+              _substance({
+                'name': item is List<Object?> ? item.first : item,
+                'aliases': item is List<Object?>
+                    ? item.sublist(1)
+                    : <Object?>[],
+                'psychoactive': <Object?>[],
+              }),
+          ]),
+          own: _strings(entry['own']),
+          nameOf: (name) => name,
+        );
+        expect(
+          found.exactCatalog.map(_notation).toList(),
+          entry['exactCatalog'],
+        );
+        expect(found.exactOwn, entry['exactOwn']);
+        expect(found.own, entry['expectOwn']);
+        expect(found.catalog.map(_notation).toList(), entry['expectCatalog']);
       });
     }
   });
