@@ -295,7 +295,7 @@ void main() {
       now: at(100),
       notes: const [],
     ), consumerNameOf: (name) => name == 'alex' ? 'Alex' : name);
-    const own = '1. Alpha, Oral';
+    const own = '1. Alpha, Oral, taken by me';
     const companion = '2. Alpha, Oral, taken by Alex';
     expect(find.text(own), findsOneWidget);
     expect(find.text(companion), findsOneWidget);
@@ -321,6 +321,40 @@ void main() {
     expect(find.text(own), findsNWidgets(2));
     expect(find.text(companion), findsNWidgets(2));
     handle.dispose();
+  });
+
+  testWidgets("the user's own curve and markers are painted last, over a "
+      "companion's (docs/adr/0031-timeline-painter.md, Drawing)", (
+    tester,
+  ) async {
+    await pumpTimeline(tester, (
+      series: seriesOf([
+        ingestion('Alpha', 0),
+        ingestion('Alpha', 0, consumer: 'Alex'),
+      ]),
+      now: at(100),
+      notes: const [],
+    ));
+    final painter = painterOf(tester);
+    final style = painter.scene.style;
+    // As 32 bits: a paint gives its color back rounded.
+    final own = style.colorOf(0).toARGB32();
+    final companion = style.colorOf(1).toARGB32();
+    expect(own, isNot(companion));
+
+    final canvas = TestRecordingCanvas();
+    painter.paint(canvas, painter.scene.size);
+    List<int> colorsOf(PaintingStyle paintingStyle) => [
+      for (final call in canvas.invocations)
+        if (call.invocation.memberName == #drawPath)
+          if (call.invocation.positionalArguments[1] case final Paint paint
+              when paint.style == paintingStyle &&
+                  [own, companion].contains(paint.color.toARGB32()))
+            paint.color.toARGB32(),
+    ];
+    // The curves, then the markers.
+    expect(colorsOf(PaintingStyle.stroke), [companion, own]);
+    expect(colorsOf(PaintingStyle.fill), [companion, own]);
   });
 
   testWidgets('another zone changes the clock times', (tester) async {

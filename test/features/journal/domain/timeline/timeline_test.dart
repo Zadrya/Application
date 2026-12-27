@@ -291,6 +291,7 @@ void main() {
         expect(read.id, ingestion.id);
         expect(read.startAt, ingestion.startAt);
         expect(read.isPlanned, ingestion.isPlanned);
+        expect(read.consumerName, ingestion.consumerName);
       });
     }
   });

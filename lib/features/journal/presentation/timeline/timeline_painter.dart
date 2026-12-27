@@ -42,7 +42,9 @@ class TimelinePainter extends CustomPainter {
     canvas
       ..save()
       ..clipRect(plot.inflate(2));
-    for (final paths in scene.paths) {
+    // From the last series to the first, so that the user's own, which come
+    // first, are on top of a companion's.
+    for (final paths in scene.paths.reversed) {
       if (paths.band case final band?) {
         canvas.drawPath(
           band,
@@ -50,7 +52,7 @@ class TimelinePainter extends CustomPainter {
         );
       }
     }
-    for (final paths in scene.paths) {
+    for (final paths in scene.paths.reversed) {
       final stroke = Paint()
         ..color = paths.color
         ..style = PaintingStyle.stroke
@@ -85,10 +87,10 @@ class TimelinePainter extends CustomPainter {
       );
     }
 
-    for (final mark in scene.undrawn) {
+    for (final mark in scene.undrawn.reversed) {
       _undrawn(canvas, mark, plot);
     }
-    for (final marker in scene.markers) {
+    for (final marker in scene.markers.reversed) {
       _marker(canvas, marker, plot);
     }
 
@@ -103,7 +105,7 @@ class TimelinePainter extends CustomPainter {
       scene.nowLabel?.painter.paint(canvas, scene.nowLabel!.offset);
     }
 
-    for (final badge in scene.badges) {
+    for (final badge in scene.badges.reversed) {
       canvas.drawCircle(
         badge.center,
         badge.radius,

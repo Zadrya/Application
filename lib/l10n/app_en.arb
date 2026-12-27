@@ -613,6 +613,21 @@
       }
     }
   },
+  "timelineSeriesNameMine": "{number}. {substance}, {route}, taken by me",
+  "@timelineSeriesNameMine": {
+    "description": "The name of the curve of the user's own doses, only when another person has a curve next to it.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "substance": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      }
+    }
+  },
   "timelineSeriesNameOfCompanion": "{number}. {substance}, {route}, taken by {name}",
   "@timelineSeriesNameOfCompanion": {
     "description": "The name of the curve of another person's doses: its number on the timeline, the substance, the route and the companion's name.",
