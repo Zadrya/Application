@@ -1,0 +1,347 @@
+{
+  "$comment": "Reference cases of lib/features/journal/domain/custom_substance_input.dart. \"error\" is null when the text can be saved; a text longer than a line is given as \"repeat\", one character and how many.",
+  "line": {
+    "max": 60,
+    "cases": [
+      {
+        "name": "a plain name",
+        "typed": "Kava",
+        "cleaned": "Kava",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "spaces around and inside are cleaned",
+        "typed": "  House \t blend\n",
+        "cleaned": "House blend",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "an empty name",
+        "typed": "",
+        "cleaned": "",
+        "error": "blank",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "only white space, a no-break space included",
+        "typed": "  　\n",
+        "cleaned": "",
+        "error": "blank",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "only a zero-width space",
+        "typed": "​",
+        "cleaned": "",
+        "error": "blank",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "only a joiner, which shows nothing",
+        "typed": "‍",
+        "cleaned": "‍",
+        "error": "blank",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "only a combining accent",
+        "typed": "́",
+        "cleaned": "́",
+        "error": "blank",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "marks that reorder the text are dropped",
+        "typed": "‮avaK‬",
+        "cleaned": "avaK",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "an invisible character between two spaces leaves one space",
+        "typed": "House ​ blend",
+        "cleaned": "House blend",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "an emoji alone is a name, and keeps its joiner",
+        "typed": "🧑‍🌾",
+        "cleaned": "🧑‍🌾",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "as long as the limit",
+        "repeat": [
+          "a",
+          60
+        ],
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "one longer than the limit",
+        "repeat": [
+          "a",
+          61
+        ],
+        "error": "tooLong",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "an emoji counts as its code points, not as its UTF-16 units",
+        "repeat": [
+          "🌾",
+          60
+        ],
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a stored one that did not change is kept, however long",
+        "repeat": [
+          "a",
+          61
+        ],
+        "storedIsTyped": true,
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a stored one that changed follows the limit",
+        "repeat": [
+          "a",
+          61
+        ],
+        "stored": "a",
+        "error": "tooLong",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      }
+    ]
+  },
+  "description": {
+    "max": 1000,
+    "cases": [
+      {
+        "name": "an empty description",
+        "typed": "",
+        "cleaned": "",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "lines stay, white space around them goes",
+        "typed": " Root,​  \r\nfrom Fiji \n\n",
+        "cleaned": "Root,\nfrom Fiji",
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a description as long as the limit",
+        "repeat": [
+          "a",
+          1000
+        ],
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a description one longer than the limit",
+        "repeat": [
+          "a",
+          1001
+        ],
+        "error": "tooLong",
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a stored description that did not change is kept",
+        "repeat": [
+          "a",
+          1001
+        ],
+        "storedIsTyped": true,
+        "error": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      }
+    ]
+  },
+  "ownNamesake": {
+    "own": [
+      "Kava",
+      "Valériane",
+      "House blend",
+      "🌾",
+      "Kava"
+    ],
+    "cases": [
+      {
+        "name": "the same name",
+        "typed": "Kava",
+        "expect": 0,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "another case",
+        "typed": "kAVA",
+        "expect": 0,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "without the accent",
+        "typed": "valeriane",
+        "expect": 1,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "with the accent as a combining mark",
+        "typed": "Valériane",
+        "expect": 1,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "other spaces and punctuation",
+        "typed": "house-blend",
+        "expect": 2,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "the same symbol",
+        "typed": " 🌾 ",
+        "expect": 3,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "another symbol",
+        "typed": "🌿",
+        "expect": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "the start of a name is another name",
+        "typed": "House",
+        "expect": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "blank text is nobody's name",
+        "typed": " ",
+        "expect": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "the one being edited is not its own namesake, another one is",
+        "typed": "kava",
+        "exceptIndex": 0,
+        "expect": 4,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "the one being edited may keep its name",
+        "typed": "valeriane",
+        "exceptIndex": 1,
+        "expect": null,
+        "source": "docs/adr/0067-own-substances.md, Names"
+      }
+    ]
+  },
+  "catalogNamesakes": {
+    "catalog": [
+      {
+        "name": "MDMA",
+        "aliases": [
+          "Molly",
+          "Éxtasis"
+        ]
+      },
+      {
+        "name": "2C-B",
+        "aliases": [
+          "Nexus"
+        ]
+      },
+      {
+        "name": "Nexus",
+        "aliases": []
+      },
+      {
+        "name": "Alprazolam",
+        "aliases": [
+          "Bars"
+        ]
+      },
+      {
+        "name": "Etizolam",
+        "aliases": [
+          "bars"
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "name": "a catalog name in another case",
+        "typed": "mdma",
+        "expect": [
+          "MDMA"
+        ],
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "an alias",
+        "typed": "Molly",
+        "expect": [
+          "MDMA"
+        ],
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "an alias without its accent",
+        "typed": "extasis",
+        "expect": [
+          "MDMA"
+        ],
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a catalog name without its hyphen, which the interaction check would not know",
+        "typed": "2cb",
+        "expect": [
+          "2C-B"
+        ],
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a name comes before an alias of another substance",
+        "typed": "nexus",
+        "expect": [
+          "Nexus"
+        ],
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "an alias of two substances gives both",
+        "typed": "Bars",
+        "expect": [
+          "Alprazolam",
+          "Etizolam"
+        ],
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "a typo is another name",
+        "typed": "MDNA",
+        "expect": [],
+        "source": "docs/adr/0067-own-substances.md, Names"
+      },
+      {
+        "name": "blank text is no catalog name",
+        "typed": "",
+        "expect": [],
+        "source": "docs/adr/0067-own-substances.md, Names"
+      }
+    ]
+  }
+}
