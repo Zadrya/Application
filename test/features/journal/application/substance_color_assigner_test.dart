@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/domain/substance_colors.dart';
 import 'package:zadrya/features/dataset/application/active_dataset.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/journal/application/substance_color_assigner.dart';
 import 'package:zadrya/features/onboarding/application/app_database_provider.dart';
@@ -22,11 +25,15 @@ void main() {
   late AppDatabase db;
   late ProviderContainer container;
   late bool hasDataset;
+
+  /// The dataset while it loads.
+  Completer<SubstanceDataset>? dataset;
   var ids = 0;
 
   setUp(() async {
     db = openTestDatabase();
     hasDataset = true;
+    dataset = null;
     await insertRawExperience(db, _experience);
     container = ProviderContainer(
       retry: (_, _) => null,
@@ -36,8 +43,9 @@ void main() {
         ),
         appDatabaseProvider.overrideWithValue(db),
         activeDatasetProvider.overrideWith(
-          (ref) async =>
-              hasDataset ? screenDataset : throw StateError('no dataset'),
+          (ref) async => !hasDataset
+              ? throw StateError('no dataset')
+              : await dataset?.future ?? screenDataset,
         ),
       ],
     );
@@ -124,7 +132,7 @@ void main() {
     },
   );
 
-  test('without the dataset it writes nothing', () async {
+  test('without the dataset it writes nothing until it is there', () async {
     // Grey for good would be wrong once the dataset is there again.
     hasDataset = false;
     await take('MDMA');
@@ -133,8 +141,22 @@ void main() {
     expect(await colors(), isEmpty);
     hasDataset = true;
     container.invalidate(activeDatasetProvider);
-    await take('Caffeine');
     await settle();
-    expect(await colors(), hasLength(2));
+    expect(await colors(), {'MDMA': SubstanceColor.pink.assignedArgb});
+  });
+
+  test('a wipe that starts while the dataset loads ends it', () async {
+    final loading = dataset = Completer<SubstanceDataset>();
+    await take('MDMA');
+    container.read(substanceColorAssignerProvider);
+    await settle();
+    final wiped = container
+        .read(launchControllerProvider.notifier)
+        .wipeAllData();
+    expect(container.read(launchControllerProvider), isNot(isA<LaunchReady>()));
+    loading.complete(screenDataset);
+    await settle();
+    expect(await colors(), isEmpty);
+    await wiped;
   });
 }

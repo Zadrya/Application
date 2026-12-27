@@ -13,8 +13,8 @@ part of 'substance_color_assigner.dart';
 /// (docs/adr/0066-substance-colors.md). `ZadryaApp` keeps it for the whole run.
 ///
 /// Nothing waits for it, and no failure reaches the screen: a substance
-/// without a color is drawn as an empty ring, and the next change or start
-/// tries again.
+/// without a color is drawn as an empty ring. It tries again at the next change
+/// of the journal, when the dataset can be read again, or at the next start.
 
 @ProviderFor(SubstanceColorAssigner)
 final substanceColorAssignerProvider = SubstanceColorAssignerProvider._();
@@ -24,8 +24,8 @@ final substanceColorAssignerProvider = SubstanceColorAssignerProvider._();
 /// (docs/adr/0066-substance-colors.md). `ZadryaApp` keeps it for the whole run.
 ///
 /// Nothing waits for it, and no failure reaches the screen: a substance
-/// without a color is drawn as an empty ring, and the next change or start
-/// tries again.
+/// without a color is drawn as an empty ring. It tries again at the next change
+/// of the journal, when the dataset can be read again, or at the next start.
 final class SubstanceColorAssignerProvider
     extends $NotifierProvider<SubstanceColorAssigner, void> {
   /// Gives a color to every substance of the journal that has none, however it
@@ -33,8 +33,8 @@ final class SubstanceColorAssignerProvider
   /// (docs/adr/0066-substance-colors.md). `ZadryaApp` keeps it for the whole run.
   ///
   /// Nothing waits for it, and no failure reaches the screen: a substance
-  /// without a color is drawn as an empty ring, and the next change or start
-  /// tries again.
+  /// without a color is drawn as an empty ring. It tries again at the next change
+  /// of the journal, when the dataset can be read again, or at the next start.
   SubstanceColorAssignerProvider._()
     : super(
         from: null,
@@ -63,15 +63,15 @@ final class SubstanceColorAssignerProvider
 }
 
 String _$substanceColorAssignerHash() =>
-    r'd399e049b3c709462ddc22cc8c989f4a2d59d3cd';
+    r'2cafe7450cccca9aa31ac9b5ba3e878899bd7cbd';
 
 /// Gives a color to every substance of the journal that has none, however it
 /// came in: logged now or before there were colors, edited, or imported
 /// (docs/adr/0066-substance-colors.md). `ZadryaApp` keeps it for the whole run.
 ///
 /// Nothing waits for it, and no failure reaches the screen: a substance
-/// without a color is drawn as an empty ring, and the next change or start
-/// tries again.
+/// without a color is drawn as an empty ring. It tries again at the next change
+/// of the journal, when the dataset can be read again, or at the next start.
 
 abstract class _$SubstanceColorAssigner extends $Notifier<void> {
   void build();

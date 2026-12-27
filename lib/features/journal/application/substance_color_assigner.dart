@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
 import 'package:zadrya/features/onboarding/application/launch_controller.dart';
@@ -14,11 +15,12 @@ part 'substance_color_assigner.g.dart';
 /// (docs/adr/0066-substance-colors.md). `ZadryaApp` keeps it for the whole run.
 ///
 /// Nothing waits for it, and no failure reaches the screen: a substance
-/// without a color is drawn as an empty ring, and the next change or start
-/// tries again.
+/// without a color is drawn as an empty ring. It tries again at the next change
+/// of the journal, when the dataset can be read again, or at the next start.
 @Riverpod(keepAlive: true)
 class SubstanceColorAssigner extends _$SubstanceColorAssigner {
   StreamSubscription<void>? _missing;
+  ProviderSubscription<Object?>? _catalog;
   int _run = 0;
 
   @override
@@ -40,6 +42,8 @@ class SubstanceColorAssigner extends _$SubstanceColorAssigner {
     _run++;
     unawaited(_missing?.cancel());
     _missing = null;
+    _catalog?.close();
+    _catalog = null;
   }
 
   void _follow(LaunchState launch) {
@@ -67,7 +71,14 @@ class SubstanceColorAssigner extends _$SubstanceColorAssigner {
       final catalog = await ref.read(substanceCatalogProvider.future);
       if (run == _run) await repository.assignMissingColors(catalog.familyOf);
     } on Object {
-      // Tried again at the next change of the journal, or the next start.
+      if (run != _run) return;
+      _catalog ??= ref.container.listen<AsyncValue<SubstanceCatalog>>(
+        substanceCatalogProvider,
+        (_, read) {
+          if (read.hasError || !read.hasValue) return;
+          unawaited(_assign(repository, run));
+        },
+      );
     }
   }
 }

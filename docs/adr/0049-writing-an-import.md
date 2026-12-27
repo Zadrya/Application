@@ -15,7 +15,7 @@ ADR 0041 decides what an import adds, changes or replaces, as an `ImportPlan` th
 
 - A preview keeps every row of the eight journal tables as stored, read in the same transaction as the journal it was planned from.
 - The write opens one transaction, reads those rows again and compares them. When they are equal, the confirmed plan is the plan of the journal it is about to change (`planImport` is pure), and it is applied. The comparison and the write are in one transaction, so nothing can change in between.
-- When any row differs, nothing is written. The result is `ImportJournalChanged` with a new preview, and the screen says that the journal changed and asks again. The rows are compared, not the counts: a replace that deletes another dose than the one there at the preview has the same counts. The rule is stricter than a merge needs, and costs one more confirmation in a rare case.
+- When any row differs, nothing is written (but for a color that Zadrya chose, which is not compared: docs/adr/0066-substance-colors.md, Import). The result is `ImportJournalChanged` with a new preview, and the screen says that the journal changed and asks again. The rows are compared, not the counts: a replace that deletes another dose than the one there at the preview has the same counts. The rule is stricter than a merge needs, and costs one more confirmation in a rare case.
 - The new preview has no confirmed doses (ADR 0041, Planned doses), so it asks about them again. A preview asked for with a dose that is no longer planned is refused (`ImportQuestionOutdated`).
 - Settings are not compared: a replace writes the file's whatever the device has (but for hidden substance names, which it reads in its own transaction, below), and a merge does not touch them.
 - A preview is written once. A second write finds a changed journal and adds nothing.
@@ -23,7 +23,7 @@ ADR 0041 decides what an import adds, changes or replaces, as an `ImportPlan` th
 ### One transaction
 
 - A replace deletes the tables of the plan, children first. Then, in both modes, the records are inserted, each after those it refers to, and then the rows the plan changes are updated: confirmed doses, texts, sort times. Foreign keys stay on.
-- Inserts are plain: an id that is already there fails the import, and is never written over. The one exception is a color, which replaces a row left by a deleted custom substance (ADR 0041, Consequences).
+- Inserts are plain: an id that is already there fails the import, and is never written over. The one exception is a color, which replaces a row left by a deleted custom substance (ADR 0041, Consequences) or one that Zadrya chose (docs/adr/0066-substance-colors.md, Import).
 - Reminders are written switched off, whatever the plan says.
 - A replace with settings deletes the stored preferences (`SettingKey`) and writes the file's, except the automatic check for dataset updates, which stays the device's (ADR 0041, Replace). Every other row of `setting`, `onboarding.completed` among them, and `dataset_state` stay. A value this app cannot read is left out, so it reads as its default. Substance names hidden before, or by a value nobody can understand, are stored as hidden in the same transaction, unless the file shows them (ADR 0052, When a file replaces the journal).
 - A notes addition that the notes hold already is not written again.

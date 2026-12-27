@@ -151,6 +151,23 @@ void main() {
     expect(shown('Stimulant'), findsNothing);
   });
 
+  testWidgets('a color of another family is not in the legend', (tester) async {
+    final db = calendarDatabase();
+    final e = await addExperience(db, 1);
+    await addIngestion(db, e, 'MDMA', '2026-12-05T21:30:00Z');
+    await db
+        .into(db.substanceColors)
+        .insert(
+          SubstanceColorsCompanion.insert(
+            substanceRef: 'MDMA',
+            colorArgb: SubstanceColor.gold.argb,
+          ),
+        );
+    await pumpCalendar(tester, db);
+    expect(find.text('Stimulant'), findsNothing);
+    expect(find.text('Entactogen'), findsNothing);
+  });
+
   test('a color looks the same whoever chose it, in each theme', () {
     for (final scheme in [AppTheme.lightScheme, AppTheme.darkScheme]) {
       for (final color in SubstanceColor.values) {
