@@ -42,7 +42,7 @@ A stored color stays: a later dataset that moves a substance to another class ch
 
 A color has a value for each theme, and the one of the dark theme is stored. `substanceColorOn` is the only place that turns a stored color into the one drawn. A color that is not in the palette (from a PsychonautWiki Journal file) is drawn as it is, opaque.
 
-The fills of the dark theme reach 3:1 on every surface. Those of the light theme do not: with 3:1, gold is brown and the dark shades are almost black. The ring of `SubstanceDot`, in `outline`, reaches it on every surface of both themes, for every fill (`test/core/theme/contrast_test.dart`). A color drawn without that ring needs a darker value on the light theme.
+The fills of the dark theme reach 3:1 on every surface. Those of the light theme do not: with 3:1, gold is brown and the dark shades are almost black. The ring of `SubstanceDot`, in `outline`, reaches it on every surface of both themes, for every fill (`test/core/theme/contrast_test.dart`). A color drawn without that ring has a darker value on the light theme (Lines, below).
 
 ### Who gives the color
 
@@ -79,10 +79,22 @@ Colors that Zadrya chose are not compared when the import checks that the journa
 
 The dots and the day sheet use the color. Under the grid, a legend names the families of the dots in the month, with the shades that are used. It leaves out a substance whose color is not one of its own family: with a gold MDMA it would otherwise call gold "Stimulant" for it. It is not shown in the intensity mode, which has no dots.
 
+### Lines
+
+Added 2026-12-26 with the colors of the timeline.
+
+- **A third value.** A line has no ring, so it has to reach 3:1 on the surface of the plot by itself. The values of the dark theme do. For the light theme each color has a darker one for lines, less bright than its dot. A color outside the palette moves towards the text color until it reaches 3:1.
+- **Several curves of one substance** (another route, or a companion's doses). The first one, the user's own when there is one, has the stored color. Every other one gets the shade of the same family that the fewest curves of the timeline have. When the three shades run out they repeat, and a color outside the palette has no other shade. Two substances that share a shade keep it too: a substance looks the same everywhere.
+- So the color never tells curves apart by itself: the number on the badge and the name in the legend do, and planned curves stay dashed. The number is black or white, whichever is easier to read, at 4.5:1 or more.
+- **The now line** is in the text color, with its label. Its former teal would look like a dissociative. The iOS widget keeps the teal, next to its one gold curve.
+
+### Outside the app
+
+Widgets and the live display never get the color of a substance. They can be set to hide names (ADR 0052), and a color would then still tell the class of what was taken. Their curve has one color for everything, also with names shown, so that nothing depends on that setting. `test/features/surfaces/no_substance_colors_test.dart` checks that no code that feeds or draws them uses the palette or the stored colors.
+
 ## Consequences
 
 - Color is never the only cue: the day sheet and the label of each day name the substances, and the palette names every color.
 - With color blindness some families look alike (red and green, or violet and blue, for example). It is accepted.
-- The timeline does not use these colors yet (ADR 0031).
 - A change of the palette needs care: `SubstanceColor.of` knows a stored color by its value, so a value that shipped has to stay known.
 - A color that Zadrya chose stays in the table when the last dose of its substance is deleted, and counts for the shade of the next one. Logging the substance again shows the same color.

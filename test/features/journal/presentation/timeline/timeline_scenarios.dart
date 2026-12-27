@@ -138,6 +138,16 @@ Map<String, Scenario> scenarios() => {
     now: at(120),
     notes: [note(90, 'Warm and talkative')],
   ),
+  'people': (
+    series: seriesOf([
+      ingestion('Alpha', 0),
+      ingestion('Alpha', 20, dose: 60, consumer: 'Alex'),
+      ingestion('Alpha', 60, dose: 80, consumer: 'Sam'),
+      ingestion('Beta', 90),
+    ]),
+    now: at(110),
+    notes: const [],
+  ),
   'infusion': (
     series: seriesOf([ingestion('Alpha', 0, end: 60)]),
     now: at(200),
@@ -154,6 +164,15 @@ Map<String, Scenario> scenarios() => {
   ),
 };
 
+/// The stored colors of the substances of the scenarios.
+const substanceColors = {
+  'Alpha': 0xFEEBAA1F,
+  'Beta': 0xFEEE7BB5,
+  'Gamma': 0xFE77A6FF,
+  'Delta': 0xFEBF8CF5,
+  'Epsilon': 0xFE0EBFC0,
+};
+
 /// The box around the timeline, on the theme's surface.
 const timelineBox = Key('timeline-box');
 
@@ -167,6 +186,7 @@ Future<void> pumpTimeline(
   Key? key,
   String zone = 'Europe/Madrid',
   String Function(String name)? consumerNameOf,
+  Map<String, int> colors = substanceColors,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -195,6 +215,7 @@ Future<void> pumpTimeline(
                 now: scenario.now,
                 zone: tz.getLocation(zone),
                 notes: scenario.notes,
+                colors: colors,
                 consumerNameOf: consumerNameOf,
               ),
             ),

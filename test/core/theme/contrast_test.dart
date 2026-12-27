@@ -325,16 +325,15 @@ void main() {
       '$name: the timeline strokes reach 3:1 on every surface and the '
       'numbers on their badges 4.5:1 (docs/adr/0031-timeline-painter.md)',
       () {
-        // TimelineStyle.of: the series colors, the baseline and cursor
-        // (outline) and the note markers (onSurfaceVariant).
+        // TimelineStyle.of: the baseline and cursor (outline), the note markers
+        // and a series without a color (onSurfaceVariant), and the now line
+        // with its label (onSurface, a text pair). The colors of the series
+        // are in the test of the substance colors as lines.
         expectPairs([
           for (final MapEntry(key: surface, value: background) in surfaces(
             scheme,
           ).entries)
             for (final (role, color) in [
-              ('primary', scheme.primary),
-              ('secondary', scheme.secondary),
-              ('onSurface', scheme.onSurface),
               ('outline', scheme.outline),
               ('onSurfaceVariant', scheme.onSurfaceVariant),
             ])
@@ -344,25 +343,22 @@ void main() {
                 background: background,
               ),
         ], graphicsMinimum);
+        final onSeries = textOnSubstanceColor(scheme.onSurfaceVariant);
         expectPairs([
           (
-            name: 'badge onPrimary on primary',
-            foreground: scheme.onPrimary,
-            background: scheme.primary,
-          ),
-          (
-            name: 'badge onSecondary on secondary',
-            foreground: scheme.onSecondary,
-            background: scheme.secondary,
-          ),
-          (
-            name: 'badge surface on onSurface',
-            foreground: scheme.surface,
-            background: scheme.onSurface,
+            name: 'badge of a series without a color',
+            foreground: onSeries,
+            background: scheme.onSurfaceVariant,
           ),
         ], textMinimum);
-        // The now line has its own token, drawn and used for its label: text
-        // contrast on every surface, and never one of the series colors.
+        // The now line is never one of the series colors.
+        expect([
+          scheme.onSurfaceVariant,
+          scheme.outline,
+          for (final color in SubstanceColor.values)
+            substanceStrokeOn(scheme, color.argb),
+        ], isNot(contains(scheme.onSurface)));
+        // The now line of the iOS widget has its own token.
         final now = name == 'dark'
             ? NightPalette.nowDark
             : NightPalette.nowLight;
@@ -372,12 +368,6 @@ void main() {
           ).entries)
             (name: 'now on $surface', foreground: now, background: background),
         ], textMinimum);
-        expect([
-          scheme.primary,
-          scheme.secondary,
-          scheme.onSurface,
-          scheme.outline,
-        ], isNot(contains(now)));
       },
     );
   }

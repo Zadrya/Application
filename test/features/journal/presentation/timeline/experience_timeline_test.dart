@@ -5,8 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:zadrya/core/domain/substance_colors.dart';
+import 'package:zadrya/core/theme/app_theme.dart';
 import 'package:zadrya/features/journal/presentation/timeline/experience_timeline.dart';
 import 'package:zadrya/features/journal/presentation/timeline/timeline_painter.dart';
+import 'package:zadrya/features/journal/presentation/timeline/timeline_scene.dart';
 
 import 'timeline_scenarios.dart';
 
@@ -410,6 +413,38 @@ void main() {
 
     await pumpTimeline(tester, (series: const [], now: at(0), notes: const []));
     expect(find.text('Nothing to show on the timeline yet.'), findsOneWidget);
+  });
+
+  testWidgets('each curve has the color of its substance, with its number', (
+    tester,
+  ) async {
+    TimelineStyle style() => painterOf(tester).scene.style;
+    final people = scenarios()['people']!;
+    await pumpTimeline(tester, people, brightness: Brightness.light);
+    Color line(SubstanceColor color) => Color(color.strokeOnLightArgb);
+    // Alpha, Beta, and Alpha again for Alex and for Sam.
+    expect(style().seriesColors, [
+      line(SubstanceColor.gold),
+      line(SubstanceColor.pink),
+      line(SubstanceColor.lightGold),
+      line(SubstanceColor.darkGold),
+    ]);
+    const scheme = AppTheme.lightScheme;
+    expect(style().now, scheme.onSurface);
+
+    // Another stored color rebuilds the scene.
+    await pumpTimeline(
+      tester,
+      people,
+      brightness: Brightness.light,
+      colors: {'Alpha': SubstanceColor.blue.argb},
+    );
+    expect(style().seriesColors, [
+      line(SubstanceColor.blue),
+      scheme.onSurfaceVariant,
+      line(SubstanceColor.lightBlue),
+      line(SubstanceColor.darkBlue),
+    ]);
   });
 
   testWidgets('now outside the timeline is said, not drawn', (tester) async {
