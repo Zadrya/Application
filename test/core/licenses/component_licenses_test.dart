@@ -53,7 +53,7 @@ void main() {
   });
 
   // The library changes with the package, so read the notices again: this
-  // number and the file name the version (docs/adr/0067).
+  // number and the file name the version (docs/adr/0068).
   test('the SQLite notices are those of the sqlite3 package in use', () {
     expect(
       File('pubspec.lock').readAsStringSync(),

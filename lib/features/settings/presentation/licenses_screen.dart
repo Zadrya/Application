@@ -17,7 +17,7 @@ const _licenseAddresses = {
 
 /// The app's own license and source code, the attributions of its data and
 /// texts, and the way to every license text
-/// (docs/adr/0067-licenses-and-attributions.md).
+/// (docs/adr/0068-licenses-and-attributions.md).
 class LicensesScreen extends ConsumerWidget {
   /// Creates the screen.
   const new({super.key});

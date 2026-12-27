@@ -8,7 +8,7 @@ const _directory = 'assets/licenses';
 
 /// Components that are in the app on every platform and that Flutter does not
 /// list by itself, by their license asset
-/// (docs/adr/0067-licenses-and-attributions.md).
+/// (docs/adr/0068-licenses-and-attributions.md).
 const Map<String, List<String>> bundledComponents = {
   '$_directory/LICENSE.sqlite3mc.txt': ['SQLite3 Multiple Ciphers', 'SQLite'],
   '$_directory/LICENSE.apache-2.0.txt': ['Material Icons'],

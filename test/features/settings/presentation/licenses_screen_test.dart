@@ -15,7 +15,7 @@ import '../../../goldens.dart';
 import '../../journal/data/journal_test_support.dart';
 import '../settings_test_support.dart';
 
-/// The licenses and attributions (docs/adr/0067-licenses-and-attributions.md).
+/// The licenses and attributions (docs/adr/0068-licenses-and-attributions.md).
 void main() {
   final bundled = SubstanceDataset.fromJson(
     jsonDecode(File('assets/dataset/substances.json').readAsStringSync())

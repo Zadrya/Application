@@ -1,4 +1,4 @@
-# 67. Licenses and attributions
+# 68. Licenses and attributions
 
 - Status: accepted (decided under the owner's delegated autonomy, 2026-12-12)
 - Date: 2026-12-26
