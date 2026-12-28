@@ -120,6 +120,17 @@ void main() {
     );
     await tapTab(tester, 'Substances');
     expect(find.byType(InteractionCheckerScreen), findsOneWidget);
+
+    // Without it, only what the screen opened with is left.
+    final own = find.widgetWithText(InputChip, 'Ketamine');
+    await tester.tap(
+      find.descendant(of: own, matching: find.byTooltip('Remove Ketamine')),
+    );
+    await tester.pumpAndSettle();
+    expect(own, findsNothing);
+    expect(find.widgetWithText(InputChip, 'MDMA'), findsOneWidget);
+    await tapTab(tester, 'Substances');
+    expect(find.byType(InteractionCheckerScreen), findsNothing);
     await unmountApp(tester);
   });
 }
