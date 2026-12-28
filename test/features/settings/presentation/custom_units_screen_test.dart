@@ -663,6 +663,14 @@ void main() {
       find.textContaining('Its custom substance is missing'),
       findsOneWidget,
     );
+
+    // No dose uses it: it can go, although its substance is missing.
+    await tester.tap(find.byTooltip('Delete orphan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('orphan'), findsNothing);
+    expect(find.text('orphan deleted.'), findsOneWidget);
   });
 
   appTest('an imported dose per unit outside the range is shown in plain '
