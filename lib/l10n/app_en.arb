@@ -4562,6 +4562,53 @@
   "@settingsUnknownSubstance": {
     "description": "Name shown for a custom substance that cannot be found."
   },
+  "settingsUnitDelete": "Delete {name}",
+  "@settingsUnitDelete": {
+    "description": "Tooltip of the button that deletes a custom unit no ingestion counts in.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitDeleteQuestion": "Delete {name}?",
+  "@settingsUnitDeleteQuestion": {
+    "description": "Title of the confirmation before a custom unit is deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitDeleteBody": "No dose uses it. This cannot be undone.",
+  "@settingsUnitDeleteBody": {
+    "description": "Text of the confirmation before a custom unit is deleted."
+  },
+  "settingsUnitDeleteConfirm": "Delete",
+  "@settingsUnitDeleteConfirm": {
+    "description": "Button that deletes a custom unit."
+  },
+  "settingsUnitDeletedDone": "{name} deleted.",
+  "@settingsUnitDeletedDone": {
+    "description": "Shown after a custom unit was deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnitDeleteFailed": "The unit could not be deleted. Nothing was changed.",
+  "@settingsUnitDeleteFailed": {
+    "description": "Shown when a custom unit could not be deleted."
+  },
+  "settingsUnitInUse": "It cannot be deleted: some doses use it and would lose their amount.",
+  "@settingsUnitInUse": {
+    "description": "Under a custom unit that ingestions count in, planned ones included; it can only be archived."
+  },
+  "settingsUnitsUseUnreadable": "It could not be read which units your doses use, so none can be deleted now.",
+  "@settingsUnitsUseUnreadable": {
+    "description": "Notice on the custom units screen when the use of the units could not be read."
+  },
   "settingsUnitAdd": "Add unit",
   "@settingsUnitAdd": {
     "description": "Button that opens the form for a new custom unit."

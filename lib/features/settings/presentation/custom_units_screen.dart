@@ -15,8 +15,9 @@ import 'package:zadrya/features/substances/domain/dose/dose_text.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
 
 /// The custom units of every substance: active ones by substance, then the
-/// archived ones. Units are added and archived or restored here, never
-/// edited or deleted, so a past dose never changes meaning
+/// archived ones. Units are added and archived or restored here, and deleted
+/// while no ingestion counts in them, never edited, so a past dose never
+/// changes meaning
 /// (docs/adr/0029-settings-screen.md, "Custom units").
 class CustomUnitsScreen extends ConsumerWidget {
   /// Creates the screen.
@@ -71,6 +72,8 @@ class _UnitList extends ConsumerWidget {
       catalog: ref.watch(substanceCatalogProvider).value,
       l10n: l10n,
     );
+    final usedRead = ref.watch(usedCustomUnitsProvider);
+    final used = usedRead.hasError ? null : usedRead.value;
     final active = <String, List<CustomUnit>>{};
     final archived = <CustomUnit>[];
     for (final unit in read.items) {
@@ -97,6 +100,11 @@ class _UnitList extends ConsumerWidget {
               text: l10n.settingsUnitsSkipped(read.problems.length),
             ),
           ),
+        if (usedRead.hasError)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: SettingsStatusLine(text: l10n.settingsUnitsUseUnreadable),
+          ),
         if (read.items.isEmpty)
           Padding(
             padding: const EdgeInsets.all(16),
@@ -105,11 +113,20 @@ class _UnitList extends ConsumerWidget {
         for (final substance in substances) ...[
           SettingsSectionHeading(names.name(substance)),
           for (final unit in active[substance]!)
-            _UnitTile(unit: unit, names: names),
+            _UnitTile(
+              unit: unit,
+              names: names,
+              isUsed: used?.contains(unit.id),
+            ),
         ],
         if (archived.isNotEmpty) ...[
           SettingsSectionHeading(l10n.settingsUnitsArchivedHeading),
-          for (final unit in archived) _UnitTile(unit: unit, names: names),
+          for (final unit in archived)
+            _UnitTile(
+              unit: unit,
+              names: names,
+              isUsed: used?.contains(unit.id),
+            ),
         ],
       ],
     );
@@ -220,10 +237,13 @@ String formatDose(BuildContext context, double value) =>
     formatDoseText(value, decimalSeparator: decimalSeparatorOf(context));
 
 class _UnitTile extends ConsumerWidget {
-  const new({required this.unit, required this.names});
+  const new({required this.unit, required this.names, required this.isUsed});
 
   final CustomUnit unit;
   final SubstanceNames names;
+
+  /// Whether an ingestion counts in it, null while that is not known.
+  final bool? isUsed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -255,22 +275,76 @@ class _UnitTile extends ConsumerWidget {
             Text(l10n.settingsUnitArchivedState),
           ],
           if (missing) Text(l10n.settingsUnitMissingSubstance),
+          if (isUsed ?? false) Text(l10n.settingsUnitInUse),
         ],
       ),
-      trailing: missing
+      trailing: missing && isUsed != false
           ? null
-          : IconButton(
-              tooltip: unit.archived
-                  ? l10n.settingsUnitRestore(unit.name)
-                  : l10n.settingsUnitArchive(unit.name),
-              icon: Icon(
-                unit.archived
-                    ? Icons.unarchive_outlined
-                    : Icons.archive_outlined,
-              ),
-              onPressed: () => _toggle(context, ref),
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!missing)
+                  IconButton(
+                    tooltip: unit.archived
+                        ? l10n.settingsUnitRestore(unit.name)
+                        : l10n.settingsUnitArchive(unit.name),
+                    icon: Icon(
+                      unit.archived
+                          ? Icons.unarchive_outlined
+                          : Icons.archive_outlined,
+                    ),
+                    onPressed: () => _toggle(context, ref),
+                  ),
+                if (isUsed == false)
+                  IconButton(
+                    tooltip: l10n.settingsUnitDelete(unit.name),
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _delete(context, ref),
+                  ),
+              ],
             ),
     );
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = ref.read(customSubstanceRepositoryProvider);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Semantics(
+          header: true,
+          child: Text(l10n.settingsUnitDeleteQuestion(unit.name)),
+        ),
+        content: Text(l10n.settingsUnitDeleteBody),
+        scrollable: true,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.settingsUnitDeleteConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    String outcome;
+    try {
+      await repository.deleteUnit(unit.id);
+      outcome = l10n.settingsUnitDeletedDone(unit.name);
+    } on RecordNotFound {
+      // Already gone, which is what the user asked for.
+      outcome = l10n.settingsUnitDeletedDone(unit.name);
+    } on CustomUnitInUse {
+      outcome = l10n.settingsUnitInUse;
+    } on Object {
+      outcome = l10n.settingsUnitDeleteFailed;
+    }
+    messenger.showSnackBar(SnackBar(content: Text(outcome)));
   }
 
   Future<void> _toggle(BuildContext context, WidgetRef ref) async {
