@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Builds the APK that is shared outside the stores, signs it with the key of the
-# owner, checks it, and writes it with its SHA-256 to build/release/
-# (docs/releasing-android.md, docs/adr/0065-android-signed-release.md).
+# owner, checks it, and writes it with its SHA-256 to a directory of this version
+# in build/release/ (docs/releasing-android.md, docs/adr/0065-android-signed-release.md).
 #
 # Gradle signs with the debug key, as in every other build, and never learns of
 # the key of the owner: this script signs the finished file again with apksigner,
@@ -195,7 +195,9 @@ certificate_of() {
   echo "$found"
 }
 
-file="zadrya-$name-$code.apk"
+# The website links to these two names in the latest release on GitHub
+# (Zadrya/zadrya.github.io), so they are the same for every version.
+file=zadrya.apk
 signed="$work/$file"
 KEYSTORE_PASSWORD="$password" "$build_tools/apksigner" sign --ks "$keystore" \
   --ks-key-alias "$alias" --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false \
@@ -213,7 +215,7 @@ certificate="$(certificate_of "$signed")" || die "the signature of the signed fi
 (cd "$work" && shasum -a 256 "$file" >"$file.sha256") || die "could not hash the signed file"
 hash="$(cut -d ' ' -f 1 "$work/$file.sha256")" || die "could not read the hash of the signed file"
 megabytes="$(($(wc -c <"$signed") / 1000000))"
-out=build/release
+out="build/release/$name-$code"
 mkdir -p "$out"
 mv -f "$signed" "$signed.sha256" "$out/"
 
@@ -225,11 +227,12 @@ certificate SHA-256: $certificate
                      the same as in $known
 commit:              $commit
 
-NOT READY TO SEND. Still to do, in this order (docs/releasing-android.md):
+NOT READY TO SHARE. Still to do, in this order (docs/releasing-android.md):
 1. Start it on the emulator, which removes the Zadrya that is there:
    make smoke-test-android APK=$out/$file DEVICE=emulator-5554
 2. Try it on your own phone ("Before you share it").
 3. Tag the commit it was built from:
    git tag -a v$name $commit -m "Zadrya $name" && git push origin v$name
-4. Send the file, and its SHA-256 in another way.
+4. Publish both files. From then on the website offers this version to everybody:
+   gh release create v$name $out/$file $out/$file.sha256 --repo Zadrya/Application --verify-tag --latest --title "Zadrya $name" --notes "Installation and updates: https://zadrya.github.io/install/"
 END

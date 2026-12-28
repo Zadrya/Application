@@ -50,6 +50,10 @@ The `integration-android` job builds the release app before the emulator starts 
 - **It only runs on an emulator**, because it removes the app. The debug app of the integration tests is removed first, as its signature can differ.
 - **The integration tests are as before**: they run first, and the Gradle daemon of the release build is stopped before the emulator starts. By the times of the `android-build` job it costs about four minutes of build.
 
+### The file is published on GitHub (added 2026-12-28)
+
+The website (Zadrya/zadrya.github.io) offers the app to everybody, not only to friends. Its button links to `releases/latest/download/zadrya.apk` of this repository, so it needs no change for a new version. For that the two files have the same names in every release, `zadrya.apk` and `zadrya.apk.sha256`, and `tool/release-apk.sh` writes them to a directory of the version, `build/release/<name>-<code>/`. The script prints the command that publishes them and does not run it: publishing stays a step of the owner, after the checks on a phone.
+
 ## Consequences
 
 - Whoever loses the key or its password can never update the installed apps. The backup of the key is the owner's task, and docs/releasing-android.md says so first.
