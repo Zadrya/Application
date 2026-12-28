@@ -182,6 +182,16 @@ On Android and on iOS, on a small phone, once with the largest text:
 5. With a dose of your own substance active: the widget, the notification and the live display show its name, and none of them does after "Hide substance names" is on.
 6. Export, wipe, and import the file: the substance is back with its unit and description, and its doses show its name.
 
+## Logging a dose: the route and the unit
+
+Spec: UC-02. Design: docs/adr/0027-logging-an-ingestion.md (Route, Units). The widget tests use neither a real menu scroll nor a screen reader.
+
+On Android and on iOS, on a small phone, once with the largest text:
+
+1. Log MDMA for the first time: "Oral" is chosen, its only route with data. Open the route menu: every other route is there, marked "(no dose data)", and the mark can be read whole. In Spanish as well.
+2. Choose "Insufflated" and log 50: the unit is mg, there is no class, and the experience shows the dose without a curve and says why. Log MDMA again: "Insufflated" is chosen.
+3. Log Caffeine for the first time: no route is chosen, "Save" is off, and TalkBack and VoiceOver read why after the name of the field.
+
 ## The app icon
 
 Design: docs/adr/0059-app-icons.md. No test draws the icon the way a system does.

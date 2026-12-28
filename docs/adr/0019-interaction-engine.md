@@ -27,7 +27,7 @@ The engine is pure Dart in `lib/features/substances/domain/interactions/`, with 
   - the logging time falls after its start and before the end of its effects and after effects, exclusive: the later of the curve's `afterglowEndAt` (ADR 0017: the longest phases, then the longest afterglow, measured from the end of a time range) and the durations end, which is, whatever the route has, the larger of the sum of its known phase maxima and its total maximum, plus its afterglow maximum, from the same point (`longestActiveMinutes`), with the exception of an end that is not known (Amendment 2026-12-23). Without a curve only the durations end applies. The durations end matters when a phase is missing and the known ones sum to more than the total: the total is then wrong, and nobody knows the end (ADR 0017, Amendment 2026-12-24). A route with an onset of 30 to 60 minutes, a peak of 600 to 900, a total of 240 to 360 and an afterglow of 600 counts 24 h and then the afterglow, 2040 minutes. Ibogaine taken 30 h ago is still active by this rule (up to 39 h of phases plus 72 h of afterglow); or
   - it starts after the logging time and before the longest that the logged substance's effects and after effects can last by any of its routes, computed the same way from the logging time (a backdated entry; the route is not chosen yet when the warning shows, UC-02).
 
-  Only when a route has no duration at all (a custom route, a route without durations, a substance outside the dataset) does the 24 h rule apply alone. Reaching 24 h after the logging time also checks a backdated entry against what followed it. The result has one entry per other substance in the window, with its pair, its ingestions (latest first) and whether one is still active by its curve, ordered by level, then the most recent ingestion. Entries with `noneKnown` and `noData` are kept so the screen can show them. `requiresConfirmation` is true when any entry is dangerous.
+  Only when no route of the substance has a duration (or it is outside the dataset) does the 24 h rule apply alone (Amendment 2026-12-27). Reaching 24 h after the logging time also checks a backdated entry against what followed it. The result has one entry per other substance in the window, with its pair, its ingestions (latest first) and whether one is still active by its curve, ordered by level, then the most recent ingestion. Entries with `noneKnown` and `noData` are kept so the screen can show them. `requiresConfirmation` is true when any entry is dangerous.
 - **Matrix (UC-06).** `InteractionMatrix.of` takes two or more different substances and gives every pair, in the order picked, and the highest level; `pairOf` finds a pair in either order. Picks that stand for the same dataset substance (a custom "molly" next to MDMA) are merged into the first of them rather than paired or refused, and `merged` lists them so the screen can say so; when merging leaves one substance, there is no pair and no highest level.
 
 ## Consequences
@@ -51,10 +51,27 @@ The engine is pure Dart in `lib/features/substances/domain/interactions/`, with 
 - The same holds for the logged substance's own reach forward over a backdated entry.
 - An entry can be in the check only because the logged substance reaches forward past 24 h: with a backdated Pethidine, a substance taken 33 h 50 min later. "Taken within 24 hours" is false there, so such an entry says that it was taken more than 24 hours later, when the effects of the dose being logged may still be active (`WindowEntry.onlyFollows`). One ingestion of the entry within 24 h, or still active, is enough to keep the other two texts.
 - Since 2026-12-24 the end is not known either when a phase is missing and the known ones outlast the total (ADR 0017, Amendment 2026-12-24): 18 more bundled routes, listed there.
-- A route with nothing known (no durations, a custom route, a substance outside the dataset) keeps the 24 h rule alone and still reads "Taken within 24 hours": nothing in the data says that anything lasts.
+- (Replaced for a substance with durations by another route: Amendment 2026-12-27.) A route with nothing known (no durations, a custom route, a substance outside the dataset) keeps the 24 h rule alone and still reads "Taken within 24 hours": nothing in the data says that anything lasts.
 
 ### Consequences
 
 - The window never closes earlier than before, and a dose with some durations never leaves it before one with none. For the ten bundled routes it now ends after 24 h (Datura, SAM-e, Sufentanil), 28 h (2C-E, insufflated), 30 h (Dextropropoxyphene), 32 h (DET), 34 h (Pethidine) or 36 h (Carisoprodol, Efavirenz smoked); Ibogaine keeps its 111 h.
 - For a short substance this warns for longer than its effects last (Sufentanil, intravenous): more warnings are the lesser harm.
 - 24 h is an assumption, not an end: effects of Datura can outlast it, and the entry then leaves the check as one without durations does. Only a total or the missing phases in Zadrya/Data can fix that.
+
+## Amendment 2026-12-27: a dose by a route without durations
+
+### Context
+
+Since the form offers every route (ADR 0027, Route), a dose by a route the dataset does not list is no longer rare. The window kept it for 24 h only, also when the substance stays active for days by the routes that have data.
+
+### Decision
+
+- An ingestion whose route has no duration data (not listed, listed without durations, or a custom route) counts as active for as long as the substance can last by any of its routes, from the last moment taken (`interactionEndOf`): the longest `longestActiveMinutes`, the rule the logged substance's own reach already follows. It then reads "Its effects may still be active".
+- A route with durations keeps its own, also when another one lasts longer.
+- Only when no route of the substance has durations does the 24 h rule apply alone.
+- Only the interaction check does this. The curve, the calendar and the redose suggestion say that there is no data (ADR 0017, 0032, 0036): a longer time would be a guess there, and here it only warns for longer.
+
+### Consequences
+
+- The window never closes earlier than before. A dose by another route can really last longer than every listed one; the 24 h rule still holds then.

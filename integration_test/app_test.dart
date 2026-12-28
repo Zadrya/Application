@@ -40,6 +40,7 @@ import 'package:zadrya/features/dataset/data/dataset_repository.dart';
 import 'package:zadrya/features/dataset/domain/release_verifier.dart';
 import 'package:zadrya/features/dataset/domain/semantic_version.dart';
 import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/journal/presentation/calendar_grid.dart';
 import 'package:zadrya/features/journal/presentation/calendar_screen.dart';
 import 'package:zadrya/features/journal/presentation/experience_body.dart';
@@ -227,7 +228,8 @@ void printTexts(Finder screen) {
 }
 
 /// From the journal list, logs [dose] in the default unit of the catalog
-/// substance [substance] by its default route, and taps Save without
+/// substance [substance] by the route the form chooses, or else by mouth, and
+/// taps Save without
 /// settling, so that the caller can still reach the undo snackbar.
 Future<void> logCatalogDose(
   WidgetTester tester,
@@ -243,6 +245,14 @@ Future<void> logCatalogDose(
   await tester.pumpAndSettle();
   await tapVisible(tester, find.widgetWithText(ListTile, substance).last);
   await tester.pumpAndSettle();
+  // A substance with several routes that was never logged starts without one.
+  final route = find.byType(DropdownButtonFormField<IngestionRoute>);
+  if (tester.state<FormFieldState<IngestionRoute>>(route).value == null) {
+    await tapVisible(tester, route);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.logRouteOral).last);
+    await tester.pumpAndSettle();
+  }
   await tester.enterText(
     find.widgetWithText(TextField, l10n.logDoseLabel),
     dose,

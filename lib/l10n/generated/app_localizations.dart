@@ -184,6 +184,24 @@ abstract class AppLocalizations {
   /// **'The substance data could not be loaded, so nothing can be logged. Restart the app and try again.'**
   String get logDatasetUnavailable;
 
+  /// In the empty route field, when no route is chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the route'**
+  String get logRouteChoose;
+
+  /// Under the empty route field: why nothing is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the route before you save. It decides the dose class and the curve, so none is chosen for you.'**
+  String get logRouteChooseHelper;
+
+  /// A route in the route field for which the substance has no dose data.
+  ///
+  /// In en, this message translates to:
+  /// **'{route} (no dose data)'**
+  String logRouteNoDoseData(String route);
+
   /// Label of the route of administration field.
   ///
   /// In en, this message translates to:
@@ -321,6 +339,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The dose of one {name} is unknown, so the dose is unknown.'**
   String logCustomUnitUnknown(String name);
+
+  /// Under the dose when nothing says which unit it is in, so that no unit is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No unit is set for this dose. Choose a unit before you save.'**
+  String get logUnitChoose;
 
   /// Under the dose when the unit it was typed or stored in is not offered (a custom unit that is archived, gone or unreadable, or a unit the chosen substance does not have), so that no unit is chosen. The name can be statsCustomUnitMissing.
   ///
@@ -2257,6 +2281,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown amount in {unit}'**
   String statsTotalNoKnownDose(String unit);
+
+  /// Name of the unit of unknown doses stored without one, in the title and summary of a chart.
+  ///
+  /// In en, this message translates to:
+  /// **'an unknown unit'**
+  String get statsUnitMissing;
 
   /// Name used for a custom unit that no longer exists or could not be read.
   ///

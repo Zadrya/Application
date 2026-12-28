@@ -98,6 +98,8 @@ String totalText(BuildContext context, StatsSources sources, DoseTotal total) {
       : sources.customUnit(customId)?.name ?? l10n.statsCustomUnitMissing;
   final amount = total.amount;
   final main = switch ((amount, customName)) {
+    // An unknown dose can have no unit at all (docs/adr/0027).
+    (null, null) when total.units.trim().isEmpty => l10n.statsDoseUnknown,
     (null, null) => l10n.statsTotalNoKnownDose(total.units),
     (null, final name?) => l10n.statsTotalNoKnownDose(name),
     (final value?, null) => l10n.statsTotalAmount(
@@ -313,16 +315,19 @@ bool sameTotalUnit(DoseTotal a, DoseTotal b) =>
     a.units == b.units &&
     a.customUnitId == b.customUnitId;
 
-/// The name of [total]'s unit: its unit, or its custom unit's name.
+/// The name of [total]'s unit: its unit, or its custom unit's name. Unknown
+/// doses can have been stored without one.
 String totalUnitName(
   BuildContext context,
   StatsSources sources,
   DoseTotal total,
 ) {
   final customId = total.customUnitId;
-  if (customId == null) return total.units;
-  return sources.customUnit(customId)?.name ??
-      AppLocalizations.of(context).statsCustomUnitMissing;
+  final l10n = AppLocalizations.of(context);
+  if (customId == null) {
+    return total.units.trim().isEmpty ? l10n.statsUnitMissing : total.units;
+  }
+  return sources.customUnit(customId)?.name ?? l10n.statsCustomUnitMissing;
 }
 
 class _FrequencyBars extends StatelessWidget {
