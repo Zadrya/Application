@@ -4,7 +4,7 @@ Zadrya is a harm reduction journal for iOS and Android: free, open source, and n
 
 It lets an adult who uses psychoactive substances log ingestions, understand durations, and avoid dangerous combinations and redosing. It takes PsychonautWiki Journal v11.11 (the last GPL release) as its functional reference.
 
-**Status:** under development, not yet published.
+**Status:** version 0.1.0 is published for Android. Download it from [zadrya.github.io](https://zadrya.github.io/). The iOS version and the stores come later: see [what is next](docs/roadmap.md).
 
 ## Principles
 
@@ -16,6 +16,7 @@ It lets an adult who uses psychoactive substances log ingestions, understand dur
 ## Documentation
 
 - [Specification](docs/SPEC.md)
+- [Where the project stands and what is next](docs/roadmap.md)
 - [Architecture decision records](docs/adr/)
 - [Manual checks](docs/manual-checks.md)
 - [Releasing the Android app](docs/releasing-android.md)

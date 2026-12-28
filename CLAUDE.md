@@ -4,6 +4,8 @@ The Zadrya app: a harm reduction journal for iOS and Android, built with Flutter
 
 `docs/SPEC.md` is the living specification. Any change to it goes through a pull request. Decisions the spec does not cover are recorded as ADRs in `docs/adr/`.
 
+`docs/roadmap.md` has the status of the project, what must happen before certain steps, the decisions of the owner, the known gaps and what is left for the stores: read it when you start, and update it in the pull request that changes any of it. What a later session needs to know goes into the repository, never only into a conversation. The repository is public: no personal data and no secrets.
+
 ## Commands
 
 - `make setup`: install the git hooks (lefthook), once per clone.
