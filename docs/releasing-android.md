@@ -75,7 +75,9 @@ Three rules protect the journals of your friends:
    git tag -a v0.1.0 <the commit that was built> -m "Zadrya 0.1.0" && git push origin v0.1.0
    ```
 
-6. Publish both files as a release on GitHub: copy the `gh release create` command that `make release-apk` printed. The download button of the website always gets the files of the latest release, so from that moment everybody gets this version. A release without these two names breaks the button, and one marked as a draft or prerelease is not offered.
+6. If the version changes what the app stores or sends, or its permissions, update the privacy policy of the website first.
+
+   Publish both files as a release on GitHub, with its tool `gh` (once: `brew install gh` and `gh auth login`): copy the `gh release create` command that `make release-apk` printed. The download button of the website always gets the files of the latest release, so from that moment everybody gets this version. A release without these two names breaks the button, and one marked as a draft or prerelease is not offered.
 
    ```sh
    gh release create v0.1.0 build/release/0.1.0-1/zadrya.apk build/release/0.1.0-1/zadrya.apk.sha256 \
@@ -83,7 +85,7 @@ Three rules protect the journals of your friends:
      --notes "Installation and updates: https://zadrya.github.io/install/"
    ```
 
-   Write what is new into the release on GitHub afterwards. If the version changes what the app stores or sends, or its permissions, update the privacy policy of the website before this step.
+   Write what is new into the release on GitHub afterwards.
 7. Download the file from the website and install it over the app on your phone. Then tell your friends: the app does not announce a new version.
 
 The release page also has the source code of the version, as the license asks. To send the file directly, send its SHA-256 in another way if you can, and the link `https://github.com/Zadrya/Application/tree/v0.1.0`.

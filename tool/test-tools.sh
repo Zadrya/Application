@@ -1752,7 +1752,7 @@ release_commit certificate
 BUILT_CODE=5 BUILT_NAME=0.1.0 expect "release: then the first file is made" 0 "$dir" release_run
 because "git tag -a v0.1.0 $(git -C "$dir" rev-parse HEAD) -m \"Zadrya 0.1.0\" && git push origin v0.1.0"
 because "NOT READY TO SHARE"
-because "gh release create v0.1.0 build/release/0.1.0-5/zadrya.apk build/release/0.1.0-5/zadrya.apk.sha256 --repo Zadrya/Application --verify-tag"
+because "gh release create v0.1.0 build/release/0.1.0-5/zadrya.apk build/release/0.1.0-5/zadrya.apk.sha256 --repo Zadrya/Application --verify-tag --latest --title \"Zadrya 0.1.0\" --notes "
 rm -r "${dir:?}/build/release"
 git -C "$dir" tag v0.1.0
 release_version 0.3.0+7
@@ -1849,7 +1849,7 @@ if [[ "$(ls "$dir/build/release/0.3.0-7")" != $'zadrya.apk\nzadrya.apk.sha256' ]
   echo "FAIL:   ... but the files have other names"
   failures=$((failures + 1))
 fi
-if ! (cd "$dir/build/release/0.3.0-7" && shasum -a 256 --check --status zadrya.apk.sha256) ||
+if [[ "$(cat "$dir/build/release/0.3.0-7/zadrya.apk.sha256")" != "$(cd "$dir/build/release/0.3.0-7" && shasum -a 256 zadrya.apk)" ]] ||
   [[ "$(tail -n 1 "$dir/build/release/0.3.0-7/zadrya.apk")" != "$owner_digest CN=Zadrya" ]]; then
   echo "FAIL:   ... but the file or its SHA-256 is not right"
   failures=$((failures + 1))
@@ -1857,6 +1857,11 @@ fi
 echo "$owner_digest" | tr '[:lower:]' '[:upper:]' | sed 's/../&:/g; s/:$//' >"$dir/tool/release-certificate.sha256"
 release_commit "certificate as keytool writes it"
 password=correct-horse expect "release: a variable named password does not reach the build" 0 "$dir" release_run
+DEBUGGABLE=1 expect "release: a second run that fails" 1 "$dir" release_run
+if compgen -G "$dir/build/release/0.3.0-7/*" >/dev/null; then
+  echo "FAIL:   ... but the files of the first run are still there"
+  failures=$((failures + 1))
+fi
 rm -r "${dir:?}/build/release"
 # Shared from another clone.
 git -C "$dir" -c push.negotiate=false push -q origin HEAD:refs/tags/v0.3.0
