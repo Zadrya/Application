@@ -833,6 +833,50 @@ final class CustomUnitsProvider
 
 String _$customUnitsHash() => r'b757e218efc34addc74079749c109e6ea9d20826';
 
+/// The ids of the custom units that an ingestion counts in.
+
+@ProviderFor(usedCustomUnits)
+final usedCustomUnitsProvider = UsedCustomUnitsProvider._();
+
+/// The ids of the custom units that an ingestion counts in.
+
+final class UsedCustomUnitsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Set<String>>,
+          Set<String>,
+          Stream<Set<String>>
+        >
+    with $FutureModifier<Set<String>>, $StreamProvider<Set<String>> {
+  /// The ids of the custom units that an ingestion counts in.
+  UsedCustomUnitsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'usedCustomUnitsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$usedCustomUnitsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Set<String>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Set<String>> create(Ref ref) {
+    return usedCustomUnits(ref);
+  }
+}
+
+String _$usedCustomUnitsHash() => r'b8d88d7c66e48205764bb7e14ccb04e2e59ebdb3';
+
 /// The stable color of each substance, by substance reference.
 
 @ProviderFor(substanceColors)

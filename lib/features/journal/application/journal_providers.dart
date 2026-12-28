@@ -105,6 +105,11 @@ Stream<CustomSubstanceUse> customSubstanceUse(Ref ref, String id) =>
 Stream<JournalRead<CustomUnit>> customUnits(Ref ref) =>
     ref.watch(customSubstanceRepositoryProvider).watchUnits();
 
+/// The ids of the custom units that an ingestion counts in.
+@riverpod
+Stream<Set<String>> usedCustomUnits(Ref ref) =>
+    ref.watch(customSubstanceRepositoryProvider).watchUsedUnits();
+
 /// The stable color of each substance, by substance reference.
 @riverpod
 Stream<Map<String, int>> substanceColors(Ref ref) =>

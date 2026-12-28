@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/database/app_database.dart';
 import 'package:zadrya/core/time/clock.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
-import 'package:zadrya/features/journal/data/custom_substance_repository.dart';
+import 'package:zadrya/features/journal/application/journal_providers.dart';
+import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/settings/presentation/custom_units_screen.dart';
 import 'package:zadrya/features/settings/presentation/new_custom_unit_screen.dart';
 
@@ -24,8 +27,16 @@ Future<void> openUnits(
   WidgetTester tester,
   AppDatabase db, {
   Locale locale = const Locale('en', 'US'),
+  double textScale = 1,
+  List<Override> overrides = const [],
 }) async {
-  await pumpAppWithDatabase(tester, db: db, locale: locale);
+  await pumpAppWithDatabase(
+    tester,
+    db: db,
+    locale: locale,
+    textScale: textScale,
+    overrides: overrides,
+  );
   GoRouter.of(tester.element(find.byType(NavigationBar)))
       .go('/settings/custom-units');
   await tester.pumpAndSettle();
@@ -332,6 +343,240 @@ void main() {
     ];
     expect(names.first, 'MDMA');
     expect(names, isNot(contains('MDNA')));
+  });
+
+  group('deleting a unit', () {
+    Future<CustomUnit> add(
+      WidgetTester tester, {
+      String ref = 'MDMA',
+      String name = 'blue pill',
+    }) async => (await tester.runAsync(
+      () => repository(db).createUnit(
+        substanceRef: ref,
+        name: name,
+        unit: 'pill',
+        dosePerUnit: 100,
+      ),
+    ))!;
+
+    /// An ingestion counted in [unit]; one with an uppercase id cannot be read
+    /// (ADR 0026).
+    Future<void> use(
+      WidgetTester tester,
+      CustomUnit unit, {
+      String id = '019ad2a0-0000-7000-8000-000000000001',
+      bool isPlanned = false,
+    }) => tester.runAsync(() async {
+      const experience = '019ad2a0-0000-7000-8000-0000000000e1';
+      await db.delete(db.experiences).go();
+      await insertRawExperience(db, experience);
+      await insertRawIngestion(
+        db,
+        id: id,
+        experienceId: experience,
+        substanceRef: unit.substanceRef,
+        isPlanned: isPlanned,
+      );
+      await (db.update(db.ingestions)..where((row) => row.id.equals(id))).write(
+        IngestionsCompanion(customUnitId: Value(unit.id)),
+      );
+    });
+
+    Future<void> confirm(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+    }
+
+    const inUse =
+        'It cannot be deleted: some doses use it and would lose their amount.';
+
+    appTest('asks first, then deletes one no dose uses', (tester) async {
+      await add(tester);
+      await openUnits(tester, db);
+      await tester.tap(find.byTooltip('Delete blue pill'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete blue pill?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(await storedUnits(tester, db), hasLength(1));
+
+      await tester.tap(find.byTooltip('Delete blue pill'));
+      await tester.pumpAndSettle();
+      await confirm(tester);
+      expect(await storedUnits(tester, db), isEmpty);
+      expect(find.text('blue pill deleted.'), findsOneWidget);
+      expect(find.byTooltip('Delete blue pill'), findsNothing);
+    });
+
+    appTest('an archived one can be deleted too', (tester) async {
+      await add(tester);
+      await tester.runAsync(
+        () => db.customStatement('UPDATE custom_unit SET archived = 1'),
+      );
+      await openUnits(tester, db);
+      expect(find.byTooltip('Restore blue pill'), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete blue pill'));
+      await tester.pumpAndSettle();
+      await confirm(tester);
+      expect(await storedUnits(tester, db), isEmpty);
+    });
+
+    for (final (what, id, isPlanned) in [
+      ('taken', '019ad2a0-0000-7000-8000-000000000001', false),
+      ('planned', '019ad2a0-0000-7000-8000-000000000001', true),
+      ('unreadable', '019AD2A0-0000-7000-8000-000000000001', false),
+    ]) {
+      appTest(
+        'a unit of a dose that is $what can only be archived, and says why',
+        (tester) async {
+          final unit = await add(tester);
+          await add(tester, name: 'free');
+          await use(tester, unit, id: id, isPlanned: isPlanned);
+          await openUnits(tester, db);
+          expect(find.byTooltip('Archive blue pill'), findsOneWidget);
+          expect(find.byTooltip('Delete blue pill'), findsNothing);
+          expect(find.byTooltip('Delete free'), findsOneWidget);
+          expect(find.text(inUse), findsOneWidget);
+        },
+      );
+    }
+
+    appTest('a dose logged while it asks keeps the unit, and says why', (
+      tester,
+    ) async {
+      final unit = await add(tester);
+      await openUnits(tester, db);
+      await tester.tap(find.byTooltip('Delete blue pill'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => IngestionRepository(database: db, clock: FixedClock(now)).log(
+          IngestionDraft(
+            substanceRef: 'MDMA',
+            route: const DatasetRoute(AdministrationRoute.oral),
+            units: 'mg',
+            dose: 2,
+            startAt: now,
+            zoneId: 'Europe/Madrid',
+            customUnitId: unit.id,
+          ),
+        ),
+      );
+      await confirm(tester);
+      expect(await storedUnits(tester, db), hasLength(1));
+      expect(
+        find.descendant(of: find.byType(SnackBar), matching: find.text(inUse)),
+        findsOneWidget,
+      );
+    });
+
+    appTest('a failure is told and deletes nothing', (tester) async {
+      await add(tester);
+      await openUnits(tester, db);
+      await tester.runAsync(
+        () => db.customStatement(
+          'CREATE TRIGGER refuse BEFORE DELETE ON custom_unit '
+          "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        ),
+      );
+      await tester.tap(find.byTooltip('Delete blue pill'));
+      await tester.pumpAndSettle();
+      await confirm(tester);
+      expect(
+        find.text('The unit could not be deleted. Nothing was changed.'),
+        findsOneWidget,
+      );
+      expect(await storedUnits(tester, db), hasLength(1));
+    });
+
+    appTest('when the use cannot be read, none can be deleted', (tester) async {
+      await add(tester);
+      await openUnits(
+        tester,
+        db,
+        overrides: [
+          usedCustomUnitsProvider.overrideWith(
+            (ref) => Stream.error(const JournalStorageException('Test')),
+          ),
+        ],
+      );
+      expect(find.byTooltip('Archive blue pill'), findsOneWidget);
+      expect(find.byTooltip('Delete blue pill'), findsNothing);
+      expect(
+        find.textContaining('It could not be read which units your doses use'),
+        findsOneWidget,
+      );
+    });
+
+    appTest('both buttons fit a narrow phone with text at 200 %', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await add(tester);
+      await openUnits(
+        tester,
+        db,
+        locale: const Locale('es', 'ES'),
+        textScale: 2,
+      );
+      expect(find.byTooltip('Archivar blue pill'), findsOneWidget);
+      await tester.tap(find.byTooltip('Eliminar blue pill'));
+      await tester.pumpAndSettle();
+      expect(find.text('¿Eliminar blue pill?'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    appTest('an own substance can be deleted once its only unit is', (
+      tester,
+    ) async {
+      final kanna = (await tester.runAsync(
+        () => repository(db).createSubstance(name: 'Kanna', units: 'g'),
+      ))!;
+      await tester.runAsync(
+        () => repository(db).createUnit(
+          substanceRef: kanna.id,
+          baseUnit: 'g',
+          name: 'capsule',
+          unit: 'capsule',
+        ),
+      );
+      Future<void> tab(String name) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(name),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await openUnits(tester, db);
+      await tab('Substances');
+      await tester.tap(find.widgetWithText(ListTile, 'Kanna'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete'), findsNothing);
+
+      await tab('Settings');
+      await tester.tap(find.byTooltip('Delete capsule'));
+      await tester.pumpAndSettle();
+      await confirm(tester);
+      expect(await storedUnits(tester, db), isEmpty);
+
+      // The message of the delete covers the button until it goes.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tab('Substances');
+      await tester.ensureVisible(find.text('Delete'));
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await confirm(tester);
+      final left = await tester.runAsync(
+        () => db.select(db.customSubstances).get(),
+      );
+      expect(left, isEmpty);
+    });
   });
 
   appTest('archives a unit in use and restores it', (tester) async {

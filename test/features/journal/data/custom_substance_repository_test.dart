@@ -349,6 +349,30 @@ void main() {
       expect(await countRows(db, 'custom_unit'), 1);
     });
 
+    test('the ones in use are told as doses are logged', () async {
+      final [pill, cap] = [
+        for (final name in ['pill', 'cap'])
+          await repository.createUnit(
+            substanceRef: 'MDMA',
+            name: name,
+            unit: name,
+          ),
+      ];
+      final used = StreamIterator(repository.watchUsedUnits());
+      addTearDown(used.cancel);
+      expect(await used.moveNext(), isTrue);
+      expect(used.current, isEmpty);
+
+      await useInIngestion(unitId: pill.id);
+      expect(await used.moveNext(), isTrue);
+      expect(used.current, {pill.id});
+
+      await useInIngestion();
+      await useInIngestion(unitId: pill.id);
+      await useInIngestion(unitId: cap.id);
+      expect(await repository.watchUsedUnits().first, {pill.id, cap.id});
+    });
+
     group('in use', () {
       late CustomUnit pill;
 
