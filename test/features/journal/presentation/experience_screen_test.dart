@@ -279,7 +279,6 @@ void main() {
     await closeApp(tester);
   });
 
-  // UC-13: the new dataset may have renamed or removed a substance.
   testWidgets('a dose by a route the dataset does not list keeps its dose and '
       'says why it has no curve', (tester) async {
     final logged = await tester.runAsync(
@@ -304,6 +303,7 @@ void main() {
     await closeApp(tester);
   });
 
+  // UC-13: the new dataset may have renamed or removed a substance.
   testWidgets('an ingestion whose substance a dataset update removed keeps its '
       'name and dose, with no data', (tester) async {
     final seeded = await seedExperience(tester, db);

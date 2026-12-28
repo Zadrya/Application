@@ -431,6 +431,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
         substance?.catalog?.roas ?? const <Roa>[],
       ))
         DatasetRoute(option),
+      // Also once another one is chosen, so that it can be chosen again.
+      ?widget.editing?.route,
+      ?widget.redoseOf?.route,
       ?route,
     };
     final ranges = _rangesOf(substance, route);

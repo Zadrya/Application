@@ -1495,6 +1495,7 @@ void main() {
       WidgetTester tester, {
       String substance = 'MDMA',
       AdministrationRoute route = AdministrationRoute.oral,
+      String? customRoute,
       String units = 'mg',
       double? dose = 10,
       bool isEstimate = false,
@@ -1509,7 +1510,9 @@ void main() {
       () => IngestionRepository(database: db, clock: FixedClock(logNow)).log(
         IngestionDraft(
           substanceRef: substance,
-          route: DatasetRoute(route),
+          route: customRoute == null
+              ? DatasetRoute(route)
+              : CustomRoute(customRoute),
           units: units,
           dose: dose,
           isEstimate: isEstimate,
@@ -1630,6 +1633,27 @@ void main() {
       );
       expect(row.dose, 15);
       expect(await stored(tester, db), hasLength(1));
+    });
+
+    logTest('a route of the user can be chosen again after another one', (
+      tester,
+    ) async {
+      final edited = await seedEdited(tester, customRoute: 'eye drops');
+      await openEdit(tester, edited);
+      await chooseRoute(tester, 'Oral');
+      await chooseRoute(tester, 'eye drops');
+      await scrollTo(tester, field('Notes'));
+      await tester.enterText(field('Notes'), 'edited');
+      await tester.pumpAndSettle();
+      await saveEdit(tester);
+
+      final row = await storedRow(
+        tester,
+        edited.id,
+        (r) => r.notes == 'edited',
+      );
+      expect(row.route, 'eye drops');
+      expect((row.dose, row.units), (10, 'mg'));
     });
 
     logTest('the stomach fullness is changed and taken away', (tester) async {

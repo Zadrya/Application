@@ -144,6 +144,11 @@ Future<void> chooseRoute(WidgetTester tester, String route) async {
     await tester.drag(find.byType(Scrollable).last, const Offset(0, 1000));
     await tester.pumpAndSettle();
   }
+  // A route of the user is the last one, below what the menu shows.
+  if (find.textContaining(route).evaluate().isEmpty) {
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -1000));
+    await tester.pumpAndSettle();
+  }
   await tester.tap(find.textContaining(route).last);
   await tester.pumpAndSettle();
 }
