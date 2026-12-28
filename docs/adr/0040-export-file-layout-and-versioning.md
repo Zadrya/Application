@@ -43,6 +43,7 @@ The whole 45-byte header is the AAD, so a change to any header byte fails the ta
 
 The schema is `docs/export/zadrya-export-v1.schema.json`, draft 2020-12, written only with the keywords the app's `JsonSchema` implements (ADR 0011), so the app validates imports with it as published.
 
+- A timed note with `colorArgb` 0xFFD4A84A (the gold version 0.1.0 stored for every note) has no chosen color (ADR 0034); a reader should show it without one.
 - It mirrors the user tables of database schema v1 field for field, in camelCase: `experiences` (each with its `ingestions`, `ratings` and `timedNotes` nested, without repeating the experience id), `customSubstances`, `customUnits`, `substanceColors`, `reminders`, and `settings`.
 - Instants are integer UTC milliseconds since the Unix epoch, as in the database, within the range of a Dart `DateTime` (±8.64 × 10^15 ms); the ingestion's zone is its `tz`. `exportedAt` is one too.
 - Every field is required, and a nullable column is written as `null`, never left out, so a missing field is never read as "unknown". Unknown keys are refused everywhere (`additionalProperties: false`).
