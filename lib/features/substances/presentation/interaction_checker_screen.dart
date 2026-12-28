@@ -52,13 +52,13 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen>
   /// wait for the catalog to know which are catalog substances.
   var _initialPicked = false;
 
-  /// Whether the user picked something: what the screen opened with is one tap
-  /// away.
-  var _hasOwnPicks = false;
+  /// What the screen opened with, by reference: it is one tap away.
+  Set<String> _initialRefs = const {};
 
   @override
   bool get holdsTab =>
-      _query.text.trim().isNotEmpty || _hasOwnPicks && _picks.isNotEmpty;
+      _query.text.trim().isNotEmpty ||
+      _picks.any((pick) => !_initialRefs.contains(pick.ref));
 
   void _pickInitial(SubstanceCatalog catalog) {
     if (_initialPicked) return;
@@ -79,6 +79,7 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen>
         );
       }
     }
+    _initialRefs = {for (final pick in _picks) pick.ref};
   }
 
   @override
@@ -95,7 +96,6 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen>
 
   void _add(_Pick pick) => setState(() {
     _picks.add(pick);
-    _hasOwnPicks = true;
     _query.clear();
   });
 
