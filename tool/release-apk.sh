@@ -154,6 +154,12 @@ key_certificate="$(shasum -a 256 "$work/certificate" | cut -d ' ' -f 1)" || die 
 
 # --- The build --------------------------------------------------------------
 
+# The website links to these two names in the latest release on GitHub
+# (Zadrya/zadrya.github.io), so they are the same for every version.
+file=zadrya.apk
+out="build/release/$name-$code"
+# Files of an earlier run must not pass for those of a run that failed.
+rm -f "$out/$file" "$out/$file.sha256"
 built=build/app/outputs/flutter-apk/app-release.apk
 rm -f build/app/outputs/flutter-apk/app-release.apk
 "$tool_dir/gradle-retry.sh" "${flutter[@]}" build apk --release --target-platform "$platforms"
@@ -195,9 +201,6 @@ certificate_of() {
   echo "$found"
 }
 
-# The website links to these two names in the latest release on GitHub
-# (Zadrya/zadrya.github.io), so they are the same for every version.
-file=zadrya.apk
 signed="$work/$file"
 KEYSTORE_PASSWORD="$password" "$build_tools/apksigner" sign --ks "$keystore" \
   --ks-key-alias "$alias" --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false \
@@ -215,7 +218,6 @@ certificate="$(certificate_of "$signed")" || die "the signature of the signed fi
 (cd "$work" && shasum -a 256 "$file" >"$file.sha256") || die "could not hash the signed file"
 hash="$(cut -d ' ' -f 1 "$work/$file.sha256")" || die "could not read the hash of the signed file"
 megabytes="$(($(wc -c <"$signed") / 1000000))"
-out="build/release/$name-$code"
 mkdir -p "$out"
 mv -f "$signed" "$signed.sha256" "$out/"
 
