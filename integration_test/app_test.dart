@@ -229,8 +229,8 @@ void printTexts(Finder screen) {
 
 /// From the journal list, logs [dose] in the default unit of the catalog
 /// substance [substance] by the route the form chooses, or else by mouth, and
-/// taps Save without
-/// settling, so that the caller can still reach the undo snackbar.
+/// taps Save without settling, so that the caller can still reach the undo
+/// snackbar.
 Future<void> logCatalogDose(
   WidgetTester tester,
   AppLocalizations l10n, {
