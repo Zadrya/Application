@@ -69,6 +69,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'The substance data could not be loaded, so nothing can be logged. Restart the app and try again.';
 
   @override
+  String get logRouteChoose => 'Choose the route';
+
+  @override
+  String get logRouteChooseHelper =>
+      'Choose the route before you save. It decides the dose class and the curve, so none is chosen for you.';
+
+  @override
+  String logRouteNoDoseData(String route) {
+    return '$route (no dose data)';
+  }
+
+  @override
   String get logRouteLabel => 'Route';
 
   @override
@@ -148,6 +160,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String logCustomUnitUnknown(String name) {
     return 'The dose of one $name is unknown, so the dose is unknown.';
   }
+
+  @override
+  String get logUnitChoose =>
+      'No unit is set for this dose. Choose a unit before you save.';
 
   @override
   String logUnitNotOffered(String name) {
@@ -1541,6 +1557,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String statsTotalNoKnownDose(String unit) {
     return 'Unknown amount in $unit';
   }
+
+  @override
+  String get statsUnitMissing => 'an unknown unit';
 
   @override
   String get statsCustomUnitMissing => 'a custom unit that could not be found';

@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zadrya/core/theme/figure_styles.dart';
 import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
+import 'package:zadrya/features/journal/domain/logging_inputs.dart';
 import 'package:zadrya/features/journal/presentation/log_labels.dart';
 import 'package:zadrya/features/substances/domain/dose/dose_classification.dart';
 import 'package:zadrya/l10n/generated/app_localizations.dart';
@@ -23,14 +24,7 @@ class DoseRangesView extends StatelessWidget {
     final theme = Theme.of(context);
     final figures = FigureStyles.of(context);
     final dose = ranges;
-    if (dose == null ||
-        [
-          dose.thresholdMin,
-          dose.lightMin,
-          dose.commonMin,
-          dose.strongMin,
-          dose.heavyMin,
-        ].every((boundary) => boundary == null)) {
+    if (dose == null || !hasDoseData(dose)) {
       return Text(l10n.logRangesNone, style: theme.textTheme.bodyMedium);
     }
     final rows = [

@@ -96,6 +96,11 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
   /// does not offer, until the user picks one.
   String? _lostUnit;
 
+  /// Whether a number was typed while nothing said its unit. A unit that
+  /// another route or substance brings is then not the number's: the user
+  /// picks one.
+  bool _typedWithoutUnit = false;
+
   /// The custom unit the dose counts, by id: the one of the ingestion edited
   /// or planned again, or the one picked. It stays set when the unit is not
   /// offered, so that a count never turns into an amount in the base unit.
@@ -136,7 +141,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
       _end = editing.endAt?.toLocal();
       _planned = editing.isPlanned;
       _route = editing.route;
-      _unit = editing.units;
+      // An unknown dose may have been stored without a unit: once it is
+      // known, the user picks one.
+      _unit = editing.dose == null ? _unitOrNull(editing.units) : editing.units;
       _unknownDose = editing.dose == null;
       _estimate = editing.isEstimate;
       _customUnitId = editing.customUnitId;
@@ -148,7 +155,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
       _planned = true;
       _timeChosen = false;
       _route = template.route;
-      _unit = template.units;
+      _unit = _unitOrNull(template.units);
       _customUnitId = template.customUnitId;
       _consumer.text = template.consumerName ?? '';
     }
@@ -205,12 +212,35 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
     super.dispose();
   }
 
-  List<IngestionRoute> _routesOf(LogSubstance substance) {
-    final roas = substance.catalog?.roas ?? const <Roa>[];
-    return roas.isEmpty
-        ? [for (final route in AdministrationRoute.values) DatasetRoute(route)]
-        : [for (final roa in roas) DatasetRoute(roa.route)];
+  static String? _unitOrNull(String stored) =>
+      stored.trim().isEmpty ? null : stored;
+
+  /// The name of [route], marked when the catalog substance has no dose data
+  /// for it. One of the user's own has none for any route: no mark then.
+  String _routeText(
+    AppLocalizations l10n,
+    LogSubstance substance,
+    IngestionRoute route,
+  ) {
+    final label = routeLabel(l10n, route);
+    return substance.catalog == null || hasDoseData(_rangesOf(substance, route))
+        ? label
+        : l10n.logRouteNoDoseData(label);
   }
+
+  /// The unit a dose of [substance] by [route] starts with, if any.
+  String? _startingUnit(LogSubstance? substance, IngestionRoute? route) =>
+      startingUnit(
+        customSubstanceUnits: substance?.custom?.units,
+        routeUnits: _rangesOf(substance, route)?.units,
+        catalogDoseUnits: _doseUnitsOf(substance),
+      );
+
+  /// The dose units of the routes of [substance] that have doses.
+  List<String> _doseUnitsOf(LogSubstance? substance) => [
+    for (final roa in substance?.catalog?.roas ?? const <Roa>[])
+      ?roa.dose?.units,
+  ];
 
   /// Whether a dose or a deviation is typed, also while the form hides it:
   /// its unit then changes only when the user picks another one.
@@ -250,20 +280,31 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
       ),
     );
     if (picked == null || !mounted) return;
+    final before = _substance ?? _editedSubstance(dataset, custom);
+    // The journal as it is now. Until it is read nothing says which route the
+    // user logged last, so none is chosen.
+    final journal = ref.read(allIngestionsProvider);
+    final logged = journal.hasError ? null : journal.value?.items;
     setState(() {
       _substance = picked;
       _color = null;
-      _route = _routesOf(picked).first;
+      // The same substance picked again keeps the route chosen for it.
+      if (picked.ref != before?.ref) {
+        _route = logged == null
+            ? null
+            : startingRoute(
+                substanceRef: picked.ref,
+                ingestions: logged,
+                roas: picked.catalog?.roas ?? const <Roa>[],
+              );
+      }
       if (!_hasNumber) {
         _unit = _lostUnit = _customUnitId = null;
       } else if (_customUnitId != null) {
         // The number counts the custom unit, which is then not offered.
         _unit = _lostUnit = null;
       } else if (_unit ?? _lostUnit case final typedIn?) {
-        _unit = unitKept(
-          typedIn,
-          baseUnit: picked.custom?.units ?? _rangesOf(picked, _route)?.units,
-        );
+        _unit = unitKept(typedIn, baseUnit: _startingUnit(picked, _route));
         _lostUnit = _unit == null ? typedIn : null;
       }
     });
@@ -385,28 +426,29 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
     final route = _route;
     // An edited ingestion keeps its route and unit even when the catalog
     // no longer offers them: nothing changes unless the user changes it.
-    final routes = substance == null
-        ? const <IngestionRoute>[]
-        : [
-            ..._routesOf(substance),
-            if (route != null && !_routesOf(substance).contains(route)) route,
-          ];
+    final routes = <IngestionRoute>{
+      for (final option in routeChoices(
+        substance?.catalog?.roas ?? const <Roa>[],
+      ))
+        DatasetRoute(option),
+      ?route,
+    };
     final ranges = _rangesOf(substance, route);
     final baseUnit = customUnitBaseUnit(
       customSubstanceUnits: substance?.custom?.units,
-      catalogDoseUnits: [
-        for (final roa in substance?.catalog?.roas ?? const <Roa>[])
-          ?roa.dose?.units,
-      ],
+      catalogDoseUnits: _doseUnitsOf(substance),
     );
     // Plain units follow the chosen route; custom units count in the
     // substance-wide base unit.
-    final offered = unitChoices(substance?.custom?.units ?? ranges?.units);
+    final defaultUnit = _startingUnit(substance, route);
+    final offered = unitChoices(defaultUnit);
     final choices = [
       ...offered,
       if (_unit != null && !offered.contains(_unit)) _unit!,
     ];
-    final unit = choices.contains(_unit) ? _unit! : choices.first;
+    if (!_hasNumber) _typedWithoutUnit = false;
+    // Null when nothing says the unit: never the first one of the list.
+    final unit = _unit ?? (_typedWithoutUnit ? null : defaultUnit);
     // From now on the number is in the unit shown next to it, whatever the
     // default becomes.
     if (_hasNumber &&
@@ -415,6 +457,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
         _customUnitId == null &&
         _lostUnit == null) {
       _unit = unit;
+      _typedWithoutUnit = unit == null;
     }
     // The dose per unit is in the base unit of when the dose was stored: 100
     // mg are not 100 g because the dataset changed its unit.
@@ -450,7 +493,12 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
         : _unknownDose
         ? null
         : _lostUnit;
-    final unitUnknown = customUnitLoading || missingUnit != null;
+    final noUnit =
+        !_unknownDose &&
+        _customUnitId == null &&
+        _lostUnit == null &&
+        unit == null;
+    final unitUnknown = customUnitLoading || missingUnit != null || noUnit;
     final dose = _DoseState.of(
       l10n: l10n,
       doseText: _dose.text,
@@ -463,7 +511,16 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
           ? editing?.estimateDeviation
           : null,
     );
-    final doseUnits = customUnit == null ? unit : baseUnit!;
+    // Only an unknown dose is stored without a unit, as an imported one can
+    // be: an edit that does not change it keeps what it has.
+    final doseUnits = customUnit != null
+        ? baseUnit!
+        : _unknownDose &&
+              editing != null &&
+              editing.dose == null &&
+              editing.substanceRef == substance?.ref
+        ? editing.units
+        : unit ?? '';
     final classification = dose.showsClass && !unitUnknown
         ? classifyDose(
             ranges: ranges,
@@ -562,25 +619,48 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
             ),
             if (datasetRead.hasError)
               _Notice(text: l10n.logDatasetUnavailable, isError: true),
-            if (substance != null && route != null) ...[
+            if (substance != null)
               DropdownButtonFormField<IngestionRoute>(
-                // A new substance resets the field to its first route.
+                // A new substance resets the field to its own route.
                 key: ValueKey(('route', substance.ref)),
                 initialValue: route,
                 isExpanded: true,
-                decoration: InputDecoration(labelText: l10n.logRouteLabel),
+                hint: Text(l10n.logRouteChoose),
+                // The field has one line: the mark is in the menu only, and
+                // the ranges below say that there is no data.
+                selectedItemBuilder: (context) => [
+                  for (final option in routes)
+                    Text(
+                      routeLabel(l10n, option),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+                decoration: InputDecoration(
+                  labelText: l10n.logRouteLabel,
+                  helperText: route == null ? l10n.logRouteChooseHelper : null,
+                  helperMaxLines: 6,
+                ),
                 items: [
                   for (final option in routes)
                     DropdownMenuItem(
                       value: option,
-                      child: Text(routeLabel(l10n, option)),
+                      child: Text(_routeText(l10n, substance, option)),
                     ),
                 ],
                 onChanged: (value) => setState(() {
                   // Not the unit: 2 g by another route is still 2 g.
                   _route = value;
+                  // The unit that was not offered may be this route's.
+                  if (_lostUnit case final typedIn?) {
+                    _unit = unitKept(
+                      typedIn,
+                      baseUnit: _startingUnit(substance, value),
+                    );
+                    if (_unit != null) _lostUnit = null;
+                  }
                 }),
               ),
+            if (substance != null && route != null) ...[
               _Section(title: l10n.logDoseLabel),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -650,7 +730,9 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                   _Notice(
                     text: l10n.logUnitNotOffered(missingUnit),
                     isError: true,
-                  ),
+                  )
+                else if (noUnit)
+                  _Notice(text: l10n.logUnitChoose, isError: _hasNumber),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.logEstimate),
@@ -931,7 +1013,7 @@ class _LogIngestionState extends ConsumerState<LogIngestionScreen>
                       companions: companions,
                       zoneId: zone.id,
                       dose: dose,
-                      doseUnits: customUnit == null ? unit : baseUnit!,
+                      doseUnits: doseUnits,
                       customUnit: customUnit,
                       planned: planned,
                       override: override,

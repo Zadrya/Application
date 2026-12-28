@@ -120,6 +120,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byType(ListTile).last);
       await tester.pumpAndSettle();
+      await chooseRoute(tester, 'Oral');
       await tester.enterText(find.widgetWithText(TextField, 'Dose'), '100');
       await tester.pumpAndSettle();
       expect(tile, findsNothing);

@@ -90,6 +90,26 @@ void main() {
       );
     });
 
+    testWidgets('unknown doses without a unit name none, never a blank', (
+      tester,
+    ) async {
+      await openStats(
+        tester,
+        ingestions: [
+          statsIngestion(
+            90,
+            'Ketamine',
+            DateTime.utc(2026, 12, 9, 20),
+            units: '',
+          ),
+        ],
+      );
+      expect(find.textContaining('Unknown dose'), findsWidgets);
+      expect(find.textContaining('Unknown amount in'), findsNothing);
+      expect(find.textContaining('an unknown unit'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the calendar year steps between years with doses', (
       tester,
     ) async {

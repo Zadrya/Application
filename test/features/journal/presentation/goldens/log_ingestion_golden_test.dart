@@ -18,13 +18,16 @@ import '../../../../pump_app.dart';
 import '../../data/journal_test_support.dart';
 import '../log_test_support.dart';
 
-/// The logging form with a dose typed, and the interaction warning of a
+/// The logging form with a dose typed, without a route yet and with a route
+/// and a unit the data does not have, and the interaction warning of a
 /// dangerous combination, each in English and Spanish, dark and light, at
 /// 100 % and 200 % text. Each surface is tall enough for the whole screen.
 void main() {
   const screens = [
     // name, height at 100 %, height at 200 %
     ('log_form', 1550.0, 2480.0),
+    ('log_form_no_route', 1200.0, 2100.0),
+    ('log_form_no_data', 1500.0, 2480.0),
     ('log_warning', 900.0, 1700.0),
   ];
 
@@ -70,15 +73,26 @@ void main() {
             await tester.pumpAndSettle();
             await tester.tap(find.text(l10n.logSubstanceChoose));
             await tester.pumpAndSettle();
-            await tester.enterText(find.byType(TextField), 'MDMA');
+            await tester.enterText(
+              find.byType(TextField),
+              screen == 'log_form_no_data' ? 'Cannabis' : 'MDMA',
+            );
             await tester.pumpAndSettle();
             await tester.tap(find.byType(ListTile).last);
             await tester.pumpAndSettle();
-            await tester.enterText(
-              find.widgetWithText(TextField, l10n.logDoseLabel),
-              '120',
-            );
-            await tester.pumpAndSettle();
+            if (screen != 'log_form_no_route') {
+              await chooseRoute(
+                tester,
+                screen == 'log_form_no_data'
+                    ? l10n.logRouteIntramuscular
+                    : l10n.logRouteOral,
+              );
+              await tester.enterText(
+                find.widgetWithText(TextField, l10n.logDoseLabel),
+                '120',
+              );
+              await tester.pumpAndSettle();
+            }
             if (screen == 'log_warning') {
               final save = find.widgetWithText(FilledButton, l10n.logSave);
               await tester.scrollUntilVisible(

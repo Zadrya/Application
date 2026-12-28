@@ -1,15 +1,80 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Which units the logging form offers, and how a dose counted in a custom
-/// unit becomes a dose in the substance's unit
+/// Which routes and units the logging form offers and starts with, and how a
+/// dose counted in a custom unit becomes a dose in the substance's unit
 /// (docs/adr/0027-logging-an-ingestion.md). A typed dose is read with
 /// `parseDoseText` (`substances/domain/dose/dose_text.dart`).
 library;
 
 import 'package:meta/meta.dart';
+import 'package:zadrya/features/dataset/domain/models/substance_dataset.dart';
 import 'package:zadrya/features/journal/domain/models/checks.dart';
 import 'package:zadrya/features/journal/domain/models/custom_unit.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion.dart';
+import 'package:zadrya/features/journal/domain/models/ingestion_route.dart';
 import 'package:zadrya/features/substances/domain/dose/mass_unit.dart';
+
+/// Whether [dose] has at least one boundary: without any, a dose by that
+/// route has no class.
+bool hasDoseData(Dose? dose) =>
+    dose != null &&
+    [
+      dose.thresholdMin,
+      dose.lightMin,
+      dose.commonMin,
+      dose.strongMin,
+      dose.heavyMin,
+    ].any((boundary) => boundary != null);
+
+/// The routes the form offers for a substance whose dataset routes are
+/// [roas]: those first, in the dataset's order, then every other one. The
+/// dataset does not say how a substance can be taken, only which routes it
+/// has data for, so none is left out: a dose logged by the wrong route would
+/// get that route's class and curve.
+List<AdministrationRoute> routeChoices(List<Roa> roas) => [
+  ...{for (final roa in roas) roa.route, ...AdministrationRoute.values},
+];
+
+/// The route the form starts with for [substanceRef]: the one of the user's
+/// own latest dose of it in [ingestions] (planned doses have not happened
+/// and a companion's say nothing about the user), or else the only route of
+/// [roas]. Null when neither says which: the user chooses.
+IngestionRoute? startingRoute({
+  required String substanceRef,
+  required Iterable<Ingestion> ingestions,
+  required List<Roa> roas,
+}) {
+  Ingestion? latest;
+  for (final ingestion in ingestions) {
+    if (ingestion.substanceRef != substanceRef ||
+        ingestion.consumerName != null ||
+        ingestion.isPlanned) {
+      continue;
+    }
+    if (latest == null || !ingestion.startAt.isBefore(latest.startAt)) {
+      latest = ingestion;
+    }
+  }
+  if (latest != null) return latest.route;
+  return roas.length == 1 ? DatasetRoute(roas.single.route) : null;
+}
+
+/// The unit a dose starts with: the custom substance's
+/// ([customSubstanceUnits]), or the one of the chosen route's doses
+/// ([routeUnits]), or, for a route without doses, the one dose unit the
+/// other routes share ([customUnitBaseUnit]). Null when nothing says it: a
+/// guess could be a thousand times off.
+String? startingUnit({
+  required String? customSubstanceUnits,
+  required String? routeUnits,
+  Iterable<String> catalogDoseUnits = const [],
+}) =>
+    customSubstanceUnits ??
+    routeUnits ??
+    customUnitBaseUnit(
+      customSubstanceUnits: null,
+      catalogDoseUnits: catalogDoseUnits,
+    );
 
 const _massUnits = ['µg', 'mg', 'g'];
 
