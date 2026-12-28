@@ -1751,7 +1751,8 @@ echo "$owner_digest" >"$dir/tool/release-certificate.sha256"
 release_commit certificate
 BUILT_CODE=5 BUILT_NAME=0.1.0 expect "release: then the first file is made" 0 "$dir" release_run
 because "git tag -a v0.1.0 $(git -C "$dir" rev-parse HEAD) -m \"Zadrya 0.1.0\" && git push origin v0.1.0"
-because "NOT READY TO SEND"
+because "NOT READY TO SHARE"
+because "gh release create v0.1.0 build/release/0.1.0-5/zadrya.apk build/release/0.1.0-5/zadrya.apk.sha256 --repo Zadrya/Application --verify-tag"
 rm -r "${dir:?}/build/release"
 git -C "$dir" tag v0.1.0
 release_version 0.3.0+7
@@ -1843,8 +1844,13 @@ if [[ "$(cat "$stubs/args")" != "build apk --release --target-platform android-a
   echo "FAIL:   ... but flutter got '$(cat "$stubs/args")'"
   failures=$((failures + 1))
 fi
-if ! (cd "$dir/build/release" && shasum -a 256 --check --status zadrya-0.3.0-7.apk.sha256) ||
-  [[ "$(tail -n 1 "$dir/build/release/zadrya-0.3.0-7.apk")" != "$owner_digest CN=Zadrya" ]]; then
+# The website links to these names.
+if [[ "$(ls "$dir/build/release/0.3.0-7")" != $'zadrya.apk\nzadrya.apk.sha256' ]]; then
+  echo "FAIL:   ... but the files have other names"
+  failures=$((failures + 1))
+fi
+if ! (cd "$dir/build/release/0.3.0-7" && shasum -a 256 --check --status zadrya.apk.sha256) ||
+  [[ "$(tail -n 1 "$dir/build/release/0.3.0-7/zadrya.apk")" != "$owner_digest CN=Zadrya" ]]; then
   echo "FAIL:   ... but the file or its SHA-256 is not right"
   failures=$((failures + 1))
 fi

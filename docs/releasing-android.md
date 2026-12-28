@@ -1,6 +1,6 @@
 # Releasing the Android app
 
-How to make the APK file that friends install, and how to update it. The reasons are in [ADR 0065](adr/0065-android-signed-release.md).
+How to make the APK file that people install, publish it on [the website](https://zadrya.github.io/), and update it. The reasons are in [ADR 0065](adr/0065-android-signed-release.md).
 
 Three rules protect the journals of your friends:
 
@@ -56,8 +56,8 @@ Three rules protect the journals of your friends:
    make release-apk
    ```
 
-   It asks for the password, builds for a few minutes and writes two files to `build/release/`, for example `zadrya-0.1.0-1.apk` and `zadrya-0.1.0-1.apk.sha256`. If something is not right it says why and writes no file.
-   It ends with the steps that are left, with the commands filled in. Keep that text until the file is sent.
+   It asks for the password, builds for a few minutes and writes two files, `zadrya.apk` and `zadrya.apk.sha256`, to a directory of this version, for example `build/release/0.1.0-1/`. Do not rename them: the website links to these names. If something is not right it says why and writes no file.
+   It ends with the steps that are left, with the commands filled in. Keep that text until the file is published.
 3. Try the file on the emulator, which has to be in English. This removes the Zadrya that is on that emulator. Start it in another terminal, and go on when its home screen is there:
 
    ```sh
@@ -65,7 +65,7 @@ Three rules protect the journals of your friends:
    ```
 
    ```sh
-   make smoke-test-android APK=build/release/zadrya-0.1.0-1.apk DEVICE=emulator-5554
+   make smoke-test-android APK=build/release/0.1.0-1/zadrya.apk DEVICE=emulator-5554
    ```
 
 4. Try it on your own phone: [Before you share it](#before-you-share-it).
@@ -75,7 +75,18 @@ Three rules protect the journals of your friends:
    git tag -a v0.1.0 <the commit that was built> -m "Zadrya 0.1.0" && git push origin v0.1.0
    ```
 
-6. Send the APK file and the SHA-256 of the file. Send the SHA-256 in another way than the file if you can, such as another messenger. Send too where the source code is, as the license asks: `https://github.com/Zadrya/Application/tree/v0.1.0`.
+6. Publish both files as a release on GitHub: copy the `gh release create` command that `make release-apk` printed. The download button of the website always gets the files of the latest release, so from that moment everybody gets this version. A release without these two names breaks the button, and one marked as a draft or prerelease is not offered.
+
+   ```sh
+   gh release create v0.1.0 build/release/0.1.0-1/zadrya.apk build/release/0.1.0-1/zadrya.apk.sha256 \
+     --repo Zadrya/Application --verify-tag --latest --title "Zadrya 0.1.0" \
+     --notes "Installation and updates: https://zadrya.github.io/install/"
+   ```
+
+   Write what is new into the release on GitHub afterwards. If the version changes what the app stores or sends, or its permissions, update the privacy policy of the website before this step.
+7. Download the file from the website and install it over the app on your phone. Then tell your friends: the app does not announce a new version.
+
+The release page also has the source code of the version, as the license asks. To send the file directly, send its SHA-256 in another way if you can, and the link `https://github.com/Zadrya/Application/tree/v0.1.0`.
 
 ## Before you share it
 
