@@ -2,6 +2,8 @@
 
 How to make the APK file that people install, publish it on [the website](https://zadrya.github.io/), and update it. The reasons are in [ADR 0065](adr/0065-android-signed-release.md).
 
+There are two ways, and both sign with the same key: [on GitHub](#each-version-on-github), where you only approve, and [on your Mac](#each-version-on-your-mac), where you can try the finished file on your phone before anybody else gets it.
+
 Three rules protect the journals of your friends:
 
 1. **Never lose the key**, and never sign with another one. Android would refuse the update, and removing the app deletes the journal.
@@ -46,7 +48,48 @@ Three rules protect the journals of your friends:
 
 **If you lose the key or the password**, nobody can make them again. No installed app can be updated any more: each friend has to export the journal, remove the app, install one with a new key and import. **If somebody else gets the key and the password**, they can make an update that Android accepts as yours. Tell your friends to install nothing until they hear from you.
 
-## Each version
+## Once: let GitHub publish
+
+This puts a copy of the key into the secrets of the repository (ADR 0069). GitHub never shows a secret again, so it is **not a backup**: do step 3 above first.
+
+1. Make the environment `android-release`. Nothing runs in it before you approve, and only for `main`:
+
+   ```sh
+   gh api -X PUT repos/Zadrya/Application/environments/android-release --input - <<END
+   {"reviewers": [{"type": "User", "id": $(gh api user --jq .id)}],
+    "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+   END
+   ```
+
+   ```sh
+   gh api -X POST repos/Zadrya/Application/environments/android-release/deployment-branch-policies -f name=main
+   ```
+
+2. Give it the key:
+
+   ```sh
+   base64 -i ~/zadrya-key/zadrya-release.p12 | gh secret set ZADRYA_KEYSTORE_BASE64 --repo Zadrya/Application --env android-release
+   ```
+
+3. Give it the password. The command asks for it, so it is not in the history of the terminal:
+
+   ```sh
+   gh secret set ZADRYA_KEYSTORE_PASSWORD --repo Zadrya/Application --env android-release
+   ```
+
+Your GitHub account can now publish an update that every phone accepts. Protect it with a passkey or two-factor authentication.
+
+## Each version, on GitHub
+
+1. Merge a pull request that raises `version` in `pubspec.yaml`, both parts: `0.1.0+1` becomes `0.2.0+2`. If the version changes what the app stores or sends, or its permissions, update the privacy policy of the website first.
+2. GitHub builds the app and waits for its tests, which takes about half an hour, and then sends you an email. Open the run (Actions, Release), read what it will publish, and choose "Review deployments", `android-release`, "Approve and deploy".
+3. A few minutes later the version is on the website. Update your own phone from there first, see that the app opens with your entries, and then tell your friends: the app does not announce a new version.
+
+You approve before anybody tried this file on a phone: the tests ran on an emulator. After a change of the database, the export, the reminders or the native code, take the way on your Mac instead, with [Before you share it](#before-you-share-it), and reject the run on GitHub.
+
+A run that failed or that you rejected can be started again with "Run workflow", as long as the version has no tag. A bad version cannot be taken back from a phone: publish a new one, with a higher version.
+
+## Each version, on your Mac
 
 1. Raise `version` in `pubspec.yaml` in a pull request, both parts: `0.1.0+1` becomes `0.2.0+2`. The first version that you share is `0.1.0+1`, as it is: for that one, the pull request with the certificate is the last thing to merge.
 2. When it is merged and CI is green on `main`. This commit is the one that is built, and later tagged:
