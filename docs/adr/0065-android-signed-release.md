@@ -52,7 +52,7 @@ The `integration-android` job builds the release app before the emulator starts 
 
 ### The file is published on GitHub (added 2026-12-28)
 
-The website (Zadrya/zadrya.github.io) offers the app to everybody, not only to friends. Its button links to `releases/latest/download/zadrya.apk` of this repository, so it needs no change for a new version. For that the two files have the same names in every release, `zadrya.apk` and `zadrya.apk.sha256`, and `tool/release-apk.sh` writes them to a directory of the version, `build/release/<name>-<code>/`. The script prints the command that publishes them and does not run it: publishing stays a step of the owner, after the checks on a phone.
+The website (Zadrya/zadrya.github.io) offers the app to everybody, not only to friends. Its button links to `releases/latest/download/zadrya.apk` of this repository, so it needs no change for a new version. For that the two files have the same names in every release, `zadrya.apk` and `zadrya.apk.sha256`, and `tool/release-apk.sh` writes them to a directory of the version, `build/release/<name>-<code>/`. The script prints the command that publishes them and does not run it. Since 2026-12-29 a workflow can do all of it after the approval of the owner (ADR 0069).
 
 ## Consequences
 

@@ -4,7 +4,7 @@ Read this after [CLAUDE.md](../CLAUDE.md) when you start working on Zadrya, and 
 
 ## Status
 
-- **Version 0.1.0 is published** (2026-12-28, tag `v0.1.0`): a signed Android file on [GitHub Releases](https://github.com/Zadrya/Application/releases), offered by [the website](https://zadrya.github.io/) (repository `Zadrya/zadrya.github.io`, with its own `CLAUDE.md`). The steps for a version are in [Releasing the Android app](releasing-android.md).
+- **Version 0.1.0 is published** (2026-12-28, tag `v0.1.0`): a signed Android file on [GitHub Releases](https://github.com/Zadrya/Application/releases), offered by [the website](https://zadrya.github.io/) (repository `Zadrya/zadrya.github.io`, with its own `CLAUDE.md`). The steps for a version are in [Releasing the Android app](releasing-android.md): raising the version on `main` starts the release workflow, which waits for the approval of the owner (ADR 0069). It has not published a version yet, so watch the first run.
 - **iOS** is built and tested in CI on a simulator only (ADR 0003). Nobody has it on a phone yet.
 - **The stores** come later.
 

@@ -1,0 +1,241 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Builds, signs and publishes the Android app when the version in pubspec.yaml is
+# raised on main. The design is in docs/adr/0069-release-on-github.md, the steps
+# of the owner in docs/releasing-android.md. Only the sign job can read the key,
+# and it waits for the owner's approval of the android-release environment.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [pubspec.yaml]
+  # The same again, for a run that failed or was rejected.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One release at a time, and a release that has started is never cancelled.
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      new: ${{ steps.version.outputs.new }}
+      name: ${{ steps.version.outputs.name }}
+      code: ${{ steps.version.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look whether this version has a tag
+        id: version
+        run: |
+          read -r name code < <(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*) *$/\1 \2/p' pubspec.yaml) \
+            || { echo "pubspec.yaml has no version of the form 1.2.3+4" >&2; exit 1; }
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$name" || status=$?
+          case "$status" in
+            0) new=false ;;
+            2) new=true ;;
+            *) echo "could not ask for the tag v$name" >&2; exit 1 ;;
+          esac
+          printf '%s\n' "new=$new" "name=$name" "code=$code" >> "$GITHUB_OUTPUT"
+          if [[ "$new" == false ]]; then
+            echo "Version $name is published already, so there is nothing to release. Raise the version in \`pubspec.yaml\` first." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]] || exit 1
+          fi
+
+  build:
+    name: build
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    runs-on: ubuntu-24.04
+    # Up to three attempts of the Gradle build (docs/adr/0060).
+    timeout-minutes: 60
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
+    steps:
+      # No cache here: what is published comes only from the pinned downloads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The tags and main, which tool/release-apk.sh compares with.
+          fetch-depth: 0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Flutter
+        run: tool/install-flutter.sh "$RUNNER_TOOL_CACHE/zadrya-flutter"
+      - name: Check the version and build, without the key
+        env:
+          FLUTTER: flutter
+        run: tool/release-apk.sh build
+      - name: Hash the build
+        id: hash
+        run: echo "sha256=$(sha256sum build/app/outputs/flutter-apk/app-release.apk | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          compression-level: 0
+          # As long as GitHub waits for an approval.
+          retention-days: 30
+
+  checks:
+    name: checks
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      checks: read # the results of the other workflows
+      actions: read # the rules of the android-release environment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # GitHub makes an environment that does not exist, without any rule.
+      - name: Check that the key cannot be used without the approval of the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rules=$(gh api "repos/$GITHUB_REPOSITORY/environments/android-release" --jq \
+            '[any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length) > 0),
+              .deployment_branch_policy.custom_branch_policies == true] | all') || rules=
+          [[ "$rules" == true ]] || {
+            echo "android-release needs a reviewer and a rule for the branch:" >&2
+            echo "see \"Once: let GitHub publish\" in docs/releasing-android.md" >&2
+            exit 1
+          }
+      - name: Wait until the tests passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Not ios: it says nothing about this file, and often finds no runner.
+        run: tool/wait-for-ci.sh "$GITHUB_SHA" lint test android-build integration-android
+      - name: Show what will be published, for the owner to read before approving
+        env:
+          NAME: ${{ needs.version.outputs.name }}
+          CODE: ${{ needs.version.outputs.code }}
+        run: |
+          previous="$(git tag --list 'v[0-9]*' --sort=-version:refname | head -n 1)"
+          {
+            echo "## Zadrya $NAME ($CODE)"
+            echo
+            echo "Approve \`android-release\` to sign and publish it. Everybody can then download it from https://zadrya.github.io."
+            echo
+            echo "Commit \`$GITHUB_SHA\`. Its tests passed."
+            if [[ -n "$previous" ]]; then
+              echo
+              echo "### Since $previous"
+              echo
+              echo '```text'
+              git log --format='%s' "refs/tags/$previous..HEAD"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  sign:
+    name: sign
+    needs: [build, checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The owner approves this job. Only it can read the key, two secrets of this
+    # environment, and it runs no Gradle, no Flutter and no package.
+    environment: android-release
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+          path: build/app/outputs/flutter-apk
+      - name: Check that it is the file that was built
+        env:
+          BUILT: ${{ needs.build.outputs.sha256 }}
+        run: echo "$BUILT  build/app/outputs/flutter-apk/app-release.apk" | sha256sum --check --strict
+      - name: Write the keystore to a file only the runner user can read
+        env:
+          KEYSTORE: ${{ secrets.ZADRYA_KEYSTORE_BASE64 }}
+        run: |
+          [[ -n "$KEYSTORE" ]] \
+            || { echo "android-release has no ZADRYA_KEYSTORE_BASE64 (docs/releasing-android.md)" >&2; exit 1; }
+          umask 077
+          base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/release.p12"
+      - name: Sign
+        env:
+          ZADRYA_KEYSTORE: ${{ runner.temp }}/release.p12
+          ZADRYA_KEYSTORE_PASSWORD: ${{ secrets.ZADRYA_KEYSTORE_PASSWORD }}
+        run: |
+          ulimit -c 0
+          tool/release-apk.sh sign
+      - name: Delete the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12"
+      - name: Hash the signed file
+        id: hash
+        run: |
+          mkdir "$RUNNER_TEMP/signed"
+          cp build/release/*/zadrya.apk build/release/*/zadrya.apk.sha256 "$RUNNER_TEMP/signed/"
+          echo "sha256=$(sha256sum "$RUNNER_TEMP/signed/zadrya.apk" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: ${{ runner.temp }}/signed
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: publish
+    needs: [version, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the tag and the release; this job cannot read the key
+    env:
+      NAME: ${{ needs.version.outputs.name }}
+      SIGNED: ${{ needs.sign.outputs.sha256 }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: signed
+      - name: Check that it is the file that was signed
+        working-directory: signed
+        run: |
+          echo "$SIGNED  zadrya.apk" | sha256sum --check --strict
+          sha256sum --check --strict zadrya.apk.sha256
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$NAME" signed/zadrya.apk signed/zadrya.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Zadrya $NAME" \
+            --notes "Installation and updates: https://zadrya.github.io/install/" --generate-notes
+      - name: Download it as the website does, and compare
+        run: |
+          mkdir published
+          cd published
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download"
+          for file in zadrya.apk zadrya.apk.sha256; do
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$file" "$base/$file"
+          done
+          echo "$SIGNED  zadrya.apk" | sha256sum --check --strict
+          sha256sum --check --strict zadrya.apk.sha256
+          echo "Zadrya $NAME is published: https://zadrya.github.io" >> "$GITHUB_STEP_SUMMARY"
