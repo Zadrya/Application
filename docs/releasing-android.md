@@ -52,20 +52,27 @@ Three rules protect the journals of your friends:
 
 This puts a copy of the key into the secrets of the repository (ADR 0069). GitHub never shows a secret again, so it is **not a backup**: do step 3 above first.
 
-1. Make the environment `android-release`. Nothing runs in it before you approve, and only for `main`:
+Know what you accept with it:
+
+- Whoever gets into your GitHub account can publish an update that every phone accepts. Protect it with a passkey or two-factor authentication.
+- The approval can also be given by a program that uses your GitHub login, without a click and without a passkey: `gh` on your Mac can, and possibly a coding session that works on GitHub for you. If you do not want that, keep to the way on your Mac, where nothing is signed without the password.
+
+To take it back, delete the two secrets on GitHub (Settings, Environments, `android-release`).
+
+1. Make the environment `android-release`. Nothing runs in it before the approval, and only for `main`:
 
    ```sh
-   gh api -X PUT repos/Zadrya/Application/environments/android-release --input - <<END
-   {"reviewers": [{"type": "User", "id": $(gh api user --jq .id)}],
-    "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
-   END
+   gh api user --jq '{reviewers: [{type: "User", id: .id}], deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}}' \
+     | gh api -X PUT repos/Zadrya/Application/environments/android-release --input -
    ```
 
    ```sh
    gh api -X POST repos/Zadrya/Application/environments/android-release/deployment-branch-policies -f name=main
    ```
 
-2. Give it the key:
+   Then switch off "Allow administrators to bypass configured protection rules" on its page on GitHub (Settings, Environments, `android-release`), and save.
+
+2. Give it the key. Never leave out `--env`: without it, every workflow could read the key, and the release refuses to run:
 
    ```sh
    base64 -i ~/zadrya-key/zadrya-release.p12 | gh secret set ZADRYA_KEYSTORE_BASE64 --repo Zadrya/Application --env android-release
@@ -77,8 +84,6 @@ This puts a copy of the key into the secrets of the repository (ADR 0069). GitHu
    gh secret set ZADRYA_KEYSTORE_PASSWORD --repo Zadrya/Application --env android-release
    ```
 
-Your GitHub account can now publish an update that every phone accepts. Protect it with a passkey or two-factor authentication.
-
 ## Each version, on GitHub
 
 1. Merge a pull request that raises `version` in `pubspec.yaml`, both parts: `0.1.0+1` becomes `0.2.0+2`. If the version changes what the app stores or sends, or its permissions, update the privacy policy of the website first.
@@ -87,11 +92,11 @@ Your GitHub account can now publish an update that every phone accepts. Protect 
 
 You approve before anybody tried this file on a phone: the tests ran on an emulator. After a change of the database, the export, the reminders or the native code, take the way on your Mac instead, with [Before you share it](#before-you-share-it), and reject the run on GitHub.
 
-A run that failed or that you rejected can be started again with "Run workflow", as long as the version has no tag. A bad version cannot be taken back from a phone: publish a new one, with a higher version.
+A run that failed or that you rejected can be started again with "Run workflow", as long as the version has no tag. Do that too when the approval came so late that the run stops because the workflows changed. A run that waits for your answer holds back the next one, so reject what you do not want to publish. A bad version cannot be taken back from a phone: publish a new one, with a higher version.
 
 ## Each version, on your Mac
 
-1. Raise `version` in `pubspec.yaml` in a pull request, both parts: `0.1.0+1` becomes `0.2.0+2`. The first version that you share is `0.1.0+1`, as it is: for that one, the pull request with the certificate is the last thing to merge.
+1. Raise `version` in `pubspec.yaml` in a pull request, both parts: `0.1.0+1` becomes `0.2.0+2`. The first version that you share is `0.1.0+1`, as it is: for that one, the pull request with the certificate is the last thing to merge. Once GitHub can publish, the merge also starts a run there: reject it.
 2. When it is merged and CI is green on `main`. This commit is the one that is built, and later tagged:
 
    ```sh
