@@ -1733,8 +1733,9 @@ release_run() {
   STUBS="$stubs" DEBUG_DIGEST="${gradle_digest:-$debug_digest}" FLUTTER="$stubs/flutter" JAVA_HOME="$stubs/java" \
     ANDROID_HOME="${sdk-$stubs/sdk}" GRADLE_RETRY_DELAYS="" ZADRYA_KEYSTORE="${key-$keys/owner.p12}" \
     ZADRYA_KEYSTORE_PASSWORD="${password-correct-horse}" ZADRYA_KEY_ALIAS="${alias:-}" \
-    "$release_apk" </dev/null
+    "$release_apk" "$@" </dev/null
 }
+release_part() { release_run "$@"; }
 # release_refused <text>: the case failed for this reason and left no file
 release_refused() {
   because "$1"
@@ -1863,6 +1864,32 @@ if compgen -G "$dir/build/release/0.3.0-7/*" >/dev/null; then
   failures=$((failures + 1))
 fi
 rm -r "${dir:?}/build/release"
+# The two parts of the release workflow: the first without the key, the second
+# without Gradle and Flutter.
+rm -f "$stubs/args"
+key="" password="" expect "release: the build part needs no key" 0 "$dir" release_part build
+because "not signed yet"
+if [[ ! -e "$stubs/args" ]] || compgen -G "$dir/build/release/*" >/dev/null; then
+  echo "FAIL:   ... but it did not build, or it wrote a file"
+  failures=$((failures + 1))
+fi
+rm -f "$stubs/args"
+expect "release: the sign part signs that build" 0 "$dir" release_part sign
+because "certificate SHA-256: $owner_digest"
+if [[ -e "$stubs/args" ]] || grep -q "Still to do" "$work/out" ||
+  [[ "$(tail -n 1 "$dir/build/release/0.3.0-7/zadrya.apk")" != "$owner_digest CN=Zadrya" ]]; then
+  echo "FAIL:   ... but it built again, printed the steps of the owner or did not sign"
+  failures=$((failures + 1))
+fi
+rm -r "${dir:?}/build/release"
+key="$keys/second.p12" expect "release: the sign part refuses another key" 1 "$dir" release_part sign
+release_refused "this is not the key of the versions that were shared"
+BUILT_CODE=6 expect "release: the sign part checks the build again" 1 "$dir" release_part sign
+release_refused "the build is not version 0.3.0+7"
+rm "$dir/build/app/outputs/flutter-apk/app-release.apk"
+expect "release: the sign part needs a build" 1 "$dir" release_part sign
+release_refused "the build left no"
+expect "release: another part is a usage error" 2 "$dir" release_part publish
 # Shared from another clone.
 git -C "$dir" -c push.negotiate=false push -q origin HEAD:refs/tags/v0.3.0
 expect "release: a tag that only the server has counts" 1 "$dir" release_run
@@ -1870,6 +1897,43 @@ release_refused "version 0.3.0 was shared already"
 git -C "$dir" remote set-url origin "$origin-gone"
 expect "release: without the tags of the server there is no file" 1 "$dir" release_run
 release_refused "could not fetch the tags"
+
+# --- wait-for-ci.sh -----------------------------------------------------------
+#
+# The stubbed gh prints the file look-<n> at the n-th look, and fails without it.
+
+dir="$(fresh wait)"
+cat >"$dir/gh" <<'STUB'
+#!/usr/bin/env bash
+[[ "$2" == "repos/o/r/commits/c0ffee/check-runs?filter=latest&per_page=100" ]] || exit 98
+look=$(($(cat looks 2>/dev/null || echo 0) + 1))
+echo "$look" >looks
+cat "look-$look"
+STUB
+chmod +x "$dir/gh"
+# wait_run <look>...: each argument is what gh prints at one look
+wait_run() {
+  local number=0 look
+  rm -f looks look-*
+  for look in "$@"; do
+    number=$((number + 1))
+    [[ "$look" == broken ]] || printf '%b' "$look" >"look-$number"
+  done
+  PATH="$dir:$PATH" GITHUB_REPOSITORY=o/r WAIT_SECONDS=0 WAIT_LOOKS=3 "$tool_dir/wait-for-ci.sh" c0ffee lint test
+}
+good='lint=completed/success\ntest=completed/success\n'
+expect "wait: every job passed" 0 "$dir" wait_run "$good"
+expect "wait: a job that runs is waited for" 0 "$dir" wait_run 'lint=completed/success\ntest=in_progress/null\n' "$good"
+expect "wait: so is one that is not there yet, and a look that fails" 0 "$dir" wait_run 'lint=completed/success\n' broken "$good"
+for ended in failure cancelled skipped; do
+  expect "wait: a job that ended as $ended fails" 1 "$dir" wait_run "lint=completed/success\ntest=completed/$ended\n" "$good"
+  because "test did not pass on c0ffee"
+done
+other='lint=completed/success\ntest-x=completed/success\n'
+expect "wait: a longer name is another job" 1 "$dir" wait_run "$other" "$other" "$other"
+because "no result for test on c0ffee"
+expect "wait: it does not wait for ever" 1 "$dir" wait_run 'lint=queued/null\n' 'lint=queued/null\n' 'lint=queued/null\n' "$good"
+because "no result for lint test on c0ffee"
 
 # --- android_smoke_test.py ----------------------------------------------------
 #
