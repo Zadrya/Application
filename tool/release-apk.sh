@@ -17,7 +17,13 @@
 # changed since a tag, a key in the repository, and a key that is not the one of
 # tool/release-certificate.sha256.
 #
-# Usage: tool/release-apk.sh
+# Usage: tool/release-apk.sh [build|sign]
+#   (none)  everything, on the computer of the owner
+#   build   up to the finished build, without the key: it stays in build/ with the
+#           signature of the debug key
+#   sign    signs that build and writes the files. No Gradle and no Flutter run
+# The release workflow runs the two parts in two jobs, so that the one with the
+# key runs nothing of the build (.github/workflows/release.yml).
 # Environment: ZADRYA_KEYSTORE (the keystore, outside the repository, required),
 # ZADRYA_KEY_ALIAS (default zadrya), ZADRYA_KEYSTORE_PASSWORD (asked for when
 # unset), FLUTTER (default flutter), ANDROID_HOME, JAVA_HOME,
@@ -31,6 +37,14 @@ unset password
 password="${ZADRYA_KEYSTORE_PASSWORD:-}"
 unset ZADRYA_KEYSTORE_PASSWORD
 
+part="${1:-all}"
+case "$part" in
+  all | build | sign) ;;
+  *)
+    echo "usage: $0 [build|sign]" >&2
+    exit 2
+    ;;
+esac
 tool_dir="$(cd "$(dirname "$0")" && pwd)"
 root="$(git rev-parse --show-toplevel)" || exit 1
 cd "$root"
@@ -123,34 +137,38 @@ done
 
 # --- The key ----------------------------------------------------------------
 
-keystore="${ZADRYA_KEYSTORE:-}"
-alias="${ZADRYA_KEY_ALIAS:-zadrya}"
-[[ -n "$keystore" ]] ||
-  die "ZADRYA_KEYSTORE is not set: it must be the path of your release keystore (docs/releasing-android.md)"
-[[ -f "$keystore" ]] || die "there is no keystore at $keystore"
-keystore_dir="$(cd "$(dirname "$keystore")" && pwd -P)" || die "could not open the directory of $keystore"
-keystore="$keystore_dir/$(basename "$keystore")"
-[[ "$keystore" != "$(pwd -P)"/* ]] || die "the keystore is in the repository: move it out, and never commit it"
-if [[ -z "$password" ]]; then
-  [[ -t 0 ]] || die "ZADRYA_KEYSTORE_PASSWORD is not set, and there is no terminal to ask for it"
-  read -rsp "Password of $keystore: " password || die "no password was given"
-  echo
-fi
-work="$(mktemp -d)" || die "could not make a temporary directory"
-trap 'rm -rf "${work:?}"' EXIT
-# Now, not after a build of several minutes.
-KEYSTORE_PASSWORD="$password" keytool -exportcert -keystore "$keystore" -alias "$alias" \
-  -storepass:env KEYSTORE_PASSWORD -file "$work/certificate" >/dev/null 2>&1 ||
-  die "the keystore does not open with this password, or has no key named $alias"
-owner="$(keytool -printcert -file "$work/certificate" 2>/dev/null)" || die "could not read the certificate of the key"
-[[ "$owner" != *"CN=Android Debug"* ]] ||
-  die "this keystore holds a debug key: friends must never get a file signed with it"
-key_certificate="$(shasum -a 256 "$work/certificate" | cut -d ' ' -f 1)" || die "could not hash the certificate of the key"
-[[ -n "$known_certificate" ]] ||
-  die "$known is missing. Before the first file, write the certificate of your key to it, commit it through a pull request, and run this again on main:
+if [[ "$part" == build ]]; then
+  [[ -n "$known_certificate" ]] || die "$known is missing: only make release-apk on the computer of the owner can say what goes there"
+else
+  keystore="${ZADRYA_KEYSTORE:-}"
+  alias="${ZADRYA_KEY_ALIAS:-zadrya}"
+  [[ -n "$keystore" ]] ||
+    die "ZADRYA_KEYSTORE is not set: it must be the path of your release keystore (docs/releasing-android.md)"
+  [[ -f "$keystore" ]] || die "there is no keystore at $keystore"
+  keystore_dir="$(cd "$(dirname "$keystore")" && pwd -P)" || die "could not open the directory of $keystore"
+  keystore="$keystore_dir/$(basename "$keystore")"
+  [[ "$keystore" != "$(pwd -P)"/* ]] || die "the keystore is in the repository: move it out, and never commit it"
+  if [[ -z "$password" ]]; then
+    [[ -t 0 ]] || die "ZADRYA_KEYSTORE_PASSWORD is not set, and there is no terminal to ask for it"
+    read -rsp "Password of $keystore: " password || die "no password was given"
+    echo
+  fi
+  work="$(mktemp -d)" || die "could not make a temporary directory"
+  trap 'rm -rf "${work:?}"' EXIT
+  # Now, not after a build of several minutes.
+  KEYSTORE_PASSWORD="$password" keytool -exportcert -keystore "$keystore" -alias "$alias" \
+    -storepass:env KEYSTORE_PASSWORD -file "$work/certificate" >/dev/null 2>&1 ||
+    die "the keystore does not open with this password, or has no key named $alias"
+  owner="$(keytool -printcert -file "$work/certificate" 2>/dev/null)" || die "could not read the certificate of the key"
+  [[ "$owner" != *"CN=Android Debug"* ]] ||
+    die "this keystore holds a debug key: friends must never get a file signed with it"
+  key_certificate="$(shasum -a 256 "$work/certificate" | cut -d ' ' -f 1)" || die "could not hash the certificate of the key"
+  [[ -n "$known_certificate" ]] ||
+    die "$known is missing. Before the first file, write the certificate of your key to it, commit it through a pull request, and run this again on main:
   echo $key_certificate >$known"
-[[ "$key_certificate" == "$known_certificate" ]] ||
-  die "this is not the key of the versions that were shared (certificate $key_certificate, $known has another)"
+  [[ "$key_certificate" == "$known_certificate" ]] ||
+    die "this is not the key of the versions that were shared (certificate $key_certificate, $known has another)"
+fi
 
 # --- The build --------------------------------------------------------------
 
@@ -161,8 +179,10 @@ out="build/release/$name-$code"
 # Files of an earlier run must not pass for those of a run that failed.
 rm -f "$out/$file" "$out/$file.sha256"
 built=build/app/outputs/flutter-apk/app-release.apk
-rm -f build/app/outputs/flutter-apk/app-release.apk
-"$tool_dir/gradle-retry.sh" "${flutter[@]}" build apk --release --target-platform "$platforms"
+if [[ "$part" != sign ]]; then
+  rm -f build/app/outputs/flutter-apk/app-release.apk
+  "$tool_dir/gradle-retry.sh" "${flutter[@]}" build apk --release --target-platform "$platforms"
+fi
 [[ -s "$built" ]] || die "the build left no $built"
 # The tag names this commit.
 changes="$(git status --porcelain)" || die "could not ask git for uncommitted changes"
@@ -189,6 +209,11 @@ for abi in "${abis[@]}"; do
   [[ "$(libraries_of "$abi")" == "$(libraries_of "${abis[0]}")" ]] ||
     die "the native libraries for $abi are not those for ${abis[0]}"
 done
+
+if [[ "$part" == build ]]; then
+  echo "built $name+$code of $commit, not signed yet: $built"
+  exit 0
+fi
 
 # --- The signature ----------------------------------------------------------
 
@@ -228,6 +253,9 @@ SHA-256 of the file: $hash
 certificate SHA-256: $certificate
                      the same as in $known
 commit:              $commit
+END
+[[ "$part" == all ]] || exit 0
+cat <<END
 
 NOT READY TO SHARE. Still to do, in this order (docs/releasing-android.md):
 1. Start it on the emulator, which removes the Zadrya that is there:
