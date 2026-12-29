@@ -152,7 +152,8 @@ jobs:
               echo "### Files that decide what is built and what can reach the key"
               echo
               echo '```text'
-              git diff --stat "refs/tags/$previous" HEAD -- .github/workflows tool pubspec.lock
+              git diff --stat "refs/tags/$previous" HEAD -- \
+                .github/workflows tool android .fvmrc pubspec.yaml pubspec.lock
               echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
@@ -243,8 +244,9 @@ jobs:
       # Again: this job can run alone, days after sign looked.
       - name: Check that this version is still above every tag
         run: |
-          tags=$(git ls-remote --tags --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" 'refs/tags/v[0-9]*' \
-            | sed 's|.*refs/tags/v||')
+          # Not in a pipe: git failing would look like no tag at all.
+          refs=$(git ls-remote --tags --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" 'refs/tags/v[0-9]*')
+          tags=$(printf '%s\n' "$refs" | sed 's|.*refs/tags/v||')
           if grep -qxF "$NAME" <<< "$tags"; then
             echo "v$NAME has a tag already" >&2
             exit 1
