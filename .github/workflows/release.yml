@@ -110,15 +110,20 @@ jobs:
       - name: Check that the key cannot be used without the approval of the owner
         env:
           GH_TOKEN: ${{ github.token }}
+          # This job has no environment, so it sees only a secret that was stored
+          # for the whole repository, where every workflow of every branch can read it.
+          EXPOSED: ${{ secrets.ZADRYA_KEYSTORE_BASE64 != '' || secrets.ZADRYA_KEYSTORE_PASSWORD != '' }}
         run: |
-          rules=$(gh api "repos/$GITHUB_REPOSITORY/environments/android-release" --jq \
+          stop() { echo "$1: see \"Once: let GitHub publish\" in docs/releasing-android.md" >&2; exit 1; }
+          [[ "$EXPOSED" == false ]] || stop "the key or its password is a secret of the repository, not of android-release"
+          environment="repos/$GITHUB_REPOSITORY/environments/android-release"
+          rules=$(gh api "$environment" --jq \
             '[any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length) > 0),
               .deployment_branch_policy.custom_branch_policies == true] | all') || rules=
-          [[ "$rules" == true ]] || {
-            echo "android-release needs a reviewer and a rule for the branch:" >&2
-            echo "see \"Once: let GitHub publish\" in docs/releasing-android.md" >&2
-            exit 1
-          }
+          [[ "$rules" == true ]] || stop "android-release needs a reviewer and a rule for the branch"
+          only_main=$(gh api "$environment/deployment-branch-policies" --jq \
+            '[.branch_policies[] | "\(.type // "branch")/\(.name)"] == ["branch/main"]') || only_main=
+          [[ "$only_main" == true ]] || stop "android-release must be open to the branch main only"
       - name: Wait until the tests passed on this commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -143,6 +148,12 @@ jobs:
               echo '```text'
               git log --format='%s' "refs/tags/$previous..HEAD"
               echo '```'
+              echo
+              echo "### Files that decide what is built and what can reach the key"
+              echo
+              echo '```text'
+              git diff --stat "refs/tags/$previous" HEAD -- .github/workflows tool pubspec.lock
+              echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -161,6 +172,14 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      # GitHub lets no workflow make a release on a commit whose workflows are not
+      # those of main, so after a late approval publish would fail.
+      - name: Check that the workflows did not change on main since
+        run: |
+          git diff --quiet HEAD origin/main -- .github/workflows || {
+            echo "the workflows changed on main while this run waited: start it again with \"Run workflow\"" >&2
+            exit 1
+          }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
@@ -221,6 +240,17 @@ jobs:
         run: |
           echo "$SIGNED  zadrya.apk" | sha256sum --check --strict
           sha256sum --check --strict zadrya.apk.sha256
+      # Again: this job can run alone, days after sign looked.
+      - name: Check that this version is still above every tag
+        run: |
+          tags=$(git ls-remote --tags --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" 'refs/tags/v[0-9]*' \
+            | sed 's|.*refs/tags/v||')
+          if grep -qxF "$NAME" <<< "$tags"; then
+            echo "v$NAME has a tag already" >&2
+            exit 1
+          fi
+          highest=$(printf '%s\n' "$tags" "$NAME" | sort -V | tail -n 1)
+          [[ "$highest" == "$NAME" ]] || { echo "v$highest was published since, so $NAME is too old" >&2; exit 1; }
       - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -233,9 +263,17 @@ jobs:
           mkdir published
           cd published
           base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download"
-          for file in zadrya.apk zadrya.apk.sha256; do
-            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$file" "$base/$file"
+          # GitHub can offer the files of the version before for a moment.
+          for try in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --location --remote-name-all "$base/zadrya.apk" "$base/zadrya.apk.sha256" \
+              && echo "$SIGNED  zadrya.apk" | sha256sum --check --strict \
+              && sha256sum --check --strict zadrya.apk.sha256; then
+              break
+            fi
+            if [[ "$try" == 6 ]]; then
+              echo "v$NAME is published, but its download is not the signed file: look at the release now" >&2
+              exit 1
+            fi
+            sleep 20
           done
-          echo "$SIGNED  zadrya.apk" | sha256sum --check --strict
-          sha256sum --check --strict zadrya.apk.sha256
           echo "Zadrya $NAME is published: https://zadrya.github.io" >> "$GITHUB_STEP_SUMMARY"

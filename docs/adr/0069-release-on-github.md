@@ -20,13 +20,17 @@ The key is what makes a phone accept an update. Whoever can sign can replace the
 
 The hash of each file goes from job to job, so a file that was changed on the way is refused.
 
-**The approval cannot be left out.** GitHub makes an environment that does not exist by itself, without any rule. So `checks` fails when `android-release` has no reviewer or no rule for the branch. The secrets are those of the environment, never of the repository, where any workflow could read them.
+**The approval cannot be left out.** GitHub makes an environment that does not exist by itself, without any rule. So `checks` fails when `android-release` has no reviewer or is open to more than `main`. The secrets are those of the environment, never of the repository, where any workflow could read them: `checks` fails when it can see one.
+
+**A late run cannot bring back an old version.** An approval can come after weeks, and `publish` can be run again alone. So `sign` stops when the workflows on `main` have changed, as GitHub would refuse the release, and `publish` stops when the version has a tag or a higher one exists.
 
 **The way on the owner's Mac stays**, with the same script. It is the only one where the finished file is tried on a phone before anybody gets it.
 
 ## Consequences
 
-- Who controls the GitHub account of the owner can publish an update. Before, that took the computer and the password too. The owner accepts this for the one click.
+- Who controls the GitHub account of the owner can publish an update. Before, that took the keystore and its password too.
+- **The approval is no proof that a person clicked.** GitHub also takes it through its API, with a token of the owner that has the `repo` scope, and a passkey does not protect that. The `gh` on the owner's computer has such a token, and coding sessions act on GitHub as the owner. Such a program could merge a version, approve it and publish it. The rule in `CLAUDE.md` never to approve for the owner is an instruction, not a barrier. The certificate check does not help here, as the key would be the right one.
+- Nothing of this applies until the owner makes the environment and stores the key there. That step is the decision to accept both risks, and docs/releasing-android.md says so before it. Deleting the two secrets takes it back.
 - A change to `release.yml`, to `tool/release-apk.sh` or to the pinned actions of the `sign` job can reach the key once the owner approves a run. Review such a change as one of the key itself.
 - Between the approval and the publication nobody tries the file on a phone. docs/releasing-android.md says for which changes to use the Mac.
 - A secret cannot be read again. The backup of the key stays the task of the owner (ADR 0065).
